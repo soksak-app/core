@@ -93,9 +93,9 @@ test("each form draws its control in the control column of its row", async () =>
   // A choice of two values is the Segmented with one segment per value, pressed on the applied value.
   const focus = rowOf("focusInd").querySelector(".set-row__control > .set-segmented");
   assert.equal(focus.querySelectorAll("button").length, ctx.settings.CHOICES.focusInd.length);
-  // A choice of four or more values is a select box with one option per value.
-  const font = rowOf("font").querySelector(".set-row__control .select-field select");
-  assert.equal(font.options.length, ctx.settings.FONTS.length);
+  // A declared Select is the Select of the design, which lists one option per value.
+  const font = rowOf("font").querySelector('.set-row__control .set-select[data-set="font"]');
+  assert.equal(JSON.parse(font.dataset.options).length, ctx.settings.FONTS.length);
   // A switch is the Toggle of the component set in the control column.
   assert.equal(rowOf("dim").querySelector('.set-row__control > .set-toggle[role="switch"]')?.tagName, "BUTTON");
   // A slider is the Slider of the component set: a range with the bounds of its key, and an editable number box with the unit inside it

@@ -3362,6 +3362,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-3-2",
+    implementation: [
+      { file: "packages/workbench/settings-pages.js", symbol: "else if (form === \"select\") control = designSelect(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-workspace.test.mjs", id: "the row 열기 방식 is the Select of the design" },
+      { file: "packages/workbench/test/settings-row-component.test.mjs", id: "each form draws its control in the control column of its row" },
+    ],
+    expected: "A declared Select of a core page draws the Select of the design on web, as a plugin page does.",
+    levels: ["unit"],
+  },
+  {
     id: "F1390",
     implementation: [
       { file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap)" },

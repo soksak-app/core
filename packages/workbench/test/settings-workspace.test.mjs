@@ -1,4 +1,4 @@
-// The workspace page follows the spec: the row projectOpening shows the two values and is global, the section project-folder is drawn in both
+// The workspace page follows the spec: the row projectOpening lists its two values and is global, the section project-folder is drawn in both
 // scopes, and the three sidebar widths keep the scopes common and project (docs/spec/settings.md#workspace).
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -17,13 +17,23 @@ async function controlOf(key) {
   return entry;
 }
 
-test("the row 열기 方式 shows the two values and takes no press in project scope", async () => {
+test("the row 열기 방식 lists its two values and takes no press in project scope", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  assert.ok(document.body.textContent.includes("현재 창의 새 탭"), "the row 열기 방식 draws no 현재 창의 새 탭");
+  const box = document.querySelector('.set-select[data-set="projectOpening"]');
+  assert.deepEqual(JSON.parse(box.dataset.options).sort(), ["tabs", "windows"], "the Select 열기 방식 lists other choices");
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   assert.equal((await controlOf("projectOpening")).disabled, true, "the row 열기 방식 takes a press in project scope");
   await ctx.run("core.settings-tab.scope", { scope: "common" });
+});
+
+test("the row 열기 방식 is the Select of the design", async () => {
+  await openSettingsTab(ctx);
+  await ctx.run("core.settings-tab.scope", { scope: "common" });
+  await ctx.run("core.settings-tab.nav", { page: "workspace" });
+  const shown = document.querySelector('[data-expose="core.settings-tab.select-value"][data-key="projectOpening"]');
+  assert.ok(shown, "the row 열기 방식 draws no Select");
+  assert.equal(shown.textContent, "별도 창");
 });
 
 test("the group 프로젝트 폴더 is drawn in both scopes with its description", async () => {

@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1227-5-2b: The mygo host test declares the contract case `settings.secret.host-calls` and checks that the host call map serves `secretSet`, `secretGet` and `secretDelete`. The Red run without `secretGet` failed.
 - F1227-5-2b: The Go host and the mygo adapter bind `secretSet`, `secretGet` and `secretDelete` to the keychain store; a plugin id or key that does not match its form is refused before the store is called. The Red tests did not compile before `secret.go` existed.
+- F1250-3-3-2: A declared Select of a core page, such as 열기 방식 and 폰트, is the Select of the design on web; F1313-4 to F1313-6 follow the design.
 - F1394: The Go sok tests declare the contract case `cli.registry.index-fields` for the maker refusal, the copy of the categories and the kept updated date of the registry index.
 - F1396: The scope cells of `documents.capture.sequence-native`, `documents.capture.call-replies-id-then-event` and `settings.secret.keychain-item` name the hosts that their tests imply, and the Korean `settings.secret.host-calls` has the scope `all`, so the host contract table parses.
 - F1217-9-3-1: The registry specification is format 4. Each plugin entry holds `installs`, the sum of the download counts that GitHub reports for its listed version files, and a build that cannot read them fails with an error and writes no index.

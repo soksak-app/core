@@ -3,7 +3,7 @@
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { number, section, segmented } from "./settings-components.js";
+import { number, section, segmented, select as designSelect } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
@@ -58,9 +58,11 @@ export function settingRow(def) {
   const { key, label, form, unit = "", description = null, depends = null, step = 1 } = def;
   const parentOff = depends !== null && shownValue(depends) === false;
   const disabled = !editable(key) ? true : parentOff;
-  const labels = form === "choice" ? labelsOf(key) : null;
+  const labels = form === "choice" || form === "select" ? labelsOf(key) : null;
   let control;
   if (form === "choice") control = choice(key, choicesOf(key), shownValue(key), { disabled });
+  // A declared Select is the Select of the design, as on a plugin page (docs/spec/settings.md#controls).
+  else if (form === "select") control = designSelect({ key, options: choicesOf(key), now: shownValue(key), label, disabled, scope: writeScope() });
   else if (form === "switch") control = toggle(key, shownValue(key), { disabled, label });
   else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { label, unit, disabled });
   else if (form === "stepper") {
@@ -196,7 +198,7 @@ function declaredSections(page) {
 }
 
 /** The form of each declared component of a core page (docs/spec/settings.md#controls). */
-const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "choice", Slider: "slider", Number: "stepper", Toggle: "switch", Folder: "folder" });
+const FORM_OF_COMPONENT = Object.freeze({ Segmented: "choice", Select: "select", Slider: "slider", Number: "stepper", Toggle: "switch", Folder: "folder" });
 
 /**
  * The row of one declared item. A Toggle that runs core.settings.debug is the debug switch (docs/spec/settings.md#diagnostic-switch);
