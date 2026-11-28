@@ -145,6 +145,30 @@ func snakeName(name string) string {
 	return strings.ToLower(snakeUpper.ReplaceAllString(snakeLower.ReplaceAllString(name, "${1}_${2}"), "${1}_${2}"))
 }
 
+// keptArguments returns the arguments that the event of a call keeps. The value of a secret setting is never kept, so the
+// application log never holds it (docs/spec/settings.md#secret-settings): the value key of a secret_set request is removed,
+// and an argument that is not a JSON object is replaced by a text that names the omission. The Rust host keeps the same
+// arguments (kept_argument in packages/host/rust/src/binding_record.rs).
+func keptArguments(name string, args []json.RawMessage) []json.RawMessage {
+	if name != "secret_set" || len(args) == 0 {
+		return args
+	}
+	kept := append([]json.RawMessage(nil), args...)
+	var request map[string]json.RawMessage
+	if err := json.Unmarshal(args[0], &request); err != nil {
+		kept[0] = json.RawMessage(`"value omitted: the request is not a JSON object"`)
+		return kept
+	}
+	delete(request, "value")
+	text, err := json.Marshal(request)
+	if err != nil {
+		kept[0] = json.RawMessage(`"value omitted: the request cannot be encoded"`)
+		return kept
+	}
+	kept[0] = text
+	return kept
+}
+
 // boundedArguments returns the JSON array of args, which is the arguments of the call in the order of the call, cut to
 // CallTextBytes on a character boundary, and whether it was cut. Only the bytes that are kept are copied.
 func boundedArguments(args []json.RawMessage) (string, bool) {
@@ -196,7 +220,7 @@ func recordBindingCall(name string, args []json.RawMessage, started time.Time, e
 	if !GateEvent(ClassCall, level) {
 		return
 	}
-	text, truncated := boundedArguments(args)
+	text, truncated := boundedArguments(keptArguments(name, args))
 	if returned && err == nil {
 		emitBindingCall(LevelDebug, cids, map[string]any{
 			"name": name, "args": text, "micros": micros, "ok": true, "truncated": truncated,

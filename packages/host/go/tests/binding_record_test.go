@@ -296,3 +296,29 @@ func TestABindingCallWithoutAValueRepliesNull(t *testing.T) {
 		}
 	}
 }
+
+// contract: binding.record.secret-value-is-not-kept
+func TestASecretSetCallIsRecordedWithoutItsValue(t *testing.T) {
+	log := support.UseEventLog(t)
+	request := json.RawMessage(`{"plugin":"p","key":"k","value":"hunter2"}`)
+	notObject := json.RawMessage(`"hunter2"`)
+	for _, arg := range []json.RawMessage{request, notObject} {
+		if _, err := host.RecordedCall(context.Background(), "SecretSet", []json.RawMessage{arg}, nil, func() (any, error) { return nil, nil }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	calls := bindingCalls(t, log)
+	if len(calls) != 2 {
+		t.Fatalf("%d events host.binding.call, want 2: %v", len(calls), calls)
+	}
+	want := []string{`[{"key":"k","plugin":"p"}]`, `["value omitted: the request is not a JSON object"]`}
+	for i, c := range calls {
+		fields := c["fields"].(map[string]any)
+		if fields["name"] != "secret_set" {
+			t.Fatalf("event %d name %v, want secret_set", i, fields["name"])
+		}
+		if args := fields["args"].(string); strings.Contains(args, "hunter2") || args != want[i] {
+			t.Fatalf("event %d args %q, want %q", i, args, want[i])
+		}
+	}
+}
