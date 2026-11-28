@@ -865,7 +865,8 @@ func TestTheCardsStartUnderTheTwoRows(t *testing.T) {
 }
 
 // The tabs of the bars are chips over the band of the card color: the selected one in the rail color, a selected project in its own color, the
-// others in the text color, and the close button stands inside the chip.
+// others with no fill over the band, and the close button stands inside the chip. An inactive tab has no fill, as the design of .ptab (settings-36 11.html)
+// draws it, so the band shows through it.
 func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -891,7 +892,7 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	f.click("core.space-tab.add", "")
 	f.tester.Move(600, 500)
 	f.settle()
-	card, fg, rail := themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "fg"), themeToken(t, "midnight", "dark", "rail")
+	card, rail := themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "rail")
 	image := f.tester.Image()
 	scale := float32(image.Bounds().Dx()) / 1200
 	inside := func(box ui.Rect) color.RGBA { return image.RGBAAt(int((box.X+3)*scale), int((box.Y+box.H/2)*scale)) }
@@ -905,8 +906,8 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	if got, want := inside(f.box("core.space-tab", on)), over(card, rail, share("chip-on-mix")); !near(got, want) {
 		t.Fatalf("the selected space tab is %v, want %v", got, want)
 	}
-	if got, want := inside(f.box("core.space-tab", off)), over(card, fg, share("chip-mix")); !near(got, want) {
-		t.Fatalf("the other space tab is %v, want %v", got, want)
+	if got, want := inside(f.box("core.space-tab", off)), card; !near(got, want) {
+		t.Fatalf("the other space tab is %v, want the band %v with no fill", got, want)
 	}
 	tint := ui.Hex(record["color"].(string))
 	if got, want := inside(f.box("core.project-tab", record["id"].(string))), over(card, color.RGBA{tint.R, tint.G, tint.B, 255}, share("project-tab-mix")); !near(got, want) {

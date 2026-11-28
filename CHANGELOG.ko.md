@@ -9,6 +9,7 @@
 - F1259-2: component sheet 픽스처가 series head에서 검사를 통과한다. 값 세 개의 Select는 Select가 값 두 개 이상을 받는다는 규칙(F1313-7)을 따른다.
 
 - F1290-5-1-10: 설정 foot의 저장 안내가 디자인의 `set-text-help` 크기인 11.5 point임을 지키는 guard 테스트를 추가한다. 크기는 이미 디자인과 같았다.
+- F1217-18-6-4: 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다.
 - F1344: runOnMainThread step 안의 testing 실패는 영원히 기다리지 않고 그 이유로 테스트 프로세스를 끝낸다.
 - F1316-45: mygo workbench layout lane가 accounts_kind_tip_test.go, accounts_source_test.go을(를) claim해 테스트 목록이 이를 센다.
 

@@ -67,9 +67,9 @@ func (s *Shell) barTabColors(tab barTab, hovered bool) (ui.Color, ui.Color) {
 		return s.palette.Fg, faded(s.palette.Rail, m.chipOnMix)
 	}
 	if hovered {
-		return s.palette.Muted, faded(s.palette.Fg, m.chipHoverMix)
+		return s.palette.Fg3, faded(s.palette.Fg, m.chipHoverMix)
 	}
-	return s.palette.Muted, faded(s.palette.Fg, m.chipMix)
+	return s.palette.Fg3, ui.Transparent
 }
 
 // renameOnDoubleClick begins the rename of a tab when the release of a double click lands on it, as dblclick of a page follows that
