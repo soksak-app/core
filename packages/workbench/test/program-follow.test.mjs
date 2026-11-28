@@ -10,7 +10,7 @@ const dom = new JSDOM("<body></body>", { url: "https://example.test/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 
-const imports = selectPageWire("exposure-none");
+const imports = selectPageWire("exposure-none-program-follow");
 const { createRegistry } = await import("../exposure.js");
 const { createActivity, tabProgram } = await import("../activity.js");
 await imports.finish();
