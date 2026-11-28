@@ -21,12 +21,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p666449fb-062b-4aed-b2f3-cd5a831b6080.1",
+      "example": "p27d7d54d-d201-40eb-9ace-e5e528223c2a.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "spc-vrnhgl",
+      "example": "spc-aamdbz",
       "source": "page"
     }
   },
@@ -107,73 +107,6 @@
       "reply": {
         "result": {
           "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "1:1",
-              "title": "other",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
         }
       }
     },
@@ -446,8 +379,7 @@
                   }
                 }
               ],
-              "settings": {},
-              "lastOpened": 1794625116497
+              "settings": {}
             },
             {
               "id": "prj-other",
@@ -766,8 +698,8 @@
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-mvdhaw",
+              "named": 1,
+              "activeSpaceId": "spc-one",
               "spaces": [
                 {
                   "id": "spc-one",
@@ -778,18 +710,6 @@
                         "card": "main"
                       },
                       "name": "one"
-                    }
-                  }
-                },
-                {
-                  "id": "spc-mvdhaw",
-                  "title": "SPACE2",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "two"
                     }
                   }
                 }
@@ -966,7 +886,7 @@
               "id": "prj-other",
               "root": "/work/other",
               "identity": "1:1",
-              "title": "renamed elsewhere",
+              "title": "other",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -1152,9 +1072,7 @@
               "settings": {}
             }
           ],
-          "open": [
-            "prj-other"
-          ]
+          "open": []
         }
       }
     },

@@ -135,14 +135,21 @@ async function prepare(name) {
 async function start(name, { initialise = true } = {}) {
   await prepare(name);
   const store = new HostWorkspaceStore(host);
-  await connectSettings(store);
-  if (initialise) await projects.initialise(store);
+  // The one store read of the start, which the settings and the registry apply (index.html, docs/spec/native-host.md#page-start).
+  const startRead = store.snapshot();
+  await connectSettings(store, startRead);
+  if (initialise) await projects.initialise(store, undefined, startRead);
   return store;
 }
 
 // The first start of the page, with an empty registry.
 await start("projects-switch-prelude");
+// The store reads of the start, counted before the case ends: the page start reads the store once (index.html, startRead).
+const startReads = wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === "snapshot").length;
 wire.finish();
+test("the start reads the store once, which the settings and the registry share", () => {
+  assert.equal(startReads, 1, "the start read the store " + startReads + " times, the page start reads it once");
+});
 
 /** The workspace calls of the page of the kind. */
 const workspaceCalls = (kind) => wire.calls.filter(({ name, payload }) => name === "workspace" && payload.kind === kind);
