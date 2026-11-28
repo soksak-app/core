@@ -1,0 +1,133 @@
+{
+  "name": "page-log-visibility",
+  "description": "The page reads the clock of the host for its anchor, then a visibility change with a count of a closed gate held, and the batch of the change carries the clock event and the count.",
+  "replay": false,
+  "reason": "The clock replies are fixed values of the test clock, and the host of a producer answers the clock with its own time, so the producer cannot replay the case.",
+  "variables": {
+    "page-identity": {
+      "type": "string",
+      "example": "6571a40e-6d32-4c55-9632-3f4f321f53e5",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1000000,
+          "mono_ns": 1000000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1001000,
+          "mono_ns": 1001000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1002000,
+          "mono_ns": 1002000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1003000,
+          "mono_ns": 1003000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1004000,
+          "mono_ns": 1004000000
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1000000,
+              "mono_ns": 1000000000,
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1000000,
+              "mono_ns": 1000000000,
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}
