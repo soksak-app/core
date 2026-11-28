@@ -3,143 +3,15 @@
   "description": "Placeholder of read-turn.",
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "variables": {},
+  "variables": {
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    }
+  },
+  "start": "start-330140bd",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
     {
       "notice": {
         "event": "workspace-changed"
@@ -157,11 +29,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -184,6 +55,13 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         },
         "held": true
@@ -206,11 +84,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-one",
-              "root": "/work/one",
+              "root": "$root-prj-one",
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
@@ -233,23 +110,21 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
     },
     {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
+      "change": {
+        "state": "workspace",
+        "value": {
           "projects": [
             {
               "id": "prj-one",
@@ -277,9 +152,58 @@
             },
             {
               "id": "prj-later",
-              "root": "/work/later",
+              "root": "/work/prj-later",
               "identity": "1:1",
-              "title": "later",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-prj-later",
+              "spaces": [
+                {
+                  "id": "spc-prj-later",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "card-prj-later",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-later",
+                              "plugin": "fixture",
+                              "role": null
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "spc-one",
@@ -298,8 +222,47 @@
                 }
               ],
               "settings": {}
+            },
+            {
+              "id": "prj-later",
+              "root": "/work/prj-later",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-prj-later",
+              "spaces": [
+                {
+                  "id": "spc-prj-later",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "card-prj-later",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-later",
+                              "plugin": "fixture",
+                              "role": null
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
