@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1568: The mygo shell maps the Space row of the shared shortcut table to `never`, because it draws no settings picker, so the shell starts with every declared row.
 - F1567: The mygo shortcut parser maps the `Tab` and Space keys of the shared shortcut table, which F1548 added, to `ui.KeyTab` and `ui.KeySpace`.
 - F1217-18-17: The title bar spaces its items by the declared `title-bar-gap`, 10px as the design `.tb` gap, instead of `space-2` (8px). The sidebar head record follows the design `.sb-h` (F1217-18-13).
 - F1295: The theme record wait closes after 20 passing repeats of its reload record test; the reload diagnostic (F1556) stays in CI.

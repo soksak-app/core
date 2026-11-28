@@ -948,6 +948,9 @@ func (s *Shell) shortcutConditions() map[string]func() bool {
 		"The notice center is open":                                                              func() bool { return s.errors.noticeOpen },
 		"The toast list is open; the command gets open false":                                    func() bool { return s.errors.toastListOpen },
 		"A native modal menu is open and has keyboard focus":                                     never,
+
+		// This shell draws no settings picker, so no option of one is highlighted and the Space row never holds (F1568).
+		"A settings picker is open and has a highlighted option: Space chooses it and runs the command of the option click, which is core.settings.change for a settings value": never,
 	}
 }
 

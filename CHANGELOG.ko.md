@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1568: mygo shell은 공유 단축키 표의 Space row를 `never`에 대응시킨다. 이 shell은 settings picker를 그리지 않으므로, 선언된 모든 row로 시작한다.
 - F1567: mygo 단축키 파서는 F1548이 추가한 공유 단축키 표의 `Tab`과 Space 키를 `ui.KeyTab`과 `ui.KeySpace`로 매핑한다.
 - F1217-18-17: 제목 줄 항목 간격을 `space-2`(8px) 대신 선언된 `title-bar-gap`, 디자인 `.tb`의 10px로 둔다. 사이드바 머리 기록은 디자인 `.sb-h`를 따른다(F1217-18-13).
 - F1295: theme record 대기는 reload 기록 시험이 20회 반복에서 모두 통과해 종료된다. reload 진단(F1556)은 CI에 남는다.

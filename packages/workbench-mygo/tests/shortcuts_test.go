@@ -233,3 +233,9 @@ func TestAShortcutRowRunsItsCommandWithItsParams(t *testing.T) {
 		t.Fatalf("the key ran with %v, want step 1", got)
 	}
 }
+
+// The shell builds its shortcut table from every declared row, so each workbench row needs a condition in the shell, and a row without one
+// fails the start of the shell (F1568).
+func TestTheShellBuildsEveryDeclaredShortcutRow(t *testing.T) {
+	newShell(t, &storedHost{})
+}
