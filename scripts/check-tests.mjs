@@ -327,6 +327,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1473",
+    implementation: [
+      { file: "packages/workbench/settings.js", symbol: "export function beginSettings(snapshot, id) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/start-theme-order.test.mjs", id: "the project that a start opens sends its own theme to the host" },
+    ],
+    expected: "A project whose settings select another theme sends that theme to the host when the project starts, through the install that apply uses.",
+    levels: ["unit"],
+  },
+  {
     id: "F1457",
     implementation: [
       { file: "packages/host/gpuikit/src/bindings.rs", symbol: "\"secret_get\" => {" },
