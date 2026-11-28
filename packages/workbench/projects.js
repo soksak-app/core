@@ -309,8 +309,9 @@ async function setPluginData(id, plugin, key, value) {
  * initialise then checks the folder, owns the window and reports its failures.
  */
 /**
- * Clears the project list of the window, so that the next read starts from the state of a new window. The listener and the change
- * callback stay: the page registers them when it starts. A test that starts the project list again in the same process calls it first.
+ * Clears the project list state of the window. A test reset equals a page that starts in a new window: the next read starts with the
+ * project list, the open projects and the owned projects of a new window, which hold none. The listener and the change callback stay,
+ * since the page registers them when it starts. A test calls it before each start that reads the store in the same process.
  */
 export function resetProjectList() {
   projects = [];
