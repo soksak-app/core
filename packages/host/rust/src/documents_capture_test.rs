@@ -3,7 +3,10 @@
 
 use serde_json::json;
 
-use super::{CaptureOptions, Request, capture_id, capture_options_json, capture_payload};
+use super::{
+    CaptureOptions, CaptureResult, Request, capture_id, capture_options_json, capture_payload,
+    capture_result,
+};
 
 fn request(options: Option<&str>) -> Request {
     Request {
@@ -108,4 +111,69 @@ fn each_capture_gets_a_distinct_32_character_lowercase_hexadecimal_id() {
         );
     }
     assert_ne!(first, second);
+}
+
+// contract: documents.capture.mode-refusal
+#[test]
+fn a_mode_outside_the_served_modes_is_refused_before_the_region_is_read() {
+    assert_eq!(
+        capture_options_json(&request(Some("rotate"))),
+        Err("document capture mode rotate is not implemented by the host".to_string())
+    );
+}
+
+// contract: documents.capture.reply
+#[test]
+fn a_path_reply_is_the_path_of_the_png() {
+    assert_eq!(
+        capture_result(r#"{"path":"/work/captures/shot.png"}"#),
+        Ok(CaptureResult::Path("/work/captures/shot.png".to_string()))
+    );
+}
+
+// contract: documents.capture.reply
+#[test]
+fn an_error_reply_is_the_refusal_with_its_text() {
+    assert_eq!(
+        capture_result(r#"{"error":"the region is hidden"}"#),
+        Err("the region is hidden".to_string())
+    );
+}
+
+// contract: documents.capture.reply
+#[test]
+fn an_empty_path_and_a_reply_that_is_not_json_are_invalid_replies() {
+    assert_eq!(
+        capture_result(r#"{"path":""}"#),
+        Err("document capture answered an invalid reply: {\"path\":\"\"}".to_string())
+    );
+    assert_eq!(
+        capture_result("not json"),
+        Err("document capture answered an invalid reply: not json".to_string())
+    );
+}
+
+// contract: documents.capture.frames-reply
+#[test]
+fn a_frames_reply_with_a_count_is_the_result_of_a_sequence() {
+    assert_eq!(
+        capture_result(r#"{"frames":["a.png","b.png"],"count":2}"#),
+        Ok(CaptureResult::Frames {
+            frames: vec!["a.png".to_string(), "b.png".to_string()],
+            count: 2,
+        })
+    );
+}
+
+// contract: documents.capture.frames-reply
+#[test]
+fn a_frames_reply_without_a_count_and_a_count_without_frames_are_invalid_replies() {
+    assert_eq!(
+        capture_result(r#"{"frames":["a.png"]}"#),
+        Err("document capture answered an invalid reply: {\"frames\":[\"a.png\"]}".to_string())
+    );
+    assert_eq!(
+        capture_result(r#"{"count":1}"#),
+        Err("document capture answered an invalid reply: {\"count\":1}".to_string())
+    );
 }
