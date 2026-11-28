@@ -2,14 +2,15 @@
 // case name, so that the test writes the recorded steps into the case file (packages/workbench/test/runtime/page-wire.js).
 //
 //   node scripts/record-page-wire-cases.mjs --report FILE [--cases DIR] [--tests DIR] [--jobs N]
+//   node scripts/record-page-wire-cases.mjs --classify-only --report FILE [--cases DIR]
 //
 // The report is a TSV file with the columns case, file, record_exit, class and note, and one row for every case of the folder.
 // The report and its logs are written outside the repository. A case whose record run fails keeps its committed file: the
 // script restores the content that the case had before the run. A changed case is classified against its committed version
-// (git show HEAD of the case folder): start-split, log-added, order, or other with the first differing step. The script exits
-// with 1 when a record run fails or a case has an error, and with 2 when the arguments are refused.
+// (git show HEAD of the case folder). --classify-only classifies the working tree against HEAD and runs no record. The script
+// exits with 1 when a record run fails or a case has an error, and with 2 when the arguments are refused.
 import {execFileSync, spawn} from 'node:child_process';
-import {mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
 import {basename, dirname, join, relative, resolve, isAbsolute} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -22,9 +23,13 @@ const RUN_KILL_MS = 600000;
 const COLUMNS = ['case', 'file', 'record_exit', 'class', 'note'];
 
 function parseArguments(argv) {
-  const options = {cases: DEFAULT_CASES, tests: DEFAULT_TESTS, report: '', jobs: 6};
+  const options = {cases: DEFAULT_CASES, tests: DEFAULT_TESTS, report: '', jobs: 6, classifyOnly: false};
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
+    if (flag === '--classify-only') {
+      options.classifyOnly = true;
+      continue;
+    }
     const value = argv[i + 1];
     if (!['--cases', '--tests', '--report', '--jobs'].includes(flag)) throw new Error(`unknown argument ${flag}`);
     if (value === undefined || value.startsWith('--')) throw new Error(`${flag} takes a value`);
@@ -82,32 +87,115 @@ function withoutLogSteps(steps) {
   return kept;
 }
 
-// Classifies the change of a case against its committed version. The first matching class wins.
-export function classify(committed, recorded) {
-  if (canonical(committed) === canonical(recorded)) return {class: 'unchanged', note: ''};
-  if (recorded.start !== undefined && committed.start === undefined) return {class: 'start-split', note: `the case names start ${recorded.start}`};
-  const recordedSteps = recorded.steps ?? [];
-  const committedSteps = committed.steps ?? [];
+// The calls of the flush stream: the host matches each of them in its own order, and its place among the other calls is not fixed
+// (docs/spec/cases/page-wire/README.md, Reader semantics).
+const FLUSH_CALLS = ['log', 'clock', 'batch'];
+
+// The steps of the page without the flush stream: a flush call and its reply are one step of that stream.
+function pageSteps(steps) {
+  const kept = [];
+  for (let i = 0; i < steps.length; i += 1) {
+    if (FLUSH_CALLS.includes(steps[i].call?.name)) {
+      if (steps[i + 1]?.reply !== undefined) i += 1;
+      continue;
+    }
+    kept.push(steps[i]);
+  }
+  return kept;
+}
+
+// The index of the first step at which two step lists differ, or the length of the shorter list when one is a prefix of the other.
+function firstDifference(left, right) {
+  const length = Math.min(left.length, right.length);
+  for (let i = 0; i < length; i += 1) {
+    if (canonical(left[i]) !== canonical(right[i])) return i;
+  }
+  return length;
+}
+
+const describeStep = (step) => step.call?.name ?? (step.reply !== undefined ? 'reply' : Object.keys(step)[0]);
+
+// Classifies the steps of a case: unchanged, log-added, order (only flush calls changed their place), or other.
+function classifySteps(committedSteps, recordedSteps) {
+  if (canonical(committedSteps) === canonical(recordedSteps)) return {class: 'unchanged', note: ''};
   const logless = withoutLogSteps(recordedSteps);
   if (logless.length < recordedSteps.length && canonical(logless) === canonical(committedSteps)) {
     return {class: 'log-added', note: `${recordedSteps.length - logless.length} steps of log`};
   }
-  if (canonical([...recordedSteps].map(canonical).sort()) === canonical([...committedSteps].map(canonical).sort())) {
-    return {class: 'order', note: 'the same steps in another order'};
+  const sameSteps = canonical([...recordedSteps].map(canonical).sort()) === canonical([...committedSteps].map(canonical).sort());
+  if (sameSteps) {
+    const recordedPage = pageSteps(recordedSteps);
+    const committedPage = pageSteps(committedSteps);
+    if (canonical(recordedPage) === canonical(committedPage)) return {class: 'order', note: 'only flush calls changed their place'};
+    // The same steps with a page step at another place: the first step that stands at another index is the moved one.
+    const index = firstDifference(recordedPage, committedPage);
+    return {class: 'other', note: `first moved step ${index} (${describeStep(recordedPage[index])})`};
   }
-  const length = Math.min(recordedSteps.length, committedSteps.length);
-  let first = length;
-  for (let i = 0; i < length; i += 1) {
-    if (canonical(recordedSteps[i]) !== canonical(committedSteps[i])) {
-      first = i;
-      break;
-    }
-  }
+  const first = firstDifference(recordedSteps, committedSteps);
   return {class: 'other', note: `first differing step ${first} (${recordedSteps.length} recorded, ${committedSteps.length} committed)`};
 }
 
+// A case that gains a start member has the steps of its start case before the mark. The steps after the mark are the own steps,
+// which are classified like the steps of any case; the note of the class names both parts.
+function classifyStartSplit(committed, recorded, startSteps) {
+  const name = recorded.start;
+  if (startSteps === null) return {class: 'other', note: `start case ${name} is missing`};
+  const count = startSteps.length;
+  const recordedSteps = recorded.steps ?? [];
+  const committedSteps = committed.steps ?? [];
+  const recordedHead = recordedSteps.slice(0, count);
+  if (recordedHead.length < count || canonical(recordedHead) !== canonical(startSteps)) {
+    return {class: 'other', note: `the steps before the start mark differ from start case ${name} at step ${firstDifference(recordedHead, startSteps)}`};
+  }
+  const committedHead = committedSteps.slice(0, count);
+  if (committedHead.length < count || canonical(committedHead) !== canonical(startSteps)) {
+    return {class: 'other', note: `the committed steps before the start mark differ from start case ${name} at step ${firstDifference(committedHead, startSteps)}`};
+  }
+  const own = classifySteps(committedSteps.slice(count), recordedSteps.slice(count));
+  if (own.class === 'unchanged') return {class: 'start-split', note: `the case names start ${name}`};
+  return {class: `start-split+${own.class}`, note: `the case names start ${name}; its own steps: ${own.note}`};
+}
+
+// The members of a case other than its steps and its start member, which the page or the recording does not change.
+const STEP_MEMBERS = ['steps', 'start'];
+function changedMembers(committed, recorded) {
+  const keys = new Set([...Object.keys(committed), ...Object.keys(recorded)].filter((key) => !STEP_MEMBERS.includes(key)));
+  return [...keys].filter((key) => canonical(committed[key]) !== canonical(recorded[key])).sort();
+}
+
+// The start steps of a case that names a start case, read from the working tree; null when the start case is not in the folder.
+function startStepsOf(recorded, casesDir) {
+  if (recorded.start === undefined) return null;
+  const path = join(casesDir, `${recorded.start}.json`);
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, 'utf8')).steps ?? [];
+}
+
+// Classifies the change of a case against its committed version. The steps are classified first; a change of another member is
+// reported as other, or appended to the class when the steps changed too. A changed variable is noted without a class of its own.
+export function classify(committed, recorded, startSteps = null) {
+  if (canonical(committed) === canonical(recorded)) return {class: 'unchanged', note: ''};
+  const verdict = recorded.start !== undefined && committed.start === undefined
+    ? classifyStartSplit(committed, recorded, startSteps)
+    : classifySteps(committed.steps ?? [], recorded.steps ?? []);
+  const members = changedMembers(committed, recorded);
+  if (verdict.class === 'unchanged') return members.length === 0 ? verdict : {class: 'other', note: `members ${members.join(', ')} differ`};
+  const others = members.filter((key) => key !== 'variables');
+  const variables = members.includes('variables') ? '; variables differ' : '';
+  if (others.length > 0) return {class: `${verdict.class}+other`, note: `${verdict.note}; members ${others.join(', ')} differ${variables}`};
+  return {class: verdict.class, note: `${verdict.note}${variables}`};
+}
+
+// The text of the case in HEAD, or null when HEAD holds no such file. The output buffer holds a case of any size: a case of 1.5 MB
+// exceeds the default buffer of execFileSync, which would otherwise report the case as missing.
 function committedText(casesDir, file) {
-  return execFileSync('git', ['-C', casesDir, 'show', `HEAD:./${file}`], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+  const object = `HEAD:./${file}`;
+  try {
+    execFileSync('git', ['-C', casesDir, 'cat-file', '-e', object], {stdio: ['ignore', 'pipe', 'pipe']});
+  } catch {
+    return null;
+  }
+  return execFileSync('git', ['-C', casesDir, 'show', object], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1024 * 1024 * 1024});
 }
 
 function recordCase(name, file, casesDir, logsDir) {
@@ -140,11 +228,50 @@ function recordCase(name, file, casesDir, logsDir) {
 
 const clean = (text) => String(text).replace(/[\t\r\n]+/g, ' ');
 
+// Classifies the working tree of the case folder against HEAD and runs no record. A case that HEAD does not hold is a start case
+// when a case names it, and an error otherwise.
+function classifyWorkingTree(options) {
+  const files = readdirSync(options.cases).filter((file) => file.endsWith('.json')).sort();
+  const texts = new Map(files.map((file) => [file, readFileSync(join(options.cases, file), 'utf8')]));
+  const namedBy = new Map();
+  for (const [file, text] of texts) {
+    const start = JSON.parse(text).start;
+    if (start !== undefined) namedBy.set(`${start}.json`, basename(file, '.json'));
+  }
+  const rows = files.map((file) => {
+    const name = basename(file, '.json');
+    const text = texts.get(file);
+    const committedRaw = committedText(options.cases, file);
+    if (committedRaw === null) {
+      if (namedBy.has(file)) return {row: [name, '-', '-', 'new-start-case', clean(`named by ${namedBy.get(file)}`)], failed: false};
+      return {row: [name, '-', '-', 'error', 'no committed version to compare'], failed: true};
+    }
+    if (committedRaw === text) return {row: [name, '-', '-', 'unchanged', ''], failed: false};
+    try {
+      const recorded = JSON.parse(text);
+      const verdict = classify(JSON.parse(committedRaw), recorded, startStepsOf(recorded, options.cases));
+      return {row: [name, '-', '-', verdict.class, clean(verdict.note)], failed: false};
+    } catch (error) {
+      return {row: [name, '-', '-', 'error', clean(error.message)], failed: true};
+    }
+  });
+  mkdirSync(dirname(options.report), {recursive: true});
+  const tsv = [COLUMNS, ...rows.map((result) => result.row)].map((row) => row.join('\t')).join('\n') + '\n';
+  writeFileSync(options.report, tsv);
+  const failed = rows.filter((result) => result.failed).length;
+  console.log(`classified ${rows.length} cases against HEAD: ${failed} with an error; report ${options.report}`);
+  if (failed > 0) process.exitCode = 1;
+}
+
 async function main() {
   const options = parseArguments(process.argv.slice(2));
   if (insideRepository(options.report) || insideRepository(join(dirname(options.report), `${basename(options.report)}.logs`))) {
     console.error(`the report ${options.report} is inside the repository; write it outside`);
     process.exitCode = 2;
+    return;
+  }
+  if (options.classifyOnly) {
+    classifyWorkingTree(options);
     return;
   }
   const logsDir = `${options.report}.logs`;
@@ -177,13 +304,16 @@ async function main() {
       return {row: [name, relFile, run.exit, 'record-failed', clean(note)], failed: true};
     }
     if (after === before) return {row: [name, relFile, run.exit, 'unchanged', ''], failed: false};
+    const committedRaw = committedText(options.cases, file);
+    if (committedRaw === null) return {row: [name, relFile, run.exit, 'error', 'no committed version to compare'], failed: true};
     let committed;
     try {
-      committed = JSON.parse(committedText(options.cases, file));
+      committed = JSON.parse(committedRaw);
     } catch (error) {
       return {row: [name, relFile, run.exit, 'error', clean(`no committed version to compare: ${error.message.split('\n')[0]}`)], failed: true};
     }
-    const verdict = classify(committed, JSON.parse(after));
+    const recorded = JSON.parse(after);
+    const verdict = classify(committed, recorded, startStepsOf(recorded, options.cases));
     return {row: [name, relFile, run.exit, verdict.class, clean(verdict.note)], failed: false};
   }
 

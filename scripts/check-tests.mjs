@@ -549,7 +549,7 @@ const FEATURE_LINKS = [
   {
     id: "F1426-7",
     implementation: [
-      { file: "scripts/record-page-wire-cases.mjs", symbol: "export function classify(committed, recorded) {" },
+      { file: "scripts/record-page-wire-cases.mjs", symbol: "export function classify(committed, recorded, startSteps = null) {" },
       { file: "scripts/record-page-wire-cases.mjs", symbol: "delete env.NODE_TEST_CONTEXT;" },
     ],
     tests: [

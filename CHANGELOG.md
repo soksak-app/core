@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1426-10: A page-wire recording that adds a missing top-level member to a case file inserts it before `steps` at the line of `steps`, so the other members of the file keep their bytes and the file stays valid JSON.
+- F1426-8: The page-wire batch classifier compares the own steps of a start-split case with the committed steps after the start, classes a reorder as `order` only within the flush stream (`log`, `clock`, `batch`), reads a committed case of any size, and `scripts/record-page-wire-cases.mjs --classify-only` classifies the working tree against HEAD without a record run.
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.
 - F1441: The mygo registry checks the params of a command registered on the surface of its caller, so an unknown member and a missing required member are refused with the texts of the page.
