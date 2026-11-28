@@ -1,8 +1,7 @@
 {
   "name": "settings-absent-plugin",
   "description": "The page applies a snapshot whose common and project settings hold a key of a plugin that is not loaded, reports the trace switch as off, and writes a change of another setting with its own key only: the write names no key of the plugin that is not loaded and no project.",
-  "replay": false,
-  "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
+  "replay": true,
   "variables": {
     "theme-1": {
       "type": "object",
@@ -32,6 +31,11 @@
     "cid": {
       "type": "string",
       "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.1",
+      "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "pb4ded2bc-e64a-4117-b237-e3d45756873e.3",
       "source": "page"
     }
   },
@@ -78,7 +82,37 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": "$theme-1"
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "4px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
       }
     },
     {
@@ -89,7 +123,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "$language"
+        "payload": "ko"
       }
     },
     {
@@ -113,7 +147,37 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": "$theme-2"
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "4.5px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
       }
     },
     {
@@ -124,7 +188,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "$language"
+        "payload": "ko"
       }
     },
     {
@@ -144,7 +208,7 @@
           "remove": []
         },
         "cids": [
-          "$cid"
+          "$generated-1"
         ]
       }
     },
@@ -165,7 +229,7 @@
       "reply": {
         "result": {
           "common": {
-            "gap": 9,
+            "gap": 8,
             "absent.option": 3
           },
           "pluginData": {},
@@ -178,6 +242,58 @@
             }
           ]
         }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#101117",
+            "--card": "#191b24",
+            "--fg": "#ececf5",
+            "--muted": "#8f92a4",
+            "--edge": "#2b2e3d",
+            "--rule": "#22242f",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364c",
+            "--bg1": "#12141c",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "4px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

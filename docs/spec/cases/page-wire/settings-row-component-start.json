@@ -5,22 +5,22 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.7",
+      "example": "p02c37b2b-0da1-4cfd-ae79-c230542723bb.7",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "66f01f5f-889b-4dbd-be0c-5f246874f0ce",
+      "example": "02c37b2b-0da1-4cfd-ae79-c230542723bb",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.8",
+      "example": "p02c37b2b-0da1-4cfd-ae79-c230542723bb.8",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "p66f01f5f-889b-4dbd-be0c-5f246874f0ce.9",
+      "example": "p02c37b2b-0da1-4cfd-ae79-c230542723bb.9",
       "source": "page"
     }
   },
@@ -100,6 +100,7 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -191,6 +192,7 @@
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -242,6 +244,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -293,6 +296,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -344,6 +348,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -395,6 +400,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "14px"
           }
         }
@@ -446,6 +452,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "14px"
           }
         }
@@ -497,6 +504,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "14px"
           }
         }
@@ -729,6 +737,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "14px"
           }
         }
@@ -903,6 +912,7 @@
             "--bw": "1px",
             "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
             "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "14px"
           }
         }
