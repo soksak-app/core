@@ -435,7 +435,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
-| Section | 선언된 섹션: `id`, `label`, `description`?, `items` | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다 | 없음 |
+| Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` 또는 `category` | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
@@ -589,9 +589,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
    - `select`: 자리 `<prefix><side>`의 세트 셀렉트이며 폭은 `set-order-select-w`(200)다. 항목은 `사용 안 함`과 모든 세트다. 세트 항목은 힌트 `목록 · <n>` 또는 `탭 · <n>`을 보이며 `<n>`은 세트의 섹션 수다. `core.settings.link {place, plugin, set, scope}`를 실행하며, `plugin`은 페이지의 플러그인이고 작업 공간 페이지에서는 `null`이다. 같은 변의 `toggle`이 꺼져 있으면 비활성이며, 꺼진 동안에도 저장된 연결은 남는다.
 6. 고스트 버튼 ↑(제목 `위로`)와 ↓(제목 `아래로`). ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
-작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다. 작업 공간 묶음은 카드 아래에 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
-
-목록 아래의 글은 행 순서와 상관없이 고정된 순서로 단축키를 보인다: `⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래`.
+작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
 
 프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다.
 
