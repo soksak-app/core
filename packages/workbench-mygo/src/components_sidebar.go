@@ -258,11 +258,12 @@ func setHeader(c *ui.Context, metrics SidebarMetrics, border ui.Color, children 
 		BorderWidth(0, 0, metrics.BorderWidth, 0).BorderColor(border).Children(children)
 }
 
-// headNumber draws the place of a sidebar in the set of the window, counted from 1, in weight 600 as the badge of the design
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// headNumber draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in color
+// on the accent-soft box of the declared minimum size, padding and radius (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
-	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Label).Children(func() {
-		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.StatusText).FontWeight(600).TextColor(color)
+	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Label).
+		Background(metrics.OrderBg).Radius(metrics.OrderRadius).MinWidth(metrics.OrderMin).Height(metrics.OrderMin).Padding(0, metrics.OrderPad).Children(func() {
+		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.OrderText).FontWeight(metrics.OrderWeight).Font(metrics.OrderFont).TextColor(color)
 	})
 }
 

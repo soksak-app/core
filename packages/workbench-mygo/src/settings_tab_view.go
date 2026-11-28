@@ -1409,7 +1409,7 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	palette := Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Rail: color("rail"),
 		AccFg: declared.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"), Warn: color("warn"),
-		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
+		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), AccSoft: color("acc-soft"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {
 		return Palette{}, failed
 	}

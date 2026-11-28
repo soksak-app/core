@@ -194,6 +194,8 @@ type Palette struct {
 	Ok, Warn ui.Color
 	// AccFg is the text color on the accent Rail, AccentForeground of Rail (docs/spec/settings.md#controls).
 	AccFg ui.Color
+	// AccSoft is the background of the order badge of a window sidebar head, the token acc-soft of the theme (docs/spec/settings.md#theme).
+	AccSoft ui.Color
 	// Gap is the gap setting: the full distance between two adjacent cards, 0 for the seam (docs/spec/settings.md#values).
 	Radius, Gap, BorderWidth float32
 }
@@ -283,7 +285,7 @@ func (d *Declarations) DefaultPalette() (Palette, error) {
 	}
 	return Palette{Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"),
 		Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"),
-		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
+		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: length("r"), Gap: length("gap"), BorderWidth: length("bw")}, failed
 }
 

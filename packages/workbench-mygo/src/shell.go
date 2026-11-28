@@ -109,7 +109,7 @@ type metrics struct {
 	space1, space2, space3, space4,
 	fieldPadY, selectArrowRoom, selectArrowInset,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
-	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
+	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
 
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
@@ -228,6 +228,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("bar-tab-add-pad", &m.barAddPad)
 	read("text-control-at-base", &m.textControlAtBase)
 	read("text-caption-at-base", &m.textCaptionAtBase)
+	read("order-badge-at-base", &m.orderBadgeAtBase)
 	read("dbg-card-w", &m.debugW)
 	share, ok := declared.HeightMetric("set-card-max-h")
 	if !ok {
@@ -774,6 +775,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	})
 	s.sidebars, err = NewSidebars(SidebarsOptions{Declared: options.Declared, Registry: s.registry, Binder: s.binder,
 		Look:        func() (float32, float32) { return s.palette.BorderWidth, s.textCaption() },
+		Order:       func() (ui.Color, float32) { return s.palette.AccSoft, s.textOrder() },
 		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
 		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus }, Missing: s.missingLook,
 		Plugin: s.missingPluginLine, Notices: s.errors})

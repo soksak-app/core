@@ -63,7 +63,9 @@ type SidebarChoice struct {
 // SidebarsOptions is what the sidebars of a window need.
 type SidebarsOptions struct {
 	// Look returns the width of a line and the size of a caption at the settings of the window.
-	Look     func() (float32, float32)
+	Look func() (float32, float32)
+	// Order is the background of the order badge of a head and its text size at the size setting.
+	Order    func() (ui.Color, float32)
 	Declared *Declarations
 	Registry *Registry
 	Binder   *Binder
@@ -189,6 +191,22 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	read("section-head-pad", &m.SectionHeadPad)
 	read("section-head-text", &m.SectionHeadText)
 	read("section-head-weight", &m.SectionHeadWeight)
+	read("order-badge-min", &m.OrderMin)
+	read("order-badge-pad", &m.OrderPad)
+	read("order-badge-radius", &m.OrderRadius)
+	if weight, ok := declared.Metric("order-badge-weight"); ok {
+		m.OrderWeight = int(weight)
+	} else {
+		failed = fmt.Errorf("the chrome metric order-badge-weight has no number")
+	}
+	m.OrderFont = declared.ChromeValue("order-badge-font")
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack(m.OrderFont); !ok {
+		failed = fmt.Errorf("the order badge font %s is not in the font catalog", m.OrderFont)
+	} else {
+		m.OrderFont = stack
+	}
 	read("line-height", &m.SectionHeadLine)
 	m.SectionHeadFont = declared.ChromeValue("ui-font")
 	read("sidebar-status-gap", &m.StatusGap)
@@ -517,6 +535,7 @@ func (s *Sidebars) Hide(c *ui.Context, frame SidebarFrame) {
 func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics := s.metrics
 	metrics.BorderWidth, metrics.StatusText = s.options.Look()
+	metrics.OrderBg, metrics.OrderText = s.options.Order()
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}

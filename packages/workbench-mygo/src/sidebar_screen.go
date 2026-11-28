@@ -42,9 +42,16 @@ func strokeIcon(body string) *ui.SVG {
 
 // SidebarMetrics are the chrome metrics of workbench.json that the frame reads, in points.
 type SidebarMetrics struct {
-	HeadH       float32
-	FootH       float32
-	SectionMinH float32
+	// OrderMin, OrderPad and OrderRadius are the minimum box, the side padding and the corner radius of the order badge of a head, and
+	// OrderText its text size at the size setting. OrderWeight and OrderFont are its weight and its font stack, and OrderBg its background
+	// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	OrderMin, OrderPad, OrderRadius, OrderText float32
+	OrderWeight                                int
+	OrderFont                                  string
+	OrderBg                                    ui.Color
+	HeadH                                      float32
+	FootH                                      float32
+	SectionMinH                                float32
 	// SectionHeadGap, SectionHeadPad and SectionHeadText are the gap, the side padding and the text size of a section header.
 	SectionHeadGap  float32
 	SectionHeadPad  float32

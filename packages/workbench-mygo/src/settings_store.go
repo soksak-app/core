@@ -119,6 +119,16 @@ func ReadSettingsCatalog() (*SettingsCatalog, error) {
 	return &catalog, nil
 }
 
+// FontStack returns the stack of the font with the id, and whether the catalog declares it.
+func (c *SettingsCatalog) FontStack(id string) (string, bool) {
+	for _, font := range c.Fonts {
+		if font.ID == id {
+			return font.Stack, true
+		}
+	}
+	return "", false
+}
+
 // Theme returns the theme name.
 func (c *SettingsCatalog) Theme(name string) (*CatalogTheme, error) {
 	for i := range c.Themes {

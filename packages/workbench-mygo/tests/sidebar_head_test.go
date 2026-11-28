@@ -5,6 +5,7 @@ package workbench_test
 import (
 	"image/color"
 	"slices"
+	"strconv"
 	"testing"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -69,6 +70,93 @@ func TestTheHeadNumberIsDrawnInTheTextColor(t *testing.T) {
 		}
 	}
 	t.Fatalf("no pixel of the head number of the left sidebar is the text color %v", fg)
+}
+
+// closeTo reports whether every channel of a and b differs by at most tolerance.
+func closeTo(a, b color.RGBA, tolerance int) bool {
+	d := func(x, y uint8) bool { return int(x)-int(y) <= tolerance && int(y)-int(x) <= tolerance }
+	return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
+}
+
+// softTokenOf returns the color of a theme token written with an alpha channel, as #rrggbbaa, and its alpha as a fraction.
+func softTokenOf(t *testing.T, name, mode, token string) (color.RGBA, float64) {
+	t.Helper()
+	for _, theme := range declaredThemes(t) {
+		if theme["name"] == name {
+			hex := theme[mode].(map[string]any)[token].(string)
+			if len(hex) != 9 {
+				t.Fatalf("the token %s is %q, not #rrggbbaa", token, hex)
+			}
+			channel := func(at int) uint8 {
+				v, err := strconv.ParseUint(hex[at:at+2], 16, 8)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return uint8(v)
+			}
+			alpha, _ := strconv.ParseUint(hex[7:9], 16, 8)
+			return color.RGBA{channel(1), channel(3), channel(5), 255}, float64(alpha) / 255
+		}
+	}
+	t.Fatalf("no theme %s", name)
+	return color.RGBA{}, 0
+}
+
+// The box of the order number is filled with the accent-soft token over the card, as the order badge of the design
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheHeadNumberBoxIsFilledWithTheAccentSoftToken(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	card := themeToken(t, "midnight", "dark", "card")
+	soft, alpha := softTokenOf(t, "midnight", "dark", "acc-soft")
+	mix := func(under, over uint8) uint8 { return uint8(float64(under)*(1-alpha) + float64(over)*alpha + 0.5) }
+	want := color.RGBA{mix(card.R, soft.R), mix(card.G, soft.G), mix(card.B, soft.B), 255}
+	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	if at := f.pixelOf(box.X+1, box.Y+box.H/2); !closeTo(at, want, 6) {
+		t.Fatalf("the box of the head number is %v, want the accent-soft token over the card %v", at, want)
+	}
+}
+
+// The box of the order number is the declared minimum height, and its corner is rounded by the declared radius.
+func TestTheHeadNumberBoxHasTheDeclaredHeightAndRadius(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	minimum, ok := declared.Metric("order-badge-min")
+	if !ok {
+		t.Fatal("the chrome metric order-badge-min is not declared")
+	}
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.settle()
+	card := themeToken(t, "midnight", "dark", "card")
+	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	if box.H != float32(minimum) {
+		t.Fatalf("the box of the head number is %v points high, want the declared %v", box.H, minimum)
+	}
+	if corner := f.pixelOf(box.X, box.Y); !closeTo(corner, card, 6) {
+		t.Fatalf("the corner of the head number box is %v, want the card %v outside the rounded corner", corner, card)
+	}
+}
+
+// The order badge declares its size relative to the base text, its weight and its font, which both hosts read
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheOrderBadgeDeclaresItsSizeWeightAndFont(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size, ok := declared.Metric("order-badge-at-base"); !ok || size != 10.5 {
+		t.Fatalf("the chrome metric order-badge-at-base is %v (declared %v), want 10.5", size, ok)
+	}
+	if weight, ok := declared.Metric("order-badge-weight"); !ok || weight != 600 {
+		t.Fatalf("the chrome metric order-badge-weight is %v (declared %v), want 600", weight, ok)
+	}
+	if font := declared.ChromeValue("order-badge-font"); font != "mono-system" {
+		t.Fatalf("the order badge font is %q, want the font id mono-system", font)
+	}
 }
 
 // The × of the head shows while the pointer is over its sidebar, and it turns the sidebar off.

@@ -117,6 +117,11 @@ func (s *Shell) textControl() float32 {
 // textBody is the size of the text that inherits it from the body of the page, the size setting.
 func (s *Shell) textBody() float32 { return float32(s.settings.Value("size").(float64)) }
 
+// textOrder is the size of the text of an order badge at the size setting.
+func (s *Shell) textOrder() float32 {
+	return float32(s.settings.Value("size").(float64)) * s.metrics.orderBadgeAtBase / s.metrics.textBase
+}
+
 // textCaption is the size of a caption at the size setting.
 func (s *Shell) textCaption() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.textCaptionAtBase / s.metrics.textBase

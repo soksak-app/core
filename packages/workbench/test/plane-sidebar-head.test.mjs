@@ -66,3 +66,19 @@ test("the head of the left window sidebar shows 1 and its × turns the sidebar o
     dom.window.close();
   }
 });
+
+// The order badge of the head is the design box: the accent-soft background, the text color fg, the declared minimum box with its
+// padding and radius, the mono font at the declared size and weight (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+test("the order badge of the head has the design box, colors and font", () => {
+  const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
+  const rule = css.match(/\.sidebar-head__order\{([^}]*)\}/);
+  assert.ok(rule, "the head has no rule for the order badge");
+  for (const declaration of [
+    "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--order-badge-weight)", "font-size:var(--order-badge-font-size)",
+    "font-family:var(--font-mono)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
+    "padding:0 var(--order-badge-pad)", "border-radius:var(--order-badge-radius)",
+  ]) {
+    assert.ok(rule[1].includes(declaration), `the order badge rule lacks ${declaration}`);
+  }
+  assert.match(css, /--order-badge-font-size:calc\(var\(--size\) \* var\(--order-badge-at-base\) \/ var\(--text-base\)\)/);
+});
