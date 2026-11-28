@@ -178,7 +178,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -8288,7 +8288,7 @@
             }
           ],
           "next": {
-            "ts_us": "<measured>",
+            "ts_us": 1499,
             "role": "host",
             "boot": "a",
             "seq": 509
@@ -16333,7 +16333,7 @@
             }
           ],
           "next": {
-            "ts_us": "<measured>",
+            "ts_us": 1999,
             "role": "host",
             "boot": "a",
             "seq": 1009
@@ -24378,7 +24378,7 @@
             }
           ],
           "next": {
-            "ts_us": "<measured>",
+            "ts_us": 2499,
             "role": "host",
             "boot": "a",
             "seq": 1509

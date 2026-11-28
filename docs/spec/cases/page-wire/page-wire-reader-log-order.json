@@ -34,20 +34,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": []
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "workspace",
         "payload": {
           "kind": "settings",
