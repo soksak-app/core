@@ -479,22 +479,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000100,
-          "mono_ns": 5000000100
-        }
-      }
-    },
-    {
-      "call": {
         "name": "projectRelease",
         "payload": "prj-a",
         "cids": [
@@ -509,22 +493,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000100,
-          "mono_ns": 5000000100
-        }
-      }
-    },
-    {
-      "call": {
         "name": "workspace",
         "payload": {
           "kind": "remove",
@@ -535,38 +503,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000100,
-          "mono_ns": 5000000100
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000100,
-          "mono_ns": 5000000100
-        }
       }
     },
     {
@@ -625,22 +561,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-1",
-          "mono_ns": "$clock-mono-ns-1"
-        }
-      }
-    },
-    {
-      "call": {
         "name": "sidecarsRetain",
         "payload": {
           "surfaces": [
@@ -667,19 +587,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000100,
-              "mono_ns": 5000000100,
-              "start": "$generated-2",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000100,
-              "mono_ns": 5000000100,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
@@ -746,8 +655,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000100,
-              "mono_ns": 5000000100,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
@@ -758,8 +667,8 @@
               }
             },
             {
-              "ts_us": 1791000000000100,
-              "mono_ns": 5000000100,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",

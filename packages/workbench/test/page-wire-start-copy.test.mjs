@@ -22,7 +22,7 @@ test("a case that copies the steps of its start case is refused", () => {
   const { directory, url } = caseDirectory([
     { name: "start-snapshot", description: "A start case.", replay: true, steps: startSteps },
     { name: "copy-snapshot", description: "A case that copies its start.", replay: true, start: "start-snapshot",
-      steps: [...startSteps, { call: { name: "log", payload: { action: "clock" } } }, { reply: { result: { ts_us: 1, mono_ns: 2 } } }] },
+      steps: [...startSteps, { call: { name: "log", payload: { action: "batch", events: [] } } }, { reply: { result: null } }] },
   ]);
   try {
     assert.throws(() => openPageWire("copy-snapshot", url), /copies the steps of its start case start-snapshot/);
@@ -35,7 +35,7 @@ test("a case with a start member and its own steps only is accepted", () => {
   const { directory, url } = caseDirectory([
     { name: "start-snapshot", description: "A start case.", replay: true, steps: startSteps },
     { name: "own-snapshot", description: "A case with its own steps.", replay: true, start: "start-snapshot",
-      steps: [{ call: { name: "log", payload: { action: "clock" } } }, { reply: { result: { ts_us: 1, mono_ns: 2 } } }] },
+      steps: [{ call: { name: "log", payload: { action: "batch", events: [] } } }, { reply: { result: null } }] },
   ]);
   try {
     assert.doesNotThrow(() => openPageWire("own-snapshot", url));
