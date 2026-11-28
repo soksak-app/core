@@ -7,7 +7,7 @@ import (
 
 // The path row of the home, which opens a path typed in the search field, labels the path with the colon of the design and is inset
 // by the empty padding of the design: 14 points at the sides, inside the 1-point border (settings-36 11.html, .ln-empty: padding
-// 18px 14px, gap 10px, label 이 경로를 프로젝트로 연다:).
+// 18px 14px, gap 10px, the label of the path row).
 func TestTheHomePathRowLabelIsInsetAndHasTheColon(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	f.run("core.home.search", map[string]string{"query": "/work/none"})

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The page 에이전트 연동 holds the group 계정 with one account list for each loaded plugin that declares accounts. The list is headed
+// The page agents holds the section accounts with one account list for each loaded plugin that declares accounts. The list is headed
 // by the plugin name, and its rows are the rows of the account list of the plugin page (docs/spec/settings.md#plugin-page).
 func TestTheAgentPageDrawsTheAccountListOfThePluginThatDeclaresAccounts(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}}}

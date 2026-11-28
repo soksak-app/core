@@ -46,7 +46,7 @@ type MissingLine struct {
 	Action *MissingAction
 }
 
-// missingWords are the state words of the sidebar note: an absent or available plugin is missing (없어), a disabled plugin is turned off (꺼져 있어).
+// missingWords are the state words of the sidebar note: an absent or available plugin is missing, a disabled plugin is turned off, each with the word of docs/spec/plugins.md#missing-plugins.
 var missingWords = map[string]string{"": "없어", "available": "없어", "disabled": "꺼져 있어"}
 
 // MissingLines returns one warning for each plugin of the missing sections of the frame, in the order of their first section, with the number of

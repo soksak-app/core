@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1316-43: The feature links of F949 and F955 name components.go for the divider symbols that F1290-24-5 moved.
+- F1333-1: The comments of the mygo workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
 - F1217-9-1-3: The web page and the mygo workbench refuse a plugin state without its folder count.
 - F1250-4-13-7: a Status of a plugin page without rows draws no empty list box in both hosts.
 - F1250-4-13-8: the web settings tab follows the statuses of the data items of a shown plugin page again.

@@ -57,7 +57,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 	})
 }
 
-// drawHomeList draws the project list of the home as one list named 프로젝트: a bordered card of the column's width, which holds the
+// drawHomeList draws the project list of the home as one list named by its declared label: a bordered card of the column's width, which holds the
 // group rows and the lines that stand in for them (settings-36 11.html, .ln-list).
 func (s *Shell) drawHomeList(c *ui.Context) {
 	m := s.metrics

@@ -11,7 +11,7 @@ import (
 )
 
 // TestASetRowIsDrawnAsACardWithItsActionsInASecondColumn checks the set row of Sidebar sets as the card of the design's .set-row: the
-// name starts inside the card at the padding of 12 points after the border of 1 point, and the button 삭제 ends inside the card at the same
+// name starts inside the card at the padding of 12 points after the border of 1 point, and the button core.settings-tab.delete ends inside the card at the same
 // padding, so the actions stand in a second column of the row (docs/spec/settings.md#sidebar-sets).
 func TestASetRowIsDrawnAsACardWithItsActionsInASecondColumn(t *testing.T) {
 	f := opened(t)
@@ -64,7 +64,7 @@ func TestASetCardHasTheLookOfTheDesign(t *testing.T) {
 
 // TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval checks the body of a set card as settings-sets.js draws it: the head line holds the
 // name and the neutral layout badge side by side, the chips of the list have no ×, which only the editor has, and the confirmation of a
-// removal stands in the actions column in place of 편집 and 삭제 (docs/spec/settings.md#sidebar-sets).
+// removal stands in the actions column in place of core.settings-tab.edit and core.settings-tab.delete (docs/spec/settings.md#sidebar-sets).
 func TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval(t *testing.T) {
 	f := settingsMetricsPage(t, "sets")
 	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
@@ -113,7 +113,7 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 	if gap, want := badge.X-(name.X+name.W), metric("set-card-name-gap"); math.Abs(float64(gap-want)) > 0.5 {
 		t.Errorf("the layout badge starts %v after the name, not set-card-name-gap %v", gap, want)
 	}
-	// The chips of the set 하나 are the first chips under its head.
+	// The chips of the first set of the fixture are the first chips under its head.
 	bottom := max(name.Y+name.H, badge.Y+badge.H)
 	first := float32(math.Inf(1))
 	for _, chip := range chips {
@@ -174,7 +174,7 @@ func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 	}
 }
 
-// TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign checks the caption 섹션 없음 as the .c-desc of the design: the help text size
+// TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign checks the caption of a set without sections as the .c-desc of the design: the help text size
 // set-text-help at weight 400, one line of that size high (design settings-36 11.html line 267, docs/spec/settings.md#sidebar-sets).
 func TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign(t *testing.T) {
 	f := opened(t)

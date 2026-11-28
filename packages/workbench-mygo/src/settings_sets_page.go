@@ -72,7 +72,7 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	for _, note := range s.missingNotes(b, set) {
 		lines = append(lines, []*SettingsControl{note})
 	}
-	// The actions (.set-set__actions): 편집, or 완료 while the set is edited, and 삭제; the confirmation of a removal stands in their place.
+	// The actions (.set-set__actions): core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete; the confirmation of a removal stands in their place.
 	var actions []*SettingsControl
 	switch {
 	case w.confirm.kind == "set" && w.confirm.id == set.ID:

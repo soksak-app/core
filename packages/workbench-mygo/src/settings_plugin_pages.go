@@ -242,7 +242,7 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 		chips = append(chips, b.pressedButton("filter:"+item[0], "core.settings-tab.filter", fmt.Sprintf("%s %d", item[1], counts[item[0]]),
 			"core.settings-tab.filter", map[string]any{"filter": item[0]}, w.filter == item[0]))
 	}
-	// The toolbar holds the search, the filter and the button 모두 업데이트 that installedTopRows makes while an update exists.
+	// The toolbar holds the search, the filter and the button core.settings-tab.plugins.update-all that installedTopRows makes while an update exists.
 	tool := settingsRow{name: "거르기", tool: true, controls: append([]*SettingsControl{search}, chips...)}
 	if all != nil {
 		tool.controls = append(tool.controls, all)
@@ -500,7 +500,7 @@ func sortBrowseCatalog(catalog []PluginRow, choice string) {
 	})
 }
 
-// browseMakerMatches reports whether a catalog row is in the chosen maker of the segment 만든 이: official is the maker soksak, community
+// browseMakerMatches reports whether a catalog row is in the chosen maker of the segment core.settings-tab.browse-maker: official is the maker soksak, community
 // every other maker, and all every row (docs/spec/settings.md#plugins).
 func browseMakerMatches(choice string, row PluginRow) bool {
 	switch choice {
@@ -594,7 +594,7 @@ func (s *Shell) registryCategories(row PluginRow) string {
 	return strings.Join(labels, ", ")
 }
 
-// registryMaker is the maker of the registry entry with 공식 after soksak, or a dash when the index lists none.
+// registryMaker is the maker of the registry entry with the official mark after soksak, or a dash when the index lists none.
 func registryMaker(row PluginRow) string {
 	if row.Maker == nil || *row.Maker == "" {
 		return "—"
@@ -686,7 +686,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 	if len(contributions) > 0 {
 		b.group("", "", contributions...)
 	}
-	// The rows 사용, 필요 and 제거 of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
+	// The rows enable, requires and remove of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
 	b.group("", "", info...)
 	if declared := s.units[item.ID]; unit != nil && declared != nil && declared.Accounts != nil {
 		s.buildAccounts(b, unit, declared.Accounts)
@@ -753,7 +753,7 @@ func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsR
 func (s *Shell) removalRow(b *settingsBuilder, plugin string) settingsRow {
 	w := &s.settingsTab
 	row := settingsRow{name: "제거", description: "설정 값은 남겨 두고, 다시 설치하면 이어서 쓴다."}
-	// The removal buttons are small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button.
+	// The removal buttons are small buttons of the design: the remove button and its confirmation are danger buttons, and the cancel button is a ghost button.
 	if w.confirm.kind == "plugin" && w.confirm.id == plugin {
 		no := b.small("plugin-no", "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "plugin", "id": plugin, "answer": "no"})
 		no.variant = "ghost"

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// accountsErrorShell builds a shell whose plugin agents declares accounts and stores the account a1 named 개인 of the kind claude, so
+// accountsErrorShell builds a shell whose plugin agents declares accounts and stores the account a1 with a Korean name of the kind claude, so
 // the listing of its accounts reads the stored records (docs/spec/plugins.md#accounts).
 func accountsErrorShell(t *testing.T) *Shell {
 	t.Helper()

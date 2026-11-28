@@ -15,7 +15,7 @@ func TestTheCenterReadAllIsAnIconNotAText(t *testing.T) {
 	}
 	f.click("core.chrome.notices", "")
 	f.settle()
-	// The label of the icon is 모두 읽음으로; a text that equals 모두 읽음 would be a drawn text button.
+	// The icon carries the read-all label as its accessible name; a drawn text that equals the label would be a drawn text button.
 	for _, text := range f.tester.Texts() {
 		if text == "모두 읽음" {
 			t.Fatalf("the center draws the text button 모두 읽음; the read-all control is an icon, and the texts are %q", f.tester.Texts())

@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// openWorkspace opens the page 작업 공간 of the settings tab in the scope.
+// openWorkspace opens the page workspace of the settings tab in the scope.
 func openWorkspace(t *testing.T, scope string) *shellFixture {
 	t.Helper()
 	f := openedShell(t)
@@ -13,7 +13,7 @@ func openWorkspace(t *testing.T, scope string) *shellFixture {
 	return f
 }
 
-// The row 열기 방식 is a segment of the two values, 별도 창 and 현재 창의 새 탭, as the spec states (docs/spec/settings.md#workspace).
+// The row projectOpening is a segment of the two values windows and tabs, as the spec states (docs/spec/settings.md#workspace).
 func TestTheOpeningRowOffersTheTwoSpecifiedValues(t *testing.T) {
 	f := openWorkspace(t, "common")
 	for _, text := range []string{"별도 창", "현재 창의 새 탭"} {
@@ -23,7 +23,7 @@ func TestTheOpeningRowOffersTheTwoSpecifiedValues(t *testing.T) {
 	}
 }
 
-// The row 열기 방식 is global: in project scope it stays drawn and takes no press (docs/spec/settings.md#workspace).
+// The row projectOpening is global: in project scope it stays drawn and takes no press (docs/spec/settings.md#workspace).
 func TestTheOpeningRowIsDisabledInProjectScope(t *testing.T) {
 	f := openWorkspace(t, "project")
 	var found bool
@@ -40,7 +40,7 @@ func TestTheOpeningRowIsDisabledInProjectScope(t *testing.T) {
 	}
 }
 
-// The group 프로젝트 폴더 draws its description and its row in both scopes; its row is global (docs/spec/settings.md#workspace).
+// The section projectFolder draws its description and its row in both scopes; its row is global (docs/spec/settings.md#workspace).
 func TestTheProjectFolderGroupIsDrawnInBothScopes(t *testing.T) {
 	for _, scope := range []string{"common", "project"} {
 		f := openWorkspace(t, scope)
@@ -50,7 +50,7 @@ func TestTheProjectFolderGroupIsDrawnInBothScopes(t *testing.T) {
 	}
 }
 
-// The button 찾아보기 of the folder row is global: it takes a press in the common scope and none in the project scope.
+// The button core.settings-tab.choose-folder of the folder row is global: it takes a press in the common scope and none in the project scope.
 func TestTheProjectFolderButtonIsGlobal(t *testing.T) {
 	for scope, disabled := range map[string]bool{"common": false, "project": true} {
 		f := openWorkspace(t, scope)

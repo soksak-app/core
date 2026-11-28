@@ -382,7 +382,7 @@ func TestTheAgentGroupSummarizesThePartsWithTheWarningIcon(t *testing.T) {
 	}
 }
 
-// A missing setup part whose state is absent shows the error 명령 경로 없음 through the error display path, which writes the record
+// A missing setup part whose state is absent shows the error of a missing command path through the error display path, which writes the record
 // `error: setup:<part>:<file>: <text>` to the application log, and a differing part writes no record (docs/spec/settings.md#agents).
 func TestTheMissingSetupPartsWriteOneRecordEach(t *testing.T) {
 	host := &setupHost{states: []setupAnswer{{parts: setupMissing}}}

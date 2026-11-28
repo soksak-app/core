@@ -17,7 +17,7 @@ func sideKeysOf(f *shellFixture, name string) []string {
 	return keys
 }
 
-// The workspace list of the page 사이드바 is one Order card: its four rows sit in the card, and the shortcut line stays under it
+// The list of the item sidebarOrder is one Order card: its four rows sit in the card, and the shortcut line stays under it
 // (docs/spec/settings.md#order-rows).
 func TestTheWorkspaceOrderDrawsItsRowsInOneCardWithTheShortcutsBelow(t *testing.T) {
 	f := opened(t)

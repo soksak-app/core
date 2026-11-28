@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// A row of Installed shows the badge 불러오지 못함 for a refused plugin, and not the badge 필요한 플러그인 없음, which the state requires
+// A row of Installed shows the refused badge for a refused plugin, and not the requires badge, which the state requires
 // shows (docs/spec/settings.md#plugins).
 func TestARefusedPluginRowShowsTheRefusedBadgeOnly(t *testing.T) {
 	record := func() map[string]any {
@@ -45,7 +45,7 @@ func TestARefusedPluginRowShowsTheRefusedBadgeOnly(t *testing.T) {
 	}
 }
 
-// A row of Installed shows the badge 개발 빌드 for an installed version newer than the newest published version
+// A row of Installed shows the development build badge for an installed version newer than the newest published version
 // (docs/spec/settings.md#plugins).
 func TestAnInstalledVersionNewerThanThePublishedOneShowsTheDevelopmentBuildBadge(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}}),
@@ -58,8 +58,8 @@ func TestAnInstalledVersionNewerThanThePublishedOneShowsTheDevelopmentBuildBadge
 	}
 }
 
-// A row of Installed shows the badge 필요한 플러그인 없음 for an enabled plugin whose required category no loaded plugin serves, and not
-// the badge 창을 다시 불러오면 적용 (docs/spec/settings.md#plugins).
+// A row of Installed shows the requires badge for an enabled plugin whose required category no loaded plugin serves, and not
+// the reload badge (docs/spec/settings.md#plugins).
 func TestAPluginThatRequiresAMissingCategoryShowsTheRequiresBadge(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("boxprobe", "textprobe"), categoryDocument)
 	if err := f.runQuiet("core.settings.open", nil); err != nil {
@@ -74,7 +74,7 @@ func TestAPluginThatRequiresAMissingCategoryShowsTheRequiresBadge(t *testing.T) 
 	}
 }
 
-// A row of Installed shows the badge 창을 다시 불러오면 적용 for an enabled plugin that the window did not load, which the next window
+// A row of Installed shows the reload badge for an enabled plugin that the window did not load, which the next window
 // loads (docs/spec/settings.md#plugins).
 func TestAnEnabledPluginThatTheWindowDidNotLoadShowsTheReloadBadge(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("boxprobe", "gamma"), categoryDocument)

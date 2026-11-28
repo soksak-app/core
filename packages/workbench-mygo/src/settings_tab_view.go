@@ -72,7 +72,7 @@ const (
 	controlStepper
 	controlText
 	controlCaption
-	// controlFolder is the path of a folder setting followed by its button 찾아보기, which is its browse control.
+	// controlFolder is the path of a folder setting followed by its button core.settings-tab.choose-folder, which is its browse control.
 	controlFolder
 	// controlMark is the mark of the common tab that the project value of its setting applies.
 	controlMark
@@ -134,7 +134,7 @@ type SettingsControl struct {
 	// Primary says that the button is the primary button of its group, drawn with the accent color (docs/spec/settings.md#controls).
 	Primary bool `json:"primary"`
 	// Icon is the name of the declared icon that a badge or a button shows before its text: the warning icon of the summary of the agent
-	// group (docs/spec/settings.md#agents), and the plus icon of the button 새 세트 (docs/spec/settings.md#sidebar-sets).
+	// group (docs/spec/settings.md#agents), and the plus icon of the button core.settings-tab.create (docs/spec/settings.md#sidebar-sets).
 	Icon string `json:"icon,omitempty"`
 
 	kind controlKind
@@ -186,7 +186,7 @@ type accountRow struct {
 	kind      string
 	kindLabel string
 	login     *SettingsControl
-	// detail holds the captions under the head: the end of the login as `<until>까지` when it is set.
+	// detail holds the captions under the head: the end of the login as the until caption of docs/spec/settings.md#plugin-page when it is set.
 	detail []string
 	// error is the text of the failure of the last status run of the account, "" when it has none (docs/spec/plugins.md#accounts).
 	error    string
@@ -215,7 +215,7 @@ type settingsRow struct {
 	lines         [][]*SettingsControl
 	// status says that the row is a Status, whose controls are its rows in the list of the design's .integ-list under the label.
 	status bool
-	// tool says that the row is the toolbar of 설치됨: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
+	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// note is the focus note of a window side row, shown beside its name (docs/spec/settings.md#plugin-page).
 	note string
@@ -402,9 +402,9 @@ func valueText(value any) string {
 	return fmt.Sprint(value)
 }
 
-// menuBadges sets the badge or the count at the end of the menu items: the warn count of the setup parts that are not ok on 에이전트 연동,
+// menuBadges sets the badge or the count at the end of the menu items: the warn count of the setup parts that are not ok on nav:agents,
 // the warn count of the plugins with a problem, else the acc count of the plugins with an update, else the folder count of the plugin state
-// on 설치됨, and the catalog count on 찾아보기 (docs/spec/settings.md#menu).
+// on nav:installed, and the catalog count on nav:browse (docs/spec/settings.md#menu).
 func (s *Shell) menuBadges(items []*SettingsControl) error {
 	rows := s.pluginRowsOf(s.pluginOperations.Status())
 	entries, err := s.installedEntries(rows)
@@ -455,7 +455,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	model := &settingsModel{labels: map[string]string{}}
 	b := &settingsBuilder{model: model, counts: map[string]int{}, descriptions: declaredDescriptions(s.settings.Catalog.Rows)}
 	model.close = b.add(SettingsControl{Name: "core.settings-tab.close", Key: text("close"), Label: "닫는다", Command: settingCommand("core.settings.close", nil), kind: controlButton})
-	// The menu lists the pages of the groups 설정 and 플러그인, each with its declared icon, and the plugins with settings
+	// The menu lists the pages of the core group and the plugin list group, each with its declared icon, and the plugins with settings
 	// (docs/spec/settings.md#menu).
 	icons := map[string]string{"installed": "settings-installed", "browse": "search"}
 	for _, page := range s.settings.Catalog.Rows.Pages {
@@ -529,7 +529,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		return nil, err
 	}
 	// The head shows the scope segment only while a project is selected, on a page with a setting that a project can override; a page with
-	// settings and none that a project can override shows the badge 전역 전용 in its place; Installed and Browse have no scope control
+	// settings and none that a project can override shows the global badge core.settings-tab.badge in its place; Installed and Browse have no scope control
 	// (docs/spec/settings.md#page-head). The agents page is global (docs/spec/settings.md#agents).
 	switch {
 	case w.page == "installed" || w.page == "browse" || len(model.groups) == 0:
@@ -607,8 +607,8 @@ func (s *Shell) row(b *settingsBuilder, name string, control *SettingsControl) s
 	return row
 }
 
-// overrideControls are the controls of a setting that the selected project overrides: in the project tab the badge <project> 값 and the
-// reset titled <label> 전역 값으로 되돌리기, in the common tab the warn chip <project>: <value> that opens the project tab
+// overrideControls are the controls of a setting that the selected project overrides: in the project tab the project value badge and the
+// reset core.settings-tab.reset titled by the label, in the common tab the warn chip <project>: <value> that opens the project tab
 // (docs/spec/settings.md#scope-of-a-control).
 func (s *Shell) overrideControls(b *settingsBuilder, key, name string) []*SettingsControl {
 	if !s.settings.Overridden(key) || s.settings.Project() == "" {
@@ -866,7 +866,7 @@ func labelled(values []string, labels map[string]string) ([][2]string, error) {
 
 // pluginMenuItems returns the installed plugins by id: each has an item of the menu group, and its own page whether or not it
 // declares settings (docs/spec/settings.md#menu).
-// menuPlugins are the plugins of the group 설정이 있는 플러그인: the loaded and enabled plugins that declare settings or accounts, by id
+// menuPlugins are the plugins of the group of plugins with settings: the loaded and enabled plugins that declare settings or accounts, by id
 // (docs/spec/settings.md#menu).
 func (s *Shell) menuPlugins() []PluginRow {
 	var items []PluginRow
@@ -916,7 +916,7 @@ func accountKindTip(row *accountRow) string {
 	return row.kindLabel
 }
 
-// accountBadge is the login badge of an account: 로그인 중 (acc) while its login runs, 로그인됨 (ok), 로그인 안 됨 (neutral) and - (neutral)
+// accountBadge is the login badge of an account: the running text (acc) while its login runs, the logged-in text (ok), the logged-out text (neutral) and - (neutral)
 // for a kind without a login state (docs/spec/settings.md#plugin-page).
 func accountBadge(account AccountView) *SettingsControl {
 	text, tone := "-", "neutral"
@@ -965,7 +965,7 @@ func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraf
 	w.accountDraftsVersion++
 }
 
-// accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, `<name> 계정 제거`
+// accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, which names the account
 // (docs/spec/settings.md#plugin-page).
 func accountRemove(b *settingsBuilder, account AccountView, params map[string]any) *SettingsControl {
 	remove := b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.Name+" 계정 제거", "core.accounts.remove", params)
@@ -1056,7 +1056,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	for i, item := range declared.Kinds {
 		options[i], values[i], labels[item.Value] = [2]string{item.Value, item.Label}, item.Value, item.Label
 	}
-	// The identifier is in the mono font, the kind select has the declared width, and 추가 is the primary button with the plus icon
+	// The identifier is in the mono font, the kind select has the declared width, and core.settings-tab.account-add is the primary button with the plus icon
 	// (docs/spec/settings.md#plugin-page).
 	name := accountField(b, "account-name", "core.settings-tab.account-name", plugin.ID, draft.name)
 	name.mono = true
@@ -1679,9 +1679,9 @@ type windowParam struct {
 	Answer string `json:"answer,omitempty"`
 	// HideInstalled is the switch of Browse, and More asks for the next rows of Browse.
 	HideInstalled *bool `json:"hideInstalled,omitempty"`
-	// Maker is the choice of the segment 만든 이 of Browse.
+	// Maker is the choice of the segment core.settings-tab.browse-maker of Browse.
 	Maker *string `json:"maker,omitempty"`
-	// Sort is the choice of the select 정렬 of Browse.
+	// Sort is the choice of the select core.settings-tab.browse-sort of Browse.
 	Sort   *string `json:"sort,omitempty"`
 	More   bool    `json:"more,omitempty"`
 	Filter string  `json:"filter,omitempty"`

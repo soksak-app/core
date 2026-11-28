@@ -722,8 +722,8 @@ func TestAStoredPluginValueThatNamesNoLoadedPluginIsALoadErrorOfItsKeyAlone(t *t
 	}
 }
 
-// The head of 설치됨 is the toolbar of the design: the Search, then the filter as one Segmented on the same line, whose choices stand
-// side by side inside its box, and no row named 거르기 (docs/spec/settings.md#plugins).
+// The head of the page installed is the toolbar of the design: the Search, then the filter as one Segmented on the same line, whose choices stand
+// side by side inside its box, and no row named by the label of core.settings-tab.filter (docs/spec/settings.md#plugins).
 func TestTheHeadOfInstalledIsTheToolbarWithTheSegmentedFilter(t *testing.T) {
 	f := installedFixture(t)
 	f.run("core.settings.open", nil)
@@ -782,7 +782,7 @@ func browseFixtureWithMakers(t *testing.T, makers map[string]string, installed .
 	return f
 }
 
-// The segment 만든 이 of Browse has the choices 모두, 공식 and 커뮤니티, and keeps the catalog plugins of the chosen maker: 공식 those whose
+// The segment core.settings-tab.browse-maker of Browse has the choices all, official and community, and keeps the catalog plugins of the chosen maker: official those whose
 // maker is soksak (docs/spec/settings.md#plugins).
 func TestTheMakerSegmentKeepsThePluginsOfTheChosenMaker(t *testing.T) {
 	f := browseFixtureWithMakers(t, map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"})
@@ -840,7 +840,7 @@ func browseFixtureWithUpdates(t *testing.T, makers, updated map[string]string, i
 	return f
 }
 
-// The select 정렬 of Browse has the choices 최근 업데이트 순 (updated) and 이름 순 (name), and orders the catalog by the newest update
+// The select core.settings-tab.browse-sort of Browse has the choices updated and name, and orders the catalog by the newest update
 // date first, or by name; the default is name (docs/spec/settings.md#plugins).
 func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
 	makers := map[string]string{"zzz": "soksak", "aaa": "community", "mmm": "soksak"}
@@ -859,7 +859,7 @@ func TestTheSortSelectOrdersTheCatalog(t *testing.T) {
 	}
 }
 
-// The row of Browse shows the badge 공식 for the maker soksak, and the meta line `<category label> · <maker> · 업데이트 <date>` of the
+// The row of Browse shows the official badge for the maker soksak, and the meta line of category label, maker and update date of the
 // registry entry, with a part without a value left out (docs/spec/settings.md#browse).
 func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testing.T) {
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak", "bbb": "community"}, map[string]string{"aaa": "2026-05-01"})
@@ -880,8 +880,8 @@ func TestTheBrowseRowShowsTheOfficialBadgeAndTheCategoryMakerAndUpdate(t *testin
 	}
 }
 
-// The page of a plugin before installation has the rows 분류, 만든 이 and 업데이트 from the registry entry, with the maker soksak marked
-// 공식 (docs/spec/settings.md#plugin-page).
+// The page of a plugin before installation has the rows categories, maker and update date from the registry entry, with the maker soksak marked
+// official (docs/spec/settings.md#plugin-page).
 func TestThePageBeforeInstallationShowsTheCategoryMakerAndUpdate(t *testing.T) {
 	f := browseFixtureWithUpdates(t, map[string]string{"aaa": "soksak"}, map[string]string{"aaa": "2026-05-01"})
 	f.run("core.settings-tab.plugin", map[string]any{"plugin": "aaa"})

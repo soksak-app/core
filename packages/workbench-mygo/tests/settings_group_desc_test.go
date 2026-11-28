@@ -8,7 +8,7 @@ import (
 
 // The description of a section is at most set-grp-d-w wide and wraps within it, the max-width of .set-group__desc in
 // packages/workbench/settings.css (docs/spec/settings.md#controls). The test declares a width below the length of a description of
-// the page 모양, so the bound shows on a description of the shipped pages.
+// the page look, so the bound shows on a description of the shipped pages.
 func TestTheDescriptionOfASectionIsAtMostTheDescriptionWidth(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {

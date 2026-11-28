@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The description of the page Sidebar sets is drawn once, by the page head; the group 세트 carries no second copy of it
+// The description of the page Sidebar sets is drawn once, by the page head; the section sets carries no second copy of it
 // (docs/spec/settings.md#pages).
 func TestTheSetsPageDrawsItsDescriptionOnce(t *testing.T) {
 	f := opened(t)

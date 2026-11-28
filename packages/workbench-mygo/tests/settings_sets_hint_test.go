@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// TestTheSectionOptionsShowThePluginIdAsTheirHint checks that each option of the select 섹션 추가… shows the id of its plugin as the hint
+// TestTheSectionOptionsShowThePluginIdAsTheirHint checks that each option of the section select of the set editor shows the id of its plugin as the hint
 // after its label (docs/spec/settings.md#sidebar-sets).
 func TestTheSectionOptionsShowThePluginIdAsTheirHint(t *testing.T) {
 	f := newShell(t, acme())

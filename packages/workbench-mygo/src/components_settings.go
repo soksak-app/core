@@ -174,7 +174,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			}
 		})
 	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.
+		// .set-folder: the path (.set-path), which wraps anywhere, and the browse button core.settings-tab.choose-folder after it, in the control column.
 		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
 			s.drawControl(c, control.browse, pane)
@@ -451,7 +451,7 @@ func (s *Shell) exposedBox(c *ui.Context, name, command, item string) ui.Element
 }
 
 // drawSettingsToast draws the undo toast, the .set-toast of the web tab: one box of set-toast-h on the card with the edge, its text and
-// the ghost sm button 되돌리기, which runs core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
+// the ghost sm button core.settings-tab.undo, which runs the command core.settings-tab.undo (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane settingsPane) {
 	text := toast.text
 	// The row is a status with the text as its label, so the element tree keeps it (an unnamed container is not kept).
@@ -508,7 +508,7 @@ func (s *Shell) drawPluginHead(c *ui.Context, plugin *pluginHead, pane settingsP
 	}
 }
 
-// drawSettingsScopeRow draws the scope segment of the head: one Segmented 설정 범위 that holds one segment of each scope
+// drawSettingsScopeRow draws the scope segment of the head: one Segmented core.settings-tab.scope that holds one segment of each scope
 // (docs/spec/settings.md#page-head).
 func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
@@ -532,8 +532,8 @@ func (s *Shell) settingsPath(text ui.Element) ui.Element {
 	return text.Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Muted)
 }
 
-// drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group 설정 with
-// the core pages, the group 플러그인 with the list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
+// drawSettingsMenu draws the menu at the left of the tab as the menu of the settings design: the search field on top, the group of
+// the core pages, the group of the plugin list pages, and the group of the plugins with settings (docs/spec/settings.md#menu).
 func (s *Shell) drawSettingsMenu(c *ui.Context, model *settingsModel, pane settingsPane) {
 	ui.Column(c).Width(pane.menuW).Shrink(0).FillHeight().Justify(ui.Start).Gap(pane.menuGap).Padding(pane.menuPadY, pane.menuPadX).
 		BorderWidth(0, s.palette.BorderWidth, 0, 0).BorderColor(s.palette.Rule).Children(func() {
@@ -950,7 +950,7 @@ func (s *Shell) missingLook() MissingLook {
 		SideMargin: metric("space-2"), Glyph: s.designIcon("badge-warn"), Button: s.buttonLook("secondary", false, true, s.readSettingsPane())}
 }
 
-// drawToolbar draws a toolbar row, the head of 설치됨 in the settings design: one wrapping line with the gap space-2 and the margin
+// drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap space-2 and the margin
 // space-3 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
 // and the room that is left stands before the other buttons, so they end at the end of the line.
 func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
@@ -1171,7 +1171,7 @@ func (s *Shell) drawSetupRow(c *ui.Context, control *SettingsControl, pane setti
 				if row.failed {
 					ui.Text(c, "오류").Wrap().FontSize(s.textControl()).TextColor(s.palette.Muted)
 				} else if row.absent {
-					// The state 없음 uses the error color of the design (settings-36 11.html, the badge err).
+					// The absent state uses the error color of the design (settings-36 11.html, the badge err).
 					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.No)
 				} else {
 					ui.Text(c, row.state).Wrap().FontSize(s.textControl()).TextColor(s.palette.Fg)
@@ -1213,7 +1213,7 @@ func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane set
 }
 
 // drawSettingsFoot draws the foot of the tab, the .set-foot of the web tab under its top rule: the icon badge-ok in the ok tone and the
-// line 바꾼 값은 바로 저장된다 at its start, then the undo toast at its end while one is shown (docs/spec/settings.md#saving-and-undo).
+// saved note of docs/spec/settings.md#saving-and-undo at its start, then the undo toast at its end while one is shown (docs/spec/settings.md#saving-and-undo).
 func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane settingsPane) {
 	ui.Column(c.Key(settingsFootRow{})).Size(width, height).Shrink(0).Children(func() {
 		ui.Box(c).Height(s.palette.BorderWidth).FillWidth().Shrink(0).Background(s.palette.Rule)
@@ -1287,7 +1287,7 @@ func (p PlainControls) drawSelect(c *ui.Context, binder *Binder, name, label str
 // drawStatusList draws a Status as the wide row of the design: its label area over the list (.set-status), a box of the rule border and
 // set-status-r corner whose rows (.set-status__row) stand on the background with a rule line between two rows. A row is the badge in the
 // column set-status-badge-w wide, its label at set-text and weight 550 over its path, which ends with … when it does not fit, and the
-// button 고치기 at its end (docs/spec/settings.md#declarations).
+// item command button core.settings-tab.button at its end (docs/spec/settings.md#declarations).
 func (s *Shell) drawStatusList(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Column(c).FillWidth().Gap(pane.rowGap).Children(func() {
 		if row.name != "" || row.description != "" {

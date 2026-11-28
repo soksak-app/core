@@ -26,7 +26,7 @@ func TestTheNoticeCenterGearHasTheSizeOfTheTitleBarGear(t *testing.T) {
 	}
 }
 
-// The settings tab chip names the tab 설정 beside the settings icon, not beside a gear character of the text
+// The settings tab chip names the tab by its title beside the settings icon, not beside a gear character of the text
 // (docs/spec/settings.md#opening-and-closing).
 func TestTheSettingsChipDrawsTheGearAsTheSettingsIcon(t *testing.T) {
 	f := noticeShell(t, nil)

@@ -406,7 +406,7 @@ func TestTheUndoOfANewProjectOverrideResetsIt(t *testing.T) {
 	}
 }
 
-// The foot of the tab always shows the line of saving, the text 바꾼 값은 바로 저장된다, with no change made, and the toast of a change
+// The foot of the tab always shows the line of saving of docs/spec/settings.md#saving-and-undo, with no change made, and the toast of a change
 // is drawn in the same foot (docs/spec/settings.md#saving-and-undo).
 func TestTheFootShowsTheLineOfSavingWithoutAChange(t *testing.T) {
 	f := newShell(t, acme())

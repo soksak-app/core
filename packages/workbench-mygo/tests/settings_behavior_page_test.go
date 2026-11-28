@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The page 동작 shows its groups in every scope: a row that only the global scope sets is drawn disabled in a project scope, not
+// The page behavior shows its groups in every scope: a row that only the global scope sets is drawn disabled in a project scope, not
 // left out (docs/spec/settings.md#pages and docs/spec/settings.md#scope-of-a-control).
 func TestTheBehaviorPageKeepsItsMemoryAndNoticeGroupsInAProjectScope(t *testing.T) {
 	project := storedProject(tab("tab-aaaaaa", "other"))
@@ -19,7 +19,7 @@ func TestTheBehaviorPageKeepsItsMemoryAndNoticeGroupsInAProjectScope(t *testing.
 	}
 }
 
-// The row 보기 프로세스 draws its description, which the declaration gives as 새로 여는 보기부터 적용된다. (docs/spec/settings.md#pages).
+// The row viewProcess draws the description that the declaration gives it (docs/spec/settings.md#pages).
 func TestTheBehaviorPageDrawsTheDescriptionOfTheViewProcessRow(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
@@ -38,7 +38,7 @@ func listHas(values []string, want string) bool {
 	return false
 }
 
-// The rows of the page 동작 that only the global scope sets are disabled in a project scope, as the page of the web draws them
+// The rows of the page behavior that only the global scope sets are disabled in a project scope, as the page of the web draws them
 // (docs/spec/settings.md#scope-of-a-control).
 func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) {
 	project := storedProject(tab("tab-aaaaaa", "other"))
@@ -55,7 +55,7 @@ func TestTheGlobalOnlyRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing
 	if !language.Disabled {
 		t.Fatal("the global-only row 언어 is enabled in a project scope")
 	}
-	// The segments of 보기 프로세스 are labeled with their values, and the segment of each value takes no press in a project scope.
+	// The segments of viewProcess are labeled with their values, and the segment of each value takes no press in a project scope.
 	segment, ok := labeledNode(nodes, "플러그인마다 하나")
 	if !ok {
 		t.Fatalf("no segment 플러그인마다 하나 in %q", f.tester.Texts())
@@ -76,7 +76,7 @@ func TestTheMemoryDelayRefusesMinutesOutsideItsRange(t *testing.T) {
 	}
 }
 
-// The rows of 알림 are global only, so a project scope draws them disabled (docs/spec/notifications.md#settings).
+// The rows of the section notices are global only, so a project scope draws them disabled (docs/spec/notifications.md#settings).
 func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) {
 	project := storedProject(tab("tab-aaaaaa", "other"))
 	f := newTabShell(t, &storedHost{projects: []map[string]any{project}})
@@ -84,7 +84,7 @@ func TestTheNoticeRowsOfTheBehaviorPageAreDisabledInAProjectScope(t *testing.T) 
 	f.click("core.chrome.settings", "")
 	f.shellFixture.run("core.settings-tab.nav", map[string]any{"page": "behavior"})
 	f.shellFixture.run("core.settings-tab.scope", map[string]any{"scope": "project"})
-	// The segments of 토스트 모양 are labeled with their values; each takes no press in a project scope.
+	// The segments of toastStyle are labeled with their values; each takes no press in a project scope.
 	segment, ok := labeledNode(f.tester.ElementTree(), "한 줄")
 	if !ok {
 		t.Fatalf("no segment 한 줄 of 토스트 모양 in a project scope; the texts are %q", f.tester.Texts())

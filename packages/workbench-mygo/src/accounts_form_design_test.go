@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// The new-account form of the group Accounts: the identifier field is in the mono font, and the button 추가 is the primary button with
+// The new-account form of the group Accounts: the identifier field is in the mono font, and the add button core.settings-tab.account-add is the primary button with
 // the plus icon (docs/spec/settings.md#plugin-page).
 func TestTheNewAccountFormDrawsItsFieldInMonoAndItsButtonAsPrimaryWithPlus(t *testing.T) {
 	s := accountsErrorShell(t)

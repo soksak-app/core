@@ -725,7 +725,7 @@ func TestTheHomeLogoIsNotASecondBrandControl(t *testing.T) {
 }
 
 // The project list of the home is one list, as wide as the home column and centred in the window (settings-36 11.html, .ln-list in
-// .ln-in, which is min(660px, 100%) wide). Its role is a list named 프로젝트, as the design's listbox is.
+// .ln-in, which is min(660px, 100%) wide). Its role is a list named by its declared label, as the design's listbox is.
 func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	declared, err := workbench.Declared()
@@ -755,7 +755,7 @@ func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 }
 
 // The project home brand shows the SOKSAK wordmark beside its logo, as the design's brand does (settings-36 11.html, .ln-brand: the
-// wordmark is SOKSAK in mono 700 14px, the line 어디서 시작할까? follows it).
+// wordmark is SOKSAK in mono 700 14px, the start question line of the design follows it).
 func TestTheHomeBrandShowsTheSoksakWordmark(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	if _, ok := f.tester.Find("SOKSAK"); !ok {

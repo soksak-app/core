@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// accountsDocumentTwo declares the plugin agents and a second plugin tools that also declares accounts, so the page 에이전트 연동 shows one
+// accountsDocumentTwo declares the plugin agents and a second plugin tools that also declares accounts, so the page agents shows one
 // account list for each of them.
 var accountsDocumentTwo = strings.TrimSuffix(accountsDocument, "]}") + `,
 	{"id":"tools","package":"tools","version":"1.0.0","folder": "/installed/tools", "manifest":{"maker":"acme","id":"tools","name":"도구","description":"도구 정의.",
@@ -31,7 +31,7 @@ func twoAccountsShell(t *testing.T, host *accountsHost, records map[string][]map
 	return newShell(t, stored)
 }
 
-// The page 에이전트 연동 holds one account list for each loaded plugin that declares accounts. Each list keeps its own draft of the new
+// The page agents holds one account list for each loaded plugin that declares accounts. Each list keeps its own draft of the new
 // account and of the account in edit, and each add command takes the plugin of its list (docs/spec/settings.md#plugin-page).
 func TestTheAgentPageKeepsOneDraftForEachAccountList(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedOut}, {stdout: loggedOut}}}

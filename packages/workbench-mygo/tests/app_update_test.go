@@ -253,7 +253,7 @@ func openInstalled(t *testing.T, f *shellFixture) {
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 }
 
-// The core update is a plugin row of Installed: its name is core, its meta line is core · v<running>, and its badge is 업데이트 <available>
+// The core update is a plugin row of Installed: its name is core, its meta line is core · v<running>, and its badge is the update badge with the available version
 // (docs/spec/settings.md#installed).
 func TestTheCoreUpdateIsAPluginRowWithItsMetaAndBadge(t *testing.T) {
 	f, _ := updateShell(t, appRelease)
@@ -271,7 +271,7 @@ func TestTheCoreUpdateIsAPluginRowWithItsMetaAndBadge(t *testing.T) {
 	}
 }
 
-// Update all counts only the plugin rows with an update: the core update alone shows no 모두 업데이트 button (docs/spec/settings.md#installed).
+// Update all counts only the plugin rows with an update: the core update alone shows no button core.settings-tab.plugins.update-all (docs/spec/settings.md#installed).
 func TestUpdateAllDoesNotCountTheCoreRow(t *testing.T) {
 	f, _ := updateShell(t, appRelease)
 	f.run("core.settings.open", nil)

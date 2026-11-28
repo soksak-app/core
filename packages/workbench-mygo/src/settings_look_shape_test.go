@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// The group 형태 has the description of the specification (docs/spec/settings.md#pages).
+// The shape group of the page Look has the description of the specification (docs/spec/settings.md#pages).
 func TestTheShapeGroupHasTheSpecifiedDescription(t *testing.T) {
 	for _, group := range lookModel(t) {
 		if group.name != "형태" {

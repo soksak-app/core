@@ -150,7 +150,7 @@ func countText(nodes []ui.ElementNode, text string) int {
 	return n
 }
 
-// The page of a plugin draws its name and its description once, in the page head above the pane, and its rows 사용 and 제거 stand in
+// The page of a plugin draws its name and its description once, in the page head above the pane, and its rows enable and remove stand in
 // the box of the design (docs/spec/settings.md#plugin-page).
 func TestAPluginPageDrawsItsNameAndDescriptionOnceInTheHead(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
@@ -165,7 +165,7 @@ func TestAPluginPageDrawsItsNameAndDescriptionOnceInTheHead(t *testing.T) {
 	}
 }
 
-// The rows 사용 and 제거 of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
+// The rows enable and remove of an installed plugin stand in the box of the design (docs/spec/settings.md#plugin-page).
 func TestTheRowsOfAnInstalledPluginStandInTheBox(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
 	f.clickQuiet("core.chrome.settings", "")
@@ -190,7 +190,7 @@ func TestTheRowsOfAnInstalledPluginStandInTheBox(t *testing.T) {
 	}
 }
 
-// The removal buttons of a plugin page are small buttons of the design: 제거… and 제거 are danger buttons, and 취소 is a ghost button
+// The removal buttons of a plugin page are small buttons of the design: the remove button and its confirmation are danger buttons, and the cancel button is a ghost button
 // (docs/spec/settings.md#plugin-page).
 func TestTheRemovalButtonsOfAPluginPageAreDangerAndGhost(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)

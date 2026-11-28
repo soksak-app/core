@@ -7,7 +7,7 @@ import (
 )
 
 // The AccountList of the agents page draws each account as its identifier and CLI line, a badge with its login state, the expiry
-// as its own line, the usage lines and the buttons, and the new account row disables 추가 while its name is empty
+// as its own line, the usage lines and the buttons, and the new account row disables core.settings-tab.account-add while its name is empty
 // (docs/spec/settings.md#plugin-page).
 func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) {
 	host := &accountsHost{runs: []accountAnswer{{stdout: loggedIn}, {stdout: loggedOut}, {stdout: loggedOut}}}
@@ -50,7 +50,7 @@ func TestTheAccountListDrawsTheBadgeAndTheExpiryLineOfEachAccount(t *testing.T) 
 	}
 }
 
-// addDisabled tells whether the control 추가 of the new account row is disabled.
+// addDisabled tells whether the control core.settings-tab.account-add of the new account row is disabled.
 func addDisabled(f *shellFixture) bool {
 	for _, control := range f.modal().Controls {
 		if control.Name == "core.settings-tab.account-add" {

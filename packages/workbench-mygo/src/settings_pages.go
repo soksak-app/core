@@ -311,7 +311,7 @@ func (s *Shell) buildAgents(b *settingsBuilder) error {
 	return nil
 }
 
-// buildAgentAccounts adds the group 계정 of the agent page: one account list for each loaded plugin that declares accounts, each headed
+// buildAgentAccounts adds the accounts group of the agent page: one account list for each loaded plugin that declares accounts, each headed
 // by the plugin name (docs/spec/settings.md#plugin-page). The group is left out while no plugin declares accounts.
 func (s *Shell) buildAgentAccounts(b *settingsBuilder) {
 	var rows []settingsRow

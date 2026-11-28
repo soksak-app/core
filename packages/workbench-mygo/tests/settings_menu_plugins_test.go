@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The group 설정이 있는 플러그인 lists no plugin without settings or accounts (docs/spec/settings.md#menu).
+// The group of plugins with settings lists no plugin without settings or accounts (docs/spec/settings.md#menu).
 func TestTheMenuListsNoPluginWithoutSettings(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
 		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}

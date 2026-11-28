@@ -6,15 +6,15 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// TestAnEmptySetNameShowsTheLineUnderTheNameField checks that the name field of the set editor shows the line 이름이 필요하다. while its
-// text is empty, and that the empty commit runs no command, so no error is recorded and the stored name 새 세트 stays (docs/spec/settings.md#sidebar-sets).
+// TestAnEmptySetNameShowsTheLineUnderTheNameField checks that the name field of the set editor shows the text-error line core.settings-tab.text-error while its
+// text is empty, and that the empty commit runs no command, so no error is recorded and the stored name of the new set stays (docs/spec/settings.md#sidebar-sets).
 func TestAnEmptySetNameShowsTheLineUnderTheNameField(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
 	f.click("core.settings-tab.create", "")
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.set-title", "index": 0})
 	f.settle()
-	// The name 새 세트 is four characters; the backspace keys empty the field.
+	// The name of the new set is four characters; the backspace keys empty the field.
 	for range 4 {
 		f.tester.Key(0, ui.KeyBackspace)
 		f.settle()

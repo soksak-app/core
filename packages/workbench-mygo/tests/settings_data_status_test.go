@@ -46,7 +46,7 @@ func openStatusPage(t *testing.T) (*viewRelay, string) {
 }
 
 // A Status of a plugin page draws one row of each {id, label, path, state} of its source: the element core.settings-tab.status-row keyed
-// <source>:<id>, the badge of its state, its label over its path, and the button 고치기 while the state is not ok
+// <source>:<id>, the badge of its state, its label over its path, and the button core.settings-tab.button while the state is not ok
 // (docs/spec/settings.md#declarations).
 func TestAStatusOfAPluginPageDrawsARowOfEachState(t *testing.T) {
 	r, surface := openStatusPage(t)
@@ -86,7 +86,7 @@ func TestAStatusOfAPluginPageDrawsARowOfEachState(t *testing.T) {
 	}
 }
 
-// The button 고치기 of a Status row runs the first of the commands of the item with the id of its row (docs/spec/settings.md#declarations).
+// The button core.settings-tab.button of a Status row runs the first of the commands of the item with the id of its row (docs/spec/settings.md#declarations).
 func TestTheFixButtonOfAStatusRowRunsTheFirstCommandWithItsID(t *testing.T) {
 	r, surface := openStatusPage(t)
 	for _, name := range []string{"textprobe.drop", "textprobe.input"} {

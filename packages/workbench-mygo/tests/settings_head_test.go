@@ -8,7 +8,7 @@ import (
 )
 
 // The head of a settings page has the height of its content, so the scrolling pane starts below the last line of the head and covers
-// none of it: the scope row of the page 모양 stands above the pane (docs/spec/settings.md#pages).
+// none of it: the scope row of the page look stands above the pane (docs/spec/settings.md#pages).
 func TestThePaneStartsBelowTheContentOfTheHead(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	f.runQuiet("core.settings.open", nil)

@@ -19,7 +19,7 @@ func TestTheMenuListsNoDisabledPlugin(t *testing.T) {
 	}
 }
 
-// The scope segment names the project and counts its overrides: 전역 | <project> · <n> (docs/spec/settings.md#page-head).
+// The scope segment names the project and counts its overrides: the global segment, then <project> · <n> (docs/spec/settings.md#page-head).
 func TestTheScopeSegmentNamesTheProjectAndCountsItsOverrides(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.chrome.settings", "")
@@ -35,7 +35,7 @@ func TestTheScopeSegmentNamesTheProjectAndCountsItsOverrides(t *testing.T) {
 	}
 }
 
-// The project scope marks an overridden setting with the badge <project> 값 and a reset titled <label> 전역 값으로 되돌리기; the common scope
+// The project scope marks an overridden setting with the project value badge and a reset core.settings-tab.reset titled by its label; the common scope
 // marks it with the warn chip <project>: <value> (docs/spec/settings.md#scope-of-a-control).
 func TestAnOverrideIsMarkedWithTheProjectBadgeAndTheTitledReset(t *testing.T) {
 	f := openedShell(t)
@@ -78,7 +78,7 @@ func TestTheScopeControlIsAbsentOnTheProjectHome(t *testing.T) {
 	}
 }
 
-// The page Installed shows neither the badge 전역 전용 nor a scope control: a page without settings shows neither
+// The page Installed shows neither the global badge core.settings-tab.badge nor a scope control: a page without settings shows neither
 // (docs/spec/settings.md#page-head).
 func TestTheInstalledPageShowsNoGlobalBadge(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0"}}),
@@ -93,7 +93,7 @@ func TestTheInstalledPageShowsNoGlobalBadge(t *testing.T) {
 	}
 }
 
-// The menu badge of Installed carries its count as its title: 문제 <n> or 업데이트 <n> (docs/spec/settings.md#menu).
+// The menu badge of Installed carries its count as its title: the problem title or the update title with <n> (docs/spec/settings.md#menu).
 func TestTheInstalledMenuBadgeCarriesItsTitle(t *testing.T) {
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"zzz": {"1.0.0", "1.2.0"}}),
 		plugins: map[string]map[string]any{"zzz": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
@@ -128,7 +128,7 @@ func TestTheInstalledMenuCountIsTheFolderCount(t *testing.T) {
 	t.Fatal("no Installed menu item")
 }
 
-// The page 에이전트 연동 is global: it shows the badge 전역 전용 in place of the scope control, also while a project is selected
+// The page agents is global: it shows the global badge core.settings-tab.badge in place of the scope control, also while a project is selected
 // (docs/spec/settings.md#agents).
 func TestTheAgentsPageShowsTheGlobalBadgeWhileAProjectIsSelected(t *testing.T) {
 	f := openedShell(t)

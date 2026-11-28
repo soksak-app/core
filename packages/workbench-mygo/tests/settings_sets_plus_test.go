@@ -7,7 +7,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// TestTheNewSetButtonDrawsThePlusIconBeforeItsLabel checks that the button 새 세트 draws the declared plus icon before its label: the label
+// TestTheNewSetButtonDrawsThePlusIconBeforeItsLabel checks that the button core.settings-tab.create draws the declared plus icon before its label: the label
 // starts after the button padding, the icon of the set menu size and the gap of the button. The icon is decoration, so the element tree
 // holds no node for it and the offset of the label is the measure (docs/spec/settings.md#sidebar-sets).
 func TestTheNewSetButtonDrawsThePlusIconBeforeItsLabel(t *testing.T) {

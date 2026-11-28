@@ -121,7 +121,7 @@ type sourceStatus struct {
 // statusBadges are the badges of the states of a Status row: the label and the tone (docs/spec/settings.md#declarations).
 var statusBadges = map[string][2]string{"ok": {"설치됨", "ok"}, "diff": {"다름", "warn"}, "missing": {"없음", "warn"}, "error": {"오류", "warn"}}
 
-// statusLine is the content of a row of a Status: the badge of its state, its label, its path, and the button 고치기 of a state that is
+// statusLine is the content of a row of a Status: the badge of its state, its label, its path, and the item command button core.settings-tab.button of a state that is
 // not ok.
 type statusLine struct {
 	badge       *SettingsControl
@@ -130,7 +130,7 @@ type statusLine struct {
 }
 
 // statusRows is the row of a Status item: one line of each {id, label, path, state} of its source, keyed <source>:<id>, and no line while
-// the source has no value. The button 고치기 of a line runs the first of the item commands with the id of the line.
+// the source has no value. The button core.settings-tab.button of a line runs the first of the item commands with the id of the line.
 func (s *Shell) statusRows(b *settingsBuilder, item DeclaredItem, plugin string) (settingsRow, error) {
 	row := settingsRow{name: item.Label, description: item.Description, status: true}
 	if len(item.Commands) == 0 {

@@ -69,7 +69,7 @@ func TestTheNotificationGroupDrawsItsDeclaredRows(t *testing.T) {
 		}
 	}
 
-	// The label 알림 센터 also names the bell of the title bar, so the row is found by its count: the bell and the row both show it.
+	// The label of noticeCenterStyle also names the bell of the title bar, so the row is found by its count: the bell and the row both show it.
 	rows := 0
 	for _, text := range f.tester.Texts() {
 		if text == "알림 센터" {

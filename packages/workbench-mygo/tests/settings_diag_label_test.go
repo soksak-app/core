@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The debug row of the page Diagnostics is labeled as the declaration labels it, 디버그 기록, as the design and the web host label it
+// The debug row of the page Diagnostics is labeled as the declaration labels the item diagnostics.performance, as the design and the web host label it
 // (docs/spec/settings.md#pages).
 func TestTheDebugRowOfDiagnosticsIsLabeledAsDeclared(t *testing.T) {
 	f := opened(t)

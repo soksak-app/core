@@ -26,7 +26,7 @@ type settingsPane struct {
 	setCardR, setCardGap float32
 	// setCardNameGap and setCardLineGap are the gap of the head of a set card and the gap between the lines of its body.
 	setCardNameGap, setCardLineGap float32
-	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of 설치됨.
+	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of the page nav:installed.
 	toolSearchW, toolMargin float32
 	// segPad, segSide, segLabelGap, segR and segOnMix are the padding and the gap of a Segmented, the padding of a segment at each side of
 	// its label, the gap before its label, its corner and the rail share of the ring of the chosen segment (.set-segmented).

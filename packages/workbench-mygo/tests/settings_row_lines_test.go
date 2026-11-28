@@ -23,7 +23,7 @@ func textLeaf(f *shellFixture, text string) ui.ElementNode {
 	return node
 }
 
-// The row of the project folder is the row of the web page: its label 프로젝트 폴더 in the label area, and the path and the button 찾아보기
+// The row of the project folder is the row of the web page: its label in the label area, and the path and the button core.settings-tab.choose-folder
 // in the control column, each in its own place (docs/spec/settings.md#controls).
 func TestTheFolderRowDrawsItsPathBesideItsButton(t *testing.T) {
 	f := settingsMetricsPage(t, "workspace")
@@ -36,7 +36,7 @@ func TestTheFolderRowDrawsItsPathBesideItsButton(t *testing.T) {
 	if path.X < font.X || button.X+button.W > font.X+font.W+0.5 {
 		t.Errorf("the path %+v and the button %+v stand outside the control column %v..%v", path, button, font.X, font.X+font.W)
 	}
-	// The label is the text 프로젝트 폴더 on the line of the path; the group name above the box has the same text.
+	// The label is the label of projectsFolder on the line of the path; the group name above the box has the same text.
 	var label ui.ElementNode
 	found := false
 	var walk func(nodes []ui.ElementNode)
@@ -66,7 +66,7 @@ func TestTheNameOfASetStandsAboveItsBadge(t *testing.T) {
 	}
 }
 
-// A row of the page 설치됨 holds only its plugin row: the next plugin row starts one row height, the row padding above and below and
+// A row of the page installed holds only its plugin row: the next plugin row starts one row height, the row padding above and below and
 // the edge line between them after it, with no empty room above its name.
 func TestAPluginRowHasNoRoomAboveItsName(t *testing.T) {
 	f := settingsMetricsPage(t, "plugins")

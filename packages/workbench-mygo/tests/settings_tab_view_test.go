@@ -1025,7 +1025,7 @@ func inputHeight(t *testing.T) float32 {
 	return float32(field)
 }
 
-// The search of 설치됨 stands in the toolbar of the page, set-tool-search-w wide, whatever the border of the theme is
+// The search of the page installed stands in the toolbar of the page, set-tool-search-w wide, whatever the border of the theme is
 // (docs/spec/settings.md#plugins).
 func TestTheSearchOfInstalledIsTheWidthOfTheToolbarSearch(t *testing.T) {
 	f := opened(t)
@@ -1127,7 +1127,7 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
 	f.settle()
-	// The element before the search in the visual order is the last item of the nav, 찾아보기 (index 7 of core.settings-tab.nav,
+	// The element before the search in the visual order is the last item of the nav, nav:browse (index 7 of core.settings-tab.nav,
 	// the item before the content of the page in the design, settings-36 11.html).
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": 7})
 	f.settle()
