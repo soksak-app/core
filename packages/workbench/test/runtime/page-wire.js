@@ -300,8 +300,10 @@ function knownReplies() {
   }
   // The host calls that answer with no result: a call that returns only an error answers null (the host handlers of workspace, bindings and windows).
   // A placement answers the rect of the card, which the window aligns; the page sends the rect of the window, so the answer is that rect.
-  // A view reply is the native call that the page sends for a view call; the host gate of the surface calls returns no result for it (documents.go).
-  for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "debugFollow", "viewReply"]) replies[key] ??= { result: null };
+  // The surface calls of a page (document, image, composition and view calls) that succeed with no result: the host handlers of the surface calls
+  // (documents.go, bindings.go) return nothing for them, and the recorded cases answer them with null. A recording declares a value for a call with a result.
+  // The tab session query of a view answers null, as the shared case view-calls-composition-calls records it.
+  for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "compositionPlace", "debugFollow", "viewReply", "viewEvent", "documentAttach", "documentLoad", "documentZoom", "documentPost", "documentDetach", "documentUnsubscribe", "imageAttach", "imageFocus", "imageCaret", "imageText", "imageDetach", "workspace:tabSession"]) replies[key] ??= { result: null };
   // The host stores the session file of a tab and answers the write with null.
   replies["workspace:tabSessionPut"] ??= { result: null };
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
