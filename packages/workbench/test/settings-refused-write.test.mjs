@@ -16,7 +16,7 @@ after(() => dom.window.close());
 // The page starts with the default policy of the event log written, as the first application of the stored settings writes it. The policy
 // module of the page keeps the policy that it wrote last, so the cases of the tests state the calls of a policy that differs from it. The page
 // without an operation sink stores no first event of an operation; the test of the actor installs the sink that the log of the page installs.
-const start = selectPageWire('settings-policy-start');
+const start = selectPageWire('settings-refused-write-start');
 const { installOperationSink } = await import('../operations.js');
 await import('../page-log.js');
 installOperationSink(null);
