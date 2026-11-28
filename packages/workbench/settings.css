@@ -570,10 +570,11 @@
   display: flex;
   gap: calc(var(--half-gap) + var(--half-gap));
   padding: calc(var(--half-gap) + var(--half-gap));
-  background: var(--bg);
-  border: var(--bw) solid var(--edge);
-  border-radius: var(--r);
-  margin-bottom: var(--space-3);
+  height: var(--set-preview-height);
+  background: var(--bg0);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--set-preview-radius);
+  margin-bottom: var(--set-grp-gap);
 }
 
 .set-preview__card {

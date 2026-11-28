@@ -732,7 +732,9 @@ func (s *Shell) drawPreview(c *ui.Context) {
 			})
 		})
 	}
-	ui.Row(c).FillWidth().Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(radius).Children(func() {
+	boxRadius := float32(s.options.Declared.ChromeNumber("set-preview-radius", "px"))
+	boxHeight := float32(s.options.Declared.ChromeNumber("set-preview-height", "px"))
+	ui.Row(c).FillWidth().Height(boxHeight).Gap(2*half).Padding(2*half, 2*half, 2*half, 2*half).Background(look.Background).Border(bw, look.Border).Radius(boxRadius).Children(func() {
 		card("터미널", "~/project $ claude")
 		card("브라우저", "GET /settings   200")
 	})

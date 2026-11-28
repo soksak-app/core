@@ -11,6 +11,7 @@
 - F1250-3-14: web settings tab과 card sidebar가 변 이름을 `window-sidebars.js`의 표 하나에서 읽는다.
 - F1250-4-13-19: 세트 페이지가 두 host에서 그룹 제목을 그리지 않는다. 설계의 renderSets와 같다.
 - F1290-23-8: 웹 프로젝트 home은 디자인 launcher의 값을 그린다. brand 표시는 강조색, 열은 bg1, 구분선은 선 색, 선택된 행은 acc-soft, 안내는 fg2, 열림 배지는 공유 Badge, 선택되지 않은 행의 hover는 bg4다.
+- F1217-17-29-1: 미리보기 바깥 틀은 선언된 높이 128 px와 모서리 10 px이고, 아래 여백은 묶음 간격 22 px이다(web과 mygo).
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1217-17-9-15: mygo의 설치 전 plugin 페이지가 설계의 카드 행, 설치 라벨, 메타 줄, 상자 아래 줄을 그린다.
 - F1250-4-7-2-8: mygo 세트 카드의 행동 button은 web 세트 카드의 variant를 쓴다. 편집 중의 완료는 primary, 삭제는 ghost, 삭제 확인의 취소는 ghost, 확인된 삭제는 danger다.

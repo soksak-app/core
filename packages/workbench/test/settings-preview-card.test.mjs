@@ -35,3 +35,12 @@ test("the preview head dot stays the rail accent at 7 px", () => {
   assert.match(dot, /background:\s*var\(--rail\)/, "the dot is the rail accent");
   assert.match(dot, /width:\s*var\(--set-preview-dot\)/, "the dot is the declared dot size");
 });
+
+test("the preview container is 128 px high with a 10 px radius, and 22 px below, the group gap of the design", () => {
+  const box = declarationsOf(".set-preview");
+  assert.match(box, /height:\s*var\(--set-preview-height\)/, "the container height is the declared preview height");
+  assert.match(box, /border-radius:\s*var\(--set-preview-radius\)/, "the container radius is the declared preview radius");
+  assert.match(box, /margin-bottom:\s*var\(--set-grp-gap\)/, "the container margin is the group gap, as the mygo group draws it");
+  assert.match(box, /background:\s*var\(--bg0\)/, "the container background is bg0");
+  assert.match(box, /border:\s*var\(--bw\) solid var\(--line\)/, "the container border is the line token");
+});

@@ -131,7 +131,7 @@ The group `미리보기` (no description) holds the LookPreview of the page: the
 
 The page 모양 has the title `모양` and the description `테마와 모드, 카드의 간격·모서리·글꼴.`
 
-The top of the page is a preview: two sample cards headed `터미널` and `브라우저`, drawn with the applied theme, gap, radius, font and size. The sample text is fixed. A gap of 0 makes the cards share one line. The colors follow the design's card rules: the container is `bg0` with a `line` border, each card is `bg1` with a `line2` border, the head rule is `line`, the head dot is the rail accent, and the head and body text are `fg2`. The head text is the mono font of the font setting (`mono-system` when the setting is a sans font) at 11.5 px at the base text size, scaled with the size setting.
+The top of the page is a preview: two sample cards headed `터미널` and `브라우저`, drawn with the applied theme, gap, radius, font and size. The sample text is fixed. A gap of 0 makes the cards share one line. The colors follow the design's card rules: the container is `bg0` with a `line` border, each card is `bg1` with a `line2` border, the head rule is `line`, the head dot is the rail accent, and the head and body text are `fg2`. The container is 128 px high with a 10 px radius (`set-preview-radius`, `set-preview-height`), and it has the group gap of 22 px below it. The head text is the mono font of the font setting (`mono-system` when the setting is a sans font) at 11.5 px at the base text size, scaled with the size setting.
 
 ### Theme
 
