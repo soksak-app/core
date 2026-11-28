@@ -10,6 +10,7 @@
 - F1290-5-1-3: 설정 메뉴에서 사용 중인 plugin의 점은 element `core.settings-tab.dot`이며 `set-dot`, 6 point이다. 두 host가 같다.
 - F1250-4-13-10: mygo가 plugin 명령을 가리키는 plugin notice의 action을 그리고 plugin의 surface에서 실행한다.
 - F1290-11-1-3: 상태 줄이 두 host에서 양 끝 10 point, 항목 사이 14 point로 띄워지며, 값은 선언된 `statusbar-pad`와 `statusbar-gap`에서 온다.
+- F1239-9: 비활성 Toggle, Button, Select는 선언된 비활성 불투명도로 그리며, 비활성 컨트롤의 행은 label을 전체 불투명도로 유지한다.
 - F1290-22-8: 프로젝트 행의 제거 확인 tint가 `home.css`의 literal 대신 선언된 `home-confirm-mix`(8%)에서 mix 비율을 얻는다.
 - F1217-17-9-14: mygo가 설치 전 plugin의 의존을 배지와 함께 보인다.
 - F1217-17-9-13: 사용 행의 메타 줄이 web과 mygo에서 plugin의 기여로 끝난다.

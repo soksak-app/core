@@ -433,6 +433,8 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 설정 탭은 각 항목을 그 선언이 이름 붙인 컴포넌트로 그린다. 컴포넌트 집합은 고정이다. 각 컴포넌트는 아래 속성과 한계를 가지며, 모든 명령은 공유 binder를 거친다([노출](exposure.ko.md)). 코어 페이지, 플러그인 머리, 카탈로그 머리에 있는 탭의 모든 스위치는 Toggle 컴포넌트다. role이 `switch`이고 `aria-checked`가 상태를 가진 버튼이며, accent로 그린다.
 
+비활성 컨트롤은 누름을 받지 않으며, 자기 비활성 불투명도로 흐려지고 행의 불투명도로 흐려지지 않는다: Button과 Toggle은 `set-disabled-opacity`(.45), Select는 `set-input-disabled-opacity`(.5). 비활성 컨트롤의 행은 흐려지지 않으므로 그 label은 전체 불투명도를 유지한다.
+
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
 | Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |

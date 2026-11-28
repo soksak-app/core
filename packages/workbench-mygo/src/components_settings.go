@@ -90,7 +90,9 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
 		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
 		// the window.
-		area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled)
+		// A disabled row dims nothing itself: each control dims at its own disabled opacity (.set-btn:disabled, .set-toggle:disabled,
+		// .set-input:disabled), and the label of the row stays at full opacity.
+		area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
 		if marked {
 			area.Wrap()
 		}
@@ -239,7 +241,7 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		button = s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
 	}
 	if control.Disabled {
-		button.Disabled(true).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
+		button.Disabled(true).DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
 	}
 	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
 	// A Button is as high as a field unless it is small, and an explicit height of its own wins (.c-btn with height ctl-h).
@@ -357,6 +359,10 @@ func (s *Shell) drawSwitch(c *ui.Context, control *SettingsControl, pane setting
 	if on {
 		track, knob, left = s.palette.Rail, s.palette.AccFg, pane.toggleW-pane.knob-pane.knobInset
 	}
+	// A disabled switch stands at the disabled opacity of the settings (.set-toggle:disabled).
+	if control.Disabled {
+		body.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", "")))
+	}
 	// The outline of a focused control lies inside its edge (outline-offset of minus the outline width in app.css).
 	body.FocusRingOffset(-pane.focusOutline)
 	body.Radius(pane.toggleH / 2).Background(track).Children(func() {
@@ -388,6 +394,10 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 		trigger.Width(width).Shrink(0)
 	} else {
 		trigger.Grow(1).Shrink(1).MinWidth(0)
+	}
+	// A disabled select stands at the disabled opacity of an input (.set-select:disabled), not at the opacity of its row.
+	if control.Disabled {
+		trigger.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 	}
 	trigger.Children(func() {
 		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.textControl()).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
@@ -801,7 +811,7 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 			if control.kind == controlBadge || control.kind == controlMark {
 				continue
 			}
-			wrap := ui.Row(c).Disabled(control.Disabled).Shrink(0)
+			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
 			wrap.Children(func() {
 				if control.kind == controlSelect {
 					s.drawSelect(c, control, pane, pane.orderSelectW)
