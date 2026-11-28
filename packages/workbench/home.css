@@ -50,7 +50,7 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home-path__value{color:var(--fg);overflow-wrap:anywhere}
 .home-no-results{margin:0;padding:var(--home-empty-pad-y) var(--home-empty-pad-x);color:var(--muted);font-size:var(--set-text)}
 .home__hint{display:flex;flex-wrap:wrap;gap:var(--home-foot-gap);margin:0;padding:var(--home-foot-pad-y) var(--home-foot-pad-x);color:var(--muted);font-size:var(--set-text-xs)}
-.home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg)}
+.home__hint kbd{font-family:var(--ui-mono-font);font-size:var(--set-text-kbd);border:var(--pixel) solid var(--edge);border-radius:var(--home-kbd-r);padding:0 var(--home-kbd-pad-x);margin-right:var(--home-kbd-gap);color:var(--fg2)}
 .chrome-sep{width:var(--pixel);height:var(--space-4);margin:0 var(--space-1);background:var(--edge)}
 .sr-only{position:absolute;width:var(--pixel);height:var(--pixel);overflow:hidden;clip-path:inset(var(--clip-all));white-space:nowrap}
 body[data-screen=home] .chrome-bar__acts{margin-left:auto}
