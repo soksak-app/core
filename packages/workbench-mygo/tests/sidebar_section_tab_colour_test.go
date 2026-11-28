@@ -1,0 +1,19 @@
+package workbench_test
+
+import (
+	"image/color"
+	"testing"
+)
+
+// The label of an unselected section tab is the fg2 token of the palette, as the design draws .sb-tab (settings-36 11.html,
+// docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheUnselectedSectionTabLabelIsDrawnInFg2(t *testing.T) {
+	f, _ := surfaceShellOf(t, sidebarsInstalled)
+	card := f.tabbedCards()[0]
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "left", "set": "set-boxprobe"})
+	tab := element(t, f.tester, "core.sidebar.section.tab", card+":left/boxprobe.history")
+	want := f.palette().Fg2
+	if !f.nodeHasColor(tab, color.RGBA{want.R, want.G, want.B, 255}) {
+		t.Fatalf("the unselected tab %q has no pixel of the fg2 token %v", tab.Label, want)
+	}
+}

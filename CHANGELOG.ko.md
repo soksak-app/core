@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1427: page-wire case의 view 재생은 workbench page가 자신을 위해 등록하는 `appearance`와 `view-call`의 listen step을 건너뛰므로, `view-events-settings`가 plugin gate를 거쳐 재생된다.
+- F1217-18-9-17-1: 탭 사이드바에서 선택되지 않은 섹션 탭의 라벨을 디자인 `.sb-tab`과 같이 fg2 토큰으로 그린다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
 - F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.

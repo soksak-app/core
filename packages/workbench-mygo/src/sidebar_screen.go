@@ -62,9 +62,11 @@ type SidebarMetrics struct {
 	SectionCapWeight                                int
 	SectionCapFont                                  string
 	SectionCapColor                                 ui.Color
-	OrderFont                                       string
-	OrderBg                                         ui.Color
-	HeadH                                           float32
+	// SectionTabText is the label color of an unselected section tab (fg2).
+	SectionTabText ui.Color
+	OrderFont      string
+	OrderBg        ui.Color
+	HeadH          float32
 	// SidebarHeadH is the height of the head of a window sidebar, SidebarHeadSpace the space below it and SidebarHeadGap the gap between its
 	// items: the design .sb-h metrics sidebar-head-min-h, sidebar-head-margin and sidebar-head-gap (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadH, SidebarHeadSpace, SidebarHeadGap float32
@@ -465,7 +467,7 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 // background replaces: the selected tab differs in its text color and its rail mark.
 func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section SidebarSection, metrics SidebarMetrics, theme *ui.Theme) {
 	selected := section.ID == frame.Tab
-	color := theme.TextMuted
+	color := metrics.SectionTabText
 	if selected {
 		color = theme.Text
 	}

@@ -71,9 +71,11 @@ type SidebarsOptions struct {
 	HeadColors func() (ui.Color, ui.Color)
 	// SectionCap returns the size of the caption of a section in a list sidebar and its color (fg3).
 	SectionCap func() (float32, ui.Color)
-	Declared   *Declarations
-	Registry   *Registry
-	Binder     *Binder
+	// TabText is the label color of an unselected section tab of a tabs sidebar (fg2).
+	TabText  func() ui.Color
+	Declared *Declarations
+	Registry *Registry
+	Binder   *Binder
 	// Environment is the text of the environment declaration of the application.
 	Environment []byte
 	// Installed is the document of the installed plugins.
@@ -577,6 +579,7 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
 	metrics.HeadNameColor, metrics.HeadDescColor = s.options.HeadColors()
 	metrics.SectionCapText, metrics.SectionCapColor = s.options.SectionCap()
+	metrics.SectionTabText = s.options.TabText()
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}

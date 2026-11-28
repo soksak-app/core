@@ -737,6 +737,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1217-18-9-17-1",
+    implementation: [
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "metrics.SectionTabText = s.options.TabText()" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/sidebar_section_tab_colour_test.go", id: "TestTheUnselectedSectionTabLabelIsDrawnInFg2" },
+    ],
+    expected: "The label of an unselected section tab of a tabs sidebar is drawn in the token fg2 of the palette.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
