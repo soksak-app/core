@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // windowBackground returns the bg1 token of the stored theme and mode of the snapshot, from the embedded declaration. A stored
@@ -56,9 +57,28 @@ func windowBackground(snapshot any) (string, error) {
 		if !ok || background == "" {
 			return "", fmt.Errorf("workbench.json theme %s declares no bg1 for mode %s", name, mode)
 		}
+		if err := checkHexColour(background); err != nil {
+			return "", err
+		}
 		return background, nil
 	}
 	return "", fmt.Errorf("common setting theme %q is not a theme of workbench.json", name)
+}
+
+// checkHexColour refuses a colour that is not of the form #rrggbb. The messages are those of parse_hex in the Rust host, so both hosts
+// name the same value the same way (host parity).
+func checkHexColour(text string) error {
+	digits, ok := strings.CutPrefix(text, "#")
+	if !ok || len(digits) != 6 {
+		return fmt.Errorf("colour %q is not of the form #rrggbb", text)
+	}
+	for i := range len(digits) {
+		c := digits[i]
+		if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F') {
+			return fmt.Errorf("colour %q: invalid digit found in string", text)
+		}
+	}
+	return nil
 }
 
 // storedSetting returns the string value of a common setting, or its declared default when the setting is absent.

@@ -48,3 +48,22 @@ fn a_snapshot_without_common_settings_fails_the_window_background() {
         "a snapshot without common settings took a background"
     );
 }
+
+// A background that is not of the form #rrggbb is refused, and the error names the value, as the Go host does (host parity).
+// contract: page.start.window-background-from-stored-theme
+#[test]
+fn a_background_not_of_the_form_rrggbb_is_refused_with_the_value() {
+    assert_eq!(
+        super::parse_hex("#123"),
+        Err("colour \"#123\" is not of the form #rrggbb".to_string())
+    );
+    assert_eq!(
+        super::parse_hex("red"),
+        Err("colour \"red\" is not of the form #rrggbb".to_string())
+    );
+    assert_eq!(
+        super::parse_hex("#+12345"),
+        Err("colour \"#+12345\": invalid digit found in string".to_string())
+    );
+    assert_eq!(super::parse_hex("#0a0B0c"), Ok(Color(0x0a, 0x0b, 0x0c, 255)));
+}

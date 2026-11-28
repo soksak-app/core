@@ -1,6 +1,9 @@
 package host
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // A new window opens with the bg1 of its stored theme and mode, so a light or non-midnight theme opens with its own colour.
 // contract: page.start.window-background-from-stored-theme
@@ -44,5 +47,25 @@ func TestAnUnknownStoredThemeFailsTheWindowBackground(t *testing.T) {
 func TestASnapshotWithoutCommonSettingsFailsTheWindowBackground(t *testing.T) {
 	if _, err := windowBackground(Record{}); err == nil {
 		t.Fatal("a snapshot without common settings took a background, want an error")
+	}
+}
+
+// A background that is not of the form #rrggbb is refused, with the error that the Rust host gives for it: the window takes no colour
+// from it, and the error names the value (host parity, docs/spec/host-contract.md#contract-cases).
+// contract: page.start.window-background-from-stored-theme
+func TestAWindowBackgroundNotOfTheFormRRGGBBIsRefused(t *testing.T) {
+	original := workbenchDeclaration
+	defer func() { workbenchDeclaration = original }()
+	for _, bg1 := range []string{"#123", "red"} {
+		declaration := `{"settings":{"defaults":{"theme":"midnight","mode":"dark"}},"themes":[{"name":"midnight","dark":{"bg1":"` + bg1 + `"},"light":{"bg1":"#fefefe"}}]}`
+		workbenchDeclaration = []byte(declaration)
+		got, err := windowBackground(Record{"common": Record{}})
+		want := fmt.Sprintf("colour %q is not of the form #rrggbb", bg1)
+		if err == nil || err.Error() != want {
+			t.Fatalf("bg1 %q: background %q, error %v, want the error %q", bg1, got, err, want)
+		}
+		if got != "" {
+			t.Fatalf("bg1 %q: background %q, want none", bg1, got)
+		}
 	}
 }

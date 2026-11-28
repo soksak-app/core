@@ -3215,6 +3215,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1382",
+    implementation: [
+      { file: "packages/host/go/src/window_background.go", symbol: "func checkHexColour(text string) error {" },
+      { file: "packages/host/rust/src/window_background.rs", symbol: "fn parse_hex(text: &str) -> Result<Color, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/window_background_test.go", id: "TestAWindowBackgroundNotOfTheFormRRGGBBIsRefused" },
+      { file: "packages/host/rust/src/window_background_test.rs", id: "a_background_not_of_the_form_rrggbb_is_refused_with_the_value" },
+    ],
+    expected: "A window background that is not of the form #rrggbb fails the window start with the same error text in the Go and the Rust host, and the error names the value.",
+    levels: ["unit"],
+  },
+  {
     id: "F1356-2",
     implementation: [
       { file: "packages/soksak/src/soksak.ts", symbol: "private minOn(axis: Axis): number {" },

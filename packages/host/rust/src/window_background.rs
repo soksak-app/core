@@ -63,6 +63,9 @@ fn parse_hex(text: &str) -> Result<Color, String> {
         .strip_prefix('#')
         .filter(|digits| digits.len() == 6)
         .ok_or_else(|| format!("colour {text:?} is not of the form #rrggbb"))?;
+    if !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(format!("colour {text:?}: invalid digit found in string"));
+    }
     let channel = |at: usize| {
         u8::from_str_radix(&digits[at..at + 2], 16)
             .map_err(|error| format!("colour {text:?}: {error}"))
