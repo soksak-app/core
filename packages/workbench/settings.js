@@ -679,6 +679,8 @@ export function setDebug(on, actor) {
 }
 
 /** Whether the debug switch is on: the trace is on and every class of the policy is at trace. */
+/** The keys that the debug switch sets (docs/spec/settings.md#pages). */
+export const DEBUG_KEYS = ["diagnostics.performance", "diagnostics.log"];
 export const debugOn = () => settings["diagnostics.performance"] === true
   && CLASSES.every((name) => settings["diagnostics.log"][name] === "trace");
 

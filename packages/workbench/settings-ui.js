@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, CHOICE_KEYS, MENU, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, CHOICE_KEYS, MENU, ORDER_KEYS, SIDE_KEYS, STORED_KEYS, THEME_KEYS, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -21,7 +21,7 @@ import { installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
 import { dismissUndo, onUndoChange, showUndo, undoAction, undoElement, undoState } from "./settings-toast.js";
-import { defaults, missingPluginKeys, onSettingsChange, overridden, pluginsOfCategory, scopedValue, settingDefinitions } from "./settings.js";
+import { DEBUG_KEYS, ORDERS, defaults, missingPluginKeys, onSettingsChange, overridden, pluginsOfCategory, scopedValue, settingDefinitions } from "./settings.js";
 import { setupParts } from "./setup-exposure.js";
 import { accounts } from "./accounts-exposure.js";
 import { pluginOperations } from "./installed-plugins.js";
@@ -41,10 +41,6 @@ const BROWSE_MAKERS = ["all", "official", "community"];
 const BROWSE_SORTS = ["installs", "updated", "name"];
 /** The rows that one press of More adds to Browse (docs/spec/settings.md#plugins). */
 const BROWSE_PAGE = 30;
-/** The keys of the sides, whose switches show a toast with the side name (docs/spec/settings.md#saving-and-undo). */
-const SIDE_KEYS = ["left", "right", "top", "bottom"];
-/** The keys that the debug switch row shows (docs/spec/settings.md#pages). */
-const DEBUG_KEYS = ["diagnostics.performance", "diagnostics.log"];
 
 /** The element of the tab, or null while the tab is not mounted. */
 let root = null;
@@ -393,13 +389,16 @@ function textOf(key, value) {
   return String(value);
 }
 
+/** The name of the declared side order that holds a side key (docs/spec/settings.md#order-rows). */
+const orderNameOf = (key) => ORDER_KEYS.find((name) => ORDERS[name].includes(key)) ?? key;
+
 /**
  * The toast of a change, or null when the change shows none (docs/spec/settings.md#saving-and-undo). A change of one setting shows
  * `<label>: <old> → <new>`; a side switch and a sidebar order have their own texts, and a theme names the theme. A change of the sets or of
  * the links shows no toast, because it has no value to show in one line.
  */
 function toastOf(keys, before, after) {
-  const quiet = keys.filter((key) => !["sets", "links", "diagnostics.log", "diagnostics.performance"].includes(key) && !key.endsWith(".win.order") && !key.endsWith(".card.order"));
+  const quiet = keys.filter((key) => !(STORED_KEYS.SetList.includes(key) || DEBUG_KEYS.includes(key)) && !key.endsWith(".win.order") && !key.endsWith(".card.order"));
   if (quiet.includes("theme")) {
     return {
       text: `테마: ${before.theme.shown} → ${after.theme.shown}`,
@@ -412,7 +411,7 @@ function toastOf(keys, before, after) {
   const [key] = quiet;
   let text;
   if (SIDE_KEYS.includes(key)) text = `${SIDE_NAMES[key]} 사이드바 보이기: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
-  else if (key === "sidebarOrder") text = `배치 순서: ${after[key].shown.map((side) => SIDE_NAMES[side]).join(" → ")}`;
+  else if (ORDER_KEYS.includes(key)) text = `배치 순서: ${after[key].shown.map((side) => SIDE_NAMES[side]).join(" → ")}`;
   else text = `${labelOf(key)}: ${textOf(key, before[key].shown)} → ${textOf(key, after[key].shown)}`;
   // The undo of a project value that did not exist before removes it; every other undo writes the old value to the scope the tab shows.
   const detail = { key, label: SIDE_KEYS.includes(key) ? `${SIDE_NAMES[key]} 사이드바 보이기` : labelOf(key), old: before[key].shown, new: after[key].shown };
@@ -429,7 +428,7 @@ const PLUGIN_ORDER_KEY = /^([^.]+)\.(win|card)\.order$/;
  * one row.
  */
 function rowsFor(key, shown) {
-  if (key === "sidebarOrder") return [shown.matches("section") ? workspaceSideSection(workspaceSidebarSection()) : workspaceSideRow()];
+  if (ORDER_KEYS.includes(key)) return [shown.matches("section") ? workspaceSideSection(workspaceSidebarSection()) : workspaceSideRow()];
   const order = PLUGIN_ORDER_KEY.exec(key);
   if (order !== null) {
     const [, plugin, kind] = order;
@@ -468,12 +467,12 @@ function patchRows(keys, changed) {
       shown.replaceWith(setRowOf(set));
     }
   }
-  const names = new Set(keys.map((key) => {
-    if (key === "mode") return "theme";
-    if (DEBUG_KEYS.includes(key)) return "debug";
-    return SIDE_KEYS.includes(key) ? "sidebarOrder" : key;
+  // A key of a Theme section redraws the swatch grid with its own row; a side key redraws the order row that holds its switch.
+  const names = new Set(keys.flatMap((key) => {
+    if (THEME_KEYS.includes(key)) return ["theme", key];
+    if (DEBUG_KEYS.includes(key)) return ["debug"];
+    return [SIDE_KEYS.includes(key) ? orderNameOf(key) : key];
   }));
-  if (keys.includes("mode")) names.add("mode");
   // A row whose setting depends on a changed setting shows that setting's state (disabled while the parent is off), so it is drawn again too.
   for (const def of ALL_ROWS) if (def.depends !== null && keys.includes(def.depends)) names.add(def.key);
   for (const key of pluginDependents(keys)) names.add(key);

@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1446-2-3: Go producer와 Rust replayer의 page-wire call 비교는 `scripts/test/page-wire-producer-parity.test.mjs`가 저장소 수준에서 수행하며, 이는 상대 경로로 Rust replayer를 읽던 Go test `TestPageWireProducersAnswerTheSameCalls`를 대체한다.
 - F1446-2-2: workbench runtime은 `page-start.js`, `ids.js`, `page-log.js`를 package 이름 `@soksak/workbench`로 import하며, workbench는 이 module 3개를 export한다.
+- F1250-3-20: 사이드, 순서, 저장 키와 디버그 키는 리터럴 목록이 아니라 settings.orders, 컴포넌트, settings.js의 DEBUG_KEYS에서 도출된다. 테마 섹션의 키는 테마 행을 다시 그린다.
 - F1217-17-24-5: mygo 설정 테스트 `TestThePlusOfANumberStepperMovesByItsDeclaredStep`는 step이 5인 선언된 Number의 plus를 플러그인 페이지에서 누르고 값이 5만큼 움직이는지 확인한다.
 - F1446-2-1: `packages/workbench`의 test source는 wire case와 plugin-api 선언을 package 이름 `@soksak/plugin-api`로 import하고, plugin-api는 `core-exposure.json`을 export하며, host 사본 `workbench.json`은 checkout 루트에서 읽는 `scripts/test/workbench-copies.test.mjs`가 비교한다.
 - F1289-2-9-2: page-wire case 타입, case reader, 응답 비교가 `packages/host/go/tests/pagewire`로 옮겨지고, 그 `Matcher`가 windowed page의 각 call 줄을 다음 미실행 call step과 맞춘다.

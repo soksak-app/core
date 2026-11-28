@@ -1,7 +1,7 @@
 // The core pages of the settings tab: Appearance, Workspace, Behavior, Agent integration and Diagnostics (docs/spec/settings.md#pages). Each row is drawn from the
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
-import { ALL_ROWS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, STORED_KEYS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented, select as designSelect } from "./settings-components.js";
 import { folderBox, folderPath, lookPreviewBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
@@ -181,8 +181,6 @@ const declaredRow = (page, declared) => (item) => {
 /** The count of setup parts that are not ok, for the menu badge (docs/spec/settings.md#menu). */
 export const setupWarnings = () => setupParts.parts().filter((part) => part.state !== "ok").length;
 
-/** The keys that a component of the component set stores beyond its declared key (docs/spec/settings.md#scope-of-a-control). */
-const STORED_KEYS = { Order: ["left", "right", "top", "bottom", "links"], SetList: ["sets", "links"] };
 
 /**
  * The keys of a page that a project can override: the key of each declared item, and the keys that its Order and SetList components

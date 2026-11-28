@@ -115,6 +115,15 @@ export const rowsOf = (page) => sectionsOf(page).flatMap((section) => section.it
 export const ALL_ROWS = PAGES.flatMap((page) => rowsOf(page.id));
 
 /** The keys of the core rows whose value is a choice, Segmented or Select, so a toast names the label of each value (docs/spec/settings.md#saving-and-undo). */
+/** The names of the declared side orders, such as sidebarOrder, which the order rows and the toasts name (docs/spec/settings.md#order-rows). */
+export const ORDER_KEYS = Object.keys(declaration.settings.orders);
+/** The keys of the window sides, whose switches show a toast with the side name (docs/spec/settings.md#saving-and-undo). */
+export const SIDE_KEYS = Object.values(declaration.settings.orders).flat();
+/** The keys that a component of the component set stores beyond its declared key (docs/spec/settings.md#scope-of-a-control). */
+export const STORED_KEYS = Object.freeze({ Order: [...SIDE_KEYS, "links"], SetList: ["sets", "links"] });
+/** The keys of the sections that hold a Theme component, which redraw the swatch grid when one of them changes (docs/spec/settings.md#pages). */
+export const THEME_KEYS = DECLARED_PAGES.flatMap((page) => page.sections.filter((section) => section.items.some((item) => item.component === "Theme"))
+  .flatMap((section) => section.items.map((item) => item.key).filter((key) => key !== undefined)));
 export const CHOICE_KEYS = ALL_ROWS.filter((row) => row.form === "choice" || row.form === "select").map((row) => row.key);
 
 /**
