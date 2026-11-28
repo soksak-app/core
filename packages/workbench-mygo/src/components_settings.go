@@ -468,7 +468,7 @@ func (s *Shell) drawSettingsToast(c *ui.Context, toast *settingsUndo, pane setti
 // caption of the project scope. Each part is one object of the design and has its own component.
 func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width float32, pane settingsPane) {
 	// The head has the height of its content, so the pane below it covers none of its lines (docs/spec/settings.md#pages).
-	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, 0, pane.paneX)
+	head := ui.Column(c).Width(width).Shrink(0).Padding(pane.paneTop, pane.paneX, pane.headPadB, pane.paneX)
 	head.Children(func() {
 		if model.pluginHead != nil {
 			s.drawPluginHead(c, model.pluginHead, pane)
