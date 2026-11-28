@@ -8,12 +8,15 @@ import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import declaration from "../workbench.json" with { type: "json" };
 
-selectPageWire("settings-plugin-preview");
+selectPageWire("settings-browse-preview");
 const { pluginOperations } = await import("../installed-plugins.js");
 const { commandOf } = await import("../commands.js");
 await pluginOperations.refresh();
 const ctx = await startSettingsTab(null, { connect: false });
 await openSettingsTab(ctx);
+// jsdom has no layout, so it has no scrollIntoView, and the Select that opens its list scrolls its highlighted option; the drawn position is
+// left to a window check.
+document.defaultView.Element.prototype.scrollIntoView = function scrollIntoView() {};
 
 const browse = declaration.settingsPages.find((page) => page.id === "browse");
 const kept = structuredClone(browse.sections);

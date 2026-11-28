@@ -5,7 +5,7 @@ import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
-selectPageWire("settings-plugin-preview");
+selectPageWire("settings-browse-preview");
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 const ctx = await startSettingsTab(null, { connect: false });

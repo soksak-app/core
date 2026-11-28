@@ -1,10 +1,22 @@
 {
   "name": "settings-menu-count-folders",
-  "description": "The page reads a plugin state whose installed tty has no update and no problem, while plugins/ holds two plugin folders, so the folder count differs from the count of the installed rows.",
+  "description": "The page reads the notification state and then a plugin state whose installed tty has no update and no problem, while plugins/ holds two plugin folders, so the folder count differs from the count of the installed rows.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
-  "filter": ["notificationState"],
   "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
     {
       "call": {
         "name": "pluginsState"
@@ -24,7 +36,8 @@
                 "description": "고스트 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01", "installs": 7,
+                "updated": "2026-11-01",
+                "installs": 7,
                 "versions": [
                   {
                     "version": "1.0.0",
@@ -43,7 +56,8 @@
                 "description": "패드 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01", "installs": 7,
+                "updated": "2026-11-01",
+                "installs": 7,
                 "versions": [
                   {
                     "version": "1.2.0",
@@ -65,7 +79,8 @@
                 "description": "터미널 표면.",
                 "maker": "soksak",
                 "categories": [],
-                "updated": "2026-11-01", "installs": 7,
+                "updated": "2026-11-01",
+                "installs": 7,
                 "versions": [
                   {
                     "version": "0.1.0",
