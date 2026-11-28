@@ -3028,3 +3028,6 @@ mod setup_status_tests;
 
 #[path = "manifest_secret_test.rs"]
 mod secret_tests;
+
+#[path = "manifest_values_test.rs"]
+mod values_tests;
