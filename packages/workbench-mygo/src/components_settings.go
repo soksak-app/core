@@ -855,6 +855,15 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 // core.settings-tab.set and the value box core.settings-tab.number-value with its unit. A drag shows each value in the box and runs the
 // command once, with the value at the release, as the page reports a range only on change; a key runs it for each step. A value typed
 // into the box runs the command as typed when the box submits or loses the focus, so the store judges it (docs/spec/settings.md#controls).
+// snapStep returns value at the nearest multiple of step; a step of zero or less takes the nearest integer. A slider uses it on
+// release and on a change, so the stored value is a multiple of the step of its row (docs/spec/settings.md#controls).
+func snapStep(value, step float64) float64 {
+	if step <= 0 {
+		return math.Round(value)
+	}
+	return math.Round(value/step) * step
+}
+
 func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	value, err := strconv.ParseFloat(*control.Value, 64)
 	if err != nil {
@@ -877,7 +886,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 		switch {
 		case slider.Pressed():
 			if slider.Changed() || drag == nil {
-				s.sliderDrag = &sliderDrag{item: control.item(), value: math.Round(value)}
+				s.sliderDrag = &sliderDrag{item: control.item(), value: snapStep(value, control.step)}
 			}
 		case drag != nil:
 			s.sliderDrag = nil
@@ -885,7 +894,7 @@ func (s *Shell) drawSlider(c *ui.Context, control *SettingsControl, pane setting
 				s.runControl(control, drag.value)
 			}
 		case slider.Changed():
-			s.runControl(control, math.Round(value))
+			s.runControl(control, snapStep(value, control.step))
 		}
 		shown := *control.Value
 		if drag := s.sliderDrag; drag != nil && drag.item == control.item() {

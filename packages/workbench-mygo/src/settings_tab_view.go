@@ -149,7 +149,7 @@ type SettingsControl struct {
 	variant    string            // the variant ghost or danger of a button; primary is Primary (docs/spec/settings.md#controls)
 	remove     *SettingsControl  // the × of a removable chip, drawn at the end of the chip
 	lo, hi     float64           // the bounds of a slider
-	step       float64           // the change of a stepper by one of its buttons
+	step       float64           // the change of a stepper by one of its buttons, and the step a slider snaps to (docs/spec/settings.md#controls)
 	unit       string
 	theme      *CatalogTheme // the theme of a swatch
 	maxLength  int
@@ -790,10 +790,15 @@ func (s *Shell) toggle(b *settingsBuilder, key string) *SettingsControl {
 }
 
 func (s *Shell) slide(b *settingsBuilder, key string, bounds [2]float64, unit string) *SettingsControl {
+	return s.slideStep(b, key, bounds, unit, 1)
+}
+
+// slideStep is a slider of a setting in steps of step, which a drag and a change snap to (docs/spec/settings.md#controls).
+// The range is the element core.settings-tab.set, as exposure.json lists the sliders.
+func (s *Shell) slideStep(b *settingsBuilder, key string, bounds [2]float64, unit string, step float64) *SettingsControl {
 	now := valueText(s.value(key))
 	command, param := s.setting(key)
-	// The range is the element core.settings-tab.set, as exposure.json lists the sliders (docs/spec/settings.md#controls).
-	return b.add(SettingsControl{Name: "core.settings-tab.set", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], unit: unit})
+	return b.add(SettingsControl{Name: "core.settings-tab.set", Key: text(key), Value: text(now), Command: command, kind: controlSlider, param: param, lo: bounds[0], hi: bounds[1], step: step, unit: unit})
 }
 
 // stepper is a stepper of a small bounded integer: its element is core.settings-tab.step, and its buttons change the value by the step.

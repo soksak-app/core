@@ -490,7 +490,15 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		}
 		return s.stepper(b, key, [2]float64{item.Min, item.Max}, item.Unit, step), nil
 	case "Slider":
-		return s.slide(b, key, [2]float64{item.Min, item.Max}, item.Unit), nil
+		// A Slider moves in the declared step, which is a positive integer; without one it moves by 1.
+		step := 1
+		if item.Step != nil {
+			if *item.Step < 1 {
+				return nil, fmt.Errorf("the Slider %s declares the step %d, which is not a positive integer", key, *item.Step)
+			}
+			step = *item.Step
+		}
+		return s.slideStep(b, key, [2]float64{item.Min, item.Max}, item.Unit, float64(step)), nil
 	case "Folder":
 		// The folder is global: its button takes no press in the project scope, as the folder row of the workspace did.
 		return s.folderControl(b, key, item.Command, s.controlScope(key) != "common"), nil

@@ -105,6 +105,7 @@
 - F1217-17-2-6: The three sidebar size rows are common-only settings: the declaration lists them in `settings.global`, and the web host disables them in the project scope.
 - F1217-17-2-7: The mygo host disables a common-only row in the project scope and shows the badge 전역 전용, as the web host does.
 - F1217-17-2-8: The workspace page table of the spec states the declared ranges of the sidebar sizes and their common scope.
+- F1217-17-2-9: The mygo sliders move in the declared step of their item, and a drag or a change snaps to it.
 - F1250-3-6: A layout width is refused only when its own value is outside its own slider range, at load with the file named and at a change; a relation between valid widths is stored and drawn with its line.
 - F1250-3-5: The mygo workspace page is the declared page `workspace`: the Folder row, the side list with its switches and link selects, and the size rule come from settingsPages; the shortcut line is removed, and 열기 방식 is a Select of three values.
 - F1250-3-4: The web sidebar and size sections of the workspace page come from `settingsPages`; the section rules `minBelowMax` and `inRange` are declared, the shortcut line is removed, and 열기 방식 is a Select.
