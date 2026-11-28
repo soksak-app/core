@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1592: appearance_test.go, appearance_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1590: pagewire Go 시험이 계약 사례를 선언하며, 사례는 Go host 범위로 spec에 정의된다.
 - F1334-8: view 요청은 기록될 때 그것을 기다리는 test를 깨운다. 대기 중인 step이 없으면 무관한 이벤트를 기다리지 않는다(`TestAViewRequestWakesTheWaitingTest`).
 - F1367-3: 런타임 단축키 시험과 view-calls 단축키 case가 F1548이 추가한 표의 행(`Tab`과 Space)을 나열한다. case의 gated 개수는 page-wire specification대로 `<measured>`로 기록한다.

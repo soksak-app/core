@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1592: The tests of appearance_test.go, appearance_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1590: The pagewire Go tests declare their host contract cases, which the spec defines for the Go hosts.
 - F1334-8: A view request wakes the tests that wait for it when the request is recorded, so a wait with no pending step no longer depends on an unrelated event (`TestAViewRequestWakesTheWaitingTest`).
 - F1367-3: The runtime shortcut test and the view-calls shortcut case list the rows of the table that F1548 added (`Tab` and Space). The gated count of the case is recorded as `<measured>`, as the page-wire specification states.

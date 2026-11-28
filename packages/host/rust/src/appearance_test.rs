@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use crate::appearance;
 
 // The application appearance maps the dark flag to the mode dark or light (docs/spec/hosts.md#application-appearance).
+// contract: host.appearance.reply-names-the-system-mode
 #[test]
 fn the_reply_names_the_mode_of_the_flag() {
     assert_eq!(
@@ -19,6 +20,7 @@ fn the_reply_names_the_mode_of_the_flag() {
 }
 
 // Each change of the flag is emitted once as the event appearance with {mode}, and the start keeps no value of its own.
+// contract: host.appearance.change-reaches-each-listener-once
 #[test]
 fn each_change_is_emitted_once_as_the_event_appearance() {
     let changed: Rc<RefCell<Option<appearance::Changed>>> = Rc::new(RefCell::new(None));
@@ -47,6 +49,7 @@ fn each_change_is_emitted_once_as_the_event_appearance() {
 }
 
 // A host whose application has not started has no application appearance to read, so the call is refused with its text.
+// contract: host.appearance.refuses-before-the-platform
 #[test]
 fn current_refuses_a_host_whose_application_has_not_started() {
     assert_eq!(

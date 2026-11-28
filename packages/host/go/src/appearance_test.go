@@ -17,6 +17,7 @@ type appearancePlatform struct {
 func (p appearancePlatform) ApplicationAppearanceDark() (bool, error) { return p.dark, nil }
 
 // The call appearance answers the mode of the system appearance (docs/spec/hosts.md#application-appearance).
+// contract: host.appearance.reply-names-the-system-mode
 func TestAppearanceCallAnswersTheSystemMode(t *testing.T) {
 	previous := system
 	system = appearancePlatform{dark: true}
@@ -32,6 +33,7 @@ func TestAppearanceCallAnswersTheSystemMode(t *testing.T) {
 
 // The call appearance of a host without the platform, such as the host of the page-wire producer without windows, returns an error
 // that names the appearance, and does not dereference the platform.
+// contract: host.appearance.refuses-before-the-platform
 func TestAppearanceCallRefusesAHostWithoutThePlatform(t *testing.T) {
 	previous := system
 	system = nil
@@ -42,6 +44,7 @@ func TestAppearanceCallRefusesAHostWithoutThePlatform(t *testing.T) {
 }
 
 // Each change reaches every listener of the process once, and a listener registered later receives only later changes.
+// contract: host.appearance.change-reaches-each-listener-once
 func TestAppearanceChangeReachesEachListenerOnce(t *testing.T) {
 	previous := appearanceListeners.changed
 	appearanceListeners.changed = nil
