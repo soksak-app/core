@@ -673,3 +673,19 @@ test("a hybrid composition and a surface module are refused with the plugin and 
     { message: "plugin probe surface composition: kind hybrid is removed; the composition takes kind view" },
   );
 });
+
+test("a secret text setting declares its consumer and no default, and is never stored in settings files (F1227)", () => {
+  const secret = (item) => ({ ...card, settings: pageOf({ component: "Text", key: "token", label: "API 토큰", kind: "secret", consumer: "probe", ...item }) });
+  const declared = settingDeclarations(secret({}))["probe.token"];
+  assert.equal(declared.type, "secret");
+  assert.equal(declared.consumer, "probe");
+  assert.equal(Object.hasOwn(declared, "default"), false);
+  assert.throws(() => validateManifest(secret({ consumer: undefined })), /secret token consumer is required/);
+  assert.throws(() => validateManifest(secret({ consumer: "Not An Id" })), /secret token consumer must be a plugin id/);
+  assert.throws(() => validateManifest(secret({ default: "x" })), /secret token takes no default/);
+  assert.throws(() => validateManifest(secret({ maxLength: 9 })), /unknown field maxLength/);
+  assert.throws(() => validateManifest(secret({ scope: "global" })), /secret token takes no scope/);
+  const value = environment();
+  value.settings.probe = { token: "x" };
+  assert.throws(() => checkReferences(value, [{ ...card, settings: pageOf({ component: "Text", key: "token", label: "API 토큰", kind: "secret", consumer: "probe" }) }, side]), /never stored in the settings files/);
+});

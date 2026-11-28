@@ -431,7 +431,7 @@ const SETTING_KEYED = new Set(["Toggle", "Segmented", "Select", "Text", "Number"
 const SETTING_DATA = new Set(["Status", "Badge", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview",
   "SetList", "SetEditor", "AccountList", "SetupStatus"]);
 const SETTING_ITEM_FIELDS = ["component", "label", "description", "key", "source", "default", "values", "icons", "min", "max", "step",
-  "unit", "dependsOn", "validate", "command", "commands", "kind", "maxLength", "placeholder", "shortcut", "remove", "category",
+  "unit", "dependsOn", "validate", "command", "commands", "kind", "consumer", "maxLength", "placeholder", "shortcut", "remove", "category",
   "variant", "size", "icon", "iconOnly", "disabled", "scope", "tone", "rowControls", "note", "warnIf", "warn"];
 const SETTING_ID = /^[a-z][a-z0-9-]*$/;
 const BUTTON_VARIANTS = Object.freeze(["primary", "secondary", "ghost", "danger"]);
@@ -439,7 +439,7 @@ const BUTTON_SIZES = Object.freeze(["md", "sm"]);
 /* The components that take each prop (docs/spec/settings.md#controls); a prop of another component is an unknown field. */
 const PROP_COMPONENTS = Object.freeze({
   values: ["Segmented", "Select", "Chip"], warnIf: ["Segmented", "Select"], warn: ["Segmented", "Select"], min: ["Number", "Slider"], max: ["Number", "Slider"], step: ["Number", "Slider"], unit: ["Number", "Slider"],
-  icons: ["Segmented"], kind: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
+  icons: ["Segmented"], kind: ["Text"], consumer: ["Text"], maxLength: ["Text"], placeholder: ["Text", "Search"], shortcut: ["Search"], remove: ["Chip"],
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "SetEditor", "AccountList", "SetupStatus"],
   rowControls: ["Order"], note: ["Order"],
@@ -532,7 +532,7 @@ function checkSettingItem(where, item, core, declared) {
     if (!Array.isArray(item.commands) || item.commands.length === 0) throw new Error(`${where}: component ${item.component} needs commands`);
     if (item.commands.some((name) => !isText(name))) throw new Error(`${where}: commands must be a list of command names`);
   }
-  if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined) {
+  if (SETTING_KEYED.has(item.component) && item.key !== undefined && item.default === undefined && item.kind !== "secret") {
     throw new Error(`${where}: default is required`);
   }
   // A core keyed item may take {"theme": token} as its default: the theme supplies the value, so the value checks do not apply.
@@ -661,8 +661,17 @@ function checkSettingItem(where, item, core, declared) {
     const unknown = icons.find((name) => !Object.hasOwn(core.icons, name));
     if (unknown !== undefined) throw new Error(`${where}: icon ${unknown} is not in the icon map of workbench.json`);
   }
-  if (item.component === "Text" && item.kind !== "text" && item.kind !== "address") throw new Error(`${where}: kind must be text or address`);
-  if (item.component === "Text" && item.kind === "address") {
+  if (item.component === "Text" && item.kind !== "text" && item.kind !== "address" && item.kind !== "secret") {
+    throw new Error(`${where}: kind must be text, address or secret`);
+  }
+  if (item.consumer !== undefined && !(item.component === "Text" && item.kind === "secret")) throw new Error(`${where}: unknown field consumer`);
+  if (item.component === "Text" && item.kind === "secret") {
+    if (item.consumer === undefined) throw new Error(`${where}: secret ${item.key} consumer is required`);
+    if (typeof item.consumer !== "string" || !ID.test(item.consumer)) throw new Error(`${where}: secret ${item.key} consumer must be a plugin id`);
+    if (item.default !== undefined) throw new Error(`${where}: secret ${item.key} takes no default`);
+    if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
+    if (item.scope !== undefined) throw new Error(`${where}: secret ${item.key} takes no scope`);
+  } else if (item.component === "Text" && item.kind === "address") {
     if (item.maxLength !== undefined) throw new Error(`${where}: unknown field maxLength`);
     if (!themed && !isSettingAddress(item.default)) throw new Error(`${where}: address default must be empty or an http or https address`);
   } else if (item.component === "Text") {
@@ -754,6 +763,7 @@ function settingDeclarationOf(item) {
     return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
   }
   if (item.component === "Text") {
+    if (item.kind === "secret") return { type: "secret", consumer: item.consumer, ...label };
     return item.kind === "address" ? { type: "address", default: item.default, ...label }
       : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
   }
@@ -772,6 +782,7 @@ function localDeclarations(settings) {
 }
 
 function checkSettingValue(where, declaration, value) {
+  if (declaration.type === "secret") throw new Error(`${where}: secret value is never stored in the settings files`);
   if (declaration.type === "boolean" && typeof value !== "boolean") throw new Error(`${where}: boolean value is required`);
   if (declaration.type === "enum" && !declaration.values.includes(value)) {
     throw new Error(`${where}: value is not declared`);

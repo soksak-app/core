@@ -10,6 +10,7 @@
 - F1259-5-1: web stylesheet가 디자인 시트의 모든 컴포넌트 측정값을 선언한다: 비활성 Segmented option은 .5로 흐려지고, Order 목록은 control 반지름 6을 쓴다.
 - F1366-4: 플러그인 status는 상태를 읽기 전에 불러온 plugin을 나열하고, 상태를 읽을 수 없으면 아무 plugin도 나열하지 않는다.
 - F1367-1: compositor와 start hand-off의 page-wire case가 page가 factor 1에서 보내는 title bar 높이 38을 기록한다.
+- F1227-1: plugin-api manifest reader가 `kind` `secret`과 `consumer`를 가진 Text 항목을 `{ "type": "secret", "consumer": <plugin id> }` 선언으로 읽고, `consumer`가 없거나 plugin id가 아닌 항목, `default`, `maxLength`, `scope`가 있는 secret 항목과 설정 파일의 secret 값을 거부한다. Red 테스트는 선언 형식에서 실패했다.
 - F1361: test 목록이 문제를 보고하지 않는다. Go test 파일 세 개가 lane에 속하고, test가 인용하는 계약 case 세 개가 host 계약에 선언된다.
 - F1290-5-1-11: mygo settings 버튼, side row 번호와 이름, undo toast text가 settings tab의 디자인 크기로 그려진다. web foot은 font size 줄 하나만 둔다.
 - F1250-4-13-22: 설치됨의 PluginHead와 InstalledList item이 두 host에서 선언된 명령을 위치대로 실행하고, plugin.json reader는 다른 개수를 거부하며, mygo는 두 컴포넌트를 플러그인 페이지에서 그린다.
