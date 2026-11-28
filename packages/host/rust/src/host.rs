@@ -107,6 +107,7 @@ pub mod surfaces;
 #[cfg(feature = "diagnostics")]
 pub mod test_mark;
 pub mod view_lifecycle;
+pub mod window_background;
 pub mod window_events;
 pub use surfaces::surface_owner_id;
 pub mod motion;
@@ -559,6 +560,11 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
     let main = app
         .get_window("main")
         .ok_or("the configuration has no main window")?;
+    // The main window takes the background of the stored theme before it is registered, as a project window does
+    // (docs/spec/host-contract.md#page-start).
+    let (background, snapshot) = windows::read_window_start(app);
+    windows::keep_first_start(app, "main", snapshot);
+    main.set_background(background)?;
     windows::register(main)?;
     // host.buttons holds the value of the operating system before endpoint.json is written. When it cannot be
     // watched, the application does not start.

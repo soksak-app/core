@@ -171,9 +171,7 @@ pub fn start_page(app: &AppHandle, webview: &str) -> Result<Vec<u8>, String> {
             crate::exposure::on_main(&window, move || crate::windows::page_started(&started))
         },
         || {
-            let snapshot = serde_json::from_value(serde_json::json!({ "kind": "snapshot" }))
-                .map_err(|error| error.to_string())
-                .and_then(|request| crate::workspace::handle(app, request));
+            let snapshot = crate::windows::start_snapshot(app, window.label());
             // The first draw of the page does not wait for readiness, so the title bar is first set to the height of that first
             // row, and then the controls are read (docs/spec/native-surfaces.md#title-bar-height).
             start_parts(

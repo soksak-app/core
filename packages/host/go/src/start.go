@@ -116,7 +116,7 @@ func StartWorkbench(h *Host, window Frontend, shown bool) error {
 		return h.startFailed(s, err)
 	}
 	// The workbench draws its first row at the height of the common settings (docs/spec/native-surfaces.md#title-bar-height).
-	snapshot, snapshotErr := h.runWorkspace(WorkspaceRequest{Kind: "snapshot"})
+	snapshot, snapshotErr := s.startSnapshot(h)
 	titlebar := func(common Record) error { return s.startWorkbenchTitlebar(common, shown) }
 	if _, _, _, err := startParts(snapshot, snapshotErr, titlebar, func() (Chrome, error) { return Chrome{}, nil }); err != nil {
 		return h.startFailed(s, err)
@@ -136,7 +136,7 @@ func (h *Host) startPage(window uint) ([]byte, error) {
 	if err := h.pageStarting(s); err != nil {
 		return nil, h.startFailed(s, err)
 	}
-	snapshot, snapshotErr := h.runWorkspace(WorkspaceRequest{Kind: "snapshot"})
+	snapshot, snapshotErr := s.startSnapshot(h)
 	// The first draw of the page does not wait for the preparation, so the title bar is first set to the height of that first row and then the controls are read.
 	// (docs/spec/native-surfaces.md#title-bar-height).
 	workspace, workspaceErr, controls, err := startParts(snapshot, snapshotErr, s.startTitlebar, s.WindowChrome)

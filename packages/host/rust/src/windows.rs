@@ -546,6 +546,8 @@ pub struct Windows {
     opening: Mutex<()>,
     windows: Mutex<HashMap<String, Arc<WindowData>>>,
     owners: Mutex<HashMap<String, String>>,
+    /// The workspace snapshot that each window read before its creation, which its first start takes (docs/spec/host-contract.md#page-start).
+    first_starts: Mutex<HashMap<String, Result<serde_json::Value, String>>>,
 }
 
 /// Removes the window from the owner and window records, and returns whether no window is left, so the application quits.
@@ -558,6 +560,13 @@ fn remove_window_records(registry: &Windows, label: &str) -> bool {
         .unwrap_or_else(PoisonError::into_inner);
     owners.retain(|_, owner| owner != label);
     drop(owners);
+    // A window that is removed before its first start keeps no snapshot, so a window that opens with the same label reads its own.
+    registry
+        .first_starts
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the entries, and the entry of the removed window is removed from them.
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(label);
     // The surfaces of the window ended, so the project activities that it published end with them.
     registry.activities.end(label);
     let mut windows = registry
@@ -1002,7 +1011,56 @@ fn window_title(display_name: &str) -> String {
     format!("soksak / {display_name}")
 }
 
+/// Reads the workspace snapshot once before a window is created, and resolves the window background of the stored theme from it. A
+/// failed read or resolution creates the window without a background colour and keeps its error for the first start of the window
+/// (docs/spec/host-contract.md#page-start).
+pub(crate) fn read_window_start(
+    app: &AppHandle,
+) -> (Option<Color>, Result<serde_json::Value, String>) {
+    let snapshot = read_snapshot(app);
+    match snapshot {
+        Err(error) => (None, Err(error)),
+        Ok(snapshot) => match crate::window_background::window_background(&snapshot) {
+            Ok(background) => (background, Ok(snapshot)),
+            Err(error) => (None, Err(error)),
+        },
+    }
+}
+
+/// Reads the workspace snapshot of the application.
+fn read_snapshot(app: &AppHandle) -> Result<serde_json::Value, String> {
+    serde_json::from_value(serde_json::json!({ "kind": "snapshot" }))
+        .map_err(|error| error.to_string())
+        .and_then(|request| crate::workspace::handle(app, request))
+}
+
+/// The workspace snapshot of a start of the window: the snapshot that the window read before its creation for its first start, or a
+/// new read for a later start.
+pub(crate) fn start_snapshot(app: &AppHandle, label: &str) -> Result<serde_json::Value, String> {
+    let registry = app.state::<Windows>();
+    match crate::window_background::take_first_start(&registry.first_starts, label) {
+        Some(snapshot) => snapshot,
+        None => read_snapshot(app),
+    }
+}
+
+/// Keeps the workspace snapshot that a window read before its creation, for the first start of the window with the label.
+pub(crate) fn keep_first_start(
+    app: &AppHandle,
+    label: &str,
+    snapshot: Result<serde_json::Value, String>,
+) {
+    app.state::<Windows>()
+        .first_starts
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the entries, and the snapshot of this window is added to them.
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(label.to_string(), snapshot);
+}
+
 fn new_window(app: &AppHandle, label: &str, url: &str, title: &str) -> Result<Window, String> {
+    let (background, snapshot) = read_window_start(app);
+    keep_first_start(app, label, snapshot);
     // The window starts hidden, and register shows it once it has prepared the presentation of the first screen. A
     // dropped file is received by the file drop view of the window (docs/spec/native-surfaces.md).
     let window = app.window_of(
@@ -1013,7 +1071,7 @@ fn new_window(app: &AppHandle, label: &str, url: &str, title: &str) -> Result<Wi
                 title: title.to_string(),
                 width: 1200.0,
                 height: 760.0,
-                background: Color(16, 17, 23, 255),
+                background,
             })
             .map_err(|e| e.to_string())?,
     );

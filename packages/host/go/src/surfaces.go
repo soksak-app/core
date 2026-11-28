@@ -550,6 +550,9 @@ var nativeViews = map[uint64]*nativeWebview{}
 var nativeSerial uint64
 
 type Surfaces struct {
+	// firstStart is the workspace snapshot that the window read before its creation (docs/spec/host-contract.md#page-start). The first
+	// start of the window takes it under mu and clears it, and each later start reads the snapshot again.
+	firstStart *windowStart
 	// closed is set on the UI thread when the window closes. A layout request of the page that is still in flight then
 	// creates no surface, because nothing would close it.
 	closed bool

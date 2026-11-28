@@ -83,6 +83,14 @@ impl port::Frontend for Frontend {
         self.window.set_title(title).map_err(error)
     }
 
+    fn set_background(&self, background: Option<port::Color>) -> port::Result<()> {
+        self.window
+            .set_background_color(background.map(|port::Color(red, green, blue, alpha)| {
+                tauri::webview::Color(red, green, blue, alpha)
+            }))
+            .map_err(error)
+    }
+
     fn show(&self) -> port::Result<()> {
         crate::platform::show_window(&self.window)
     }

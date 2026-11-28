@@ -7,7 +7,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::framework::{
-    AppHandle, BlockingBody, BlockingTask, Error, Framework, Frontend, LogicalPosition,
+    AppHandle, BlockingBody, BlockingTask, Color, Error, Framework, Frontend, LogicalPosition,
     LogicalSize, PlatformWebview, PresentationDone, Result, WebviewBuilder, Window, WindowEvent,
     WindowOptions,
 };
@@ -280,6 +280,10 @@ impl Frontend for FixtureFrontend {
     }
 
     fn set_title(&self, _title: &str) -> Result<()> {
+        Err(absent())
+    }
+
+    fn set_background(&self, _background: Option<Color>) -> Result<()> {
         Err(absent())
     }
 

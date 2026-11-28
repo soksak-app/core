@@ -120,7 +120,6 @@ impl port::Framework for Framework {
 
     fn new_window(&self, options: WindowOptions) -> port::Result<Arc<dyn port::Frontend>> {
         soksak_host::platform::current()?;
-        let port::Color(red, green, blue, alpha) = options.background;
         let created = tauri::WebviewWindowBuilder::new(
             application(),
             options.label,
@@ -130,9 +129,14 @@ impl port::Framework for Framework {
         .inner_size(options.width, options.height)
         // A dropped file is received by the file drop view of the window (docs/spec/native-surfaces.md).
         .disable_drag_drop_handler()
-        .background_color(tauri::webview::Color(red, green, blue, alpha))
         // The window is shown after register has prepared the presentation of the first screen.
         .visible(false);
+        let created = match options.background {
+            Some(port::Color(red, green, blue, alpha)) => {
+                created.background_color(tauri::webview::Color(red, green, blue, alpha))
+            }
+            None => created,
+        };
         let window = crate::platform::prepare_window(created)?
             .build()
             .map_err(error)?

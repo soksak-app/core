@@ -470,9 +470,11 @@ func (s *Surfaces) reloadSurfaceImages(surface string, closeImage func(unsafe.Po
 // newWindow runs the window creation on the UI thread in a state in which the window registry lock is released.
 func (h *Host) newWindow(name, url string) *Surfaces {
 	// The window is shown after the first screen is displayed (docs/spec/native-host.md#page-start). When the preparation ends, reveal shows it.
-	win := framework.NewWindow(WindowOptions{Name: name, Title: windowTitle(), URL: url, Width: startWidth, Height: startHeight})
+	start := h.readWindowStart()
+	win := framework.NewWindow(WindowOptions{Name: name, Title: windowTitle(), URL: url, Width: startWidth, Height: startHeight, Background: start.background})
 	s := NewSurfaces(win, h.sidecars)
 	s.host, s.name, s.title = h, name, windowTitle()
+	s.firstStart = &start
 	if frames := win.Frames(); frames != nil {
 		// The status of the window changes with a frame, as whether it is occluded does with the screen. A frame runs here, so
 		// a window that nobody watches pays for no reading.

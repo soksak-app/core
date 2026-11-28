@@ -53,6 +53,8 @@ type WindowOptions struct {
 	Name, Title, URL string
 	// Width and Height are logical pixels.
 	Width, Height float64
+	// Background is the window background as #rrggbb. It is empty when the window sets no background colour.
+	Background string
 }
 
 // WindowEvent is a change of a window that a Frontend reports.

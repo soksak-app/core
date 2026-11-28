@@ -46,7 +46,7 @@ static GLOBAL: LazyLock<Vec<String>> = LazyLock::new(|| {
 });
 
 /// The copy of `packages/workbench/workbench.json`, which `make check-exposure` holds equal to its source.
-const WORKBENCH_DECLARATION: &str = include_str!("workbench.json");
+pub(crate) const WORKBENCH_DECLARATION: &str = include_str!("workbench.json");
 
 /// The declared chrome metric `name` in points, such as `chrome-h` with the value `38px`. The host does not start without it.
 pub(crate) fn declared_chrome_metric(name: &str) -> f64 {

@@ -96,6 +96,8 @@ pub trait Frontend: Send + Sync {
     fn name(&self) -> &str;
     fn title(&self) -> Result<String>;
     fn set_title(&self, title: &str) -> Result<()>;
+    /// Sets the background colour of the window, or none when it is None.
+    fn set_background(&self, background: Option<Color>) -> Result<()>;
     fn show(&self) -> Result<()>;
     fn focus(&self) -> Result<()>;
     fn is_focused(&self) -> Result<bool>;
@@ -178,7 +180,8 @@ pub struct WindowOptions {
     pub title: String,
     pub width: f64,
     pub height: f64,
-    pub background: Color,
+    /// The background of the window, or None when the window sets no background colour.
+    pub background: Option<Color>,
 }
 
 /// A change of a window that a Frontend reports.
@@ -575,6 +578,10 @@ impl Window {
 
     pub fn set_title(&self, title: &str) -> Result<()> {
         self.frontend.set_title(title)
+    }
+
+    pub fn set_background(&self, background: Option<Color>) -> Result<()> {
+        self.frontend.set_background(background)
     }
 
     pub fn show(&self) -> Result<()> {
