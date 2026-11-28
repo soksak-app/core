@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 
-const wire = selectPageWire("library-plugins-list");
+const wire = selectPageWire("library-plugins-list-settings-menu-count-update");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
