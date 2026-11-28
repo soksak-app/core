@@ -1,4 +1,4 @@
-// The workspace page follows the spec: the row projectOpening lists its two values and is global, the section project-folder is drawn in both
+// The workspace page follows the spec: the row projectOpening lists its three values and is global, the section project-folder is drawn in both
 // scopes, and the three sidebar widths keep the scopes common and project (docs/spec/settings.md#workspace).
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -17,11 +17,11 @@ async function controlOf(key) {
   return entry;
 }
 
-test("the row 열기 방식 lists its two values and takes no press in project scope", async () => {
+test("the row 열기 방식 lists its three values and takes no press in project scope", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   const box = document.querySelector('.set-select[data-set="projectOpening"]');
-  assert.deepEqual(JSON.parse(box.dataset.options).sort(), ["tabs", "windows"], "the Select 열기 방식 lists other choices");
+  assert.deepEqual(JSON.parse(box.dataset.options), ["windows", "tabs", "replace"], "the Select 열기 방식 lists other choices");
   await ctx.run("core.settings-tab.scope", { scope: "project" });
   assert.equal((await controlOf("projectOpening")).disabled, true, "the row 열기 방식 takes a press in project scope");
   await ctx.run("core.settings-tab.scope", { scope: "common" });
