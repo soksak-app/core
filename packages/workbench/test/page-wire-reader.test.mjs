@@ -5,14 +5,14 @@ import { test } from "node:test";
 import { openPageWire } from "./runtime/page-wire.js";
 
 const snapshot = { kind: "snapshot" };
-const clock = { action: "clock" };
+const flush = { action: "batch", events: [] };
 const settings = { kind: "settings", id: null, patch: { left: false }, remove: [] };
 
 // Each row is the order of the calls of the page: a name and its payload.
 const orders = {
-  "the case order": [["workspace", snapshot], ["log", clock], ["workspace", settings]],
-  "the log call first": [["log", clock], ["workspace", snapshot], ["workspace", settings]],
-  "the log call last": [["workspace", snapshot], ["workspace", settings], ["log", clock]],
+  "the case order": [["workspace", snapshot], ["log", flush], ["workspace", settings]],
+  "the log call first": [["log", flush], ["workspace", snapshot], ["workspace", settings]],
+  "the log call last": [["workspace", snapshot], ["workspace", settings], ["log", flush]],
 };
 
 for (const [name, calls] of Object.entries(orders)) {
@@ -20,7 +20,7 @@ for (const [name, calls] of Object.entries(orders)) {
     const wire = openPageWire("page-wire-reader-log-order");
     const answers = [];
     for (const [call, payload] of calls) answers.push(await wire.call(call, payload));
-    assert.deepEqual(answers.find((answer) => answer?.ts_us !== undefined), { ts_us: 1791000000000456, mono_ns: 5000000789 });
+    assert.equal(answers.length, calls.length);
     await wire.finish();
   });
 }
@@ -33,21 +33,21 @@ test("a call of the other stream that deviates from its step fails", async () =>
 
 test("a log call that deviates from the log step fails", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
-  await assert.rejects(wire.call("log", { action: "batch" }), /step 2: call\.payload\.action/);
+  await assert.rejects(wire.call("log", { action: "batch", events: [{ level: "info" }] }), /step 2: call\.payload\.events/);
   await assert.rejects(wire.finish(), /step 2/);
 });
 
 test("a log call after the last log step fails", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
-  await wire.call("log", clock);
-  await assert.rejects(wire.call("log", clock), /after the last log step of the case/);
+  await wire.call("log", flush);
+  await assert.rejects(wire.call("log", flush), /after the last log step of the case/);
 });
 
 test("finish names the log step that the page did not play", async () => {
   const wire = openPageWire("page-wire-reader-log-order");
   await wire.call("workspace", snapshot);
   await wire.call("workspace", settings);
-  await assert.rejects(wire.finish(), /1 log steps of the case were not played, starting with .*"clock"/);
+  await assert.rejects(wire.finish(), /1 log steps of the case were not played, starting with .*"batch"/);
 });
 
 // The replies of the case are held; each settles in the order of the settled list.
@@ -55,7 +55,7 @@ function holdAll(wire) {
   const settled = [];
   const pending = [
     ["snapshot", wire.call("workspace", snapshot)],
-    ["clock", wire.call("log", clock)],
+    ["flush", wire.call("log", flush)],
     ["settings", wire.call("workspace", settings)],
   ].map(([label, reply]) => reply.then(() => settled.push(label)));
   return { settled, pending };
@@ -68,7 +68,7 @@ test("release settles the held reply of the step that its key names, in any orde
   wire.release("log");
   wire.release();
   await Promise.all(pending);
-  assert.deepEqual(settled, ["settings", "clock", "snapshot"]);
+  assert.deepEqual(settled, ["settings", "flush", "snapshot"]);
   await wire.finish();
 });
 
@@ -79,7 +79,7 @@ test("release without a key settles the oldest held reply, and a name settles th
   wire.release("workspace");
   wire.release();
   await Promise.all(pending);
-  assert.deepEqual(settled, ["snapshot", "settings", "clock"]);
+  assert.deepEqual(settled, ["snapshot", "settings", "flush"]);
   await wire.finish();
 });
 

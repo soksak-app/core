@@ -52,8 +52,8 @@ test("a recording keeps the variables of each call by its call order, not by the
     replay: true,
     variables: { "creation-1": { type: "string", example: "6f1c2a7e-0b1d-4c55-9a3e-2d7f8b9c0e11", source: "page" } },
     steps: [
-      { call: { name: "log", payload: { action: "clock" } } },
-      { reply: { result: { ts: 1 } } },
+      { call: { name: "log", payload: { action: "batch", events: [] } } },
+      { reply: { result: null } },
       { call: { name: "sidecarSend", payload: { body: { session: { creation: "$creation-1" } } } } },
       { reply: { result: { session: "ses-1", creation: "$creation-1" } } },
     ],
@@ -62,16 +62,16 @@ test("a recording keeps the variables of each call by its call order, not by the
   process.env.PAGE_WIRE_RECORD = kase.name;
   try {
     // The replies of the calls are declared by the shape; the variables of the case are kept where the recorded values match them.
-    const declared = { "sidecarSend": { result: { session: "ses-1", creation: "6f1c2a7e-0b1d-4c55-9a3e-2d7f8b9c0e11" } }, "log:clock": { result: { ts: 1 } } };
+    const declared = { "sidecarSend": { result: { session: "ses-1", creation: "6f1c2a7e-0b1d-4c55-9a3e-2d7f8b9c0e11" } } };
     const wire = createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {}, declaredReply: (key) => declared[key] });
-    // The page sends the open of its session before the clock flush, so the recorded order differs from the case at index 1.
+    // The page sends the open of its session before the batch flush, so the recorded order differs from the case at index 1.
     wire.match(wire.onTheWire({ name: "sidecarSend", payload: { body: { session: { creation: sentCreation } } } }));
-    wire.match(wire.onTheWire({ name: "log", payload: { action: "clock" } }));
+    wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [] } }));
     assert.deepEqual(wire.keptSteps(kase.steps, 0), [
       { call: { name: "sidecarSend", payload: { body: { session: { creation: "$creation-1" } } } } },
       { reply: { result: { session: "ses-1", creation: "$creation-1" } } },
-      { call: { name: "log", payload: { action: "clock" } } },
-      { reply: { result: { ts: 1 } } },
+      { call: { name: "log", payload: { action: "batch", events: [] } } },
+      { reply: { result: null } },
     ]);
   } finally {
     if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
@@ -96,7 +96,7 @@ const withCase = (kase, env, body) => {
   }
 };
 
-test("a recording answers a clock request with live readings and writes them to the case as measured", () => {
+test("a recording answers a clock request with live readings and writes no step for it", () => {
   const { outcome, recorded } = withCase(CLOCK_CASE, true, (wire) => {
     const result = wire.match(wire.onTheWire(CLOCK_REQUEST));
     return { outcome: result, recorded: wire.recorded };
@@ -104,11 +104,16 @@ test("a recording answers a clock request with live readings and writes them to 
   assert.equal(outcome.error, undefined);
   assert.equal(Number.isInteger(outcome.reply.result.ts_us) && outcome.reply.result.ts_us > 0, true);
   assert.equal(Number.isInteger(outcome.reply.result.mono_ns) && outcome.reply.result.mono_ns >= 0, true);
-  assert.deepEqual(recorded, [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }]);
+  assert.deepEqual(recorded, []);
 });
 
-test("a replay answers a measured clock reading of the case with the one fixed reading", () => {
-  const kase = { name: "clock-replay-fixture", replay: true, steps: [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }] };
+test("a case that holds a clock step is refused, since no case holds the clock request of the page process", () => {
+  const kase = { name: "clock-held-fixture", replay: true, steps: [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }] };
+  assert.throws(() => withCase(kase, false, () => undefined), /clock-held-fixture.*clock/);
+});
+
+test("a replay answers the clock request with the one fixed reading", () => {
+  const kase = { name: "clock-replay-fixture", replay: true, steps: [] };
   const outcome = withCase(kase, false, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST)));
   assert.equal(outcome.error, undefined);
   assert.deepEqual(outcome.reply, { result: { ts_us: 1767225600000000, mono_ns: 1000000000 } });
@@ -134,7 +139,9 @@ test("a recording names a reply value that equals the example of a host variable
   const previous = process.env.PAGE_WIRE_RECORD;
   process.env.PAGE_WIRE_RECORD = HOST_CASE.name;
   try {
-    const wire = createWire(HOST_CASE.name, HOST_CASE, { ...PAGE_SHAPE, recordReplies: {} });
+    // The recording answers from the reply that the test declares for the call, not from the reply that the case holds.
+    const declaredReply = (key) => (key === "clockRead" ? { result: { ts_us: 1791000000000456 } } : undefined);
+    const wire = createWire(HOST_CASE.name, HOST_CASE, { ...PAGE_SHAPE, recordReplies: {}, declaredReply });
     const outcome = wire.match(wire.onTheWire({ name: "clockRead", payload: {} }));
     assert.deepEqual(outcome.reply, { result: { ts_us: 1791000000000456 } }, "the page receives the example value of the host variable");
     assert.deepEqual(wire.keptSteps(HOST_CASE.steps, 0)[1], { reply: { result: { ts_us: "$clock-ts-us" } } }, "the recorded reply keeps the host variable");
@@ -142,4 +149,49 @@ test("a recording names a reply value that equals the example of a host variable
     if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = previous;
   }
+});
+
+// The clock request belongs to the page process, not to a test, so no case holds it: the reader answers it with the clock reading and
+// consumes no step, and a recording writes no step for it (docs/spec/cases/page-wire/README.md, log stream).
+test("a clock request takes no step of the case and is answered with the fixed clock of a replay", () => {
+  const kase = { name: "clock-free-fixture", replay: true, steps: [
+    { call: { name: "log", payload: { action: "batch", events: [] } } }, { reply: { result: null } },
+  ] };
+  const wire = createWire(kase.name, kase, PAGE_SHAPE);
+  const clock = wire.match(wire.onTheWire({ name: "log", payload: { action: "clock" } }));
+  assert.equal(clock.error, undefined);
+  assert.deepEqual(clock.reply, { result: { ts_us: 1767225600000000, mono_ns: 1000000000 } });
+  const batch = wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [] } }));
+  assert.equal(batch.error, undefined, "the clock request consumed the batch step of the case");
+  assert.deepEqual(batch.reply, { result: null });
+});
+
+test("a recording writes no step for a clock request", () => {
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "clock-unrecorded-fixture";
+  try {
+    const kase = { name: "clock-unrecorded-fixture", replay: true, steps: [] };
+    const wire = createWire(kase.name, kase, PAGE_SHAPE);
+    const clock = wire.match(wire.onTheWire({ name: "log", payload: { action: "clock" } }));
+    assert.equal(clock.error, undefined);
+    assert.equal(typeof clock.reply.result.ts_us, "number", "the recording did not answer the clock with a live reading");
+    assert.deepEqual(wire.recorded, []);
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});
+
+// The page reports its clock request as the event workbench.log.clock in the first batch of its process, so the batch that carries the
+// report depends on which test of the process sent the request first. The reader takes the report out of each batch it sends or records.
+test("a log batch with the clock report of the page matches the case batch without it", () => {
+  const gated = { ts_us: 1, mono_ns: 2, start: "s", level: "info", event: "workbench.log.gated", fields: { class: "call", level: "info", count: 2 } };
+  const report = { ts_us: 1, mono_ns: 2, start: "s", level: "info", event: "workbench.log.clock", fields: { trip_us: 0, resolution_us: 1 } };
+  const kase = { name: "clock-report-fixture", replay: true, steps: [
+    { call: { name: "log", payload: { action: "batch", events: [gated] } } }, { reply: { result: null } },
+  ] };
+  const wire = createWire(kase.name, kase, PAGE_SHAPE);
+  const outcome = wire.match(wire.onTheWire({ name: "log", payload: { action: "batch", events: [report, gated] } }));
+  assert.equal(outcome.error, undefined, "the clock report of the page was matched against the case");
+  assert.deepEqual(outcome.reply, { result: null });
 });
