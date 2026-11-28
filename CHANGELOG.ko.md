@@ -29,6 +29,7 @@
 - F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(settings-36 11.html, `.ptab`).
 - F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(settings-36 11.html, `.ptab`).
 - F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(settings-36 11.html, `.card-h`).
+- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(settings-36 11.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
 - F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
 - F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.

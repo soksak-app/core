@@ -110,8 +110,8 @@ type metrics struct {
 	fieldPadY,
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
 	statusbarText, barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, sidebarHeadAtBase, sidebarHeadDescAtBase, sidebarSectionAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
-	projectChipH, projectChipPad float32
-	spaceStripPad, spaceTabPad   float32
+	projectChipH, projectChipPad               float32
+	spaceStripPad, spaceStripPadY, spaceTabPad float32
 	// sidebarEdgeW is the strip width of a hidden side's edge; sidebarEdgeInset is its gap from the window side; sidebarEdgeOffset is the
 	// share of the window length left out at each end of a left, right, top or bottom edge (design: .edge, settings-36 11.html).
 	sidebarEdgeW, sidebarEdgeInset, sidebarEdgeOffset float32
@@ -249,6 +249,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("statusbar-text", &m.statusbarText)
 	read("space-tabs-gap", &m.spaceGap)
 	read("space-tabs-pad-x", &m.spaceStripPad)
+	read("space-tabs-pad-y", &m.spaceStripPadY)
 	read("space-tab-pad", &m.spaceTabPad)
 	read("space-3", &m.spacePad)
 	read("space-2", &m.chromeGap)

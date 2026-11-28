@@ -315,6 +315,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-11-1-14",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: "padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);" },
+      { file: "packages/workbench-mygo/src/components_spaces.go", symbol: "Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad))" },
+      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/space-strip-height.test.mjs", id: "the space strip pads its top and bottom by the declared 4px" },
+      { file: "packages/workbench/test/space-strip-height.test.mjs", id: "the space strip is the 22px tab plus 2 x 4px of padding and the line under it" },
+      { file: "packages/workbench-mygo/tests/space_strip_height_test.go", id: "TestTheSpaceStripIsTheDesignHeightAndTheTabSitsFourBelowItsTop" },
+      { file: "packages/workbench-mygo/tests/split_test.go", id: "TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme" },
+      { file: "packages/workbench-mygo/tests/split_test.go", id: "TestTheCardsStartUnderTheTwoRows" },
+    ],
+    expected: "The space strip is the design height of the space tab row in both hosts: the 22 point tab, 4 points of padding above and below it and the 1 point line under it, from the declared space-tabs-pad-y.",
+    levels: ["unit"],
+  },
+  {
     id: "F1416-1",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "const chosenOwners = { ...shape.chosenValues, ...shape.chosenPayloads };" },

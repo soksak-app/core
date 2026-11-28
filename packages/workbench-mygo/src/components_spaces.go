@@ -11,7 +11,7 @@ import (
 // drawSpaces draws the row of the spaces of the project, a band of the card color with its edge under it.
 func (s *Shell) drawSpaces(c *ui.Context, project *projectRecord, width float32) {
 	m := s.metrics
-	ui.Row(c).Size(width, s.spaceRowHeight()).Padding(0, s.frameLength(m.spaceStripPad)).AlignItems(ui.Center).Gap(s.frameLength(m.spaceGap)).
+	ui.Row(c).Size(width, s.spaceRowHeight()).Padding(s.frameLength(m.spaceStripPadY), s.frameLength(m.spaceStripPad)).AlignItems(ui.Center).Gap(s.frameLength(m.spaceGap)).
 		Background(s.palette.Card).BorderWidth(0, 0, s.palette.BorderWidth, 0).BorderColor(s.palette.Edge).ObserveInput(s.placeInput(FrameScope())).Children(func() {
 		for _, space := range project.Spaces {
 			s.drawSpaceTab(c, project, space)

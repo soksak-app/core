@@ -804,7 +804,9 @@ func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
 			image := f.tester.Image()
 			scale := float32(image.Bounds().Dx()) / 1200
 			at := func(y float32) color.RGBA { return image.RGBAAt(int(600*scale), int(y*scale)) }
-			first, second := metric("chrome-h"), metric("chrome-h")+metric("chrome-row-h")
+			// The row of the spaces is the design strip of .ptabs: the space tab, its padding above and below and the 1 point line under it.
+			first := metric("chrome-h")
+			second := first + metric("space-tab-h") + 2*metric("space-tabs-pad-y") + 1
 			card, edge, stage := themeToken(t, theme[0], theme[1], "card"), themeToken(t, theme[0], theme[1], "edge"), themeToken(t, theme[0], theme[1], "bg")
 			if got := at(1); got != card {
 				t.Fatalf("the first row is %v, want %v", got, card)
@@ -844,14 +846,17 @@ func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
 	}
 }
 
-// The cards start under the two rows, whose heights the page declares.
+// The cards start under the title row and the row of the spaces, whose heights the page declares. The row of the spaces is the design strip
+// of .ptabs: the space tab, its padding above and below and the 1 point line under it (settings-36 11.html).
 func TestTheCardsStartUnderTheTwoRows(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
 	first, _ := declared.Metric("chrome-h")
-	second, _ := declared.Metric("chrome-row-h")
+	tab, _ := declared.Metric("space-tab-h")
+	pad, _ := declared.Metric("space-tabs-pad-y")
+	second := tab + 2*pad + 1
 	f := projectWithPlugins(t)
 	plane := status[struct {
 		Plane struct{ X, Y float64 } `json:"plane"`
