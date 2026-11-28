@@ -75,7 +75,7 @@ test("the order badge of the head has the design box, colors and font", () => {
   assert.ok(rule, "the head has no rule for the order badge");
   for (const declaration of [
     "background:var(--acc-soft)", "color:var(--fg)", "font-weight:var(--order-badge-weight)", "font-size:var(--order-badge-font-size)",
-    "font-family:var(--font-mono)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
+    "font-family:var(--order-badge-font-stack)", "min-width:var(--order-badge-min)", "height:var(--order-badge-min)",
     "padding:0 var(--order-badge-pad)", "border-radius:var(--order-badge-radius)",
   ]) {
     assert.ok(rule[1].includes(declaration), `the order badge rule lacks ${declaration}`);
