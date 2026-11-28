@@ -86,7 +86,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 		if inProject && list.switches && s.settings.Overridden(side) {
 			row.controls = append(row.controls, b.resetButton(side, name+" 전역 값으로 되돌리기"))
 		}
-		link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(sets), linked(links, place, list.plugin))
+		link, err := s.choose(b, "link:"+place+":"+list.plugin, s.setOptions(sets), linked(links, place, list.plugin), controlSelect)
 		if err != nil {
 			return nil, err
 		}

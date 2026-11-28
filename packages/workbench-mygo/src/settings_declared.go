@@ -200,7 +200,7 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 				hints[value.Value] = value.Hint
 			}
 		}
-		control, err := s.choose(b, key, options, valueText(s.value(key)))
+		control, err := s.choose(b, key, options, valueText(s.value(key)), choiceKind(len(options)))
 		if err != nil {
 			return nil, err
 		}

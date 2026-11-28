@@ -638,7 +638,9 @@ func (s *Shell) setting(key string) (*ControlCommand, string) {
 func (s *Shell) value(key string) any { return s.settings.Scoped(key, s.controlScope(key)) }
 
 // choose is the select box of the setting key.
-func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now string) (*SettingsControl, error) {
+// choose draws the choice of key as kind: a Segmented with one entry per value, or a select box. The caller names the kind, because a
+// sidebar set reference is always a select box, whatever the number of its options (docs/spec/settings.md#controls).
+func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now string, kind controlKind) (*SettingsControl, error) {
 	values := make([]string, len(options))
 	labels := make(map[string]string, len(options))
 	for i, option := range options {
@@ -650,7 +652,6 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 	command, param := s.setting(key)
 	// A global choice takes no press in the project scope (docs/spec/settings.md#scope-of-a-control).
 	disabled := s.settingsTab.scope == "project" && isGlobal(s.settings.Catalog.Settings.Global, key)
-	kind := choiceKind(len(values))
 	if kind == controlSegment {
 		// The box of the Segmented is a control of the status with its element name and the key of its setting, and its label is the
 		// texts of its segments in order, as the page reads it (docs/spec/settings.md#controls). The box is not drawn apart from its segments.
@@ -805,12 +806,10 @@ func linked(links []StoredLink, place, plugin string) string {
 
 // linkChoice is the select box of a sidebar choice.
 func (s *Shell) linkChoice(b *settingsBuilder, name, place, plugin string, sets []StoredSet, links []StoredLink) (settingsRow, error) {
-	control, err := s.choose(b, "link:"+place+":"+plugin, s.setOptions(sets), linked(links, place, plugin))
+	control, err := s.choose(b, "link:"+place+":"+plugin, s.setOptions(sets), linked(links, place, plugin), controlSelect)
 	if err != nil {
 		return settingsRow{}, err
 	}
-	// A set reference is a select box whatever the number of its options (docs/spec/settings.md#controls).
-	control.kind = controlSelect
 	return s.row(b, name, control), nil
 }
 

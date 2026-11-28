@@ -14,7 +14,7 @@ func (s *Shell) choiceRow(b *settingsBuilder, name, key string, labels map[strin
 	if err != nil {
 		return settingsRow{}, err
 	}
-	control, err := s.choose(b, key, options, valueText(s.value(key)))
+	control, err := s.choose(b, key, options, valueText(s.value(key)), choiceKind(len(options)))
 	if err != nil {
 		return settingsRow{}, err
 	}
