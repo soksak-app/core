@@ -15,6 +15,7 @@
 
 - F1290-5-1-4: The mygo settings pane ends 56 points below its last row at the end of the scroll, the declared `set-pane-pad-b`, as the web pane does.
 - F1217-17-27-2: core.settings.reset refuses a call without scope on web and mygo.
+- F1217-18-6-1: The project tab of the top bar is 22 points high, the design height, from the declared `project-chip-h`; `docs/spec/projects.md` states 22 points.
 
 - F1290-5-1-3: The enabled-plugin dot of the settings menu is the element `core.settings-tab.dot` at `set-dot`, 6 points, in both hosts.
 - F1250-4-13-10: mygo draws the action of a plugin notice that names a command of the plugin and runs it on a surface of the plugin.

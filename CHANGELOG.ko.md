@@ -15,6 +15,7 @@
 
 - F1290-5-1-4: mygo 설정 창은 scroll 끝에서 마지막 행 아래 56 point에서 끝난다. 선언된 `set-pane-pad-b`이며 web 창과 같다.
 - F1217-17-27-2: core.settings.reset가 web과 mygo에서 scope가 없는 호출을 거부한다.
+- F1217-18-6-1: 최상단 제목줄의 프로젝트 탭이 디자인 높이 22 point가 된다(선언된 `project-chip-h`). `docs/spec/projects.md`는 22 point라고 적는다.
 
 - F1290-5-1-3: 설정 메뉴에서 사용 중인 plugin의 점은 element `core.settings-tab.dot`이며 `set-dot`, 6 point이다. 두 host가 같다.
 - F1250-4-13-10: mygo가 plugin 명령을 가리키는 plugin notice의 action을 그리고 plugin의 surface에서 실행한다.
