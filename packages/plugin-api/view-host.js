@@ -119,9 +119,10 @@ export function createTestHost(fixtures) {
   const coreDeclared = declarationMap({ status: core.status.map((name) => ({ name })), commands: core.commands.map((name) => ({ name })) });
   // default: a fixture without dependencies lists no plugin in dependencies, so the view follows no status of another plugin.
   const dependencies = dependencyFixtures(fixtures.dependencies ?? {});
-  // default: a dependency fixture without a status or a command list declares no status or no command.
   const dependencyDeclared = declarationMap({
+    // default: a dependency fixture without a status list declares no status.
     status: Object.values(dependencies).flatMap((entry) => entry.status ?? []),
+    // default: a dependency fixture without a command list declares no command.
     commands: Object.values(dependencies).flatMap((entry) => entry.commands ?? []),
   });
   // default: a name is declared when the plugin, core or a dependency of the plugin declares it.

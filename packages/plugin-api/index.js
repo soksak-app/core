@@ -278,6 +278,7 @@ function checkGrants(where, grants, manifest) {
   for (const grant of grants) {
     if (!isObject(grant)) throw new Error(`${where}: grant must be an object`);
     only(`${where} grant`, grant, ["sidecar", "setting"]);
+    // default: a manifest without dependencies requires no sidecar, so a grant names none.
     if (typeof grant.sidecar !== "string" || !Object.hasOwn(manifest.dependencies ?? {}, grant.sidecar)) {
       throw new Error(`${where}: grant sidecar ${grant.sidecar} is not a dependency`);
     }
@@ -527,6 +528,7 @@ const INSTALLED_LIST_COMMANDS = 6;
  * (docs/spec/settings.md#declarations).
  */
 function themeDeclares(theme, token) {
+  // default: a theme without a shape or a mode declares no token of that kind.
   return Object.hasOwn(theme.shape ?? {}, token) || (Object.hasOwn(theme.dark ?? {}, token) && Object.hasOwn(theme.light ?? {}, token));
 }
 
@@ -1461,6 +1463,7 @@ export function validateManifest(manifest, options = {}) {
     validateExposes(id, manifest.exposes);
   }
   // A core declaration names the commands of the core option; a plugin names the commands it exposes.
+  // default: a core option without commands names no command.
   checkSettings(`${where}`, manifest.settings, options.core, options.core === undefined ? declaredCommandNames(manifest) : options.core.commands ?? [], options.corePages === true);
   if (manifest.surface === undefined && manifest.sections === undefined && manifest.contributes === undefined) {
     throw new Error(`${where}: a plugin requires a surface, sections or contributes`);
