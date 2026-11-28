@@ -892,7 +892,7 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	f.click("core.space-tab.add", "")
 	f.tester.Move(600, 500)
 	f.settle()
-	card, rail := themeToken(t, "midnight", "dark", "card"), themeToken(t, "midnight", "dark", "rail")
+	card := themeToken(t, "midnight", "dark", "card")
 	image := f.tester.Image()
 	scale := float32(image.Bounds().Dx()) / 1200
 	inside := func(box ui.Rect) color.RGBA { return image.RGBAAt(int((box.X+3)*scale), int((box.Y+box.H/2)*scale)) }
@@ -903,7 +903,10 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 			off = id
 		}
 	}
-	if got, want := inside(f.box("core.space-tab", on)), over(card, rail, share("chip-on-mix")); !near(got, want) {
+	// The selected space tab takes acc-soft over the card, as the design .ptab.on does (settings-36 11.html), not the rail at chip-on-mix.
+	selected := tinted(f.palette().Card, f.palette().AccSoft)
+	selectedFill := color.RGBA{selected.R, selected.G, selected.B, 255}
+	if got, want := inside(f.box("core.space-tab", on)), selectedFill; !near(got, want) {
 		t.Fatalf("the selected space tab is %v, want %v", got, want)
 	}
 	if got, want := inside(f.box("core.space-tab", off)), card; !near(got, want) {
@@ -922,7 +925,7 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	if end := f.inkEnd(chip, closing.X+float32(xPad)); end <= chip.X+float32(pad) || end > closing.X {
 		t.Fatalf("the name of the chip %v ends at %v, its close button starts at %v", chip, end, closing.X)
 	}
-	if got, want := image.RGBAAt(int((closing.X+closing.W+1)*scale), int((closing.Y+closing.H/2)*scale)), over(card, rail, share("chip-on-mix")); !near(got, want) {
+	if got, want := image.RGBAAt(int((closing.X+closing.W+1)*scale), int((closing.Y+closing.H/2)*scale)), selectedFill; !near(got, want) {
 		t.Fatalf("beside the close button the chip is %v, want %v", got, want)
 	}
 }

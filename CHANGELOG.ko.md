@@ -16,6 +16,7 @@
 - F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(settings-36 11.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
 - F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(settings-36 11.html, `.ptab`).
 - F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(settings-36 11.html, `.ptab`).
+- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1422: 두 가드 테스트가 키로 하는 설정 검색과 memorySaver가 꺼져 있는 동안 비활성인 메모리 지연을 덮는다. 두 테스트 모두 series head에서 통과한다.
 - F1421-1: mygo와 web의 plugin 카테고리 테스트는 `docs/spec/plugins.md`가 쓰듯 `core.plugin-categories`의 core plugin 카테고리 열 개를 기대한다.

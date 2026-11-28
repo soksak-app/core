@@ -64,6 +64,9 @@ func (s *Shell) barTabColors(tab barTab, hovered bool) (ui.Color, ui.Color) {
 		if tab.tint != "" {
 			return s.palette.Fg, faded(ui.Hex(tab.tint), m.projectTabMix)
 		}
+		if !tab.project {
+			return s.palette.Fg, s.palette.AccSoft
+		}
 		return s.palette.Fg, faded(s.palette.Rail, m.chipOnMix)
 	}
 	if hovered {

@@ -16,6 +16,7 @@
 - F1290-11-1-9: The space strip pads its ends by 8 points horizontally in both hosts, from the declared `space-tabs-pad-x` (settings-36 11.html, `.ptabs`); the vertical padding is not changed.
 - F1290-11-1-10: The space tab pads its sides by 10 points in both hosts, from the declared `space-tab-pad` (settings-36 11.html, `.ptab`).
 - F1290-11-1-11: The space tab is rounded on all four corners with the declared bar tab radius in both hosts (settings-36 11.html, `.ptab`).
+- F1290-11-1-12: The selected space tab takes the acc-soft token over the card in both hosts, as the design `.ptab.on` (settings-36 11.html); the bar tab fill test expects that fill.
 - F1414-2: The page-wire recorder answers the windowState call with the reply of `projects-close-window-kept.json`, so a recording passes that call.
 - F1422: Two guard tests cover the settings search by key and the memory delay that is disabled while memorySaver is off; both pass on the series head.
 - F1421-1: The mygo and web tests of the plugin categories expect the ten plugin categories of core in `core.plugin-categories`, as `docs/spec/plugins.md` states.
