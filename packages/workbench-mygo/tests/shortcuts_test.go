@@ -53,6 +53,8 @@ func TestParseShortcut(t *testing.T) {
 		{"cmd+-", ui.Cmd, ui.KeyMinus},
 		{"Enter", 0, ui.KeyEnter},
 		{"Escape", 0, ui.KeyEscape},
+		{"Tab", 0, ui.KeyTab},
+		{" ", 0, ui.KeySpace},
 	} {
 		mods, key, err := workbench.ParseShortcut(c.key)
 		if err != nil || mods != c.mods || key != c.want {
