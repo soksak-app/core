@@ -760,6 +760,41 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1541",
+    implementation: [{ file: "packages/host/go/src/bindings.go", symbol: "func (h *Host) DocumentCapture(" }],
+    tests: [{ file: "packages/host/go/src/document_capture_binding_test.go", id: "TestTheDocumentCaptureWithoutAWindowReturnsAnError" }],
+    expected: "The document capture of a host uses the window of its surface lookup, and a call without a window returns the host call error.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1542",
+    implementation: [{ file: "packages/host/go/src/command_params.go", symbol: "func SecretParamsShown(" }],
+    tests: [{ file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" }],
+    expected: "Each zero value of a schema or view call lookup in the Go host states its reason on the line above it, and the lookups keep their behavior.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1543",
+    implementation: [{ file: "Makefile", symbol: "repeat-go-package:" }],
+    tests: [{ file: "scripts/test/macos-minimum-commands.test.mjs", id: "every Go and Rust command of a make target compiles and links for the declared macOS minimum" }],
+    expected: "The repeat of a Go package and the cgo-free mygo run of the debug check pass the declared macOS minimum to the linker.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1544",
+    implementation: [{ file: "scripts/test/fixtures/repeat-go/failing/failing_test.go", symbol: "func TestFails(" }],
+    tests: [{ file: "scripts/test/repeat-go-package.test.mjs", id: "make repeat-go-package reports each failing run and fails when any run fails" }],
+    expected: "The failing run of make repeat-go-package is judged by the assertion of its fixture test, and no time limit decides it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1549",
+    implementation: [{ file: "scripts/go-tests.mjs", symbol: "export async function runGoPackageRuns(" }],
+    tests: [{ file: "scripts/test/repeat-go-package.test.mjs", id: "make repeat-go-package reports each failing run and fails when any run fails" }],
+    expected: "The failure summary of make repeat-go-package is written to the standard error, and each run line to the standard output.",
+    levels: ["unit"],
+  },
+  {
     id: "F1520",
     implementation: [
       { file: "native/darwin/src/activity_observers.m", symbol: "activity.window.key" },
