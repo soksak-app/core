@@ -111,6 +111,8 @@ type metrics struct {
 	lineHeight, lineHeightTight, projectColumnW, projectColumnGap, projectColumnPad, projectTabH, projectTabPad, projectTabXInset, projectTabAddH,
 	barTabRootPad, barTabRootW, barTabRootH, dropMix, dropBorder, dropBand, dropBandMargin, groupFocusFade, tabDraggingOpacity, actStroke, chromeActsGap, brandGap, brandLogoAtBase, chromeH, chromeRowH, spaceGap, spacePad, chromeGap, statusbarPad, statusbarGap, barGap, barXPad, barXOpacity, barAddText, barAddPad, textControlAtBase, textCaptionAtBase, orderBadgeAtBase, chipMix, chipHoverMix, chipOnMix, projectTabMix float32
 	projectChipH, projectChipPad float32
+	barTabAtBase                 float32
+	barTabFont                   string
 
 	// The width of the project home column, at most home-w (settings-36 11.html, .ln-in).
 	homeW float32
@@ -244,6 +246,15 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("space-tab-h", &m.spaceTabH)
 	read("project-chip-h", &m.projectChipH)
 	read("project-chip-pad", &m.projectChipPad)
+	read("bar-tab-at-base", &m.barTabAtBase)
+	m.barTabFont = declared.ChromeValue("bar-tab-font")
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack(m.barTabFont); !ok {
+		failed = fmt.Errorf("the bar tab font %s is not in the font catalog", m.barTabFont)
+	} else {
+		m.barTabFont = stack
+	}
 	read("home-w", &m.homeW)
 	read("home-pad-top", &m.homePadTop)
 	read("home-pad-x", &m.homePadX)

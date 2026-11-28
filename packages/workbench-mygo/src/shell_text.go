@@ -114,6 +114,11 @@ func (s *Shell) textControl() float32 {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.textControlAtBase / s.metrics.textBase
 }
 
+// barTabText is the size of the name of a bar tab at the size setting.
+func (s *Shell) barTabText() float32 {
+	return float32(s.settings.Value("size").(float64)) * s.metrics.barTabAtBase / s.metrics.textBase
+}
+
 // textBody is the size of the text that inherits it from the body of the page, the size setting.
 func (s *Shell) textBody() float32 { return float32(s.settings.Value("size").(float64)) }
 

@@ -45,7 +45,7 @@ func (s *Shell) drawBarTab(c *ui.Context, tab barTab) {
 		}
 		chip.Children(func() {
 			ui.Row(c).Padding(0, room, 0, start).Children(func() {
-				ui.Text(c, tab.title).SingleLine().Ellipsis("…").FontSize(size).MaxWidth(s.frameLength(m.barTabMaxW)).TextColor(color)
+				ui.Text(c, tab.title).SingleLine().Ellipsis("…").FontSize(s.frameFont(s.barTabText())).Font(m.barTabFont).MaxWidth(s.frameLength(m.barTabMaxW)).TextColor(color)
 			})
 		})
 		if tab.activity != "" {
