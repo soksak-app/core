@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -88,20 +88,20 @@ test("keep busy of a view protects its tab until an unload dispose, and keep mod
   const id = "view-keep";
   await mountView(h, id);
   // tab.keep {reason: "busy", on: true}
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 1, command: "tab.keep", params: { reason: "busy", on: true } } });
   // tab.modified true
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 2, command: "tab.modified", params: true } });
   assert.deepEqual(reports.tabKeeps(id), ["keep:modified", "keep:busy"]);
   // tab.keep {reason: "busy", on: false}
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 3, command: "tab.keep", params: { reason: "busy", on: false } } });
   assert.deepEqual(reports.tabKeeps(id), ["keep:modified"]);
   // tab.keep {reason: "busy", on: true}
-  await h.viewCall();
+  await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 4, command: "tab.keep", params: { reason: "busy", on: true } } });
   // tab.keep {reason: "other", on: true}
-  assert.deepEqual((await h.viewCall()).error,
+  assert.deepEqual((await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 5, command: "tab.keep", params: { reason: "other", on: true } } })).error,
     { code: -32000, message: "unknown keep reason: other" });
   // tab.keep {reason: "busy", on: 1}
-  assert.deepEqual((await h.viewCall()).error,
+  assert.deepEqual((await h.viewCall({ event: "view-call", payload: { surface: "view-keep", plugin: "fixture-plain", generation: 1, id: 6, command: "tab.keep", params: { reason: "busy", on: 1 } } })).error,
     { code: -32000, message: "keep busy must be true or false" });
   await h.modules.disposeSurface(id, { mode: "unload" });
   assert.deepEqual(reports.tabKeeps(id), ["keep:modified"], "an unload dispose kept the busy protection or dropped the modified one");

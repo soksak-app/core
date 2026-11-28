@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -88,21 +88,21 @@ test("a declaring view writes its tab state and reads it back, and refusals name
   const id = "view-state-a";
   await mountView(h, id, "fixture-unload", UNLOAD);
   // tab.state.read
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 1, null));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 1, command: "tab.state.read" } }), expectedReply(id, 1, null));
   // tab.state.write {page: 3}
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 2, null));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 2, command: "tab.state.write", params: { page: 3 } } }), expectedReply(id, 2, null));
   assert.deepEqual(store.entry(id).state, { format: 2, value: { page: 3 } });
   // tab.state.read
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 3, { page: 3 }));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 3, command: "tab.state.read" } }), expectedReply(id, 3, { page: 3 }));
   // tab.state.write {text: 100 characters}
-  assert.deepEqual((await h.viewCall()).error,
+  assert.deepEqual((await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 4, command: "tab.state.write", params: { text: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" } } })).error,
     { code: -32000, message: `tab ${id} state of 111 bytes exceeds 64` });
   // tab.state.write without a value
-  assert.deepEqual((await h.viewCall()).error,
+  assert.deepEqual((await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 5, command: "tab.state.write" } })).error,
     { code: -32000, message: `tab ${id} state is not JSON: undefined` });
   store.write(id, { format: 1, value: {} });
   // tab.state.read
-  assert.deepEqual((await h.viewCall()).error,
+  assert.deepEqual((await h.viewCall({ event: "view-call", payload: { surface: "view-state-a", plugin: "fixture-unload", generation: 1, id: 6, command: "tab.state.read" } })).error,
     { code: -32000, message: `tab ${id} state format 1 is not 2` });
   await h.modules.disposeSurface(id);
   await store.flush();

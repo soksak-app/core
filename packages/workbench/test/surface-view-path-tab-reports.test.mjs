@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -88,13 +88,13 @@ test("the tab reports of a view set its title, its modified mark and its error",
   const id = "view-report-a";
   await mountView(h, id);
   // tab.title "Notes"
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 1, null));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-report-a", plugin: "fixture-plain", generation: 1, id: 1, command: "tab.title", params: "Notes" } }), expectedReply(id, 1, null));
   assert.equal(reports.tabLabel(id), "Notes");
   // tab.modified true
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 2, null));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-report-a", plugin: "fixture-plain", generation: 1, id: 2, command: "tab.modified", params: true } }), expectedReply(id, 2, null));
   assert.equal(reports.tabModified(id), true);
   // tab.error "disk full"
-  assert.deepEqual(await h.viewCall(), expectedReply(id, 3, null));
+  assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-report-a", plugin: "fixture-plain", generation: 1, id: 3, command: "tab.error", params: "disk full" } }), expectedReply(id, 3, null));
   assert.equal(reports.tabError(id), "disk full");
   await h.modules.disposeSurface(id);
   await h.close();

@@ -51,9 +51,9 @@ async function harness() {
   const modules = await import(`../surface-modules.js?view-path-${++instance}`);
   // Plays the next view call of the case and resolves with the reply that the view receives. The calls of these tests run in microtasks,
   // so after the end of the microtask queue the reply has reached the wire.
-  const viewCall = async () => {
+  const viewCall = async (notice) => {
     const before = wire.calls.length;
-    wire.deliverNotice();
+    wire.deliverNotice(notice);
     await drained();
     const reply = wire.calls.slice(before).find(({ name }) => name === "viewReply");
     assert.ok(reply, "the view call was not answered");
@@ -97,19 +97,19 @@ test("a replacement view registers its command once in its own source generation
   });
   try {
     // runtime.command.register {name}
-    assert.deepEqual(await h.viewCall(), expectedReply(id, 1, null));
+    assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-restarted-command", plugin: "fixture-plain", generation: 1, id: 1, command: "runtime.command.register", params: { name: "fixture-plain.run" } } }), expectedReply(id, 1, null));
     assert.deepEqual(registry.registrants("command", command), [id], "the command was not registered");
     // runtime.command.register {name}
-    assert.match((await h.viewCall()).error.message, /already registered/);
+    assert.match((await h.viewCall({ event: "view-call", payload: { surface: "view-restarted-command", plugin: "fixture-plain", generation: 1, id: 2, command: "runtime.command.register", params: { name: "fixture-plain.run" } } })).error.message, /already registered/);
     assert.equal(endSourceOrigin("fixture-plain", id, 1), true);
     assert.deepEqual(registry.registrants("command", command), [], "the end of the source generation left the registration of the command");
     assert.equal(registerSourceOrigin("fixture-plain", id, 2), true);
     // runtime.command.register {name} of the generation 2
-    assert.deepEqual(await h.viewCall(), expectedReply(id, 3, null, 2));
+    assert.deepEqual(await h.viewCall({ event: "view-call", payload: { surface: "view-restarted-command", plugin: "fixture-plain", generation: 2, id: 3, command: "runtime.command.register", params: { name: "fixture-plain.run" } } }), expectedReply(id, 3, null, 2));
     assert.deepEqual(registry.registrants("command", command), [id],
       "the replacement did not restore the command's public registration");
     // runtime.command.register {name} of the generation 2
-    assert.match((await h.viewCall()).error.message, /already registered/);
+    assert.match((await h.viewCall({ event: "view-call", payload: { surface: "view-restarted-command", plugin: "fixture-plain", generation: 2, id: 4, command: "runtime.command.register", params: { name: "fixture-plain.run" } } })).error.message, /already registered/);
   } finally {
     registry.configure({ surfacePlugin: () => null });
     await h.modules.disposeSurface(id);
