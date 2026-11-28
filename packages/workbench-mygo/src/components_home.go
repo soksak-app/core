@@ -177,7 +177,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 			ui.Text(c, project.Root).SingleLine().Ellipsis("…").Font(debugMonoFont).Tooltip(project.Root).LineHeight(m.lineHeight).FontSize(m.setTextXs).TextColor(s.palette.Fg3)
 		})
 		// The meta is two right-aligned lines that do not wrap (.ln-meta, white-space:nowrap).
-		ui.Column(c).AlignItems(ui.End).Children(func() {
+		ui.Column(c).AlignItems(ui.End).Shrink(0).Children(func() {
 			ui.Text(c, fmt.Sprintf("스페이스 %d", len(project.Spaces))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
 			if project.LastOpened > 0 {
 				ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)

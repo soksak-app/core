@@ -70,6 +70,7 @@
 - F1289-2-7-2: 키 없는 `release()`가 보류하는 응답을 기록기가 표시한다. 마지막 release 또는 기록된 notice 이후의 응답이 대상이며, `projects-switch-change-read`는 보류된 snapshot 응답을 `held: true`로 기록한다.
 - F1289-2-2: web의 모드 system에서 group look과 theme swatch가 schemeOf를 통해 host가 보고한 외형의 palette를 보이고, schemeOf는 알 수 없는 모드 선택지를 거부한다.
 - F1217-17-22-3: 설정 칩 그룹의 창 검사 `e2e/settings-chip-group.test.mjs`를 추가했다. 칩과 닫기 control이 한 줄인지 읽는다. 그룹 색은 창 검사가 계산된 스타일을 읽지 못해 보고할 공백이다.
+- F1407: mygo 프로젝트 home 행의 메타 열(스페이스 개수와 날짜)이 자연 너비를 가져서, 이름 열이 행 너비를 차지해도 개수가 잘리지 않는다. 메타 테스트는 이전의 상수 대신 선언된 set-text-help 크기와 설정 글꼴에서 얻는 자연 너비와 개수를 비교한다.
 - F1290-23-13: mygo 프로젝트 home의 각 줄 경로가 열기 버튼 옆의 자기 element가 되었고, 11 points, fg3로 그린다(디자인 `.ln-path`). 열기 버튼은 이름만 담으므로 element 트리가 경로를 잰다.
 - F1385-2: 폴더 grant 거부가 두 host에서 한 문구를 쓴다. 문자열이 아닌 값은 JSON 타입 이름으로 쓰고, 알 수 없는 home 폴더는 이름으로 거부하며, 없음이 아닌 이유로 읽을 수 없는 폴더는 고유 문구를 쓰고, 확정된 프로젝트나 plugin이 없는 surface는 한 문구를 쓰며, UTF-8이 아닌 실제 경로는 거부한다.
 - F1304: 상위 row를 닫는다. 대기 대상 F1304-2는 어떤 row나 branch에도 없고, 하위 row는 모두 [o]다.
