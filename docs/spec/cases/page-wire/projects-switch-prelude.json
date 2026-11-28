@@ -141,6 +141,19 @@
     },
     {
       "call": {
+        "name": "viewSourceOrigins"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "floor": 4,
+          "views": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "tabState"

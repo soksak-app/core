@@ -97,7 +97,7 @@ const FILTERED_REPLIES = {
 
 // The cases whose replies a recording may use. Each reply is taken from the first step pair of its call name (or name and action) and
 // keeps the example values of its variables. A call that none of them answers is refused by the recording.
-const RECORD_SOURCES = ["setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json", "performance-disable-wait.json"];
+const RECORD_SOURCES = ["source-origins-ingress.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json", "performance-disable-wait.json"];
 
 // The end of the string that starts at the quote at index start: the index after its closing quote.
 function stringEnd(text, start) {

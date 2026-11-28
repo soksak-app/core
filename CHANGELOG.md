@@ -55,6 +55,7 @@
 - F1291-2: The list of the sets reads its full width from the declared chrome metric `fill`, as the design sets `.sets` to the full width.
 - F1298-3-3: The runtime log test of another generation declares its contract case `view.log.refuses-another-generation`, which the declaration of F1288 provides on the series head.
 - F1404-1-3-2: The case `overlay-none` holds no filter again, and `plane-sidebar-head` selects its own case `plane-sidebar-head`, which records the `notificationState` call of the plane.
+- F1425: The page start of the stores is one function, startPageStores in page-start.js, which index.html and the projects-switch tests both call, so a test starts the stores as the page does.
 - F1419-1: Every start of projects-switch.test.mjs goes through startStore, which shares one store read between the settings and the registry, as index.html does.
 - F1419: The projects-switch test start passes one shared startRead to connectSettings and projects.initialise, as index.html does, so the start reads the store once. The prelude and change-read cases are recorded on that start, and the change-read answer is held until the test releases it. The registry-draws case is re-recorded on that start, because its replay broke with the start change. F1289-2-11 is closed: one read per change.
 - F1289-2-4-2-1: The page-wire case `home-removed-project` holds the appearance read and the start setTheme of a connected settings store, as the page sends them when the project home starts.

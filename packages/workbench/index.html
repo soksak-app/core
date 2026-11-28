@@ -31,7 +31,7 @@
 /* environment.json is loaded first. The modules below read the registered plugins and the defaults
    at the time a function is called. */
 import { pageStart } from "./page-start-errors-install.js";
-import { defaultRegistry, installEnvironment, pluginUnits, starterPack } from "./environment.js";
+import { defaultRegistry, installEnvironment, starterPack } from "./environment.js";
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
 import { storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
@@ -50,7 +50,7 @@ import { installTheme } from "soksak";
 /* Values outside the plane belong to settings. This document recreates the plane when a value changes.
    If settings called the plane directly, a function to call would have to be chosen for each added setting. */
 import {
-  appliedPatch, halfGap, install, installTokens, onSettingsChange, value, connectSettings, pluginChoiceErrors, missingPluginErrors,
+  appliedPatch, halfGap, install, installTokens, onSettingsChange, value, pluginChoiceErrors, missingPluginErrors,
 } from "./settings.js";
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
@@ -62,6 +62,7 @@ import { memoryPlacement } from "./memory-placement.js";
 import { keyboardOwed, keyboardPlaced } from "./keyboard.js";
 import { createBarTabs } from "./bar-tabs.js";
 import { prepareSourceOriginIngress, startSourceOriginIngress } from "./source-origins.js";
+import { startPageStores } from "./page-start.js";
 import { createMemorySaver, unloadDeclaration } from "./memory-saver.js";
 import { documentRegions } from "./document-regions.js";
 import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTabs, tabKeeps, viewRefusal } from "./tab-reports.js";
@@ -711,24 +712,12 @@ addEventListener("focusout", coreChanged);
 
 try {
   const storage = await openStore();
-  // The one store read of the start: the settings and the registry apply it (docs/spec/native-host.md#page-start).
-  const startRead = storage.snapshot();
-  await connectSettings(storage, startRead);
-  // The source generations of the native view sources are seeded before the layout is placed.
-  await startSourceOriginIngress();
-  // default: a plugin that is not loaded declares no surface.unload.
-  const initialising = projects.initialise(storage, (plugin) => pluginUnits().find((unit) => unit.id === plugin)?.unload ?? false, startRead);
-  // Tab state is available before initialise activates the requested project and waits for its first presentation.
   // Classify startup tabs here so a drawn placement can wait without blocking the synchronous plane draw or project activation.
-  await Promise.race([
-    projects.tabStatesOpened().then((result) => {
-      if (!result.opened) throw result.error;
-    }),
-    initialising.then(() => { throw new Error("project initialization ended before tab state became ready"); }),
-  ]);
-  memoryObserved = true;
-  if (latest()) observeMemory(latest(), [...latest().surfaces, ...dormant(latest().surfaces)]);
-  resolveMemoryPlacementReady();
+  const initialising = await startPageStores(storage, projects, { afterTabState: () => {
+    memoryObserved = true;
+    if (latest()) observeMemory(latest(), [...latest().surfaces, ...dormant(latest().surfaces)]);
+    resolveMemoryPlacementReady();
+  } });
   await initialising;
   // The apply of a plugin change saves the projects, so the page follows plugin changes only after they are initialised.
   await followPlugins();
