@@ -27,6 +27,7 @@
 - F1290-12-3: 카드 글자 배율을 컴포넌트가 선언해 `plane.js`는 외관을 쓰지 않는다 (F1290-12-3).
 - F1290-12-2: 토스트 바 지속 시간을 컴포넌트가 설정해 `notice-view.js`는 애니메이션을 쓰지 않는다 (F1290-12-2).
 - F1290-12-1: 프로젝트 탭 틴트를 컴포넌트가 그려 `bar-tabs.js`는 외관을 쓰지 않는다 (F1290-12-1).
+- F1313-7: plugin-api, sok Go, sok Rust 선언 검사가 명세대로 Select는 두 개 이상, Segmented는 두세 개 값을 받는다.
 - F1290-26: shell module을 component set으로 그리며, component 검사가 series head에서 통과한다.
 - F1250-4-13-6: mygo가 core page만 조합하는 component의 plugin page item을 plugin.json reader처럼 component set 밖으로 거부한다.
 - F1290-11-1-1: 두 host의 제목줄 행이 디자인 높이인 38 point가 된다(선언된 chrome metric `chrome-h`). surface 테스트는 surface를 담은 request의 선언을 읽는다.
