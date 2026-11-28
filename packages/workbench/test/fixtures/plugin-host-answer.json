@@ -39,9 +39,6 @@
       "plugins": [
         {
           "id": "gamma",
-          "maker": "example",
-          "categories": [],
-          "updated": "2026-11-01",
           "installs": 12,
           "package": "gamma",
           "name": "Gamma tools",

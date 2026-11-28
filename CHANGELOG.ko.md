@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1435: 선언 원본과 copy는 한 객체 안에서 key를 반복하지 않는다. `check-exposure`는 반복된 key를 파일, 경로, key와 함께 거부하고, `docs/spec/debug.md`는 타임라인 `context`가 number라고 밝힌다.
 - F1432: sok Go의 accounts와 programs manifest fixture가 `maker`를 가지며, Go 테스트와 Rust 테스트가 plugin page의 SetupStatus 거부를 spec 문구 `component SetupStatus reads a core status and is not allowed on a plugin page`로 고정한다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.
 - F1433: mygo 설정 테스트는 F1313-8이 선언한 mode의 Select를 검증하고, 세그먼트 테스트는 페이지의 두 값 Segmented인 focusInd를 쓴다. 렌더 필드 테스트는 selection과 글리프 색이 동률이라 가장 많은 색 대신 샘플에 selection 색이 있는지 검사한다.

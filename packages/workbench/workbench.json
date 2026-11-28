@@ -30,8 +30,7 @@
         "fg2": "#afb1bb",
         "fg3": "#888a96",
         "acc-soft": "#7b82ff2b",
-        "bg0": "#0b0b0f",
-        "bg2": "#171923"
+        "bg0": "#0b0b0f"
       },
       "light": {
         "bg": "#ffffff",
@@ -54,8 +53,7 @@
         "fg2": "#494c5a",
         "fg3": "#636574",
         "acc-soft": "#4a50d02b",
-        "bg0": "#dddee4",
-        "bg2": "#f6f7f8"
+        "bg0": "#dddee4"
       }
     },
     {
@@ -88,8 +86,7 @@
         "fg2": "#afb4bb",
         "fg3": "#888d96",
         "acc-soft": "#88c0d02b",
-        "bg0": "#0b0c0e",
-        "bg2": "#191c22"
+        "bg0": "#0b0c0e"
       },
       "light": {
         "bg": "#ffffff",
@@ -112,8 +109,7 @@
         "fg2": "#49505a",
         "fg3": "#636974",
         "acc-soft": "#2d6b862b",
-        "bg0": "#dde0e3",
-        "bg2": "#f7f7f8"
+        "bg0": "#dde0e3"
       }
     },
     {
@@ -146,8 +142,7 @@
         "fg2": "#afb9bb",
         "fg3": "#889396",
         "acc-soft": "#e8742c2b",
-        "bg0": "#071013",
-        "bg2": "#0c282e"
+        "bg0": "#071013"
       },
       "light": {
         "bg": "#ffffff",
@@ -170,8 +165,7 @@
         "fg2": "#49565a",
         "fg3": "#637074",
         "acc-soft": "#ad4d182b",
-        "bg0": "#d6e7eb",
-        "bg2": "#f5f9fa"
+        "bg0": "#d6e7eb"
       }
     },
     {
@@ -204,8 +198,7 @@
         "fg2": "#afbbb4",
         "fg3": "#88968e",
         "acc-soft": "#d8a6402b",
-        "bg0": "#0b0f0c",
-        "bg2": "#18231c"
+        "bg0": "#0b0f0c"
       },
       "light": {
         "bg": "#ffffff",
@@ -228,8 +221,7 @@
         "fg2": "#495a50",
         "fg3": "#63746a",
         "acc-soft": "#7f5c0e2b",
-        "bg0": "#dde4e0",
-        "bg2": "#f7f8f7"
+        "bg0": "#dde4e0"
       }
     },
     {
@@ -262,8 +254,7 @@
         "fg2": "#bbb3af",
         "fg3": "#968c88",
         "acc-soft": "#f08c422b",
-        "bg0": "#100c0a",
-        "bg2": "#261a15"
+        "bg0": "#100c0a"
       },
       "light": {
         "bg": "#ffffff",
@@ -286,8 +277,7 @@
         "fg2": "#5a4e49",
         "fg3": "#746863",
         "acc-soft": "#a94c162b",
-        "bg0": "#e6dedb",
-        "bg2": "#f9f7f6"
+        "bg0": "#e6dedb"
       }
     },
     {
@@ -320,8 +310,7 @@
         "fg2": "#afb3bb",
         "fg3": "#888d96",
         "acc-soft": "#c9ced62b",
-        "bg0": "#0c0d0d",
-        "bg2": "#1c1d1e"
+        "bg0": "#0c0d0d"
       },
       "light": {
         "bg": "#ffffff",
@@ -344,8 +333,7 @@
         "fg2": "#494f5a",
         "fg3": "#636874",
         "acc-soft": "#3b414b2b",
-        "bg0": "#e0e0e1",
-        "bg2": "#f7f7f7"
+        "bg0": "#e0e0e1"
       }
     },
     {
@@ -378,8 +366,7 @@
         "fg2": "#afb6bb",
         "fg3": "#889096",
         "acc-soft": "#7cc0ea2b",
-        "bg0": "#0b0d0f",
-        "bg2": "#171e24"
+        "bg0": "#0b0d0f"
       },
       "light": {
         "bg": "#ffffff",
@@ -402,8 +389,7 @@
         "fg2": "#49535a",
         "fg3": "#636d74",
         "acc-soft": "#1f6c992b",
-        "bg0": "#dce1e4",
-        "bg2": "#f6f8f8"
+        "bg0": "#dce1e4"
       }
     },
     {
@@ -436,8 +422,7 @@
         "fg2": "#b8afbb",
         "fg3": "#928896",
         "acc-soft": "#da7bd32b",
-        "bg0": "#0e0b0f",
-        "bg2": "#211724"
+        "bg0": "#0e0b0f"
       },
       "light": {
         "bg": "#ffffff",
@@ -460,8 +445,7 @@
         "fg2": "#56495a",
         "fg3": "#6f6374",
         "acc-soft": "#8e3d882b",
-        "bg0": "#e2dce4",
-        "bg2": "#f8f6f8"
+        "bg0": "#e2dce4"
       }
     },
     {
@@ -494,8 +478,7 @@
         "fg2": "#bbb7af",
         "fg3": "#969188",
         "acc-soft": "#e4b24f2b",
-        "bg0": "#0f0d0b",
-        "bg2": "#241f17"
+        "bg0": "#0f0d0b"
       },
       "light": {
         "bg": "#ffffff",
@@ -518,8 +501,7 @@
         "fg2": "#5a5449",
         "fg3": "#746e63",
         "acc-soft": "#7d5a0f2b",
-        "bg0": "#e4e2dc",
-        "bg2": "#f8f8f6"
+        "bg0": "#e4e2dc"
       }
     },
     {
@@ -552,8 +534,7 @@
         "fg2": "#bbafaf",
         "fg3": "#968888",
         "acc-soft": "#ededed2b",
-        "bg0": "#0d0d0d",
-        "bg2": "#1d1d1d"
+        "bg0": "#0d0d0d"
       },
       "light": {
         "bg": "#ffffff",
@@ -576,8 +557,7 @@
         "fg2": "#5a4949",
         "fg3": "#746363",
         "acc-soft": "#1a1a1a2b",
-        "bg0": "#e0e0e0",
-        "bg2": "#f7f7f7"
+        "bg0": "#e0e0e0"
       }
     }
   ],
@@ -1203,11 +1183,6 @@
     "set-tab-ring-w": "1px",
     "set-tab-ring-mix": "50%",
     "mark-fg": "#ffffff",
-    "home-pad-top": "48px",
-    "home-pad-x": "24px",
-    "home-pad-bottom": "28px",
-    "home-list-r": "10px",
-    "home-brand-gap": "10px",
     "set-label-w": "72px",
     "act-w": "24px",
     "act-h": "22px",
@@ -1513,7 +1488,6 @@
           "id": "theme",
           "label": "테마",
           "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
-          "description": "테마가 색과 형태의 기본값을 정하고, 모드는 그 테마의 밝은 쪽과 어두운 쪽을 고른다.",
           "items": [
             {
               "component": "Theme",
@@ -1546,7 +1520,6 @@
         {
           "id": "shape",
           "label": "형태",
-          "description": "테마가 준 값에서 시작한다.",
           "description": "테마가 준 값에서 시작한다.",
           "items": [
             {

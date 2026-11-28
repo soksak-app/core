@@ -51,6 +51,58 @@ export function auditDeclarationCopies(copies, read) {
     .map(({ source, copy }) => `${copy} differs from ${source}; run node scripts/check-exposure.mjs --write`);
 }
 
+// Lists the keys that repeat in one object of a JSON text, with the path of that object. JSON.parse cannot report them: it keeps the
+// last value of a repeated key and no reviver sees the first one, so a duplicate would be dropped without an error. No maintained parser
+// is a dependency of this repository, so the keys are read from the tokens of the text, after JSON.parse has validated it.
+export function repeatedKeys(text) {
+  JSON.parse(text);
+  const found = [];
+  const frames = [];
+  let expectKey = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      const frame = frames.at(-1);
+      if (frame?.kind === "object" && expectKey) {
+        const key = JSON.parse(text.slice(i, j + 1));
+        if (frame.keys.has(key)) found.push({ path: frame.path, key });
+        frame.keys.add(key);
+        frame.key = key;
+        expectKey = false;
+      }
+      i = j;
+    } else if (c === "{" || c === "[") {
+      const parent = frames.at(-1);
+      const path = !parent ? "" : parent.kind === "object" ? `${parent.path}/${parent.key}` : `${parent.path}/${parent.index}`;
+      frames.push({ kind: c === "{" ? "object" : "array", path, keys: new Set(), key: "", index: 0 });
+      expectKey = c === "{";
+    } else if (c === "}" || c === "]") {
+      frames.pop();
+      expectKey = false;
+    } else if (c === ",") {
+      const frame = frames.at(-1);
+      if (frame.kind === "object") expectKey = true;
+      else frame.index += 1;
+    } else if (c === ":") {
+      expectKey = false;
+    }
+  }
+  return found;
+}
+
+/** Names each repeated key of the files, with the file, the path of its object and the key. A text that is not JSON is named too. */
+export function auditDuplicateKeys(files) {
+  return files.flatMap(({ path, text }) => {
+    try {
+      return repeatedKeys(text).map(({ path: where, key }) => `${path}: ${where || "/"} repeats the key ${JSON.stringify(key)}`);
+    } catch (error) {
+      return [`${path}: is not valid JSON: ${error.message}`];
+    }
+  });
+}
+
 // The registrations and the bindings of the Go sources of the mygo workbench, with the kind of each quoted name.
 const WORKBENCH_NAME_USES = [
   { pattern: /\.Status\(\s*"([^"]+)"/g, kinds: [["status", "status"]] },
@@ -112,6 +164,8 @@ if (process.argv[1]?.endsWith("check-exposure.mjs")) {
     errors.push("packages/plugin-api/core-exposure.json differs from packages/workbench/exposure.json; run node scripts/check-exposure.mjs --write");
   }
   errors.push(...auditDeclarationCopies(DECLARATION_COPIES, (path) => readFileSync(join(ROOT, path), "utf8")));
+  const jsonFiles = [...new Set(DECLARATION_COPIES.flatMap(({ source, copy }) => [source, copy]))].filter((path) => path.endsWith(".json"));
+  errors.push(...auditDuplicateKeys(jsonFiles.map((path) => ({ path, text: readFileSync(join(ROOT, path), "utf8") }))));
   const sources = [...sourceFiles(WORKBENCH, (name) => /\.(js|html)$/.test(name) && !name.endsWith(".mjs"))]
     .map((path) => ({ path: relative(ROOT, path), text: readFileSync(path, "utf8") }));
   errors.push(...auditExposure({

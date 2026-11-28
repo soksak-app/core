@@ -1562,9 +1562,6 @@
                 "to": {
                   "type": "string"
                 },
-                "context": {
-                  "type": "string"
-                },
                 "lines": {
                   "type": "number"
                 },

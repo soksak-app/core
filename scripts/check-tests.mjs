@@ -379,6 +379,21 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1435",
+    implementation: [
+      { file: "scripts/check-exposure.mjs", symbol: "export function repeatedKeys(text) {" },
+      { file: "packages/workbench/workbench.json", symbol: '"bg0": "#0b0b0f"' },
+    ],
+    tests: [
+      { file: "scripts/test/check-exposure.test.mjs", id: "a declaration with a key that repeats in one object fails and names the file, the path and the key" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "keys of different objects, and of array items, are not repeated keys" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "the repeated key of a string value that holds a space is found" },
+      { file: "scripts/test/check-exposure.test.mjs", id: "every declaration copy and source of the mygo workbench is free of repeated keys" },
+    ],
+    expected: "Every declaration source and copy of the workbench repeats no key in one object, and check-exposure refuses a repeated key with its file, path and key.",
+    levels: ["unit"],
+  },
+  {
     id: "F1433",
     implementation: [
       { file: "packages/workbench-mygo/src/settings_declared.go", symbol: 'if item.Component == "Select" {' },

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import test from 'node:test';
-import {auditDeclarationCopies, auditWorkbenchNames, auditWorkbenchRegistrations, DECLARATION_COPIES} from '../check-exposure.mjs';
+import {readFileSync} from 'node:fs';
+import {auditDeclarationCopies, auditDuplicateKeys, auditWorkbenchNames, auditWorkbenchRegistrations, DECLARATION_COPIES} from '../check-exposure.mjs';
 
 test('exposure audit checks published shared and orientation-specific section implementations',{timeout:10000},()=>{
  const output=execFileSync(process.execPath,[new URL('../check-exposure.mjs',import.meta.url).pathname],{encoding:'utf8',stdio:'pipe'});
@@ -89,4 +90,24 @@ test('each registration of a Go source of the mygo workbench counts for its kind
 test('the entries that the view bridge registers count as registered',{timeout:1000},()=>{
  const bridge='expose.status("core.layout", read);\nexpose.command("core.space.add", hit);';
  assert.deepEqual(auditWorkbenchRegistrations(registered,goSource(''),[bridge]),[]);
+});
+
+test('a declaration with a key that repeats in one object fails and names the file, the path and the key',{timeout:1000},()=>{
+ assert.deepEqual(auditDuplicateKeys([{path:'packages/x/workbench.json',text:'{"themes":[{"dark":{"bg2":"#171923","bg0":"#000000","bg2":"#171923"}}]}'}]),[
+  'packages/x/workbench.json: /themes/0/dark repeats the key "bg2"',
+ ]);
+});
+
+test('keys of different objects, and of array items, are not repeated keys',{timeout:1000},()=>{
+ assert.deepEqual(auditDuplicateKeys([{path:'x.json',text:'{"a":{"bg2":1},"b":{"bg2":1},"c":[{"id":1},{"id":2}]}'}]),[]);
+});
+
+test('the repeated key of a string value that holds a space is found',{timeout:1000},()=>{
+ assert.deepEqual(auditDuplicateKeys([{path:'x.json',text:'{"d":"테마가 색과","d":"테마가 색과"}'}]),['x.json: / repeats the key "d"']);
+});
+
+test('every declaration copy and source of the mygo workbench is free of repeated keys',{timeout:10000},()=>{
+ const files=DECLARATION_COPIES.flatMap(({source,copy})=>[source,copy]).filter((path)=>path.endsWith('.json'))
+  .map((path)=>({path,text:readFileSync(new URL(`../../${path}`,import.meta.url),'utf8')}));
+ assert.deepEqual(auditDuplicateKeys(files),[]);
 });
