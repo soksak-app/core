@@ -8,7 +8,7 @@ import { createNotices } from "../notices.js";
 import { beginSettings } from "../settings.js";
 import { openSettingsTab, startSettingsTab } from "./support/settings-tab-window.mjs";
 
-const ctx = await startSettingsTab(null, { start: "settings-start" });
+const ctx = await startSettingsTab(null, { start: "nav-group-start" });
 
 test("core.settings-tab.nav scrolls the group with the named id to the top of the pane", async () => {
   await openSettingsTab(ctx);

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null, { start: "settings-start" });
+await startSettingsTab(null, { start: "declared-page-start" });
 const sheet = await import("../settings-declared.js");
 const { declaredPage } = sheet;
 
