@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1259-2: The component sheet fixture validates on the series head: its three-value Select follows the rule that a Select takes two or more values (F1313-7).
 - F1344: A testing failure inside a runOnMainThread step ends the test process with its reason instead of waiting forever.
 - F1316-45: The mygo workbench layout lane claims accounts_kind_tip_test.go, accounts_source_test.go, so the test inventory counts them.
 
