@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1289-2-9-2: windowed producer 계약(자식 프로세스, notice와 ack 줄, host 응답을 담은 call 줄)을 page-wire 명세에 추가했다. 자식과 그 Red test가 다음이다.
+- F1408: 버튼 변형 테스트는 창을 1200 x 3200 포인트로 잡으므로, 읽는 픽셀이 페이지의 버튼이다. 위험 버튼은 이미 디자인의 테두리를 그린다.
 - F1290-3-2: changelog가 각 항목 줄을 자기 날짜 아래 한 번만 가진다. 언어마다 반복된 줄 11개를 지웠다.
 - F1298-3: wailsv3 diagnostics 실패는 하위 항목 F1298-3-1(main thread step deadline), F1298-3-2(reload 전 view record 대기), F1298-3-3(계약 case)로 닫는다.
 - F1404-1-5: page-wire case `background-session-race-subscription`가 정리의 surfaceFocus null을 기록하고, race 검사는 wire가 끝나기 전에 page log를 flush한다. recorder는 surfaceFocus 응답을 `keyboard-dialog.json`에서 가져온다.

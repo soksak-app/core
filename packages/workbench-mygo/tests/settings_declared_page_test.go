@@ -81,6 +81,7 @@ func TestEachButtonVariantHasTheEdgeAndTheFillOfTheDesign(t *testing.T) {
 		`{"component":"Button","label":"다","variant":"ghost","command":"core.settings.open"},`+
 		`{"component":"Button","label":"라","variant":"danger","command":"core.settings.open"}`)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.tester.SetSize(1200, 3200)
 	f.settle()
 	token := func(name string) color.RGBA { return themeToken(t, "midnight", "dark", name) }
 	declared, err := workbench.Declared()
