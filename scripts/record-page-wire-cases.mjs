@@ -403,6 +403,10 @@ async function recordAll(options, before, logsDir) {
     } else if (writing.length === 0) {
       if (!before.has(name)) {
         rows.push(result([name, '-', '-', 'error', 'a test file opens the case, but the folder holds no such case'], true));
+      } else if (skipping.length > 0 && JSON.parse(before.get(name)).steps.length === 0) {
+        // The committed case holds no call, and the test sends none: nothing is lost and the case stays as it is.
+        const files = skipping.map((run) => label(run.file)).join(' and ');
+        rows.push(result([name, label(skipping[0].file), skipping[0].exit, 'unchanged', `opened by ${files}; its wire recorded no call and the committed case has no steps`], false));
       } else if (skipping.length > 0) {
         const files = skipping.map((run) => label(run.file)).join(' and ');
         rows.push(result([name, label(skipping[0].file), skipping[0].exit, 'not driven', `opened by ${files}; its wire recorded no call, so the case is not written`], true));
