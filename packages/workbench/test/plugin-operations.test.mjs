@@ -63,12 +63,12 @@ test("plugin rows report loaded surface compositions before any tab is open", { 
 
 test("plugin rows join loaded, installed and registry plugins by id with their states", () => {
   assert.deepEqual(pluginRows(loaded, state, new Set()), [
-    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
-    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
-    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
-    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, maker: null, categories: null, updated: null },
-    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
-    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [], dependencies: [], maker: "soksak", categories: [], updated: "2026-11-01" },
+    { id: "db", name: "DB", description: "DB 설명.", package: "plugin-db", state: "available", composition: null, installed: null, latest: "2.0.0", incompatible: false, sidecars: [], dependencies: [], needs: [], maker: "soksak", categories: [], updated: "2026-11-01" },
+    { id: "fresh", name: "fresh", description: "", package: null, state: "reload", composition: null, installed: { version: "0.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, needs: null, maker: null, categories: null, updated: null },
+    { id: "gone", name: "지운 것", description: "지운 플러그인.", package: null, state: "reload", composition: null, installed: null, latest: null, incompatible: false, sidecars: [], dependencies: null, needs: null, maker: null, categories: null, updated: null },
+    { id: "notes", name: "노트", description: "노트 목록.", package: null, state: "reload", composition: null, installed: { version: "1.1.0", enabled: true }, latest: null, incompatible: false, sidecars: [], dependencies: null, needs: null, maker: null, categories: null, updated: null },
+    { id: "off", name: "Off", description: "Off 설명.", package: "plugin-off", state: "disabled", composition: null, installed: { version: "1.0.0", enabled: false }, latest: "1.0.0", incompatible: false, sidecars: [], dependencies: [], needs: [], maker: "soksak", categories: [], updated: "2026-11-01" },
+    { id: "tty", name: "터미널", description: "터미널 표면.", package: "plugin-tty", state: "loaded", composition: null, installed: { version: "0.1.0", enabled: true }, latest: "0.10.0", incompatible: false, sidecars: [], dependencies: [], needs: [], maker: "soksak", categories: [], updated: "2026-11-01" },
   ]);
 });
 

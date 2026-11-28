@@ -5,6 +5,7 @@
 
 - F1217-17-7-3: The mygo meta line of a plugin row shows the package or key, the version, and the maker when it is not soksak.
 - F1217-17-7-3: The core update row and the outdated sidecar rows of the web Installed page are plugin rows with the lead, the accent badge, the meta line and the actions, as the settings spec states.
+- F1330-4-2d: The web plugin-rows test expects the `needs` field of each row, as the plugin status defines it, so it passes on the series head.
 - F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
