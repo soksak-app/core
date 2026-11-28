@@ -25,6 +25,7 @@ fn call(method: &str, args: Value) -> Result<Value, String> {
     call_from("main", method, args)
 }
 
+// contract: sidecars.window-send.mounted-view-surface-is-refused
 #[test]
 fn a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch() {
     assert_eq!(
@@ -38,6 +39,7 @@ fn a_window_sidecar_send_from_a_view_webview_is_refused_through_the_dispatch() {
     );
 }
 
+// contract: sidecars.window-send.main-and-surface-callers-are-admitted
 #[test]
 fn a_window_sidecar_send_from_the_main_or_a_surface_webview_is_admitted_by_the_refusal() {
     assert_eq!(

@@ -128,6 +128,7 @@ func TestViewSidecarSendRefusalTextsMatchTheSpec(t *testing.T) {
 }
 
 // A window-level send from a view is refused with the text that the spec names: views send only through viewSidecarSend.
+// contract: sidecars.window-send.mounted-view-surface-is-refused
 func TestWindowSidecarSendRefusesAViewCallerWithTheSpecText(t *testing.T) {
 	s, service, _ := mountedSidecarProject(t)
 	ctx := WithViewSource(context.Background(), "probe-surface", 1)

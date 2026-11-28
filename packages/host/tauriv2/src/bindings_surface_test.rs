@@ -37,6 +37,7 @@ fn the_main_and_project_webviews_keep_every_command() {
     assert_eq!(served_to_surface("project-a", "set_theme"), Ok(()));
 }
 
+// contract: sidecars.window-send.mounted-view-surface-is-refused
 #[test]
 fn a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text() {
     assert_eq!(
@@ -45,6 +46,7 @@ fn a_window_sidecar_send_from_a_view_webview_is_refused_with_the_spec_text() {
     );
 }
 
+// contract: sidecars.window-send.main-and-surface-callers-are-admitted
 #[test]
 fn a_window_sidecar_send_from_the_main_or_a_surface_webview_is_admitted_by_the_refusal() {
     assert_eq!(
