@@ -569,6 +569,7 @@ test("browsing shows the project home in the draw that empties the plane, not wh
   });
   try {
     // The host reply of the settings project selection is held and fulfilled at the checkpoint after the callback of the file tree observer.
+    wire.holdNext("workspace:snapshot");
     const browsing = projects.showHome();
     await drained();
     // Observation round: the tree callback runs, and the held reply is fulfilled at that checkpoint.
@@ -672,7 +673,9 @@ test("a reopened project restores inactive-space origins before retained views c
   await wire.finish();
 });
 
-test("a project close that waits names each awaited step it started and has not ended", { timeout: 5000 }, async () => {
+// docs/spec/projects.md: a close request runs after the registry reads that the window started before it, so the refresh of the close
+// comes before the clearing of the plane.
+test("a project close refreshes the registry before it clears the plane, and names each awaited step that has not ended", { timeout: 5000 }, async () => {
   await start("projects-switch-close-steps");
   await projects.activate(PROJECT.id);
   const records = [];
@@ -684,15 +687,20 @@ test("a project close that waits names each awaited step it started and has not 
       records.push([step, "end"]);
     }
   });
+  const pendingSteps = () => records.filter(([step, phase]) => phase === "start" && !records.some((item) => item[0] === step && item[1] === "end"))
+    .map(([step]) => step);
   plane.hold();
   const emptying = emptyStarts();
+  // The registry read that the close makes after its removal is held: until it is released, the close names it as pending and the clearing
+  // does not start.
+  wire.holdNext("workspace:snapshot");
   const closing = projects.close(PROJECT.id);
-  // The held clearing is the step that the close waits for. Once it starts, the records name each step that has not ended.
+  await drained();
+  assert.deepEqual(pendingSteps(), ["projects.close.refresh", "projects.read.snapshot"], `the close named no pending refresh: ${JSON.stringify(records)}`);
+  wire.release();
+  // Once the read is released, the refresh ends and the clearing starts; the clearing is held until the plane is released.
   await emptying;
-  const pending = records.filter(([step, phase]) => phase === "start" && !records.some((item) => item[0] === step && item[1] === "end"))
-    .map(([step]) => step);
-  assert.deepEqual(pending, ["projects.close.refresh", "projects.read.empty"],
-    `the close named no pending step: ${JSON.stringify(records)}`);
+  assert.deepEqual(pendingSteps(), ["projects.close.refresh", "projects.read.empty"], `the clearing did not run inside the refresh: ${JSON.stringify(records)}`);
   plane.release();
   assert.equal(await closing, true);
   projects.runSteps(null);
@@ -770,6 +778,7 @@ test("a registry read that waited behind another read finds what the host holds 
   let settings = null;
   shared.onChange((read) => { settings = read(); });
   // The first read holds the registry reads of this window while the read of the second change ends.
+  wire.holdNext("workspace:snapshot");
   wire.deliverNotice({ event: "workspace-changed" });
   wire.deliverNotice({ event: "workspace-changed" });
   await settings;
@@ -786,6 +795,7 @@ test("the registry and the settings of a window call the host once for one chang
   const snapshots = () => workspaceCalls("snapshot").length;
   // The answer of the host waits until the test releases it, after the page ran every waiting read of the change.
   const before = snapshots();
+  wire.holdNext("workspace:snapshot");
   wire.deliverNotice({ event: "workspace-changed" });
   await drained();
   wire.release();
