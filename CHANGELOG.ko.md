@@ -41,6 +41,7 @@
 - F1289-2-4: 설정 page를 시작하는 page-wire case는 page가 `setTheme`보다 먼저 보내는 시작 `appearance` 질의를 기록한다.
 - F1592: appearance_test.go, appearance_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1492: 호스트 호출 거부 check는 플러그인 view에서 키체인 쓰기 `secret_set`과 `secret_delete`를 부르고, 각 host의 표면 거부 문구를 기대한다.
+- F1620: page-wire case `card-notice-tab-name`와 `core-status-resolved-read`는 test에서 다시 기록한 start case를 가진다. core status 읽기 test는 recording이 선언된 응답으로 답하므로 두 role 응답을 순서대로 선언한다.
 - F1619: page-wire case `page-wire-reader-log-order`, `page-wire-reader-held-order`, `library-plugins-list-settings-plugins-state`가 `log` batch step을 다시 가진다. clock strip(F1500)이 clock step과 함께 이 batch step도 지웠다. 페이지가 보내는 batch는 case의 호출이므로 clock step만 빠진 상태로 남는다.
 - F1590: pagewire Go 시험이 계약 사례를 선언하며, 사례는 Go host 범위로 spec에 정의된다.
 - F1334-8: view 요청은 기록될 때 그것을 기다리는 test를 깨운다. 대기 중인 step이 없으면 무관한 이벤트를 기다리지 않는다(`TestAViewRequestWakesTheWaitingTest`).
