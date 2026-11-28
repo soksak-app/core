@@ -1,4 +1,4 @@
-package adapter_test
+package pagewire
 
 // The codec of the call lines of the windowed page-wire producer: the object of a call with its reply, written as `call <json>` and read back
 // with the refusals of docs/spec/cases/page-wire/README.md#steps.
