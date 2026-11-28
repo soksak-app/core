@@ -250,6 +250,8 @@ function syncReads() {
   setupParts.show(shown && state.page === "agents");
   // The agents page reads the accounts of every loaded plugin that declares them; a plugin page reads the accounts of its plugin.
   accounts.show(shown ? accountPlugins() : []);
+  // A plugin page follows the statuses that its data items read, and another page ends the observations (docs/spec/settings.md#declarations).
+  showPluginSources(shown && state.page === "plugin" ? state.plugin : null, drawMain);
 }
 
 /** Draws the whole tab again, keeping the scroll position of the same content (docs/spec/settings.md#page-head). */
