@@ -141,7 +141,8 @@ func (s *Shell) drawLabelArea(c *ui.Context, name, description string, pane sett
 			ui.Text(c, name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 		}
 		if description != "" {
-			ui.Text(c, description).Wrap().FontSize(s.textSmall()).TextColor(s.palette.Muted)
+			// The description of a row is the .c-desc of the design: 11.5 points in the foreground 3 color (set-text-help).
+			ui.Text(c, description).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
 		}
 	})
 }
@@ -184,14 +185,13 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 		if control.strong {
 			// The name of a set card (.set-set__title in .set-set__head): the text color at weight 600, which wraps anywhere.
 			box.Shrink(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-				ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.textControl()).FontWeight(600).TextColor(s.palette.Fg)
+				// The name is 12.5 points, the .set-n of the design, which inherits the size of the tab (set-text).
+				ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
 			})
 			return
 		}
-		size, color := s.textSmall(), s.palette.Muted
-		if control.helpText {
-			size, color = pane.helpSize, s.palette.Fg3
-		}
+		// A caption is 11.5 points in the foreground 3 color, the .c-desc of the design (set-text-help).
+		size, color := pane.helpSize, s.palette.Fg3
 		box.Grow(1).MinWidth(0).Role(ui.RoleGroup).Label(control.Label).Children(func() {
 			line := ui.Text(c, control.Label).Wrap().LineHeight(pane.lineHeight).FontSize(size).TextColor(color)
 			if control.nameLine {
@@ -415,7 +415,7 @@ func (s *Shell) drawSelect(c *ui.Context, control *SettingsControl, pane setting
 		trigger.DimDisabled(false).Opacity(float32(s.options.Declared.ChromeNumber("set-input-disabled-opacity", "")))
 	}
 	trigger.Children(func() {
-		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.textControl()).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
+		ui.Text(s.binder.Name(c, "core.settings-tab.select-value", control.item()), control.labels[value]).FontSize(s.settingsText("set-text")).TextColor(s.palette.Fg).NoWrap().Grow(1).Shrink(1).MinWidth(0)
 		ui.Text(c, "▾").FontSize(s.textCaption()).TextColor(s.palette.Muted)
 	})
 	selector.Popup(func(panel ui.Element) {
