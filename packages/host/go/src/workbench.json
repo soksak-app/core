@@ -1194,6 +1194,7 @@
     "focus-mark-t": "1px",
     "card-head-gap": "8px",
     "card-head-pad": "10px",
+    "card-head-dot": "7px",
     "card-tabs-gap": "3px",
     "card-button": "20px",
     "card-icon": "14px",

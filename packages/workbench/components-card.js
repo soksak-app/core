@@ -58,6 +58,7 @@ export function cardSet() {
 export function cardHead() {
   const head = element("header", "chrome");
   head.dataset.expose = "core.card.header";
+  head.append(element("i", "chrome__dot"));
   return head;
 }
 

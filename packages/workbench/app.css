@@ -296,6 +296,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Card head */
 .chrome{display:flex;align-items:center;gap:var(--card-head-gap);padding:0 var(--card-head-pad);overflow:hidden;
   border-bottom:var(--bw) solid var(--edge)}
+.chrome__dot{flex:none;width:var(--card-head-dot);height:var(--card-head-dot);border-radius:50%;background:var(--rail)}
 /* The tab list scrolls horizontally when it overflows. Tabs are not removed or shrunk. The header height is
    32px, so a scrollbar would be thicker than the tabs and is not shown. */
 .chrome__tabs{display:flex;align-items:center;gap:var(--card-tabs-gap);flex:1 1 auto;min-width:0;
