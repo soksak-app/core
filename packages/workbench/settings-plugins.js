@@ -233,23 +233,32 @@ function outdatedRows() {
   });
 }
 
-/** The page Installed: the update lines, the search, the filter, the rows and the card that opens Browse (docs/spec/settings.md#plugins). */
-export function installedPage() {
-  const rows = installedRows().toSorted(byRank);
+/** The installed rows in the order of the page: a problem first, then an update, then the rest (docs/spec/settings.md#plugins). */
+const sortedInstalled = () => installedRows().toSorted(byRank);
+
+/**
+ * PluginHead of the page Installed: the update lines of the core and of the outdated sidecars, and the toolbar with the search, the
+ * filter with its counts and the update of all (docs/spec/settings.md#special-components).
+ */
+export function pluginHeadRows() {
+  const rows = sortedInstalled();
   const counts = Object.fromEntries(Object.keys(FILTERS).map((name) => [name, rows.filter(FILTERS[name]).length]));
   const updates = rows.filter(hasUpdate);
-  const list = installedList(rows, state.filter, state.query.trim().toLowerCase());
   const search = searchField({ placeholder: "설치된 플러그인 찾기", now: state.query, command: "core.settings-tab.search", expose: "core.settings-tab.search" });
   const filter = segmented({
     key: "filter", label: "거르기", now: state.filter, command: "core.settings-tab.filter", expose: "core.settings-tab.filter", params: (filter) => ({ filter }),
     options: [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]],
   });
   const updateAll = updates.length ? [button(`모두 업데이트 (${updates.length})`, { expose: "core.settings-tab.plugins.update-all", command: "core.plugins.update-all", params: {}, disabled: busy(), variant: "sm" })] : [];
-  const head = [plugTool([search, filter], updateAll)];
+  return [...appRows(), ...outdatedRows(), plugTool([search, filter], updateAll)];
+}
+
+/** InstalledList of the page Installed: the rows that the filter and the search keep, and the card that opens Browse (docs/spec/settings.md#special-components). */
+export function installedListRows() {
+  const list = installedList(sortedInstalled(), state.filter, state.query.trim().toLowerCase());
   const browse = plugBrowseCard([plugBrowseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
     button("찾아보기", { expose: "core.settings-tab.nav", command: "core.settings-tab.nav", params: { page: "browse" }, variant: "primary" })]);
-  return [section({ label: "설치된 플러그인", description: "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
-    rows: [...appRows(), ...outdatedRows(), ...head, list, browse] })];
+  return [list, browse];
 }
 
 /**

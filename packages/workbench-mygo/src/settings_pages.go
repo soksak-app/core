@@ -192,6 +192,19 @@ func settingsPageTitle(w *settingsTab) string {
 	return ""
 }
 
+// buildInstalled builds Installed from its declaration: the PluginHead and InstalledList items of its section
+// (docs/spec/settings.md#special-components).
+func (s *Shell) buildInstalled(b *settingsBuilder) error {
+	page, ok, err := s.settings.Catalog.declaredPage("installed")
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("the workbench declaration has no settings page installed")
+	}
+	return s.declaredPage(b, page, "")
+}
+
 // buildAgents builds the agents page from its declaration: the SetupStatus and AccountList items of its sections
 // (docs/spec/settings.md#agents).
 func (s *Shell) buildAgents(b *settingsBuilder) error {

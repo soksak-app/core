@@ -200,15 +200,22 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 	return rows
 }
 
-// buildInstalled builds Installed: the search, the filter with its counts, the update of all, the rows and the card that opens Browse
-// (docs/spec/settings.md#plugins).
-func (s *Shell) buildInstalled(b *settingsBuilder) error {
-	w := &s.settingsTab
+// installedState is the state that the head and the list of Installed read: the operations of the plugins, whether one runs, and the
+// installed entries in the order of the page.
+func (s *Shell) installedState() (PluginsStatus, bool, []pluginEntry, error) {
 	status := s.pluginOperations.Status()
 	busy := status.Operation != nil && status.Operation.State == "running"
 	entries, err := s.installedEntries(s.pluginRowsOf(status))
+	return status, busy, entries, err
+}
+
+// pluginHeadRows are the rows of the PluginHead of Installed: the update lines of the core and of the outdated sidecars, and the toolbar
+// with the search, the filter with its counts and the update of all (docs/spec/settings.md#special-components).
+func (s *Shell) pluginHeadRows(b *settingsBuilder) ([]settingsRow, error) {
+	w := &s.settingsTab
+	_, busy, entries, err := s.installedState()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	counts := map[string]int{}
 	for _, entry := range entries {
@@ -220,7 +227,7 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 	}
 	rows, all, err := s.installedTopRows(b, entries, busy)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	search := b.add(SettingsControl{Name: "core.settings-tab.search", Key: text("plugin-search"), Value: text(w.query), Command: settingCommand("core.settings-tab.search", nil),
 		kind: controlText, param: "query", searchable: true, Label: "설치된 플러그인 찾기"})
@@ -234,7 +241,18 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 	if all != nil {
 		tool.controls = append(tool.controls, all)
 	}
-	rows = append(rows, tool)
+	return append(rows, tool), nil
+}
+
+// installedListRows are the rows of the InstalledList of Installed: the rows that the filter and the search keep, and the card that opens
+// Browse (docs/spec/settings.md#special-components).
+func (s *Shell) installedListRows(b *settingsBuilder) ([]settingsRow, error) {
+	w := &s.settingsTab
+	status, busy, entries, err := s.installedState()
+	if err != nil {
+		return nil, err
+	}
+	var rows []settingsRow
 	shown := 0
 	for _, entry := range entries {
 		// default: a row of a plugin that is not loaded has no categories.
@@ -263,9 +281,7 @@ func (s *Shell) buildInstalled(b *settingsBuilder) error {
 	}
 	browse := settingsRow{description: fmt.Sprintf("카탈로그 %d개 중 %d개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.", catalog, missing),
 		controls: []*SettingsControl{b.pressedButton("nav:browse", "core.settings-tab.nav", "찾아보기", "core.settings-tab.nav", map[string]any{"page": "browse"}, false)}}
-	rows = append(rows, browse)
-	b.group("설치된 플러그인", "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.", rows...)
-	return nil
+	return append(rows, browse), nil
 }
 
 // pluginOperationLine is the line that the operation of a plugin shows under its row: its running action. A failed operation shows its

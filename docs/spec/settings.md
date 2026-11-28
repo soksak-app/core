@@ -458,9 +458,9 @@ A Stepper button at its bound is disabled and dims at `set-step-disabled-opacity
 | Button | `label`, `command`, `variant` (`primary`, `secondary`, `ghost` or `danger`; default `secondary`), `size` (`md`, 28 points, or `sm`, 24 points with the padding `set-btn-sm-pad` at each side of a label at `set-text-sm`), `icon`? (a name of the icon map of `workbench.json`), `iconOnly`? (a boolean), `disabled`? | The label of every button has the weight `set-btn-weight`. `command` is required unless `disabled` is true; a button with `iconOnly` true is the square icon button: it draws its `icon` and no visible label, and its `label` is its title and its accessible name | the item `command` |
 | Status | `source`, `commands` (required) | rows from the status of `source`; each row names its action by a declared command, such as `고치기` | the commands named by the rows |
 | SetupStatus | `source`, `commands` (three, by position: check, install, change) | the setup parts of `source`, one row each with its state, file and action (`설치`, `고치기`, `끄기`, `켜기`), with the summary badge and the buttons `다시 확인` and `모두 설치` | the three `commands` |
-| PluginHead | `source`, `commands` | the plugin page head: the back link, the title, the description, and the `사용` row; grows with its content | the commands named by the rows |
+| PluginHead | `source`, `commands` | the head of Installed: the update lines of the core and of the outdated sidecars, and the toolbar with the search, the filter with its counts and `모두 업데이트`; it draws its own rows, without a row of the item | the commands named by the rows |
 | PluginRow | `source`, `commands` | one plugin row fed by one plugin of the catalog | the commands named by the row |
-| InstalledList | `source`, `commands` | the installed plugins, one `PluginRow` each | the commands named by the rows |
+| InstalledList | `source`, `commands` | the installed plugins that the filter and the search keep, one `PluginRow` each, and the card that opens Browse; it draws its own rows, without a row of the item | the commands named by the rows |
 | BrowseHead | `source`, `commands` | the catalog head: the search and the category chips | the commands named by the head |
 | BrowseRow | `source`, `commands` | one row of the catalog | the commands named by the row |
 | LookPreview | `source` | the two sample cards of the 모양 page, drawn with the applied theme | none |
@@ -512,7 +512,7 @@ The frame of the tab is drawn by components that are not items of a declaration:
 
 ### Special components
 
-A special component draws the status of its `source` and runs the commands of its rows. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
+A special component draws the status of its `source` and runs the commands of its rows. The page Installed is the declared page `installed` of `workbench.json`, drawn in both hosts from its section and its PluginHead and InstalledList items. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
 
 | Component | Source | Commands |
 | --- | --- | --- |

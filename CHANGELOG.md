@@ -13,6 +13,7 @@
 - F1217-18-10-3: The group frame test samples the line below the top corner of the frame, checked against the card radius.
 - F1217-18-10-1: The frame text test expects the first row at 38 points, the declared `chrome-h`.
 - F1239-8-8: The settings Search field has one design table in mygo and web for its lengths and palette colors, and its keys are unchanged; the colors match the design once F1290-5-4 lands.
+- F1250-4-13-18: Both hosts draw the page Installed from its declaration in workbench.json, with the PluginHead and InstalledList components.
 - F1250-4-13-16: The web settings tab refuses a source entry with a member outside the form of its data component, as mygo does, and the shared source refusal cases hold one for each data component.
 - F1250-3-8: The web workspace sidebar group draws the shortcut line of the design under its box, with each key from `shortcuts.json` in a key box.
 - F1217-18-9-4: The name of a group card in its header is drawn in `fg2`.

@@ -458,9 +458,9 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 | Button | `label`, `command`, `variant`(`primary`, `secondary`, `ghost`, `danger` 중 하나. 기본값 `secondary`), `size`(`md` 28 point 또는 `sm` 24 point. `sm`은 `set-text-sm` 라벨의 양쪽에 padding `set-btn-sm-pad`를 둔다), `icon`?(`workbench.json` 아이콘 맵의 이름), `iconOnly`?(불리언), `disabled`? | 모든 버튼의 라벨은 굵기 `set-btn-weight`를 가진다. `disabled`가 참이 아니면 `command`가 필요하다. `iconOnly`가 참인 버튼은 정사각형 아이콘 버튼이다. `icon`을 그리고 보이는 라벨이 없으며, `label`은 제목이자 접근 가능한 이름이다 | 항목의 `command` |
 | Status | `source`, `commands`(필수) | `source` 상태에서 온 행. 각 행은 선언된 명령으로 동작을 이름 붙인다(예: `고치기`) | 행이 이름 붙인 명령 |
 | SetupStatus | `source`, `commands`(세 개, 위치 순서: check, install, change) | `source`의 setup part를 행 하나씩 보이며, 각 행은 상태, 파일, 동작(`설치`, `고치기`, `끄기`, `켜기`)을 가진다. 요약 배지와 버튼 `다시 확인`, `모두 설치`를 함께 보인다 | 세 `commands` |
-| PluginHead | `source`, `commands` | 플러그인 페이지 머리: 뒤로 가기 링크, 제목, 설명, `사용` 행. 내용에 맞춰 자란다 | 행이 이름 붙인 명령 |
+| PluginHead | `source`, `commands` | 설치됨의 머리: core와 오래된 sidecar의 업데이트 줄, 그리고 검색, 개수가 붙은 거르기, `모두 업데이트`가 있는 도구 줄. item의 행 없이 자기 행을 그린다 | 행이 이름 붙인 명령 |
 | PluginRow | `source`, `commands` | 카탈로그의 플러그인 하나가 채우는 플러그인 행 | 행이 이름 붙인 명령 |
-| InstalledList | `source`, `commands` | 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나 | 행이 이름 붙인 명령 |
+| InstalledList | `source`, `commands` | 거르기와 검색이 남긴 설치된 플러그인 목록. 플러그인마다 `PluginRow` 하나와 찾아보기를 여는 카드. item의 행 없이 자기 행을 그린다 | 행이 이름 붙인 명령 |
 | BrowseHead | `source`, `commands` | 카탈로그 머리: 검색과 분류 칩 | 머리가 이름 붙인 명령 |
 | BrowseRow | `source`, `commands` | 카탈로그의 행 하나 | 행이 이름 붙인 명령 |
 | LookPreview | `source` | 모양 페이지의 샘플 카드 두 개. 적용된 테마로 그린다 | 없음 |
@@ -512,7 +512,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 
 ### 특별 컴포넌트
 
-특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
+특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 설치됨 페이지는 `workbench.json`의 선언 페이지 `installed`이며, 두 host가 그 section과 PluginHead, InstalledList item으로 그린다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
 
 | 컴포넌트 | 출처 | 명령 |
 | --- | --- | --- |

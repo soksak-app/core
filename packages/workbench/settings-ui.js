@@ -17,7 +17,7 @@ import { foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageH
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
 import { behaviorPage, diagPage, headScope, lookPage, scopeSegment, setupWarnings, workspacePage } from "./settings-pages.js";
 import { setRowOf, setsPage } from "./settings-sets.js";
-import { browsePage, installedBadge, installedPage, pluginMenuItems, pluginPage } from "./settings-plugins.js";
+import { browsePage, installedBadge, pluginMenuItems, pluginPage } from "./settings-plugins.js";
 import { searchPage, searchResults } from "./settings-search.js";
 import { tabErrors } from "./settings-errors.js";
 import { dismissUndo, onUndoChange, showUndo, undoAction, undoElement, undoState } from "./settings-toast.js";
@@ -172,7 +172,7 @@ function paneContent() {
   if (state.page === "behavior") return behaviorPage();
   if (state.page === "agents") return declaredPageOf("agents");
   if (state.page === "diag") return diagPage();
-  if (state.page === "installed") return installedPage();
+  if (state.page === "installed") return declaredPageOf("installed");
   if (state.page === "browse") return browsePage();
   if (state.page === "plugin") {
     if (pluginAbout(state.plugin) !== null) return pluginPage(state.plugin);
@@ -180,7 +180,7 @@ function paneContent() {
     showTabError("settings plugin", `plugin ${state.plugin} is not in the plugin state`);
     state.page = "installed";
     state.plugin = null;
-    return installedPage();
+    return declaredPageOf("installed");
   }
   throw new Error(`unknown settings page ${state.page}`);
 }

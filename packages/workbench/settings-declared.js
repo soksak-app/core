@@ -11,7 +11,7 @@ import { folderControl } from "./settings-pages.js";
 import { setupParts } from "./setup-exposure.js";
 import { missingKinds } from "./setup-parts.js";
 import { accounts } from "./accounts-exposure.js";
-import { accountPluginRow } from "./settings-plugins.js";
+import { accountPluginRow, installedListRows, pluginHeadRows } from "./settings-plugins.js";
 import { declaredOrderRows } from "./settings-sides.js";
 import { pluginUnits } from "./environment.js";
 import { registry } from "./exposure.js";
@@ -278,6 +278,9 @@ const COMPONENTS = {
     ]);
     return { control: set.setupList([...rows, actions]), wide: true };
   },
+  // The head and the list of the page Installed draw their own rows, as the design draws them without a row of the item.
+  PluginHead: () => ({ rows: pluginHeadRows() }),
+  InstalledList: () => ({ rows: installedListRows() }),
   // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
   AccountList: (item) => {
     const status = sourceOf(item);
@@ -312,15 +315,23 @@ function pluginItem(item, plugin) {
   return named;
 }
 
-/** The row of one item, drawn with its component. A dependent item is indented and disabled while its parent is off. */
-function itemRow(item) {
+/**
+ * The rows of one item, drawn with its component: the one row of its control, or the rows that a component draws itself, as the head and
+ * the list of Installed do. A dependent item is indented and disabled while its parent is off.
+ */
+function itemRows(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
   const stored = item.key !== undefined;
   const depends = item.dependsOn ?? null;
   const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false);
   // default: a component without marks of its own adds none to the scope marks of its row.
-  const { control, wide = false, labels = null, marks = [] } = draw(item, disabled);
+  const drawn = draw(item, disabled);
+  if (drawn.rows !== undefined) {
+    for (const el of drawn.rows) el.dataset.component = item.component;
+    return drawn.rows;
+  }
+  const { control, wide = false, labels = null, marks = [] } = drawn;
   // default: an item without a key keeps no key on its row and has no scope marks.
   const key = stored ? item.key : null;
   const el = row({
@@ -328,7 +339,7 @@ function itemRow(item) {
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit ?? "") : []), ...marks],
   });
   el.dataset.component = item.component;
-  return el;
+  return [el];
 }
 
 /** The sections of a declared page, each a group of its rows. An item that its component refuses refuses the whole page, and the error
@@ -336,9 +347,9 @@ function itemRow(item) {
  * id; a core page has none. */
 export function declaredPage(page, { plugin = null } = {}) {
   return page.sections.map((section) => {
-    const rows = section.items.map((item, index) => {
+    const rows = section.items.flatMap((item, index) => {
       try {
-        return itemRow(plugin === null ? item : pluginItem(item, plugin));
+        return itemRows(plugin === null ? item : pluginItem(item, plugin));
       } catch (error) {
         throw new Error(`settings page ${page.id}, section ${section.id}, item ${index}: ${error.message}`, { cause: error });
       }
@@ -358,7 +369,7 @@ const pluginItems = () => pluginUnits().flatMap((unit) => unit.settings.flatMap(
  */
 export function pluginKeyRow(key) {
   const item = pluginItems().find((candidate) => candidate.key === key);
-  return item === undefined ? null : itemRow(item);
+  return item === undefined ? null : itemRows(item)[0];
 }
 
 /** The keys of the plugin items that depend on one of keys: their rows show the state of that setting, so a change draws them again. */
