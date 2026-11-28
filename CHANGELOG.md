@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1304-4-1: The web shortcut context reads the selected row of the project home and has no form key, so cmd+Backspace runs `core.home.confirm` with a row selected; the context builder moved from the page into `shortcut-conditions.js` as `shortcutContext`.
 - F1389: The plugin-facing native handle of a view subscribes to the `document-capture` event, so a view region capture settles in the Wails and Tauri hosts as it does in mygo.
 - F1368-3-1: The host validates the capture options: a sequence needs an interval above zero and a count or for above zero, and its reply is read as frames, count and limited. The host still refuses the sequence mode until the native sequence branch lands.
 - F1230: The page request names a folder grant: `runtime.sidecar(name).send(id, body, cids, {grant})` sends `grant` with the setting key, and the Go and Rust hosts refuse an empty `grant` in a view sidecar send.

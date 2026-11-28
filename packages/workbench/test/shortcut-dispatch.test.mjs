@@ -3,14 +3,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { shortcutConditions } from "../shortcut-conditions.js";
+import { shortcutConditions, shortcutContext } from "../shortcut-conditions.js";
 import { shortcutDispatcher } from "../shortcut-dispatch.js";
 
 const table = JSON.parse(readFileSync(new URL("../shortcuts.json", import.meta.url), "utf8")).shortcuts;
 const commandRows = table.filter((row) => row.owner === "workbench" && row.key.split("+").includes("cmd"));
 
 // A context that holds every condition of the rows above, with the settings tab shown and the home on a row.
-const workContext = { chrome: true, inHome: false, settingsTabShown: false, textInput: false, homeRowSelected: false, homeForm: false };
+const workContext = { chrome: true, inHome: false, settingsTabShown: false, textInput: false, homeRowSelected: false };
 const homeContext = { ...workContext, inHome: true, homeRowSelected: true };
 
 test("every workbench row with cmd has a condition keyed by its exact when text", () => {
@@ -52,8 +52,15 @@ test("cmd+Backspace runs the removal request only while a row is selected and no
   const dispatch = shortcutDispatcher(table, shortcutConditions);
   const remove = { metaKey: true, key: "Backspace", code: "Backspace" };
   assert.deepEqual(dispatch(remove, homeContext), { command: "core.home.confirm", params: { answer: "ask" } });
-  assert.equal(dispatch(remove, { ...homeContext, homeForm: true }), null);
   assert.equal(dispatch(remove, { ...homeContext, homeRowSelected: false }), null);
+});
+
+test("the context of the web home with a selected row runs cmd+Backspace", () => {
+  const dispatch = shortcutDispatcher(table, shortcutConditions);
+  const remove = { metaKey: true, key: "Backspace", code: "Backspace" };
+  // The page builds this context from home.state(), which reports the selected row (home.js state()).
+  const context = shortcutContext({ chrome: true, inHome: true, settingsTabShown: false, textInput: false, homeState: { selected: "p1", rows: ["p1"], query: "" } });
+  assert.deepEqual(dispatch(remove, context), { command: "core.home.confirm", params: { answer: "ask" } });
 });
 
 test("the browser build runs the new window row only without host chrome", () => {

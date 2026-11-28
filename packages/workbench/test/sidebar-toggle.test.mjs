@@ -28,7 +28,7 @@ test("the shortcut table holds one row of core.sidebar.toggle for each side, wit
 
 test("the command of each side key toggles the side of its row, and the modifiers select the side", () => {
   const dispatch = shortcutDispatcher(shortcutTable.shortcuts, shortcutConditions);
-  const work = { chrome: true, inHome: false, settingsTabShown: false, textInput: false, homeRowSelected: false, homeForm: false };
+  const work = { chrome: true, inHome: false, settingsTabShown: false, textInput: false, homeRowSelected: false };
   const event = (code, { metaKey = true, altKey = false, shiftKey = false } = {}) => ({ code, key: code.slice(3).toLowerCase(), metaKey, altKey, shiftKey });
   const side = (e) => dispatch(e, work)?.params?.side ?? null;
   assert.equal(side(event("KeyB")), "left");

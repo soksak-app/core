@@ -10,7 +10,7 @@ export const shortcutConditions = {
   "No host chrome (browser build)": (c) => !c.chrome,
   "The project home is shown": (c) => c.inHome,
   "The settings tab is shown": (c) => c.settingsTabShown,
-  "The project home is shown and a row is selected; the command gets answer ask": (c) => c.inHome && c.homeRowSelected && !c.homeForm,
+  "The project home is shown and a row is selected; the command gets answer ask": (c) => c.inHome && c.homeRowSelected,
   "The work screen is shown and no text input has focus; the command gets side left": (c) => !c.inHome && !c.textInput,
   "The work screen is shown and no text input has focus; the command gets side right": (c) => !c.inHome && !c.textInput,
   "The work screen is shown and no text input has focus; the command gets side top": (c) => !c.inHome && !c.textInput,
@@ -25,3 +25,17 @@ export const shortcutConditions = {
   "The tab rename field has focus": never,
   "The toast list is open; the command gets open false": never,
 };
+
+/**
+ * The page context of a keydown (docs/spec/exposure.md#keyboard-shortcuts). homeState is the state of the project home, whose
+ * selected is the selected row or null.
+ */
+export function shortcutContext({ chrome, inHome, settingsTabShown, textInput, homeState }) {
+  return {
+    chrome: Boolean(chrome),
+    inHome,
+    settingsTabShown,
+    textInput,
+    homeRowSelected: homeState.selected !== null,
+  };
+}

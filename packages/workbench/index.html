@@ -78,7 +78,7 @@ import { observePlaneGrid } from "./device-grid.js";
 import { verify } from "./verify.js";
 import { chromeSwitches, textInputFocused } from "./window-sidebars.js";
 import shortcutFile from "./shortcuts.json" with { type: "json" };
-import { shortcutConditions } from "./shortcut-conditions.js";
+import { shortcutConditions, shortcutContext } from "./shortcut-conditions.js";
 import { shortcutDispatcher } from "./shortcut-dispatch.js";
 /* Wiring of the error display and the layout queue. This document passes the document, the host, the plane and the compositor. */
 import { createPageLayout, reportUncaught, verificationRows } from "./page-layout.js";
@@ -678,15 +678,13 @@ onDrag(coreChanged);
 const dispatchShortcut = shortcutDispatcher(shortcutFile.shortcuts, shortcutConditions);
 addEventListener("keydown", (event) => {
   if (!(event.metaKey || event.ctrlKey)) return;
-  const state = home.state();
-  const match = dispatchShortcut(event, {
+  const match = dispatchShortcut(event, shortcutContext({
     chrome: Boolean(chrome),
     inHome: projects.inHome(),
     settingsTabShown: document.querySelector('[data-expose="core.settings-tab.find"]') !== null,
     textInput: textInputFocused(document.activeElement),
-    homeRowSelected: state.selected !== null,
-    homeForm: state.formMode !== "",
-  });
+    homeState: home.state(),
+  }));
   if (match === null) return;
   event.preventDefault();
   return run(match.command, match.params);
