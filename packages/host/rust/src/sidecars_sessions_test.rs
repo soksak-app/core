@@ -815,8 +815,5 @@ fn service_sessions_refuses_an_entry_whose_flag_is_not_a_boolean() {
     let error = sidecars.service_sessions(ECHO).unwrap_err();
     sidecars.stop();
     thread.join().unwrap();
-    assert_eq!(
-        error,
-        "invalid message: sessions started is not a boolean"
-    );
+    assert_eq!(error, "invalid message: sessions started is not a boolean");
 }
