@@ -301,6 +301,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1436",
+    implementation: [
+      { file: "packages/workbench/package.json", symbol: "\"page-start.js\"," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/package-files.test.mjs", id: "every workbench file that a page loads through relative imports exists and is declared in files" },
+    ],
+    expected: "The files array of the workbench package declares every file that a page loads through relative imports, so staging copies it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-11-1-13",
     implementation: [
       { file: "packages/workbench/app.css", symbol: "border-bottom:var(--bw) solid var(--line)}" },

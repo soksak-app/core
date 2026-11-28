@@ -60,6 +60,7 @@
     "debug-state.js",
     "page-start-errors.js",
     "page-start-errors-install.js",
+    "page-start.js",
     "error-text.js",
     "surface-status.js",
     "image-detach-waits.js",

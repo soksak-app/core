@@ -1,5 +1,5 @@
-// Checks that the files of the workbench package declare every file that its pages reach through relative imports, so that staging
-// copies each one (copy-frontend.mjs, the files array of package.json). A file that a page reaches and the declaration omits makes the
+// Checks that the files of the workbench package declare every file that its pages load through relative imports, so that staging
+// copies each one (copy-frontend.mjs, the files array of package.json). A file that a page loads and the declaration omits makes the
 // staged frontend fail at run time, so this test reads the package itself and not a fixture.
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -41,7 +41,7 @@ function fileOf(specifier, importer) {
   return url.pathname.slice(workbenchPath.length);
 }
 
-test("every workbench file that a page reaches through relative imports exists and is declared in files", () => {
+test("every workbench file that a page loads through relative imports exists and is declared in files", () => {
   const undeclared = [];
   const pending = [];
   for (const page of STAGED.pages) {
@@ -62,7 +62,7 @@ test("every workbench file that a page reaches through relative imports exists a
       undeclared.push(`${importer} imports ${name}, which is not a file of the package`);
       continue;
     }
-    if (!isDeclared(name)) undeclared.push(`${importer} reaches ${name}, which the files array of package.json does not declare`);
+    if (!isDeclared(name)) undeclared.push(`${importer} loads ${name}, which the files array of package.json does not declare`);
     if (name.endsWith(".js")) {
       for (const specifier of specifiersOf(read(name))) {
         const next = fileOf(specifier, name);
