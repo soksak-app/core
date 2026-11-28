@@ -1248,6 +1248,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording keeps the variables of each call by its call order, not by the index of the step" },
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording answers a declared reply with the identifier that the page sent, and keeps the variable in the case" },
       { file: "packages/workbench/test/owned-sessions-open.test.mjs", id: "the owned session messages open, resize and end a session through the owner surface" },
       { file: "packages/workbench/test/owned-sessions-apply.test.mjs", id: "a new tab of a layout apply that names a session shows it and sends the size of its card" },
       { file: "packages/workbench/test/owned-sessions-frame.test.mjs", id: "a shown session takes the card size at once, and a card frame sends a resize only when the size changed and none is pending" },
