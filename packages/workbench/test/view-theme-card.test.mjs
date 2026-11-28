@@ -12,8 +12,8 @@ test("the theme of the views carries the card background of the theme as --card"
   const dom = new JSDOM("<html></html>");
   globalThis.document = dom.window.document;
   try {
-    const { beginSettings, THEMES, defaults } = await import("../settings.js");
-    beginSettings({ common: {}, projects: [] }, null);
+    const { connectSettings, THEMES, defaults } = await import("../settings.js");
+    await connectSettings({ snapshot: async () => ({ common: {}, projects: [] }), settings: async () => {}, onChange: () => () => {} });
     // The host module sends its calls in turn after the current task.
     await new Promise((resolve) => setImmediate(resolve));
     const sent = wire.calls.filter(({ name }) => name === "setTheme").map(({ payload }) => payload);

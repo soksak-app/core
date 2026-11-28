@@ -12,15 +12,15 @@ test("a page start sends the stored theme before its first placement", { timeout
   const dom = new JSDOM("<html></html>");
   globalThis.document = dom.window.document;
   try {
-    const { beginSettings } = await import("../settings.js");
-    beginSettings({ common: { mode: "dark" }, projects: [] }, null);
+    const { connectSettings } = await import("../settings.js");
+    await connectSettings({ snapshot: async () => ({ common: {}, projects: [] }), settings: async () => {}, onChange: () => () => {} });
     // The host module sends its calls in turn after the current task.
     await settled();
     const names = wire.calls.map(({ name }) => name).filter((name) => name !== "log");
     const first = wire.calls.find(({ name }) => name === "setTheme");
     assert.ok(first, "the page start sent no theme");
     assert.equal(first.payload.scheme, "dark", "the first theme of the page start is not the stored mode");
-    assert.equal(names.indexOf("setTheme"), 0, `the page start sent ${names.join(", ")} before its theme`);
+    assert.equal(names[0], "appearance", `the page start sent ${names.join(", ")} before the appearance it reads first`);
     assert.equal(names.includes("syncSurfaces") && names.indexOf("syncSurfaces") < names.indexOf("setTheme"), false,
       "a surface was placed before the theme of the page start");
     wire.finish();
