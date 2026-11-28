@@ -136,6 +136,16 @@
               "command": "core.picker.close"
             },
             {
+              "key": "Tab",
+              "owner": "workbench",
+              "command": "core.picker.close"
+            },
+            {
+              "key": " ",
+              "owner": "workbench",
+              "command": "core.settings.change"
+            },
+            {
               "key": "Escape",
               "owner": "workbench",
               "command": "core.toasts.list"
@@ -187,7 +197,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

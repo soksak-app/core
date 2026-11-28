@@ -20478,6 +20478,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1367",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: 'export const MEASURED = "<measured>";' },
+      { file: "docs/spec/cases/page-wire/view-calls-shortcuts-read.json", symbol: '"key": "Tab"' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-calls.test.mjs", id: "runtime.shortcuts.read returns the rows of the workbench and view owners, and no native menu row" },
+      { file: "packages/workbench/test/page-wire-reader.test.mjs", id: "a log call that deviates from the log step fails" },
+    ],
+    expected: "The shortcut read test and the view-calls case list the rows of the shortcut table, and the case records the gated count as measured; the page-wire reader fails a log call that deviates from the log step.",
+    levels: ["unit"],
+  },
+  {
     id: "F1379",
     implementation: [
       { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner)) {" },
