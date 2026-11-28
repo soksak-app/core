@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1250-4-7-2-6: The captions of a set card on web are the help text of the design, set-text-help in fg3 at weight 400.
+- F1337-3, F1337-5: The checklist closes the catalog signature of F1217-17-24-5 and the label metric of F1294-1 as superseded by the declared stepper step and by F1291.
 - F1336-9, F1336-13: The checklist closes the toggle size of F1250-4 and the literal metric of F1294-1 as superseded by F1259-4-1 and F1291.
 - F1250-4-7-2-4: The name of a set card is checked as the semibold control text of the design.
 - F1250-4-7-2-5: The captions of a set card are the help text of the design, set-text-help in the token fg3.
