@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1230: `docs/spec/sidecars.md` states the sidecar limits that the files sidecar enforces: `readBytes` replies at most 32 MiB, and a folder with more than 10000 direct entries fails every `list` request. The earlier 16 MiB limit that no code enforced is removed.
 - F1290-14-4o: The sidebar screen test declares the window head metrics `sidebar-head-min-h`, `sidebar-head-margin` and `sidebar-head-gap` that the seat band reads, and the window head checks and the section body offset use `sidebarHeadBand`, so a section body stands on the point its seat names.
 - F1387: A region subscribes to document-capture when it makes its first capture, not at attach, so the view composition cases match the contract.
 - F1385: `docs/spec/sidecars.md` defines the folder grant: `plugin.json` `grants` names a global folder setting and operations of a sidecar's `grantOperations`, and a grant request is sessionless, is refused by the host for the listed reasons, and replies with at most 16 MiB of file content.

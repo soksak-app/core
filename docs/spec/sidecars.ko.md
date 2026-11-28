@@ -171,17 +171,18 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 | 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
 | 폴더의 실제 경로가 home 폴더, 파일 시스템 root, 설정 디렉터리, plugin 데이터 폴더이거나 그 안에 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
 | 작업이 grant의 작업이 아니다 | host | `plugin <id> grant <키>: operation <작업> is not granted` |
-| 작업이 `readBytes`이고 파일이 16 MiB보다 크다 | host, 전송 전 파일 크기로 판단 | `plugin <id> grant <키>: <경로> is larger than 16 MiB` |
+| 작업이 `readBytes`이고 파일이 32 MiB보다 크다 | host, 전송 전 파일 크기로 판단 | `plugin <id> grant <키>: <경로> is larger than 32 MiB` |
+| `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path leaves the root` |
-| `list`가 10000개를 넘는 항목을 돌려줄 것이다 | sidecar | `list truncated at 10000 entries` |
+| 직계 항목이 10000개를 넘는 폴더, 모든 `list` 요청 | sidecar | `list has more than 10000 entries` |
 
 모든 거부는 그 문구로 요청을 실패시키며, 오류는 오류 표시 경로([logging](logging.ko.md#event))로 표시된다.
 
 ### grant 작업의 sidecar 계약
 
-- `list`는 폴더의 직계 자식만 돌려주며, 하위 항목은 돌려주지 않고, 최대 10000개다. 이를 넘으면 위 거부가 된다.
+- `list`는 폴더의 직계 자식만 돌려주며, 하위 항목은 돌려주지 않는다. 직계 항목이 10000개를 넘는 폴더는 grant 요청만이 아니라 모든 `list` 요청이 실패한다. sidecar는 두 요청을 구별할 수 없기 때문이다.
 - symbolic link는 대상이 `root` 안에 있을 때만 따라간다. 그렇지 않으면 `list`는 대상이 아니라 링크 자신의 정보를 보고한다.
-- `readBytes`는 최대 16 MiB의 파일 내용을 응답하므로, 응답이 줄 제한 64 MiB 아래에 머문다([메시지](#메시지)).
+- `readBytes`는 최대 32 MiB의 파일 내용을 응답한다. 이는 sidecar가 `readBytes`와 `writeBytes`에 이미 강제하는 제한이며, base64는 약 43 MiB로 줄 제한 64 MiB 아래에 머문다([메시지](#메시지)).
 - grant 작업은 아무것도 쓰지 않는다.
 
 ### 범위
@@ -200,7 +201,7 @@ grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그�
 - session 중 폴더가 사라지는 경우(수용): 상태를 갖지 않으므로 다음 요청이 거부된다.
 - 거부가 발생 위치를 밝히지 않았다(수용): 위 표가 각 발생 위치를 적는다.
 - grant 밖의 작업이 다뤄지지 않았다(수용): host가 거부한다.
-- `readBytes`가 64 MiB 줄 제한을 넘을 수 있었다(수용): 16 MiB 제한을 둔다.
+- `readBytes`가 64 MiB 줄 제한을 넘을 수 있었다(수용): sidecar가 파일을 이미 32 MiB로 제한하며, 그 base64는 줄에 들어간다. 첫 제안은 어떤 코드도 강제하지 않는 16 MiB를 적었고, 이 절이 그것을 바로잡는다.
 - 계정 폴더와 home 또는 root 폴더를 grant할 수 있었다(수용): 설정, 데이터, root 폴더의 거부를 둔다.
 - `grants`에 행과 sidecar 연결이 필요했다(수용): 각 grant는 dependency sidecar 하나를 가리킨다.
 - `list`가 제한이 없었다(수용): 10000개, 직계 자식만.

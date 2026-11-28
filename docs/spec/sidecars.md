@@ -171,17 +171,18 @@ A grant request holds no watch, snapshot, selection or other state, so a folder 
 | the folder is missing or is not a directory | host | `plugin <id> grant <key>: <path> is not a directory` |
 | the real path of the folder is the home folder, the filesystem root, the configuration directory, a plugin data folder, or lies inside one of them | host | `plugin <id> grant <key>: <path> is not grantable` |
 | the operation is not an operation of the grant | host | `plugin <id> grant <key>: operation <operation> is not granted` |
-| the operation is `readBytes` and the file is larger than 16 MiB | host, from the file size before the send | `plugin <id> grant <key>: <path> is larger than 16 MiB` |
+| the operation is `readBytes` and the file is larger than 32 MiB | host, from the file size before the send | `plugin <id> grant <key>: <path> is larger than 32 MiB` |
+| the file of a `readBytes` or `writeBytes` request is larger than 32 MiB | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | a path leaves the folder, through `..` or a symlink whose target lies outside it | sidecar | `path leaves the root` |
-| `list` would return more than 10000 entries | sidecar | `list truncated at 10000 entries` |
+| a folder with more than 10000 direct entries, for every `list` request | sidecar | `list has more than 10000 entries` |
 
 Every refusal fails the request with its text, and the error is shown through the error display path ([logging](logging.md#event)).
 
 ### Sidecar contract for grant operations
 
-- `list` returns the direct children of the folder, not descendants, and at most 10000 entries; more is the refusal above.
+- `list` returns the direct children of the folder, not descendants. A folder with more than 10000 direct entries fails every `list` request, not only a grant request, because the sidecar cannot tell the two apart.
 - A symbolic link is followed only when its target lies inside the `root`. Otherwise `list` reports the link's own information, not its target's.
-- `readBytes` replies with at most 16 MiB of file content, so the reply stays under the line limit of 64 MiB ([messages](#messages)).
+- `readBytes` replies with at most 32 MiB of file content, the limit that the sidecar already enforces for `readBytes` and `writeBytes`; its base64 is about 43 MiB, under the line limit of 64 MiB ([messages](#messages)).
 - A grant operation writes nothing.
 
 ### Scope
@@ -200,7 +201,7 @@ Two adversarial reviews judged the first proposal. Each objection below was chec
 - Removing a folder mid-session (accepted): no state is held, so the next request is refused.
 - Refusals did not name their raisers (accepted): the table above names each raiser.
 - Operations outside the grant were unaddressed (accepted): refused by the host.
-- `readBytes` could exceed the 64 MiB line limit (accepted): the 16 MiB limit.
+- `readBytes` could exceed the 64 MiB line limit (accepted): the sidecar already caps the file at 32 MiB, whose base64 fits the line. The first proposal stated a 16 MiB limit, which no code enforces; this section corrects it.
 - Account folders and the home or root folder could be granted (accepted): the refusal of configuration, data and root folders.
 - `grants` needed a row and a sidecar binding (accepted): each grant names a dependency sidecar.
 - `list` was unbounded (accepted): 10000 entries, direct children.
