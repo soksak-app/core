@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1432: sok Go의 accounts와 programs manifest fixture가 `maker`를 가지며, Go 테스트와 Rust 테스트가 plugin page의 SetupStatus 거부를 spec 문구 `component SetupStatus reads a core status and is not allowed on a plugin page`로 고정한다.
 - F1429-2: Rust host는 view webview에서 오는 window `sidecarSend`를 `view sidecar sends require their original source generation`로 거부한다. Go host가 쓰는 문구다.
+- F1433: mygo 설정 테스트는 F1313-8이 선언한 mode의 Select를 검증하고, 세그먼트 테스트는 페이지의 두 값 Segmented인 focusInd를 쓴다. 렌더 필드 테스트는 selection과 글리프 색이 동률이라 가장 많은 색 대신 샘플에 selection 색이 있는지 검사한다.
 - F1429-3: spec에 view webview의 `sidecarSend` 거부 문구 `view sidecar sends require their original source generation`를 명시했고, Go 테스트가 그 문구를 고정한다.
 - F1429-1: Rust host는 issued view source가 있는 surface로 보내는 background send를 spec 문구 `surface <surface> requires viewSidecarSend with its original source generation`로 거부한다. Go host가 이미 쓰는 문구다.
 - F1230-2-1: grant probe fixture sidecar의 build script가 `GOWORK=off`를 설정하므로, fixture registry build가 이 저장소 안에서 이를 build한다.

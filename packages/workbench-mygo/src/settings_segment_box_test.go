@@ -3,7 +3,7 @@ package workbench
 import "testing"
 
 // The box of a Segmented is a control of the status: its element is core.settings-tab.segmented with the key of its setting, and
-// the page lists it as the web page does (docs/spec/settings.md#controls). Its label is the labels of the three declared segments of mode.
+// the page lists it as the web page does (docs/spec/settings.md#controls). Its label is the labels of the two declared segments of focusInd.
 func TestTheSegmentedBoxIsListedAsAControlOfItsSetting(t *testing.T) {
 	store, err := NewSettingsStore(nil, nil)
 	if err != nil {
@@ -16,14 +16,14 @@ func TestTheSegmentedBoxIsListedAsAControlOfItsSetting(t *testing.T) {
 	}
 	var boxes []*SettingsControl
 	for _, control := range b.model.controls {
-		if control.Name == "core.settings-tab.segmented" && control.Key != nil && *control.Key == "mode" {
+		if control.Name == "core.settings-tab.segmented" && control.Key != nil && *control.Key == "focusInd" {
 			boxes = append(boxes, control)
 		}
 	}
 	if len(boxes) != 1 {
-		t.Fatalf("the status lists %d boxes of mode, want 1", len(boxes))
+		t.Fatalf("the status lists %d boxes of focusInd, want 1", len(boxes))
 	}
-	if want := "어두움밝음시스템 따름"; boxes[0].Label != want {
-		t.Fatalf("the box of mode has label %q, want %q", boxes[0].Label, want)
+	if want := "bordercorner"; boxes[0].Label != want {
+		t.Fatalf("the box of focusInd has label %q, want %q", boxes[0].Label, want)
 	}
 }

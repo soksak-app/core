@@ -347,6 +347,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1433",
+    implementation: [
+      { file: "packages/workbench-mygo/src/settings_declared.go", symbol: 'if item.Component == "Select" {' },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/settings_look_rows_test.go", id: "TestTheLookPageRowsFollowTheSpec" },
+      { file: "packages/workbench-mygo/src/settings_choice_entries_test.go", id: "TestEachSegmentIsOneChoiceEntryOfItsSetting" },
+      { file: "packages/workbench-mygo/src/settings_segment_box_test.go", id: "TestTheSegmentedBoxIsListedAsAControlOfItsSetting" },
+      { file: "packages/workbench-mygo/tests/group_drawing_test.go", id: "TestTheRenameFieldOfAGroupTakesThePlaceOfItsName" },
+    ],
+    expected: "The mode of the look page is a Select of its three values, and a Segmented of the look page lists one choice entry per segment and one box. The rename field shows its selection color in its text row.",
+    levels: ["unit"],
+  },
+  {
     id: "F1400",
     implementation: [
       { file: "packages/workbench/settings-account-list.js", symbol: 'source.dataset.expose = "core.settings-tab.account-source";' },

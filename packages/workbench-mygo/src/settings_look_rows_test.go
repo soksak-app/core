@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The look page rows, choices and ranges follow the spec: the segment of the mode, the five fonts, the slider ranges of the gap and the radius,
+// The look page rows, choices and ranges follow the spec: the select box of the mode, the five fonts, the slider ranges of the gap and the radius,
 // the stepper range of the size, the thirteen text size steps and the rows of the shape and display groups (docs/spec/settings.md#pages).
 func TestTheLookPageRowsFollowTheSpec(t *testing.T) {
 	groups := lookModel(t)
@@ -27,7 +27,7 @@ func TestTheLookPageRowsFollowTheSpec(t *testing.T) {
 		t.Fatalf("display rows = %v", display)
 	}
 	mode, _ := lookControl(groups, "mode")
-	if mode.kind != controlSegment || !slices.Equal(mode.Options, []string{"dark", "light", "system"}) || mode.labels["dark"] != "어두움" || mode.labels["light"] != "밝음" || mode.labels["system"] != "시스템 따름" {
+	if mode.kind != controlSelect || !slices.Equal(mode.Options, []string{"dark", "light", "system"}) || mode.labels["dark"] != "어두움" || mode.labels["light"] != "밝음" || mode.labels["system"] != "시스템 따름" {
 		t.Fatalf("mode kind=%v options=%v labels=%v", mode.kind, mode.Options, mode.labels)
 	}
 	font, _ := lookControl(groups, "font")

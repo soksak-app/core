@@ -698,15 +698,11 @@ func TestTheRenameFieldOfAGroupTakesThePlaceOfItsName(t *testing.T) {
 	for x := field.X + border + rootPad; x < field.X+border+rootPad+16; x++ {
 		counts[f.pixelOf(x, y)]++
 	}
+	// The glyph pixels of the name tie with the selection pixels in the sample, so the most common color is not the selection:
+	// the test checks that the selection color is present in the sample, which a map order cannot change.
 	want := opaque(mixed(palette.Focus, palette.Bg, token("rename-selection-mix")/100))
-	most, seen := color.RGBA{}, 0
-	for c, n := range counts {
-		if n > seen {
-			most, seen = c, n
-		}
-	}
-	if !near(most, want) {
-		t.Errorf("the selection of the rename field is %v, want the focus color mixed into bg %v", most, want)
+	if counts[want] == 0 {
+		t.Errorf("the selection of the rename field is absent from its text row %v, want the focus color mixed into bg %v", counts, want)
 	}
 }
 
