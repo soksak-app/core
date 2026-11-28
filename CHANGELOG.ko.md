@@ -7,6 +7,7 @@
 ## 2026-11-28
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1217-17-9-15: mygo의 설치 전 plugin 페이지가 설계의 카드 행, 설치 라벨, 메타 줄, 상자 아래 줄을 그린다.
+- F1250-4-7-2-8: mygo 세트 카드의 행동 button은 web 세트 카드의 variant를 쓴다. 편집 중의 완료는 primary, 삭제는 ghost, 삭제 확인의 취소는 ghost, 확인된 삭제는 danger다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
 - F1290-5-1-13: setup part의 상태 배지는 web의 두 경로가 한 표로 그린다. 오류와 없음은 톤 err이며, 에이전트 페이지와 상태 행 모두 같다.

@@ -78,20 +78,28 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	case w.confirm.kind == "set" && w.confirm.id == set.ID:
 		actions = []*SettingsControl{
 			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(s.setUsers(set.ID, links)), kind: controlCaption, helpText: true}),
-			b.small("confirm-no:"+set.ID, "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "no"}),
-			b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}),
+			withVariant(b.small("confirm-no:"+set.ID, "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "no"}), "ghost"),
+			withVariant(b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}), "danger"),
 		}
 	case w.editing == set.ID:
-		actions = []*SettingsControl{b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})}
+		done := b.small("done:"+set.ID, "core.settings-tab.edit", "완료", "core.settings-tab.edit", map[string]any{"set": nil})
+		done.Primary = true
+		actions = []*SettingsControl{done}
 	default:
 		actions = []*SettingsControl{b.small("edit:"+set.ID, "core.settings-tab.edit", "편집", "core.settings-tab.edit", map[string]any{"set": set.ID})}
 	}
 	if w.confirm.kind != "set" || w.confirm.id != set.ID {
-		actions = append(actions, b.small("delete:"+set.ID, "core.settings-tab.delete", "삭제", "core.settings-tab.confirm",
-			map[string]any{"kind": "set", "id": set.ID, "answer": "ask"}))
+		actions = append(actions, withVariant(b.small("delete:"+set.ID, "core.settings-tab.delete", "삭제", "core.settings-tab.confirm",
+			map[string]any{"kind": "set", "id": set.ID, "answer": "ask"}), "ghost"))
 	}
 	row := settingsRow{name: name, key: set.ID, lines: lines, controls: actions, card: true, current: w.editing == set.ID}
 	return row
+}
+
+// withVariant gives a button of the set card its variant (docs/spec/settings.md#controls).
+func withVariant(control *SettingsControl, variant string) *SettingsControl {
+	control.variant = variant
+	return control
 }
 
 // confirmLine is the line of the confirmation of a removal: the links that use the set become Not in use.
