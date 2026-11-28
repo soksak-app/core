@@ -711,6 +711,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1547",
+    expected: "The page-wire README states the listen-step rule that a recording and a replay share: a registration is answered by the listen step at its position, so a recording holds a registration only where the case authors held.",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "const answer = (listen, index) => {" }],
+    tests: [{ file: "packages/workbench/test/surface-remount-composition.test.mjs", id: "a disposed pending listener setup cannot replace a newer attempt" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1545",
     expected: "A page-wire recording answers each listener registration with the listen step that the case holds at the same position, so a held registration waits for its release and a refused one rejects with its error, as a replay does.",
     implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "const answer = (listen, index) => {" }],
