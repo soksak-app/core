@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1328",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.exposedBox(c, \"core.settings-tab.segmented\", \"\", item)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/settings_segment_box_test.go", id: "TestTheSegmentedBoxIsListedAsAControlOfItsSetting" },
+    ],
+    expected: "Each Segmented setting has one box entry in the mygo status, exposed as core.settings-tab.segmented with its setting key.",
+    levels: ["unit"],
+  },
+  {
     id: "F1327",
     implementation: [
       { file: "packages/workbench/page-log.js", symbol: "for (const type of [\"pagehide\", \"visibilitychange\"]) {" },
