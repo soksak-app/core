@@ -106,6 +106,10 @@ func JSONText(text string) (string, error) {
 	return stringify(value, true), nil
 }
 
+// JSNumber is the text that JavaScript gives a finite number, with String and with JSON.stringify: the shortest digits that read back as
+// the number, in positional form from 1e-6 below 1e21 and in exponent form outside it, and 0 for -0.
+func JSNumber(v float64) string { return jsNumber(v) }
+
 // jsNumber is the text that JSON.stringify gives a number.
 func jsNumber(v float64) string {
 	if v == 0 {

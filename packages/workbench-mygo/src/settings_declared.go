@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"unicode/utf16"
+
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The renderer of a declared settings page (docs/spec/settings.md#declarations), the mygo form of packages/workbench/settings-declared.js.
@@ -78,7 +80,7 @@ func (c *DeclaredRowControl) UnmarshalJSON(data []byte) error {
 // declaredText is the text of a declared value: a text as it is, and a number in the form that the declaration writes it.
 func declaredText(value any) string {
 	if number, ok := value.(float64); ok {
-		return strconv.FormatFloat(number, 'f', -1, 64)
+		return sok.JSNumber(number)
 	}
 	return fmt.Sprint(value)
 }

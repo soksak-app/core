@@ -1,0 +1,45 @@
+{
+  "description": "The text of a number that the settings tab shows or keys a control by (docs/spec/settings.md#controls): each case names the JSON text of a number and the text that String gives the number that JSON.parse reads from it, the text of JavaScript. The settings tab of the page and the settings tab of the mygo workbench write each number with this text.",
+  "cases": [
+    {
+      "sent": "1.50",
+      "text": "1.5"
+    },
+    {
+      "sent": "1E21",
+      "text": "1e+21"
+    },
+    {
+      "sent": "1e-7",
+      "text": "1e-7"
+    },
+    {
+      "sent": "0.000001",
+      "text": "0.000001"
+    },
+    {
+      "sent": "-0",
+      "text": "0"
+    },
+    {
+      "sent": "123456789012345678901",
+      "text": "123456789012345680000"
+    },
+    {
+      "sent": "100",
+      "text": "100"
+    },
+    {
+      "sent": "0.1",
+      "text": "0.1"
+    },
+    {
+      "sent": "1.7976931348623157e308",
+      "text": "1.7976931348623157e+308"
+    },
+    {
+      "sent": "-2.5e-10",
+      "text": "-2.5e-10"
+    }
+  ]
+}

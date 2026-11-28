@@ -115,3 +115,13 @@ test("a status value outside the form writes the value of each case of the share
     await send(source, []);
   }
 });
+
+test("a chip of a number value is keyed by the text of each case of the number texts", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { cases } = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/number-texts.json", import.meta.url), "utf8"));
+  assert.ok(cases.length >= 8, `number-texts.json holds ${cases.length} cases, fewer than eight`);
+  await ctx.run("core.settings-tab.plugin", { plugin: "probe" });
+  await send("probe.chips", cases.map((each, index) => ({ value: JSON.parse(each.sent), label: `수 ${index}` })));
+  const keys = [...rowOf("Chip").querySelectorAll('[data-expose="core.settings-tab.value-chip"]')].map((el) => el.dataset.key);
+  assert.deepEqual(keys, cases.map((each) => each.text));
+});

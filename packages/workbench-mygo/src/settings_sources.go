@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
-	"strconv"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -199,8 +198,8 @@ func (s *Shell) sourceChips(b *settingsBuilder, item DeclaredItem, plugin string
 		case string:
 			key = value
 		case float64:
-			// The key of a number is its shortest text, as the web host names it with String(value).
-			key = strconv.FormatFloat(value, 'f', -1, 64)
+			// The key of a number is its text in JavaScript, as the web host names it with String(value).
+			key = sok.JSNumber(value)
 		default:
 			s.sourceRefused(plugin, item.Source, "Chip", form, sent)
 			return nil, false, nil

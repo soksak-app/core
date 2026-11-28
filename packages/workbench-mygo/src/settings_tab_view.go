@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
 
 // The settings tab of the mygo host (docs/spec/settings.md): native UI instead of the modal web view of the other hosts. A
@@ -401,7 +402,7 @@ func valueText(value any) string {
 	case string:
 		return typed
 	case float64:
-		return strconv.FormatFloat(typed, 'f', -1, 64)
+		return sok.JSNumber(typed)
 	}
 	return fmt.Sprint(value)
 }
@@ -1030,7 +1031,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 			content.error = *account.Error
 		}
 		for _, usage := range account.Usage {
-			line := fmt.Sprintf("%s %s%%", usage.Label, strconv.FormatFloat(usage.Used, 'f', -1, 64))
+			line := fmt.Sprintf("%s %s%%", usage.Label, sok.JSNumber(usage.Used))
 			if usage.Resets != nil {
 				line += " · " + *usage.Resets + " 초기화"
 			}

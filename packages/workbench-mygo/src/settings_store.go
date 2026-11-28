@@ -15,6 +15,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	sok "github.com/soksak-app/core/packages/sok/go/src"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
@@ -180,7 +181,7 @@ func (c *SettingsCatalog) choices(key string) []string {
 	case "textSize":
 		steps := make([]string, len(c.Settings.TextSteps))
 		for i, step := range c.Settings.TextSteps {
-			steps[i] = strconv.FormatFloat(step, 'f', -1, 64)
+			steps[i] = sok.JSNumber(step)
 		}
 		return steps
 	case "language":

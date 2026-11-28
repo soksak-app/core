@@ -1,6 +1,10 @@
 package workbench_test
 
 import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -107,5 +111,35 @@ func TestAChipRefusesAValueOutsideItsForm(t *testing.T) {
 	}
 	if _, ok := exposedNode(r.f.tester.ElementTree(), "core.settings-tab.value-chip", "src"); !ok {
 		t.Fatalf("the value of the form draws no chip: %q", r.f.tester.Texts())
+	}
+}
+
+// A chip of a number value is keyed by the text that JavaScript gives the number, the key of the web host, for each case of the number
+// texts (docs/spec/settings.md#controls).
+func TestAChipOfANumberIsKeyedByTheTextOfJavaScript(t *testing.T) {
+	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "number-texts.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file struct {
+		Cases []struct {
+			Sent string `json:"sent"`
+			Text string `json:"text"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(text, &file); err != nil {
+		t.Fatal(err)
+	}
+	entries := make([]string, len(file.Cases))
+	for i, each := range file.Cases {
+		entries[i] = fmt.Sprintf(`{"value": %s, "label": "수 %d"}`, each.Sent, i)
+	}
+	r, surface := openChipPage(t)
+	r.call(surface, "runtime.native.call", stateChange(json.RawMessage("["+strings.Join(entries, ",")+"]")))
+	r.f.settle()
+	for _, each := range file.Cases {
+		if _, ok := exposedNode(r.f.tester.ElementTree(), "core.settings-tab.value-chip", each.Text); !ok {
+			t.Errorf("no chip keyed %s for the value %s", each.Text, each.Sent)
+		}
 	}
 }

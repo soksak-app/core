@@ -6,6 +6,7 @@
 ## 2026-11-28
 - F1217-18-9-4: card 머리의 group 이름이 `fg2`로 그려진다.
 - F1316-48: mygo workbench layout lane가 settings_segment_box_test.go을(를) claim해 테스트 목록이 이를 센다.
+- F1250-4-13-15: mygo가 설정 탭의 숫자를 web host처럼 JavaScript의 text로 쓰고, 두 host가 docs/spec/cases/number-texts.json의 case를 실행한다.
 - F1316-47: mygo workbench layout lane가 settings_button_weight_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-46: mygo workbench layout lane가 accounts_row_design_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-44: mygo workbench layout lane가 accounts_form_design_test.go을(를) claim해 테스트 목록이 이를 센다.
