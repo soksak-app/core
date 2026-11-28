@@ -160,9 +160,9 @@ func projectWithoutOwnKeyRows(t *testing.T) *shellFixture {
 	table.Shortcuts = slices.DeleteFunc(slices.Clone(declared.Shortcuts), func(row workbench.Shortcut) bool {
 		return slices.Contains(ownKeyPlaces, row.When)
 	})
-	// Enter and Escape of the rename field, Escape of the picker layer and Escape of a native modal menu.
-	if removed := len(declared.Shortcuts) - len(table.Shortcuts); removed != 4 {
-		t.Fatalf("the table holds %d rows of the places, not 4", removed)
+	// Enter and Escape of the rename field, Escape and Tab of the picker layer and Escape of a native modal menu.
+	if removed := len(declared.Shortcuts) - len(table.Shortcuts); removed != 5 {
+		t.Fatalf("the table holds %d rows of the places, not 5", removed)
 	}
 	f := startedShellOf(t, recordingCommands(acme()), &table)
 	f.settle()
