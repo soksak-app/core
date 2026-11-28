@@ -10,6 +10,7 @@
 - F1250-3-1: The debug switch of the diagnostics page declares the command `core.settings.debug` and the source status `core.diagnostics`, which both hosts publish from the rule the switch shows.
 - F1250-5: Verified that every core page is declared in `packages/workbench/workbench.json`.
 - F1290-33: The mygo draw sources outside the component set hold no visible object draw, as `node scripts/check-components.mjs` reports and a search of the sources confirms; the checklist site list is replaced by that verified state.
+- F1337-6-1: A declared Search without a command and a shortcut on another component are refused by name.
 - F1316-34: F1318 has a feature link to the chrome-name test of the mygo settings, so the completed-item audit accepts it.
 - F1250-4-13-4: mygo draws a Chip with source from the status that a surface of its plugin sends, and refuses a value outside its form through the error display.
 - F1316-33: F1311 has a feature link to the package file list and the two staging tests, so the completed-item audit accepts it.

@@ -10,6 +10,7 @@
 - F1250-3-1: 진단 페이지의 디버그 스위치는 명령 `core.settings.debug`와 source status `core.diagnostics`를 선언하며, 두 host가 스위치가 보이는 규칙으로 이 status를 발행한다.
 - F1250-5: 모든 핵심 페이지가 `packages/workbench/workbench.json`에 선언됨을 확인했다.
 - F1290-33: component set 밖의 mygo draw source에는 보이는 object를 그리는 호출이 없다. `node scripts/check-components.mjs`가 보고하고 source 검색이 확인한다. checklist의 site 목록은 이 검증된 상태로 바뀌었다.
+- F1337-6-1: command가 없는 선언된 Search와 다른 component의 shortcut을 이름으로 거부한다.
 - F1316-34: F1318에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1250-4-13-4: mygo가 source가 있는 Chip을 plugin의 surface가 보내는 status로 그리고, 형식 밖의 값을 error display로 거부한다.
 - F1316-33: F1311에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.

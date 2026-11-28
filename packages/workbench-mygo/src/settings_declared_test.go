@@ -139,3 +139,39 @@ func TestADeclaredButtonWithAnIconIsDrawnAndAnUnknownSizeIsRefused(t *testing.T)
 		t.Fatalf("a page with an unknown size stays loaded: %s", kept)
 	}
 }
+
+// A Search is refused by name when it names no command, since the search runs its command with the query (docs/spec/settings.md#controls).
+func TestADeclaredSearchWithoutACommandIsRefusedByName(t *testing.T) {
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Search","label":"Find","placeholder":"설정 찾기"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 0: component Search needs a command"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+	if strings.Contains(string(kept), `"id":"decl"`) {
+		t.Fatalf("a page with a Search without a command stays loaded: %s", kept)
+	}
+}
+
+// A shortcut belongs to a Search alone, so a Toggle that names one is refused by name and not drawn with the hint dropped.
+func TestADeclaredShortcutOnAToggleIsRefusedByName(t *testing.T) {
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Toggle","label":"On","key":"on","command":"decl.on","shortcut":"decl.find"}]}]}]}}]}`)
+	kept, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 0: component Toggle takes no shortcut"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+	if strings.Contains(string(kept), `"id":"decl"`) {
+		t.Fatalf("a page with a shortcut on a Toggle stays loaded: %s", kept)
+	}
+}

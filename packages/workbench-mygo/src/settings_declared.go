@@ -402,6 +402,14 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 			if item.Component == "Button" && item.Command == "" && !item.Disabled {
 				return fmt.Errorf("settings: plugin %s page %s item %d: a Button without a command must be disabled", plugin, page.ID, position)
 			}
+			// A Search names the command that runs with its query, and a shortcut belongs to a Search alone; the spec's component table
+			// gives these props, so a value outside them is refused by name, not dropped (docs/spec/settings.md#controls).
+			if item.Component == "Search" && item.Command == "" {
+				return fmt.Errorf("settings: plugin %s page %s item %d: component Search needs a command", plugin, page.ID, position)
+			}
+			if item.Component != "Search" && item.Shortcut != "" {
+				return fmt.Errorf("settings: plugin %s page %s item %d: component %s takes no shortcut", plugin, page.ID, position, item.Component)
+			}
 			position++
 		}
 	}
