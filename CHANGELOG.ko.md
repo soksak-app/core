@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1404-1-5: page-wire case `background-session-race-subscription`가 정리의 surfaceFocus null을 기록하고, race 검사는 wire가 끝나기 전에 page log를 flush한다. recorder는 surfaceFocus 응답을 `keyboard-dialog.json`에서 가져온다.
 - F1291-2: design이 `.sets`를 전체 폭으로 두듯이, set 목록이 선언된 chrome metric `fill`에서 전체 폭을 읽는다.
 - F1298-3-3: 다른 generation의 runtime log 시험은 계약 case `view.log.refuses-another-generation`을 선언한다. 이 선언은 시리즈 head에 F1288로 들어가 있다.
 - F1404-1-3-2: case `overlay-none`이 다시 filter를 갖지 않고, `plane-sidebar-head`는 plane의 `notificationState` 호출을 기록한 자기 case `plane-sidebar-head`를 선택한다.

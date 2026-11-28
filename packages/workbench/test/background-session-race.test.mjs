@@ -79,6 +79,8 @@ test("a background session whose tab closes before its subscription finished end
       .flatMap(({ payload }) => payload.events).filter(({ level }) => level === "warn" || level === "error"), []);
   } finally {
     plane.clear?.();
+    // The clear of the plane queues the events of the closed tabs; they are relayed inside the test, before its wire finishes.
+    await flushEvents();
   }
   wire.finish();
 });
