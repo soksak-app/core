@@ -7,6 +7,7 @@
 - F1446-2-12: The view theme reload test is an integration test of the tauriv2 application (`apps/tauriv2/tests`). It includes the `view-start.js` of the staged frontend and runs through `make test-tauriv2`, so the Rust host tests no longer read the plugin-api package.
 - F1522: The published copies of the page-wire cases are the bytes of their case files again.
 - F1520: The key changes of the windows have their own observation source, `activity.window.key`, and the platform reads each observation count through `ObserveCount`.
+- F1289-2-9-4: The windowed child counts the activations of its application and the key changes of its windows from its start, and the test asserts that a run has none. A focus of the window is counted, so the zero count is checked against a detector.
 - F1289-2-9-4: The windowed child reports the activation of its application and the focus of its window through the platform interface, and the test reads them at 12 points of the run. All readings are inactive and unfocused. A flip between two readings is not observed yet.
 - F1518: The Rust and Go framework background tests no longer carry the contract marker of the refusal of a colour that is not #rrggbb; the refusal is tested at the parse.
 - F1512: The sidebar edge drawing of the mygo workbench moved from the chrome file into the sidebar component file, so every element of the edges is drawn by a component of the component set.

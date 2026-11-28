@@ -53,10 +53,17 @@ func (implementation) FlushNativeObservers() error {
 }
 
 func (implementation) ObserveActivity() error {
+	// The native functions are installed when the native provider starts, which the observers need before the host starts.
+	if err := ensureNative(); err != nil {
+		return err
+	}
 	native.MainSpObserveActivity()
 	return nil
 }
 
 func (implementation) ObserveCount(source string) (uint64, error) {
+	if err := ensureNative(); err != nil {
+		return 0, err
+	}
 	return uint64(native.MainSpObserveCount(native.CString(source))), nil
 }

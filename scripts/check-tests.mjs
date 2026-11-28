@@ -680,6 +680,29 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1520",
+    implementation: [
+      { file: "native/darwin/src/activity_observers.m", symbol: "activity.window.key" },
+      { file: "packages/host/go/src/platform/darwin/events.go", symbol: "func (implementation) ObserveCount(" },
+    ],
+    tests: [
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildHasNoActivationInItsRun" },
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused" },
+    ],
+    expected: "The windowed child reads the counts of the activations of its application and of the key changes of its windows, which the native observers installed before it started count.",
+    levels: ["application"],
+  },
+  {
+    id: "F1289-2-9-4",
+    implementation: [{ file: "apps/wailsv3/tests/page_window_test.go", symbol: "func awaitActivation(" }],
+    tests: [
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildHasNoActivationInItsRun" },
+      { file: "apps/wailsv3/tests/page_window_test.go", id: "TestTheWindowedChildReportsAnActivationWhenItsWindowIsFocused" },
+    ],
+    expected: "A run of the windowed producer has no activation of its application and no key change of its window, and its detector shows that a focused window is counted.",
+    levels: ["application"],
+  },
+  {
     id: "F1511",
     implementation: [{ file: "packages/sok/rust/src/release_server.rs", symbol: "fn releases_of(" }],
     tests: [{ file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_extracts_checked_releases_and_records_the_state" }],

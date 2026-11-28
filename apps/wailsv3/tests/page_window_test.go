@@ -87,6 +87,15 @@ func TestMain(m *testing.M) {
 // runWindowedChild runs the application of the host with the workbench page as the main thread does in apps/wailsv3/src/main.go, and
 // ends when its standard input ends.
 func runWindowedChild() {
+	// The observers of the activations count from the start of the child, before the host creates its window.
+	system, err := platform.Current()
+	if err == nil {
+		err = system.ObserveActivity()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	go readCommands(os.Stdin)
 	options, err := host.ParseArguments(os.Args[1:])
 	if err == nil {
@@ -109,6 +118,14 @@ func readCommands(input io.Reader) {
 	scanner := bufio.NewScanner(input)
 	for scanner.Scan() {
 		line := scanner.Text()
+		if line == "focus" {
+			if err := focusWindow(); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			fmt.Fprintln(os.Stdout, "focused")
+			continue
+		}
 		if line == "state" {
 			if err := writeState(); err != nil {
 				fmt.Fprintln(os.Stderr, err)
@@ -137,6 +154,10 @@ func readCommands(input io.Reader) {
 		}
 	}
 	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	if err := writeActivation(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
@@ -176,6 +197,62 @@ func runCommand(name string, params json.RawMessage) error {
 		return fmt.Errorf("the command %s failed: %w", name, err)
 	}
 	return nil
+}
+
+// focusWindow focuses the window of the child, which activates the application and makes the window key, and returns when the
+// application is active and the window is focused. The child has no event to wait for here, so it reads the two states until both hold
+// or the limit ends; each read is a call of the platform interface.
+func focusWindow() error {
+	windows := application.Get().Window.GetAll()
+	if len(windows) == 0 {
+		return fmt.Errorf("the child has no window to focus")
+	}
+	focusable, ok := windows[0].(interface{ Focus() })
+	if !ok {
+		return fmt.Errorf("the window %s cannot be focused", windows[0].Name())
+	}
+	focusable.Focus()
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	deadline := time.Now().Add(windowedFirstCallLimit)
+	for {
+		active, err := system.ApplicationActive()
+		if err != nil {
+			return err
+		}
+		if active && windows[0].(interface{ IsFocused() bool }).IsFocused() {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("the window %s was not focused within %v", windows[0].Name(), windowedFirstCallLimit)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// writeActivation writes the counts of the native observers of the child as the line `activation <json>`: the activations of the
+// application and the key changes of its windows since the child started.
+func writeActivation() error {
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	application, err := system.ObserveCount("activity.app.activated")
+	if err != nil {
+		return err
+	}
+	windowKey, err := system.ObserveCount("activity.window.key")
+	if err != nil {
+		return err
+	}
+	counts, err := json.Marshal(activationCounts{Application: application, WindowKey: windowKey})
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(os.Stdout, "activation %s\n", counts)
+	return err
 }
 
 // writeState writes the activation of the application and the focus of the window of the child as a line `state <json>`. The
