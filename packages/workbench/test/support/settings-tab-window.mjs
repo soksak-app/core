@@ -79,7 +79,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
     // The store is the one of the native host: its calls go to the page wire, and the case holds their replies. The snapshot that the test
     // starts with is the seed of a recording, and a refused write is a declared reply of the case (docs/spec/cases/page-wire/README.md).
     startWire.seedWorkspace({ common: structuredClone(memory.common), pluginData: {}, projects: structuredClone(memory.projects) });
-    if (refuse !== null) startWire.declareSettingsReply({ error: refuse });
+    if (refuse !== null) startWire.declareReply("workspace:settings", { error: refuse });
     const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});
   }

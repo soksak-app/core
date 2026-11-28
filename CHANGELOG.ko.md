@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1491: 커밋된 page-wire case는 기록기가 쓰는 형식이므로, 기록은 case의 내용만 바꾼다.
+- F1524: 설정 거절과 push-refused 뷰 테스트가 declareReply로 응답을 선언하며, push-refused 테스트는 거절된 viewEvent call을 선언한다.
 - F1511: release server fixture는 thread를 routine entrance로 시작하고, folder lock을 이유를 밝힌 복구로 열며, 실패한 읽기나 파싱을 응답 전에 표준 오류에 쓴다. 응답 상태는 그대로다.
 - F1493: windowed child는 `notice <json>` 줄을 받아 notice를 page window에 event로 보낸다. 그래서 notice step이 있는 window case가 자식을 끝내지 않는다. page의 수신과 listen step은 아직 맞추지 않는다.
 - F1493: window matcher는 window case의 listen step을 건너뛴다. host.on은 host 호출을 만들지 않으며, 어느 step도 기록하지 않는 listen 호출은 case를 실패시킨다. README에 flush 규칙 옆에 그 이유를 쓴다.
