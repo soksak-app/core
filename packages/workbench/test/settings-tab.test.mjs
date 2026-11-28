@@ -18,8 +18,8 @@ globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
 globalThis.PointerEvent = dom.window.PointerEvent;
 globalThis.MouseEvent = dom.window.MouseEvent;
 
-// The start of the window is the page-wire case settings-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
-const startWire = selectPageWire("settings-start");
+// The start of the window is the page-wire case settings-tab-start (docs/spec/cases/page-wire/README.md), selected before the settings module is imported.
+const startWire = selectPageWire("settings-tab-start");
 const memory = { common: {}, projects: [], refusals: 0 };
 const settings = await import("../settings.js");
 settings.setPluginSettings([{ id: "demo", surface: {} }]);

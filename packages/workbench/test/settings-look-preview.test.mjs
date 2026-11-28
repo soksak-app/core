@@ -15,7 +15,7 @@ function declarationsOf(selector) {
   return css.slice(start, css.indexOf("}", start));
 }
 
-const ctx = await startSettingsTab(null, { start: "settings-start", 
+const ctx = await startSettingsTab(null, { start: "settings-look-preview-start", 
   project: null,
   setup: async () => ({ common: {}, projects: [] }),
 });
