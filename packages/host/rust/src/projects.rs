@@ -202,10 +202,11 @@ pub fn clone_repository(
         stream_error.get_or_insert(e);
     }
     let status = child.wait().map_err(|e| e.to_string())?;
-    // The exit code of git is absent when a signal ended it, and the event holds -1 for that case.
     crate::event_record::emit_host(
         crate::event_log::Level::Info,
         "host.clone.end",
+        // default: the exit code of git is absent when a signal ended it; the event schema types the status as a number, so -1 is
+        // the value of that case.
         serde_json::json!({"target": target.display().to_string(), "pid": child.id(), "status": status.code().unwrap_or(-1)}),
     );
     if let Some(error) = stream_error {

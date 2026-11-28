@@ -2744,6 +2744,7 @@ impl<O: Owner> Sidecars<O> {
                 .core
                 .declarations
                 .read()
+                // default: a lock that a panicking thread poisoned still holds the sidecar declarations, which this read only reads.
                 .unwrap_or_else(PoisonError::into_inner)
                 .grants
                 .contains(name)

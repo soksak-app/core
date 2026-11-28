@@ -39,7 +39,10 @@ pub fn prepare_config_directory(
 static GLOBAL: LazyLock<Vec<String>> = LazyLock::new(|| {
     let declaration: Value = serde_json::from_str(WORKBENCH_DECLARATION)
         .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
-    global_keys_of(&declaration).unwrap_or_else(|error| panic!("{error}"))
+    match global_keys_of(&declaration) {
+        Ok(keys) => keys,
+        Err(error) => panic!("{error}"),
+    }
 });
 
 /// The keys of the setting items with scope global in the settingsPages of a declaration, in page order
