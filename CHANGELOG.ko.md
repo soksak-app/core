@@ -5,6 +5,7 @@
 
 - F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
 ## 2026-11-28
+- F1250-4-7-4: 설치됨 page의 모두 업데이트 버튼이 mygo와 web에서 툴바의 free room 뒤에 있도록 guard한다.
 - F1250-3-11: 키가 빈 mygo shortcut 항목은 key text가 없어 그 Search가 hint를 그리지 않는다.
 - F1217-17-9-15: mygo의 설치 전 plugin 페이지가 설계의 카드 행, 설치 라벨, 메타 줄, 상자 아래 줄을 그린다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.

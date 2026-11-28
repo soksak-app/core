@@ -5,6 +5,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1250-4-7-4: The button of all updates on the page Installed is guarded to stand after the free room of the toolbar on mygo and web.
 - F1250-3-11: A mygo shortcut entry with an empty key answers no key text, so its Search draws no hint.
 - F1217-17-9-15: The page of an uninstalled plugin in mygo draws the card row of the design with its install label, meta line and line under the box.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
