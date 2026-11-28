@@ -121,12 +121,12 @@ type tabNotice struct {
 type viewAnswer func(result any, err error)
 
 // viewEvents are the native events that a view subscribes to (PLUGIN_NATIVE_EVENTS of view-answer.js).
-var viewEvents = map[string]bool{"document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true}
+var viewEvents = map[string]bool{"document-capture": true, "document-stream": true, "document-state": true, "document-message": true, "image-event": true, "exposure-request": true}
 
 // regionCalls are the host calls of the composition and the regions (REGION_HOST_CALLS of view-answer.js).
 var regionCalls = map[string]bool{"compositionDeclare": true, "compositionPlace": true, "documentAttach": true, "documentLoad": true,
 	"documentZoom": true, "documentGo": true, "documentDetach": true, "documentSubscribe": true, "documentUnsubscribe": true,
-	"documentPost": true, "documentQuery": true, "documentBoxes": true, "documentInteractionState": true, "imageAttach": true, "imageFocus": true,
+	"documentPost": true, "documentCapture": true, "documentQuery": true, "documentBoxes": true, "documentInteractionState": true, "imageAttach": true, "imageFocus": true,
 	"imageCaret": true, "imageText": true, "imageDetach": true}
 
 // binaryID is a binary id of the binary store of a view.
@@ -291,6 +291,7 @@ type region struct {
 	Action     string          `json:"action"`
 	Offset     json.RawMessage `json:"offset"`
 	Message    json.RawMessage `json:"message"`
+	Options    json.RawMessage `json:"options"`
 	Stream     json.RawMessage `json:"stream"`
 	Selector   json.RawMessage `json:"selector"`
 	Properties json.RawMessage `json:"properties"`
@@ -334,6 +335,8 @@ func (s *Shell) runRegion(call viewCallEvent, answer viewAnswer) error {
 		document("documentGo", extra)
 	case "document.boxes":
 		document("documentBoxes", map[string]any{"selector": fields.Selector, "properties": fields.Properties})
+	case "document.capture":
+		document("documentCapture", map[string]any{"options": fields.Options})
 	case "document.post":
 		document("documentPost", map[string]any{"message": fields.Message})
 	case "document.subscribe":

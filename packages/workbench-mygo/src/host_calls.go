@@ -77,6 +77,7 @@ func hostCalls(h *host.Host) map[string]HostCall {
 		"documentBoxes":            answerOf(h.DocumentBoxes),
 		"documentInteractionState": answerOf(h.DocumentInteractionState),
 		"documentPost":             doneOf(h.DocumentPost),
+		"documentCapture":          answerOf(h.DocumentCapture),
 		"viewEvent":                answerOf(h.ViewEvent),
 		"viewReply":                doneOf(h.ViewReply),
 		"viewRequest":              answerOf(h.ViewRequest),

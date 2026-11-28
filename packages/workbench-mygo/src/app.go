@@ -364,7 +364,7 @@ func (s *Shell) event(name string, data []any) {
 		s.viewResponsiveness(data)
 	case "view-presentation-abandoned":
 		s.presentationAbandoned(data)
-	case "document-stream", "document-state", "document-message", "image-event":
+	case "document-stream", "document-state", "document-message", "image-event", "document-capture":
 		if name == "document-state" {
 			s.documentState(data)
 		}
