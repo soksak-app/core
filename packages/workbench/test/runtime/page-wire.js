@@ -97,9 +97,10 @@ const FILTERED_REPLIES = {
   setMenuLanguage: null,
 };
 
-// The cases whose replies a recording may use. Each reply is taken from the first step pair of its call name (or name and action) and
-// keeps the example values of its variables. A call that none of them answers is refused by the recording.
-const RECORD_SOURCES = ["source-origins-ingress.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json"];
+// The cases whose replies a recording may use. Each reply is taken from the first step pair of its call name (or name and discriminator, the
+// action or the kind of the payload) and keeps the example values of its variables. A call that none of them answers is refused by the recording.
+// background-sessions-context.json is the source of the workspace replies (snapshot and patch): workspace payloads name their discriminator as kind.
+const RECORD_SOURCES = ["source-origins-ingress.json", "setup-parts-read.json", "window-sidebar-unset-session.json", "settings-debug-switch.json", "settings-start.json", "keyboard-dialog.json", "folder-probe.json", "background-sessions-context.json"];
 
 // The end of the string that starts at the quote at index start: the index after its closing quote.
 function stringEnd(text, start) {
@@ -201,7 +202,9 @@ function knownReplies() {
     const variables = kase.variables ?? {};
     kase.steps.forEach((step, index) => {
       if (!("call" in step) || !("reply" in (kase.steps[index + 1] ?? {}))) return;
-      const key = step.call[SHAPE.params]?.action === undefined ? step.call.name : `${step.call.name}:${step.call[SHAPE.params].action}`;
+      // The key is the call name with the discriminator that the wire matches replies by (replyKey in wire-case.js): the action, else the kind.
+      const discriminator = step.call[SHAPE.params]?.action ?? step.call[SHAPE.params]?.kind;
+      const key = discriminator === undefined ? step.call.name : `${step.call.name}:${discriminator}`;
       if (!Object.hasOwn(replies, key)) replies[key] = substituteExamples(kase.steps[index + 1].reply, variables);
     });
   }
