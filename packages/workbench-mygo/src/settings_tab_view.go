@@ -1025,7 +1025,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 			content.controls = append(content.controls,
 				accountField(b, "account-edit-name", "core.settings-tab.account-edit-name", plugin.ID, draft.editName),
 				b.button("account-save:"+account.ID, "core.settings-tab.account-save", "저장", "core.accounts.rename", map[string]any{"plugin": plugin.ID, "id": account.ID, "name": draft.editName}),
-				b.button("account-edit-cancel:"+account.ID, "core.settings-tab.account-edit-cancel", "취소", "core.settings-tab.account-edit", map[string]any{"id": nil}))
+				b.button("account-edit-cancel:"+account.ID, "core.settings-tab.account-edit-cancel", "취소", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": nil}))
 		} else {
 			switch {
 			case account.Running:
@@ -1038,7 +1038,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 				content.controls = append(content.controls, b.button("account-logout:"+account.ID, "core.settings-tab.account-logout", "로그아웃", "core.accounts.logout", params))
 			}
 			content.controls = append(content.controls,
-				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"id": account.ID}),
+				b.button("account-edit:"+account.ID, "core.settings-tab.account-edit", "이름 변경", "core.settings-tab.account-edit", map[string]any{"plugin": plugin.ID, "id": account.ID}),
 				accountRemove(b, account, params))
 		}
 		// The label is the text of the row in document order, as the page reports the textContent of its row.

@@ -428,6 +428,7 @@
 - F1336-5: The mygo host shows the accounts of each shown plugin in core.accounts, keeps each plugin's account draft apart, and draws its account rows with the identifier, the login badge and the expiry line.
 - F1336-6: The agent page draws one account list for each plugin that declares accounts, each with its own draft.
 - F1336-7: The readers accept the SetupStatus component with its three commands by position.
+- F1336-19: The account edit button and its cancel button send the plugin that the declared command requires.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.
