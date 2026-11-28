@@ -2883,7 +2883,7 @@ const FEATURE_LINKS = [
     id: "F937-18",
     implementation: [
       { file: "packages/workbench/plane.js", symbol: "function fitGroupHead(head) {" },
-      { file: "packages/workbench/plane.js", symbol: "function foldHead(row, { lead, tabWidths, tabGap }) {" },
+      { file: "packages/workbench/plane.js", symbol: "function foldHead(row, edges) {" },
       { file: "packages/workbench/plane.js", symbol: 'if (key === "leader") return run("core.group.leader", { card: id });' },
     ],
     tests: [
