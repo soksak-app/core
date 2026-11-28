@@ -22,6 +22,356 @@
       "type": "string",
       "example": "p02c37b2b-0da1-4cfd-ae79-c230542723bb.9",
       "source": "page"
+    },
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-4": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-5": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-6": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "14px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-7": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "14px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-8": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "14px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-9": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "14px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-10": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6.5px",
+          "--bw": "1px",
+          "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "14px"
+        }
+      },
+      "source": "page"
     }
   },
   "steps": [
@@ -73,37 +423,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6px",
-            "--bw": "1px",
-            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "13px"
-          }
-        }
+        "payload": "$theme-1"
       }
     },
     {
@@ -165,37 +485,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6px",
-            "--bw": "1px",
-            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "13px"
-          }
-        }
+        "payload": "$theme-2"
       }
     },
     {
@@ -217,37 +507,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "13px"
-          }
-        }
+        "payload": "$theme-3"
       }
     },
     {
@@ -269,37 +529,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "13px"
-          }
-        }
+        "payload": "$theme-4"
       }
     },
     {
@@ -321,37 +551,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "13px"
-          }
-        }
+        "payload": "$theme-5"
       }
     },
     {
@@ -373,37 +573,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "14px"
-          }
-        }
+        "payload": "$theme-6"
       }
     },
     {
@@ -425,37 +595,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "14px"
-          }
-        }
+        "payload": "$theme-7"
       }
     },
     {
@@ -477,37 +617,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "14px"
-          }
-        }
+        "payload": "$theme-8"
       }
     },
     {
@@ -710,37 +820,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "14px"
-          }
-        }
+        "payload": "$theme-9"
       }
     },
     {
@@ -885,37 +965,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": {
-          "scheme": "dark",
-          "tokens": {
-            "--bg": "#101117",
-            "--card": "#191b24",
-            "--fg": "#ececf5",
-            "--muted": "#8f92a4",
-            "--edge": "#2b2e3d",
-            "--rule": "#22242f",
-            "--rail": "#7b82ff",
-            "--acc-fg": "#ffffff",
-            "--focus": "#ffb36b",
-            "--no": "#ff6b6b",
-            "--fail": "#ff7cd3",
-            "--ok": "#4cc38a",
-            "--warn": "#f0a33a",
-            "--bg4": "#212331",
-            "--line2": "#33364c",
-            "--bg1": "#12141c",
-            "--fg2": "#afb1bb",
-            "--fg3": "#888a96",
-            "--acc-soft": "#7b82ff2b",
-            "--r": "10px",
-            "--half-gap": "6.5px",
-            "--bw": "1px",
-            "--font": "'JetBrains Mono','Fira Code',ui-monospace,monospace",
-            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-            "--size": "14px"
-          }
-        }
+        "payload": "$theme-10"
       }
     },
     {
