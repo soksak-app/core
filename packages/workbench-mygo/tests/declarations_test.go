@@ -143,6 +143,13 @@ func TestEveryChromeNameThatASourceReadsIsDeclared(t *testing.T) {
 			switch base := filepath.Base(source); {
 			case base == "plain_controls.go" && string(match[1]) == "metric":
 				plain(name)
+			// The declaration reader reads its chrome metrics through a metric closure, which returns an error for a name that is not
+			// declared and draws nothing. The name is checked against the same lookup, Metric, which the closure uses.
+			case base == "declarations.go" && string(match[1]) == "metric":
+				seen++
+				if _, ok := declared.Metric(name); !ok {
+					t.Errorf("%s reads the chrome metric %s, which the declaration does not hold as a length", source, name)
+				}
 			case base == "picker.go":
 				chrome("picker-" + name)
 			case base == "settings_draw.go" || base == "components_settings.go" || base == "shell_debug.go" || base == "plain_controls.go":
