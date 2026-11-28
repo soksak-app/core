@@ -4420,9 +4420,7 @@ fn view_plugin(
         .get(&request.source)
         .filter(|view| view.origin.generation == request.generation)
         .ok_or_else(|| format!("view source {} is retired", request.source))?;
-    if view.plugin.is_empty() {
-        return Err(format!("mounted surface {} has no plugin", request.source));
-    }
+    // The plugin of a view is never empty: the sync check (surfaces.rs) refuses a surface without one before its view is created.
     Ok(view.plugin.clone())
 }
 

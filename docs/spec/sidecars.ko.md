@@ -195,8 +195,8 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 폴더의 실제 경로가 파일 시스템 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
 | 폴더의 실제 경로가 UTF-8이 아니다 | host | `plugin <id> grant <키>: the real path is not UTF-8` |
 | 요청의 surface에 확정된 프로젝트가 없다 | host, view의 요청에 대해 | `mounted surface <surface> has no committed project` |
-| 요청의 surface에 plugin이 없다 | host, grant 요청에 대해 | `mounted surface <surface> has no plugin` |
 | 요청의 view source가 현재가 아니다. surface가 요청의 generation에 view를 갖지 않는다. surface가 닫혔거나 generation이 retired다 | host, view의 요청에 대해 | `view source <surface> generation <generation> is retired` |
+| 요청이 요청의 generation이 아닌 source generation을 가진 view에서 왔다 | host, view의 요청에 대해 | `mounted surface <surface> requires viewSidecarSend with its original source generation` |
 | 작업이 쓰거나, 만들거나, watch하거나, 상태를 유지한다 | sidecar, grant 요청에 대해 | `grant request refuses operation <작업>` |
 | `readBytes` 또는 `writeBytes` 요청의 파일이 32 MiB보다 크다 | sidecar | `file is <size> bytes, above the 33554432-byte limit: <path>` |
 | 경로가 `..` 또는 대상이 폴더 밖인 symlink로 폴더를 벗어난다 | sidecar | `path "<path>" leaves the root` |

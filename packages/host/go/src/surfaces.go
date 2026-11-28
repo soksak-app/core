@@ -915,11 +915,9 @@ func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, na
 		return s.sidecars.sendAtRootGuarded(ctx, s, name, surface, lease.root, body, cids, lease.admit)
 	}
 	s.mu.Lock()
-	plugin, known := s.surfacePlugins[surface]
+	// The plugin of a synced surface is never empty: CheckSyncRequest refuses a surface without one.
+	plugin := s.surfacePlugins[surface]
 	s.mu.Unlock()
-	if !known || plugin == "" {
-		return fmt.Errorf("mounted surface %s has no plugin", surface)
-	}
 	folder, err := resolveGrantFolder(s.sidecars.configDir, plugin, name, *grant)
 	if err != nil {
 		return err
@@ -929,8 +927,10 @@ func (s *Surfaces) sidecarSendContext(ctx context.Context, generation uint64, na
 
 // sendViewSidecar never borrows a successor for an old source-bound request.
 func (s *Surfaces) sendViewSidecar(ctx context.Context, req ViewSidecarSendRequest) error {
-	if origin, ok := viewSourceOf(ctx); req.Source == "" || req.Source != req.Surface || req.Generation == 0 || req.Generation > maxSourceGeneration || (ok && (origin.surface != req.Source || origin.generation != req.Generation)) {
-		return errors.New("surface-closed")
+	// The request was decoded by viewSidecarSendRequestFrom, which refuses a malformed source authority, so only the origin of the
+	// calling view is checked here.
+	if origin, ok := viewSourceOf(ctx); ok && (origin.surface != req.Source || origin.generation != req.Generation) {
+		return fmt.Errorf("mounted surface %s requires viewSidecarSend with its original source generation", req.Source)
 	}
 	return s.sidecarSendContext(ctx, req.Generation, req.Sidecar, req.Source, req.Body, req.Cids, req.Grant)
 }

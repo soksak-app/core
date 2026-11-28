@@ -131,3 +131,18 @@ func TestViewSidecarSendRefusesASurfaceWithNoViewWithTheRetiredSourceText(t *tes
 		t.Fatalf("error = %v, want %q", err, want)
 	}
 }
+
+// contract: sidecars.view-send.requires-a-safe-generation-and-its-own-surface
+func TestViewSidecarSendRefusesAContextOfAnotherSourceGenerationWithTheOriginalGenerationText(t *testing.T) {
+	s, _, _ := mountedSidecarProject(t)
+	channel, ok := s.documents.view("probe-surface")
+	if !ok {
+		t.Fatal("missing the view of the surface")
+	}
+	ctx := WithViewSource(context.Background(), "probe-surface", channel.generation+1)
+	err := s.sendViewSidecar(ctx, ViewSidecarSendRequest{Source: "probe-surface", Surface: "probe-surface", Generation: channel.generation, Sidecar: "fixture-sidecar", Body: json.RawMessage(`{"operation":"open"}`)})
+	want := "mounted surface probe-surface requires viewSidecarSend with its original source generation"
+	if err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}

@@ -505,3 +505,11 @@ func TestSurfaceStartScriptCarriesTheDataFolderOfThePlugin(t *testing.T) {
 		t.Fatalf("a relative configuration directory gave a data folder")
 	}
 }
+
+// contract: surfaces-geometry.sync.plugin
+func TestSyncRequestRefusesASurfaceWithoutItsPlugin(t *testing.T) {
+	entries := []Surface{{ID: "probe", Composition: SurfaceComposition{Kind: "view", Page: "ui/page.html"}}}
+	if _, err := CheckSyncRequest(SyncRequest{Titlebar: 40, Surfaces: entries}, map[string]SurfaceComposition{}, map[string]string{}); err == nil || err.Error() != `surface "probe" requires its plugin` {
+		t.Fatalf("surface without a plugin: %v", err)
+	}
+}

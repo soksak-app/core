@@ -9,6 +9,7 @@
 - F1404-1-2-2: `view-events`의 설정 구독 검사가 연결된 store의 변경으로 설정을 바꾸며, case `view-events-settings`가 연결의 시작부터 이를 기록한다. titlebar 40을 가진 case 20개는 그것을 재생하는 검사와 맞으므로 그대로 둔다.
 - F1416-1: page-wire 기록기는 호출의 변수를 같은 호출 이름에서만 유지하고, reader는 선택된 payload의 page 변수를 다른 호출에서 거부한다. 그래서 `settings-system-mode`는 `log`나 `workspace` 호출에 테마 변수를 갖지 않는다.
 - F1416: page-wire case `settings-system-mode`를 page가 지금 보내는 순서의 호출로 다시 기록한다: `setTheme`, 그다음 `performance`, 그다음 log policy.
+- F1385-2-2: plugin이 없는 grant 요청 거부는 도달하지 않아 지웠다. sync 검사가 view가 생기기 전에 plugin이 없는 surface를 거부한다. F1385-2-3: view sidecar 요청의 source generation 불일치는 Go host에서 `surface-closed` 대신 `mounted surface <surface> requires viewSidecarSend with its original source generation`으로 거부한다.
 - F1291: 워크벤치 선언 검사가 설정 시리즈에서 통과하며, design에 대한 검토 뒤 항목이 완료된다.
 - F1291-3: declaration 검사가 `workbench.json`의 선언대로 global key에 `language`가 있다고 기대한다.
 - F1410: 설정 검사 `settings-gap`, `settings-theme-common`, `settings-window`는 page-wire case `settings-connect`(프로세스의 첫 연결)나 `settings-connect-again`(그 뒤의 연결)으로 설정 저장소를 연결하며, 두 case는 page가 연결에서 읽는 appearance 응답을 가진다.
