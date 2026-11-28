@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1404-1-2-1-1: A page-wire recording names the menu language of the `setMenuLanguage` call as a page variable of type string, `language-N`, so the recorded value does not depend on the locale of the test process.
 - F1289-2-9-2: The windowed producer contract (child process, notice and ack lines, call lines with the host reply) is in the page-wire spec; the child and its Red test are next.
 - F1408: The button variant test sets its window to 1200 by 3200 points, so the pixels it reads are the buttons of the page; the danger button draws the edge of the design already.
 - F1412: The settings tests `settings-menu`, `settings-nav-group`, `settings-tab-layout` and `title-bar-chip` import the page modules after they select the start case, so the page loads with the host and its start matches `settings-start`.

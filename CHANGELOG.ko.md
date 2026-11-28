@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1404-1-2-1-1: page-wire 기록은 `setMenuLanguage` 호출의 메뉴 언어를 string 타입의 page 변수 `language-N`으로 이름 붙여, 기록된 값이 테스트 프로세스의 locale에 의존하지 않는다.
 - F1289-2-9-2: windowed producer 계약(자식 프로세스, notice와 ack 줄, host 응답을 담은 call 줄)을 page-wire 명세에 추가했다. 자식과 그 Red test가 다음이다.
 - F1408: 버튼 변형 테스트는 창을 1200 x 3200 포인트로 잡으므로, 읽는 픽셀이 페이지의 버튼이다. 위험 버튼은 이미 디자인의 테두리를 그린다.
 - F1412: 설정 검사 `settings-menu`, `settings-nav-group`, `settings-tab-layout`, `title-bar-chip`이 시작 case를 선택한 뒤에 page module을 import하므로, page가 host와 함께 load되고 그 시작이 `settings-start`와 맞는다.

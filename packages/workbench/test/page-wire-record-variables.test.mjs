@@ -38,3 +38,32 @@ test("a re-record keeps the host variable of a reply that the recording reproduc
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a re-record names the menu language that the page chooses as a page variable of type string", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-language-"));
+  const file = join(directory, "keep-language-record.json");
+  const initial = {
+    name: "keep-language-record",
+    description: "A case of the menu language recorder test.",
+    replay: true,
+    steps: [
+      { call: { name: "setMenuLanguage", payload: "ko" } },
+      { reply: { result: null } },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-language-record";
+  try {
+    const wire = openPageWire("keep-language-record", pathToFileURL(`${directory}/`));
+    await wire.call("setMenuLanguage", "ko");
+    wire.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(written.steps[0], { call: { name: "setMenuLanguage", payload: "$language-1" } });
+    assert.deepEqual(written.variables["language-1"], { type: "string", example: "ko", source: "page" });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

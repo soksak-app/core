@@ -262,12 +262,13 @@ export function createWire(name, kase, shape) {
   const chosenCounts = new Map();
   const recordedCall = (sent) => {
     const call = nameGenerated(sent);
-    const prefix = shape.chosenPayloads?.[sent[identity]];
+    const objectPrefix = shape.chosenPayloads?.[sent[identity]];
+    const prefix = objectPrefix ?? shape.chosenValues?.[sent[identity]];
     if (prefix === undefined) return call;
     const count = (chosenCounts.get(prefix) ?? 0) + 1;
     chosenCounts.set(prefix, count);
     const name = `${prefix}-${count}`;
-    recordedVariables[name] = { type: "object", example: sent[params], source: "page" };
+    recordedVariables[name] = { type: objectPrefix === undefined ? "string" : "object", example: sent[params], source: "page" };
     return { ...call, [params]: `$${name}` };
   };
   // The replies of the case by reply key, in the order of their calls. A recording answers the n-th call with a key with the n-th reply of

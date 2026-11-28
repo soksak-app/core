@@ -36,6 +36,8 @@ export const SHAPE = {
   // The calls whose payload the page chooses from the declared theme and the settings: a case holds the payload as a page variable of type
   // object, named by the prefix and a number (theme-1 for setTheme), and the reader refuses a literal payload that names its case file.
   chosenPayloads: { setTheme: "theme" },
+  // The values that the page chooses from the settings: a recording names the value of the call as a page variable of type string, named by the prefix.
+  chosenValues: { setMenuLanguage: "language" },
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};
