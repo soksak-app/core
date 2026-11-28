@@ -28,6 +28,7 @@
 - F1227-5-3b: Rust 호스트는 `secretSet`, `secretGet`, `secretDelete`를 키체인 저장소에 묶는다. plugin id나 key가 형식에 맞지 않으면 키체인을 부르기 전에 거부하고, `secretGet`은 main webview에만 주며, `secretSet`의 값은 application log에 남지 않는다.
 - F1227-5-4: web과 mygo의 core 명령 `core.settings.secret.set`, `.clear`, `.read`와 상태 `core.settings.secret`을 `exposure.json`과 그 사본에 노출한다. `read`는 설정의 소비자에게만 답한다. mygo 선언 reader는 비밀 Text 항목을 소비자와 함께 보존한다. 이전에는 그 항목을 평범한 문자열로 낮추었다.
 - F1227-5-4-1: 상태 `core.settings.secret`은 plugin-api가 받는 스키마 `{"type": "object"}`를 선언한다. 이전 `additionalProperties` 스키마는 시작 시 설정 탭 테스트를 모두 깨뜨렸다. 상태는 registry가 요구하는 subscribe 함수도 갖는다.
+- F1259-5-3: 창 검증 e2e/component-sheet-hosts.test.mjs는 mygo, Wails, Tauri에서 밝음과 어두움, 1200×800의 컴포넌트 시트를 캡처하고, 호스트 사이의 요소 크기를 0.5 이내로 비교한다. make test-app-component-sheet-hosts로 실행하며 아직 실행하지 않았다.
 - F1290-23-10: mygo 프로젝트 home의 행이 디자인의 상자를 가진다: 여백 7 8 7 12, 48 이상의 높이, 줄바꿈 없는 메타 줄.
 - F1227-5-2c: Go 호스트 테스트가 `surfaceHostCalls`의 각 이름이 Host binding을 가지는지 확인한다. binding이 없는 이름을 넣은 Red 실행은 실패했다.
 - F1227-5-2b: mygo 호스트 테스트가 계약 case `settings.secret.host-calls`를 선언하고, host call map이 `secretSet`, `secretGet`, `secretDelete`를 제공하는지 확인한다. `secretGet`을 뺀 Red 실행은 실패했다.
