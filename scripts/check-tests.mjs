@@ -18969,6 +18969,18 @@ const FEATURE_LINKS = [
     expected: "The group header fold counts card-head-pad and the active theme border width on each side from the declared metrics, and reads no computed style.",
     levels: ["unit"],
   },
+  {
+    id: "F1239",
+    implementation: [
+      { file: "packages/workbench/settings.css", symbol: ".settings-tab {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-tab-layout.test.mjs", id: "the settings tab places the menu and the content in two columns" },
+      { file: "packages/workbench/test/settings-tab-layout.test.mjs", id: "the control of a wide row takes the whole row" },
+    ],
+    expected: "The settings tab draws its menu beside its content, and the wide rows of its pages take the whole width of the pane.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.
