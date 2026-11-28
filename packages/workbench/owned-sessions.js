@@ -474,7 +474,7 @@ export async function reconcileOwnedSessions() {
         if (declared && tabs.has(item.surface)) {
           // A program reports its state only when it changes, so the adopted session takes the state that the sidecar kept.
           const program = item.program === null ? null : { state: item.program };
-          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: false, started: true });
+          sessions.set(item.session, { session: item.session, plugin: item.plugin, owner: item.surface, shownBy: null, program, params: item.params, sidecar: name, size: sizeBody(item.size), pending: null, deferred: item.deferred, started: item.started });
           listenOwner(item.surface, windowSidecar(name));
           continue;
         }

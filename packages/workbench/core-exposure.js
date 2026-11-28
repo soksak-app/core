@@ -60,7 +60,7 @@ import { pageIdentity } from "./page-identity.js";
 import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { stateCards } from "./layout-tree.js";
-import { bindShown, cardFramesRedrawn, checkShowOwnedSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, startOwnedSessions, submitOwnedSession } from "./owned-sessions.js";
+import { bindShown, cardFramesRedrawn, checkShowOwnedSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, submitOwnedSession } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
 const watchers = new Set();
@@ -663,9 +663,8 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   followActivation();
   onTabReports(coreChanged);
   status("core.surfaces", surfacesState);
-  // The owned sessions of this page (docs/spec/plugins.md#owned-sessions). The restart reconciliation waits for the initial project context.
+  // The owned sessions of this page (docs/spec/plugins.md#owned-sessions). The restart reconciliation starts after the page start, in index.html.
   status("core.sessions", ownedSessionsState);
-  startOwnedSessions();
   // The frames of the cards change with each redraw of the plane; a shown session takes the frame of its card (docs/spec/plugins.md#owned-sessions).
   onCardFrames(() => cardFramesRedrawn(cardSizeOf));
   status("core.tab.memory", () => ({ enabled: value("memorySaver"), delay: value("memorySaverDelay"), ...memory.status() }));

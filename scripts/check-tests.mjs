@@ -373,6 +373,24 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1413-2",
+    expected: "A restored deferred session stays held until its start, which is sent once; a started session refuses another start; a non-boolean deferred or started flag is refused.",
+    implementation: [
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function startOwnedSession({ session }, surface) {" },
+      { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func checkRestoredFlags(listed []ownedEntry) error {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn from_value(value: &Value) -> Result<OwnedSession, String> {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/owned-sessions-restored-held.test.mjs", id: "a restored held session stays held until its start, which the owner sends once" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_restored_test.go", id: "TestAdoptionKeepsAHeldDeferredSessionUntilItsStart" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_restored_test.go", id: "TestAdoptionRefusesASecondStartOfAStartedDeferredSession" },
+      { file: "packages/workbench-mygo/tests/owned_sessions_restored_test.go", id: "TestAdoptionRefusesAnEntryWithoutTheDeferredFlagBeforeAnySession" },
+      { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_keeps_the_flags_of_a_held_session" },
+      { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_whose_flag_is_not_a_boolean" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1413-1",
     implementation: [
       { file: "packages/workbench/owned-sessions.js", symbol: "export async function startOwnedSession({ session }, surface) {" },

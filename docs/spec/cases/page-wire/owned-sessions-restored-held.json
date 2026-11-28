@@ -1,0 +1,263 @@
+{
+  "name": "owned-sessions-restored-held",
+  "description": "The page starts its stores from a stored project whose layout holds a deferred session tab, adopts the session that the sidecar holds unstarted as held, and sends its start once; the second start is refused by the page without a request.",
+  "replay": false,
+  "reason": "Records the restart of a held deferred session: the sidecar lists it with started false, and the page starts it once.",
+  "variables": {
+    "owned-cid-1": {
+      "type": "string",
+      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "title": "project",
+              "root": "/work/project",
+              "identity": "id",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "focusedId": "main",
+                    "named": 0,
+                    "windowSidebars": {},
+                    "sidebars": {},
+                    "leader": "main",
+                    "lastCard": 1,
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "fixture-session",
+                              "title": "fixture-session",
+                              "params": {},
+                              "origin": {
+                                "directory": null
+                              },
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "viewSourceOrigins"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "floor": 4,
+          "views": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSessions",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "sessions": [
+            {
+              "session": "ses-held",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-held",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": 2
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": {
+                "name": "agent"
+              },
+              "deferred": true,
+              "started": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "cids": [
+            "$owned-cid-1"
+          ],
+          "answer": true,
+          "body": {
+            "operation": "start",
+            "session": "ses-held"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-held"
+        }
+      }
+    }
+  ],
+  "filter": [
+    "notificationState",
+    "setTheme",
+    "setMenuLanguage"
+  ]
+}

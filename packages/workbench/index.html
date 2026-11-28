@@ -63,6 +63,7 @@ import { keyboardOwed, keyboardPlaced } from "./keyboard.js";
 import { createBarTabs } from "./bar-tabs.js";
 import { prepareSourceOriginIngress, startSourceOriginIngress } from "./source-origins.js";
 import { startPageStores } from "./page-start.js";
+import { startOwnedSessions } from "./owned-sessions.js";
 import { createMemorySaver, unloadDeclaration } from "./memory-saver.js";
 import { documentRegions } from "./document-regions.js";
 import { onTabReports, reportTabState, reportTitle, setMountedTab, settleLeftTabs, tabKeeps, viewRefusal } from "./tab-reports.js";
@@ -719,6 +720,8 @@ try {
     resolveMemoryPlacementReady();
   } });
   await initialising;
+  // The restart reconciliation of the owned sessions reads the restored layout, so it starts once the page start has read the store.
+  startOwnedSessions();
   // The apply of a plugin change saves the projects, so the page follows plugin changes only after they are initialised.
   await followPlugins();
 } catch (error) {
