@@ -140,6 +140,7 @@ fn invalid_json_closes_connection() {
 | `window.facts.activation-observation-declares-its-schema` | `host.window` 선언은 `activationObservation`에 `registered` `{"type": "boolean"}`과 `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}` property를 준다. | all |
 | `window.facts.display-and-order` | `host.window` 은 `display` 와 `order` 를 네이티브 창 facts 가 주는 대로 알린다: 창의 display index 와, 화면에서 같은 level 창들 사이 창의 자리 `{index, count, otherInFront}` 이며, facts 가 알 수 없으면 각각 `null` 이다. | all |
 | `window.order.raise-and-lower` | 호스트는 `host.window.raise` 와 `host.window.lower` 를 빈 parameter 와 null 결과의 command 로 선언하고, 둘은 platform 을 거쳐 창의 네이티브 창 순서를 바꾼다. | all |
+| `plugin.install.replays-the-install-declarations` | reader가 받아들인 manifest의 plugin을 설치하면 선언이 재현된다. 설치는 성공하거나 선언된 dependency 또는 category 검사에서 멈추고, reader가 거부한 manifest는 reader 오류로 거부되며 아무것도 설치하지 않는다. | all |
 | `sok.embedded-copies.are-the-sources` | Go sok module이 내장한 workbench와 plugin category 파일의 사본은 원본과 바이트가 같다. | wailsv3, mygo only: Go sok module은 사본을 내장하고, Rust sok은 원본을 읽는다 |
 | `manifest.setup-status.refused-on-a-plugin-page` | plugin page의 SetupStatus component는 core status로서 거부되며, 오류는 page, section, item을 이름으로 든다. | all |
 | `manifest.section.refuses-an-unknown-rule` | 알려진 rule이 없는 section rule은 page, section, rule 번호를 이름으로 든 `rule must be minBelowMax or inRange` 오류로 거부된다. | all |

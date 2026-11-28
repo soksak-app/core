@@ -77,6 +77,7 @@ fn index_for_release(path: &Path, sum: &str) -> Folder {
     dir
 }
 
+// contract: plugin.install.replays-the-install-declarations
 #[test]
 fn plugin_install_replays_the_install_declarations() {
     let mut failures = Vec::new();

@@ -57,6 +57,7 @@ func installIndexForRelease(t *testing.T, path, sum string) string {
 	return filepath.Join(dir, "index.json")
 }
 
+// contract: plugin.install.replays-the-install-declarations
 func TestPluginInstallReplaysTheInstallDeclarations(t *testing.T) {
 	for _, c := range installCases(t) {
 		t.Run(c.ID, func(t *testing.T) {

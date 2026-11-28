@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1606: The tests of install_declarations_test.go, install_declarations_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1605: The tests of embed_copy_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1604: The tests of manifest_setup_status_test.go, manifest_setup_status_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1603: The tests of manifest_section_rules_test.go, manifest_section_rules_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
