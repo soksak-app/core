@@ -3,7 +3,7 @@ package workbench
 import "testing"
 
 // The box of a Segmented is a control of the status: its element is core.settings-tab.segmented with the key of its setting, and
-// the page lists it as the web page does (docs/spec/settings.md#controls).
+// the page lists it as the web page does (docs/spec/settings.md#controls). Its label is the labels of the three declared segments of mode.
 func TestTheSegmentedBoxIsListedAsAControlOfItsSetting(t *testing.T) {
 	store, err := NewSettingsStore(nil, nil)
 	if err != nil {
@@ -23,7 +23,7 @@ func TestTheSegmentedBoxIsListedAsAControlOfItsSetting(t *testing.T) {
 	if len(boxes) != 1 {
 		t.Fatalf("the status lists %d boxes of mode, want 1", len(boxes))
 	}
-	if boxes[0].Label != "어두움밝음" {
-		t.Fatalf("the box of mode has label %q, want %q", boxes[0].Label, "어두움밝음")
+	if want := "어두움밝음시스템 따름"; boxes[0].Label != want {
+		t.Fatalf("the box of mode has label %q, want %q", boxes[0].Label, want)
 	}
 }

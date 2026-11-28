@@ -3,7 +3,7 @@ package workbench
 import "testing"
 
 // Each segment of a Segmented is one choice entry of the status, with its label, its on state and the command of its setting, and
-// it lists no options (docs/spec/settings.md#controls).
+// it lists no options (docs/spec/settings.md#controls). The setting mode declares the three values of the design: dark, light and system.
 func TestEachSegmentIsOneChoiceEntryOfItsSetting(t *testing.T) {
 	store, err := NewSettingsStore(nil, nil)
 	if err != nil {
@@ -20,13 +20,14 @@ func TestEachSegmentIsOneChoiceEntryOfItsSetting(t *testing.T) {
 			entries = append(entries, control)
 		}
 	}
-	if len(entries) != 2 {
-		t.Fatalf("the status lists %d choice entries of mode, want 2, one per segment", len(entries))
+	want := []string{"어두움", "밝음", "시스템 따름"}
+	if len(entries) != len(want) {
+		t.Fatalf("the status lists %d choice entries of mode, want %d, one per segment", len(entries), len(want))
 	}
 	on := 0
-	for _, entry := range entries {
-		if entry.Label != "어두움" && entry.Label != "밝음" {
-			t.Fatalf("a choice entry of mode has label %q, want 어두움 or 밝음", entry.Label)
+	for index, entry := range entries {
+		if entry.Label != want[index] {
+			t.Fatalf("choice entry %d of mode has label %q, want %q", index, entry.Label, want[index])
 		}
 		if entry.On == nil {
 			t.Fatalf("the choice entry %q of mode has no on state", entry.Label)

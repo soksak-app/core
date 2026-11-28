@@ -9,6 +9,7 @@
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
 ## 2026-11-28
+- F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.
 - F1330: The settings tab item is closed: its children -1 to -4 are closed in the checklist, and each has its own evidence.
 - F1217-18-11-4: The accent dot of a card header takes its radius from the declared `card-head-dot-radius`.
 - F1217-17-29-2: The preview head takes the card head metrics, and the declaration no longer holds its duplicate keys.
