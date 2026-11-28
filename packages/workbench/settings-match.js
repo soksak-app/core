@@ -19,6 +19,7 @@ export function matchSettings({ query, rows, pluginUnits, settingDefs, plugins }
     return [def.label, def.description, unit?.name].some((text) => containsNeedle(text, needle));
   });
   // A plugin row matches by the categories of its plugin unit (docs/spec/settings.md#plugins); a row without a loaded unit has none.
+  // default: a unit without categories has none.
   const categoriesOf = (id) => pluginUnits.find((unit) => unit.id === id)?.categories ?? [];
   const matchesPlugin = (item) => [item.name, item.id, item.description, ...categoriesOf(item.id)].some((text) => containsNeedle(text, needle));
   const installed = plugins.filter((item) => item.state !== "available" && matchesPlugin(item));

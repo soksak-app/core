@@ -29,6 +29,7 @@ export function linkSelect(place, plugin, { disabled = false } = {}) {
   const now = choiceOf(links, place, plugin);
   // default: a link without a plugin has an empty plugin part in its control name.
   return select({
+    // default: a link without a plugin is keyed by its place alone.
     key: `link:${place}:${plugin ?? ""}`,
     options: [["off", "사용 안 함"], ...setOptions(sets)],
     now,
@@ -58,7 +59,7 @@ function linkOverridden(place, plugin) {
  */
 function rowMarks(order, side, place, plugin, workspace) {
   const marks = [];
-  const overriddenRow = isOverridden(order) || (workspace && isOverridden(side)) || linkOverridden(place, plugin);
+  const overriddenRow = [() => isOverridden(order), () => workspace && isOverridden(side), () => linkOverridden(place, plugin)].some((check) => check());
   if (state.scope === "project" && overriddenRow) {
     marks.push(badge(`${projectTitle()} 값`, "acc", { expose: "core.settings-tab.override", key: side }));
   } else if (state.scope === "common" && workspace && isOverridden(side)) {

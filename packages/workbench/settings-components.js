@@ -25,6 +25,7 @@ const TONES = ["ok", "warn", "err", "acc", "neutral"];
  * the name on the hue of the id, which the stylesheet draws as hsl(hue mark-saturation mark-lightness).
  */
 export function letterMark({ name, id }) {
+  // default: a name without characters shows an empty mark.
   const el = element("span", "mark", ([...name][0] ?? "").toUpperCase());
   el.setAttribute("aria-hidden", "true");
   let hue = 0;
@@ -208,6 +209,7 @@ export function toggle({ key, now, label, disabled = false, command = "core.sett
   el.dataset.expose = expose;
   el.dataset.set = key;
   el.disabled = disabled;
+  // default: a command without params takes the item key and scope.
   mark(el, command, { ...(params ?? { key, scope }), [valueName]: !now });
   return el;
 }
@@ -380,6 +382,7 @@ export function select({ key, options, now, label = null, disabled = false, comm
       // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
       item.addEventListener("mousedown", (e) => e.preventDefault());
       item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
+      // default: a command without params takes the item key and scope.
       mark(item, command, { ...(params ?? { key, scope }), [valueName]: value });
       list.append(item);
     }
@@ -450,6 +453,7 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   input.dataset.set = key;
   input.dataset.expose = kind === "secret" ? "core.settings-tab.secret" : expose;
   // A secret stores through its set command only (secretField), so its field is marked with no command of its own.
+  // default: a command without params takes the item key and scope.
   if (kind !== "secret") mark(input, command, params ?? { key, scope }, valueName);
   const line = helpLine(key);
   const where = `settings ${key}`;
@@ -465,6 +469,7 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   // validate(value) gives the message of a value that is shown while it is typed; error is a fixed message of the whole field.
   const messageOf = (value) => {
     if (validate !== null) return validate(value);
+    // default: a value without an error is checked as an address when the item is an address.
     return error ?? (kind === "address" && !isSettingAddress(value) ? ADDRESS_ERROR : null);
   };
   const check = () => {

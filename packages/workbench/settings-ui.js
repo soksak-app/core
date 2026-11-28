@@ -215,6 +215,7 @@ function menuEl() {
   };
   // The groups and their pages are the declared menu (docs/spec/settings.md#menu).
   for (const group of MENU) {
+    // default: a page without a trailing control has none.
     groups.push(menuGroup(group.label, group.pages.map((page) => navItem(page.id, page.name, page.icon, trailing[page.id]?.() ?? null, !searching && state.page === page.id))));
   }
   const items = pluginMenuItems();
@@ -390,6 +391,7 @@ function textOf(key, value) {
 }
 
 /** The name of the declared side order that holds a side key (docs/spec/settings.md#order-rows). */
+// default: a key that no order holds is its own order name.
 const orderNameOf = (key) => ORDER_KEYS.find((name) => ORDERS[name].includes(key)) ?? key;
 
 /**
@@ -708,6 +710,7 @@ export function installSettingsTab(sink) {
 
 /** The fields of the accounts group of one plugin, or the empty fields (docs/spec/settings.md#plugin-page). */
 function draftOf(plugin) {
+  // default: a plugin without accounts state has no accounts.
   return state.accounts[plugin] ?? { id: "", kind: null };
 }
 

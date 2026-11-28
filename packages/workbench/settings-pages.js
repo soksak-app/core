@@ -105,6 +105,7 @@ export const setupWarnings = () => setupParts.parts().filter((part) => part.stat
  * store (docs/spec/settings.md#scope-of-a-control).
  */
 function pageScopeKeys(page) {
+  // default: a component without stored keys stores none.
   const keys = sectionsOf(page).flatMap((section) => section.items.flatMap((item) => item.key !== undefined ? [item.key] : (STORED_KEYS[item.component] ?? [])));
   return [...new Set(keys)];
 }

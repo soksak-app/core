@@ -61,6 +61,7 @@ export function accountList({ plugin, accounts, kinds, commands, params, draft }
   if (!Array.isArray(commands) || commands.length !== 5) throw new Error("an AccountList takes five commands");
   if (kinds.length === 0) throw new Error(`the plugin ${plugin} declares no account kind`);
   const role = Object.fromEntries(ROLES.map((name, index) => [name, commands[index]]));
+  // default: a draft without a kind starts with the first kind of the plugin.
   const kind = draft.kind ?? kinds[0].value;
   const rows = accounts.map((account) => accountRow({ kinds, account, role, params }));
   const idField = textField(`account-id:${plugin}`, {

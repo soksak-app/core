@@ -117,6 +117,7 @@ function sourceOf(item) {
 registerSource("core.setup", () => setupParts.status());
 
 /** The state badges of a source: each value is {label, tone}. A source that gives null draws no badge. */
+// default: a source whose status is not loaded yet has no rows.
 const badges = (item) => set.chipRow((sourceOf(item) ?? []).map(({ label, tone }) => set.badge({ text: label, tone })));
 
 /** The state badges of a row of a plugin status, by its state (docs/spec/settings.md#controls). */
@@ -218,6 +219,7 @@ const COMPONENTS = {
   } : categorySelect(item, disabled)),
   Text: (item, disabled) => (item.kind === "secret" ? { control: secretControl(item, disabled) } : {
     control: set.text({ key: item.key, now: String(shownValue(item.key)), kind: item.kind, placeholder: item.placeholder,
+      // default: an address item has no maximum length.
       maxLength: item.maxLength ?? null, label: item.label, disabled, scope: writeScope() }),
   }),
   Number: (item, disabled) => ({
@@ -238,6 +240,7 @@ const COMPONENTS = {
     // default: a Chip without remove has no × on its chips; remove is a boolean, and × runs the item command with the value of the chip.
     const removable = item.remove === true;
     // A Chip with source takes its {value, label} list from the source; a source that gives null draws no chip.
+    // default: a source whose status is not loaded yet has no rows.
     const options = item.source === undefined ? optionsOf(item) : (sourceOf(item) ?? []).map(({ value, label }) => [value, label]);
     // The chips take the whole row under the label, as the chips of the design (.c-row.wide .c-chips).
     return { control: set.chipRow(options.map(([value, label]) => set.chip({ text: label, key: String(value),
@@ -262,11 +265,13 @@ const COMPONENTS = {
     const [command] = item.commands;
     if (item.plugin !== undefined) {
       // A plugin status is a list of {id, label, path, state}; a status that gives null has no rows.
+      // default: a source whose status is not loaded yet has no rows.
       const rows = (sourceOf(item) ?? []).map((row) => pluginStatusRow(item.source, row, command));
       // A Status without rows draws no list: the bordered box of the design holds rows, and an empty box is a line the design does not show.
       return { control: rows.length === 0 ? null : set.status({ rows, expose: "core.settings-tab.status-row" }), wide: true };
     }
     // The parts of the value of core.setup; a source that gives null has no parts.
+    // default: a source whose status is not loaded yet has no parts.
     const parts = sourceOf(item)?.parts ?? [];
     return { control: set.status({ rows: parts.map((part) => partRow(part, command)) }), wide: true };
   },
@@ -275,6 +280,7 @@ const COMPONENTS = {
   SetupStatus: (item) => {
     const [check, install, change] = item.commands;
     // The value of core.setup holds the parts; a source that gives null has no parts.
+    // default: a source whose status is not loaded yet has no parts.
     const parts = sourceOf(item)?.parts ?? [];
     const warn = parts.filter((part) => part.state !== "ok").length;
     const summary = warn ? badge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : badge("모두 설치됨", "ok");
@@ -299,6 +305,7 @@ const COMPONENTS = {
   // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
   AccountList: (item) => {
     const status = sourceOf(item);
+    // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
     return { control: set.accountsList(rows), wide: true };
   },
@@ -315,6 +322,7 @@ function categorySelect(item, disabled) {
   const options = now === undefined ? [["", "선택"], ...plugins] : plugins;
   const missing = missingPluginValue(item.key);
   return {
+    // default: a select without a stored value shows an empty value.
     control: set.select({ key: item.key, options, now: now ?? "", label: item.label, disabled, scope: writeScope() }),
     labels: Object.fromEntries(plugins),
     marks: missing === undefined ? [] : [set.badge({ text: `${missing} 필요`, tone: "warn" })],
