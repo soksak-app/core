@@ -139,7 +139,7 @@ func TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing(t *testing.T) {
 		t.Fatalf("the plan is %+v", plan)
 	}
 	// The plane stands above the status bar of the window (docs/spec/external-sidebars.md#status-bar), so its height is the window height less statusbar-h.
-	if *plan.Plane != (plannedSize{782, 712 - float64(statusBarHeight(t))}) || *plan.Minimum != (plannedSize{127, 96}) {
+	if *plan.Plane != (plannedSize{782, 712 - float64(statusBarHeight(t)) + spaceStripLoss}) || *plan.Minimum != (plannedSize{127, 96}) {
 		t.Fatalf("the plane is %v and the minimum %v", *plan.Plane, *plan.Minimum)
 	}
 	// Of the grids of 1 to 10 rows, three rows of 4, 3 and 3 cards are nearest to a square in a plane of 782 × (712 less statusbar-h).
@@ -218,6 +218,10 @@ func TestALayoutApplyBuildsThePlanOnceAndAnswersTheSame(t *testing.T) {
 	}
 }
 
+// spaceStripLoss is the height the space strip gives back to the plane: the 36-point row that the plane had is the 31-point strip
+// of space-tab-h 22, twice space-tabs-pad-y 4 and the 1-point line (workbench.json).
+const spaceStripLoss = 5
+
 // contract: layout.plan.below-the-minimum
 func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
@@ -225,8 +229,8 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	plan := f.mustPlan(terminalRow(30))
 	// 30 cards of 127 points and 29 corridors of 12 points need 4158 points across.
 	// The plane is 24 points lower than the window: the status bar takes the height statusbar-h (docs/spec/external-sidebars.md#status-bar).
-	want := "card 1 of the tree would be 14 × 688 points, below the minimum 127 × 96 points; the tree needs a plane of 4158 × 96 points and " +
-		"the plane is 782 × 688 points"
+	want := "card 1 of the tree would be 14 × 693 points, below the minimum 127 × 96 points; the tree needs a plane of 4158 × 96 points and " +
+		"the plane is 782 × 693 points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan is feasible %v with the reason %v", plan.Feasible, plan.Reason)
 	}
@@ -257,7 +261,7 @@ func TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid(t *testing.T) {
 	}
 	// A tree whose corridors leave its cards no extent states the plane.
 	wide := f.mustPlan(terminalRow(70))
-	if wide.Feasible || wide.Reason == nil || *wide.Reason != "the cards of the tree have no extent in the plane of 782 × 688 points" ||
+	if wide.Feasible || wide.Reason == nil || *wide.Reason != "the cards of the tree have no extent in the plane of 782 × 693 points" ||
 		wide.Needed != nil || len(wide.Cards) != 0 {
 		t.Fatalf("the plan of 70 cards is %+v", wide)
 	}
@@ -684,10 +688,10 @@ func TestThePlaneOfTheLayoutPlanLeavesTheBottomRowItsHeight(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))
 	f.run(t, "core.settings.set", `{"patch": {"projectTabs": "bottom"}}`)
 	f.settle()
-	// 30 cards of 96 points and 29 corridors of 12 points need 3228 points across; the top place gives a plane of 782 × 688 points.
+	// 30 cards of 96 points and 29 corridors of 12 points need 3228 points across; the top place gives a plane of 782 × 693 points.
 	plan := f.mustPlan(terminalRow(70))
 	const rowHeight = 36 + 2*5 + 1
-	want := "the cards of the tree have no extent in the plane of 782 × " + strconv.Itoa(688-rowHeight) + " points"
+	want := "the cards of the tree have no extent in the plane of 782 × " + strconv.Itoa(693-rowHeight) + " points"
 	if plan.Feasible || plan.Reason == nil || *plan.Reason != want {
 		t.Fatalf("the plan with the bottom row is feasible %v with the reason %v, want %q", plan.Feasible, plan.Reason, want)
 	}

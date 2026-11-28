@@ -302,6 +302,19 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1442",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanBelowTheMinimumStatesThePlaneAndTheNearestGrid" },
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestAPlanOfACountAnswersTheMostEvenGridAndChangesNothing" },
+      { file: "packages/workbench-mygo/tests/layout_plan_test.go", id: "TestThePlaneOfTheLayoutPlanLeavesTheBottomRowItsHeight" },
+    ],
+    expected: "The plan of the layout reports the plane of 693 points, the window less the status bar and the 31-point space strip.",
+    levels: ["unit"],
+  },
+  {
     id: "F1441",
     implementation: [
       { file: "packages/workbench-mygo/src/registry.go", symbol: "registered := r.commands[name] != nil || r.later[name] != nil || r.laterSurface[name] != nil" },
