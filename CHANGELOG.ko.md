@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1414-2: page-wire 기록기가 windowState 호출에 `projects-close-window-kept.json`의 reply로 응답하므로, 기록이 그 호출을 지난다.
 - F1410-1-2: page-wire case `settings-refused-write`를 keptSteps 수정(F1416-1)이 있는 head에서 다시 기록해, 맞지 않는 호출에 남는 변수가 없다.
 - F1289-2-10: case `projects-switch-prelude`와 `projects-switch-registry-draws`가 설정 연결의 appearance 읽기를 기록하므로, `projects-switch.test.mjs`의 prelude와 registry 검사가 head에서 재생된다.
 - F1404-1-2-3: overlay-routing 메뉴 테스트는 assertion이 실패해도 finally에서 메뉴를 숨겨서, 같은 파일의 뒤 테스트에 열린 메뉴가 남지 않는다. overlay-routing 케이스의 call 이름은 call마다 비교되며, 테스트 파일은 바뀐 이름을 모두 거부한다.
