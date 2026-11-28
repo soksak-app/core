@@ -73,7 +73,6 @@
 - F1461: page-wire finish는 host가 자신의 케이스에 속할 때만 지워, await되지 않은 finish 뒤에 선택된 케이스가 host를 유지한다.
 - F1463: page-wire finish 검사가 기대지 않은 `imports.finish()`를 거부하고, 이를 기대지 않았던 다섯 테스트 파일이 기다린다.
 - F1467: 페이지 wire finish 검사는 수신자의 이름 대신 `openPageWire`, `selectPageWire`, `startPage`에 묶인 바인딩을 따르므로, 기다리지 않은 `view-calls.test.mjs`와 `observe-surface-release.test.mjs`의 finish를 거부하며, 두 파일은 이제 이를 기다린다.
-- F1469: 뷰 경로 테스트와 사이드카 listen 테스트가 각각 page-wire 케이스 하나를 재생하므로, 케이스의 녹화가 다른 케이스가 열린 채 시작되지 않는다.
 - F1455: page-wire window-state 기록 테스트는 케이스 파일을 읽기 전에 녹화의 `finish`를 기다린다.
 - F1445: window check catalog 테스트의 probe plugin fixture가 plugin manifest가 요구하는 `maker`를 선언한다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
