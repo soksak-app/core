@@ -56,7 +56,7 @@ func TestTheFolderCaptionBreaksAfterItsSeparatorsInsideThePane(t *testing.T) {
 	if !ok {
 		t.Fatal("no content pane of the settings tab")
 	}
-	padX, _ := declared.Metric("set-pane-pad-x")
+	padX, _ := declared.Metric("set-pad-x")
 	pane := ui.Rect{X: content.Bounds.X + float32(padX), Y: content.Bounds.Y, W: content.Bounds.W - 2*float32(padX), H: content.Bounds.H}
 	if folder.Bounds.X < pane.X-0.5 || folder.Bounds.X+folder.Bounds.W > pane.X+pane.W+0.5 {
 		t.Fatalf("the caption %+v runs past the pane %+v", folder.Bounds, pane)

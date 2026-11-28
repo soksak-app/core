@@ -85,7 +85,7 @@ func TestADeclaredSectionDrawsItsRowsInABox(t *testing.T) {
 		t.Fatal(err)
 	}
 	padX, _ := declared.Metric("set-row-pad-x")
-	paneX, _ := declared.Metric("set-pane-pad-x")
+	paneX, _ := declared.Metric("set-pad-x")
 	border := float64(palette.BorderWidth)
 	pane := f.box("core.settings-tab.pane", "")
 	first, _ := f.tester.Find("WWWWWWWW")
@@ -176,7 +176,7 @@ func TestTheRowsOfAnInstalledPluginStandInTheBox(t *testing.T) {
 		t.Fatal(err)
 	}
 	padX, _ := declared.Metric("set-row-pad-x")
-	paneX, _ := declared.Metric("set-pane-pad-x")
+	paneX, _ := declared.Metric("set-pad-x")
 	pane := f.box("core.settings-tab.pane", "")
 	want := paneX + float64(f.palette().BorderWidth) + padX
 	for _, label := range []string{"사용", "제거"} {

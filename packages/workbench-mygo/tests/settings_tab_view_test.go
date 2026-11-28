@@ -1478,7 +1478,7 @@ func TestEveryRowsControlStandsInTheControlArea(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	padX, _ := declared.Metric("set-pane-pad-x")
+	padX, _ := declared.Metric("set-pad-x")
 	areaW, _ := declared.Metric("set-control-w")
 	rowPadX, _ := declared.Metric("set-row-pad-x")
 	f := opened(t)
@@ -1581,7 +1581,7 @@ func TestTheSidebarOrderButtonsStandInTheControlArea(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	padX, _ := declared.Metric("set-pane-pad-x")
+	padX, _ := declared.Metric("set-pad-x")
 	areaW, _ := declared.Metric("set-control-w")
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
