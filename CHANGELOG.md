@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-28
+- F1367-2: The view-calls cases of the settings and of a refused push record the theme tokens that the page sends from the declared theme.
 - F1366-4: The plugin status lists the loaded plugins before the plugin state is read, and lists none when the state cannot be read.
 - F1367-1: The page-wire cases of the compositor and of the start hand-off record the title bar height 38 that the page sends at factor 1.
 - F1361: The test inventory reports no issue: three Go test files are claimed by their lanes, and three contract cases that the tests cite are declared in the host contract.
