@@ -22,9 +22,9 @@ const sources = () => ({
   wailsv3MenuSource: goMenuFixture,
   hostsSpec: hostsFixture,
   endpointSpec: endpointFixture,
-  tauriv2DeclarationSource: '{"settings": {"global": ["projectOpening", "textSize"]}}',
-  wailsv3DeclarationSource: '{"settings": {"global": ["projectOpening", "textSize"]}}',
-  workbenchDeclarationSource: '{"settings": {"global": ["projectOpening", "textSize"]}}',
+  tauriv2DeclarationSource: '{"settings": {}, "settingsPages": [{"sections": [{"items": [{"key": "projectOpening", "scope": "global"}, {"key": "textSize", "scope": "global"}]}]}]}',
+  wailsv3DeclarationSource: '{"settings": {}, "settingsPages": [{"sections": [{"items": [{"key": "projectOpening", "scope": "global"}, {"key": "textSize", "scope": "global"}]}]}]}',
+  workbenchDeclarationSource: '{"settings": {}, "settingsPages": [{"sections": [{"items": [{"key": "projectOpening", "scope": "global"}, {"key": "textSize", "scope": "global"}]}]}]}',
   tauriv2PlatformSource: rustPlatformFixture,
   wailsv3PlatformSource: goPlatformFixture,
   tauriv2ProductSources: platformSources().tauriv2,
@@ -125,22 +125,22 @@ const specFixture = `## Application menu
 
 Menus:
 
-| id | ko | en |
-|---|---|---|
-| app | (the application name) | (the application name) |
-| file | 파일 | File |
+| id | ko | en | ja |
+|---|---|---|---|
+| app | (the application name) | (the application name) | (アプリケーション名) |
+| file | 파일 | File | ファイル |
 
 Items:
 
-| menu | id | source | ko | en | key |
-|---|---|---|---|---|---|
-| file | close-window | title | 윈도우 닫기 | Close Window | cmd+w |
+| menu | id | source | ko | en | ja | key |
+|---|---|---|---|---|---|---|
+| file | close-window | title | 윈도우 닫기 | Close Window | ウインドウを閉じる | cmd+w |
 
 ## Contract cases`;
 
-const rustMenuFixture = 'pub const MENUS: &[(&str, &str, &str)] = &[\n    ("app", "", ""),\n    ("file", "파일", "File"),\n];\npub const ITEMS: &[(&str, &str, &str, &str, &str, &str)] = &[\n    ("file", "close-window", "title", "윈도우 닫기", "Close Window", "cmd+w"),\n];';
+const rustMenuFixture = 'pub const MENUS: &[(&str, &str, &str, &str)] = &[\n    ("app", "", "", ""),\n    ("file", "파일", "File", "ファイル"),\n];\npub const ITEMS: &[(&str, &str, &str, &str, &str, &str, &str)] = &[\n    ("file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"),\n];';
 
-const goMenuFixture = 'var menuTable = []struct{ id, ko, en string }{\n\t{"app", "", ""},\n\t{"file", "파일", "File"},\n}\nvar itemTable = []struct{ menu, id, source, ko, en, key string }{\n\t{"file", "close-window", "title", "윈도우 닫기", "Close Window", "cmd+w"},\n}';
+const goMenuFixture = 'var menuTable = []struct{ id, ko, en, ja string }{\n\t{"app", "", "", ""},\n\t{"file", "파일", "File", "ファイル"},\n}\nvar itemTable = []struct{ menu, id, source, ko, en, ja, key string }{\n\t{"file", "close-window", "title", "윈도우 닫기", "Close Window", "ウインドウを閉じる", "cmd+w"},\n}';
 
 test("equal surfaces pass with no failure", () => {
   assert.deepEqual(auditHostParity(sources()), []);
@@ -223,7 +223,7 @@ test("snake keeps concatenated capitals apart", () => {
 
 test("menu tables that differ from the spec fail mechanically", () => {
   const spec = specMenuTables(specFixture);
-  const changed = rustMenuFixture.replace('("file", "파일", "File")', '("file", "파일", "Files")');
+  const changed = rustMenuFixture.replace('("file", "파일", "File", "ファイル")', '("file", "파일", "Files")');
   const failures = auditMenuTables(spec, rustMenuTables(changed), goMenuTables(goMenuFixture));
   assert.ok(failures.some((line) => line.includes("menu menus table differs")), JSON.stringify(failures));
   assert.deepEqual(auditMenuTables(spec, rustMenuTables(rustMenuFixture), goMenuTables(goMenuFixture)), []);
@@ -325,7 +325,7 @@ test("rustHandlers reads a command that is generic over the runtime", { timeout:
 });
 
 test("a global key that the workbench refuses and a host accepts fails", { timeout: 1000 }, () => {
-  const changed = { ...sources(), workbenchDeclarationSource: '{"settings": {"global": ["projectOpening", "textSize", "memorySaver"]}}' };
+  const changed = { ...sources(), workbenchDeclarationSource: '{"settings": {}, "settingsPages": [{"sections": [{"items": [{"key": "projectOpening", "scope": "global"}, {"key": "textSize", "scope": "global"}, {"key": "memorySaver", "scope": "global"}]}]}]}' };
   assert.deepEqual(auditHostParity(changed), [
     'tauriv2 global keys ["projectOpening","textSize"] differ from the global keys of the workbench ["memorySaver","projectOpening","textSize"]',
     'wailsv3 global keys ["projectOpening","textSize"] differ from the global keys of the workbench ["memorySaver","projectOpening","textSize"]',

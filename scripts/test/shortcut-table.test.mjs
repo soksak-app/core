@@ -85,9 +85,9 @@ test("a view row is a plan rule 7 rule: it names no command and no menu item", (
 
 test("every application menu key equivalent is a native menu shortcut", () => {
   const { items } = specMenuTables(HOST_CONTRACT);
-  const menuRows = items.filter(([, , , , , key]) => key !== "");
+  const menuRows = items.filter(([, , , , , , key]) => key !== "");
   assert.ok(menuRows.length > 0, "the menu table has no key equivalents");
-  for (const [menu, id, , , , key] of menuRows) {
+  for (const [menu, id, , , , , key] of menuRows) {
     const item = `${menu}/${id}`;
     assert.ok(
       TABLE.some((entry) => entry.owner === "native menu" && entry.menu === item && entry.key === key),
@@ -96,7 +96,7 @@ test("every application menu key equivalent is a native menu shortcut", () => {
   }
   for (const entry of TABLE.filter((item) => item.owner === "native menu")) {
     assert.ok(
-      menuRows.some(([menu, id, , , , key]) => `${menu}/${id}` === entry.menu && key === entry.key),
+      menuRows.some(([menu, id, , , , , key]) => `${menu}/${id}` === entry.menu && key === entry.key),
       `native menu shortcut ${entry.key} for ${entry.menu} is not a key equivalent of the menu table`,
     );
   }

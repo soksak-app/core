@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1426: Closed. The view recorder shape premise is stale: testing.js already reads the view-wire shape that the spec names, and the three named cases are page-wire cases read by view-host.test.mjs. The batch re-record is F1546.
 - F1546: Tracked the batch re-record of the page-wire cases with a start member, which F1426 held.
+- F1548: The fixtures of the hosts parity test and the shortcut table test use the current menu and global key formats, and the shortcut table test reads the key column of a menu item.
 - F1526: A settings item that picks a plugin by category is refused when the category has no function, as requires is.
 - F1540: `make generate-events` regenerates the window-check event catalog copy and the event class tables from `docs/spec/events.json`, and `make check-windows-build` copies the shared JSON of the Go sok module first.
 - F1404-1-2: The titlebar page-wire cases and the overlay-routing cases replay with no refused call, and their view cases hold no menu language literal, so the item and its parent F1404-1 are closed.
