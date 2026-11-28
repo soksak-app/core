@@ -228,6 +228,7 @@
 - F1303: Cmd+F focuses the settings search field while the settings tab is shown, through the declared core.settings-tab.find.focus row on both hosts.
 - F1303-2: The page keydown runs the workbench rows of shortcuts.json whose key has cmd through a condition map keyed by each row's when text, as mygo does. Letter keys match the physical key, and Shift and Option must match exactly; a cmd row without a condition is an error at start.
 - F1303-2-1: The condition map of the web page keys the cmd+Backspace row by its current when text, so the page starts again with the table as merged by F1242.
+- F1303-2-2: The web condition map has an entry for each when text of a workbench row, and no other key, so a renamed row fails the check at once.
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
 - F1290-14-5: The selected sidebar tab of the web and mygo hosts takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.

@@ -72,7 +72,7 @@ element 항목의 요소는 `data-expose="<이름>"` 속성을 가지며, 그 �
 - `workbench`: 워크벤치 page 또는 그 네이티브 modal이 처리하고 기본 동작을 막는 키. 행은 그 키가 실행하는 명령을 적는다.
 - `view`: view가 자기 안에서 처리하는 키, 또는 view가 넘기는 키에 대해 `runtime.command`로 실행하는 workbench 명령([plugin 프로세스](plugin-processes.ko.md) 규칙 7). view 행은 명령을 적지 않는다. view가 동기로 정하므로 바인딩이 아니라 규칙이다.
 
-페이지는 이 표로 키를 처리한다. `cmd`를 가진 `workbench` 행마다, 키가 눌리고 행의 조건이 참이면 페이지는 행의 `command`를 `params`(행에 없으면 `{}`)와 함께 실행한다. `packages/workbench/shortcut-dispatch.js`가 그런 행 중 첫 행을 고른다. 행의 조건은 행의 `when` 문구를 키로 하는 [shortcut-conditions.js](../../packages/workbench/shortcut-conditions.js)의 함수다. `when` 문구에 함수가 없는 행이 있으면 페이지는 시작할 때 그 행의 이름을 든 오류로 멈춘다. 문자 키는 이벤트의 물리 키(`event.code`)와, 다른 키는 `event.key`와 맞춘다. `cmd`는 이벤트의 Command 키 또는 Control 키와, `shift`와 `opt`는 이벤트와 정확히 맞춘다. `cmd`가 없는 행은 그 키를 가진 컴포넌트가 실행하며 페이지는 실행하지 않는다.
+페이지는 이 표로 키를 처리한다. `cmd`를 가진 `workbench` 행마다, 키가 눌리고 행의 조건이 참이면 페이지는 행의 `command`를 `params`(행에 없으면 `{}`)와 함께 실행한다. `packages/workbench/shortcut-dispatch.js`가 그런 행 중 첫 행을 고른다. 행의 조건은 행의 `when` 문구를 키로 하는 [shortcut-conditions.js](../../packages/workbench/shortcut-conditions.js)의 함수다. `when` 문구에 함수가 없는 행이 있으면 페이지는 시작할 때 그 행의 이름을 든 오류로 멈춘다. 문자 키는 이벤트의 물리 키(`event.code`)와, 다른 키는 `event.key`와 맞춘다. `cmd`는 이벤트의 Command 키 또는 Control 키와, `shift`와 `opt`는 이벤트와 정확히 맞춘다. `cmd`가 없는 행은 그 키를 가진 컴포넌트가 실행하며 페이지는 실행하지 않는다. 그 행의 when 문구는 조건 맵에서 `never`를 가진다. 맵은 workbench 행의 when 문구마다 항목을 하나씩 가지며 다른 키는 없다.
 
 키에서 `cmd`는 macOS에서 Command 키, 다른 host에서 Control 키다(`CmdOrCtrl`). `Enter`, `Escape`, `ArrowUp`, `ArrowDown`는 키 이름이다. shortcuts.json의 `workbench` 행은 그 command가 받는 인자 `params`를 줄 수 있으며, 행의 When 열이 그 인자를 적는다.
 
