@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { pluginsStateBrowse } from "./support/plugin-catalog.mjs";
 
-selectPageWire("settings-browse-preview-settings-browse-maker-segment");
+const wire = selectPageWire("settings-browse-preview-settings-browse-maker-segment");
+// The plugin state of the browse page is declared by the catalog module (support/plugin-catalog.mjs).
+wire.declareReply("pluginsState", pluginsStateBrowse);
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 const ctx = await startSettingsTab(null, { connect: false });
