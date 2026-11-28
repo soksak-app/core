@@ -514,8 +514,9 @@ func (s *Shell) drawSettingsTitle(c *ui.Context, pane settingsPane) {
 	w := &s.settingsTab
 	// The title is 16 points at weight 650, the .set-head__title of the design (set-head-title).
 	ui.Text(c, settingsPageTitle(w)).FontSize(s.settingsText("set-head-title")).FontWeight(650).TextColor(s.palette.Fg)
+	// The description is 12 points, the .set-head__desc of the design (set-text-sm).
 	if description := s.settings.Catalog.Rows.pageDescription(w.page); description != "" {
-		ui.Text(c, description).FontSize(s.textSmall()).TextColor(s.palette.Muted)
+		ui.Text(c, description).FontSize(s.settingsText("set-text-sm")).TextColor(s.palette.Muted)
 	}
 }
 

@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 
+- F1290-5-1-8: mygo의 설정 페이지 제목 아래 설명을 디자인의 `set-text-sm` 크기인 12 point로 바꾼다. 이전 설명은 11 point였다.
+
 - F1290-5-1-7: mygo의 설정 페이지 제목을 디자인의 `set-head-title` 크기인 16 point, weight 650으로 바꾼다. 이전 제목은 12 point, weight 400이었다.
 - F1250-4-13-12: 설정 탭의 plugin 데이터 source test가 각각 혼자 통과한다. file이 test 전에 설정 탭을 한 번 연다.
 - F1217-18-9-9: 닫힌 힌트 글자가 디자인의 `.closed-hint`처럼 fg2 token으로 그려진다. Red: 바뀌지 않은 색에서 닫힌 힌트 시험이 muted 픽셀 23개를 그리고 fg2 픽셀은 0개였다.

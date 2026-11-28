@@ -5,6 +5,8 @@
 
 ## 2026-11-28
 
+- F1290-5-1-8: The description under the page title of a settings page is 12 points in mygo, the design size of `set-text-sm`; it was 11 points.
+
 - F1290-5-1-7: The page title of a settings page is 16 points at weight 650 in mygo, the design size of `set-head-title`; the title was 12 points at weight 400.
 - F1250-4-13-12: Each test of the plugin data sources of the settings tab passes alone, because the file opens the settings tab once before its tests.
 - F1217-18-9-9: The closed-hint text draws the token fg2, as the design's `.closed-hint` does. Red: the closed-hint test drew 23 muted pixels and no fg2 pixel on the unchanged colour.
