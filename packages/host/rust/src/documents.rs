@@ -2962,9 +2962,11 @@ pub fn capture_options_json(request: &Request) -> Result<String, String> {
         "" => Err("document capture needs options with a mode".into()),
         "still" | "scroll" => Ok(serde_json::json!({ "mode": options.mode }).to_string()),
         "sequence" => {
+            // default: a missing every is zero, which the check below refuses with its message.
             if options.every.unwrap_or(0) <= 0 {
                 return Err("sequence capture needs every above zero".into());
             }
+            // default: a missing count or for is zero, which the check below refuses with its message.
             if options.count.unwrap_or(0) <= 0 && options.for_.unwrap_or(0) <= 0 {
                 return Err("sequence capture needs count or for above zero".into());
             }

@@ -214,10 +214,21 @@ type IndexedFields = (String, Vec<String>);
 
 /// The version of the plugin entry with the highest version number. The index checks each version as `x.y.z`.
 fn newest_version(plugin: &RegistryPlugin) -> Result<&PluginVersion, String> {
-    plugin
-        .versions
-        .iter()
-        .max_by_key(|version| semver::Version::parse(&version.version).ok())
+    // A version that is not semver is refused, not skipped, so the newest version of the index is the one that the plugin lists.
+    let mut newest: Option<(semver::Version, &PluginVersion)> = None;
+    for version in &plugin.versions {
+        let parsed = semver::Version::parse(&version.version).map_err(|error| {
+            format!(
+                "plugin {} version {} is not semver x.y.z: {error}",
+                plugin.id, version.version
+            )
+        })?;
+        if newest.as_ref().is_none_or(|(best, _)| parsed > *best) {
+            newest = Some((parsed, version));
+        }
+    }
+    newest
+        .map(|(_, version)| version)
         .ok_or_else(|| format!("plugin {} has no version", plugin.id))
 }
 
@@ -478,13 +489,16 @@ struct ReleaseListed {
 /// names by its release url, in the releases of the repository of the plugin (docs/spec/registry.md#build).
 fn read_installs(plugin: &install::RegistryPlugin) -> Result<u64, String> {
     let (owner, repo) = github_repository(&plugin.repository)?;
+    // default: an unset SOK_GITHUB_API selects the GitHub API address.
     let base = std::env::var("SOK_GITHUB_API").unwrap_or_else(|_| GITHUB_API_DEFAULT.to_string());
     let token = std::env::var("GITHUB_TOKEN")
+        // default: an unset or empty GITHUB_TOKEN sends the requests without authorization.
         .ok()
         .filter(|token| !token.is_empty());
     let counts = release_downloads(&base, &owner, &repo, token.as_deref())?;
     let mut total: u64 = 0;
     for version in &plugin.versions {
+        // default: a split always yields a last segment, so the name is never empty.
         let name = version.release.url.rsplit('/').next().unwrap_or_default();
         let count = counts
             .get(name)
@@ -729,3 +743,7 @@ pub(crate) fn run_registry(
     let result = build_registry(Path::new(dir), previous.as_ref())?;
     Ok(print_json(stdout, &result)?)
 }
+
+#[cfg(test)]
+#[path = "registry_test.rs"]
+mod registry_test;

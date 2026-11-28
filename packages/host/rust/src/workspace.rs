@@ -48,6 +48,7 @@ fn global_keys_of(declaration: &Value) -> Result<Vec<String>, String> {
     if declaration["settings"].get("global").is_some() {
         return Err("workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages".to_string());
     }
+    // default: the embedded declaration is checked by check-exposure, so a member that is not a list is absent here.
     let list = |value: &Value, member: &str| value[member].as_array().cloned().unwrap_or_default();
     let mut keys = Vec::new();
     for page in list(declaration, "settingsPages") {
@@ -79,10 +80,13 @@ pub(crate) fn declared_chrome_metric(name: &str) -> f64 {
         .expect("the embedded workbench.json parses: make check-exposure holds it to its source");
     let value = declaration["chrome"][name]
         .as_str()
+        // silent: the panic message names the missing metric, and the panic hook records the panic.
         .unwrap_or_else(|| panic!("workbench.json declares no chrome metric {name} as a string"));
     value
         .strip_suffix("px")
+        // silent: the panic message names the metric and its value, and the panic hook records the panic.
         .and_then(|points| points.parse::<f64>().ok())
+        // silent: the panic message names the metric and its value, and the panic hook records the panic.
         .unwrap_or_else(|| panic!("chrome metric {name} is {value:?}, not a length in px"))
 }
 

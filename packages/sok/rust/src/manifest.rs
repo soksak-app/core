@@ -1797,6 +1797,7 @@ fn check_setting_rules(where_: &str, place: &str, raw: &Value) -> Result<(), Str
         let object = rule
             .as_object()
             .ok_or_else(|| setting_error(where_, &rule_place, "a rule must be an object"))?;
+        // default: an absent or non-text rule has the empty name, which no rule shape has, so the check below refuses it.
         let name = object.get("rule").and_then(Value::as_str).unwrap_or("");
         let Some((_, fields, names)) = SETTING_RULE_SHAPES
             .iter()
@@ -1889,6 +1890,7 @@ fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<()
     let page = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, "", "a page must be an object"))?;
+    // default: an absent or non-text id is empty, which the id check below refuses.
     let id = page.get("id").and_then(Value::as_str).unwrap_or("");
     let place = format!("page {id}");
     if !is_id(id) {
@@ -1933,6 +1935,7 @@ fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<()
 /// Checks the dependsOn of each item of a checked page: the key of a Toggle of the same page, whose off state disables the item
 /// (docs/spec/settings.md#declarations).
 fn check_depends_on(where_: &str, page: &str, sections: &[Value]) -> Result<(), String> {
+    // default: a section without items has no items, so it declares no toggle.
     let items = |section: &Value| section["items"].as_array().cloned().unwrap_or_default();
     let toggles: Vec<String> = sections
         .iter()
@@ -1949,6 +1952,7 @@ fn check_depends_on(where_: &str, page: &str, sections: &[Value]) -> Result<(), 
                 .as_str()
                 .is_some_and(|key| toggles.iter().any(|toggle| toggle == key))
             {
+                // default: the id names the section only in this message.
                 let id = section["id"].as_str().unwrap_or_default();
                 return Err(setting_error(
                     where_,
@@ -1971,6 +1975,7 @@ fn check_setting_section(
     let section = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, page, "a section must be an object"))?;
+    // default: an absent or non-text id is empty, which the id check below refuses.
     let id = section.get("id").and_then(Value::as_str).unwrap_or("");
     let place = format!("{page}, section {id}");
     if !is_id(id) {
@@ -2024,6 +2029,7 @@ fn check_setting_item(
     let item = raw
         .as_object()
         .ok_or_else(|| setting_error(where_, &place, "item must be an object"))?;
+    // default: an absent or non-text component is empty, which the component checks below refuse.
     let component = item.get("component").and_then(Value::as_str).unwrap_or("");
     let category_select = component == "Select" && item.contains_key("category");
     let Some(takes) = (if category_select {
@@ -2209,6 +2215,7 @@ fn check_setting_item(
         // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
         if component == "AccountList" || component == "SetupStatus" {
             for (position, name) in commands.into_iter().flatten().enumerate() {
+                // default: a command that is not text is empty, which no declared command equals, so the check below refuses it.
                 let text = name.as_str().unwrap_or("");
                 if !declared.contains(&text) {
                     return Err(setting_error(
@@ -2377,6 +2384,7 @@ fn check_setting_component(
                 return Err(at("unknown field consumer"));
             }
             if kind == Some("secret") {
+                // default: the key names the secret only in this message.
                 let key = item.get("key").map(|k| k.to_string()).unwrap_or_default();
                 let Some(consumer) = item.get("consumer") else {
                     return Err(at(&format!("secret {key} consumer is required")));
@@ -2399,6 +2407,7 @@ fn check_setting_component(
                 if item.contains_key("maxLength") {
                     return Err(at("unknown field maxLength"));
                 }
+                // default: an absent default is null, which the address form accepts as empty.
                 if !is_setting_address(item.get("default").unwrap_or(&Value::Null)) {
                     return Err(at(
                         "address default must be empty or an http or https address",
@@ -2509,6 +2518,7 @@ fn check_setting_component(
             let disabled = item
                 .get("disabled")
                 .and_then(Value::as_bool)
+                // default: an absent disabled member is false, so the command check below applies.
                 .unwrap_or(false);
             if !disabled && is_absent(item, "command") {
                 return Err(at("component Button needs a command"));

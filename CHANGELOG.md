@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1250-3-17-1: The mygo head draws the declared title of a core page and its declared description with <N> replaced by the catalog count, not literal titles. settings_browse_declared_test.go covers the declared title and description.
 - F1473: A project that a start opens sends its own theme to the host: `beginSettings` installs the theme that the project settings change, through the install that `apply` uses, so the host holds the project theme before its first view. start-theme-order.test.mjs plays the project start case `settings-project-theme-start`.
+- F1471: The event source check passes: the clone output goroutine starts through `routine.Go`, each default in the Rust host and sok sites states its `default:` or `silent:` reason, and `newest_version` refuses a version that is not semver instead of skipping it.
 - F1464: The macOS drawing module and the run-loop helper of the Rust surface tests are declared in `support/platform/platform.rs`, not in each test file, so the operating-system condition stays in the platform directory.
 - F1465: A page-wire recording answers a reply with the identifier that the page sent and keeps each case variable by call order, so the owned-session cases record and replay.
 - F1457: GPUI adapter는 secret host call `secret_set`, `secret_get`, `secret_delete`를 Tauri host와 같이 응답하고, 그 runtime은 `secretSet`, `secretGet`, `secretDelete`를 이에 연결하므로 `settings.secret.host-calls`가 gpuikit에서 성립한다.

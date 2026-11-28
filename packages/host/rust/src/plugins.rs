@@ -131,6 +131,7 @@ impl Plugins {
         let notify = Arc::new(
             move || match soksak_sok::plugins::plugin_folders(&config_dir) {
                 Ok(count) => {
+                    // default: a poisoned lock holds the last count, which the next notice compares; the panic hook records the panic that poisoned it.
                     let mut last = last.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     if *last != count {
                         *last = count;

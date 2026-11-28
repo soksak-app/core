@@ -18,6 +18,7 @@ import (
 	"syscall"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 type ProjectFolder struct {
@@ -454,7 +455,7 @@ func (h *Host) ProjectClone(ctx context.Context, reqJSON json.RawMessage) (Proje
 	EmitHost(LevelInfo, "host.clone.start", map[string]any{"target": target, "pid": cmd.Process.Pid})
 	var output strings.Builder
 	read := make(chan struct{})
-	go func() {
+	routine.Go("clone-output", func() {
 		defer close(read)
 		scanner := bufio.NewScanner(reader)
 		scanner.Split(splitCloneLines)
@@ -469,7 +470,7 @@ func (h *Host) ProjectClone(ctx context.Context, reqJSON json.RawMessage) (Proje
 				window.Emit("project-clone", map[string]string{"line": line})
 			}
 		}
-	}()
+	})
 	waitErr := cmd.Wait()
 	writer.Close()
 	<-read

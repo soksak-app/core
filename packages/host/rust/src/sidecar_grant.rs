@@ -35,6 +35,7 @@ pub fn resolve_grant_folder(
     if !declared {
         return Err(format!("plugin {plugin} grant {key}: not declared"));
     }
+    // default: a settings file that does not exist holds no settings, so the grant below reports the folder as not set.
     let settings = common_settings(&config_dir.join("settings.json"))?.unwrap_or_default();
     let value = match settings.get(&format!("{plugin}.{key}")) {
         None | Some(serde_json::Value::Null) => None,

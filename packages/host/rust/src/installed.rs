@@ -530,7 +530,9 @@ fn grant_sidecar_refusal(
         };
         let declaration = config_dir.join(&sidecar.path).join("sidecar.json");
         let declared = std::fs::read(&declaration)
+            // default: a declaration that cannot be read refuses the grant below and names the sidecar.
             .ok()
+            // default: a declaration that cannot be parsed refuses the grant below and names the sidecar.
             .and_then(|data| serde_json::from_slice::<serde_json::Value>(&data).ok());
         let Some(declared) = declared else {
             return Some(format!(
@@ -636,6 +638,7 @@ fn parse_plugin_grants(
                 grant.sidecar
             )));
         }
+        // default: an absent setting is not a global folder setting, which the refusal below reports.
         if !global.get(&grant.setting).copied().unwrap_or(false) {
             return Ok(Err(format!(
                 "plugin {plugin}: grant setting {} is not a global folder setting",

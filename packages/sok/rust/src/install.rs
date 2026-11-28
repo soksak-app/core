@@ -597,6 +597,7 @@ pub fn validate_registry_plugin(value: &Value) -> Result<(), String> {
 /// Checks the fields that the registry index holds for each plugin: maker, categories and updated
 /// (docs/spec/installation.md#registry-index). Each failure names the index and the plugin.
 fn check_indexed_plugin_fields(entry: &Map<String, Value>) -> Result<(), String> {
+    // default: an absent id names the entry only in this message, and the identifier check of the entry refuses it.
     let id = text(entry.get("id")).unwrap_or_default();
     let at = format!("registry index: plugin {id}");
     let maker = entry
@@ -651,6 +652,7 @@ fn is_utc_date(date: &str) -> bool {
     let digits = |range: std::ops::Range<usize>| {
         date.get(range)
             .filter(|part| part.bytes().all(|byte| byte.is_ascii_digit()))
+            // silent: a part that does not parse makes the date invalid, and the caller refuses the entry with its own message.
             .and_then(|part| part.parse::<u32>().ok())
     };
     let (Some(year), Some(month), Some(day)) = (digits(0..4), digits(5..7), digits(8..10)) else {
