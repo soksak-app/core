@@ -251,6 +251,18 @@ export function createWire(name, kase, shape) {
   // holds no value of one run.
   const recordedVariables = {};
   const variableOf = new Map();
+  // A time that the page sends, named by the prefix of shape.timeFields for its key: the case holds its example as a page variable of type string.
+  const timeOf = new Map();
+  const nameTime = (key, value) => {
+    const prefix = shape.timeFields[key];
+    if (!timeOf.has(value)) {
+      const count = [...timeOf.values()].filter((name) => name.startsWith(`${prefix}-`)).length + 1;
+      const name = `${prefix}-${count}`;
+      timeOf.set(value, name);
+      recordedVariables[name] = { type: "string", example: value, source: "page" };
+    }
+    return `$${timeOf.get(value)}`;
+  };
   const nameGenerated = (value) => {
     if (typeof value === "string" && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
@@ -262,7 +274,7 @@ export function createWire(name, kase, shape) {
     }
     if (Array.isArray(value)) return value.map(nameGenerated);
     if (isObject(value)) {
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : nameGenerated(item)]));
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, shape.measuredFields?.includes(key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item)]));
     }
     return value;
   };

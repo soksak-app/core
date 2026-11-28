@@ -136,7 +136,7 @@ test("a remote open leaves publication to the owning window", async () => {
   assert.equal(projects.active()?.id, previous);
 
   // The owning window tells this window to show the project: the host sends the activation notice.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "project-activate", payload: remote });
   await drained();
 });
 

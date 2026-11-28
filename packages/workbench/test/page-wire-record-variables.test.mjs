@@ -117,3 +117,49 @@ test("the reader refuses a case that holds a theme variable as the payload of a 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a recorded call keeps the variables of an old step only when the step names the same call", async () => {
+  const { createWire } = await import("@soksak/plugin-api/wire-case");
+  const { SHAPE } = await import("./runtime/page-wire.js");
+  const kase = {
+    name: "keep-same-call-record",
+    description: "A case of the same-call recorder test.",
+    replay: true,
+    variables: { language: { type: "string", example: "ko" } },
+    steps: [
+      { call: { name: "setMenuLanguage", payload: "$language" } },
+      { reply: { result: null } },
+    ],
+  };
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-same-call-record";
+  try {
+    const wire = createWire("keep-same-call-record", kase, { ...SHAPE, recordReplies: { projectFolder: { result: null } } });
+    wire.match({ name: "projectFolder", payload: "/work/x" });
+    assert.deepEqual(wire.keptSteps(kase.steps, 0), [
+      { call: { name: "projectFolder", payload: "/work/x" } },
+      { reply: { result: null } },
+    ]);
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});
+
+test("a recording names the time that the page sends in a notice as a page variable of type string", async () => {
+  const { createWire } = await import("@soksak/plugin-api/wire-case");
+  const { SHAPE } = await import("./runtime/page-wire.js");
+  const kase = { name: "keep-time-record", description: "A case of the time recorder test.", replay: true, steps: [] };
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "keep-time-record";
+  try {
+    const wire = createWire("keep-time-record", kase, { ...SHAPE, recordReplies: { noticesPut: { result: null } } });
+    const at = "2026-11-28T22:08:15.969+09:00";
+    wire.match({ name: "noticesPut", payload: { notices: [{ id: "n1", at }] } });
+    assert.deepEqual(wire.recorded[0].call.payload, { notices: [{ id: "n1", at: "$notice-at-1" }] });
+    assert.deepEqual(wire.recordedVariables["notice-at-1"], { type: "string", example: at, source: "page" });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});

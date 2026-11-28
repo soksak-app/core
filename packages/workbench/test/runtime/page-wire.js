@@ -30,7 +30,9 @@ export const SHAPE = {
   logName: "log",
   logActions: ["clock", "batch"],
   // The fields that the page measures: a case holds the marker there, and the reader matches any non-negative number.
-  measuredFields: ["micros", "us", "lastOpened"],
+  measuredFields: ["micros", "us", "lastOpened", "started_at"],
+  timeFields: { at: "notice-at" },
+  // The times that the page sends as strings: a recording names the value of the key as a page variable of type string, named by the prefix.
   // The identifiers that the page issues with issueId (packages/workbench/ids.js): the page chooses them, so a recording names them by a page variable.
   issuedId: ISSUED_ID,
   // The calls whose payload the page chooses from the declared theme and the settings: a case holds the payload as a page variable of type
@@ -189,6 +191,7 @@ function knownReplies() {
     notificationState: { result: { authorization: "notDetermined", error: null } },
     pluginsState: { result: { registry: null, index: null, installed: { plugins: {}, sidecars: {} } } },
     sidecarsOutdated: { result: [] },
+    windowState: { result: null },
   };
   for (const file of RECORD_SOURCES) {
     const kase = readCase(CASE_DIRECTORY, file.replace(/\.json$/, ""), SHAPE);
