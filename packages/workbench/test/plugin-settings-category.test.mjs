@@ -67,6 +67,6 @@ test("a stored value of a plugin setting that is not a plugin id is refused with
   setPluginSettings([{ id: "cli-form", settings: shellSetting }], {}, { terminal: terminals });
   for (const stored of [3, "Term", ""]) {
     assert.throws(() => beginSettings({ common: { "cli-form.shell": stored }, projects: [] }, null),
-      { message: "Invalid setting cli-form.shell: plugin value must be a plugin id" });
+      { message: "settings.json: Invalid setting cli-form.shell: plugin value must be a plugin id" });
   }
 });

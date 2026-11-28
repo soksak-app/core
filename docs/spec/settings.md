@@ -680,7 +680,7 @@ The command `core.settings.debug {on}` turns both settings on and off together: 
 
 ## Values
 
-Each core setting accepts one form. Reading the settings files and every change check each value against it. A value of another form fails with `Invalid setting <key>: <value>` and the reason. A load reports the error and replaces nothing, and a change fails with -32602 (invalid params) and changes nothing. `core.settings.change` takes a value of the form of its setting, or the string of a control, which becomes the boolean or the number that the setting declares. It converts no other input, so a value of another type is refused. A setting of a list form, such as `sidebarOrder`, takes the whole list as an array.
+Each core setting accepts one form. Reading the settings files and every change check each value against it. A value of another form fails with `Invalid setting <key>: <value>` and the reason. A load reports the error with the file of the value, as `settings.json: Invalid setting <key>: <value>` for the common settings and `<project root>/.soksak/settings.json: Invalid setting <key>: <value>` for a project, and replaces nothing, and a change fails with -32602 (invalid params) and changes nothing. `core.settings.change` takes a value of the form of its setting, or the string of a control, which becomes the boolean or the number that the setting declares. It converts no other input, so a value of another type is refused. A setting of a list form, such as `sidebarOrder`, takes the whole list as an array.
 
 | Key | Form |
 | --- | --- |
