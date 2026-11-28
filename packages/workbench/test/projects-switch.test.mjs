@@ -337,8 +337,13 @@ test("the start document draws the project synchronously while the host theme re
 
   projects.begin(structuredClone(snapshot));
   assert.deepEqual(plane.events, ["load"], "the first DOM layout waited for the host theme reply");
+  // The theme is sent by connectSettings after its appearance reply and snapshot, and its reply is held until the release.
+  const store = new HostWorkspaceStore(host);
+  const connecting = connectSettings(store);
   await drained();
+  assert.deepEqual(plane.events, ["load"], "the first DOM layout waited for the host theme reply");
   wire.release();
+  await connecting;
   await drained();
   wire.finish();
 });
@@ -738,4 +743,43 @@ test("the registry and the settings of a window call the host once for one chang
   await projects.idle();
   assert.equal(snapshots() - before, 1);
   wire.finish();
+});
+
+// The start order of the page: the appearance of the system is read first, then the settings snapshot, then the theme is drawn (F1289-2-4).
+test("the start draws the theme only after the appearance reply and the settings snapshot (F1289-2-4)", async () => {
+  await prepare("projects-start-order");
+  const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
+  addressWith(`?library=${project.id}`);
+  const store = new HostWorkspaceStore(host);
+  const connecting = connectSettings(store);
+  // The appearance call is held. The start of the page then draws its settings, and no theme is sent before the appearance reply.
+  await drained();
+  projects.begin({ common: {}, projects: [structuredClone(project)], open: [project.id] });
+  assert.equal(wire.calls.some((call) => call.name === "setTheme"), false, "the start sent setTheme before the appearance reply");
+  wire.release(0);
+  await connecting;
+  await projects.initialise(store);
+  await projects.flush();
+  wire.finish();
+});
+
+// The menu language is sent directly after the theme, after the settings snapshot, so the calls of every start have one order (F1289-2-4).
+test("the start sends the menu language directly after the theme in the same order on every start (F1289-2-4)", async () => {
+  const orders = [];
+  for (let run = 0; run < 2; run += 1) {
+    await prepare("projects-start-order");
+    const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
+    addressWith(`?library=${project.id}`);
+    const store = new HostWorkspaceStore(host);
+    const connecting = connectSettings(store);
+    await drained();
+    projects.begin({ common: {}, projects: [structuredClone(project)], open: [project.id] });
+    wire.release(0);
+    await connecting;
+    await projects.initialise(store);
+    await projects.flush();
+    orders.push(wire.calls.map((call) => call.name).join(" "));
+    wire.finish();
+  }
+  assert.equal(orders[1], orders[0], "the second start sent its calls in another order");
 });

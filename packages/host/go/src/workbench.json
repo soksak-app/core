@@ -715,6 +715,11 @@
         "tabs",
         "windows"
       ],
+      "mode": [
+        "dark",
+        "light",
+        "system"
+      ],
       "viewProcess": [
         "plugin",
         "view"

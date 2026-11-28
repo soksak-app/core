@@ -801,13 +801,15 @@ export const surfaces = native ? {
       return answered;
     },
 
+    // The theme and the menu language are the settings of the window, sent when the settings are applied. They are not ordered
+    // with the modal calls, so they go out at once: the start sends them directly after the settings snapshot, in that order (F1289-2-4).
     theme(values) {
-      themeReply = tellInTurn("setTheme", values);
+      themeReply = tell("setTheme", values);
       return themeReply;
     },
 
     /** The language of the application menu. The host ignores a repeated send of the same language. */
-    menuLanguage: (language) => tellInTurn("setMenuLanguage", language),
+    menuLanguage: (language) => tell("setMenuLanguage", language),
 
     place(record) {
       return orderedSurfacePlacement(async () => {

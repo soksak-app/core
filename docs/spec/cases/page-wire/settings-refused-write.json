@@ -28,6 +28,18 @@
   "steps": [
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -58,6 +70,17 @@
     },
     {
       "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "performance",
         "payload": {
           "action": "off"
@@ -71,8 +94,8 @@
     },
     {
       "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
+        "name": "setTheme",
+        "payload": "$theme-1"
       }
     },
     {
@@ -82,8 +105,8 @@
     },
     {
       "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
+        "name": "setMenuLanguage",
+        "payload": "$language"
       }
     },
     {
@@ -110,17 +133,6 @@
     {
       "reply": {
         "error": "the configuration directory is read-only"
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
