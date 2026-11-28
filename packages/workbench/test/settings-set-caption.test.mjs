@@ -1,6 +1,6 @@
-// The captions of a set card are the help text of the design (.c-desc of settings-36 11.html line 267): the size set-text-help, the
-// color fg3 and weight 400, and the name of the card at weight 600 in the text color (settings-36 11.html line 289). The rule of each
-// caption is read from settings.css, so the card and its captions use the same rule on web and mygo (docs/spec/settings.md#sidebar-sets).
+// The captions of a set card are the help text of the design (.c-desc of settings-36 11.html line 267): the size set-text-help and the
+// color fg3. The empty and confirm captions take weight 400; the usage line stays inside .set-n (line 289), so it keeps the weight 600
+// of the name line. The rules are read from settings.css (docs/spec/settings.md#sidebar-sets).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -26,12 +26,19 @@ test("the empty caption of a set card is the help caption of the design", (t) =>
   const caption = [...root.querySelectorAll(".set-set .set-caption")].find((el) => el.textContent === "섹션 없음");
   assert.ok(caption, "the empty set shows no caption 섹션 없음");
   assert.ok(caption.classList.contains("set-caption--help"), `the caption has the classes ${caption.className}, not the help caption`);
+  assert.ok(caption.classList.contains("set-caption--regular"), `the caption has the classes ${caption.className}, not the weight 400 of the design`);
 });
 
-test("the help caption draws at set-text-help in fg3 with weight 400", () => {
+test("the help caption draws at set-text-help in fg3 and keeps the weight of its line", () => {
   const own = rule(".set-caption--help");
   assert.ok(own, "settings.css has no rule .set-caption--help");
   assert.match(own, /font-size:\s*var\(--set-text-help\)/, "the caption size is not set-text-help");
   assert.match(own, /color:\s*var\(--fg3\)/, "the caption color is not fg3");
-  assert.match(own, /font-weight:\s*400/, "the caption does not set weight 400, so the name line would give it weight 600");
+  assert.doesNotMatch(own, /font-weight/, "the help caption sets a weight; the usage line must keep the weight 600 of .set-n");
+});
+
+test("the empty and confirm captions draw at weight 400", () => {
+  const regular = rule(".set-caption--regular");
+  assert.ok(regular, "settings.css has no rule .set-caption--regular");
+  assert.match(regular, /font-weight:\s*400/, "the regular caption does not set weight 400");
 });

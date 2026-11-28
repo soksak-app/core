@@ -124,10 +124,13 @@
   color: var(--muted);
   font-size: var(--text-caption);
 }
-/* The help caption of a set card: the .c-desc of the design, at weight 400 also in the name line of a set. */
+/* The help caption of a set card: the .c-desc of the design. It keeps the weight of its line, so the usage line stays at weight 600 of .set-n. */
 .set-caption--help {
   font-size: var(--set-text-help);
   color: var(--fg3);
+}
+/* The empty and confirm captions of a set card: the help caption at weight 400 (settings-36 11.html line 267). */
+.set-caption--regular {
   font-weight: 400;
 }
 

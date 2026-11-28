@@ -7,6 +7,7 @@
 - F1316-33: F1311에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1250-4-7-2-6: web 세트 카드의 caption은 디자인의 도움말 text, fg3의 set-text-help, weight 400이다.
 - F1337-3, F1337-5: checklist에서 F1217-17-24-5의 catalog signature와 F1294-1의 label metric을 선언된 stepper step과 F1291로 대체되었다고 종료한다.
+- F1250-4-7-2-6: web 세트 카드의 섹션 없음과 삭제 caption은 디자인의 도움말 text, fg3의 set-text-help와 weight 400이다. 쓰는 곳 줄은 이름 줄의 weight를 유지한다.
 - F1336-9, F1336-13: checklist에서 F1250-4의 toggle 크기와 F1294-1의 literal metric을 F1259-4-1과 F1291로 대체되었다고 종료한다.
 - F1250-4-7-2-4: 세트 카드의 이름을 디자인의 semibold control text로 검사한다.
 - F1250-4-7-2-5: 세트 카드의 caption은 디자인의 도움말 text, 토큰 fg3의 set-text-help다.
