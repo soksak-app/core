@@ -44,7 +44,9 @@ fn a_setup_step_that_succeeds_writes_nothing_and_does_not_exit() {
     assert!(result.is_ok());
 }
 
-// contract: startup.failure.names-step-and-error
+// The record fields below are the fields of the cause startup-failure in log.closed. The cause itself is set by the emit call of
+// exit_on_failure, which this exit function does not replace, so the test does not check the cause name.
+// contract: startup.failure.names-step-and-error, log.closed.startup-failure-source
 #[test]
 fn a_failed_setup_step_records_its_step_and_error_as_the_cause_of_its_exit() {
     let mut written = vec![];
