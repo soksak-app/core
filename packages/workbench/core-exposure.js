@@ -33,7 +33,7 @@ import {
 import { emitEvent, eventAdmits } from "./page-log.js";
 import { boundedJson, cutBytes } from "@soksak/plugin-api/bounded-json.js";
 import {
-  appliedPatch, applyTheme, controlValue, debugOn, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingDefinitions, settingProject, THEMES, value,
+  appliedPatch, applyTheme, controlValue, debugOn, defaults, link, onSaved, overridden, reset, saving, scopedValue, set, setDebug, settingDefinitions, settingProject, systemAppearanceState, THEMES, value,
 } from "./settings.js";
 import { changeRow, createSet, deleteSet, updateSet } from "./sidebar-sets.js";
 import { pluginCategories, pluginUnits } from "./environment.js";
@@ -537,6 +537,7 @@ export function installErrorExposure() {
   };
   status("core.notices", () => store.status());
   status("core.toasts", () => store.toastStatus());
+  status("core.appearance", () => systemAppearanceState());
   registry.command("core.notices.toggle", () => store.toggle());
   registry.command("core.notices.filter", ({ filter }) => invalid(() => store.setFilter(filter)));
   registry.command("core.notices.read-all", () => store.readAll());

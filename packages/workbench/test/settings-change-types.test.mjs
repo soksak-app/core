@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./support/memory-saver.mjs";
+import { selectPageWire } from "@soksak/runtime";
 
 const INVALID_PARAMS = -32602;
 
@@ -32,6 +33,9 @@ async function start(t) {
     { component: "Text", label: "글꼴", key: "family", kind: "text", maxLength: 40, default: "Menlo" },
     { component: "Text", label: "홈 주소", key: "home", kind: "address", default: "" },
   ] }] }] }]);
+  // The start reads the appearance of the system through the host, which the page-wire case settings-change-types-start answers (docs/spec/cases/page-wire/README.md).
+  const startWire = selectPageWire("settings-change-types-start");
+  t.after(() => startWire.finish());
   await settings.connectSettings({
     snapshot: async () => structuredClone(memory),
     settings: async (id, values) => {
@@ -105,7 +109,7 @@ test("core.settings.change gives each setting a value of its declared type", asy
       ["gap", "", "Invalid setting gap: \"\" is not an integer from 0 to 32"],
       ["gap", true, "Invalid setting gap: true is not an integer from 0 to 32"],
       ["gap", null, "Invalid setting gap: null is not an integer from 0 to 32"],
-      ["mode", {}, "Invalid setting mode: {} is not one of \"dark\", \"light\""],
+      ["mode", {}, "Invalid setting mode: {} is not one of \"dark\", \"light\", \"system\""],
       ["top", "maybe", "Invalid setting top: \"maybe\" is not a boolean"],
       ["sidebarOrder", ["left", "left", "top", "bottom"], "Invalid setting sidebarOrder: [\"left\",\"left\",\"top\",\"bottom\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""],
       ["sidebarOrder", ["left", "right", "top"], "Invalid setting sidebarOrder: [\"left\",\"right\",\"top\"] is not an order of \"left\", \"right\", \"top\", \"bottom\""],

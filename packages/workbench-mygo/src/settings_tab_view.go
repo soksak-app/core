@@ -1515,6 +1515,14 @@ func effectiveScheme(mode string, systemDark bool) (string, error) {
 	return "", fmt.Errorf("unknown mode %q", mode)
 }
 
+// SystemAppearance is the appearance of the system, dark or light, that the status core.appearance reports.
+func (s *SettingsStore) SystemAppearance() string {
+	if s.systemDark.Load() {
+		return "dark"
+	}
+	return "light"
+}
+
 // SetSystemDark records the dark flag of the system appearance, which the mode system follows. The host reports the flag at start and
 // after each change of it.
 func (s *SettingsStore) SetSystemDark(dark bool) {

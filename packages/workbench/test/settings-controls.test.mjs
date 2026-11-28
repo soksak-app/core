@@ -52,7 +52,8 @@ test("every setting form of the common scope is drawn with its one control", asy
   assert.equal(font.name, "core.settings-tab.choice");
   assert.equal(font.options.length, settings.FONTS.length, "the font choice has one option per font");
   const modes = (await controls()).filter((item) => item.key === "mode" && item.name !== "core.settings-tab.segmented");
-  assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false]], "the segment shows the applied value");
+  // The mode has the three declared choices, dark, light and 시스템 따름 (docs/spec/settings.md#pages).
+  assert.deepEqual(modes.map((item) => [item.label, item.on]), [["어두움", true], ["밝음", false], ["시스템 따름", false]], "the segment shows the applied value");
   assert.deepEqual(settings.CHOICES.fullRule, ["under", "over", "none"]);
   // The page 동작 has no card auto-arrange setting, because the design shows none: no control of the page names the key.
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
@@ -61,7 +62,6 @@ test("every setting form of the common scope is drawn with its one control", asy
 });
 
 test("the switches of the workspace are Toggles of the side control", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   for (const key of ["left", "right", "top", "bottom"]) {
     const found = await controlOf(key);
@@ -72,22 +72,20 @@ test("the switches of the workspace are Toggles of the side control", async () =
 });
 
 test("the sidebar order is one row per side with ↑ and ↓ that write the whole order", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  const rows = [...document.querySelectorAll(".set-side-row")];
+  const rows = [...document.querySelectorAll(".set-order-row")];
   assert.equal(rows.length, 4, "the sidebar group has four rows");
   const up = rows[1].querySelector('[aria-label="오른쪽 위로"]');
   assert.equal(up.dataset.command, "core.settings.change");
   assert.deepEqual(JSON.parse(up.dataset.params), { key: "sidebarOrder", value: ["right", "left", "top", "bottom"], scope: "common" });
   assert.equal(rows[0].querySelector('[aria-label="왼쪽 위로"]').disabled, true, "the first row has no ↑");
   assert.equal(rows[3].querySelector('[aria-label="아래 아래로"]').disabled, true, "the last row has no ↓");
-  assert.deepEqual([...document.querySelectorAll(".set-side__name")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
+  assert.deepEqual([...document.querySelectorAll(".set-order__l")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
 });
 
 test("the sidebar group shows the shortcuts under its box in a fixed order, each key in a key box", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  const group = document.querySelector(".set-side-list").closest(".set-group");
+  const group = document.querySelector(".set-order").closest(".set-group");
   const keys = group.querySelector(":scope > .set-keys");
   assert.ok(keys, "the sidebar group has no shortcut line under its box");
   assert.equal(keys.previousElementSibling?.className, "set-box", "the shortcut line does not follow the box of the list");
@@ -97,7 +95,6 @@ test("the sidebar group shows the shortcuts under its box in a fixed order, each
 });
 
 test("the sizes are sliders or steppers and the memory delay is bounded in minutes", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "look" });
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   const delay = document.querySelector('[data-set="memorySaverDelay"]');
@@ -109,7 +106,6 @@ test("the sizes are sliders or steppers and the memory delay is bounded in minut
 });
 
 test("the stepper of a Number setting is the design box: − value unit +, bounded at its range", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   // The delay is disabled while its switch is off (docs/spec/settings.md#controls), so the test turns the switch on first.
   await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: true, scope: "common" });
@@ -128,7 +124,6 @@ test("the stepper of a Number setting is the design box: − value unit +, bound
 });
 
 test("an entry in the Number box goes to the store as typed, and the store refuses an invalid value", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "behavior" });
   await ctx.run("core.settings.change", { key: "autoDismissProblemToasts", value: true, scope: "common" });
   const input = document.querySelector('[data-expose="core.settings-tab.stepper"][data-key="problemToastDismissSeconds"] input');
@@ -144,7 +139,6 @@ test("an entry in the Number box goes to the store as typed, and the store refus
 });
 
 test("a plugin page shows its declared items with the components that they name", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   assert.equal((await ctx.status("core.settings-tab")).plugin, "fixture");
   assert.equal((await controlOf("fixture.shape")).name, "core.settings-tab.choice");
@@ -159,7 +153,6 @@ test("a plugin page shows its declared items with the components that they name"
 });
 
 test("the sets page draws the set name as a text field that fills its row", async () => {
-  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "sets" });
   await ctx.run("core.settings-tab.edit", { set: "set-1" });
   const title = document.querySelector('[data-expose="core.settings-tab.set-title"]');

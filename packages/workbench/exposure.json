@@ -2075,6 +2075,20 @@
         }
       },
       {
+        "name": "core.appearance",
+        "description": "The appearance of the system, dark or light. The host publishes the value at start and on each change of the system appearance; no reader polls it. The mode system of the settings resolves its effective mode from this value.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["dark", "light"]
+            }
+          },
+          "required": ["mode"]
+        }
+      },
+      {
         "name": "core.focus",
         "description": "The exposed element that has keyboard focus in the part of the window that holds the first responder: the workbench, including surface modules mounted in shadow roots, or the document of a view surface, which reports its element; its name, its index within its own document or shadow root, and the surface id (null in the workbench); null when focus is elsewhere or a document region, modal or native view holds the first responder. Changes with every focus transition and first responder change.",
         "schema": {

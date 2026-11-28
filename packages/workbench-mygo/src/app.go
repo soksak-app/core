@@ -231,7 +231,7 @@ func (a *App) ObserveAppearance() {
 	})
 }
 
-// applySystemAppearance stores the dark flag and gives it to each shell, which records it for the mode system.
+// applySystemAppearance stores the dark flag and gives it to each shell, which publishes the status core.appearance.
 func (a *App) applySystemAppearance(dark bool) {
 	a.systemDark.Store(dark)
 	a.mu.Lock()
