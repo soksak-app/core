@@ -16,8 +16,8 @@ func TestARefusedPluginRowShowsTheRefusedBadgeOnly(t *testing.T) {
 		plugins: map[string]map[string]any{"alpha": record(), "beta": record()}}
 	plugins.core = "1.0.0"
 	stored := &storedHost{plugins: plugins, installed: `{"plugins":[
-		{"id":"alpha","package":"@scope/plugin-alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"alpha","name":"알파","description":"alpha","contributes":{}}},
-		{"id":"beta","package":"@scope/plugin-beta","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"beta","name":"베타","description":"beta","contributes":{},"state":{}}}]}`}
+		{"id":"alpha","package":"@scope/plugin-alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"alpha","name":"알파","description":"alpha","contributes":{}}},
+		{"id":"beta","package":"@scope/plugin-beta","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"beta","name":"베타","description":"beta","contributes":{},"state":{}}}]}`}
 	f := startedShell(t, stored)
 	f.pending.drain(t)
 	f.tester.Frame()

@@ -93,8 +93,8 @@ func TestTheCancelOfAnOpenProgramRunSendsProgramCancel(t *testing.T) {
 // A plugin without a tab surface still runs its programs from its sections and dialogs, so the sync request of each view of the
 // plugin carries the programs, whatever the plugin declares as its surface.
 func TestTheSyncRequestDeclaresTheProgramsOfASectionOfAPluginWithoutATabSurface(t *testing.T) {
-	document := strings.Replace(sidebarsInstalled, `"manifest":{"id":"fieldprobe","name":"파일","description":"fieldprobe",`,
-		`"manifest":{"id":"fieldprobe","name":"파일","description":"fieldprobe","programs":{"probe-tool":{"program":"probe-tool","args":["a"]}},`, 1)
+	document := strings.Replace(sidebarsInstalled, `"manifest":{"maker": "acme", "id":"fieldprobe","name":"파일","description":"fieldprobe",`,
+		`"manifest":{"maker": "acme", "id":"fieldprobe","name":"파일","description":"fieldprobe","programs":{"probe-tool":{"program":"probe-tool","args":["a"]}},`, 1)
 	if document == sidebarsInstalled {
 		t.Fatal("the installed document holds no fieldprobe manifest to declare the programs in")
 	}

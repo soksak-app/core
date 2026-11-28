@@ -13,7 +13,7 @@ import (
 
 // categoryPlugin is the manifest of a plugin of the test documents: a plugin with a surface, with the members that the test adds.
 func categoryPlugin(id, members string) string {
-	return fmt.Sprintf(`{"id":%q,"package":%q,"version":"1.0.0","folder":"/installed/plugin","manifest":{"id":%q,"name":"Name of %s","description":"d",`+
+	return fmt.Sprintf(`{"id":%q,"package":%q,"version":"1.0.0","folder":"/installed/plugin","manifest":{"maker": "acme", "id":%q,"name":"Name of %s","description":"d",`+
 		`"mark":"m","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"a.html"}}%s}}`, id, id, id, id, members)
 }
 

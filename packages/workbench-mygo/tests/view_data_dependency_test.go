@@ -11,7 +11,7 @@ import (
 // dependencyDocument lists the package @scope/plugin-boxprobe of the plugin boxprobe in the dependencies of textprobe, and declares the key note of boxprobe.
 func dependencyDocument() string {
 	document := strings.Replace(installedDocument, `"dependencies": {"@scope/sidecar-probe": "^1.0.0"}`, `"dependencies": {"@scope/sidecar-probe": "^1.0.0", "@scope/plugin-boxprobe": "^1.0.0"}`, 1)
-	return strings.Replace(document, `"manifest": {"id": "boxprobe", `, `"manifest": {"id": "boxprobe", "data": {"note": {"schema": {"type": "string"}, "default": "none"}}, `, 1)
+	return strings.Replace(document, `"manifest": {"maker": "acme", "id": "boxprobe", `, `"manifest": {"maker": "acme", "id": "boxprobe", "data": {"note": {"schema": {"type": "string"}, "default": "none"}}, `, 1)
 }
 
 // storeBoxNote stores the JSON text of the key note of boxprobe for the project, as the store answers it, and lets the window read it.

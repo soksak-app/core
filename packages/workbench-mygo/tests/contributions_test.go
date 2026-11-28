@@ -59,9 +59,9 @@ func contributed(t *testing.T) []workbench.InstalledPlugin {
 	t.Helper()
 	var installed []workbench.InstalledPlugin
 	err := json.Unmarshal([]byte(`[
-		{"id": "probe", "package": "@scope/plugin-probe", "version": "0.1.0", "folder": "/installed/probe", "manifest": {
+		{"id": "probe", "package": "@scope/plugin-probe", "version": "0.1.0", "folder": "/installed/probe", "manifest": {"maker": "acme", 
 			"extends": {"list": {"version": "1.0.0", "schema": {"type": "object", "properties": {"label": {"type": "string"}}}}}}},
-		{"id": "tidy", "package": "@scope/plugin-tidy", "version": "0.0.1", "folder": "/installed/tidy", "manifest": {
+		{"id": "tidy", "package": "@scope/plugin-tidy", "version": "0.0.1", "folder": "/installed/tidy", "manifest": {"maker": "acme", 
 			"contributes": {"probe.list": [
 				{"range": "^1.0.0", "module": "ui/a.js", "label": "first"},
 				{"range": "^1.0.0", "module": "ui/b.js", "label": "second"}]}}}]`), &installed)
@@ -153,9 +153,9 @@ func TestTheContributionsHaveAStatus(t *testing.T) {
 func TestAnItemThatMismatchesItsSchemaIsInvalidInTheStatus(t *testing.T) {
 	var installed []workbench.InstalledPlugin
 	err := json.Unmarshal([]byte(`[
-		{"id": "probe", "package": "@scope/plugin-probe", "version": "0.1.0", "folder": "/installed/probe", "manifest": {
+		{"id": "probe", "package": "@scope/plugin-probe", "version": "0.1.0", "folder": "/installed/probe", "manifest": {"maker": "acme", 
 			"extends": {"list": {"version": "1.0.0", "schema": {"type": "object", "properties": {"label": {"type": "string"}}}}}}},
-		{"id": "tidy", "package": "@scope/plugin-tidy", "version": "0.0.1", "folder": "/installed/tidy", "manifest": {
+		{"id": "tidy", "package": "@scope/plugin-tidy", "version": "0.0.1", "folder": "/installed/tidy", "manifest": {"maker": "acme", 
 			"contributes": {"probe.list": [
 				{"range": "^1.0.0", "module": "ui/a.js", "label": 5},
 				{"range": "^1.0.0", "module": "ui/b.js", "label": "second"}]}}}]`), &installed)

@@ -125,8 +125,8 @@ func (s modalStatus) labels(name string) []string {
 
 // acmeDocument is the document of two installed plugins: one with a surface, sections and settings, and one without them.
 const acmeDocument = `{"plugins":[
-	{"id":"plain","package":"plain","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"plain","name":"Plain","description":"nothing","contributes":{}}},
-	{"id":"acme","package":"acme","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"acme","name":"Acme","description":"the files",
+	{"id":"plain","package":"plain","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"plain","name":"Plain","description":"nothing","contributes":{}}},
+	{"id":"acme","package":"acme","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"acme","name":"Acme","description":"the files",
 		"mark":"Ac","icon":"<path d=\"M1 1h14\"/>","exposes":{"commands":[{"name":"acme.copy","description":"copies","params":{"type":"object","properties":{}},"result":{"type":"null"}}]},
 		"surface":{"composition":{"kind":"view","page":"a.html"},"menu":[{"command":"acme.copy","title":"복사"}],
 			"params":{"type":"object","properties":{"path":{"type":"string"}}}},
@@ -556,7 +556,7 @@ func TestTheEnvironmentValueReplacesTheDefaultOfThePlugin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := newShell(t, &storedHost{environment: withSetting, installed: `{"plugins":[{"id":"textprobe","package":"textprobe","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"textprobe",
+	f := newShell(t, &storedHost{environment: withSetting, installed: `{"plugins":[{"id":"textprobe","package":"textprobe","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"textprobe",
 		"name":"Terminal","description":"the textprobe","contributes":{},"settings":[{"id":"main","label":"Main","description":"Sample page.","sections":[{"id":"s","label":"S","items":[{"component":"Segmented","label":"모양","key":"cursor.shape","values":[{"value":"bar","label":"bar"},{"value":"block","label":"block"}],"default":"bar"}]}]}]}}]}`})
 	f.click("core.chrome.settings", "")
 	if got := f.settingValues()["textprobe.cursor.shape"]; got != "block" {

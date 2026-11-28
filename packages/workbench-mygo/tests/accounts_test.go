@@ -19,7 +19,7 @@ import (
 const accountsFolder = "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts"
 
 const accountsDocument = `{"plugins":[
-	{"id":"agents","package":"agents","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"agents","name":"에이전트","description":"에이전트 정의.",
+	{"id":"agents","package":"agents","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"agents","name":"에이전트","description":"에이전트 정의.",
 		"sections":[{"id":"agents.list","name":"목록","composition":{"kind":"view","page":"l.html"},"height":"fill"}],
 		"programs":{"account-status":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},
 			"account-login":{"program":"plugin:bin/account.mjs","args":[{"pattern":"[a-z]+"},{"pattern":"/.+"}]},

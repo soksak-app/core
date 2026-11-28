@@ -7,6 +7,7 @@
         "version": "1.0.0",
         "folder": "/installed/plugin",
         "manifest": {
+          "maker": "acme",
           "id": "acme",
           "name": "Acme",
           "description": "the files",

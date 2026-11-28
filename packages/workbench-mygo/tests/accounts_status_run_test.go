@@ -70,7 +70,7 @@ func TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState(t *testing.
 	runs := &realAccountRuns{folder: home, program: writeStatusProgram(t)}
 	stored := acme()
 	// The manifest of the status fixture names its maker, which docs/spec/plugins.md requires of every plugin.json.
-	stored.installed = strings.Replace(accountsDocument, `"manifest":{"id":"agents"`, `"manifest":{"maker":"acme","id":"agents"`, 1)
+	stored.installed = strings.Replace(accountsDocument, `"manifest":{"maker": "acme", "id":"agents"`, `"manifest":{"maker":"acme","id":"agents"`, 1)
 	stored.extra = runs.calls()
 	stored.pluginData = map[string]map[string]any{"agents": {"accounts": map[string]any{"format": 1, "value": []map[string]any{{"id": "account-1", "name": "업무", "kind": "claude"}}}}}
 	f := newShell(t, stored)

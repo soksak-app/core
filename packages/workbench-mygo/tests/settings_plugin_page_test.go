@@ -71,7 +71,7 @@ func TestAPluginPageShowsTheDevelopmentBuildBadge(t *testing.T) {
 // The Required row of a plugin page names the required plugin by its name and id, and its button installs the plugin by its name
 // (docs/spec/settings.md#plugin-page).
 func TestTheRequiredRowNamesTheRequiredPlugin(t *testing.T) {
-	const requiring = `{"plugins":[{"id":"alpha","package":"alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"alpha","name":"Alpha","description":"Loaded alpha",
+	const requiring = `{"plugins":[{"id":"alpha","package":"alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"alpha","name":"Alpha","description":"Loaded alpha",
 	"mark":"a","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"ui/index.html"}},"dependencies":{"beta":"^1.0.0"}}}]}`
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"alpha": {"1.0.0"}, "beta": {"1.0.0"}}),
 		plugins: map[string]map[string]any{"alpha": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}
@@ -91,7 +91,7 @@ func TestTheRequiredRowNamesTheRequiredPlugin(t *testing.T) {
 // The catalog row of Browse shows the badge of a missing dependency of an installed plugin, as the plugin page does
 // (docs/spec/settings.md#plugins).
 func TestTheBrowseRowShowsTheMissingDependencyBadge(t *testing.T) {
-	const requiring = `{"plugins":[{"id":"alpha","package":"alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"alpha","name":"Alpha","description":"Loaded alpha",
+	const requiring = `{"plugins":[{"id":"alpha","package":"alpha","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"alpha","name":"Alpha","description":"Loaded alpha",
 	"mark":"a","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"ui/index.html"}},"dependencies":{"beta":"^1.0.0"}}}]}`
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: registryOf(map[string][]string{"alpha": {"1.0.0"}, "beta": {"1.0.0"}}),
 		plugins: map[string]map[string]any{"alpha": {"version": "1.0.0", "enabled": true, "sidecars": map[string]string{}}}}

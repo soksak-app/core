@@ -18,7 +18,7 @@ func drawsLabel(nodes []ui.ElementNode, label string) bool {
 
 // The back link of a page that Installed opened reads the name of Installed, 설치된 플러그인, as the design does (docs/spec/settings.md#plugin-page).
 func TestTheBackLinkOfAnInstalledPluginPageNamesInstalled(t *testing.T) {
-	document := `{"plugins":[{"id":"decl","package":"decl","version":"1.0.0","folder":"/installed/plugin","manifest":{"id":"decl","name":"Name of decl",` +
+	document := `{"plugins":[{"id":"decl","package":"decl","version":"1.0.0","folder":"/installed/plugin","manifest":{"maker": "acme", "id":"decl","name":"Name of decl",` +
 		`"description":"The description of decl in its manifest.","mark":"m","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"a.html"}}}}]}`
 	f := categoryShell(t, enabledPlugins("decl"), document)
 	f.clickQuiet("core.chrome.settings", "")

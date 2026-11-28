@@ -163,7 +163,7 @@ func lastPlacementHolds(stored *surfaceHost, id string) bool {
 // with surface-closed, so a command of a plugin that waits for hours, as a relay of a conversation does, holds no close and no quit of
 // the application (docs/spec/exposure.md#registration).
 func TestTheCloseOfAWindowWaitsForNoCommandThatASurfaceServes(t *testing.T) {
-	f := newTabShell(t, &storedHost{installed: `{"plugins":[{"id":"notes","package":"notes","version":"1.0.0","folder": "/installed/plugin", "manifest":{"id":"notes","name":"Notes",
+	f := newTabShell(t, &storedHost{installed: `{"plugins":[{"id":"notes","package":"notes","version":"1.0.0","folder": "/installed/plugin", "manifest":{"maker": "acme", "id":"notes","name":"Notes",
 		"description":"notes","mark":"N","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"n.html"}},
 		"exposes":{"commands":[{"name":"notes.send","description":"sends","params":{"type":"object","properties":{}},"result":{"type":"null"}}]}}}]}`,
 		projects: []map[string]any{storedProject(tab("tab-aaaaaa", "notes"))}})

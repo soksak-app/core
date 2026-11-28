@@ -623,10 +623,10 @@ func TestAPluginPageOfAPluginThatIsNotLoadedShowsNoSidebarGroup(t *testing.T) {
 func TestThePluginPageShowsOneLineForEachContribution(t *testing.T) {
 	stored := acme()
 	stored.installed = `{"plugins":[
-		{"id":"probe","package":"@scope/plugin-probe","version":"1.0.0","folder":"/installed/probe","manifest":{"id":"probe","name":"프로브","description":"p",
+		{"id":"probe","package":"@scope/plugin-probe","version":"1.0.0","folder":"/installed/probe","manifest":{"maker": "acme", "id":"probe","name":"프로브","description":"p",
 			"sections":[{"id":"probe.list","name":"목록","composition":{"kind":"view","page":"l.html"},"height":"fill"}],
 			"extends":{"list":{"version":"1.0.0","schema":{"type":"object","properties":{"label":{"type":"string"}}}}}}},
-		{"id":"tidy","package":"@scope/plugin-tidy","version":"0.0.1","folder":"/installed/tidy","manifest":{"id":"tidy","name":"티디","description":"t",
+		{"id":"tidy","package":"@scope/plugin-tidy","version":"0.0.1","folder":"/installed/tidy","manifest":{"maker": "acme", "id":"tidy","name":"티디","description":"t",
 			"contributes":{"probe.list":[{"range":"^1.0.0","module":"ui/a.js","label":"first"},{"range":"^2.0.0","module":"ui/b.js","label":"second"}]}}}]}`
 	f := newShell(t, stored)
 	f.click("core.chrome.settings", "")

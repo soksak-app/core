@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1259-3-2-1: The settings row test gives its fixture the maker that the plugin manifest requires, and reads a changed text value from the input that the declared Text component draws.
+- F1321-5: The mygo test fixtures name the required maker in every installed plugin manifest, so the account, tab and activity tests install their plugins.
 - F1290-32-2: The component check names ScrollHorizontal and NativeView as ui primitives that host visible content, so a raw call of either outside a component file is a finding; ButtonBase and Spacer draw nothing visible and stay out.
 - F1290-24-10: The native views of the surfaces draw through the components surfaceView and placedView in components.go, and the dialog view draws through placedView, so the three files no longer call the native view primitive themselves.
 - F1311-3: The replay fixture of the case view-calls-push-refused holds the settings value of view-calls-settings, so its replies carry the home value of the case.
