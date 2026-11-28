@@ -85,6 +85,8 @@ type Frontend interface {
 	// Emit delivers an event to the workbench of the window.
 	Emit(name string, data ...any)
 	SetTitle(title string)
+	// SetBackground sets the window background to the #rrggbb colour. It returns an error for a value that is not #rrggbb.
+	SetBackground(color string) error
 	// Show puts the window on the screen. Call it outside the main thread.
 	Show()
 	Focus()

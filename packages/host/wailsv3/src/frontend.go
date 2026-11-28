@@ -1,7 +1,9 @@
 package adapter
 
 import (
+	"fmt"
 	"math"
+	"strconv"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -19,15 +21,37 @@ type Frontend struct {
 func (f Frontend) ID() uint              { return f.window.ID() }
 func (f Frontend) Name() string          { return f.window.Name() }
 func (f Frontend) SetTitle(title string) { f.window.SetTitle(title) }
-func (f Frontend) Show()                 { f.window.Show() }
-func (f Frontend) Focus()                { f.window.Focus() }
-func (f Frontend) IsFocused() bool       { return f.window.IsFocused() }
-func (f Frontend) Close()                { f.window.Close() }
-func (f Frontend) Maximize()             { f.window.Maximise() }
-func (f Frontend) Unmaximize()           { f.window.UnMaximise() }
-func (f Frontend) IsMaximized() bool     { return f.window.IsMaximised() }
-func (f Frontend) IsFullscreen() bool    { return f.window.IsFullscreen() }
-func (f Frontend) IsMinimized() bool     { return f.window.IsMinimised() }
+
+// SetBackground sets the window background to the #rrggbb colour. A value that is not #rrggbb is refused before the window changes.
+func (f Frontend) SetBackground(color string) error {
+	rgba, err := backgroundRGBA(color)
+	if err != nil {
+		return err
+	}
+	f.window.SetBackgroundColour(rgba)
+	return nil
+}
+
+// backgroundRGBA parses a window background of the form #rrggbb into the colour of the Wails window options.
+func backgroundRGBA(color string) (application.RGBA, error) {
+	if len(color) != 7 || color[0] != '#' {
+		return application.RGBA{}, fmt.Errorf("window background %q is not #rrggbb", color)
+	}
+	value, err := strconv.ParseUint(color[1:], 16, 32)
+	if err != nil {
+		return application.RGBA{}, fmt.Errorf("window background %q is not #rrggbb: %w", color, err)
+	}
+	return application.NewRGB(uint8(value>>16), uint8(value>>8), uint8(value)), nil
+}
+func (f Frontend) Show()              { f.window.Show() }
+func (f Frontend) Focus()             { f.window.Focus() }
+func (f Frontend) IsFocused() bool    { return f.window.IsFocused() }
+func (f Frontend) Close()             { f.window.Close() }
+func (f Frontend) Maximize()          { f.window.Maximise() }
+func (f Frontend) Unmaximize()        { f.window.UnMaximise() }
+func (f Frontend) IsMaximized() bool  { return f.window.IsMaximised() }
+func (f Frontend) IsFullscreen() bool { return f.window.IsFullscreen() }
+func (f Frontend) IsMinimized() bool  { return f.window.IsMinimised() }
 
 // NativeWindow is the native window, or the zero Window once the framework closed the window. Wails gives the handle as a pointer
 // on macOS and as an integer on Windows, and either converts to the integer of the handle.
