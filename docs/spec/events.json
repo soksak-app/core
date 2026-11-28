@@ -6146,6 +6146,36 @@
       },
       "description": "An observer, monitor, key-value observer, run loop observer, dispatch source, Apple event handler or delegate was registered through the native entrance; `registrations` counts the registrations of the source."
     },
+    "native.observe.removed": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "removals": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "kind",
+          "mode",
+          "removals"
+        ]
+      },
+      "description": "A local monitor was removed through the native entrance; `removals` counts the removals of the source, so each registration pairs with one removal in the log."
+    },
     "native.observe.failed": {
       "layer": "native",
       "class": "lifecycle",

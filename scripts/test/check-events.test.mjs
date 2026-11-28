@@ -222,3 +222,13 @@ test('a host stall record at warn that the gate exception stores is not an audit
   ].join('\n') + '\n');
   assert.deepEqual(auditLogDirectories(stall, [root]), []);
 });
+
+test('the event catalog declares the removal of a native local monitor with its fields', () => {
+  const { events } = JSON.parse(readFileSync(new URL('../../docs/spec/events.json', import.meta.url), 'utf8'));
+  const removed = events['native.observe.removed'];
+  assert.ok(removed, 'native.observe.removed is declared');
+  assert.equal(removed.layer, 'native');
+  assert.equal(removed.class, 'lifecycle');
+  assert.equal(removed.level, 'info');
+  assert.deepEqual(removed.fields.required, ['source', 'kind', 'mode', 'removals']);
+});

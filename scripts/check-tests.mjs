@@ -302,6 +302,16 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1447",
+    implementation: [
+      { file: "native/darwin/src/observe.m", symbol: "sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_INFO, \"native.observe.removed\", text.UTF8String);" },
+    ],
+    tests: [
+      { file: "scripts/test/check-events.test.mjs", id: "the event catalog declares the removal of a native local monitor with its fields" },
+    ],
+    expected: "Each local monitor that the native entrance removes stores native.observe.removed with the fields source, kind, mode and removals, and the event catalog declares it.",
+    levels: ["unit"],
+  },  {
     id: "F1445",
     implementation: [
       { file: "packages/sok/go/src/manifest.go", symbol: "return fmt.Errorf(\"%s: maker is required\", where)" },
