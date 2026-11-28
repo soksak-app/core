@@ -19,6 +19,7 @@ test("a recording names a page-issued space id by a page variable, and a replay 
     process.env.PAGE_WIRE_RECORD = CASE;
     const recording = openPageWire(CASE, dir);
     await recording.call("workspace", { kind: "patch", id: "prj-one", patch: { activeSpaceId: "spc-abcdef" } });
+    await recording.finish();
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.equal(written.steps[0].call.payload.patch.activeSpaceId, "$generated-1", "the recorded call holds the id of the run as a literal");
     assert.equal(written.variables["generated-1"].source, "page");
@@ -26,6 +27,7 @@ test("a recording names a page-issued space id by a page variable, and a replay 
     delete process.env.PAGE_WIRE_RECORD;
     const replay = openPageWire(CASE, dir);
     await replay.call("workspace", { kind: "patch", id: "prj-one", patch: { activeSpaceId: "spc-zyxwvu" } });
+    await replay.finish();
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;

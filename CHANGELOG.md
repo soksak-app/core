@@ -15,6 +15,7 @@
 - F1440: `scripts/check-tests.mjs` refuses a key that a `FEATURE_LINKS` entry repeats, naming the entry and the key, and the three entries that repeated keys are split again.
 - F1250-3-18: The scope of a core page comes from its declaration: a page declared with `scope` `global` shows the badge, and the keys that a project can override are the keys of its declared items and of the Order and SetList components.
 - F1442: The plan tests of `layout_plan_test.go` expect the plane of 693 points that the 31-point space strip gives, in place of the 688 points of the earlier 36-point row.
+- F1444: The page-wire test `page-wire-record-issued-id` awaits the `finish` of its recording before it reads the case file, and of its replay before it ends.
 - F1250-3-17: The head of a core page takes its title and its description from the declaration, with `<N>` replaced by the catalog count. The reader accepts `title` in a core page only, under the `corePages` option.
 - F1441: The mygo registry checks the params of a command registered on the surface of its caller, so an unknown member and a missing required member are refused with the texts of the page.
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.

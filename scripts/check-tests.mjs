@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1444",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "finish: finishWire," },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-issued-id.test.mjs", id: "a recording names a page-issued space id by a page variable, and a replay with another issued id matches the case" },
+    ],
+    expected: "A recording writes its case file when it finishes, and the test reads the file only after the finish of the recording.",
+    levels: ["unit"],
+  },
+  {
     id: "F1442",
     implementation: [
       { file: "packages/workbench-mygo/src/shell_text.go", symbol: "return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))" },
