@@ -316,6 +316,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1489",
+    implementation: [{file: "packages/plugin-api/wire-case.js", symbol: "const hostVariableOf = (value) =>"}],
+    tests: [{file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording names a reply value that equals the example of a host variable with that variable"}],
+    expected: "A reply value that equals the example of a host variable of the case, with its type, is written as that variable.",
+    levels: ["unit"],
+  },
+  {
     id: "F1483",
     implementation: [
       { file: "packages/host/go/src/documents.go", symbol: "var surfaceHostCalls = map[string]bool{" },

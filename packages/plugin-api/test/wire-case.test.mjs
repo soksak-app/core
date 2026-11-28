@@ -124,3 +124,22 @@ test("a recording answers a log batch that no case holds with a null result", ()
   assert.deepEqual(outcome.reply, { result: null });
   assert.deepEqual(recorded, [{ call: BATCH_REQUEST }, { reply: { result: null } }]);
 });
+
+// A host value that a reply holds is named by the host variable of the case that has its example, so a recording writes the variable and not the
+// value (docs/spec/cases/page-wire/README.md, host variables).
+test("a recording names a reply value that equals the example of a host variable with that variable", () => {
+  const HOST_CASE = { name: "host-value-named", replay: true,
+    variables: { "clock-ts-us": { type: "integer", example: 1791000000000456, source: "host" } },
+    steps: [{ call: { name: "clockRead", payload: {} } }, { reply: { result: { ts_us: 1791000000000456 } } }] };
+  const previous = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = HOST_CASE.name;
+  try {
+    const wire = createWire(HOST_CASE.name, HOST_CASE, { ...PAGE_SHAPE, recordReplies: {} });
+    const outcome = wire.match(wire.onTheWire({ name: "clockRead", payload: {} }));
+    assert.deepEqual(outcome.reply, { result: { ts_us: 1791000000000456 } }, "the page receives the example value of the host variable");
+    assert.deepEqual(wire.keptSteps(HOST_CASE.steps, 0)[1], { reply: { result: { ts_us: "$clock-ts-us" } } }, "the recorded reply keeps the host variable");
+  } finally {
+    if (previous === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = previous;
+  }
+});

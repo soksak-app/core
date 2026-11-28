@@ -30,7 +30,7 @@ A case is one tracked JSON file in this directory. The consumer is the workbench
 
 A variable name has the form of lower-case letters, digits and hyphens. `type` is one of `string`, `number`, `integer`, `boolean`, `object`, `array` and `null`, or a list of them, and `example` is a value of that type. `source` is `host` (the default) or `page`.
 
-- A host variable stands for a value that the host chooses, in a reply or a notice: the string `$<name>` there is that value. The reader substitutes the `example` value, and the producer accepts any value of the declared `type`.
+- A host variable stands for a value that the host chooses, in a reply or a notice: the string `$<name>` there is that value. The reader substitutes the `example` value, and the producer accepts any value of the declared `type`. A recording writes a reply value that equals the example of a host variable of the case, with that variable, and the case keeps no literal of a host value in a reply.
 - A page variable stands for a value that the page chooses and cannot repeat from one run to the next, such as an instant of `performance.now()` or a generated identifier, in a call. The reader accepts any value of the declared `type` at that place; the first value binds the variable, each later use in a call must equal it, and a later use in a reply or a notice is that value. The producer sends the `example` value in the call.
 - A call holds no host variable.
 

@@ -400,11 +400,18 @@ export function createWire(name, kase, shape) {
      */
     keptSteps(oldSteps, offset) {
       const declared = (value) => typeof value === "string" && VARIABLE.test(value) && variables[value.slice(1)] !== undefined;
+      // A reply value that equals the example of a host variable of its type is the value that the host chose for the variable, so the step
+      // names the variable whatever the step held before. A call holds no host variable.
+      const hostVariableOf = (value) => (typeof value === "string" || typeof value === "number")
+        ? Object.keys(variables).find((name) => (variables[name].source ?? "host") === "host" && isDeepStrictEqual(variables[name].example, value) && hasType(value, typesOf(variables[name])))
+        : undefined;
       const keep = (old, recordedValue, mode) => {
         if (declared(old)) {
           const spec = variables[old.slice(1)];
           if (mode === "call" ? hasType(recordedValue, typesOf(spec)) : isDeepStrictEqual(substitute(old), recordedValue)) return old;
         }
+        const host = mode === "call" ? undefined : hostVariableOf(recordedValue);
+        if (host !== undefined) return `$${host}`;
         if (Array.isArray(old) && Array.isArray(recordedValue) && old.length === recordedValue.length) return recordedValue.map((item, index) => keep(old[index], item, mode));
         if (isObject(old) && isObject(recordedValue)) return Object.fromEntries(Object.entries(recordedValue).map(([key, item]) => [key, keep(old[key], item, mode)]));
         return isDeepStrictEqual(old, recordedValue) ? old : recordedValue;
