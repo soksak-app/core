@@ -38,7 +38,7 @@ Workbench는 사이드바를 순서의 역순으로 배치한다. 각 사이드�
 
     window = ceil(M / s) + 5 × Gap + sidebarWidth + 2 × BorderWidth + sidebarMinWidth
 
-다섯 gap은 stage(하나), 두 창 사이드바의 corridor(둘), cut의 세 kid 사이 corridor(둘)다. `sidebarMinWidth`는 왼쪽 창 사이드바가 서는 가장 작은 폭이다([배치 값](settings.ko.md#배치-값)). 선언된 값으로 예를 들면 `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190`, `BorderWidth = 1`, `sidebarMinWidth = 120`일 때 `ceil(127 / 0.12) = 1059`이고 `1059 + 60 + 190 + 2 + 120 = 1431`이다. 1430 point 창은 왼쪽 창 사이드바를 거부하고, 1431 point 창은 120 point로 놓는다.
+다섯 gap은 stage(하나), 두 창 사이드바의 corridor(둘), cut의 세 kid 사이 corridor(둘)다. `sidebarWidth`는 오른쪽 창 사이드바가 서는 폭이고, `sidebarMinWidth`는 왼쪽 창 사이드바가 서는 가장 작은 폭이다([배치 값](settings.ko.md#배치-값)). 선언된 값으로 예를 들면 `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190`, `BorderWidth = 1`, `sidebarMinWidth = 120`일 때 `ceil(127 / 0.12) = 1059`이고 `1059 + 60 + 190 + 2 + 120 = 1431`이다. 1430 point 창은 왼쪽 창 사이드바를 거부하고, 1431 point 창은 120 point로 놓는다.
 
 ## 창 도구
 

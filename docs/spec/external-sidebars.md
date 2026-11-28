@@ -38,7 +38,7 @@ A card of share `s` in a cut of width `C` with three kids is drawn `s × (C − 
 
     window = ceil(M / s) + 5 × Gap + sidebarWidth + 2 × BorderWidth + sidebarMinWidth
 
-where the five gaps are the stage (one), the corridors of the two window sidebars (two) and the corridors between the three kids of the cut (two), and `sidebarMinWidth` is the smallest width at which the left window sidebar stands ([layout values](settings.md#layout-values)). Worked example, with the declared values `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190`, `BorderWidth = 1` and `sidebarMinWidth = 120`: `ceil(127 / 0.12) = 1059`, and `1059 + 60 + 190 + 2 + 120 = 1431`. A window of 1430 points refuses the left window sidebar, and a window of 1431 points places it at 120 points.
+where the five gaps are the stage (one), the corridors of the two window sidebars (two) and the corridors between the three kids of the cut (two), `sidebarWidth` is the width at which the right window sidebar stands, and `sidebarMinWidth` is the smallest width at which the left window sidebar stands ([layout values](settings.md#layout-values)). Worked example, with the declared values `M = 127`, `s = 0.12`, `Gap = 12`, `sidebarWidth = 190`, `BorderWidth = 1` and `sidebarMinWidth = 120`: `ceil(127 / 0.12) = 1059`, and `1059 + 60 + 190 + 2 + 120 = 1431`. A window of 1430 points refuses the left window sidebar, and a window of 1431 points places it at 120 points.
 
 ## Window tools
 
