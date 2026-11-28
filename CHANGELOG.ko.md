@@ -7,6 +7,7 @@
 - F1426-10: page-wire 기록이 case 파일에 빠진 최상위 member를 추가할 때 `steps` 줄 앞에 넣으므로, 파일의 다른 member는 바이트가 그대로이고 파일은 올바른 JSON으로 남는다.
 - F1426-8: page-wire 일괄 분류기는 시작 분할 case의 자체 step을 시작 뒤의 커밋된 step과 비교하고, 순서 변경은 flush stream(`log`, `clock`, `batch`) 안에서만 `order`로 분류하며, 어떤 크기의 커밋된 case도 읽는다. `scripts/record-page-wire-cases.mjs --classify-only`는 기록을 실행하지 않고 작업 트리를 HEAD와 비교한다.
 - F1440: `scripts/check-tests.mjs`는 `FEATURE_LINKS` entry가 반복한 key를 entry와 key 이름과 함께 거부하며, key가 반복되던 세 entry를 다시 나눴다.
+- F1250-3-18: core 페이지의 범위는 선언에서 온다. `scope`가 `global`인 페이지는 배지를 보이고, 프로젝트가 덮어쓸 수 있는 키는 선언 항목과 Order·SetList 구성 요소에서 온다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
 - F1441: mygo registry 는 호출자 표면에 등록된 명령의 매개변수를 검사하므로, 알 수 없는 멤버와 빠진 필수 멤버를 page 와 같은 텍스트로 거부한다.
 - F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.

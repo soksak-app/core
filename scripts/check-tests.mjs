@@ -1140,6 +1140,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1250-3-18",
+    implementation: [
+      { file: "packages/workbench/settings-pages.js", symbol: "function pageScopeKeys(page) {" },
+      { file: "packages/workbench/settings-pages.js", symbol: "if (pageOf(page).scope === \"global\") return badge(" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-page-scope-declared.test.mjs", id: "a page declared with scope global shows the badge global-only while a project is selected" },
+    ],
+    expected: "A page declared with scope global shows the badge global-only, and the keys of its scope come from its declared items and from the Order and SetList components.",
+    levels: ["unit"],
+  },
+  {
     id: "F1250-3-17",
     implementation: [
       { file: "packages/workbench/settings-ui.js", symbol: "const page = pageOf(state.page);" },

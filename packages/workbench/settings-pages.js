@@ -1,7 +1,7 @@
 // The core pages of the settings tab: Appearance, Workspace, Behavior, Agent integration and Diagnostics (docs/spec/settings.md#pages). Each row is drawn from the
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
-import { ALL_ROWS, choicesOf, rangeOf, rowOfItem, rowsOf, sectionsOf } from "./settings-rows.js";
+import { ALL_ROWS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented, select as designSelect } from "./settings-components.js";
 import { folderBox, folderPath, lookPreviewBox, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
@@ -181,29 +181,27 @@ const declaredRow = (page, declared) => (item) => {
 /** The count of setup parts that are not ok, for the menu badge (docs/spec/settings.md#menu). */
 export const setupWarnings = () => setupParts.parts().filter((part) => part.state !== "ok").length;
 
-/** The keys of a page that a project can override: its rows, the sidebar keys of Workspace, and the sets of Sidebar sets (docs/spec/settings.md#scope-of-a-control). */
-const PAGE_KEYS = {
-  look: () => rowsOf("look").map((def) => def.key),
-  workspace: () => [...rowsOf("workspace").map((def) => def.key), "left", "right", "top", "bottom", "links"],
-  sets: () => ["sets", "links"],
-  behavior: () => rowsOf("behavior").map((def) => def.key),
-  agents: () => [],
-  diag: () => [],
-  // The plugin pages hold no setting of their own; their head has no scope control.
-  installed: () => [],
-  browse: () => [],
-};
+/** The keys that a component of the component set stores beyond its declared key (docs/spec/settings.md#scope-of-a-control). */
+const STORED_KEYS = { Order: ["left", "right", "top", "bottom", "links"], SetList: ["sets", "links"] };
 
-/** The pages that have a setting outside rowsOf and that no project can override: the agent page, whose setup parts are common (docs/spec/settings.md#agents). */
-const GLOBAL_PAGES = new Set(["agents"]);
+/**
+ * The keys of a page that a project can override: the key of each declared item, and the keys that its Order and SetList components
+ * store (docs/spec/settings.md#scope-of-a-control).
+ */
+function pageScopeKeys(page) {
+  const keys = sectionsOf(page).flatMap((section) => section.items.flatMap((item) => item.key !== undefined ? [item.key] : (STORED_KEYS[item.component] ?? [])));
+  return [...new Set(keys)];
+}
 
 /**
  * The scope control of the page head (docs/spec/settings.md#page-head): the segment global | <project> · <n> while a project is selected and the page
  * has a setting that a project can override, the badge global only when the page has settings but none that a project can override, and null otherwise.
  */
 export function headScope(page) {
-  const overridable = PAGE_KEYS[page]().filter((key) => !global(key));
-  if (overridable.length === 0) return ALL_ROWS.some((row) => row.page === page) || GLOBAL_PAGES.has(page) ? badge("전역 전용", "neutral") : null;
+  // A page declared with scope global shows the badge in place of the control, whatever its keys (docs/spec/settings.md#declarations).
+  if (pageOf(page).scope === "global") return badge("전역 전용", "neutral");
+  const overridable = pageScopeKeys(page).filter((key) => !global(key));
+  if (overridable.length === 0) return ALL_ROWS.some((row) => row.page === page) ? badge("전역 전용", "neutral") : null;
   return projectSelected() ? scopeSegment(overridable) : null;
 }
 
