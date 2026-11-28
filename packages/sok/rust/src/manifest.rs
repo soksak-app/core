@@ -3022,5 +3022,9 @@ mod depends_on_tests;
 #[path = "manifest_section_rules_test.rs"]
 mod section_rules_tests;
 
+#[cfg(test)]
+#[path = "manifest_setup_status_test.rs"]
+mod setup_status_tests;
+
 #[path = "manifest_secret_test.rs"]
 mod secret_tests;

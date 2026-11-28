@@ -9,6 +9,7 @@ import (
 func programsManifest(pattern string) map[string]any {
 	return map[string]any{
 		"id":          "probe",
+		"maker":       "acme",
 		"name":        "Probe",
 		"description": "Sample.",
 		"surface":     map[string]any{"composition": map[string]any{"kind": "view", "page": "ui/page.html"}},
