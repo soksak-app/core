@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1250-4-13-22: The PluginHead and InstalledList items of Installed run their declared commands by position in both hosts, the readers of plugin.json refuse another count, and mygo draws both components on a plugin page.
+- F1290-12-17: The button of a missing sidebar note is drawn by paintButton in components_sidebar.go, so sidebar_missing.go sets no look.
 - F1290-12-15: The text field of the plain controls is drawn by PlainControls.field in components_controls.go, so plain_controls.go sets no look.
 - F1358: The records and source references of the settings series pass `make check-docs`: anchors, literal verbs, closure and held fields, changelog order and pairs, and the font notice translation.
 - F1217-17-7-3: The mygo meta line of a plugin row shows the package or key, the version, and the maker when it is not soksak.

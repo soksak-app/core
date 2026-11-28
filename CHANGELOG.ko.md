@@ -5,6 +5,7 @@
 
 ## 2026-11-28
 - F1250-4-13-22: 설치됨의 PluginHead와 InstalledList item이 두 host에서 선언된 명령을 위치대로 실행하고, plugin.json reader는 다른 개수를 거부하며, mygo는 두 컴포넌트를 플러그인 페이지에서 그린다.
+- F1290-12-17: 누락된 사이드바 알림의 버튼은 components_sidebar.go의 paintButton이 그려서 sidebar_missing.go는 look을 설정하지 않는다.
 - F1290-12-15: 평범한 컨트롤의 글자 칸은 components_controls.go의 PlainControls.field가 그려서 plain_controls.go는 look을 설정하지 않는다.
 - F1358: settings series의 기록과 source 참조가 `make check-docs`를 통과한다: anchor, 문자 그대로의 동사, 종결과 보류 칸, changelog 순서와 쌍, font notice 번역.
 - F1217-17-7-3: mygo plugin row의 메타 줄이 패키지 또는 키, 버전, soksak이 아닌 만든 이를 보인다.

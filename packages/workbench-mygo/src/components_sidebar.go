@@ -313,3 +313,21 @@ func styleFoldHover(fold ui.Element, theme *ui.Theme, metrics SidebarMetrics) ui
 	fold.Background(faded(theme.Text, metrics.FoldHoverMix))
 	return theme.Text
 }
+
+// paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
+func paintButton(button ui.Element, look ButtonLook) ui.Color {
+	fill, ink := look.Fill, look.Ink
+	if button.Hovered() {
+		if look.Hover.A > 0 {
+			fill = over(fill, look.Hover)
+		}
+		if look.HoverInk.A > 0 {
+			ink = look.HoverInk
+		}
+	}
+	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
+	if look.Height > 0 {
+		button.Height(look.Height)
+	}
+	return ink
+}

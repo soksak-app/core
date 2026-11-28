@@ -161,24 +161,6 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// paintButton gives the element of a button the look and returns the color of its label, which the pointer over it changes.
-func paintButton(button ui.Element, look ButtonLook) ui.Color {
-	fill, ink := look.Fill, look.Ink
-	if button.Hovered() {
-		if look.Hover.A > 0 {
-			fill = over(fill, look.Hover)
-		}
-		if look.HoverInk.A > 0 {
-			ink = look.HoverInk
-		}
-	}
-	button.Padding(look.PadY, look.PadX).Border(look.Border, look.Edge).Radius(look.Radius).Background(fill).AlignItems(ui.Center)
-	if look.Height > 0 {
-		button.Height(look.Height)
-	}
-	return ink
-}
-
 // MissingLook is the look of the missing note of the design (.miss-note): the warning color, the text size of the card form, the gap
 // between its icon, its text and its button, the size of the warn icon, the text size, the line height, the icon column and the margin
 // under the note of the side form, the warn icon and the small secondary Button.

@@ -21,6 +21,7 @@ var pageLookFiles = []string{
 	"debug_screen.go",
 	"chrome.go",
 	"plain_controls.go",
+	"sidebar_missing.go",
 }
 
 func TestPageFilesSetNoLookOfTheirOwn(t *testing.T) {

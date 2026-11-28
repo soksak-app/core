@@ -296,6 +296,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1290-12-17",
+    implementation: [
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "func paintButton(" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/src/look_setters_test.go", id: "TestPageFilesSetNoLookOfTheirOwn" },
+    ],
+    expected: "The page file of the missing sidebar note sets no look: its button is painted by paintButton, and the check of page files passes for sidebar_missing.go.",
+    levels: ["unit"],
+  },
+  {
     id: "F1290-12-15",
     implementation: [
       { file: "packages/workbench-mygo/src/components_controls.go", symbol: "func (p PlainControls) field(" },
