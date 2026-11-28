@@ -23,6 +23,7 @@ fn manifest_with_rules(rules: Value) -> Value {
 }
 
 // A section takes the optional rules of the spec: minBelowMax and inRange name the items of the section (docs/spec/settings.md#declarations).
+// contract: manifest.section.takes-min-below-max-and-in-range
 #[test]
 fn section_takes_rules_that_name_min_below_max_and_in_range() {
     let rules = json!([
@@ -33,6 +34,7 @@ fn section_takes_rules_that_name_min_below_max_and_in_range() {
 }
 
 // A section rule that names no known rule is refused by name, with its position (docs/spec/settings.md#declarations).
+// contract: manifest.section.refuses-an-unknown-rule
 #[test]
 fn section_refuses_a_rule_that_names_no_known_rule() {
     let rules = json!([{"rule": "sum", "min": "probe.low", "max": "probe.high"}]);

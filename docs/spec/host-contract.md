@@ -140,6 +140,8 @@ Items:
 | `window.facts.activation-observation-declares-its-schema` | The `host.window` declaration gives `activationObservation` the properties `registered` `{"type": "boolean"}` and `count` `{"type": "string", "pattern": "^(0\|[1-9][0-9]*)$"}`. | all |
 | `window.facts.display-and-order` | `host.window` reports `display` and `order` as the native window facts give them: the index of the display of the window and `{index, count, otherInFront}`, its place among the windows of its level on the screen, each `null` when the facts cannot tell. | all |
 | `window.order.raise-and-lower` | The host declares `host.window.raise` and `host.window.lower` as commands with empty parameters and a null result, which order the native window of the window through the platform. | all |
+| `manifest.section.refuses-an-unknown-rule` | A section rule that names no known rule is refused with the error `rule must be minBelowMax or inRange`, which names the page, the section and the rule index. | all |
+| `manifest.section.takes-min-below-max-and-in-range` | A section with the rules `minBelowMax` and `inRange` that name known keys is accepted. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | A secret text item with no consumer, a consumer that is not a plugin id, a default, a field that is unknown or a scope is refused with the reason that names it. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | A secret text item with a consumer is accepted by the manifest validator. | all |
 | `page-wire.notice.is-acknowledged-by-its-channel` | The page wire channel answers each notice line with the line `ack` and the notice name. | mygo only: only the mygo page wire channel test runs the channel as a child process; no Wails test covers this case |

@@ -11,6 +11,7 @@ func sectionRules(rules []any) map[string]any {
 }
 
 // A section takes the optional rules of the spec: minBelowMax and inRange name the items of the section (docs/spec/settings.md#declarations).
+// contract: manifest.section.takes-min-below-max-and-in-range
 func TestSectionTakesRulesThatNameMinBelowMaxAndInRange(t *testing.T) {
 	rules := []any{
 		map[string]any{"rule": "minBelowMax", "min": "probe.low", "max": "probe.high"},
@@ -22,6 +23,7 @@ func TestSectionTakesRulesThatNameMinBelowMaxAndInRange(t *testing.T) {
 }
 
 // A section rule that names no known rule is refused by name, with its position (docs/spec/settings.md#declarations).
+// contract: manifest.section.refuses-an-unknown-rule
 func TestSectionRefusesARuleThatNamesNoKnownRule(t *testing.T) {
 	rules := []any{map[string]any{"rule": "sum", "min": "probe.low", "max": "probe.high"}}
 	err := ValidateManifest(sectionRules(rules))
