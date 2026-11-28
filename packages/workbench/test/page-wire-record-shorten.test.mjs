@@ -19,7 +19,7 @@ test("a second test of one run that records a case the run already recorded fail
   process.env.PAGE_WIRE_RECORD = CASE;
   try {
     const dir = pathToFileURL(`${directory}/`);
-    openPageWire(CASE, dir);
+    openPageWire(CASE, dir).finish();
     assert.throws(() => openPageWire(CASE, dir),
       (error) => error.message.includes(`${CASE}: `) && error.message.includes("recorded by a second test of this run") && error.message.includes("record of one test"));
     assert.equal(readFileSync(file, "utf8"), before);

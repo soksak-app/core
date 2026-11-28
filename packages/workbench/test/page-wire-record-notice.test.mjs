@@ -37,6 +37,7 @@ test("a recording writes the notice that the test delivers, with its generated i
     const written = JSON.parse(readFileSync(file, "utf8"));
     assert.deepEqual(written.steps, [{ notice: { event: EVENT, payload: { id: "$generated-1", count: 2 } } }]);
     assert.equal(written.variables["generated-1"].example, GENERATED);
+    wire.finish();
   });
 });
 
@@ -47,6 +48,7 @@ test("a recording refuses a deliverNotice that names no event and payload, and w
     await wire.on(EVENT, () => {});
     assert.throws(() => wire.deliverNotice(), (error) => error.message.includes("notice-refused: ") && error.message.includes("only when the test gives its event and payload"));
     assert.equal(readFileSync(file, "utf8"), before);
+    assert.throws(() => wire.finish(), /only when the test gives its event and payload/);
   });
 });
 

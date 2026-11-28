@@ -216,11 +216,18 @@ const recordedBy = new Map();
 const openedAt = () => new Error().stack.split("\n").find((line) => line.trim().startsWith("at ") && !/runtime[\/\\](page-wire|index)\.js/.test(line))?.trim().slice(3) ?? "an unknown caller";
 
 // `directory` is the case directory; the tests of the recorder pass a directory of their own, and every other caller uses the committed cases.
+// The names of the cases whose wire is open and not finished, in the order of their opening. A recording that starts while another wire is open
+// would take the calls of the page work that the earlier test left running (see the finished calls of openPageWire).
+const openWires = [];
+
 export function openPageWire(name, directory = CASE_DIRECTORY) {
   // A recording (PAGE_WIRE_RECORD=<case name>) writes only the case that its command names. Every other case of the run replays,
   // so a test file that opens several cases records one of them without a refusal from the others.
   const target = process.env.PAGE_WIRE_RECORD ?? "";
   const recording = target === name;
+  if (recording && openWires.length > 0) {
+    throw new Error(`the recording of ${JSON.stringify(name)} starts while ${openWires.map((open) => JSON.stringify(open)).join(", ")} ${openWires.length === 1 ? "is" : "are"} not finished: each test that opens a case calls its finish()`);
+  }
   const caseFile = new URL(`${name}.json`, directory);
   // A recording starts from the case of the name, or from an empty case when the file does not exist yet.
   const own = recording && !existsSync(caseFile)
@@ -244,6 +251,7 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   const filtered = new Set(kase.filter ?? []);
   // Only the recorded case answers the calls that it holds no reply for. Every other case replays against its own steps.
   const wire = createWire(name, kase, recording ? SHAPE : { ...SHAPE, recordReplies: {} });
+  openWires.push(name);
   const calls = [];
   // Writes the case file of a recording: the steps that the recording wrote since the start case, with the variables of the recording.
   const writeRecording = () => {
@@ -257,7 +265,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
   // The listeners of the page, by event.
   const listeners = new Map();
 
+  // Set by finish: a call after it belongs to page work that outlived its test, which the next test would otherwise record or answer.
+  let finished = false;
   const call = (callName, payload, options) => {
+    if (finished) return Promise.reject(new Error(`the page called ${JSON.stringify(callName)} of the case ${JSON.stringify(name)} after its test finished the case: page work of an earlier test is still running`));
     if (filtered.has(callName)) return Promise.resolve(FILTERED_REPLIES[callName]);
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
@@ -347,6 +358,11 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       wire.advance();
       for (const listener of registered) listener(wire.substitute(step.notice.payload));
     },
-    finish: wire.finish,
+    finish() {
+      finished = true;
+      const at = openWires.indexOf(name);
+      if (at >= 0) openWires.splice(at, 1);
+      return wire.finish();
+    },
   };
 }

@@ -32,7 +32,6 @@ recordWorkbenchStart(new URL("http://localhost/"), performance.timeOrigin);
 await flushEvents();
 logGate.set(ERRORS_ONLY);
 wire.finish();
-wire = selectPageWire("surface-view-source-generation");
 
 function seedViewSource(plugin, surface, generation = 1) {
   seedSourceOrigins({ floor: generation, views: { [surface]: generation } });
@@ -65,6 +64,7 @@ async function end() {
 }
 
 test("a queued view call from a retired source generation does not reach the replacement command layer", { timeout: 5000 }, async () => {
+  wire = selectPageWire("surface-view-source-generation");
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?view-source-generation");
   const pluginId = "fixture-generation-plugin";
