@@ -105,13 +105,24 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 		}
 		return float32(value)
 	}
-	name, badge := textLeaf(f, "하나").Bounds, textLeaf(f, "목록").Bounds
+	// The name and the layout badge are the weight 600 texts; the chip of the same text has weight 400 (.set-n and .sl-n of the design).
+	nameNode, ok := setCardNameAt(f.tester.ElementTree(), "하나")
+	if !ok {
+		t.Fatal("the set card holds no name 하나")
+	}
+	badgeNode, ok := setCardNameAt(f.tester.ElementTree(), "목록")
+	if !ok {
+		t.Fatal("the set card holds no layout badge 목록")
+	}
+	name, badge := nameNode.Bounds, badgeNode.Bounds
 	chips := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.chip")
 	if len(chips) == 0 {
 		t.Fatal("the set list shows no section chip")
 	}
-	if gap, want := badge.X-(name.X+name.W), metric("set-card-name-gap"); math.Abs(float64(gap-want)) > 0.5 {
-		t.Errorf("the layout badge starts %v after the name, not set-card-name-gap %v", gap, want)
+	// The badge is a .c-badge of the design, which has set-badge-pad at each side of its text; the box starts set-card-name-gap after the name.
+	badgeBox := badge.X - metric("set-badge-pad")
+	if gap, want := badgeBox-(name.X+name.W), metric("set-card-name-gap"); math.Abs(float64(gap-want)) > 0.5 {
+		t.Errorf("the layout badge box starts %v after the name, not set-card-name-gap %v", gap, want)
 	}
 	// The chips of the first set of the fixture are the first chips under its head.
 	bottom := max(name.Y+name.H, badge.Y+badge.H)
@@ -146,13 +157,13 @@ func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
 	}
 	lineOf := func(size float32) float32 { return float32(math.Floor(float64(size)*leading + 1e-3)) }
 	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
-	if want := lineOf(fontSize("text-control-at-base")); name.Bounds.H != want {
-		t.Errorf("the name of the set is %v high, its line height at the control text size is %v", name.Bounds.H, want)
+	if want := lineOf(fontSize("set-text")); name.Bounds.H != want {
+		t.Errorf("the name of the set is %v high, its line height at the text size of the tab is %v", name.Bounds.H, want)
 	}
 }
 
-// TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign checks the name of a set as the .set-n of the design: weight 600 at the control
-// text size of the settings tab, which the width of the name shows (design settings-36 11.html line 289, docs/spec/settings.md#sidebar-sets).
+// TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign checks the name of a set as the .set-n of the design: weight 600 at the text size of
+// the settings tab, 12.5 points, which the width of the name shows (design settings-36 11.html line 289, docs/spec/settings.md#sidebar-sets).
 func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
@@ -164,7 +175,8 @@ func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 	}
 	base, _ := declared.Metric("text-base")
 	leading, _ := declared.Metric("line-height")
-	at, _ := declared.Metric("text-control-at-base")
+	// The .set-n of the design has no size of its own: it inherits the 12.5 points of the tab (.set-root), the set-text token.
+	at, _ := declared.Metric("set-text")
 	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
 	size := float32(values["size"].(float64) * at / base)
 	layout := ui.ShapeRichTextWith([]ui.Span{{Text: name.Label, Size: size, Weight: 600}}, ui.Font{Size: size, Weight: 600, LineHeight: float32(leading)},
