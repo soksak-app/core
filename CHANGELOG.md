@@ -17,6 +17,7 @@
 - F1250-6-1: `settingDeclarations` refuses a flat map of setting names at load with the error that names the plugin and the removed flat form, as the other readers do; the web host no longer reads a flat map without an error.
 - F1337: The row of the units that the series lacked is complete: each child is complete or closed with its reason.
 - F1250-4-17: Every select of the web settings tab is the Select of the component set: a choice of four or more values, the set of a side link, the sort of Browse and the kind of a new account no longer draw a native select element.
+- F1385-4: The Rust grants reader refuses a plugin.json whose members do not decode with `<file>: plugin.json does not parse: <decoder error>`, the text the Go reader gives.
 - F1385-3: The folder grant contract states that the granted folder is the value the person stored in the global setting, with no default, and that a grant request fails for a surface of another window.
 - F1385-3: The folder grant contract names the grant operations `list`, `read`, `readBytes` and `git`, and the containment refusal text `path "<path>" leaves the root`.
 - F1385-1: The manifest reader refuses a folder grant whose sidecar does not declare `grant: true` in its `sidecar.json`, and `grants` that is `null` or holds a non-object, with the refusal texts of the sidecar contract; the Go and Rust hosts give the same texts. The grant tests name the declaration the manifest reader checks.

@@ -181,6 +181,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | grant의 `sidecar`가 plugin의 dependency가 아니다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> is not a dependency` |
 | grant의 `setting`이 전역 `Folder` 설정이 아니다 | host, manifest를 읽을 때 | `plugin <id>: grant setting <키> is not a global folder setting` |
 | grant가 `sidecar`와 `setting` 쌍을 반복한다 | host, manifest를 읽을 때 | `plugin <id>: grant <sidecar> <키> is repeated` |
+| 올바른 JSON이지만 member의 형식이 grant manifest 형식으로 decode되지 않는다(잘못된 형식의 member) | host, manifest를 읽을 때 | `<file>: plugin.json does not parse: <decoder error>` |
 | grant의 설치된 sidecar에 설치된 version이 없다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> has no installed version` |
 | grant의 설치된 sidecar의 `sidecar.json`을 읽거나 parse할 수 없다 | host, manifest를 읽을 때 | `plugin <id>: grant sidecar <name> declaration is not readable` |
 | grant의 sidecar가 `sidecar.json`에 `grant: true`를 선언하지 않았다 | host, manifest를 읽을 때. 전송 때 다시 확인한다 | `sidecar <name>: does not serve folder grant requests` |

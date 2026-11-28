@@ -164,3 +164,35 @@ fn installed_grants_refuses_the_grants_that_are_not_servable_or_not_well_formed(
     ];
     assert_eq!(grants, want);
 }
+
+// contract: installed.grants.refuses-invalid-grants
+#[test]
+fn installed_grants_fails_the_read_of_a_plugin_json_that_does_not_parse() {
+    let config = folder::Folder::new();
+    write_installed(
+        config.path(),
+        &[
+            (
+                "plugins/installed.json",
+                r#"{"format": 3, "plugins": {"tty": {"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}"#,
+            ),
+            (
+                "plugins/tty/0.1.0/package.json",
+                r#"{"name": "@scope/plugin-tty"}"#,
+            ),
+            (
+                "plugins/tty/0.1.0/plugin.json",
+                r#"{"id": "tty", "settings": "not a list"}"#,
+            ),
+        ],
+    );
+    let error = installed::installed_grants(config.path()).unwrap_err();
+    let want = format!(
+        "{}: plugin.json does not parse: ",
+        config
+            .path()
+            .join("plugins/tty/0.1.0/plugin.json")
+            .display()
+    );
+    assert!(error.starts_with(&want), "error = {error}, want {want}");
+}

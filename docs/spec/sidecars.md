@@ -181,6 +181,7 @@ A sidecar with `grant: true` replies to a grant request only with the operations
 | the `sidecar` of a grant is not a dependency of the plugin | host, when the manifest is read | `plugin <id>: grant sidecar <name> is not a dependency` |
 | the `setting` of a grant is not a global `Folder` setting of the plugin | host, when the manifest is read | `plugin <id>: grant setting <key> is not a global folder setting` |
 | a grant repeats a pair of `sidecar` and `setting` | host, when the manifest is read | `plugin <id>: grant <sidecar> <key> is repeated` |
+| a `plugin.json` that is valid JSON but whose members do not decode into the manifest form of grants (a member of the wrong type) | host, when the manifest is read | `<file>: plugin.json does not parse: <decoder error>` |
 | the installed sidecar of a grant has no installed version | host, when the manifest is read | `plugin <id>: grant sidecar <name> has no installed version` |
 | the `sidecar.json` of the installed sidecar of a grant cannot be read or parsed | host, when the manifest is read | `plugin <id>: grant sidecar <name> declaration is not readable` |
 | the sidecar of the grant does not declare `grant: true` in its `sidecar.json` | host, when the manifest is read; a send checks it again | `sidecar <name>: does not serve folder grant requests` |

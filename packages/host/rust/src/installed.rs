@@ -585,7 +585,8 @@ fn parse_plugin_grants(
         #[serde(default)]
         scope: String,
     }
-    let manifest: Manifest = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let manifest: Manifest = serde_json::from_str(text)
+        .map_err(|error| format!("plugin.json does not parse: {error}"))?;
     let items = match manifest.grants {
         None => return Ok(Ok(vec![])),
         Some(serde_json::Value::Array(items)) => items,

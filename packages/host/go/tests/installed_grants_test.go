@@ -1,7 +1,9 @@
 package host_test
 
 import (
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
@@ -70,5 +72,20 @@ func TestInstalledGrantsRefusesTheGrantsThatAreNotServableOrNotWellFormed(t *tes
 	}
 	if !reflect.DeepEqual(grants, want) {
 		t.Fatalf("grants = %+v, want %+v", grants, want)
+	}
+}
+
+// contract: installed.grants.refuses-invalid-grants
+func TestInstalledGrantsFailsTheReadOfAPluginJSONThatDoesNotParse(t *testing.T) {
+	config := t.TempDir()
+	support.WriteInstalled(t, config, map[string]string{
+		"plugins/installed.json":         `{"format": 3, "plugins": {"tty": {"version": "0.1.0", "path": "plugins/tty/0.1.0", "enabled": true, "sidecars": {}}}, "sidecars": {}}`,
+		"plugins/tty/0.1.0/package.json": `{"name": "@scope/plugin-tty"}`,
+		"plugins/tty/0.1.0/plugin.json":  `{"id": "tty", "settings": "not a list"}`,
+	})
+	_, err := host.InstalledGrants(config)
+	want := filepath.Join(config, "plugins", "tty", "0.1.0", "plugin.json") + ": plugin.json does not parse: "
+	if err == nil || !strings.HasPrefix(err.Error(), want) {
+		t.Fatalf("err = %v, want a read error that starts with %q", err, want)
 	}
 }
