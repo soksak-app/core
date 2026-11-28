@@ -253,3 +253,28 @@ func (s *Shell) cardStatusRow(c *ui.Context, id string, height float32, children
 func (s *Shell) statusNote(c *ui.Context, text string, color ui.Color) {
 	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(color)
 }
+
+// headButtonStyle is the look of a button of a card head: its corner radius, and its fill, the faded Fg of the inset mix, when the
+// pointer is over the button. A button at rest has no fill.
+type headButtonStyle struct {
+	fill   ui.Color
+	filled bool
+	radius float32
+}
+
+// headButtonLook returns the look of a button of a card head, hovered or at rest, with the inset mix and the radius of a small control.
+func headButtonLook(palette Palette, hovered bool, insetMix, radius float32) headButtonStyle {
+	if !hovered {
+		return headButtonStyle{radius: radius}
+	}
+	return headButtonStyle{fill: faded(palette.Fg, insetMix), filled: true, radius: radius}
+}
+
+// headButton applies the look of a button of a card head to its element el: the radius, and the fill when the button is hovered.
+func headButton(el ui.Element, look headButtonStyle) ui.Element {
+	el.Radius(look.radius)
+	if look.filled {
+		el.Background(look.fill)
+	}
+	return el
+}

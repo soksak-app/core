@@ -761,15 +761,14 @@ func (s *Shell) headButton(c *ui.Context, name, command, item string, params any
 
 // dressHeadButton gives a button its size, its title and its hover, or the look of a button that waits.
 func (s *Shell) dressHeadButton(button ui.Element, title string, disabled bool) {
-	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title)
+	button.Size(s.metrics.cardButton, s.metrics.cardButton).Center().Label(title).Tooltip(title)
 	if disabled {
+		headButton(button, headButtonLook(s.palette, false, s.metrics.insetMix, s.radiusSmall()))
 		button.Disabled(true).Opacity(s.metrics.disabledOpacity).Cursor(ui.CursorNotAllowed)
 		return
 	}
 	button.Cursor(ui.CursorPointer)
-	if button.Hovered() {
-		button.Background(faded(s.palette.Fg, s.metrics.insetMix))
-	}
+	headButton(button, headButtonLook(s.palette, button.Hovered(), s.metrics.insetMix, s.radiusSmall()))
 }
 
 // headIconColor is the color of the icon of a button of a head.
