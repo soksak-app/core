@@ -30,18 +30,18 @@ test("showing the group reads the parts, window-active and setup-changed read th
   await settled();
   assert.equal(wire.calls.length, 1, "a redraw of the shown group read the parts again");
 
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "window-active" });
   await settled();
   assert.deepEqual(shown, ["setup: login shell /bin/zsh: no environment within 10 s"], "the failed read is not shown through the error display");
   assert.equal(parts.status().parts.length, 3, "a failed read replaced the parts of the last read");
 
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "setup-changed" });
   await settled();
   assert.deepEqual(parts.status().parts.map(({ part, state }) => [part, state]), [["path", "ok"], ["skill", "ok"], ["mcp", "ok"]]);
 
   parts.show(false);
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "window-active" });
+  wire.deliverNotice({ event: "setup-changed" });
   await settled();
   assert.equal(wire.calls.length, 3, "a window-active or setup-changed of a hidden group read the parts");
   await wire.finish();

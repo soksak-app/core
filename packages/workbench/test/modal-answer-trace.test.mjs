@@ -31,7 +31,7 @@ test("an answer that reaches the receiver of a modal is traced as modal.answer w
   const picked = [];
   overlay.show(el, { x: 0, y: 0, w: 10, h: 10 }, (key, value) => picked.push([key, value]));
   await orderedCallsAnswered();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "core.modal.dismiss", value: "" } });
   assert.deepEqual(picked, [["core.modal.dismiss", ""]]);
   await flushEvents();
   assert.deepEqual(traceOf(wire), [{ event: "modal.answer", fields: { key: "core.modal.dismiss" } }]);
@@ -46,7 +46,7 @@ test("a state report of the modal document is not an answer and is not traced", 
   const el = document.getElementById("menu");
   overlay.show(el, { x: 0, y: 0, w: 10, h: 10 }, () => {});
   await orderedCallsAnswered();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "overlay-pick", payload: { id: "menu", key: "document", value: "{}" } });
   await flushEvents();
   assert.deepEqual(traceOf(wire), []);
   await wire.finish();

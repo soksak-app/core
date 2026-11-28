@@ -79,12 +79,12 @@ test("the ingress applies the lifecycle events that arrive before the host seed,
   const origins = await import("../source-origins.js?ingress");
   const started = origins.startSourceOriginIngress();
   // The registration arrives before the query answer, so the module keeps it until the seed is applied.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "view-source-registered", payload: { plugin: "probe", surface: "probe-view", generation: 5 } });
   await started;
   assert.equal(origins.sourceOrigin("probe", "probe-view"), 5, "the event received before the seed was not applied");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "view-source-ended", payload: { plugin: "probe", surface: "probe-view", generation: 5 } });
   assert.equal(origins.sourceOrigin("probe", "probe-view"), undefined, "a later end event was not applied");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "view-source-registered", payload: { plugin: "probe", generation: 6 } });
   assert.deepEqual(dispatched, ["source origin ingress: view source lifecycle event of probe requires a surface"]);
   await wire.finish();
 });

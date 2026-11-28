@@ -26,10 +26,10 @@ test("the plugin state and the application update are read again each time the h
   followActivation();
   assert.deepEqual(wire.calls, [], "the state was read before the window became active");
   // The first window-active notice: the state and the update are read, then the batch of the window event and the reread record follow.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "window-active" });
   await flushEvents();
   assert.deepEqual(hostCalls().toSorted(), ["appUpdateState", "pluginsState"]);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "window-active" });
   await flushEvents();
   assert.deepEqual(hostCalls().toSorted(), ["appUpdateState", "appUpdateState", "pluginsState", "pluginsState"]);
   // Each host event is recorded when the page receives it, and the registry reread is recorded after the state is read.

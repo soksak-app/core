@@ -115,8 +115,8 @@ const runOf = { active: () => runActive(), onStart: (fn) => onRunStart(fn), onEn
 test("a later view event waits for the earlier event delivery", async () => {
   const { subs } = open("ordered-delivery");
   await subs.native("image-event");
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "image-event", payload: { surface: "probe-surface", name: "probe-image", event: "press" } });
+  wire.deliverNotice({ event: "image-event", payload: { surface: "probe-surface", name: "probe-image", event: "release" } });
   await drained();
   const started = () => wire.calls.filter(({ name }) => name === "viewEvent").map(({ payload }) => payload.data.event);
   assert.deepEqual(started(), ["press"], "the second delivery must remain queued while the first is pending");
@@ -134,7 +134,7 @@ test("a native subscription is registered once and pushes each event of its name
   const first = subs.native("exposure-request");
   await first;
   assert.equal(await subs.native("exposure-request"), null);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { surface: "probe-surface", count: 1 } });
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "exposure-request", data: { surface: "probe-surface", count: 1 } }]);
   await subs.close();
@@ -175,7 +175,7 @@ test("a log levels subscription pushes each change of the stored levels once and
 test("a document stream message of a region is pushed to the view with its data", async () => {
   const { subs } = open("document-stream");
   await subs.native("document-stream");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "document-stream", payload: { surface: "probe-surface", document: "doc", handle: 3, message: { n: 1 } } });
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "document-stream", data: { surface: "probe-surface", document: "doc", handle: 3, message: { n: 1 } } }]);
   await subs.close();
@@ -190,7 +190,7 @@ test("a sidecar message subscription adds the host route of the view once, a res
   const routes = () => wire.calls.filter(({ name }) => name === "viewSidecarRoute")
     .map(({ payload }) => `${payload.on ? "on" : "off"} ${payload.sidecar} ${payload.id}`);
   assert.deepEqual(routes(), ["on fixture-sidecar probe-surface"], "the host posts the messages, so the page adds one route and pushes none");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-failure", payload: { sidecar: "fixture-sidecar", surface: "probe-surface", reason: "exited" } });
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "sidecar.failure", data: { id: "probe-surface", reason: "exited" } }]);
   await subs.restart();
@@ -205,7 +205,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
   const left = playChange("leftOut");
   assert.equal(left.value, true);
   hideSectionSurface(SECTION);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { surface: "spc-aaaaaa/left/probe.tree", n: 1 } });
   await subs.idle();
   assert.deepEqual(pushed(), [], "a left-out view received an event");
   assert.deepEqual(canceled, ["exposure-request"]);
@@ -213,7 +213,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
   const drawn = playChange("leftOut");
   assert.equal(drawn.value, false);
   showSectionSurface(SECTION);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { surface: "spc-aaaaaa/left/probe.tree", n: 2 } });
   await subs.idle();
   assert.deepEqual(pushed(), [{ event: "exposure-request", data: { surface: SECTION, n: 2 } }]);
   await subs.close();
@@ -223,7 +223,7 @@ test("an event for a view whose surface is left out is canceled without a push, 
 test("a push that the host refuses is reported with its text", async () => {
   const { subs, failures } = open("push-refused");
   await subs.native("exposure-request");
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { surface: "probe-surface" } });
   await subs.idle();
   assert.deepEqual(failures, ["view event exposure-request: probe-surface has no ready document"]);
   await subs.close();

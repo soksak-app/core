@@ -49,9 +49,9 @@ test("a view call of a surface with surface.unload waits for the tab state store
     globalThis.dispatchEvent = (event) => { reported.push(event.message); return true; };
     t.after(() => { globalThis.dispatchEvent = originalDispatchEvent; });
     // The three calls of the view reach the listener that the mount installed, in the order of the notices of the case.
-    wire.deliverNotice();
-    wire.deliverNotice();
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-tab-state-view-surface", plugin: "fixture-tab-state-view", generation: 1, id: 1, command: "tab.state.read", params: null } });
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-tab-state-view-surface", plugin: "fixture-tab-state-view", generation: 1, id: 2, command: "tab.title", params: "Early" } });
+    wire.deliverNotice({ event: "view-call", payload: { surface: "fixture-tab-state-view-surface", plugin: "fixture-tab-state-view", generation: 1, id: 3, command: "tab.state.write", params: { page: 4 } } });
     // A call runs in microtasks until it waits for the tab state store, so after the end of the microtask queue a call that did not
     // wait for the store has replied.
     await drained();

@@ -24,7 +24,7 @@ test("whenRepliesSent resolves after the reply of a running command request is s
   const running = new Promise((resolve) => { started = resolve; });
   registry.command("core.fixture.wait", () => new Promise((resolve) => { release = resolve; started(); }));
   await connectExposure({ settled: async () => {}, report: () => {} });
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { id: 7, method: "command.run", params: { name: "core.fixture.wait", params: {} } } });
   let sent = false;
   const waiting = whenRepliesSent().then(() => { sent = wire.calls.some(({ name, payload }) => name === "exposureReply" && payload.id === 7); });
   await running;
@@ -46,8 +46,8 @@ test("a command request is the event workbench.command with its name, duration a
   registry.command("core.fixture.fine", () => null);
   registry.command("core.fixture.broken", () => { throw new Error("broken on purpose"); });
   await connectExposure({ settled: async () => {}, report: () => {} });
-  wire.deliverNotice();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "exposure-request", payload: { id: 21, method: "command.run", params: { name: "core.fixture.fine", params: {} } } });
+  wire.deliverNotice({ event: "exposure-request", payload: { id: 22, method: "command.run", params: { name: "core.fixture.broken", params: {} } } });
   await whenRepliesSent();
   // The events of both commands are queued before their replies, so the promise of flushEvents covers their relay.
   await flushEvents();
@@ -74,7 +74,7 @@ test("the reply of a surface request without a view mark or surface port passes 
   const gated = [];
   gateSurfaceReplies((surface, send) => { gated.push(surface); return send(); });
   try {
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "exposure-request", payload: { id: 31, surface: "fixture-view", method: "command.run", params: { name: "core.fixture.gated", params: {} } } });
     await whenRepliesSent();
     await flushEvents();
     assert.deepEqual(gated, ["fixture-view"], "the reply of the surface request did not pass the reply gate");
@@ -100,7 +100,7 @@ test("whenRepliesSent ends the diagnostic holds of surface replies, so a reload 
   gateSurfaceReplies(hold.gate, hold.endAll);
   try {
     hold.hold("fixture-held");
-    wire.deliverNotice();
+    wire.deliverNotice({ event: "exposure-request", payload: { id: 41, surface: "fixture-held", method: "command.run", params: { name: "core.fixture.held", params: {} } } });
     await hold.held("fixture-held");
     // The event of the held command reaches the host before the held reply is sent, so the batch of the page is sent first.
     await flushEvents();

@@ -21,11 +21,11 @@ test("each plugins-folders-changed notice reads the plugin state again, which ho
   followFolderChanges();
   assert.deepEqual(hostCalls(), [], "the state was read before the folders changed");
   let report = nextReport();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "plugins-folders-changed", payload: { folders: 1 } });
   await report;
   assert.deepEqual(hostCalls(), ["pluginsState"]);
   report = nextReport();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "plugins-folders-changed", payload: { folders: 0 } });
   await report;
   assert.deepEqual(hostCalls(), ["pluginsState", "pluginsState"]);
   assert.deepEqual(reported, [1, 0], "the state that the page holds does not follow the folder count");

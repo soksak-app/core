@@ -3,7 +3,7 @@
 // module of the workbench tests selects it (test/runtime/index.js). The check of the case and the matching of the calls are those of
 // @soksak/plugin-api/wire-case, which the view-wire reader shares.
 import { isDeepStrictEqual } from "node:util";
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createWire, readCase } from "@soksak/plugin-api/wire-case";
 import { ISSUED_ID } from "../../ids.js";
@@ -467,6 +467,9 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       const registered = [...(listeners.get(event) ?? [])];
       if (registered.length === 0) throw wire.fail(`step ${wire.cursor}: the page has no listener of the notice ${event}`);
       wire.advance();
+      // Diagnostic of the test sources (docs/spec/cases/page-wire/README.md): PAGE_WIRE_NOTICE_LOG names a file that receives, for each
+      // deliverNotice() without an argument, the call site and the event and payload of the notice that the replay plays.
+      if (notice === undefined && process.env.PAGE_WIRE_NOTICE_LOG) appendFileSync(process.env.PAGE_WIRE_NOTICE_LOG, `${JSON.stringify({ site: openedAt(), event, payload: wire.substitute(step.notice.payload) })}\n`);
       for (const listener of registered) listener(wire.substitute(step.notice.payload));
     },
     markStart,

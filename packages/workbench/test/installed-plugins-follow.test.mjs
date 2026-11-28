@@ -29,7 +29,7 @@ test("a change before the subscription is applied, and a newer change during the
   // The host installs `b` while the first apply runs. deliverNotice fails when the window has no listener for plugins-changed.
   // The wait for the second start is registered before the event, so a second apply that starts during the event is recorded in order.
   const secondApply = arrival();
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "plugins-changed" });
   order.push("first ended");
   finishes[0]({ reloaded: false });
   await secondApply;

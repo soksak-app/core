@@ -70,17 +70,17 @@ test("session.program refuses an invalid state, an unknown session and another o
     { session: "ses-other", plugin: SESSION, owner: OTHER, shownBy: null, program: null, params: null },
   ]);
   // Each refused report is reported and changes no state; the status keeps the state that it had.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "busy" } } });
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-9", state: "idle" } } });
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-other", state: "working" } } });
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [null, null]);
   // The accepted report changes the state of its session, and the page publishes the change.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "working" } } });
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [{ state: "working" }, null]);
   // The repeated state is accepted and changes nothing, so the published events hold the one change alone.
-  wire.deliverNotice();
+  wire.deliverNotice({ event: "sidecar-message", payload: { sidecar: "@scope/fixture-sidecar", surface: "tab-aaaaa1", body: { event: "session.program", session: "ses-keep", state: "working" } } });
   assert.deepEqual(ownedSessionsState().map(({ program }) => program), [{ state: "working" }, null]);
   await flushEvents();
   await wire.finish();
