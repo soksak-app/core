@@ -7,6 +7,7 @@ package adapter_test
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -19,6 +20,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // windowedChildHelper selects the child process of the windowed producer; its value is unused.
@@ -84,10 +86,7 @@ func TestMain(m *testing.M) {
 // runWindowedChild runs the application of the host with the workbench page as the main thread does in apps/wailsv3/src/main.go, and
 // ends when its standard input ends.
 func runWindowedChild() {
-	go func() {
-		_, _ = io.Copy(io.Discard, os.Stdin)
-		os.Exit(0)
-	}()
+	go readCommands(os.Stdin)
 	options, err := host.ParseArguments(os.Args[1:])
 	if err == nil {
 		err = host.ApplyArguments(options)
@@ -100,6 +99,63 @@ func runWindowedChild() {
 	adapter.RecordCallsTo(os.Stdout)
 	host.ExitOnFailure(adapter.Run(os.DirFS(frontend), options))
 	os.Exit(0)
+}
+
+// readCommands runs each command line of the standard input of the child and ends the child when the input ends. A line that is not a
+// command line ends the child with status 2 after its error is written to the standard error. A command that the page refuses is
+// written to the standard error, and the page records its reply as the call exposureReply.
+func readCommands(input io.Reader) {
+	scanner := bufio.NewScanner(input)
+	for scanner.Scan() {
+		name, params, err := parseCommandLine(scanner.Text())
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		if err := runCommand(name, params); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	os.Exit(0)
+}
+
+// parseCommandLine decodes a line `command <json>` of the child into the name and the params of the command. Params default to an
+// empty object.
+func parseCommandLine(line string) (string, json.RawMessage, error) {
+	rest, ok := strings.CutPrefix(line, "command ")
+	if !ok {
+		return "", nil, fmt.Errorf("the input line %q is not a command line", line)
+	}
+	var command struct {
+		Name   string          `json:"name"`
+		Params json.RawMessage `json:"params"`
+	}
+	if err := json.Unmarshal([]byte(rest), &command); err != nil {
+		return "", nil, fmt.Errorf("the command line is not JSON: %w", err)
+	}
+	if command.Name == "" {
+		return "", nil, fmt.Errorf("the command line names no command: %s", rest)
+	}
+	if len(command.Params) == 0 {
+		command.Params = json.RawMessage("{}")
+	}
+	return command.Name, command.Params, nil
+}
+
+// runCommand runs the command name with params on the main page of the window of the child, and returns the failure of the request.
+func runCommand(name string, params json.RawMessage) error {
+	windows := application.Get().Window.GetAll()
+	if len(windows) == 0 {
+		return fmt.Errorf("the command %s has no window to run in", name)
+	}
+	if _, err := adapter.RunPageCommand(context.Background(), windows[0].Name(), name, params); err != nil {
+		return fmt.Errorf("the command %s failed: %w", name, err)
+	}
+	return nil
 }
 
 // startWindowedChild starts the child with a disposable configuration directory whose log policy stores the debug level of every
@@ -173,22 +229,29 @@ func parseCallLine(t *testing.T, line string) callLine {
 	return record
 }
 
-// TestTheWindowedChildWritesTheFirstCallOfThePage starts the child and waits for the first call of the page on the standard output of
-// the child.
+// TestTheWindowedChildWritesTheFirstCallOfThePage starts the child and waits for the first call of the page with an argument on the
+// standard output of the child. The startup calls with no argument may come first in any order, so the check skips them.
 func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
 	_, lines := startWindowedChild(t)
-	select {
-	case line, ok := <-lines:
-		if !ok {
-			t.Fatal("the child ended before it wrote a call line")
+	deadline := time.After(windowedFirstCallLimit)
+	for {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before it wrote a call with an argument")
+			}
+			record := parseCallLine(t, line)
+			if len(bytes.TrimSpace(record.Payload)) == 0 || bytes.Equal(bytes.TrimSpace(record.Payload), []byte("null")) {
+				continue
+			}
+			// The payload of a call line is the one argument of the call, which the case records as its payload, not the list of arguments.
+			if !bytes.HasPrefix(bytes.TrimSpace(record.Payload), []byte("{")) && !bytes.HasPrefix(bytes.TrimSpace(record.Payload), []byte("\"")) {
+				t.Fatalf("the payload of the call %s is %s, want the one argument of the call", record.Name, record.Payload)
+			}
+			return
+		case <-deadline:
+			t.Fatalf("the child wrote no call with an argument within %v", windowedFirstCallLimit)
 		}
-		// The payload of a call line is the one argument of the call, which the case records as its payload, not the list of arguments.
-		record := parseCallLine(t, line)
-		if !bytes.HasPrefix(bytes.TrimSpace(record.Payload), []byte("{")) {
-			t.Fatalf("the payload of the first call is %s, want the one argument of the call as an object", record.Payload)
-		}
-	case <-time.After(windowedFirstCallLimit):
-		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
 	}
 }
 
@@ -196,19 +259,24 @@ func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
 // the command, which the child writes as the call exposureReply. The reply is a success: the page ran the declared command.
 func TestTheWindowedChildRunsACommandLine(t *testing.T) {
 	input, lines := startWindowedChild(t)
-	select {
-	case line, ok := <-lines:
-		if !ok {
-			t.Fatal("the child ended before it wrote a call line")
+	// The host refuses an exposure request before the page reports ready (WindowReady), so the command follows that call.
+	deadline := time.After(windowedFirstCallLimit)
+	ready := false
+	for !ready {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page reported ready")
+			}
+			ready = parseCallLine(t, line).Name == "WindowReady"
+		case <-deadline:
+			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
 		}
-		parseCallLine(t, line)
-	case <-time.After(windowedFirstCallLimit):
-		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
 	}
 	if _, err := fmt.Fprintln(input, `command {"name":"core.notices.toggle","params":{}}`); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.After(windowedFirstCallLimit)
+	deadline = time.After(windowedFirstCallLimit)
 	for {
 		select {
 		case line, ok := <-lines:
@@ -216,7 +284,7 @@ func TestTheWindowedChildRunsACommandLine(t *testing.T) {
 				t.Fatal("the child ended before the page replied to the command")
 			}
 			record := parseCallLine(t, line)
-			if record.Name != "exposureReply" {
+			if record.Name != "ExposureReply" {
 				continue
 			}
 			if len(record.Error) > 0 {
