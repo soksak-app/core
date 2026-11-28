@@ -370,21 +370,21 @@ func (s *Session) Started() []func() {
 			// When the notification center cannot be used, the application does not start (docs/spec/hosts.md).
 			if err := host.startNotifications(); err != nil {
 				s.unpublished <- err
-				framework.Quit()
+				StartupFailure("system notifications", err, framework.Quit)
 				return
 			}
 			// host.buttons holds the value of the operating system before endpoint.json is written. When the watch is not possible, the application does not
 			// start (docs/spec/exposure.md#host-entries).
 			if err := host.watchButtons(); err != nil {
 				s.unpublished <- err
-				framework.Quit()
+				StartupFailure("window buttons", err, framework.Quit)
 				return
 			}
 			// A client requests the first window as soon as it reads endpoint.json, so it is written after the window is registered. When it cannot be written,
 			// the application ends and the error is returned.
 			if err := host.endpoint.Publish("main"); err != nil {
 				s.unpublished <- fmt.Errorf("local endpoint: %w", err)
-				framework.Quit()
+				StartupFailure("local endpoint", err, framework.Quit)
 			}
 		},
 		func() { setupDockMenu(host) },

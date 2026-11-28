@@ -158,6 +158,21 @@ func HostQuitSource(request string) QuitSource {
 	return QuitSource{"source": "host", "request": request}
 }
 
+// StartupFailureSource is the source of the quit that a failed startup step asked for: the host, the request startup-failure, the name
+// of the step and the text of its error (docs/spec/host-contract.md#startup-failure).
+func StartupFailureSource(step string, err error) QuitSource {
+	return QuitSource{"source": "host", "request": "startup-failure", "step": step, "error": err.Error()}
+}
+
+// StartupFailure ends the application after the startup step failed: the failure is written to the application log as an error
+// record of the startup and to the standard error, and quit runs with the cause startup-failure and its source.
+func StartupFailure(step string, err error, quit func()) {
+	text := step + ": " + err.Error()
+	LogError("startup", text)
+	fmt.Fprintln(os.Stderr, "startup: "+text)
+	QuitWithCause("startup-failure", StartupFailureSource(step, err), quit)
+}
+
 // AppleEventQuitSource is a quit Apple event and the process that sent it, 0 when the event names none, with the bundle
 // identifier or name of that process while it runs, empty otherwise.
 func AppleEventQuitSource(senderPid int, sender string) QuitSource {
