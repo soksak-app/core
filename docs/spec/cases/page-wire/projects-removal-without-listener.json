@@ -1,0 +1,70 @@
+{
+  "name": "projects-removal-without-listener",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-39969b8f",
+  "steps": [
+    {
+      "change": {
+        "state": "workspace",
+        "value": {
+          "projects": []
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsRetain",
+        "payload": {
+          "surfaces": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "closed": 0
+        }
+      }
+    }
+  ]
+}
