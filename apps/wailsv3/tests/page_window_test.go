@@ -102,9 +102,9 @@ func runWindowedChild() {
 	os.Exit(0)
 }
 
-// TestTheWindowedChildWritesTheFirstCallOfThePage starts the child with a disposable configuration directory whose log policy stores
-// the debug level of every class, and waits for the first call of the page on the standard output of the child.
-func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
+// startWindowedChild starts the child with a disposable configuration directory whose log policy stores the debug level of every
+// class. It returns the standard input of the child and the lines of its standard output. The child is ended when the check ends.
+func startWindowedChild(t *testing.T) (io.WriteCloser, <-chan string) {
 	frontend, err := filepath.Abs("../src")
 	if err != nil {
 		t.Fatal(err)
@@ -150,25 +150,84 @@ func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
 			lines <- scanner.Text()
 		}
 	}()
+	return input, lines
+}
+
+// callLine is the record of one call line of the child: the name of the call, its payload and the failure of the reply, if any.
+type callLine struct {
+	Name    string          `json:"name"`
+	Payload json.RawMessage `json:"payload"`
+	Error   json.RawMessage `json:"error"`
+}
+
+// parseCallLine decodes a call line `call <json>` of the child.
+func parseCallLine(t *testing.T, line string) callLine {
+	t.Helper()
+	if !strings.HasPrefix(line, "call ") {
+		t.Fatalf("the line of the child is %q, want a call line", line)
+	}
+	var record callLine
+	if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "call ")), &record); err != nil {
+		t.Fatalf("the call line is not JSON: %v", err)
+	}
+	return record
+}
+
+// TestTheWindowedChildWritesTheFirstCallOfThePage starts the child and waits for the first call of the page on the standard output of
+// the child.
+func TestTheWindowedChildWritesTheFirstCallOfThePage(t *testing.T) {
+	_, lines := startWindowedChild(t)
 	select {
 	case line, ok := <-lines:
 		if !ok {
 			t.Fatal("the child ended before it wrote a call line")
 		}
-		if !strings.HasPrefix(line, "call ") {
-			t.Fatalf("the first line of the child is %q, want a call line", line)
-		}
 		// The payload of a call line is the one argument of the call, which the case records as its payload, not the list of arguments.
-		var record struct {
-			Payload json.RawMessage `json:"payload"`
-		}
-		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "call ")), &record); err != nil {
-			t.Fatalf("the call line is not JSON: %v", err)
-		}
+		record := parseCallLine(t, line)
 		if !bytes.HasPrefix(bytes.TrimSpace(record.Payload), []byte("{")) {
 			t.Fatalf("the payload of the first call is %s, want the one argument of the call as an object", record.Payload)
 		}
 	case <-time.After(windowedFirstCallLimit):
 		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
+	}
+}
+
+// TestTheWindowedChildRunsACommandLine writes a command line to the standard input of the child and waits for the reply of the page to
+// the command, which the child writes as the call exposureReply. The reply is a success: the page ran the declared command.
+func TestTheWindowedChildRunsACommandLine(t *testing.T) {
+	input, lines := startWindowedChild(t)
+	select {
+	case line, ok := <-lines:
+		if !ok {
+			t.Fatal("the child ended before it wrote a call line")
+		}
+		parseCallLine(t, line)
+	case <-time.After(windowedFirstCallLimit):
+		t.Fatalf("the child wrote no call line within %v", windowedFirstCallLimit)
+	}
+	if _, err := fmt.Fprintln(input, `command {"name":"core.notices.toggle","params":{}}`); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.After(windowedFirstCallLimit)
+	for {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page replied to the command")
+			}
+			record := parseCallLine(t, line)
+			if record.Name != "exposureReply" {
+				continue
+			}
+			if len(record.Error) > 0 {
+				t.Fatalf("the reply of the page to the command is %s, want a result", record.Error)
+			}
+			if !bytes.Contains(record.Payload, []byte(`"result"`)) {
+				t.Fatalf("the reply payload is %s, want the result of the command", record.Payload)
+			}
+			return
+		case <-deadline:
+			t.Fatalf("the child wrote no exposureReply within %v after the command", windowedFirstCallLimit)
+		}
 	}
 }
