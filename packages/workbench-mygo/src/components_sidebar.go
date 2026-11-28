@@ -118,6 +118,12 @@ func (s *Shell) sidebarEdgeButton(c *ui.Context, label string) {
 	ui.Text(c, label).SingleLine().FontSize(s.frameFont(s.textCaption())).TextColor(s.palette.Fg)
 }
 
+// styleSidebarEdgeButton gives the button of a hidden sidebar edge its look: the border and the corner of a control, the card
+// background, and the horizontal padding of the chrome gap.
+func (s *Shell) styleSidebarEdgeButton(button ui.Element) {
+	button.Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Card).PaddingX(s.frameLength(s.metrics.chromeGap))
+}
+
 // sidebarWhole draws the whole of a sidebar at its size, clipped to it.
 func sidebarWhole(c *ui.Context, width, height float32) ui.Element {
 	return ui.Column(c).Size(width, height).Clip()

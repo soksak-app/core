@@ -11,6 +11,7 @@
 - F1239-9: A disabled Toggle, Button and Select dim at their own disabled opacity, and the row of a disabled control keeps its full opacity; the Button check reads the row before the scope change, and the web check of the row and wrapper CSS is added.
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 - F1217-18-9-3: A press on a project tab keeps an open settings tab behind the work screen, whose chip then shows its inactive border; the settings chip, its separator, the tools gap and the bar's right padding take the title-bar keys of workbench.json in both hosts.
+- F1290-12-14: The hidden sidebar edge button takes its look from styleSidebarEdgeButton in components_sidebar.go, so chrome.go sets no look.
 - F1290-12-13: The mono text of the mygo debug view is drawn by DebugStyle.mono in components_debug.go, so debug_screen.go sets no look.
 - F1290-12-12: The settings input look is drawn by settingsInput in components_settings.go, so settings_draw.go sets no look.
 - F1290-12-11: The tone tint of a warning or error notice line is drawn by noticeCardLine, so notice_center_draw.go sets no look.

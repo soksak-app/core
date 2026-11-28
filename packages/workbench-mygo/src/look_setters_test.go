@@ -19,6 +19,7 @@ var pageLookFiles = []string{
 	"notice_center_draw.go",
 	"settings_draw.go",
 	"debug_screen.go",
+	"chrome.go",
 }
 
 func TestPageFilesSetNoLookOfTheirOwn(t *testing.T) {

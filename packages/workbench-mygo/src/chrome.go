@@ -189,7 +189,7 @@ func (s *Shell) drawSidebarEdges(c *ui.Context, stage layout.Rect) {
 				return
 			}
 			button := s.binder.Press(c, "core.sidebar.edge", "core.settings.change", side, settingChange{Key: side, Value: true, Scope: s.settings.Source(side)})
-			button.Border(s.palette.BorderWidth, s.palette.Edge).Radius(s.radiusSmall()).Background(s.palette.Card).PaddingX(s.frameLength(s.metrics.chromeGap))
+			s.styleSidebarEdgeButton(button)
 			button.Children(func() {
 				s.sidebarEdgeButton(c, "+ "+sideNames[side])
 			})
