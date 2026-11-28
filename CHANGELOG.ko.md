@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1217-18-9-4: card 머리의 group 이름이 `fg2`로 그려진다.
 - F1316-48: mygo workbench layout lane가 settings_segment_box_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-47: mygo workbench layout lane가 settings_button_weight_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1316-46: mygo workbench layout lane가 accounts_row_design_test.go을(를) claim해 테스트 목록이 이를 센다.

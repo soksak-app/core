@@ -42,7 +42,7 @@ func (s *Shell) groupHeader(c *ui.Context, id string, width, height, pad float32
 // groupNameText draws the name of a group card in its header: one line of the text size size that ends in an ellipsis.
 func (s *Shell) groupNameText(c *ui.Context, name string, size float32) {
 	m := s.metrics
-	ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg)
+	ui.Text(c, name).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(size).TextColor(s.palette.Fg2)
 }
 
 // headToolsRow draws the row of the head tools of a group card that the header shows in place of its folded buttons.
