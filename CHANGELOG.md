@@ -8,6 +8,7 @@
 - F1296-1: The page-wire cases of the refused log batch expect the bytes of the fields and the name of each lost event (49 and 18), as F1296 counts them.
 - F1217-17-11-4: The search result of mygo shows the global badge when no setting of the result is overridable by the project.
 - F1217-18-8: The key chips of the project home draw their text in the fg2 token, as the design does.
+- F1217-18-9: The fg2 sites of mygo are listed as seven children, one per site group, with the design classes that each group cites.
 
 - F1290-5-1-2: The mygo settings page head ends 14 points below its description, the declared `set-head-pad-b`, as the web frame does.
 - F1333-3: The comments of the component sheet fixture are English, and the comment check passes.
