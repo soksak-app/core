@@ -464,6 +464,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1456",
+    expected: "The page-wire producers of Go and Rust compose a case with its start member: the start steps play first, the case keeps its own variables and filter where it has them, and a start case with a start member or a case that repeats its start steps is refused with the same text in both producers.",
+    implementation: [
+      { file: "packages/host/go/tests/pagewire/pagewire.go", symbol: "func Compose(own Case, directory string) (Case, error) {" },
+      { file: "packages/host/rust/tests/page_wire_test.rs", symbol: "fn compose_start(own: Case, directory: &Path) -> Result<Case, String> {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/page_wire_test.go", id: "TestPageWire" },
+      { file: "packages/host/rust/tests/page_wire_test.rs", id: "every_page_wire_case_with_replay_true_gives_its_recorded_reply" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1413-2",
     expected: "A restored deferred session stays held until its start, which is sent once; a started session refuses another start; a non-boolean deferred or started flag is refused.",
     implementation: [
@@ -19582,14 +19595,14 @@ const FEATURE_LINKS = [
   },
   {
     id: "F925",
-    implementation: [{ file: "packages/host/rust/tests/page_wire_test.rs", symbol: "for call_name in &case.filter {" }],
+    implementation: [{ file: "packages/host/rust/tests/page_wire_test.rs", symbol: "for call_name in case.filter.iter().flatten() {" }],
     tests: [{ file: "packages/host/rust/tests/page_wire_test.rs", id: "every_page_wire_case_with_replay_true_gives_its_recorded_reply" }],
     expected: "The Rust page-wire producer reads the filter member of a case as the Go producer does.",
     levels: ["unit"],
   },
   {
     id: "F925-1",
-    implementation: [{ file: "packages/host/rust/tests/page_wire_test.rs", symbol: "for call_name in &case.filter {" }],
+    implementation: [{ file: "packages/host/rust/tests/page_wire_test.rs", symbol: "for call_name in case.filter.iter().flatten() {" }],
     tests: [{ file: "packages/host/rust/tests/page_wire_test.rs", id: "every_page_wire_case_with_replay_true_gives_its_recorded_reply" }],
     expected: "The Rust page-wire producer reads the filter member of a case and refuses a name that the reader does not answer, as the Go producer does.",
     levels: ["unit"],
