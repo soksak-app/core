@@ -335,3 +335,21 @@ test("the row mark is the Mark component: the first letter on the hue of the pro
   // The hue of id "a" is 97 (hue = (hue * 31 + code) % 360); the stylesheet draws it as hsl(hue mark-saturation mark-lightness).
   assert.equal(mark.style.getPropertyValue("--mark-hue"), "97", "the mark carries the hue of the id");
 });
+
+test("a query is a git address for the forms the spec names and for no other form", async () => {
+  const { root, home } = mount([project("a", "alpha")]);
+  await settled();
+  home.render();
+  const accepted = ["https://example.com/acme/widget", "http://example.com/acme/widget", "ssh://git.example.com/acme/widget", "git@example.com:acme/widget", "example.com/acme/widget.git"];
+  const refused = ["git://example.com/acme/widget", "user@example.com:acme/widget", "example.com:acme/widget"];
+  const mismatches = [];
+  for (const query of accepted) {
+    home.actions.search(query);
+    if (root.querySelector("[data-expose='core.home.clone']") === null) mismatches.push(`${query} is named by the spec and shows no clone row`);
+  }
+  for (const query of refused) {
+    home.actions.search(query);
+    if (root.querySelector("[data-expose='core.home.clone']") !== null) mismatches.push(`${query} is named by no form of the spec and shows a clone row`);
+  }
+  assert.deepEqual(mismatches, [], mismatches.join("; "));
+});

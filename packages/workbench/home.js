@@ -209,8 +209,9 @@ export function createHome(root) {
   }
 
   /** Whether the search text is a git address: a URL with a scheme, an scp-like address, or a path that ends with .git. */
+  /** A git address starts with https://, http://, ssh:// or git@, or ends with .git (docs/spec/projects.md#project-folder). */
   function isGitAddress(text) {
-    return /^(https?|ssh|git):\/\//i.test(text) || /^[\w.-]+@[\w.-]+:/.test(text) || /\.git$/i.test(text);
+    return /^(https?:\/\/|ssh:\/\/|git@)/.test(text) || /\.git$/.test(text);
   }
 
   /** The folder of a clone: <destination>/<name>, where the name is the last element of the address without .git (docs/spec/projects.md#project-folder). */
