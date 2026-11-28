@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
-import { selectPageWire } from "@soksak/runtime";
+import { selectPageWire, startPage } from "@soksak/runtime";
 
 /**
  * Starts the window. setup(settings) runs before the settings store connects, so a test can declare plugin settings.
@@ -58,7 +58,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   // The settings of the project of the window are the snapshot's project overrides over the common values.
   if (project !== null) settings.beginSettings({ common: structuredClone(memory.common), projects: structuredClone(memory.projects) }, project);
   if (connect) {
-    await settings.connectSettings({
+    const storage = {
       snapshot: async () => structuredClone(memory),
       settings: async (id, values) => {
         // refuse names the error of the host for every write, so a test runs the refusal of a write (docs/spec/settings.md#performance).
@@ -71,7 +71,8 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
         }
       },
       onChange: () => () => {},
-    });
+    };
+    await startPage(startWire, storage, await import("../../projects.js"), {});
   }
   // The end of the page start is marked on the wire, as startPage marks it, so a recording splits the start calls from the own calls of the
   // case. The start case itself has no own calls and is not marked.
