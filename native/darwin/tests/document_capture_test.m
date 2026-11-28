@@ -11,6 +11,7 @@
 #import "document_view.h"
 #import "webview_geometry.h"
 #import "window_facts.h"
+#import "capture_sequence.h"
 
 static int failures = 0;
 
@@ -178,6 +179,36 @@ int main(void) { @autoreleasepool {
     });
     check([latest[@"scroll"][@"y"] doubleValue] == 300,
         [NSString stringWithFormat:@"the scroll capture restores the scroll position (%@)", latest[@"scroll"]]);
+
+    // A sequence takes its frames at the display frames of the window: count bounds the frames, and each frame is a PNG beside the
+    // requested path as <stem>-<n>.png. The minimum every is one display frame of the window's screen.
+    double minimum = captureSequenceMinimumMilliseconds(window.screen.maximumFramesPerSecond);
+    NSString *sequencePath = [temporary stringByAppendingPathComponent:@"sequence.png"];
+    NSDictionary *sequence = capture(document, @"{\"mode\":\"sequence\",\"every\":100,\"count\":3}", sequencePath, @"the sequence");
+    NSArray *frames = sequence[@"frames"];
+    check([sequence[@"count"] isEqual:@3] && frames.count == 3 && [sequence[@"limited"] boolValue] == NO,
+        [NSString stringWithFormat:@"a sequence of count 3 replies with its three frames (%@)", sequence]);
+    for (NSUInteger n = 1; n <= 3 && frames.count == 3; n++) {
+        NSString *framePath = [temporary stringByAppendingPathComponent:[NSString stringWithFormat:@"sequence-%lu.png", (unsigned long)n]];
+        check([frames[n - 1] isEqual:framePath] && [[NSFileManager defaultManager] fileExistsAtPath:framePath],
+            [NSString stringWithFormat:@"frame %lu is the file %@", (unsigned long)n, framePath]);
+    }
+    NSBitmapImageRep *frame = [NSBitmapImageRep imageRepWithData:[NSData dataWithContentsOfFile:[temporary stringByAppendingPathComponent:@"sequence-1.png"]]];
+    check(frame.pixelsWide == (NSInteger)llround(500 * scale) && frame.pixelsHigh == (NSInteger)llround(400 * scale),
+        [NSString stringWithFormat:@"a frame has the region rectangle at device pixels (%ldx%ld)", (long)frame.pixelsWide, (long)frame.pixelsHigh]);
+
+    // A sequence with a for bound ends with that bound, before its count is reached.
+    NSDictionary *timed = capture(document, @"{\"mode\":\"sequence\",\"every\":100,\"count\":100,\"for\":250}",
+        [temporary stringByAppendingPathComponent:@"timed.png"], @"the timed sequence");
+    NSNumber *timedCount = timed[@"count"];
+    check(timedCount.integerValue >= 1 && timedCount.integerValue <= 3 && [timed[@"frames"] count] == timedCount.unsignedIntegerValue,
+        [NSString stringWithFormat:@"a sequence with for 250 ms ends at the bound (%@)", timed]);
+
+    // An every below one display frame of the window's screen is refused at the request, and the reply names that minimum.
+    NSDictionary *fast = capture(document, @"{\"mode\":\"sequence\",\"every\":1,\"count\":3}",
+        [temporary stringByAppendingPathComponent:@"fast.png"], @"the fast sequence");
+    check([fast[@"error"] isEqual:captureSequenceRefusalText(1, minimum)], [NSString stringWithFormat:
+        @"an every below the display frame is refused with its minimum (%@)", fast]);
 
     // A region that is not shown refuses the capture.
     sp_document_place(document, 0, 0, 0, 0, false);

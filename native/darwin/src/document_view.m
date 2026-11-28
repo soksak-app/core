@@ -10,6 +10,7 @@
 #import <CoreImage/CoreImage.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
+#import "capture_sequence.h"
 #import <objc/runtime.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -1706,6 +1707,16 @@ static NSString *const kCaptureScrollScript =
 @property double originalX;
 @property double originalY;
 @property double zoom;
+// The sequence bounds: every in milliseconds, count frames at most and duration milliseconds at most. A bound of zero is not set.
+@property double every;
+@property NSUInteger count;
+@property double duration;
+// The frame paths in capture order, the display link of the frame loop, and the start time of the sequence in the media clock.
+@property(retain) NSMutableArray<NSString *> *framePaths;
+@property(retain) CADisplayLink *link;
+@property CFTimeInterval startTime;
+// Whether a still capture of the frame loop is in flight.
+@property BOOL taking;
 - (instancetype)initWithView:(SPDocumentView *)view mode:(NSString *)mode path:(NSString *)path reply:(sp_document_capture_reply)reply context:(void *)context;
 - (void)run;
 @end
@@ -1723,6 +1734,7 @@ static NSString *const kCaptureScrollScript =
         _offsets = [[NSMutableArray alloc] init];
         _frames = [[NSMutableArray alloc] init];
         _frameOffsets = [[NSMutableArray alloc] init];
+        _framePaths = [[NSMutableArray alloc] init];
     }
     return self;
 }
@@ -1734,6 +1746,8 @@ static NSString *const kCaptureScrollScript =
     [_offsets release];
     [_frames release];
     [_frameOffsets release];
+    [_framePaths release];
+    [_link release];
     [super dealloc];
 }
 
@@ -1806,7 +1820,85 @@ static NSString *const kCaptureScrollScript =
     }
 }
 
+// The path of frame index of a sequence: the requested path with -<index>.png in its folder, counted from 1 in capture order.
+- (NSString *)sequenceFramePath:(NSUInteger)index {
+    return [[self.path stringByDeletingPathExtension] stringByAppendingFormat:@"-%lu.png", (unsigned long)index];
+}
+
+// Starts the frame loop of a sequence on the display link of the window, so every display frame of the window is one opportunity.
+- (void)runSequence {
+    NSWindow *window = self.view.window;
+    if (!window) {
+        [self fail:@"document region is not shown"];
+        return;
+    }
+    self.startTime = CACurrentMediaTime();
+    self.link = [window displayLinkWithTarget:self selector:@selector(sequenceFrameDidRefresh:)];
+    [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+
+// Takes the next frame at the first display frame whose time has reached its due time, the start plus the index times every. The
+// sequence ends after count frames, or at the first due time that reaches the duration bound, and no frame is taken in flight.
+- (void)sequenceFrameDidRefresh:(CADisplayLink *)link {
+    if (self.taking) return;
+    if (self.view.closed) {
+        [self stopSequence];
+        [self deliver:@{ @"error": @"the document region is closed" }];
+        return;
+    }
+    NSUInteger taken = self.framePaths.count;
+    if (self.count > 0 && taken >= self.count) {
+        [self finishSequence];
+        return;
+    }
+    double offset = taken * self.every / 1000.0;
+    if (self.duration > 0 && offset >= self.duration / 1000.0) {
+        [self finishSequence];
+        return;
+    }
+    if (link.targetTimestamp < self.startTime + offset) return;
+    self.taking = YES;
+    [self takeViewport:^(NSBitmapImageRep *bitmap, NSString *error) {
+        self.taking = NO;
+        if (error) {
+            [self stopSequence];
+            [self fail:error];
+            return;
+        }
+        NSString *framePath = [self sequenceFramePath:taken + 1];
+        NSData *png = [bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        NSError *writeError = nil;
+        if (!png) {
+            [self stopSequence];
+            [self fail:@"the image has no PNG representation"];
+            return;
+        }
+        if (![png writeToFile:framePath options:NSDataWritingAtomic error:&writeError]) {
+            [self stopSequence];
+            [self fail:writeError.localizedDescription];
+            return;
+        }
+        [self.framePaths addObject:framePath];
+    }];
+}
+
+// Stops the frame loop, which the sequence owns until it is delivered.
+- (void)stopSequence {
+    [self.link invalidate];
+    self.link = nil;
+}
+
+// Replies with the frames of the sequence. The limit of the host ends no sequence here, so limited is false.
+- (void)finishSequence {
+    [self stopSequence];
+    [self deliver:@{ @"frames": self.framePaths, @"count": @(self.framePaths.count), @"limited": @NO }];
+}
+
 - (void)run {
+    if ([self.mode isEqualToString:@"sequence"]) {
+        [self runSequence];
+        return;
+    }
     if ([self.mode isEqualToString:@"still"]) {
         [self takeViewport:^(NSBitmapImageRep *bitmap, NSString *error) {
             if (error) {
@@ -1963,7 +2055,7 @@ void sp_document_capture(void *handle, const char *options, const char *path, sp
     }
     NSDictionary *parsed = [NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:options length:strlen(options)] options:0 error:nil];
     NSString *mode = [parsed isKindOfClass:NSDictionary.class] && [parsed[@"mode"] isKindOfClass:NSString.class] ? parsed[@"mode"] : nil;
-    if (![mode isEqualToString:@"still"] && ![mode isEqualToString:@"scroll"]) {
+    if (![mode isEqualToString:@"still"] && ![mode isEqualToString:@"scroll"] && ![mode isEqualToString:@"sequence"]) {
         NSDictionary *result = @{@"error": [NSString stringWithFormat:@"document capture mode %@ is not implemented by the darwin host", mode ?: @"(none)"]};
         replyCapture(reply, context, result);
         return;
@@ -1977,7 +2069,30 @@ void sp_document_capture(void *handle, const char *options, const char *path, sp
         reply(context, "{\"error\":\"document region has no document\"}");
         return;
     }
+    double every = [parsed[@"every"] doubleValue];
+    NSUInteger count = [parsed[@"count"] unsignedIntegerValue];
+    double duration = [parsed[@"for"] doubleValue];
+    if ([mode isEqualToString:@"sequence"]) {
+        // The minimum every is read from the screen of the window at the request, so a refusal names the minimum of this request.
+        double refresh = view.window.screen ? view.window.screen.maximumFramesPerSecond : NAN;
+        double minimum = captureSequenceMinimumMilliseconds(refresh);
+        if (minimum <= 0) {
+            reply(context, "{\"error\":\"the window's screen reports no refresh rate, so a sequence has no minimum interval\"}");
+            return;
+        }
+        if (every < minimum) {
+            replyCapture(reply, context, @{@"error": captureSequenceRefusalText(every, minimum)});
+            return;
+        }
+        if (count == 0 && duration <= 0) {
+            reply(context, "{\"error\":\"document capture sequence needs count or for\"}");
+            return;
+        }
+    }
     SPDocumentCapture *capture = [[SPDocumentCapture alloc] initWithView:view mode:mode path:[NSString stringWithUTF8String:path] reply:reply context:context];
+    capture.every = every;
+    capture.count = count;
+    capture.duration = duration;
     [view enqueueCapture:capture];
     [capture release];
 }

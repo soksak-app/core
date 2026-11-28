@@ -6,12 +6,12 @@
 
 // The minimum interval of a sequence in milliseconds for a display that refreshes refreshRate frames per second, or 0 when the
 // display reports no positive finite refresh rate.
-static double captureSequenceMinimumMilliseconds(double refreshRate) {
+static inline double captureSequenceMinimumMilliseconds(double refreshRate) {
     if (!isfinite(refreshRate) || refreshRate <= 0.0) return 0.0;
     return 1000.0 / refreshRate;
 }
 
 // The refusal of an every below the minimum that the request read: it names both values.
-static NSString *captureSequenceRefusalText(double every, double minimum) {
+static inline NSString *captureSequenceRefusalText(double every, double minimum) {
     return [NSString stringWithFormat:@"sequence every %g ms is below one display frame of %.3f ms", every, minimum];
 }

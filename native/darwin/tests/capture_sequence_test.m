@@ -1,6 +1,6 @@
 // The sequence rules of a document capture: the minimum every is one display frame of the window's display, and an every below it
 // is refused with the minimum it read (docs/spec/native-surfaces.md#region-capture).
-#import "support/capture_sequence.m"
+#import "capture_sequence.h"
 
 static int failures;
 static void check(BOOL ok, const char *label) {
