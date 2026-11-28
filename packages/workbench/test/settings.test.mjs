@@ -106,8 +106,11 @@ test('a settings file change propagates the effective performance switch', async
   const { connectSettings } = await import('../settings.js?test=external-performance');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
-  // The trace starts off by default, and a settings file that turns it on propagates the change.
-  wire.deliverNotice({ event: "workspace-changed" });
+  // The trace starts off by default, and a settings file that turns it on propagates the change: the stored settings hold the switch on
+  // before the notice, and the notice carries the stored change of the workspace.
+  const traceOn = { settings: { format: 1, 'diagnostics.performance': true } };
+  wire.seedWorkspace(traceOn);
+  wire.deliverNotice({ event: "workspace-changed", workspace: traceOn });
   await settled();
   await orderedCallsAnswered();
   assert.deepEqual(performanceActions(wire), ['off', 'on'], 'file changes did not propagate the effective switch');
@@ -366,7 +369,10 @@ test('a change of the store is read through the read of that change', async () =
   // The registry of a window listens to the same notice and reads through the same read: the listeners that read while one call runs share it.
   store.onChange((read) => { read(); });
   const before = wire.calls.filter(isSnapshot).length;
-  wire.deliverNotice({ event: "workspace-changed" });
+  // The stored settings hold the gap of the change before the notice, and the notice carries that stored change of the workspace.
+  const changed = { settings: { format: 1, gap: 9 } };
+  wire.seedWorkspace(changed);
+  wire.deliverNotice({ event: "workspace-changed", workspace: changed });
   await settled();
   await orderedCallsAnswered();
   assert.equal(wire.calls.filter(isSnapshot).length - before, 1, 'the settings read the store once more for the change, besides the shared read of the change');

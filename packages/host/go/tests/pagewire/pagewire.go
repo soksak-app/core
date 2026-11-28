@@ -261,7 +261,45 @@ func Read(file string) (Case, error) {
 	if err := checkWorkspace(file, kase); err != nil {
 		return Case{}, err
 	}
+	for _, step := range kase.Steps {
+		workspace, isWorkspace, err := WorkspaceChange(step.Change)
+		if err != nil {
+			return Case{}, fmt.Errorf("%s: change: %w", file, err)
+		}
+		if isWorkspace {
+			// The stored form of a change is checked as the workspace member of the case, with the registry of the case.
+			if err := checkWorkspace(file, Case{Workspace: workspace, Projects: kase.Projects, Variables: kase.Variables}); err != nil {
+				return Case{}, err
+			}
+		}
+	}
 	return kase, nil
+}
+
+// WorkspaceChange decodes a change step of the workspace state: its value is the stored form of the workspace that the window run writes
+// before the notice that follows it (docs/spec/cases/page-wire/README.md#steps). It returns false for any other state, and the reader
+// refuses a value that holds a member other than the three stored files.
+func WorkspaceChange(raw json.RawMessage) (*Workspace, bool, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, false, nil
+	}
+	var change struct {
+		State string          `json:"state"`
+		Value json.RawMessage `json:"value"`
+	}
+	if err := json.Unmarshal(raw, &change); err != nil {
+		return nil, false, err
+	}
+	if change.State != "workspace" {
+		return nil, false, nil
+	}
+	decoder := json.NewDecoder(bytes.NewReader(change.Value))
+	decoder.DisallowUnknownFields()
+	var workspace Workspace
+	if err := decoder.Decode(&workspace); err != nil {
+		return nil, true, fmt.Errorf("the workspace value: %w", err)
+	}
+	return &workspace, true, nil
 }
 
 // Difference returns the first difference between the reply of the case and the reply of the host, or "" when they match.

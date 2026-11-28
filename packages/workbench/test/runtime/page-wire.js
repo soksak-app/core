@@ -22,7 +22,10 @@ const CHANGE_MEMBERS = {
   data: ["key"],
   status: ["name"],
   frame: ["view"],
+  workspace: [],
 };
+// The stored files of the workspace that a workspace change writes before its notice: each member is the stored form of one file.
+const WORKSPACE_MEMBERS = ["settings", "projects", "plugin-data"];
 
 export const SHAPE = {
   subject: "page",
@@ -61,6 +64,9 @@ export const SHAPE = {
       if (!Object.hasOwn(CHANGE_MEMBERS, change.state)) fail(`${where} change must name a state of ${Object.keys(CHANGE_MEMBERS).join(", ")}`);
       only(["state", "value", "name", "surface", "key", "view", "plugin"]);
       if (!("value" in change)) fail(`${where} change must have a value`);
+      if (change.state === "workspace" && (typeof change.value !== "object" || change.value === null || Array.isArray(change.value) || Object.keys(change.value).some((member) => !WORKSPACE_MEMBERS.includes(member)))) {
+        fail(`${where} workspace change must hold the stored files ${WORKSPACE_MEMBERS.join(", ")}`);
+      }
       for (const member of CHANGE_MEMBERS[change.state]) {
         if (typeof change[member] !== "string" || change[member] === "") fail(`${where} change ${change.state} must name its ${member}`);
       }
@@ -328,6 +334,9 @@ function canonicalJson(value) {
   if (value !== null && typeof value === "object") return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(",")}}`;
   return JSON.stringify(value);
 }
+
+// The notice that the test gives, without the workspace that its stored change carries.
+const withoutWorkspace = (notice) => Object.fromEntries(Object.entries(notice).filter(([key]) => key !== "workspace"));
 
 // The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
 // eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
@@ -616,15 +625,25 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
         if (notice === undefined) throw wire.fail("deliverNotice records a notice only when the test gives its event and payload");
         const registered = [...(listeners.get(notice.event) ?? [])];
         if (registered.length === 0) throw wire.fail(`the page has no listener of the notice ${notice.event}`);
-        wire.recordNotice(notice);
+        // The stored change of the workspace is written before the notice that it causes (docs/spec/cases/page-wire/README.md#steps).
+        if (notice.workspace !== undefined) wire.recordChange({ state: "workspace", value: notice.workspace });
+        wire.recordNotice(withoutWorkspace(notice));
         for (const listener of registered) listener(structuredClone(notice.payload));
         return;
+      }
+      // A notice that names a workspace plays the stored change of the workspace before the notice, and the change must be the one given.
+      if (notice?.workspace !== undefined) {
+        const change = wire.peek();
+        if (!change || !("change" in change)) throw wire.fail(`deliverNotice found ${change ? JSON.stringify(change) : "no further step"} at step ${wire.cursor}`);
+        const found = wire.changeDiffers({ state: "workspace", value: notice.workspace });
+        if (found) throw wire.fail(found);
+        wire.advance();
       }
       const step = wire.peek();
       if (!step || !("notice" in step)) throw wire.fail(`deliverNotice found ${step ? JSON.stringify(step) : "no further step"} at step ${wire.cursor}`);
       const { event } = step.notice;
       if (notice !== undefined) {
-        const found = wire.noticeDiffers(notice);
+        const found = wire.noticeDiffers(withoutWorkspace(notice));
         if (found) throw wire.fail(found);
       }
       const registered = [...(listeners.get(event) ?? [])];

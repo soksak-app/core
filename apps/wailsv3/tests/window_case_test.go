@@ -16,17 +16,26 @@ import (
 // windowCaseQuietLimit is the time after the last step of a window case in which a call that the case does not record still fails it.
 const windowCaseQuietLimit = time.Second
 
-// windowCaseInput is one line that the runner writes to the child, and the index of the step before which it is written.
+// windowCaseInput is one input of the runner, written before the step with the index before: a workspace change writes the stored
+// files of the change into the configuration directory, and a line is written to the child when it is not empty.
 type windowCaseInput struct {
-	before int
-	line   string
+	before    int
+	workspace *pagewire.Workspace
+	line      string
 }
 
-// windowCaseInputs returns the notice steps and the commands of the case as lines of the child, in the order of their steps. A notice
-// is written at its step index and a command at its Before index; the lines of equal index keep the order of the case.
+// windowCaseInputs returns the workspace changes, the notice steps and the commands of the case, in the order of their steps. A change
+// and a notice are written at their step index and a command at its Before index; the inputs of equal index keep the order of the case.
 func windowCaseInputs(t *testing.T, kase pagewire.Case) []windowCaseInput {
 	var inputs []windowCaseInput
 	for i, step := range kase.Steps {
+		workspace, isWorkspace, err := pagewire.WorkspaceChange(step.Change)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isWorkspace {
+			inputs = append(inputs, windowCaseInput{before: i, workspace: workspace})
+		}
 		if step.Notice == nil {
 			continue
 		}
@@ -63,16 +72,28 @@ func TestTheWindowCaseRunsItsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	replayWindowCase(t, kase)
+}
+
+// replayWindowCase replays a case with a window on the windowed child: each call line of the page is matched with the case, and each
+// workspace change and notice and command of the case is written when every call step before its index is played.
+func replayWindowCase(t *testing.T, kase pagewire.Case) {
+	t.Helper()
 	matcher, err := pagewire.NewWindowMatcher(nil, kase)
 	if err != nil {
 		t.Fatal(err)
 	}
-	input, lines := startWindowedChildWith(t, kase.Workspace)
+	input, lines, configDir := startWindowedChildIn(t, kase.Workspace)
 	pending := windowCaseInputs(t, kase)
 	sendCommands := func() {
 		for len(pending) > 0 && matcher.Ready(pending[0].before) {
-			if _, err := fmt.Fprintf(input, "%s\n", pending[0].line); err != nil {
-				t.Fatal(err)
+			if pending[0].workspace != nil {
+				writeWorkspace(t, configDir, pending[0].workspace)
+			}
+			if pending[0].line != "" {
+				if _, err := fmt.Fprintf(input, "%s\n", pending[0].line); err != nil {
+					t.Fatal(err)
+				}
 			}
 			pending = pending[1:]
 		}

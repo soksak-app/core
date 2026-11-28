@@ -197,3 +197,21 @@ func TestTheWindowMatcherPassesOverAListenStep(t *testing.T) {
 		t.Fatal("a listen call that no step records is accepted")
 	}
 }
+
+func TestTheWindowMatcherPassesOverAFilteredCall(t *testing.T) {
+	kase := windowCase(callStep("appearance", "null", `{"mode":"dark"}`))
+	kase.Filter = []string{"notificationState"}
+	matcher, err := pagewire.NewWindowMatcher(nil, kase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if difference := matcher.Check([]byte(`{"name":"notificationState","payload":null,"cids":[],"result":null}`)); difference != "" {
+		t.Fatalf("the window matcher reported the filtered call: %s", difference)
+	}
+	if difference := matcher.Check([]byte(`{"name":"appearance","payload":null,"cids":[],"result":{"mode":"dark"}}`)); difference != "" {
+		t.Fatalf("the window matcher did not match the recorded call after the filtered one: %s", difference)
+	}
+	if finish := matcher.Finish(); finish != "" {
+		t.Fatalf("the case is not finished: %s", finish)
+	}
+}

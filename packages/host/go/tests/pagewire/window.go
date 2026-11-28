@@ -12,6 +12,9 @@ import (
 type WindowMatcher struct {
 	entries   []windowEntry
 	variables map[string]VariableSpec
+	// filter holds the call names that the case answers without a step (docs/spec/cases/page-wire/README.md#members), so a call of
+	// one of them is not matched.
+	filter map[string]bool
 }
 
 // windowEntry is one call step with its reply, or one listen step as a call, and whether the page has made the call.
@@ -28,11 +31,17 @@ func NewWindowMatcher(start *Case, kase Case) (*WindowMatcher, error) {
 		steps = append(steps, start.Steps...)
 	}
 	steps = append(steps, kase.Steps...)
-	m := &WindowMatcher{variables: map[string]VariableSpec{}}
+	m := &WindowMatcher{variables: map[string]VariableSpec{}, filter: map[string]bool{}}
 	if start != nil {
 		for name, spec := range start.Variables {
 			m.variables[name] = spec
 		}
+		for _, name := range start.Filter {
+			m.filter[name] = true
+		}
+	}
+	for _, name := range kase.Filter {
+		m.filter[name] = true
 	}
 	for name, spec := range kase.Variables {
 		m.variables[name] = spec
@@ -41,7 +50,14 @@ func NewWindowMatcher(start *Case, kase Case) (*WindowMatcher, error) {
 		step := steps[i]
 		switch {
 		case len(step.Change) > 0 && string(step.Change) != "null":
-			return nil, fmt.Errorf("step %d is a change, which the window producer does not match yet", i)
+			// The window run writes the stored workspace of a change before the notice that follows it; no other state is written.
+			_, isWorkspace, err := WorkspaceChange(step.Change)
+			if err != nil {
+				return nil, fmt.Errorf("step %d: %w", i, err)
+			}
+			if !isWorkspace {
+				return nil, fmt.Errorf("step %d is a change of another state than workspace, which the window producer does not write", i)
+			}
 		case len(step.Close) > 0 && string(step.Close) != "null":
 			return nil, fmt.Errorf("step %d is a close, which the window producer does not match yet", i)
 		case step.Notice != nil:
@@ -75,7 +91,7 @@ func (m *WindowMatcher) Check(line []byte) string {
 	if err := json.Unmarshal(line, &got); err != nil {
 		return fmt.Sprintf("the call line is not JSON: %v", err)
 	}
-	if isFlushCall(got.Name, got.Payload) {
+	if isFlushCall(got.Name, got.Payload) || m.filter[got.Name] {
 		return ""
 	}
 	payload, err := decodeOptional(got.Payload)
