@@ -17,6 +17,7 @@ const { default: declaration } = await import("../workbench.json", { with: { typ
 
 test("the system mode shows the appearance that the host reports and follows each published appearance", async () => {
   await connectSettings(new HostWorkspaceStore(host));
+  wire.markStart();
   set({ mode: "system" }, "common", "test-system-mode");
   await flushSettings();
   assert.equal(value("mode"), "system");
