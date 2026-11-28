@@ -730,9 +730,9 @@ The following values were constants in `plane.js` and `app.css`. They are core s
 
 | Key | Label | Default | Range | Use |
 | --- | --- | --- | --- | --- |
-| `sidebarMinWidth` | 최소 폭 | 120 | 60–800 | Smallest width of an internal card sidebar |
-| `sidebarMaxWidth` | 최대 폭 | 480 | 60–800 | Largest width of an internal card sidebar |
-| `sidebarWidth` | 처음 폭 | 190 | 60–800 | Initial internal card-sidebar size, and size on its axis of a window sidebar without a saved size: the width of a left or right sidebar, the height of a top or bottom sidebar |
+| `sidebarMinWidth` | 최소 폭 | 120 | 80–400 | Smallest width of an internal card sidebar |
+| `sidebarMaxWidth` | 최대 폭 | 480 | 200–800 | Largest width of an internal card sidebar |
+| `sidebarWidth` | 처음 폭 | 190 | 80–800 | Initial internal card-sidebar size, and size on its axis of a window sidebar without a saved size: the width of a left or right sidebar, the height of a top or bottom sidebar |
 
 Each value is an integer in its own range, which is the range of its own slider in the table above (`layoutRanges` of `workbench.json`). A stored value outside its range is refused at load, naming the file and the value; a change that sets such a value fails with -32602 (invalid params) and changes nothing. A relation between valid values is stored and drawn: a change may leave `sidebarMinWidth` above `sidebarWidth`, or `sidebarWidth` outside the range from `sidebarMinWidth` to `sidebarMaxWidth`. The group then shows its line, and for the first width its fix button ([pages](#pages)).
 

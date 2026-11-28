@@ -71,6 +71,7 @@
 - F1217-17-11-3: The workspace reset of mygo resets the overridden side switches with the side links and sidebarOrder.
 - F1217-17-11-2: The titled reset of a project override sends the project scope with its key in mygo.
 - F1333-2: The comments of the web workbench name the visible objects of the settings tab by element, command, key or specification anchor in English.
+- F1250-3-7: The layout-values table of the settings spec names the declared range of each width (minimum 80–400, maximum 200–800, width 80–800).
 - F1250-3-6: A layout width is refused only when its own value is outside its own slider range, at load with the file named and at a change; a relation between valid widths is stored and drawn with its line.
 - F1250-3-5: The mygo workspace page is the declared page `workspace`: the Folder row, the side list with its switches and link selects, and the size rule come from settingsPages; the shortcut line is removed, and 열기 방식 is a Select of three values.
 - F1250-3-4: The web sidebar and size sections of the workspace page come from `settingsPages`; the section rules `minBelowMax` and `inRange` are declared, the shortcut line is removed, and 열기 방식 is a Select.

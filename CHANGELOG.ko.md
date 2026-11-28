@@ -71,6 +71,7 @@
 - F1217-17-11-3: mygo의 작업 공간 공용 되돌리기가 재정의된 사이드 전환도 사이드 link, sidebarOrder와 함께 되돌린다.
 - F1217-17-11-2: mygo의 재정의 되돌리기가 key와 함께 project 범위를 보낸다.
 - F1333-2: web workbench의 comment가 settings tab의 보이는 object를 element, command, key, specification anchor로 영어로 가리킨다.
+- F1250-3-7: 설정 스펙의 레이아웃 값 표가 각 폭의 선언된 범위(최소 80–400, 최대 200–800, 폭 80–800)를 적는다.
 - F1250-3-6: 레이아웃 폭은 자기 값이 자기 슬라이더 범위 밖일 때만 거부한다(읽을 때는 파일을 밝히고, 변경할 때도 거부한다). 유효한 폭들 사이의 관계는 저장되고 줄과 함께 그린다.
 - F1250-3-5: mygo 작업 공간 페이지는 선언된 페이지 `workspace`다. 폴더 행, 스위치와 링크 셀렉트가 있는 사이드 목록, 크기 규칙은 settingsPages에서 온다. 단축키 줄을 없애고, 열기 방식은 세 값의 Select다.
 - F1250-3-4: web 작업 공간의 사이드바와 크기 섹션은 `settingsPages`에서 온다. 섹션 규칙 `minBelowMax`와 `inRange`를 선언하고, 단축키 줄을 없애며, 열기 방식은 Select다.
