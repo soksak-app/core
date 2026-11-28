@@ -9,6 +9,7 @@
 - F1410: The settings tests `settings-gap`, `settings-theme-common` and `settings-window` connect the settings store through the page-wire case `settings-connect` (the first connection of a process) or `settings-connect-again` (a later one), which holds the appearance reply that the page reads at the connection.
 - F1289-2-4-2: The start case settings-start names the menu language of setMenuLanguage by the page variable `language-1`, so a recording does not hold the language of its machine.
 - F1404-1-1-1: The settings test teardown awaits the page log flush before the window closes and before the start case finishes.
+- F1411-2: The Rust registry build tests register their fixture owner with the release server of `support/github_releases.rs` and name `https://github.com/<owner>/<repo>` as the repository of each plugin, as the spec requires, so the install counts they read come from the local server.
 - F1404-1-2-1-1: A page-wire recording names the menu language of the `setMenuLanguage` call as a page variable of type string, `language-N`, so the recorded value does not depend on the locale of the test process.
 - F1411-1: The Go registry case of the language manifest declares the tests of `registry_index_fields_test.go` as well as `registry_test.go`, so it expects 14 tests, the number that the package runs.
 - F1289-2-9-2: The windowed producer contract (child process, notice and ack lines, call lines with the host reply) is in the page-wire spec; the child and its Red test are next.

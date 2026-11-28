@@ -349,6 +349,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
     let platform = soksak_sok::current_platform().expect("platform");
     let releases = Folder::new("registry");
     let dir = Folder::new("registry");
+    let owner = github_releases::register(dir.path());
     for (id, dependencies) in plugins {
         let source = Folder::new("registry");
         let dependencies: serde_json::Map<String, Value> = dependencies
@@ -369,7 +370,7 @@ fn dependency_tree(plugins: Plugins) -> (Folder, Folder) {
             .filter(|(name, _)| name.starts_with("@scope/sidecar-"))
             .collect();
         let entry = json!({"id": id, "package": format!("@scope/plugin-{id}"), "name": id,
-            "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://example.invalid/{id}"),
+            "description": "검사용 plugin.", "license": "MIT", "repository": format!("https://github.com/{owner}/{id}"),
             "versions": [{"version": "1.0.0", "release": {"url": format!("file://{}", result["release"].as_str().unwrap()),
             "sha256": result["sha256"]}, "engines": {"soksak": "^0.0.2"}, "sidecars": sidecars}]});
         write_tree(

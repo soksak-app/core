@@ -9,6 +9,7 @@
 - F1410: 설정 검사 `settings-gap`, `settings-theme-common`, `settings-window`는 page-wire case `settings-connect`(프로세스의 첫 연결)나 `settings-connect-again`(그 뒤의 연결)으로 설정 저장소를 연결하며, 두 case는 page가 연결에서 읽는 appearance 응답을 가진다.
 - F1289-2-4-2: 시작 case settings-start는 setMenuLanguage의 메뉴 언어를 page 변수 `language-1`로 적어서, 기록한 기계의 언어를 담지 않는다.
 - F1404-1-1-1: 설정 시험의 teardown은 창을 닫기 전과 시작 case를 finish하기 전에 page 로그 flush를 기다린다.
+- F1411-2: Rust registry build 테스트는 `support/github_releases.rs`의 release 서버에 fixture owner를 등록하고 각 plugin의 repository로 `https://github.com/<owner>/<repo>`를 쓴다. spec이 요구하는 형식이며, 읽는 설치 수는 로컬 서버에서 온다.
 - F1404-1-2-1-1: page-wire 기록은 `setMenuLanguage` 호출의 메뉴 언어를 string 타입의 page 변수 `language-N`으로 이름 붙여, 기록된 값이 테스트 프로세스의 locale에 의존하지 않는다.
 - F1411-1: 언어 manifest의 Go registry 케이스가 `registry_test.go`와 함께 `registry_index_fields_test.go`의 테스트를 선언하여 패키지가 실행하는 14개를 기대한다.
 - F1289-2-9-2: windowed producer 계약(자식 프로세스, notice와 ack 줄, host 응답을 담은 call 줄)을 page-wire 명세에 추가했다. 자식과 그 Red test가 다음이다.
