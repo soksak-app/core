@@ -649,7 +649,7 @@ func (s *Shell) controlScope(key string) string {
 }
 
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
-	return b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}})
+	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}})
 }
 
 // setting is the command of a control of the setting key: core.settings.change, or core.settings.link for a link key of the

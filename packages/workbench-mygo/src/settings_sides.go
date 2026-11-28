@@ -113,7 +113,7 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 			}
 		}
 		if len(overridden) > 0 {
-			rows = append(rows, settingsRow{controls: []*SettingsControl{b.button("reset:"+strings.Join(overridden, ","), "core.settings-tab.reset",
+			rows = append(rows, settingsRow{controls: []*SettingsControl{b.small("reset:"+strings.Join(overridden, ","), "core.settings-tab.reset",
 				s.opened().Title+" 값 지우기", "core.settings.reset", map[string]any{"keys": overridden, "scope": "project"})}})
 		}
 	}

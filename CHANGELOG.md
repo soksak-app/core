@@ -90,6 +90,7 @@
 - F1217-17-23-7: The mygo workspace list resets its overridden side links and sidebarOrder in one project reset button, as the Order rows rule states.
 - F1217-17-23-7-1: The workspace reset test links the project to a common set, so a project sets list does not hide a set that a common link names, and its marks expect the one-button form.
 - F1217-17-23-9: The workspace reset tests give the project sets every common set, and a project sets list that lacks the set of a common link refuses the reset with the error display.
+- F1239-8-1: The reset buttons of the sidebar lists and of the rows are small Buttons of 24 points in mygo, as the design draws them.
 - F1217-17-23-8: The plugin side lists of mygo draw the project order caption under the card as the design does, and the spec line of the plugin page follows the design.
 - F1321-1: The real-run account test prints the source member in its status object and names the maker in its manifest, and its row expectations are the kind value and the icon remove control.
 - F1329-7: Twenty completed items from F1124 to F1265 have feature links to their code and tests.
