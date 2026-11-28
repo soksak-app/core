@@ -16,6 +16,7 @@
 - F1446-2-1: `packages/workbench`의 test source는 wire case와 plugin-api 선언을 package 이름 `@soksak/plugin-api`로 import하고, plugin-api는 `core-exposure.json`을 export하며, host 사본 `workbench.json`은 checkout 루트에서 읽는 `scripts/test/workbench-copies.test.mjs`가 비교한다.
 - F1289-2-9-2: page-wire case 타입, case reader, 응답 비교가 `packages/host/go/tests/pagewire`로 옮겨지고, 그 `Matcher`가 windowed page의 각 call 줄을 다음 미실행 call step과 맞춘다.
 - F1452: sok Go 테스트 `registry_index_fields_test.go`와 `plugin_state_index_test.go`를 짝 파일 `registry_test.go`와 `plugins_test.go`로 옮겼고, `manifest_values_test.go`는 같은 두 계약을 실행하는 Rust 짝 `packages/sok/rust/src/manifest_values_test.rs`를 가진다.
+- F1452: host file 구조 검사의 여덟 쌍을 hosts.md에 적었다. 스펙에서 빠졌던 mygo와 gpuikit 쌍을 포함한다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.

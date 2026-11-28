@@ -879,7 +879,7 @@ judge는 다음 규칙을 적용한다:
 
 ## 구조 검사
 
-`scripts/check-host-files.mjs`는 네 쌍을 비교한다: [언어 표](#언어-표)로 `packages/host/go`와 `packages/host/rust`, `packages/sok/go`와 `packages/sok/rust`를, [Framework 표](#framework-표)로 `packages/host/wailsv3`와 `packages/host/tauriv2`, `apps/wailsv3`와 `apps/tauriv2`를 비교한다. `.go`와 `.rs` 파일은 확장자를 제외한 상대 경로로, 그 밖의 파일은 상대 경로로 비교한다. 한쪽에만 있는 파일은 그 쌍의 표에서 ID가 그 쌍의 글자(호스트 패키지는 H, command line은 C, 애플리케이션은 A)로 시작하는 행이 그 파일을 나열할 때만 통과한다. 검사는 Git이 추적하거나 추적할 파일만 읽으므로 생성된 `src/frontend/` 파일은 비교하지 않는다.
+`scripts/check-host-files.mjs`는 여덟 쌍을 비교한다: [언어 표](#언어-표)로 `packages/host/go`와 `packages/host/rust`, `packages/sok/go`와 `packages/sok/rust`를, [Framework 표](#framework-표)로 `packages/host/wailsv3`와 `apps/wailsv3`를 각각 `tauriv2`, `mygo`, `gpuikit`의 짝과 비교한다. 오른쪽 열이 쌍의 framework 이름을 정한다. `.go`와 `.rs` 파일은 확장자를 제외한 상대 경로로, 그 밖의 파일은 상대 경로로 비교한다. 한쪽에만 있는 파일은 그 쌍의 표에서 ID가 그 쌍의 글자(호스트 패키지는 H, command line은 C, 애플리케이션은 A)로 시작하는 행이 그 파일을 나열할 때만 통과한다. 검사는 Git이 추적하거나 추적할 파일만 읽으므로 생성된 `src/frontend/` 파일은 비교하지 않는다.
 
 경로 prefix로 파일을 고르는 검사의 audit은 prefix 하나라도 파일을 고르지 못하면 실패한다. main-thread audit은 `packages/host/go/src/platform/darwin/`을, 해석하지 않은 명령 인자 audit은 `packages/host/tauriv2/src/`의 Rust source를, stand-in 검사는 language host library, framework adapter, `native/darwin`의 `src` 폴더를 쓴다. Library import audit은 `packages/host/go`의 Go 파일이 Wails의 패키지를 가져오거나 그 `go.mod`가 Wails를 요구할 때, 그리고 `packages/host/rust`의 Rust 파일이 Tauri의 크레이트를 이름으로 부르거나 그 `Cargo.toml`이 그런 크레이트에 의존할 때 실패한다. Library name audit(`auditLibraryNames`)은 `packages/host/go`나 `packages/host/rust`의 source와 test의 주석 밖 code가 framework나 그 host를 이름으로 부르는 단어를 가질 때, 그리고 그 파일의 contract 선언이 그런 단어를 가질 때 실패한다. 단어는 identifier나 문자열을 밑줄과 대소문자 변화에서 나눈 부분이다.
 
