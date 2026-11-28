@@ -309,7 +309,7 @@ category의 interface는 고정되며, 바뀌면 다른 이름의 새 category�
 
 ## Plugin test
 
-plugin 저장소는 자기 `package.json`이 development dependency로 pin한 `@soksak/plugin-api` release로 module을 test하고, 그 version과 `engines.soksak`으로만 core에 의존한다. test는 그 release의 SDK module을 import하고, view page는 그 release의 view test host(host fixture를 받은 `@soksak/plugin-api/testing`의 `openView`)로 test한다. SDK module, view channel의 host 쪽, core의 contract case의 사본을 두지 않는다. test의 fixture는 core 밖에서 오는 것만 담는다: sidecar의 응답, 다른 plugin의 command, document region의 결과. `checkPluginRepository`는 contract case의 사본을 읽지 않는다.
+plugin 저장소는 자기 `package.json`이 development dependency로 pin한 `@soksak/plugin-api` release로 module을 test하고, 그 version과 `engines.soksak`으로만 core에 의존한다. test는 그 release의 SDK module을 import하고, view page는 그 release의 view test host(host fixture를 받은 `@soksak/plugin-api/testing`의 `openView`)로 test한다. SDK module, view channel의 host 쪽, core의 contract case의 사본을 두지 않는다. `@soksak/plugin-api` release는 sidecar case(`contract/sidecars`: sidecar wire의 fixture program, [sidecar](cases/sidecars/README.ko.md))와 layout case(`contract/layout`)를 게시하며, 각각은 `docs/spec/cases`의 같은 폴더와 같다. test는 sidecar 대역을 게시된 case로 검사한다; test의 fixture는 core 밖에서 오는 것만 담는다: sidecar의 응답, 다른 plugin의 command, document region의 결과. `checkPluginRepository`는 contract case의 사본을 읽지 않는다.
 
 
 ## 표면 소유권

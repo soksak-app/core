@@ -71,7 +71,9 @@
     "docs/spec/cases/schema-subset.json",
     "docs/spec/cases/version-ranges.json",
     "docs/spec/cases/page-wire/",
-    "docs/spec/cases/view-wire/"
+    "docs/spec/cases/view-wire/",
+    "docs/spec/cases/sidecars/",
+    "docs/spec/cases/layout/"
   ],
   "devDependencies": {
     "jsdom": "^30.0.1"
