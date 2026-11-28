@@ -40,8 +40,8 @@ test('make repeat-go-package runs the package in one process per run and reports
 });
 
 test('make repeat-go-package reports each failing run and fails when any run fails', (t) => {
-  // TestBeta exceeds the limit of 2 seconds in each run, so each of the 2 runs fails.
-  const { stdout, stderr, status } = make(t, ['repeat-go-package', `PACKAGE=${fixturePackage}`, 'COUNT=2', 'TEST=^TestBeta$', 'TEST_TIMEOUT=2']);
+  // TestFails fails by its assertion in each run, so no time limit decides the failure.
+  const { stdout, stderr, status } = make(t, ['repeat-go-package', 'PACKAGE=./scripts/test/fixtures/repeat-go/failing', 'COUNT=2', 'TEST=^TestFails$']);
   assert.notEqual(status, 0, stdout + stderr);
   assert.match(stdout, /^FAIL run 1 of 2$/m, stdout + stderr);
   assert.match(stdout, /^FAIL run 2 of 2$/m, stdout + stderr);
