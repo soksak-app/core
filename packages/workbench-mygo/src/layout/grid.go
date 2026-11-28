@@ -1009,7 +1009,7 @@ func (g *Grid) stillFits(axis Axis, before map[string]float64, flat map[string]b
 		if !ok {
 			continue
 		}
-		if now < math.Min(g.minOn(axis), was)-0.01 {
+		if now < math.Min(g.minOn(axis), was) {
 			return false
 		}
 	}
