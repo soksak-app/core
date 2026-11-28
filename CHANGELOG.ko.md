@@ -61,6 +61,7 @@
 - F1452: 언어 표는 binding record 짝 H126를 적는다. Go test `tests/binding_record_test.go`와 Rust test `src/binding_record_test.rs`는 binding call의 record를 검사하므로, host file 검사가 두 파일을 짝으로 센다.
 - F1452: 언어와 framework 표는 host의 Go 전용 파일을 짝이나 사유와 함께 적는다. capture 옵션(H127), darwin appearance(H128), surface host call test(H129), main thread 실행기 test(H130), windowed page wire producer(H131), 그리고 다른 host가 native로 하지 않는 mygo font 등록(A10)이다.
 - F1452: 언어 표는 sok release server를 짝 C22로 적는다. Go support package `tests/support/github_releases.go`와 Rust module `src/release_server.rs`는 registry build test를 위해 GitHub release 목록을 제공한다. Go 전용 행 H126부터 H131은 번호를 바꿨다. Framework 표의 H122부터 H125가 다른 변경의 Wails 짝에 쓰여, host 파일 검사가 중복 id에서 멈췄기 때문이다.
+- F1452: F1072 행은 현재 index format을 적는다. `sok registry build`는 format 4를 쓰고, Rust `sok`는 format 4를 `--previous`와 함께 읽는다. 이전 문구의 format 1은 index가 아니라 설치 상태 record(`INSTALL_FORMAT`)의 값이었다. 자식 F1072-2부터 F1072-4가 끝났으므로 행은 완료다.
 - F1446-1: `packages/workbench`, `packages/plugin-api`, `e2e/fixtures/component-sheet`의 test source는 읽는 spec 파일을 각자 `specFiles`에 선언하며, plugin-api의 status value test는 `docs/spec/cases/status-values.json`을 literal 경로로 읽어 경계 검사가 이 읽기를 해석한다.
 - F1250-3-20: 선택 키는 선언된 Segmented와 Select 행에서 도출된다. toastStyle과 noticeCenterStyle의 실행 취소 토스트가 라벨을 표시한다(이전에는 원시 값을 표시했다). settings-tab.test.mjs가 라벨을 검증한다.
 - F1250-3-22: 전역 키는 scope `global` 항목에서 도출되며, `settings.js`는 `settings.global` 목록을 읽지 않아서 프로젝트가 `language`를 덮어쓸 수 없다. settings-global-keys.test.mjs가 도출과 목록 거부를 검증한다.

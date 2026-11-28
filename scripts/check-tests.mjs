@@ -2853,6 +2853,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1072",
+    implementation: [
+      { file: "packages/sok/go/src/registry.go", symbol: "func listedPlugin(" },
+      { file: "packages/sok/rust/src/registry.rs", symbol: "fn listed_plugin<" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/registry_test.go", id: "TestRegistryBuildCarriesUnchangedReleasesWithTheHashOfThePreviousIndex" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_carries_the_releases_that_the_previous_index_lists_unchanged" },
+      { file: "packages/sok/rust/tests/registry_test.rs", id: "registry_build_rejects_a_previous_index_that_is_missing_invalid_or_of_another_format" },
+    ],
+    expected: "The registry build carries the releases of the previous index unchanged, and the Go and Rust builds take --previous.",
+    levels: ["unit"],
+  },
+  {
     id: "F1216",
     implementation: [{ file: "packages/sok/rust/src/manifest.rs", symbol: "pub const PLUGIN_CATEGORIES" }],
     tests: [
