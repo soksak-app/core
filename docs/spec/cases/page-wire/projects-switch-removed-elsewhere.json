@@ -36,17 +36,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.12",
+      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.12",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.13",
+      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.13",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p98491d62-5e3c-48ad-b201-ea14c78cd19b.14",
+      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.14",
       "source": "page"
     },
     "root-prj-shown": {
@@ -66,8 +66,13 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "98491d62-5e3c-48ad-b201-ea14c78cd19b",
+      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-bef4a2f3",
@@ -221,7 +226,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -312,7 +317,7 @@
       "reply": {
         "result": {
           "x": 1,
-          "y": 2,
+          "y": "$tab-bytes",
           "width": 300,
           "height": 200
         }
@@ -452,10 +457,10 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1795905784321,
+              "lastOpened": 1795906670758,
               "geometry": {
                 "x": 1,
-                "y": 2,
+                "y": "$tab-bytes",
                 "width": 300,
                 "height": 200
               }
@@ -496,7 +501,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -697,7 +702,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -786,7 +791,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -875,7 +880,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -1026,7 +1031,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -1163,7 +1168,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -1220,7 +1225,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
@@ -1277,7 +1282,7 @@
           "pluginData": {},
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
           },
