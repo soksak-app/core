@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-2",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawOrderButtons" }],
+    tests: [{ file: "packages/workbench-mygo/tests/side_order_list_test.go", id: "TestTheOrderButtonsOfARowStandWithNoGap" }],
+    expected: "mygo draws the buttons of an order row next to each other with no gap.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-1",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawPluginHead" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_title_style_test.go", id: "TestThePluginPageHeadIsThePageHeadOfTheDesign" }],

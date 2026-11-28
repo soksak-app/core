@@ -74,3 +74,17 @@ func TestTheRowsOfASideListStandInTheCardWithTheSideListGeometry(t *testing.T) {
 		t.Errorf("the side name starts %v after the number, want set-side-n (18) and space-2 (8)", got)
 	}
 }
+
+// The buttons ↑ and ↓ of a row stand next to each other with no gap, as the design's .sl-mv and .c-order-btns hold them in a flex row
+// with no gap (docs/spec/settings.md#order-rows).
+func TestTheOrderButtonsOfARowStandWithNoGap(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	for index := 0; index < 4; index++ {
+		up := f.box("core.settings-tab.order", "order:sidebarOrder:"+string(rune('0'+index))+":up")
+		down := f.box("core.settings-tab.order", "order:sidebarOrder:"+string(rune('0'+index))+":down")
+		if got := down.X - (up.X + up.W); got != 0 {
+			t.Errorf("the ↓ of row %d is %v after its ↑, want 0", index+1, got)
+		}
+	}
+}

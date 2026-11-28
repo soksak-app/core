@@ -890,8 +890,13 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 				ui.Text(c, row.note).NoWrap().FontSize(s.textCaption()).TextColor(s.palette.Muted)
 			}
 		})
+		var moves []*SettingsControl
 		for _, control := range row.controls {
 			if control.kind == controlBadge || control.kind == controlMark {
+				continue
+			}
+			if control.Name == "core.settings-tab.order" {
+				moves = append(moves, control)
 				continue
 			}
 			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
@@ -903,6 +908,7 @@ func (s *Shell) drawSideRow(c *ui.Context, row settingsRow, pane settingsPane, h
 				s.drawControl(c, control, pane)
 			})
 		}
+		s.drawOrderButtons(c, moves, pane)
 	})
 }
 
@@ -940,8 +946,13 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane, 
 				}
 			}
 		})
+		var moves []*SettingsControl
 		for _, control := range row.controls {
 			if control.kind == controlBadge || control.kind == controlMark {
+				continue
+			}
+			if control.Name == "core.settings-tab.order" {
+				moves = append(moves, control)
 				continue
 			}
 			wrap := ui.Row(c).Disabled(control.Disabled).DimDisabled(false).Shrink(0)
@@ -952,6 +963,19 @@ func (s *Shell) drawOrderRow(c *ui.Context, row settingsRow, pane settingsPane, 
 				}
 				s.drawControl(c, control, pane)
 			})
+		}
+		s.drawOrderButtons(c, moves, pane)
+	})
+}
+
+// drawOrderButtons draws the buttons ↑ and ↓ of a row next to each other with no gap, as the design's .sl-mv and .c-order-btns.
+func (s *Shell) drawOrderButtons(c *ui.Context, moves []*SettingsControl, pane settingsPane) {
+	if len(moves) == 0 {
+		return
+	}
+	ui.Row(c).Shrink(0).Children(func() {
+		for _, control := range moves {
+			s.drawControl(c, control, pane)
 		}
 	})
 }
