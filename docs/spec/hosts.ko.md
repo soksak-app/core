@@ -393,6 +393,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H113 | `tests/clone_events_test.go` | `tests/clone_events_default_policy_test.rs` | 두 test는 diagnostic build의 기본 정책을 clone event가 따름을 검사한다(`logging.clone-events-default-policy`). |
 | H114 | `src/image_detach_test.go` | `tests/surface_fixture_test.rs` | 두 test는 image drawing의 shown surface를 검사한다(`images.drawing.shown-surface`). Go test는 `src`의 unit test이고, Rust test는 `tests`의 integration test다. |
 | H115 | `src/view_theme_test.go` | `tests/view_theme_reload_test.rs` | 두 test는 reload 뒤에 만든 view가 현재 theme을 받음을 검사한다(`view.theme.first-script`). Go test는 `src`의 unit test이고, Rust test는 `tests`의 integration test다. |
+| H116 | `src/document_capture_test.go` | `src/documents_capture_test.rs` | 두 test는 document region의 capture 옵션을 검사한다(`documents.capture.options-validate`, `documents.capture.options-required`). Rust 파일은 옵션을 검증한 뒤 `sequence` mode를 거부한다. Rust host가 아직 sequence를 제공하지 않기 때문이며(`documents.capture.sequence-native`, hosts 열은 wailsv3와 mygo만 적는다), 이 거부 역시 그 계약의 허용 차이다. |
 
 ### Framework 표
 

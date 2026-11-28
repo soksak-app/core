@@ -24,6 +24,7 @@ fn request(options: Option<&str>) -> Request {
     }
 }
 
+// contract: documents.capture.options-validate
 #[test]
 fn the_still_mode_passes_as_the_json_object_of_its_options() {
     assert_eq!(
@@ -40,6 +41,7 @@ fn a_sequence_mode_is_refused_with_the_mode_name() {
     );
 }
 
+// contract: documents.capture.options-validate
 #[test]
 fn the_scroll_mode_passes_as_the_json_object_of_its_options() {
     assert_eq!(

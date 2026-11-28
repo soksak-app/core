@@ -393,6 +393,7 @@ The allowed differences are two tables, and a row ID is unique across both. The 
 | H113 | `tests/clone_events_test.go` | `tests/clone_events_default_policy_test.rs` | Both test that the clone events pass the default policy of a diagnostic build (`logging.clone-events-default-policy`). |
 | H114 | `src/image_detach_test.go` | `tests/surface_fixture_test.rs` | Both test the shown surface of the image drawing (`images.drawing.shown-surface`). The Go test is a unit test in `src`, and the Rust test is an integration test in `tests`. |
 | H115 | `src/view_theme_test.go` | `tests/view_theme_reload_test.rs` | Both test that a view created after a reload receives the current theme (`view.theme.first-script`). The Go test is a unit test in `src`, and the Rust test is an integration test in `tests`. |
+| H116 | `src/document_capture_test.go` | `src/documents_capture_test.rs` | Both test the capture options of a document region (`documents.capture.options-validate`, `documents.capture.options-required`). The Rust file refuses the `sequence` mode after its options are validated, because the Rust hosts do not serve a sequence yet (`documents.capture.sequence-native`, whose hosts column names wailsv3 and mygo only). |
 
 ### Framework table
 
