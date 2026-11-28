@@ -66,7 +66,7 @@ func TestTheWindowCaseRunsItsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	input, lines := startWindowedChild(t)
+	input, lines := startWindowedChildWith(t, kase.Workspace)
 	pending := windowCaseInputs(t, kase)
 	sendCommands := func() {
 		for len(pending) > 0 && matcher.Ready(pending[0].before) {

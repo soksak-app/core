@@ -20,6 +20,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/pagewire"
 	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -339,6 +340,12 @@ func runNotice(event string, payload json.RawMessage) error {
 // startWindowedChild starts the child with a disposable configuration directory whose log policy stores the debug level of every
 // class. It returns the standard input of the child and the lines of its standard output. The child is ended when the check ends.
 func startWindowedChild(t *testing.T) (io.WriteCloser, <-chan string) {
+	return startWindowedChildWith(t, nil)
+}
+
+// startWindowedChildWith starts the child as startWindowedChild does, and writes the workspace of the case into the configuration
+// directory before the child starts, so the page starts with the stored documents of the case.
+func startWindowedChildWith(t *testing.T, workspace *pagewire.Workspace) (io.WriteCloser, <-chan string) {
 	frontend, err := filepath.Abs("../src")
 	if err != nil {
 		t.Fatal(err)
@@ -349,6 +356,7 @@ func startWindowedChild(t *testing.T) (io.WriteCloser, <-chan string) {
 	if err := os.WriteFile(filepath.Join(configDir, "settings.json"), []byte(settings), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	writeWorkspace(t, configDir, workspace)
 	child := exec.Command(bundledWindowedChild(t), "--config-dir", configDir)
 	child.Env = append(os.Environ(), windowedChildHelper+"=1", windowedChildFrontend+"="+frontend, "HOME="+home)
 	child.Stderr = os.Stderr

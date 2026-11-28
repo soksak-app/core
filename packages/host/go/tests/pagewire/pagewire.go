@@ -30,6 +30,7 @@ type Case struct {
 	Writer      *Writer                 `json:"writer"`
 	Variables   map[string]VariableSpec `json:"variables"`
 	Projects    []Project               `json:"projects"`
+	Workspace   *Workspace              `json:"workspace"`
 	Commands    []Command               `json:"commands"`
 	// Start is the name of a start case of the folder, whose steps play before the steps of this case; nil when the member is absent.
 	Start *string `json:"start"`
@@ -50,6 +51,74 @@ type Project struct {
 	ID    string                     `json:"id"`
 	Root  string                     `json:"root"`
 	Files map[string]json.RawMessage `json:"files"`
+}
+
+// Workspace is the workspace document of the start (docs/spec/cases/page-wire/README.md#members): the stored form of each file of the
+// configuration directory that the window run writes before the start. A member that is absent leaves its file absent.
+type Workspace struct {
+	Settings   map[string]any `json:"settings"`
+	Projects   map[string]any `json:"projects"`
+	PluginData map[string]any `json:"plugin-data"`
+}
+
+// checkWorkspace refuses a stored form whose format differs from the format of its file, a project root that names no declared string
+// variable, and a case that names the registry in both the projects member and the workspace projects.
+func checkWorkspace(file string, kase Case) error {
+	workspace := kase.Workspace
+	if workspace == nil {
+		return nil
+	}
+	if workspace.Settings != nil {
+		if err := checkFormat(file, "settings", workspace.Settings, 1, ""); err != nil {
+			return err
+		}
+	}
+	if workspace.PluginData != nil {
+		if err := checkFormat(file, "plugin-data", workspace.PluginData, 1, "plugins"); err != nil {
+			return err
+		}
+	}
+	if workspace.Projects == nil {
+		return nil
+	}
+	if len(kase.Projects) > 0 {
+		return fmt.Errorf("%s: the projects member and workspace projects name the same registry", file)
+	}
+	if err := checkFormat(file, "projects", workspace.Projects, 4, "projects"); err != nil {
+		return err
+	}
+	list, ok := workspace.Projects["projects"].([]any)
+	if !ok {
+		return fmt.Errorf("%s: workspace projects must hold the array projects", file)
+	}
+	for _, item := range list {
+		project, ok := item.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s: a workspace project is not an object", file)
+		}
+		root, ok := project["root"].(string)
+		if !ok || !variablePattern.MatchString(root) {
+			return fmt.Errorf("%s: a workspace project root must be a variable of the form $name", file)
+		}
+		if spec, declared := kase.Variables[root[1:]]; !declared || !slices.Contains(spec.Types(), "string") {
+			return fmt.Errorf("%s: the workspace project root %s names no declared string variable", file, root)
+		}
+	}
+	return nil
+}
+
+// checkFormat refuses a stored document whose format is not format. A document whose member is named holds only the format and that
+// member; settings.json holds its settings as its own keys, so its member is empty and every key is a setting.
+func checkFormat(file, name string, document map[string]any, format float64, member string) error {
+	if found, ok := document["format"].(float64); !ok || found != format {
+		return fmt.Errorf("%s: workspace %s format must be %v, found %v", file, name, format, document["format"])
+	}
+	for key := range document {
+		if member != "" && key != "format" && key != member {
+			return fmt.Errorf("%s: workspace %s holds the member %s, which the stored form does not have", file, name, key)
+		}
+	}
+	return nil
 }
 
 // Compose composes a case with its start member: the steps of the start case play first, and its variables and filter apply to the case,
@@ -188,6 +257,9 @@ func Read(file string) (Case, error) {
 	var kase Case
 	if err := decoder.Decode(&kase); err != nil {
 		return Case{}, fmt.Errorf("%s: %w", file, err)
+	}
+	if err := checkWorkspace(file, kase); err != nil {
+		return Case{}, err
 	}
 	return kase, nil
 }

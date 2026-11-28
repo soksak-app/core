@@ -1,0 +1,80 @@
+package pagewire_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/soksak-app/core/packages/host/go/tests/pagewire"
+)
+
+// readCaseText writes a case file with the given text and reads it with the reader of the page-wire cases.
+func readCaseText(t *testing.T, text string) (pagewire.Case, error) {
+	t.Helper()
+	file := filepath.Join(t.TempDir(), "case.json")
+	if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return pagewire.Read(file)
+}
+
+// workspaceCase is a case whose workspace member holds the given text, with one declared string variable root.
+func workspaceCase(workspace string, projects string) string {
+	members := `"variables": {"root": {"type": "string", "example": "/project", "source": "host"}}, "steps": []`
+	if projects != "" {
+		members = `"projects": ` + projects + `, ` + members
+	}
+	return `{"name": "workspace", "description": "d", "replay": true, "workspace": ` + workspace + `, ` + members + `}`
+}
+
+// TestTheWorkspaceMemberReadsItsStoredForms reads a workspace whose three documents are in their stored forms.
+func TestTheWorkspaceMemberReadsItsStoredForms(t *testing.T) {
+	text := workspaceCase(`{"settings": {"format": 1, "theme": "dark"}, "projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root", "spaces": [], "settings": {}}]}, "plugin-data": {"format": 1, "plugins": {}}}`, "")
+	kase, err := readCaseText(t, text)
+	if err != nil {
+		t.Fatalf("read the workspace member: %v", err)
+	}
+	if kase.Workspace == nil || kase.Workspace.Settings["theme"] != "dark" {
+		t.Fatalf("the workspace member is %+v, want the settings theme dark", kase.Workspace)
+	}
+}
+
+// TestTheWorkspaceMemberRefusesAnotherFormat refuses a stored document whose format is not the format of its file.
+func TestTheWorkspaceMemberRefusesAnotherFormat(t *testing.T) {
+	for name, workspace := range map[string]string{
+		"settings":    `{"settings": {"format": 2}}`,
+		"projects":    `{"projects": {"format": 3, "projects": []}}`,
+		"plugin-data": `{"plugin-data": {"format": 2, "plugins": {}}}`,
+	} {
+		_, err := readCaseText(t, workspaceCase(workspace, ""))
+		if err == nil || !strings.Contains(err.Error(), "format") {
+			t.Fatalf("%s: the reader gave %v, want a refusal that names the format", name, err)
+		}
+	}
+}
+
+// TestTheWorkspaceMemberRefusesAnUnknownMember refuses a member other than settings, projects and plugin-data.
+func TestTheWorkspaceMemberRefusesAnUnknownMember(t *testing.T) {
+	_, err := readCaseText(t, workspaceCase(`{"common": {"format": 1}}`, ""))
+	if err == nil {
+		t.Fatal("the reader accepted the member common of the workspace")
+	}
+}
+
+// TestTheWorkspaceProjectRootMustBeAStringVariable refuses a project root that names no declared string variable.
+func TestTheWorkspaceProjectRootMustBeAStringVariable(t *testing.T) {
+	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$missing"}]}}`, "")
+	if _, err := readCaseText(t, text); err == nil || !strings.Contains(err.Error(), "$missing") {
+		t.Fatalf("the reader gave %v, want a refusal that names $missing", err)
+	}
+}
+
+// TestTheWorkspaceAndTheProjectsMemberRefuseBoth refuses a case that names the registry twice.
+func TestTheWorkspaceAndTheProjectsMemberRefuseBoth(t *testing.T) {
+	text := workspaceCase(`{"projects": {"format": 4, "projects": [{"id": "prj-one", "root": "$root"}]}}`,
+		`[{"id": "prj-one", "root": "$root", "files": {}}]`)
+	if _, err := readCaseText(t, text); err == nil {
+		t.Fatal("the reader accepted a case with both the projects member and the workspace projects")
+	}
+}
