@@ -9,6 +9,7 @@
 - F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.
 - F1610: page-wire case `overlay-element-rect-menu`, `plane-sidebar-head`, `debug-save-ui-refused`를 다시 기록한다. 각 case에는 replay에서 page가 보내는 호출이 빠져 있었다: case 마지막 step 뒤의 log flush(`overlay-element-rect-menu`, `plane-sidebar-head`), 실패 상태 update보다 먼저 가는 overlay update(`debug-save-ui-refused`). 각 case는 세 번 실행에서 replay가 통과한다.
 - F1615: host call probe 뷰 스크립트의 머리 주석을 120열에서 줄바꿈한다.
+- F1617: 프로젝트 홈은 나열된 각 루트를 서로 다른 루트 목록마다 한 번 묻는다. page-wire 케이스 home-folder-asks와 home-folder-asks.test.mjs가 호출을 검사하며, 제거된 home-folders-once는 이것으로 대체된다.
 - F1613: 카드 탭 이름의 글자 검사는 탭 사각형에서 --fg2와 맞는 픽셀을 GLYPH_MIN_PIXELS(3)개 이상 요구한다. 픽셀 하나로는 통과하지 않는다.
 - F1607: 각 플랫폼의 process wait와 private 파일 시험이 구현된 동작과 구현되지 않은 동작을 모두 밝히는 플랫폼 간 사례를 선언한다.
 - F1606: install_declarations_test.go, install_declarations_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.

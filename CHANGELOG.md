@@ -9,6 +9,7 @@
 - F1609: `startOwnedSessions` ends after each owner of a restored session has registered its listener, so a notice of a restored session is delivered to its owner. The test `owned-sessions-program` failed on main, because its first notice was delivered before the listen of its second session was sent; it passes after this change.
 - F1610: The page-wire cases `overlay-element-rect-menu`, `plane-sidebar-head` and `debug-save-ui-refused` are re-recorded. Each lacked calls that the page sends in its replay: the log flush after the last step of the case (`overlay-element-rect-menu`, `plane-sidebar-head`) and an overlay update that precedes the failed-state update (`debug-save-ui-refused`). Each case replays in three runs.
 - F1615: The comment at the head of the host call probe view script is wrapped at 120 columns.
+- F1617: The project home asks each listed root once for each distinct list of roots. The page-wire case home-folder-asks and home-folder-asks.test.mjs check the calls, and the removed case home-folders-once is replaced by them.
 - F1613: The glyph check of the card tab name requires GLYPH_MIN_PIXELS (3) pixels of --fg2 in the tab rect, so one stray pixel no longer passes it.
 - F1607: The process-wait and private-file tests of each platform declare the cross-platform cases that state the implemented and the not-implemented behavior.
 - F1606: The tests of install_declarations_test.go, install_declarations_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
