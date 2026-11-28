@@ -5,6 +5,7 @@
 
 - F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
 ## 2026-11-28
+- F1354: The group-drop check keeps one drop per hit: its outcomes depend on the drop, so a reduction would need a prediction from the plane code.
 - F1290-11-1-3: The status bar text is verified as the declared 11px mono font in fg3 on bg2 in both hosts.
 - F1217-18-9-9-1: The closed-hint text and status-bar fg3 tests judge a glyph by presence of its token, not by absence of muted.
 - F1217-18-9-8-1: The notice center filters are drawn as the settings segment choices, so the selected filter no longer fills with the full accent.
