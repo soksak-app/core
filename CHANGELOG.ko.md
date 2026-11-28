@@ -23,6 +23,7 @@
 - F1250-3-18: core 페이지의 범위는 선언에서 온다. `scope`가 `global`인 페이지는 배지를 보이고, 프로젝트가 덮어쓸 수 있는 키는 선언 항목과 Order·SetList 구성 요소에서 온다.
 - F1442: `layout_plan_test.go`의 plan 테스트는 36 point였던 이전 행 대신 31 point space strip이 주는 plane 693 point를 기대한다.
 - F1444: page-wire 테스트 `page-wire-record-issued-id`는 케이스 파일을 읽기 전에 녹화의 `finish`를, 끝나기 전에 replay의 `finish`를 기다린다.
+- F1449: 뷰 테마 테스트가 `beginSettings` 뒤에 `install`을 호출해 뷰의 테마를 보낸다.
 - F1445: window check catalog 테스트의 probe plugin fixture가 plugin manifest가 요구하는 `maker`를 선언한다.
 - F1250-3-17: core 페이지의 머리는 제목과 설명을 선언에서 가져오며, `<N>`은 카탈로그 개수로 바꾼다. reader는 `title`을 `corePages` 옵션 아래 core 페이지에서만 받는다.
 - F1441: mygo registry 는 호출자 표면에 등록된 명령의 매개변수를 검사하므로, 알 수 없는 멤버와 빠진 필수 멤버를 page 와 같은 텍스트로 거부한다.

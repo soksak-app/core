@@ -302,6 +302,17 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1449",
+    implementation: [
+      { file: "packages/workbench/settings.js", symbol: "host.theme(pageTheme());" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/view-theme-card.test.mjs", id: "the theme of the views carries the card background of the theme as --card" },
+    ],
+    expected: "The first refresh of a settings tab sends the theme of the views with the card background as --card.",
+    levels: ["unit"],
+  },
+  {
     id: "F1448",
     implementation: [
       { file: "e2e/fixtures/component-sheet/component-sheet.test.mjs", symbol: "const ORDER = COMPONENTS;" },
