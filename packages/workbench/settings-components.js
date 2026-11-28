@@ -503,8 +503,23 @@ export function shortcutText(name, table = shortcutTable) {
   if (entries.length === 0) throw new Error(`the shortcut ${name} has no entry in shortcuts.json`);
   const keys = [...new Set(entries.map((entry) => entry.key))];
   if (keys.length > 1) throw new Error(`the shortcut ${name} has ${keys.length} keys in shortcuts.json: ${keys.join(", ")}`);
-  if (keys[0] === "") return null;
-  const parts = keys[0].split("+");
+  return keyText(name, keys[0]);
+}
+
+/**
+ * The key text of the shortcuts.json entry whose command is name and whose params hold param with value, such as ⌘B for core.sidebar.toggle
+ * with side left, or null while its key is empty. table is the shortcut declaration, shortcuts.json by default.
+ */
+export function shortcutTextOf(name, param, value, table = shortcutTable) {
+  const entries = table.shortcuts.filter((entry) => entry.command === name && entry.params?.[param] === value);
+  if (entries.length !== 1) throw new Error(`the shortcut ${name} with ${param} ${value} has ${entries.length} entries in shortcuts.json, not one`);
+  return keyText(name, entries[0].key);
+}
+
+/** The key text of shortcut, a shortcuts.json key of the shortcut name, or null when shortcut is empty. */
+function keyText(name, shortcut) {
+  if (shortcut === "") return null;
+  const parts = shortcut.split("+");
   const key = parts.pop();
   for (const part of parts) {
     if (!MODIFIER_TEXT.some(([modifier]) => modifier === part)) throw new Error(`the shortcut ${name} has the modifier ${part}, which has no key text`);
@@ -513,6 +528,17 @@ export function shortcutText(name, table = shortcutTable) {
   if (key.length === 1) return `${modifiers}${key.toUpperCase()}`;
   if (!Object.hasOwn(KEY_TEXT, key)) throw new Error(`the shortcut ${name} has the key ${key}, which has no key text`);
   return `${modifiers}${KEY_TEXT[key]}`;
+}
+
+/** KeyLine: a wrapping line of pairs [key text, label], each key in a key box followed by its label (docs/spec/settings.md#order-rows). */
+export function keyLine(pairs) {
+  const line = element("div", "set-keys");
+  for (const [key, label] of pairs) {
+    const item = element("span", "");
+    item.append(element("kbd", "", key), document.createTextNode(` ${label}`));
+    line.append(item);
+  }
+  return line;
 }
 
 /** Search: the search icon, one line and the shortcut hint. Each typed text runs command with the text as valueName. */

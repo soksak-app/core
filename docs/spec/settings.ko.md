@@ -441,7 +441,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 | 컴포넌트 | 속성 | 한계 | 명령 |
 | --- | --- | --- | --- |
-| Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
+| Section | 선언된 섹션: `id`, `label`, `description`?, `items`, `rules`? | 디자인의 그룹: 제목, `set-grp-d-w`(600) 안에서 줄바꿈하는 설명, 상자 하나에 든 행, 구분선 없음. Order처럼 자기 카드를 그리는 컴포넌트는 상자 안에 든다. 디자인의 sideGridC가 변 목록을 `.c-card`로 감싸는 것과 같다. 단축키 줄이나 고치기 버튼처럼 디자인이 상자 아래에 그리는 부분은 상자 뒤에 온다. 코어 페이지, 플러그인 페이지, 선언된 페이지, 세트 페이지, 찾기 결과에 있는 탭의 모든 섹션은 Section이다. 제목이 없는 섹션은 페이지 머리 아래의 플러그인 정보 상자다. `rules`는 섹션의 Slider 항목에 거는 규칙 목록이다: `{ "rule": "minBelowMax", "min": <key>, "max": <key> }`는 최소가 최대보다 작아야 한다는 줄을, `{ "rule": "inRange", "key": <key>, "min": <key>, "max": <key>, "fix": true }`는 값이 범위 밖이라는 줄을 보이며, `fix`가 true이면 고치기 버튼도 보인다. 각 key는 그 섹션의 Slider 항목을 가리키고, 줄은 상자 뒤에 온다 | 없음 |
 | Toggle | `key` 또는 `source`, `command` | 불리언 값 | `core.settings.change {key, value, scope}`, `source`가 있으면 `command` |
 | Segmented | `key`, `values`, `icons`?(값마다 `workbench.json` 아이콘 맵의 이름을 가진 맵) | 선언 순서의 두 개 또는 세 개 값. 값은 모두 문자열이거나 모두 유한한 수다(숫자 설정은 소수 크기처럼 수 값을 가진다) | `core.settings.change {key, value, scope}` |
 | Select | `key`, `values` 또는 `category` | 두 개 이상 값, 선언 순서대로 값마다 한 옵션. 값은 모두 문자열이거나 모두 유한한 수다; `category` 셀렉트는 `default`, `values`, 범위 속성을 가지지 않으며 그 범주의 로드되고 켜진 플러그인을 이름으로 나열한다([플러그인 범주](plugins.ko.md#plugin-categories)) | `core.settings.change {key, value, scope}` |
@@ -508,6 +508,7 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | Foot | 저장 줄과 되돌리기 토스트([저장과 되돌리기](#저장과-되돌리기)) |
 | MainColumn | 페이지 머리, 패널과 foot |
 | Pane | 페이지 또는 검색 결과. scroll key가 바뀌면 위로 돌아간다 |
+| KeyLine | 줄바꿈하는 키 줄. 각 키는 key box에 들고 그 뒤에 label이 온다. 작업 공간 사이드바 묶음의 단축키 줄이다([순서 행](#순서-행)) |
 
 ### 특별 컴포넌트
 
@@ -596,6 +597,8 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 6. 작은 고스트 아이콘 버튼(`size` sm, 24 point, 디자인 아이콘 `settings-up`과 `settings-down`), 제목 `위로`와 `아래로`. ↑와 ↓는 방향을 가리킨다. ↑는 행을 한 칸 위로 옮기며 첫 행에서 비활성이고, ↓는 한 칸 아래로 옮기며 마지막 행에서 비활성이다. 둘 다 `core.settings.change {key, value, scope}`를 실행하며 `value`는 새 순서 전체다.
 
 작업 공간 묶음 `사이드바`는 키 `sidebarOrder`, 접두어가 빈 `select`와 `toggle` 행 컨트롤을 선언하며 `note`는 없다. 플러그인 묶음 `창 사이드바`와 `카드 사이드바`는 키 `<plugin>.win.order`와 `<plugin>.card.order`, 소스 `sidebar-sets`의 `select` 행 컨트롤, 접두어 `window-`와 `card-`를 선언하며, `창 사이드바`는 `note` `focus`도 선언한다.
+
+작업 공간 묶음은 디자인의 `.lay-cap`처럼 상자 아래에 단축키 줄을 보인다. 줄은 변을 행 순서와 상관없는 고정 순서 `왼쪽`, `오른쪽`, `위`, `아래`로 보인다. 각 항목은 `shortcuts.json`에서 그 변을 받는 `core.sidebar.toggle`의 키를 key box에 넣고, 공백과 변 이름을 붙인 것이다: `⌘B 왼쪽`, `⌥⌘B 오른쪽`, `⇧⌘J 위`, `⌘J 아래`. 키가 빈 변은 빠진다. 줄은 상자 아래 `space-2`(8)에 `set-text-help`(11.5), `fg3`로 그리고, 항목은 행 간격 `set-keys-gap-y`(6)와 열 간격 `set-keys-gap-x`(14)로 줄바꿈한다. key box는 `set-text-kbd`(10.5) mono font, `fg2`이며, `line2` 1 point 테두리, 반지름 `set-r-in`(4), 가로 padding `space-1`(4)를 갖는다.
 
 프로젝트 범위에서 프로젝트가 변 스위치, 전역 변 연결, `sidebarOrder`를 덮어쓰면 버튼 `<project> 값 지우기`(reset 아이콘)를 보인다. 버튼은 덮어쓴 키의 목록을 `keys`로 담은 `core.settings.reset {keys, scope: "project"}`를 한 번 실행한다.
 

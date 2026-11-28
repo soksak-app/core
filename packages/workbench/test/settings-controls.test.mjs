@@ -2,6 +2,7 @@
 // lists every control with its element name, key, command, value and options, which the tests read.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 
 const FIXTURE = {
@@ -82,12 +83,15 @@ test("the sidebar order is one row per side with ↑ and ↓ that write the whol
   assert.deepEqual([...document.querySelectorAll(".set-order__l")].map((el) => el.textContent), ["왼쪽", "오른쪽", "위", "아래"]);
 });
 
-test("the sidebar group shows the shortcuts under the list in a fixed order", async () => {
+test("the sidebar group shows the shortcuts under its box in a fixed order, each key in a key box", async () => {
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  const shortcuts = "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래";
-  const line = [...document.querySelectorAll("p, span, div")].find((el) => el.children.length === 0 && el.textContent === shortcuts);
-  assert.ok(line, "the sidebar group has no shortcut line under the list");
-  assert.ok(document.querySelector(".set-order").compareDocumentPosition(line) & window.Node.DOCUMENT_POSITION_FOLLOWING, "the shortcut line does not follow the list");
+  const group = document.querySelector(".set-order").closest(".set-group");
+  const keys = group.querySelector(":scope > .set-keys");
+  assert.ok(keys, "the sidebar group has no shortcut line under its box");
+  assert.equal(keys.previousElementSibling?.className, "set-box", "the shortcut line does not follow the box of the list");
+  // The order is fixed and does not follow the rows; each key is the key of core.sidebar.toggle for the side in shortcuts.json.
+  assert.deepEqual([...keys.children].map((item) => [item.querySelector("kbd")?.textContent, item.textContent.slice(item.querySelector("kbd")?.textContent.length).trim()]),
+    [["⌘B", "왼쪽"], ["⌥⌘B", "오른쪽"], ["⇧⌘J", "위"], ["⌘J", "아래"]]);
 });
 
 test("the sizes are sliders or steppers and the memory delay is bounded in minutes", async () => {
@@ -155,4 +159,24 @@ test("the sets page draws the set name as a text field that fills its row", asyn
   assert.ok(title, "the set name has no field");
   assert.ok(title.classList.contains("set-input"), "the set name is not the text field of the set");
   assert.equal(title.value, "탐색기");
+});
+
+test("the shortcut line and its key boxes take the values of the design's .lay-cap", () => {
+  const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
+  const ruleOf = (selector) => css.match(new RegExp(`(?:^|\\})\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`, "m"))?.[1];
+  const table = [
+    [".set-keys", [/display:\s*flex;/, /flex-wrap:\s*wrap;/, /row-gap:\s*var\(--set-keys-gap-y\);/, /column-gap:\s*var\(--set-keys-gap-x\);/,
+      /margin-top:\s*var\(--space-2\);/, /color:\s*var\(--fg3\);/, /font-size:\s*var\(--set-text-help\);/]],
+    [".set-keys kbd", [/font-family:\s*var\(--ui-mono-font\);/, /font-size:\s*var\(--set-text-kbd\);/, /border:\s*var\(--bw\) solid var\(--edge\);/,
+      /border-radius:\s*var\(--set-r-in\);/, /padding:\s*0 var\(--space-1\);/, /color:\s*var\(--fg2\);/]],
+  ];
+  for (const [selector, values] of table) {
+    const rule = ruleOf(selector);
+    assert.ok(rule, `settings.css has no rule ${selector}`);
+    for (const value of values) assert.match(rule, value, `${selector} lacks ${value}`);
+  }
+  const tokens = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
+  const flat = JSON.stringify(tokens);
+  assert.match(flat, /"set-keys-gap-y":"6px"/, "the row gap of the shortcut line is not 6");
+  assert.match(flat, /"set-keys-gap-x":"14px"/, "the column gap of the shortcut line is not 14");
 });

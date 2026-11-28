@@ -12,6 +12,7 @@
 - F1217-18-10-1: frame text 시험이 첫 줄 높이를 선언된 `chrome-h`인 38 point로 기대한다.
 - F1239-8-8: 설정 Search 필드는 mygo와 web에서 길이와 팔레트 색을 디자인과 대조하는 표 하나를 가지며, Search 키는 바뀌지 않았다. F1290-5-4 착지 후 색이 디자인과 맞는다.
 - F1250-4-13-16: web 설정 탭이 mygo처럼 데이터 컴포넌트의 형식 밖 member를 가진 source 항목을 거부하고, 공유 source 거부 case가 데이터 컴포넌트마다 하나씩 둔다.
+- F1250-3-8: web 작업 공간 사이드바 묶음이 상자 아래에 디자인의 단축키 줄을 그리며, 각 키는 `shortcuts.json`에서 읽어 key box에 넣는다.
 - F1217-18-9-4: card 머리의 group 이름이 `fg2`로 그려진다.
 - F1316-48: mygo workbench layout lane가 settings_segment_box_test.go을(를) claim해 테스트 목록이 이를 센다.
 - F1250-4-13-15: mygo가 설정 탭의 숫자를 web host처럼 JavaScript의 text로 쓰고, 두 host가 docs/spec/cases/number-texts.json의 case를 실행한다.

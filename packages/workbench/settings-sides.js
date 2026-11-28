@@ -1,7 +1,7 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { order, button as componentButton } from "./settings-components.js";
+import { keyLine, order, shortcutTextOf, button as componentButton } from "./settings-components.js";
 import { badge, chip, select, toggle, editable } from "./settings-controls.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
@@ -100,6 +100,16 @@ export function workspaceSideOrder() {
     rowControls: (side) => [linkSelect(side, null, { disabled: shownValue(side) === false }), sideSwitch(side)],
     caption: workspaceCaption([...["left", "right", "top", "bottom"], "links", key]),
   });
+}
+
+/**
+ * The shortcut line under the box of the workspace sidebar group (docs/spec/settings.md#order-rows): the sides in the fixed order left, right,
+ * top, bottom, which does not follow the rows, each as its key of core.sidebar.toggle in a key box and its name. A side without a key is
+ * left out.
+ */
+export function sideShortcuts() {
+  const pairs = ["left", "right", "top", "bottom"].map((side) => [shortcutTextOf("core.sidebar.toggle", "side", side), SIDE_NAMES[side]]);
+  return keyLine(pairs.filter(([key]) => key !== null));
 }
 
 /** The window or card order of a plugin: the set select of each side's place, with the focus note of a window row (docs/spec/settings.md#plugin-page). */

@@ -998,6 +998,8 @@
     "set-text-kbd": "10.5px",
     "set-kbd-h": "18px",
     "set-kbd-line": "16px",
+    "set-keys-gap-y": "6px",
+    "set-keys-gap-x": "14px",
     "set-kbd-x": "6px",
     "set-pop-gap": "4px",
     "set-pop-edge": "8px",

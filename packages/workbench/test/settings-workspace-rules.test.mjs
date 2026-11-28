@@ -30,13 +30,8 @@ test("the opening choice is declared as a Select", () => {
   assert.equal(opening.component, "Select");
 });
 
-test("the workspace page draws no shortcut line", async () => {
-  await openSettingsTab(ctx);
-  await ctx.run("core.settings-tab.nav", { page: "workspace" });
-  assert.equal(document.body.textContent.includes("⌘B"), false, "the workspace page draws the shortcut line");
-});
-
 test("a first width outside its minimum and maximum shows the range line and the fix button", async () => {
+  await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.nav", { page: "workspace" });
   assert.ok(document.body.textContent.includes("처음 폭 600pt가 범위 120–480pt 밖이다."), "no range line");
   assert.ok(document.body.textContent.includes("범위 안으로 맞추기"), "no fix button");

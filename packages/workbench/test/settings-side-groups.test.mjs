@@ -79,5 +79,5 @@ test("the workspace sidebar group draws its order as one card of four rows with 
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.link"]').length, 1, "each row has its set select");
     assert.equal(row.querySelectorAll('[data-expose="core.settings-tab.side"]').length, 1, "each row has its switch");
   }
-  assert.equal([...workspace.querySelectorAll(":scope > .set-caption")].at(-1)?.textContent, "⌘B 왼쪽 · ⌥⌘B 오른쪽 · ⇧⌘J 위 · ⌘J 아래", "the shortcuts stand under the card");
+  assert.equal(workspace.querySelector(":scope > .set-box + .set-keys")?.children.length, 4, "the four shortcuts stand under the box");
 });

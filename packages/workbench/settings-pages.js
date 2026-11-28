@@ -5,7 +5,7 @@ import { DECLARED_PAGES, GROUPS, choicesOf, rangeOf, rowsOf } from "./settings-r
 import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
 import { number, section, segmented } from "./settings-components.js";
 import { folderBox, folderPath, previewBox, previewCard, previewLine, setupActions, setupControl, themeGridBox, themeSwatch } from "./components-pages.js";
-import { workspaceSideOrder } from "./settings-sides.js";
+import { sideShortcuts, workspaceSideOrder } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
 import { setupParts } from "./setup-exposure.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
@@ -165,8 +165,8 @@ function ruleError(item, rule) {
 export function workspacePage() {
   return declaredSections("workspace").map((item) => {
     if (item.id === "sidebar-size") return sizeGroup();
-    // The four-side list draws its own card; the shortcut line is not in the design, so it is not drawn (docs/spec/settings.md#order-rows).
-    if (item.items.some((def) => def.component === "Order")) return section({ id: item.id, label: item.label, description: item.description, card: workspaceSideOrder() });
+    // The four-side list draws its own card, and the shortcut line follows the box (docs/spec/settings.md#order-rows).
+    if (item.items.some((def) => def.component === "Order")) return section({ id: item.id, label: item.label, description: item.description, card: workspaceSideOrder(), after: [sideShortcuts()] });
     return section({ id: item.id, label: item.label, description: item.description, rows: item.items.map(declaredRow) });
   });
 }

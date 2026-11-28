@@ -1401,6 +1401,27 @@
   gap: var(--space-2);
 }
 
+/* The shortcut line under the box of the workspace sidebar group: the .lay-cap of the design, whose items wrap. */
+.set-keys {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--set-keys-gap-y);
+  column-gap: var(--set-keys-gap-x);
+  margin-top: var(--space-2);
+  color: var(--fg3);
+  font-size: var(--set-text-help);
+}
+
+/* The key box of the shortcut line: the .lay-cap kbd of the design. */
+.set-keys kbd {
+  font-family: var(--ui-mono-font);
+  font-size: var(--set-text-kbd);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--set-r-in);
+  padding: 0 var(--space-1);
+  color: var(--fg2);
+}
+
 .set-order-row .select-field {
   flex: none;
   width: var(--set-order-select-w);
