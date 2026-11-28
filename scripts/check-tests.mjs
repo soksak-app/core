@@ -2806,6 +2806,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259-5-3-5",
+    implementation: [{ file: "packages/workbench-mygo/src/settings_declared.go", symbol: "case \"Text\":" }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_title_style_test.go", id: "TestADeclaredTextShowsItsPlaceholderWhileEmpty" }],
+    expected: "A declared Text of mygo shows its placeholder while it is empty.",
+    levels: ["unit"],
+  },
+  {
     id: "F1259-5-3-4",
     implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSelect" }],
     tests: [{ file: "packages/workbench-mygo/tests/settings_select_value_test.go", id: "TestTheSelectBoxHoldsItsValueAndTheChevronIconWithTheDesignInsets" }],

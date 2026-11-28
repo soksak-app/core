@@ -123,7 +123,7 @@ type DeclaredItem struct {
 	RowControls []DeclaredRowControl `json:"rowControls"`
 	// Disabled says that the Button takes no press; a disabled Button may name no command.
 	Disabled bool `json:"disabled"`
-	// Placeholder is the empty text of a Search, and Remove says that the chips of a Chip have the × that runs Command with their value.
+	// Placeholder is the empty text of a Search and a Text, and Remove says that the chips of a Chip have the × that runs Command with their value.
 	Placeholder string `json:"placeholder"`
 	Remove      bool   `json:"remove"`
 	// Shortcut is the name of the shortcut hint of a Search: the command of one shortcuts.json entry.
@@ -524,13 +524,17 @@ func (s *Shell) declaredControl(b *settingsBuilder, item DeclaredItem, key strin
 		// The folder is global: its button takes no press in the project scope, as the folder row of the workspace did.
 		return s.folderControl(b, key, item.Command, s.controlScope(key) != "common"), nil
 	case "Text":
+		// The label of a text field is the placeholder that the empty field shows, as the Search and the input of set.text in web.
 		if item.Kind == "address" {
 			control := s.textField(b, key, 2048)
 			control.mono = true
 			control.validate = addressLine
+			control.Label = item.Placeholder
 			return control, nil
 		}
-		return s.textField(b, key, item.MaxLength), nil
+		control := s.textField(b, key, item.MaxLength)
+		control.Label = item.Placeholder
+		return control, nil
 	case "Search":
 		// The typed text stays in the drafts of the tab under the key of the item, is never written to a file, and each change runs the
 		// command with it as query.

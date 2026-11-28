@@ -44,3 +44,22 @@ func TestThePluginPageHeadIsThePageHeadOfTheDesign(t *testing.T) {
 		t.Errorf("the head ends with %v above the pane, want the rule line %v", got, opaque(palette.Rule))
 	}
 }
+
+// A declared Text shows its placeholder while it is empty, as the input of set.text in web shows item.placeholder
+// (docs/spec/settings.md#controls).
+func TestADeclaredTextShowsItsPlaceholderWhileEmpty(t *testing.T) {
+	f := declaredInstalledPluginPage(t, `{"component":"Text","label":"Address","key":"home","kind":"address","placeholder":"https://","default":""}`)
+	// The placeholder is drawn text of the input, which the element tree does not hold; the field shows drawn pixels other than its
+	// background inside its padding while it is empty.
+	field := f.box("core.settings-tab.text", "acme.home")
+	background := opaque(f.palette().Bg)
+	drawn := 0
+	for x := field.X + 12; x < field.X+field.W/2; x++ {
+		if !near(f.pixelOf(x, field.Y+field.H/2), background) {
+			drawn++
+		}
+	}
+	if drawn == 0 {
+		t.Fatal("the empty Text draws no placeholder https:// inside its field")
+	}
+}
