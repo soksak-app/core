@@ -6,9 +6,7 @@ import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import { pluginsStateBrowse } from "./support/plugin-catalog.mjs";
 
-const wire = selectPageWire("settings-browse-preview-settings-browse-maker-search");
-// The plugin state of the browse page is declared by the catalog module (support/plugin-catalog.mjs).
-wire.declareReply("pluginsState", pluginsStateBrowse);
+selectPageWire("settings-browse-preview-settings-browse-maker-search");
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 const ctx = await startSettingsTab(null, { connect: false });
