@@ -690,6 +690,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1422",
+    implementation: [
+      { file: "packages/workbench-mygo/src/settings_search.go", symbol: "key := item.Key" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/settings_search_sections_test.go", id: "TestTheSearchFindsAKeyedSettingByItsKey" },
+      { file: "packages/workbench-mygo/tests/settings_search_sections_test.go", id: "TestTheMemoryDelayIsDisabledWhileMemorySaverIsOff" },
+    ],
+    expected: "A search finds a core setting by its key in the sections of settingsPages, and the memory delay takes no increment while memorySaver is off.",
+    levels: ["unit"],
+  },
+  {
     id: "F1326",
     implementation: [
       { file: "packages/workbench-mygo/src/components_settings.go", symbol: "s.binder.Control(c, \"core.settings-tab.number-value\", control.Command.Name, key)" },
