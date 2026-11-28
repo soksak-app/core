@@ -453,5 +453,6 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     },
     markStart,
     finish: finishWire,
+    failed: wire.failed,
   };
 }
