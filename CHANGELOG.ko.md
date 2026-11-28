@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-13: PluginRow, SetList, SetEditor가 두 host에서 각각 한 번 그려지고 자기 요소를 가진다. web 테스트 settings-one-drawing.test.mjs와 mygo 테스트 settings_one_drawing_test.go의 두 테스트로 확인하며, SetEditor는 자기 요소가 없어서 그 컨트롤을 확인한다.
 - F1250-4-15: 두 host의 설정 메뉴가 선언된 settingsMenu이며, page의 label과 icon은 settingsPages에서 온다.
 - F1250-4-16: mygo의 설치됨과 찾아보기 page head가 web 탭처럼 제목 설치된 플러그인과 플러그인 찾아보기를 보인다.
 - F1217-17-8-5: mygo host에서 찾아보기 행의 설치 버튼이 웹 행처럼 더하기 아이콘을 그린다.
