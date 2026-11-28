@@ -243,11 +243,11 @@ pub(crate) fn main_webview(
     window: &gpui::Window,
     app: port::AppHandle,
     label: &str,
-    background: port::Color,
+    background: Option<port::Color>,
 ) -> Result<*mut WebView, String> {
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
-    let view = build_webview(parent, app, label, None, Some(background), true, None)?;
+    let view = build_webview(parent, app, label, None, background, true, None)?;
     let platform = soksak_host::platform::current()?;
     platform
         .set_main_webview(ns_window as usize, raw_wk(view) as usize)

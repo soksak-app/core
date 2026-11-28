@@ -239,6 +239,12 @@ impl port::Frontend for Frontend {
         self.with_window(move |window| crate::platform::set_title(window, &title))
     }
 
+    // The gpuikit window takes its background when it opens, and no call changes the background of an open webview, so the
+    // answer is an explicit refusal rather than a silent success (docs/spec/host-contract.md#contract-cases).
+    fn set_background(&self, _background: Option<port::Color>) -> port::Result<()> {
+        Err(port::Error::from("set_background is not implemented on gpuikit: the window background is set when the window opens"))
+    }
+
     fn show(&self) -> port::Result<()> {
         let window = self.record.window_handle() as usize;
         service::on_main(move || {

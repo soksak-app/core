@@ -181,7 +181,7 @@ pub(crate) fn create_main_window(
             title: "soksak / GPUI".into(),
             width: 1200.0,
             height: 760.0,
-            background: port::Color(0x10, 0x11, 0x17, 0xff),
+            background: Some(port::Color(0x10, 0x11, 0x17, 0xff)),
         },
         cx,
     )

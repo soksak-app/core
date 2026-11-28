@@ -33,6 +33,7 @@
 - F1290-12-10: The section tab and the fold hover of the mygo sidebar are drawn by the components styleSectionTab and styleFoldHover, so sidebar_screen.go sets no look.
 - F1328-3: The mygo Segmented tests of `mode` expect the three declared segments dark, light and system.
 - F1360: The language case rust-sok-registry expects thirteen tests, the number its test file declares.
+- F1362-1-1: The gpuikit host crate compiles again: its window options take the optional background, and its Frontend `set_background` returns an explicit not-implemented error until the window background is changed after the window opens.
 - F1290-12-9: The home page draws its text field through the component drawnTextField, so home_page.go sets no look; a source check covers the page files.
 - F1290-5-4-1: The seam colour test of the card head reads the midnight edge and rule colours from the declared theme.
 - F1330: The settings tab item is closed: its children -1 to -4 are closed in the checklist, and each has its own evidence.
