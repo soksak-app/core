@@ -299,3 +299,42 @@ func TestTheWindowedChildRunsACommandLine(t *testing.T) {
 		}
 	}
 }
+
+// TestTheWindowedChildDeliversANoticeBeforeItsCommand writes a notice line to the child before a command line. The child delivers the
+// notice to the page as an event and keeps reading, so the command still reaches the page and its reply is written.
+func TestTheWindowedChildDeliversANoticeBeforeItsCommand(t *testing.T) {
+	input, lines := startWindowedChild(t)
+	deadline := time.After(windowedFirstCallLimit)
+	ready := false
+	for !ready {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended before the page reported ready")
+			}
+			ready = parseCallLine(t, line).Name == "windowReady"
+		case <-deadline:
+			t.Fatalf("the page reported no WindowReady within %v", windowedFirstCallLimit)
+		}
+	}
+	if _, err := fmt.Fprintln(input, `notice {"event":"theme","payload":"dark"}`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fmt.Fprintln(input, `command {"name":"core.notices.toggle","params":{}}`); err != nil {
+		t.Fatal(err)
+	}
+	deadline = time.After(windowedFirstCallLimit)
+	for {
+		select {
+		case line, ok := <-lines:
+			if !ok {
+				t.Fatal("the child ended after a notice line, which it must deliver and read on")
+			}
+			if parseCallLine(t, line).Name == "exposureReply" {
+				return
+			}
+		case <-deadline:
+			t.Fatalf("the child wrote no exposureReply within %v after the notice and the command", windowedFirstCallLimit)
+		}
+	}
+}
