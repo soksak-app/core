@@ -2391,6 +2391,7 @@
     {
       "id": "installed",
       "label": "설치됨",
+      "icon": "settings-installed",
       "description": "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다.",
       "sections": [
         {
@@ -2431,6 +2432,7 @@
     {
       "id": "browse",
       "label": "찾아보기",
+      "icon": "search",
       "description": "카탈로그 <N>개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.",
       "sections": [
         {

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-28
+- F1250-4-15: 두 host의 설정 메뉴가 선언된 settingsMenu이며, page의 label과 icon은 settingsPages에서 온다.
 - F1217-17-8-5: mygo host에서 찾아보기 행의 설치 버튼이 웹 행처럼 더하기 아이콘을 그린다.
 - F1217-17-7-11: 설치됨의 웹 상태 badge에 시험이 생긴다: 필요한 플러그인 없음, 창을 다시 불러오면 적용, 불러오지 못함, 개발 빌드.
 - F1397: plugin-api 테스트 host가 sidecar send의 grant를 넘긴다. `runtime.sidecar.send`는 `grant` boolean을 `sidecar.send`에 넘기고 `sidecar.send`는 이를 기록하며, boolean이 아닌 grant는 거부한다. grant가 없으면 false다.

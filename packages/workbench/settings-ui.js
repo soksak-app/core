@@ -11,7 +11,7 @@
 import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
-import { ALL_ROWS, GROUPS, PAGES, choicesOf } from "./settings-rows.js";
+import { ALL_ROWS, GROUPS, MENU, PAGES, choicesOf } from "./settings-rows.js";
 import { badge, editable } from "./settings-controls.js";
 import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue } from "./settings-state.js";
@@ -34,7 +34,6 @@ import { SIDE_NAMES } from "./window-sidebars.js";
 import { showTabError } from "./settings-errors.js";
 
 /** The pages that the menu shows, in order, and the two plugin pages that are not core pages. */
-const CORE_PAGES = PAGES.map((page) => page.id);
 const PLUGIN_LIST_PAGES = ["installed", "browse"];
 /** The filters of Installed (docs/spec/settings.md#plugins). */
 const FILTERS = ["all", "active", "disabled", "updates", "problems"];
@@ -215,16 +214,18 @@ function agentsBadge() {
 function menuEl() {
   const searching = state.find !== "";
   const groups = [];
-  groups.push(menuGroup("설정", PAGES.map((page) => {
-    const badgeEl = page.id === "agents" ? agentsBadge() : null;
-    return navItem(page.id, page.name, page.icon, badgeEl, !searching && state.page === page.id);
-  })));
   const inst = installedBadge();
   const catalog = pluginOperations.status().plugins.length;
-  groups.push(menuGroup("플러그인", [
-    navItem("installed", "설치됨", "settings-installed", inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : inst.text === null ? null : menuCount(inst.text), !searching && state.page === "installed"),
-    navItem("browse", "찾아보기", "search", menuCount(String(catalog)), !searching && state.page === "browse"),
-  ]));
+  // The end of an item: the setup count of agents, the state of Installed and the catalog count of Browse; the other pages show none.
+  const trailing = {
+    agents: () => agentsBadge(),
+    installed: () => (inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : inst.text === null ? null : menuCount(inst.text)),
+    browse: () => menuCount(String(catalog)),
+  };
+  // The groups and their pages are the declared menu (docs/spec/settings.md#menu).
+  for (const group of MENU) {
+    groups.push(menuGroup(group.label, group.pages.map((page) => navItem(page.id, page.name, page.icon, trailing[page.id]?.() ?? null, !searching && state.page === page.id))));
+  }
   const items = pluginMenuItems();
   if (items.length) {
     // The chevron comes before the name; an enabled plugin shows the dot at the end, a disabled one the badge Off (docs/spec/settings.md#menu).
@@ -573,7 +574,8 @@ export function installSettingsTab(sink) {
   installed = true;
   statusSink = sink;
   registry.command("core.settings-tab.nav", ({ page, group }) => {
-    oneOf("page", page, [...CORE_PAGES, ...PLUGIN_LIST_PAGES]);
+    // The page is a page of the declared menu (docs/spec/settings.md#menu).
+    oneOf("page", page, MENU.flatMap((item) => item.pages.map((entry) => entry.id)));
     // default: a page without groups has no group, so a named group is refused.
     if (group !== undefined && !(GROUPS[page] ?? []).some((item) => item.id === group)) throw invalid(`unknown group "${group}" of page "${page}"`);
     state.page = page;

@@ -44,11 +44,6 @@ type LoadedPlugin struct {
 	Settings []DeclaredPage
 }
 
-// settingsPages are the pages of the settings tab in menu order, with their labels (docs/spec/settings.md#menu). The plugin page is
-// opened from the menu's plugin items and from Installed, and the menu does not list it.
-var settingsPages = [][2]string{{"look", "모양"}, {"workspace", "작업 공간"}, {"sets", "사이드바 세트"}, {"behavior", "동작"},
-	{"agents", "에이전트 연동"}, {"diag", "진단"}, {"installed", "설치됨"}, {"browse", "찾아보기"}, {"plugin", "플러그인"}}
-
 // settingsName is the title of the settings tab.
 const settingsName = "설정"
 
@@ -470,29 +465,19 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	model := &settingsModel{labels: map[string]string{}}
 	b := &settingsBuilder{model: model, counts: map[string]int{}, descriptions: declaredDescriptions(s.settings.Catalog.Rows)}
 	model.close = b.add(SettingsControl{Name: "core.settings-tab.close", Key: text("close"), Label: "닫는다", Command: settingCommand("core.settings.close", nil), kind: controlButton})
-	// The menu lists the pages of the core group and the plugin list group, each with its declared icon, and the plugins with settings
+	// The menu lists the groups of settingsMenu with their labels, and in each group its pages with their declared labels and icons
 	// (docs/spec/settings.md#menu).
-	icons := map[string]string{"installed": "settings-installed", "browse": "search"}
-	for _, page := range s.settings.Catalog.Rows.Pages {
-		icons[page.ID] = page.Icon
+	groups, err := s.settings.Catalog.menu()
+	if err != nil {
+		return nil, err
 	}
-	for _, page := range settingsPages[:len(settingsPages)-1] {
-		label, icon := page[1], icons[page[0]]
-		// A page that declares its icon in settingsPages takes its menu entry from that declaration (docs/spec/settings.md#menu).
-		head, ok, err := s.settings.Catalog.pageHead(page[0])
-		if err != nil {
-			return nil, err
+	for _, group := range groups {
+		for _, page := range group.Pages {
+			item := b.pressedButton("nav:"+page.ID, "core.settings-tab.nav", page.Name, "core.settings-tab.nav",
+				map[string]any{"page": page.ID}, page.ID == w.page)
+			item.menuGroup, item.menuIcon = group.Label, page.Icon
+			model.nav = append(model.nav, item)
 		}
-		if ok && head.Icon != "" {
-			label, icon = head.Label, head.Icon
-		}
-		item := b.pressedButton("nav:"+page[0], "core.settings-tab.nav", label, "core.settings-tab.nav",
-			map[string]any{"page": page[0]}, page[0] == w.page)
-		item.menuGroup, item.menuIcon = "설정", icon
-		if slices.Contains([]string{"installed", "browse"}, page[0]) {
-			item.menuGroup = "플러그인"
-		}
-		model.nav = append(model.nav, item)
 	}
 	if err := s.menuBadges(model.nav); err != nil {
 		return nil, err
@@ -1815,8 +1800,9 @@ func (s *Shell) registerSettingsTab() {
 	// The page is shown from the notice center too, where the tab may be closed, so the command does not require the open tab; it opens
 	// the tab as core.settings.open does.
 	act(s, "core.settings-tab.nav", func(value windowParam) error {
-		if !slices.ContainsFunc(settingsPages[:len(settingsPages)-1], func(page [2]string) bool { return page[0] == value.Page }) {
-			return fmt.Errorf("unknown settings page %s", value.Page)
+		// The page is a page of the declared menu; the plugin page is opened by core.settings-tab.plugin (docs/spec/settings.md#menu).
+		if _, err := s.settings.Catalog.menuPageOf(value.Page); err != nil {
+			return err
 		}
 		w.page = value.Page
 		w.chosen = ""

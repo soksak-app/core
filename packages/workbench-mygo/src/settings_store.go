@@ -83,6 +83,7 @@ type SettingsCatalog struct {
 	SettingsPages []json.RawMessage `json:"settingsPages"`
 	SettingsMenu  []struct {
 		ID    string   `json:"id"`
+		Label string   `json:"label"`
 		Pages []string `json:"pages"`
 	} `json:"settingsMenu"`
 	Settings struct {

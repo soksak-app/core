@@ -174,17 +174,18 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the label of the menu, or the name of the plugin of a plugin page.
-func settingsPageTitle(w *settingsTab) string {
+// settingsPageTitle is the title of the page in front: its label in the declared menu, or the name of the plugin of a plugin page.
+func (s *Shell) settingsPageTitle() string {
+	w := s.settingsTab
 	if w.page == "plugin" {
 		return w.chosen
 	}
-	for _, item := range settingsPages {
-		if item[0] == w.page {
-			return item[1]
-		}
+	page, err := s.settings.Catalog.menuPageOf(w.page)
+	if err != nil {
+		s.errors.Show("settings title", err.Error(), "")
+		return ""
 	}
-	return ""
+	return page.Name
 }
 
 // settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on

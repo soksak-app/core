@@ -67,42 +67,71 @@ type declaredPageHead struct {
 	Icon        string `json:"icon"`
 }
 
-// resolvePages sets the core pages in the order of the group settings of settingsMenu. A page whose settingsPages entry declares an
-// icon takes its name, description and icon from that entry; any other page takes them from rows.pages (docs/spec/settings.md#menu).
-// The web host resolves the same list in settings-rows.js.
-func (c *SettingsCatalog) resolvePages() error {
-	var menu []string
-	for _, group := range c.SettingsMenu {
-		if group.ID == "settings" {
-			menu = group.Pages
+// menuGroup is a group of the settings menu: its id, its label and its pages in order (docs/spec/settings.md#menu).
+type menuGroup struct {
+	ID    string
+	Label string
+	Pages []declaredRowsPage
+}
+
+// menuPage is the menu entry of the page id. A page whose settingsPages entry declares an icon takes its name, description and icon from
+// that entry; any other page takes them from rows.pages (docs/spec/settings.md#menu). The web host resolves the same entry in settings-rows.js.
+func (c *SettingsCatalog) menuPage(id string) (declaredRowsPage, error) {
+	head, ok, err := c.pageHead(id)
+	if err != nil {
+		return declaredRowsPage{}, err
+	}
+	if ok && head.Icon != "" {
+		return declaredRowsPage{ID: id, Name: head.Label, Description: head.Description, Icon: head.Icon}, nil
+	}
+	for _, page := range c.Rows.Pages {
+		if page.ID == id {
+			return page, nil
 		}
 	}
-	if menu == nil {
-		return errors.New("settingsMenu declares no group settings")
-	}
-	pages := make([]declaredRowsPage, 0, len(menu))
-	for _, id := range menu {
-		head, ok, err := c.pageHead(id)
-		if err != nil {
-			return err
-		}
-		if ok && head.Icon != "" {
-			pages = append(pages, declaredRowsPage{ID: id, Name: head.Label, Description: head.Description, Icon: head.Icon})
-			continue
-		}
-		found := false
-		for _, page := range c.Rows.Pages {
-			if page.ID == id {
-				pages = append(pages, page)
-				found = true
+	return declaredRowsPage{}, fmt.Errorf("settingsMenu lists the page %s, which neither settingsPages with an icon nor rows.pages declares", id)
+}
+
+// menu is the settings menu of the declaration: the groups of settingsMenu in order with their labels, and their pages (docs/spec/settings.md#menu).
+func (c *SettingsCatalog) menu() ([]menuGroup, error) {
+	groups := make([]menuGroup, 0, len(c.SettingsMenu))
+	for _, declared := range c.SettingsMenu {
+		group := menuGroup{ID: declared.ID, Label: declared.Label}
+		for _, id := range declared.Pages {
+			page, err := c.menuPage(id)
+			if err != nil {
+				return nil, err
 			}
+			group.Pages = append(group.Pages, page)
 		}
-		if !found {
-			return fmt.Errorf("settingsMenu lists the page %s, which neither settingsPages with an icon nor rows.pages declares", id)
+		groups = append(groups, group)
+	}
+	return groups, nil
+}
+
+// menuPageOf is the menu entry of the page id of the declared menu; a page that no group of settingsMenu lists is refused.
+func (c *SettingsCatalog) menuPageOf(id string) (declaredRowsPage, error) {
+	for _, declared := range c.SettingsMenu {
+		if slices.Contains(declared.Pages, id) {
+			return c.menuPage(id)
 		}
 	}
-	c.Rows.Pages = pages
-	return nil
+	return declaredRowsPage{}, fmt.Errorf("unknown settings page %s", id)
+}
+
+// resolvePages sets the core pages of rows.pages to the pages of the group settings of settingsMenu, in its order.
+func (c *SettingsCatalog) resolvePages() error {
+	groups, err := c.menu()
+	if err != nil {
+		return err
+	}
+	for _, group := range groups {
+		if group.ID == "settings" {
+			c.Rows.Pages = group.Pages
+			return nil
+		}
+	}
+	return errors.New("settingsMenu declares no group settings")
 }
 
 // resolveSectionRows gives a page that rows.groups does not list the groups of its settingsPages sections: each section is a group, and
