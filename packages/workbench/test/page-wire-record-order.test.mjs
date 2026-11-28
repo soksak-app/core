@@ -1,25 +1,24 @@
-// A recording answers the n-th call of a name with the n-th reply that the case holds for that name, so a case whose calls of one name
-// have different replies, such as a success and then a refusal, records both (docs/spec/cases/page-wire/README.md).
+// A recording answers a call with the reply that the test declares for its reply key, never with the reply that the case it writes holds
+// for the call (docs/spec/cases/page-wire/README.md, Reader semantics). The reply of the case is replaced by the declared reply.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "@soksak/plugin-api/wire-case";
-import { SHAPE } from "./runtime/page-wire.js";
+import { createWire } from "../../plugin-api/wire-case.js";
+import { declareRecordedReply, SHAPE } from "./runtime/page-wire.js";
 
-const CASE = "reply-order-record";
+const CASE = "reply-declared-record";
 
-test("a recording answers each call of one name with the reply of its own occurrence in the case", () => {
+test("a recording answers a call with the declared reply of its key, not with the reply that the case holds", () => {
   const saved = process.env.PAGE_WIRE_RECORD;
   process.env.PAGE_WIRE_RECORD = CASE;
   try {
-    const kase = { name: CASE, description: "A case with two replies to one call name.", replay: true, steps: [
-      { call: { name: "syncSurfaces", payload: { n: 1 } } }, { reply: { result: { ticket: 1 } } },
-      { call: { name: "syncSurfaces", payload: { n: 2 } } }, { reply: { error: "refused" } },
+    const kase = { name: CASE, description: "A case with an old reply to one call name.", replay: true, steps: [
+      { call: { name: "syncSurfaces", payload: { n: 1 } } }, { reply: { result: { ticket: "old" } } },
     ] };
+    declareRecordedReply("syncSurfaces", { result: { ticket: "declared" } });
     const wire = createWire(CASE, kase, SHAPE);
-    const first = wire.match(wire.onTheWire({ name: "syncSurfaces", payload: { n: 1 } }));
-    const second = wire.match(wire.onTheWire({ name: "syncSurfaces", payload: { n: 2 } }));
-    assert.deepEqual(first.reply, { result: { ticket: 1 } });
-    assert.deepEqual(second.reply, { error: "refused" });
+    const outcome = wire.match(wire.onTheWire({ name: "syncSurfaces", payload: { n: 1 } }));
+    assert.deepEqual(outcome.reply, { result: { ticket: "declared" } });
+    assert.deepEqual(wire.recorded.at(-1).reply, { result: { ticket: "declared" } });
   } finally {
     if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
     else process.env.PAGE_WIRE_RECORD = saved;
