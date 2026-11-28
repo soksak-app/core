@@ -176,6 +176,7 @@ DOM-write 수정 뒤 cohort에서 Terminal source interval은 Wails/Tauri 174/66
   - [o] F1316-46 — P1, F1316의 일부: accounts 행 design 테스트 accounts_row_design_test.go Red: check-tests가 이 파일을 테스트 목록에서 claim되지 않았다고 보고했다. Green: mygo workbench layout lane이 이를 claim한다.
   - [o] F1316-47 — P1, F1316의 일부: 설정 버튼 weight 테스트 settings_button_weight_test.go Red: check-tests가 이 파일을 테스트 목록에서 claim되지 않았다고 보고했다. Green: mygo workbench layout lane이 이를 claim한다.
   - [o] F1316-48 — P1, F1316의 일부: 설정 segment box 테스트 settings_segment_box_test.go Red: check-tests가 이 파일을 테스트 목록에서 claim되지 않았다고 보고했다. Green: mygo workbench layout lane이 이를 claim한다.
+  - [o] F1316-49 — P1, F1316의 일부: 테스트 목록 검사가 feature-link 문제를 하나도 보고하지 않는다. F1217-17-10-11, F1321, F1332, F1338, F1343은 구현과 테스트에 link하고, F1296-1, F1329, F1333은 제품 동작이 없는 완료이며, F1215-4, F1266, F715-2의 link는 F1217-17-10, F1266, F1317-6-1이 바꾼 현재 symbol을 이름 짓는다. F1338의 하위 항목은 다시 F1338 아래에 선다. Red: check-tests가 series head에서 feature-link 문제 12개를 보고했다. Green: 그중 하나도 보고하지 않고, 남은 11개는 claim되지 않은 테스트, contract case, language case 개수다.
   - [o] F1353 — P1, F1316의 일부: F1313-7, F1320, F1340, F1342, F1344, F1345, F1346의 check-tests 기능 링크가 각 fix commit이 바꾼 symbol과 테스트를 가리키고, F1313-7의 테스트 claim과 plugin 설정 계약 행을 추가했다. Red: check-tests가 이 항목들을 기능 링크 없는 완료 항목으로, 테스트 파일을 claim되지 않은 것으로, 계약 case를 없는 것으로 보고했다. Green: 이 unit이 추가한 링크와 claim만큼 항목 수가 줄어든다.
   - [o] F1316-38 — P1, F1316의 일부: F1326에 기능 링크를 추가했다(Number 값 필드 노출 테스트). Red: check-tests가 F1326를 기능 링크 없는 완료 항목으로 보고했다. Green: F1326가 링크를 가지며 완료 항목 검사를 통과한다.
   - [o] F1316-39 — P1, F1316의 일부: F1327에 기능 링크를 추가했다(pagehide 종료 테스트). Red: check-tests가 F1327를 기능 링크 없는 완료 항목으로 보고했다. Green: F1327가 링크를 가지며 완료 항목 검사를 통과한다.
@@ -6341,10 +6342,10 @@ macOS의 터미널 키보드 전달을 수정했다(2026-09-20). Tauri의 빈 �
   - [o] F1344-2 — P1, F1344의 하위: child process의 Kill 오류를 두 timeout 분기에서 검사하고, 테스트 inventory가 main_thread_failure_test.go를 주장한다.
 - [o] F1345 — P1: 픽스처가 없는 view 테스트가 끝나지 않았다. 픽스처 읽기가 main 스레드 step 안에서 실행되었고, 그 안의 testing 실패가 main run loop를 끝내서 cleanup이 영원히 기다렸다. 이제 읽기는 step 전에 하고, 테스트는 없는 경로를 밝혀 즉시 실패한다.
 - [o] F1338 — P1: 플러그인 페이지의 사이드 그룹은 변 목록을 디자인(sideGridC)의 카드(`.c-card`) 하나 안에 그리고, 두 host 모두에서 제목을 한 번만 그린다. 하위: -1 상자, -2 제목.
-- [o] F1342 — P1: Rust manifest test의 probe plugin은 계약이 요구하는 `maker`를 가진다(docs/spec/plugins.md#pluginjson). Red: `manifest::` test 7개가 `plugin probe: maker is required`로 panic했다. Green: `cargo test --lib manifest::`가 9개를 통과한다.
-- [o] F1343 — P1: workbench 패키지는 `settings-account-list.js`를 `files`에 선언한다. 그래서 exposure 검사가 계정 행의 `data-expose` 이름을 읽는다. Red: 선언이 없으면 `exposure.test.mjs`가 `core.settings-tab.account-login`에서 실패한다. Green: `exposure.test.mjs`가 통과한다.
   - [o] F1338-1 — P1, F1338의 하위: web 설정의 섹션 컴포넌트는 사이드 그룹의 카드를 상자(`.set-box`) 안에 그린다. sideGridC와 같다. 명세의 Section 규칙, 섹션 프레임 테스트, 사이드 그룹 테스트가 이를 적는다. mygo는 이미 목록을 상자 안에 그린다.
   - [-] F1338-2 — P1, F1338의 하위: Closed: main는 제목을 두 번 그린다. settings-plugins.js가 sideList에 `title`을 넘기고, 그 행 라벨이 행 위의 두 번째 제목이 된다. 시리즈는 order()가 sideList를 대체할 때(F1217-17-23) 그 인자를 없앴다. 가드 settings-side-group-title.test.mjs는 시리즈에서 제목 하나를 단정하고, main 프로브에서는 H3 그룹 제목과 SPAN 행 라벨이 보인다.
+- [o] F1342 — P1: Rust manifest test의 probe plugin은 계약이 요구하는 `maker`를 가진다(docs/spec/plugins.md#pluginjson). Red: `manifest::` test 7개가 `plugin probe: maker is required`로 panic했다. Green: `cargo test --lib manifest::`가 9개를 통과한다.
+- [o] F1343 — P1: workbench 패키지는 `settings-account-list.js`를 `files`에 선언한다. 그래서 exposure 검사가 계정 행의 `data-expose` 이름을 읽는다. Red: 선언이 없으면 `exposure.test.mjs`가 `core.settings-tab.account-login`에서 실패한다. Green: `exposure.test.mjs`가 통과한다.
 - [~] F1330 — P1, F1250의 일부: settings tab의 보이는 모든 상태는 선언된 status 또는 command를 가지고, 스펙이 이름 붙인 디자인 상태는 두 host에 모두 있다. 하위: -1 범주와 찾아보기 선택, -2 런처·빠른 선택·최근·탐색기 빈 상태, -3 설정 검색 요소, -4 빈·오류·경고 상태.
   - [-] F1330-1 — 닫음: command `core.settings-tab.nav {page}`가 설정 범주와 찾아보기(look, workspace, sets, behavior, agents, diag, installed, browse, plugin)를 고른다. 두 exposure 사본에 선언되어 있으므로 선언을 더하지 않았다.
   - [-] F1330-2 — 닫음: 스펙은 프로젝트 홈(`core.home.*`, docs/spec/projects.md#project-home)을 채택한다. 디자인이 그 옆에 보이는 VSCode 방식 대안 배치는 계약에 없으므로 빠른 선택, 최근, 탐색기 빈 상태는 선언이 없다.

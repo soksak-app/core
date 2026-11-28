@@ -503,7 +503,7 @@ const FEATURE_LINKS = [
   {
     id: "F1266",
     implementation: [
-      { file: "packages/workbench-mygo/src/plugin_operations.go", symbol: "Folders  int             `json:\"folders\"`" },
+      { file: "packages/workbench-mygo/src/plugin_operations.go", symbol: "Folders  *int            `json:\"folders\"`" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/plugin_folders_test.go", id: "TestThePluginStateReadsTheFolderCount" },
@@ -1406,7 +1406,7 @@ const FEATURE_LINKS = [
     implementation: [
       { file: "packages/workbench/accounts.js", symbol: "export function createAccounts({ host, declarations, data, changed, failed }) {" },
       { file: "packages/workbench/accounts-exposure.js", symbol: "export function installAccountsExposure({ showError, changed }) {" },
-      { file: "packages/workbench/settings-plugins.js", symbol: "function accountsGroup(unit) {" },
+      { file: "packages/workbench/settings-plugins.js", symbol: "export function accountsGroup(plugins) {" },
     ],
     tests: [
       { file: "packages/workbench/test/accounts.test.mjs", id: "showing a page runs status for each account in turn, a failure keeps the state before, and window-active reads again" },
@@ -16505,7 +16505,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/surfaces.go", symbol: "if err == nil && record.Settled && s.surfaces.latest == record {" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "func (s *Shell) followSize(width, height float32) {" },
       { file: "packages/workbench-mygo/src/project_data.go", symbol: "if len(removed) > 0 && listed[s.active] {" },
-      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func (s *Sidebars) Status(place string, focused FocusedSurface) string {" },
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "func windowSidebarLabel(place, plugin string) string {" },
       { file: "e2e/host-transcript.mjs", symbol: "export function settledLayouts(lines) {" },
       { file: "e2e/host-transcript.mjs", symbol: "export const restingFrames = (lines) => {" },
       { file: "e2e/fixture.mjs", symbol: "export async function coverCheckWindow(" },
@@ -16726,7 +16726,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/shell_events_test.go", id: "TestTheFlushOfTheHomeTakesNoWorkspaceCall" },
       { file: "packages/workbench-mygo/tests/shell_events_test.go", id: "TestAFlushOfStoredProjectsTakesNoWorkspaceCall" },
       { file: "packages/workbench-mygo/tests/shell_events_test.go", id: "TestAFlushOfTheProjectsAnswersAStoreThatFailed" },
-      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestTheGridReportsTheStatusLineOfAWindowSidebar" },
+      { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestTheGridReportsNoStatusOfAWindowSidebar" },
       { file: "e2e/test/host-transcript.test.mjs", id: "a release that presents the open preparation as settled settles at that preparation" },
       { file: "e2e/test/host-transcript.test.mjs", id: "a preparation that is not presented as settled leaves no settled layout" },
       { file: "e2e/test/host-transcript.test.mjs", id: "the start values that a settled preparation carries are not part of its layout" },
@@ -17849,6 +17849,53 @@ const FEATURE_LINKS = [
     implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.19/soksak-kit-0.0.19.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1217-17-10-11",
+    implementation: [
+      { file: "packages/workbench/settings-ui.js", symbol: "kbd: shortcutText(\"core.settings-tab.find.focus\")" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "findHint, err := ShortcutText(s.options.Declared.Shortcuts, \"core.settings-tab.find.focus\")" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-menu.test.mjs", id: "the search field of the menu shows the key of core.settings-tab.find.focus as its hint" },
+      { file: "packages/workbench-mygo/tests/settings_search_shortcut_test.go", id: "TestTheSettingsFindFieldDrawsTheKeyOfFindFocus" },
+    ],
+    expected: "The settings find field of both hosts shows the key of core.settings-tab.find.focus as its hint.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1321",
+    implementation: [{ file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawAccountRow(c *ui.Context, control *SettingsControl, pane settingsPane) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/accounts_status_run_test.go", id: "TestAFailedStatusRunShowsItsErrorInTheRowUntilARunReadsTheState" }],
+    expected: "The account rows of the mygo settings tab show the state of each account, a failed status run as the error of its row.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1332",
+    implementation: [{ file: "packages/workbench/installed-plugins.js", symbol: "export function followFolderChanges() {" }],
+    tests: [{ file: "packages/workbench/test/installed-plugins-folders.test.mjs", id: "each plugins-folders-changed notice reads the plugin state again, which holds the new folder count" }],
+    expected: "The web page reads the plugin state again on each plugins-folders-changed event.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1338",
+    implementation: [
+      { file: "packages/workbench/settings-sides.js", symbol: "export function pluginSideSection(plugin, kind) {" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane settingsPane, last, reveal bool) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings-side-groups.test.mjs", id: "each sidebar group of a plugin page holds one card of the four rows" },
+      { file: "packages/workbench-mygo/tests/settings_side_groups_test.go", id: "TestTheSideGroupRowsSitInOneCard" },
+    ],
+    expected: "The side groups of a plugin page draw their side list in one card inside the box and their title once on both hosts.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1343",
+    implementation: [{ file: "packages/workbench/package.json", symbol: "\"settings-account-list.js\"," }],
+    tests: [{ file: "packages/workbench/test/exposure.test.mjs", id: "the core declaration file is valid and every main-page entry is registered by a staged module or marked in markup" }],
+    expected: "The workbench package declares settings-account-list.js in its files, so the exposure check reads the names of the account rows.",
     levels: ["unit"],
   },
   {
@@ -19776,7 +19823,9 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // checklist records.
 // F1312 changes only three test files to name current elements, and F1316 aggregates the items F1316-n that fix the
 // check issues; neither adds product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258"]);
+// F1296-1 corrects the expected bytes of two page-wire cases, F1329 aggregates the items F1329-n that fix check issues, and F1333
+// rewrites comments in English, which the comment language check holds; none adds product behavior.
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1296-1", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read
