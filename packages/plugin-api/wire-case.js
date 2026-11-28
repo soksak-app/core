@@ -167,6 +167,8 @@ export function createWire(name, kase, shape) {
   const failures = [];
   // The values that the consumer chose for the page variables, by name.
   const bound = new Map();
+  // The values that the test seeds (seedVariable): the page receives the seeded value, and a recording writes the value as its variable.
+  const seeded = new Map();
   // The replies and registrations that the case holds until the test releases them, in the order of their calls.
   const held = [];
   // The log stream holds the flush calls of the page (shape.logActions of shape.logName): a flush leaves when the timer of the batcher
@@ -202,10 +204,22 @@ export function createWire(name, kase, shape) {
   const substitute = (value) => {
     if (typeof value === "string" && VARIABLE.test(value)) {
       const variable = value.slice(1);
-      return structuredClone(bound.has(variable) ? bound.get(variable) : variables[variable].example);
+      if (bound.has(variable)) return structuredClone(bound.get(variable));
+      return structuredClone(seeded.has(variable) ? seeded.get(variable).example : variables[variable].example);
     }
     if (Array.isArray(value)) return value.map(substitute);
     if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, substitute(item)]));
+    return value;
+  };
+
+  // Writes each value of the test that is seeded as its variable, so a recording names the root of a seeded project by its variable.
+  const nameSeeded = (value) => {
+    if (typeof value === "string") {
+      for (const [name, { example }] of seeded) if (value === example) return `$${name}`;
+      return value;
+    }
+    if (Array.isArray(value)) return value.map(nameSeeded);
+    if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, nameSeeded(item)]));
     return value;
   };
 
@@ -400,6 +414,14 @@ export function createWire(name, kase, shape) {
     get recordedVariables() {
       return recordedVariables;
     },
+    /** Seeds a value of the test under the name of a variable: the page receives the example, and a recording writes it as the variable. */
+    seedVariable(name, { type, example }) {
+      if (typeof name !== "string" || !/^[a-z][a-z0-9-]*$/.test(name)) throw fail(`seedVariable: the name ${JSON.stringify(name)} is not a variable name`);
+      if (typeof example !== "string" || example === "") throw fail(`seedVariable: ${name} needs a string example`);
+      seeded.set(name, { type, example });
+      // The page holds the value that the host seeds, and a call may hold only values that the page chooses, so the seeded value is a page variable.
+      recordedVariables[name] = { type, example, source: "page" };
+    },
     get recorded() {
       return recorded;
     },
@@ -484,14 +506,14 @@ export function createWire(name, kase, shape) {
           return { error: fail(`the ${subject} called ${JSON.stringify(sent)}, which the recording has no known reply for; the recording stops here`) };
         }
         // The call is written first, so the identifiers that the page sent are named, and the reply that names them is answered with their values.
-        const recordedCallStep = recordedCall(sent);
+        const recordedCallStep = nameSeeded(recordedCall(sent));
         for (const [value, name] of variableOf) if (!bound.has(name)) bound.set(name, value);
         const reply = answerOf(entry, sent);
         // A copy of the reply, so the known reply of the case is not marked; the copy is marked held when the test releases it.
         // A reply of the shape keeps its host variables in the recorded case; a reply of the case keeps the values that it replays.
         // The held flag of a reply of the case belongs to the case it came from, so a recording drops it and marks only the reply that
         // the test declared with holdNext. The page gets the same reply without the flag, since a recording never holds a reply.
-        const recordedReply = structuredClone(entry.call === undefined ? entry.reply : reply);
+        const recordedReply = nameSeeded(structuredClone(entry.call === undefined ? entry.reply : reply));
         delete recordedReply.held;
         const replyStep = { reply: recordedReply };
         recorded.push({ call: recordedCallStep }, replyStep);
