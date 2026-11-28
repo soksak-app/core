@@ -611,6 +611,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1506",
+    expected: "beginSettings calls the listeners of the settings after its theme install when the effective settings change, so a view of a plugin whose setting changed at a project start receives the settings event, and the view-calls settings cases hold only the calls that the test's change makes.",
+    implementation: [{ file: "packages/workbench/settings.js", symbol: "if (JSON.stringify(settings) !== shownSettings) announce();" }],
+    tests: [{ file: "packages/workbench/test/view-calls.test.mjs", id: "runtime.settings.read returns the settings of the plugin and runtime.settings.on subscribes once" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1499",
     expected: "The registry fixtures of the sok plugin and service tests register their registry folder with the release server of soksak-sok and name https://github.com/<owner>/<repo> repositories, so the registry build and the installer accept them, and the index format error names format 4.",
     implementation: [{ file: "packages/sok/rust/tests/plugins_test.rs", symbol: "let owner = release_server::register(dir.path());" }],
