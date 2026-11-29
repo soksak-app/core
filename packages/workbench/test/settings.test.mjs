@@ -87,6 +87,8 @@ test('the performance trace flag is a declared boolean defaulting to false', asy
 
 test('the log policy is a declared object of levels for the classes, applied when the settings load and when it changes', async () => {
   const wire = selectPageWire('settings-log-policy');
+  // A new window starts with no stored settings: the earlier tests of this file write the log policy, which the stored workspace keeps.
+  wire.seedWorkspace({});
   const { connectSettings, set: change, value } = await import('../settings.js?test=log-policy');
   const { orderedCallsAnswered } = await import('../host.js');
   const { logGate } = await import('../log-gate.js');
@@ -367,6 +369,8 @@ test('a change of the settings names its actor and its keys, and its identifiers
 
 test('the debug switch sets the trace and every class to trace, and off restores the defaults', async () => {
   const wire = selectPageWire('settings-debug-switch-policy');
+  // A new window starts with no stored settings: the earlier tests of this file write the trace state, which the stored workspace keeps.
+  wire.seedWorkspace({});
   const { connectSettings, set: change, setDebug, debugOn, value } = await import('../settings.js?test=debug-switch');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));

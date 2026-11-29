@@ -332,7 +332,8 @@ function knownReplies() {
   replies["workspace:settings"] = (sent) => {
     const declared = declaredReplies.get("workspace:settings");
     if (declared !== undefined) return declared;
-    if (sourceSettings !== undefined) return sourceSettings;
+    // A source case answers a settings write with a refusal, which the page must receive; a source success is no store, so a common patch is still stored.
+    if (sourceSettings?.error !== undefined) return sourceSettings;
     if (!sent.payload.id) {
       storedWorkspace ??= { projects: [], common: {}, pluginData: {} };
       Object.assign(storedWorkspace.common, structuredClone(sent.payload.patch ?? {}));
