@@ -171,6 +171,9 @@ func (s *Shell) projectStatus(record projectRecord) (map[string]any, error) {
 	if err := json.Unmarshal(text, &status); err != nil {
 		return nil, err
 	}
+	// A record without a stored pin is not pinned; the status reports pinned false for it, the form that an unpin stores, as the page
+	// does (docs/spec/projects.md#project-home).
+	status["pinned"] = record.Pinned
 	status["open"] = s.isOpen(record.ID)
 	return status, nil
 }

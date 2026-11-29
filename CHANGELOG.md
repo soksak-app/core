@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1734: The mygo status `core.projects` reports `pinned` false for a project without a stored pin, as the page does.
 - F1368: The still capture of a document region passes its window check on wailsv3, tauriv2 and mygo, and the region capture is complete.
 - F1731: The status `core.projects` reports `pinned` false for a project without a stored pin, and the window checks send `core.settings.reset` with its declared parameters.
 - F1730: The Select of the settings tab reports the command of its options in the status on the web hosts, as the mygo shell does.

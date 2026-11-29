@@ -49,6 +49,33 @@ func TestTheHomeListsThePinnedProjectsFirst(t *testing.T) {
 	}
 }
 
+// core.projects reports pinned false for a project without a stored pin, the form that an unpin stores, and a second pin of a project
+// unpins it (docs/spec/projects.md#project-home).
+func TestASecondPinUnpinsTheProject(t *testing.T) {
+	f, _, beta := twoProjects(t)
+	f.run("core.projects.browse", nil)
+	pinned := func() any {
+		for _, project := range status[[]map[string]any](t, f, "core.projects") {
+			if project["id"] == beta {
+				return project["pinned"]
+			}
+		}
+		t.Fatalf("core.projects does not list %s", beta)
+		return nil
+	}
+	if got := pinned(); got != false {
+		t.Fatalf("before any pin core.projects reports pinned %v, want false", got)
+	}
+	f.run("core.home.pin", map[string]string{"project": beta})
+	if got := pinned(); got != true {
+		t.Fatalf("after the first pin core.projects reports pinned %v, want true", got)
+	}
+	f.run("core.home.pin", map[string]string{"project": beta})
+	if got := pinned(); got != false {
+		t.Fatalf("after the second pin core.projects reports pinned %v, want false", got)
+	}
+}
+
 // The search matches a project by its name and by its path, and an empty query shows every row again.
 func TestTheHomeSearchMatchesTheNameAndThePath(t *testing.T) {
 	f, alpha, beta := twoProjects(t)

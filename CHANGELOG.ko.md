@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1734: mygo status `core.projects`가 고정이 저장되지 않은 project의 `pinned`를 page처럼 false로 보고해요.
 - F1368: document region의 still capture가 wailsv3, tauriv2, mygo에서 window check를 통과해서 region capture가 완료됐어요.
 - F1731: status `core.projects`가 고정이 저장되지 않은 project의 `pinned`를 false로 보고하고, window check가 선언된 parameter로 `core.settings.reset`을 보내요.
 - F1730: web host에서 settings tab의 Select가 mygo shell처럼 선택지들의 command를 status에 보고해요.

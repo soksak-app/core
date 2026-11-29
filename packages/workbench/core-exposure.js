@@ -457,7 +457,7 @@ const closeDebug = () => { debugScreen?.closeDebug(); };
 export const redrawSettings = () => { settingsScreen?.redrawSettingsTab(); };
 
 // A project record without a stored pin is not pinned; the status reports pinned false for it, the form that an unpin stores, as the
-// mygo shell reports every project (docs/spec/projects.md#project-home).
+// mygo shell does (docs/spec/projects.md#project-home).
 const withOpen = (project) => ({ ...project, pinned: project.pinned ?? false, open: projects.isOpen(project.id) });
 
 /** Gives keyboard focus to the element of an element name. */
