@@ -6,48 +6,17 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p31520d01-efa9-4cec-abf5-0eb27380a15e.1",
+      "example": "p158e960b-23f2-4f0e-ac72-178b61bbc61a.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p31520d01-efa9-4cec-abf5-0eb27380a15e.2",
+      "example": "p158e960b-23f2-4f0e-ac72-178b61bbc61a.2",
       "source": "page"
     }
   },
+  "start": "start-27393960",
   "steps": [
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "log",
