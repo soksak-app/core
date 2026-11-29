@@ -73,6 +73,9 @@ func NewGroupTree(grid *Grid, options GroupOptions, leader string, last int) *Gr
 // Grid is the grid of the space.
 func (t *GroupTree) Grid() *Grid { return t.grid }
 
+// Probes is the number of changes that Probe tried, which a test reads to count the work of a draw.
+func (t *GroupTree) Probes() int { return t.probes }
+
 // Head is the head height of a group card.
 func (t *GroupTree) Head() float64 { return t.head }
 
@@ -505,6 +508,19 @@ func (t *GroupTree) Probe(change func() error) error {
 		t.token, t.tokenAt, t.tokenRead = token, at, read
 	}()
 	return change()
+}
+
+// answer returns the kept answer of key for the current layout, or asks probe and keeps its answer until the layout changes.
+func (t *GroupTree) answer(key string, probe func() error) bool {
+	if t.answers == nil || t.answered != t.grid.revision {
+		t.answers, t.answered = map[string]bool{}, t.grid.revision
+	}
+	if known, ok := t.answers[key]; ok {
+		return known
+	}
+	ok := t.Probe(probe) == nil
+	t.answers[key] = ok
+	return ok
 }
 
 // try runs change, the operation op of the card id, and keeps its result only when every group card still covers one rectangle and
