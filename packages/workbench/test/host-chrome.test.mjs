@@ -37,7 +37,7 @@ async function openViews(t, tokens = {}) {
     registerPlugin({ id: "probe", surface: () => null });
     pluginRegistered = true;
   }
-  await surfaces.theme({ scheme: "dark", tokens });
+  await surfaces.theme({ scheme: "dark", tokens, surfaces: {} });
   const mounted = [];
   const mount = (id) => {
     seedSourceOrigins({ floor: 1, views: { [id]: 1 } });

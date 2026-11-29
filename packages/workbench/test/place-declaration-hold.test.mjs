@@ -39,7 +39,7 @@ test("a preparation holds the declaration of each view it leaves out until the h
   const mountedView = view("mounted-view");
   const coldView = view("cold-view");
   try {
-    await surfaces.theme({ scheme: "dark", tokens: {} });
+    await surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     // The mounted view has declared its composition, so a preparation sends it; the other view is not mounted when the preparation starts.
     modules.authorizeSurface(mountedView.surface.surfaceId);
     await modules.mountSurface(mountedView.slot, mountedView.surface);

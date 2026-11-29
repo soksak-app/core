@@ -43,7 +43,8 @@
         "scheme": "dark",
         "tokens": {
           "--bg": "#000"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },

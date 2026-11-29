@@ -65,7 +65,7 @@ test("a host placement retains mounted dormant views and excludes cold dormant v
     const host = await import("../host.js?retained-view-placement");
     const { placeCompositorRecord } = await import("../compositor.js?retained-view-placement");
     const retainedMounts = await import("../retained-surface-mounts.js?retained-view-placement");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     // The views that the plane drew and the host authorized before the placement.
     await mountDeclared("visible-view");
     await mountDeclared("retained-view");
@@ -194,7 +194,7 @@ test("surface sync traces its result only while the frame log gate is open", { t
   const priorPolicy = logGate.classes();
   try {
     const host = await import("../host.js?surface-sync-trace-result");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     await mountDeclared(view.id, "sync-trace-probe");
     const attempt = modules.mountedSurface(view.id).mountRegistration.attempt;
     // The record of the real mount counts the reads of its registration and answers each with the registration it holds.
@@ -264,7 +264,7 @@ test("host placement sends start values until the host holds them and again afte
     start: { ...view.start, params } }], grabs: [], settled: true, drawn: true, titlebar: 38 });
   try {
     const host = await import("../host.js?held-start-values");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     await mountDeclared("held-start-view", "held-start-probe");
     const startOfLast = () => syncs().at(-1).surfaces[0].start;
     await host.surfaces.place(at(0));
@@ -303,7 +303,7 @@ test("host placement preserves call order across the lazy view-module import", {
     const actualHost = await import("../host.js?retained-race");
     const { placeCompositorRecord } = await import("../compositor.js?retained-race");
     const host = actualHost.surfaces;
-    await host.theme({ scheme: "dark", tokens: {} });
+    await host.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     await mountDeclared(id, "retained-race-plugin");
     const staleLayout = placeCompositorRecord(viewRecord, [surface], (request) => host.place(request),
       ["retained-race-plugin"], { mountedSurface: modules.mountedSurface, authorize: modules.authorizeSurface })
@@ -329,7 +329,7 @@ test("an active view that is not in an undrawn record waits for its drawn commit
   try {
     const host = await import("../host.js?active-view-placement");
     const { placeCompositorRecord } = await import("../compositor.js?active-view-placement");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     const view = { id: "active-view", plugin: "placement-probe", dim: false, visible: true, applied: { x: 0, y: 0, w: 20, h: 20 },
       surface: descriptor("active-view"), start: { origin: { directory: null }, declarations: emptySurfaceDeclarations } };
     const activeIds = new Set([view.id]);
@@ -368,7 +368,7 @@ test("an unloaded cold view is classified before a drawn host placement", async 
     const host = await import("../host.js?memory-classification-placement");
     const { placeCompositorRecord } = await import("../compositor.js?memory-classification-placement");
     const retainedMounts = await import("../retained-surface-mounts.js?memory-classification-placement");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     const cold = { id: "cold-unload-view", plugin: "placement-probe", dim: false, visible: false,
       applied: { x: 0, y: 0, w: 0, h: 0 },
       surface: descriptor("cold-unload-view"), start: { origin: { directory: null }, declarations: emptySurfaceDeclarations } };
@@ -452,7 +452,7 @@ test("a disabled memory saver mounts a cold hidden view at startup", async () =>
     const host = await import("../host.js?memory-saver-disabled-placement");
     const { placeCompositorRecord } = await import("../compositor.js?memory-saver-disabled-placement");
     const retainedMounts = await import("../retained-surface-mounts.js?memory-saver-disabled-placement");
-    await host.surfaces.theme({ scheme: "dark", tokens: {} });
+    await host.surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
     const cold = { id: "cold-loaded-view", plugin: "placement-probe", dim: false, visible: false,
       applied: { x: 0, y: 0, w: 0, h: 0 },
       surface: descriptor("cold-loaded-view"), start: { origin: { directory: null }, declarations: emptySurfaceDeclarations } };

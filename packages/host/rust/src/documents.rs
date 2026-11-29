@@ -1911,7 +1911,7 @@ fn attach_view(
                     }
                 }),
             )?;
-            let theme = crate::theme::get(window)?;
+            let theme = crate::theme::get(window)?.for_surface(surface);
             let theme = serde_json::to_value(&theme).map_err(|error| error.to_string())?;
             platform.add_document_script(document, &theme_script(&theme))?;
             let config = crate::config_directory(window.app_handle()).map_err(|e| e.to_string())?;
@@ -2332,7 +2332,7 @@ pub(crate) fn post_document_via(
 
 /// Posts the current theme to the ready document of the view of surface, with the field sok 1.
 fn post_theme(window: &Window, surface: &str) -> Result<(), String> {
-    let theme = crate::theme::get(window)?;
+    let theme = crate::theme::get(window)?.for_surface(surface);
     let data = window_data(window)?;
     let handle = data
         .documents
@@ -2555,7 +2555,9 @@ pub(crate) fn record_theme_deferred(surface: &str) {
 /// its ready message, and the skip is recorded ([`record_theme_deferred`]).
 pub(crate) fn post_theme_to_views(window: &Window) -> Result<(), String> {
     let data = window_data(window)?;
-    for surface in data.documents.views().surfaces() {
+    let theme = crate::theme::get(window)?;
+    let surfaces = data.documents.views().surfaces();
+    for surface in crate::theme::changed_view_themes(before, &theme, &surfaces) {
         if data.documents.views().ready_document(&surface).is_none() {
             record_theme_deferred(&surface);
             continue;

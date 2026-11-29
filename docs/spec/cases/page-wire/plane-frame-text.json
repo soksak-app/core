@@ -51,7 +51,8 @@
           "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        }
+        },
+        "surfaces": {}
       },
       "source": "page"
     },

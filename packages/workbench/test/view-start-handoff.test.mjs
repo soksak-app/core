@@ -105,7 +105,7 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     await compositor.publish();
     const initial = compositor.latest();
     authorizeSurface(initial.surfaces[0].id);
-    await hostSurfaces.theme({ scheme: "light", tokens: {} });
+    await hostSurfaces.theme({ scheme: "light", tokens: {}, surfaces: {} });
     const previousLogPolicy = logGate.classes();
     logGate.set({ ...previousLogPolicy, frame: "trace" });
     try {
@@ -174,7 +174,7 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     const record = compositor.latest();
     const surfaces = surfacePlacementsForHost(record.surfaces, null, () => "the drawn record");
     authorizeSurface(opened.tab);
-    await hostSurfaces.theme({ scheme: "light", tokens: {} });
+    await hostSurfaces.theme({ scheme: "light", tokens: {}, surfaces: {} });
     await hostSurfaces.place({ ...record, surfaces });
     const dispatched = hostCalls().filter(({ name }) => name === "syncSurfaces")
       .flatMap(({ request }) => request.surfaces.map((surface) => ({ request, surface })))
