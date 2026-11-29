@@ -97,6 +97,13 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
     memorySaver: await pageMemorySaver(),
     home: { state: () => null }, renames: { state: () => null }, chrome: () => null, drawn: async () => {},
   });
+  // The window reads the plugin state of the host at its start (installed-plugins.js, followPluginChanges), the first read and the outdated
+  // sidecars; the plugin rows are listed only from that state. The change subscription and its apply are not part of the start here.
+  if (connect) {
+    const { pluginOperations } = await import("../../installed-plugins.js");
+    await pluginOperations.refresh();
+    await pluginOperations.refreshOutdated();
+  }
   const run = (name, params = {}) => registry.run(name, params);
   /** The status of the core, read as a surface reads it. */
   const status = async (name) => {

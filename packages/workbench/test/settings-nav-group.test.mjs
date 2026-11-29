@@ -36,10 +36,13 @@ test("core.settings-tab.nav refuses an unknown group with -32602 and keeps the p
   assert.ok(ctx.document.querySelector('[data-group="theme"]'), "the refused command changed the page");
 });
 
-test("the gear of the notice center runs core.settings-tab.nav to the group notices of the page behavior", (t) => {
+test("the gear of the notice center runs core.settings-tab.nav to the group notices of the page behavior", async (t) => {
   const dom = new JSDOM("<body></body>");
   t.after(() => dom.window.close());
   Object.assign(globalThis, { window: dom.window, document: dom.window.document });
+  // The page modules load after the start case is selected (see settings-menu.test.mjs).
+  const { mountNoticeView } = await import("../notice-view.js");
+  const { beginSettings } = await import("../settings.js");
   beginSettings({ common: { noticeCenterStyle: "popover" }, projects: [] }, null);
   const store = createNotices({ settings: () => undefined, view: globalThis, log: () => {}, onChange: () => {} });
   const view = mountNoticeView(dom.window.document, store);
