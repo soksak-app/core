@@ -46,7 +46,7 @@ test("a check that the test runner ended while a request had no answer makes the
   assert.equal(record.request, "wailsv3 status.get core.settings");
   assert.match(record.error, /^wailsv3 status\.get core\.settings had no answer when the test runner ended the check: test timed out after 600000ms; /);
   assert.match(record.error, /stall-20-7\.txt/);
-  await assert.rejects(session.get("core.workbench.error"),
+  await assert.rejects(session.get("core.toasts"),
     /^Error: wailsv3 stopped replying in the check "probe check" at wailsv3 status\.get core\.settings, so this request is not sent; /);
   await assert.rejects(open({ name: "a later check" }, app),
     /^Error: wailsv3 stopped replying in the check "probe check" at wailsv3 status\.get core\.settings, so this check does not run; /);

@@ -76,7 +76,7 @@ for (const app of Object.values(APPS)) {
     const before = new Set((await s.get("core.grid")).cards.flatMap((card) => (card.tabs ?? []).map((tab) => tab.tab)));
     const answer = await s.run("layoutprobe.open", { path }, surface);
     assert.deepEqual(answer, { tab: null, error: `no plugin opens ${path}` }, "the view did not receive the failure of core.file.open");
-    assert.equal(await s.get("core.workbench.error"), null, "the failure to open a file reached the error display");
+    assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "the failure to open a file reached the error display");
     const after = (await s.get("core.grid")).cards.flatMap((card) => (card.tabs ?? []).map((tab) => tab.tab));
     assert.deepEqual(after.filter((tab) => !before.has(tab)), [], "the failed open added a tab");
   });

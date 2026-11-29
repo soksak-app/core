@@ -26,6 +26,6 @@ for (const app of Object.values(APPS)) {
     for (let round = 0; round < 5; round++) assert.ok(Array.isArray(await s.get("core.surfaces")), `round ${round}: core.surfaces did not answer`);
     await s.run("host.window.resize", { width: content.width, height: content.height });
     await s.until("core.verify", (verify) => verify.failed === 0, "a later layout did not draw after the failure");
-    await s.until("core.workbench.error", (text) => text === null, "the placement that succeeded left the failure in the banner");
+    await s.until("core.toasts", ({ toasts }) => !toasts.some((toast) => toast.kind === "error"), "the placement that succeeded left the failure in the banner");
   });
 }

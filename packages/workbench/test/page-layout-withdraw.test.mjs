@@ -1,5 +1,5 @@
 // The banner of a failed layout is withdrawn by the presentation of a later render, and a failed wait for that presentation asks again
-// only at the next presented render, never on a timer (core.workbench.error in docs/spec/exposure.md). The test settles each wait
+// only at the next presented render, never on a timer (docs/spec/exposure.md#error-presentation). The test settles each wait
 // for a presentation itself, and the active timers of the process are counted before and after, so that the test finds that no timer is started.
 import assert from "node:assert/strict";
 import test from "node:test";

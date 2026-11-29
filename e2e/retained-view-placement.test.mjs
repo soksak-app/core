@@ -38,7 +38,7 @@ for (const app of Object.values(APPS)) {
         await s.run("core.projects.flush");
       },
       async () => {
-        assert.equal(await s.get("core.workbench.error"), null, "project-view cleanup reported an application error");
+        assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "project-view cleanup reported an application error");
       },
     );
 
@@ -111,7 +111,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(probeCard(coldGrid).tabs.length, 2, "the cold probe card must retain both saved tabs");
     assert.equal((await child.get("host.window")).surfaces.some((item) => item.id === hiddenTab), false,
       "an unloaded tab retained a native surface");
-    assert.equal(await child.get("core.workbench.error"), null, "enabled memory saver reported an application error");
+    assert.deepEqual((await child.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "enabled memory saver reported an application error");
     await child.run("core.projects.flush");
     await child.close();
     await s.windows(1, "the enabled-memory-saver project window did not close");
@@ -135,6 +135,6 @@ for (const app of Object.values(APPS)) {
       "the hidden unloadable document did not become ready", { surface: hiddenTab });
     await child.until("host.window", (state) => state.surfaces.some((item) => item.id === hiddenTab && !item.visible),
       "the loaded hidden tab was not submitted as an invisible native surface");
-    assert.equal(await child.get("core.workbench.error"), null, "disabled memory saver reported an application error");
+    assert.deepEqual((await child.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "disabled memory saver reported an application error");
   });
 }

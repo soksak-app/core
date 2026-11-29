@@ -172,7 +172,7 @@ for (const app of Object.values(APPS)) {
         await s.run("core.projects.flush");
       },
       async () => {
-        assert.equal(await s.get("core.workbench.error") ?? "", "");
+        assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), []);
       },
     );
 
@@ -394,7 +394,7 @@ for (const app of Object.values(APPS)) {
         await s.run("core.projects.flush");
       },
       async () => {
-        assert.equal(await s.get("core.workbench.error"), null);
+        assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), []);
       },
     );
 
@@ -424,7 +424,7 @@ for (const app of Object.values(APPS)) {
           item.id === surface && item.visible && item.frame.width > 0 && item.frame.height > 0),
         `${phase}: the active probe native surface ${surface} was not placed`);
       }
-      assert.equal(await window.get("core.workbench.error"), null, `${phase}: initial view mount reported an application error`);
+      assert.deepEqual((await window.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], `${phase}: initial view mount reported an application error`);
       return views;
     };
 
@@ -499,7 +499,7 @@ for (const app of Object.values(APPS)) {
       "the tab of the plugin that is not loaded was not reported");
     assert.deepEqual(surfaces.filter((surface) => surface.placeholder !== null).map((surface) => [surface.plugin, surface.placeholder]),
       [[ABSENT, "missing"]]);
-    assert.equal(await s.get("core.workbench.error"), null, "opening the layout reported an error");
+    assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "opening the layout reported an error");
     // Saving does not change that tab.
     await s.run("core.projects.flush");
     const after = projectRecords(read(join(config, "projects.json")), "projects.json").find((p) => p.id === saved.id);
@@ -544,7 +544,7 @@ for (const app of Object.values(APPS)) {
     await s.windows(1, "the first project opened another window instead of replacing the project home");
     await s.until("core.project", (project) => project?.id === opened.id, "the project home window did not show the project");
     // If a page error occurs in the process of closing and opening the project, the check fails. The error is shown only on the screen and the command succeeds.
-    assert.equal(await s.get("core.workbench.error"), null, "closing and opening projects reported a page error");
+    assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "closing and opening projects reported a page error");
   });
 
   test(`${app.name}: a window that holds no open project reports no project`, { timeout: 60000 }, async (t) => {
@@ -600,7 +600,7 @@ for (const app of Object.values(APPS)) {
       "the project home still draws probe sidebar sections after project close");
     await s.until("core.surfaces", (all) => probeSurfaces(all).length === 0,
       "the section surfaces of the closed project are still registered");
-    assert.equal(await s.get("core.workbench.error"), null, "closing the shown project reported an application error");
+    assert.deepEqual((await s.get("core.toasts")).toasts.filter((toast) => toast.kind === "error"), [], "closing the shown project reported an application error");
     // The title of a window that shows the project home does not hold the name of the closed project.
     const { title } = (await s.get("host.windows")).find((item) => item.window === s.window);
     assert.ok(!title.includes(basename(root)), `the window title still names the closed project: ${title}`);
