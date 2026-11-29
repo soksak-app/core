@@ -443,6 +443,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1628",
+    expected: "The Rust main page reload writes one host.view.reloaded record with the surface, the plugin and the committed URL for each live view before the view ends.",
+    implementation: [
+      { file: "packages/host/rust/src/windows.rs", symbol: "pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {" },
+      { file: "packages/host/rust/src/windows.rs", symbol: "pub(crate) fn record_view_reloads(data: &WindowData) {" },
+    ],
+    tests: [
+      { file: "apps/tauriv2/tests/view_reload_record_test.rs", id: "a_reload_records_each_live_view_with_its_surface" },
+      { file: "packages/host/rust/src/view_call_record_test.rs", id: "a_window_reload_records_each_live_view_with_its_surface" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1556",
     expected: "A main page reload writes host.view.reloaded for each view it reloads, with the surface, the plugin and the last committed URL of the view.",
     implementation: [

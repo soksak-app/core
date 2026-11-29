@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1628: The window check of the Rust main page reload fails without the host.view.reloaded record of each live view and passes with it.
 - F1691-1: The completed rows of the sidebar sets editor are F1217-17-30 to F1217-17-32, since F1217-17-14 to F1217-17-16 are retired.
 - F1691: The checklist of release 0.0.61 states F1170, F1127, F372, F372-1, F373, F373-1 and F1239-8 as origin/main does, so no moved item changes its state.
 - F1690-5: The breaks range-here, split-fits and fits-min name the current code of the layout again, and the suite catches each of them.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1628: Rust main page reload의 창 시험이 살아 있는 view마다의 host.view.reloaded 기록 없이는 실패하고 기록이 있으면 통과한다.
 - F1691-1: F1217-17-14부터 F1217-17-16이 폐기되었으므로 사이드바 세트 편집기의 완료 행은 F1217-17-30부터 F1217-17-32이다.
 - F1691: release 0.0.61의 checklist가 F1170, F1127, F372, F372-1, F373, F373-1, F1239-8을 origin/main과 같게 적어서, 옮긴 항목의 상태가 바뀌지 않는다.
 - F1690-5: break range-here, split-fits, fits-min이 다시 layout의 현재 code를 가리키고, 시험이 셋을 모두 잡는다.
