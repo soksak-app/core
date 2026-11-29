@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1718: The documentCapture call of the tauriv2 and gpuikit hosts replies with `{id}`, which the page waits on.
 - F1289-2: The appearance rows end with the window replay of the settings notice cases (F1289-2-9, F1289-2-9-5, F1561 and F1555-1).
 - F1289-2-9-10: The three settings notice cases replay in the window through their windowed cases, recorded from the window.
 - F1289-2-9-11: The recorded window case starts with the workspace of its node case, declares the variables it names and has the layout of the node recorder.

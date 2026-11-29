@@ -4,8 +4,8 @@
 use serde_json::json;
 
 use super::{
-    CaptureOptions, CaptureResult, Request, capture_id, capture_options_json, capture_payload,
-    capture_result,
+    CaptureOptions, CaptureReply, CaptureResult, Request, capture_id, capture_options_json,
+    capture_payload, capture_result,
 };
 
 fn request(options: Option<&str>) -> Request {
@@ -176,5 +176,15 @@ fn a_frames_reply_without_a_count_and_a_count_without_frames_are_invalid_replies
     assert_eq!(
         capture_result(r#"{"count":1}"#),
         Err("document capture answered an invalid reply: {\"count\":1}".to_string())
+    );
+}
+
+// contract: documents.capture.call-replies-id-then-event
+#[test]
+fn the_reply_of_a_capture_call_is_an_object_with_its_id() {
+    let id = "0123456789abcdef0123456789abcdef".to_string();
+    assert_eq!(
+        serde_json::to_value(CaptureReply { id: id.clone() }).expect("a capture reply serializes"),
+        json!({"id": id})
     );
 }

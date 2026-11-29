@@ -984,7 +984,10 @@ async fn document_query(webview: Webview, request: Argument<documents::Request>)
 /// Starts the still capture of a document region and replies with its capture id (docs/spec/native-surfaces.md#region-capture).
 /// The image arrives later as the document-capture event of the calling surface.
 #[tauri::command]
-async fn document_capture(webview: Webview, request: Argument<documents::Request>) -> Result<String, String> {
+async fn document_capture(
+    webview: Webview,
+    request: Argument<documents::Request>,
+) -> Result<documents::CaptureReply, String> {
     let Argument(request) = request;
     blocking(move || {
         let window = webview.window();

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1718: tauriv2와 gpuikit host의 documentCapture 호출이 page가 기다리는 `{id}`로 답해요.
 - F1289-2: settings notice case의 창 replay로 appearance 행들이 끝나요(F1289-2-9, F1289-2-9-5, F1561, F1555-1).
 - F1289-2-9-10: settings notice case 세 개가 창에서 기록한 windowed case를 통해 창에서 replay돼요.
 - F1289-2-9-11: 기록한 창 case가 node case의 workspace로 시작하고, 자기가 가리키는 변수를 선언하고, node recorder의 배치를 따라요.

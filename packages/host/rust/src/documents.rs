@@ -3013,11 +3013,22 @@ pub fn capture_id() -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+/// The reply of a documentCapture call, `{id}`, which the page waits on with the document-capture event of the same id
+/// (docs/spec/host-contract.md, documents.capture.call-replies-id-then-event).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CaptureReply {
+    pub id: String,
+}
+
 /// Starts the still capture of a document region (docs/spec/native-surfaces.md#region-capture). The call replies at once with the
 /// capture id, a 32-character lowercase hexadecimal string minted from 16 random bytes; the image is written as a PNG under
 /// `<config-dir>/logs/captures/` on the main thread, and one `document-capture` event to the calling surface carries its path or
 /// its error.
-pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<String, String> {
+pub fn capture(
+    window: &Window,
+    webview: &Webview,
+    request: Request,
+) -> Result<CaptureReply, String> {
     let options = capture_options_json(&request)?;
     let platform = platform::current()?;
     let id = capture_id();
@@ -3047,7 +3058,7 @@ pub fn capture(window: &Window, webview: &Webview, request: Request) -> Result<S
             }),
         )
     })?;
-    Ok(id)
+    Ok(CaptureReply { id })
 }
 
 /// The payload of the document-capture event: the path of the image, the frames of a sequence, or the error text of the failure.
