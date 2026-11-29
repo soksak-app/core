@@ -108,6 +108,8 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   }
   // The settings of the project of the window are the snapshot's project overrides over the common values.
   if (project !== null) settings.beginSettings({ common: structuredClone(memory.common), projects: structuredClone(memory.projects) }, project);
+  const { registry } = await import("../../exposure.js");
+  registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   if (connect) {
     // The store is the one of the native host: its calls go to the page wire, and the case holds their replies. The snapshot that the test
     // starts with is the seed of a recording, and a refused write is a declared reply of the case (docs/spec/cases/page-wire/README.md).
@@ -116,8 +118,6 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
     const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});
   }
-  const { registry } = await import("../../exposure.js");
-  registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   const core = await import("../../core-exposure.js");
   await core.installCoreExposure({
     memorySaver: await pageMemorySaver(),

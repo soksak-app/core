@@ -4,6 +4,7 @@ import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 import assert from "node:assert/strict";
 import { changeRow, chooseLink, createSet, deleteSet, resolveSidebar, updateSet } from "../sidebar-sets.js";
 import { matchPlugins } from "../plugin-search.js";
+import { selectPageWire } from "@soksak/runtime";
 import { LAYOUT_RANGES, defaults, set, setPluginSettings, setSidebarDefaults, THEMES } from "../settings.js";
 
 const sets = [

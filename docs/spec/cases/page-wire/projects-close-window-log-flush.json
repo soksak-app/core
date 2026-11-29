@@ -246,6 +246,8 @@
     }
   },
   "steps": [
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {
       "call": {
         "name": "appearance"
@@ -593,6 +595,17 @@
       "call": {
         "name": "setTheme",
         "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
       }
     },
     {

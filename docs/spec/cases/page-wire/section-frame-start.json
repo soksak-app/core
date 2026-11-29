@@ -1,6 +1,6 @@
 {
-  "name": "settings-start-stored-common",
-  "description": "The start calls of a settings window whose stored common settings are not the defaults, so the theme is sent before the performance setting.",
+  "name": "section-frame-start",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "steps": [
     {
@@ -27,10 +27,10 @@
             "--muted": "#8f92a4",
             "--edge": "#2b2e3d",
             "--rule": "#22242f",
-            "--rail": "#7279ff",
+            "--rail": "#7b82ff",
             "--acc-fg": "#ffffff",
             "--focus": "#ffb36b",
-            "--no": "#ff7c7c",
+            "--no": "#ff6b6b",
             "--fail": "#ff7cd3",
             "--ok": "#4cc38a",
             "--warn": "#f0a33a",
@@ -44,6 +44,7 @@
             "--half-gap": "6px",
             "--bw": "1px",
             "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
             "--size": "13px"
           }
         }
@@ -136,6 +137,40 @@
     {
       "reply": {
         "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "setupState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "parts": [
+            {
+              "part": "path",
+              "file": "/Users/person/.local/bin/sok",
+              "state": "ok",
+              "step": "",
+              "enabled": true
+            },
+            {
+              "part": "skill",
+              "file": "/Users/person/.claude/skills/soksak/SKILL.md",
+              "state": "missing",
+              "step": "/Applications/soksak.app/Contents/MacOS/sok skill install",
+              "reason": "differs"
+            },
+            {
+              "part": "mcp",
+              "file": "/Users/person/.claude.json",
+              "state": "missing",
+              "step": "/Applications/soksak.app/Contents/MacOS/sok mcp install",
+              "reason": "absent"
+            }
+          ]
+        }
       }
     }
   ]

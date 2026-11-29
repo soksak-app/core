@@ -1,8 +1,7 @@
 {
   "name": "settings-actor",
   "description": "The page anchors its clock with the first batch, the record of its start; a change of the settings then sends one event that names the scope, the actor and the keys of the change with the identifiers of the change, and the write of the settings carries the same identifiers.",
-  "replay": false,
-  "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
+  "replay": true,
   "variables": {
     "ts-us": {
       "type": "integer",

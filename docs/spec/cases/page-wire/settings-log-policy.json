@@ -1,8 +1,7 @@
 {
   "name": "settings-log-policy",
   "description": "The page reads stored settings with no log policy and writes none, because the default policy is already written; a change of the log policy sends the policy with the identifiers of the change before the settings write, and the write carries the same identifiers.",
-  "replay": false,
-  "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
+  "replay": true,
   "variables": {
     "theme-1": {
       "type": "object",

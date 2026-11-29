@@ -1,20 +1,22 @@
-// Checks that opening the project home and switching a project finish in the order they were received.
-// The host calls and the notices of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). The
-// modules of the page are the real ones: the project list reads and writes the registry through the workspace calls of the host store,
-// the settings, the window operations, the sidecar retention and the page log send their calls to the host. Each test starts the page
-// over its own case. The page starts once before the tests, as a window starts: the first start reads the settings, opens the tab state
-// files and anchors the clock of the page, so each test starts from the state that this start leaves and passes alone.
+// The projects-switch cases run one test per process. A page of the workbench is one module realm, so module state of a page start
+// (the settings of the window, the policy of the event log, the trace report) lasts for the realm: the cases of one file would start
+// the second test on the state of the first. Each test runs in its own realm, which is the realm of a new page; the cases are in
+// projects-switch.cases.mjs and each child process selects one of them by its exact name.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
-import { drained } from "./support/drained.mjs";
 
-const PROJECT = {
-  id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
-  activeSpaceId: "spc-one", spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "one" } } }], settings: {},
+const cases = new URL("./projects-switch.cases.mjs", import.meta.url);
+// The names of the tests of the cases file, in its order: each test declaration starts its line with the name in double quotes.
+const names = [...readFileSync(cases, "utf8").matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((match) => JSON.parse(`"${match[1]}"`));
+assert.ok(names.length > 0, "projects-switch.cases.mjs declares no tests");
+// The child is a test run of its own: the variable that marks this run as a test run of the parent is removed, or the child skips its file.
+const childEnvironment = () => {
+  const { NODE_TEST_CONTEXT, ...rest } = process.env;
+  return rest;
 };
+const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 let wire = selectPageWire("projects-switch-import");
 
@@ -110,7 +112,6 @@ function retained() {
   wire.calls.forEach(({ name, payload }, index) => {
     if (name === "sidecarsRetain") entries.push({ key: index, value: payload.surfaces });
   });
-  return entries.filter(({ key }) => key >= retainedFrom).sort((a, b) => a.key - b.key).map(({ value }) => value);
 }
 let retainedFrom = 0;
 const forgetRetained = () => { retainedFrom = wire.calls.length; };

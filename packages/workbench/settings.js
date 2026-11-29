@@ -32,6 +32,7 @@ import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
 import { reportTraceAtStart, setTraceEnabled } from "./performance.js";
 import { setLogPolicy } from "./log-policy.js";
+import { showError } from "./shown-errors.js";
 import { groupLook } from "./group-look.js";
 import { accentForeground } from "./accent-foreground.js";
 import { CHROME } from "./chrome-metrics.js";

@@ -1,8 +1,7 @@
 {
   "name": "settings-performance-flag",
   "description": "The page reads the stored settings, reports the stored trace switch as off, and writes the change of the trace switch to the common settings file with the identifiers of the change, after it applied the theme and before it sends the menu language; the host then answers the snapshot that holds the written value.",
-  "replay": false,
-  "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
+  "replay": true,
   "variables": {
     "theme-1": {
       "type": "object",

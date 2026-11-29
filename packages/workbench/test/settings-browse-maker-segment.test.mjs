@@ -11,7 +11,7 @@ const wire = selectPageWire("settings-browse-preview-settings-browse-maker-segme
 wire.declareReply("pluginsState", pluginsStateBrowse);
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
-const ctx = await startSettingsTab(null, { connect: false });
+const ctx = await startSettingsTab(null, { start: "settings-start",  connect: false });
 await openSettingsTab(ctx);
 await ctx.run("core.settings-tab.nav", { page: "browse" });
 

@@ -1,0 +1,97 @@
+{
+  "name": "settings-connect-logged",
+  "description": "The connect of the settings store with the log policy of the page: the page reads the appearance, then sends the log policy of each class, with the policy of the call class set to debug once.",
+  "replay": true,
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "p008a00be-a3f3-4216-95cd-acedfb8c178f.1",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p008a00be-a3f3-4216-95cd-acedfb8c178f.2",
+      "source": "page"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "debug",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "$generated-1"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          },
+          "cids": [
+            "$generated-2"
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}
