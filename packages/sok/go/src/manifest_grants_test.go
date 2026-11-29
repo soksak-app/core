@@ -58,3 +58,16 @@ func TestGrantRefusalsNameTheReason(t *testing.T) {
 		}
 	}
 }
+
+// A manifest with a grant error and a settings item error reports the grant error first, as plugin-api does: plugin-api checks the
+// grants before the items of the settings declaration.
+func TestGrantErrorComesBeforeASettingsItemError(t *testing.T) {
+	manifest := grantsManifest([]any{map[string]any{"sidecar": "@scope/other", "setting": "assets"}})
+	section := manifest["settings"].([]any)[0].(map[string]any)["sections"].([]any)[0].(map[string]any)
+	item := section["items"].([]any)[0].(map[string]any)
+	delete(item, "command")
+	want := "plugin probe: grant sidecar @scope/other is not a dependency"
+	if err := ValidateManifest(manifest); err == nil || err.Error() != want {
+		t.Fatalf("error = %v, want %q", err, want)
+	}
+}
