@@ -259,3 +259,17 @@ test("a log step that follows the steps of a start does not make the start fail 
     if (previous !== undefined) process.env.PAGE_WIRE_RECORD = previous;
   }
 });
+
+// A page that calls once more than its case holds: the first call past the last step is refused, and each later call of the page is
+// refused with that same refusal, so the page cannot keep asking with new failures (F1617).
+test("a refused call stops the reader: every later call gets the same refusal and the failure is kept once", () => {
+  const kase = { name: "call-past-last-step", replay: true, steps: [{ call: { name: "ask", payload: { a: 1 } } }, { reply: { result: 1 } }] };
+  const wire = createWire(kase.name, kase, { ...PAGE_SHAPE, recordReplies: {} });
+  assert.equal(wire.match(wire.onTheWire({ name: "ask", payload: { a: 1 } })).error, undefined);
+  const first = wire.match(wire.onTheWire({ name: "ask", payload: { a: 1 } })).error;
+  assert.match(first.message, /after the last step of the case/);
+  for (let call = 0; call < 3; call += 1) {
+    assert.equal(wire.match(wire.onTheWire({ name: "ask", payload: { a: 1 } })).error, first);
+  }
+  assert.throws(() => wire.finish(), (error) => error.message.split("after the last step").length === 2);
+});
