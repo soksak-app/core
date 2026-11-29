@@ -2323,3 +2323,82 @@ test("the card elements stand in the order that the host gives, and a reorder le
   assert.ok(grid.cards.length === 4);
   view.destroy();
 });
+
+test("a mouse drag on a divider that a change removed drives no boundary", () => {
+  const changes = [];
+  const { window, host, grid, view } = mount({ onChange: (reason) => changes.push(reason) });
+  grid.replace({ root: { cut: "y", kids: [
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } },
+    { share: 0.5, node: { card: "c" } },
+  ] } });
+  view.render();
+  const divider = host.querySelector('.sp-divider[data-axis="x"]');
+  const at = grid.boundaryPos("x", 1);
+  divider.dispatchEvent(new window.MouseEvent("mousedown", { clientX: at, clientY: 100, bubbles: true, button: 0, buttons: 1 }));
+  // The change keeps the boundary of line 1 where it stands and moves its stretch from the top row to the bottom row, so the held
+  // divider covers no stretch of its line and the render removes it while the mouse still holds it.
+  grid.replace({ root: { cut: "y", kids: [
+    { share: 0.5, node: { card: "a" } },
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "b" } }, { share: 0.5, node: { card: "c" } }] } },
+  ] } });
+  view.render();
+  const stands = grid.boundaryPos("x", 1);
+  assert.equal(stands, at, "the boundary of line 1 stands where it stood");
+  assert.equal(divider.isConnected, false, "the render removed the held divider");
+  changes.length = 0;
+  window.document.dispatchEvent(new window.MouseEvent("mousemove", { clientX: at + 80, clientY: 100, bubbles: true, buttons: 1 }));
+  assert.equal(grid.boundaryPos("x", 1), stands, "the move of the removed divider leaves the boundary where it stands");
+  assert.deepEqual(changes, [], "and draws nothing");
+  window.document.dispatchEvent(new window.MouseEvent("mouseup", { clientX: at + 80, clientY: 100, bubbles: true, button: 0, buttons: 0 }));
+  view.destroy();
+});
+
+test("a key that folds its boundary onto another line keeps the focused divider and gives it the new line", () => {
+  // The seam of the top row is line 1 at 600 px and the seam of the bottom row is line 2 six px right of it, so one step of 8 px
+  // to the left takes line 2 within snapDistance of line 1, the two lines join and the boundary the key drives becomes line 1.
+  const { window, host, grid, view } = mount();
+  grid.replace({ root: { cut: "y", kids: [
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.5, node: { card: "a" } }, { share: 0.5, node: { card: "b" } }] } },
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.505, node: { card: "c" } }, { share: 0.495, node: { card: "d" } }] } },
+  ] } });
+  view.render();
+  assert.equal(grid.lines("x").length, 4, "the two seams are two lines");
+  const el = host.querySelector('.sp-divider[data-axis="x"][data-line="2"]');
+  el.focus();
+  el.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+  assert.equal(grid.lines("x").length, 3, "the step joined the two lines");
+  assert.equal(el.isConnected, true, "the divider the key drives stays in the host");
+  assert.equal(window.document.activeElement, el, "and keeps the focus");
+  assert.equal(el.dataset.line, "1", "and carries the line its boundary now has");
+  view.destroy();
+});
+
+test("a release whose end merges a line reports the reason merge for the mouse and the pointer", () => {
+  // A host model that stores the result of a drag through an operation of its own merges a line at the end of the drag, and the
+  // render after that end reports merge (docs/layout.md, BoundaryModel end).
+  const changes = [];
+  let grid = null;
+  const boundary = {
+    move: (axis, line, px) => grid.moveBoundary(axis, line, px),
+    step: (axis, line, px) => grid.moveBoundary(axis, line, px),
+    center: (axis, line) => grid.centerBoundary(axis, line),
+    end: () => true,
+  };
+  const mounted = mount({ boundary, onChange: (reason) => changes.push(reason) });
+  grid = mounted.grid;
+  const { window, host, view } = mounted;
+  const el = host.querySelector('.sp-divider[data-axis="x"]');
+
+  el.dispatchEvent(new window.MouseEvent("mousedown", { clientX: 600, clientY: 300, button: 0, buttons: 1, bubbles: true }));
+  window.document.dispatchEvent(new window.MouseEvent("mousemove", { clientX: 550, clientY: 300, button: 0, buttons: 1, bubbles: true }));
+  changes.length = 0;
+  window.document.dispatchEvent(new window.MouseEvent("mouseup", { clientX: 550, clientY: 300, button: 0, buttons: 0, bubbles: true }));
+  assert.deepEqual(changes, ["merge"], "the mouse release reports merge, not drag");
+
+  pointer(window, el, "pointerdown", 1, 550, 300);
+  pointer(window, el, "pointermove", 1, 500, 300);
+  changes.length = 0;
+  pointer(window, el, "pointerup", 1, 500, 300);
+  assert.deepEqual(changes, ["merge"], "the pointer release reports merge, not drag");
+  view.destroy();
+});

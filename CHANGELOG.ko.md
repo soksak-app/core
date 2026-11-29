@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1690-1: layout view의 시험이 break merge-reason-mouse, key-hold, forget-mouse를 잡는다.
 - F1682: debug toast 재생 시험이 notice store에 page clock을 주어, 그려진 toast bar가 시험의 실행 시간에 따라 달라지지 않는다.
 - F1689: Rust reload 기록 시험이 같은 이름의 Go 시험 파일과 짝을 이룬다.
 - F1688: Rust host library의 단위 시험이 모든 Rust host에 대해 창 reload의 `host.view.reloaded` 기록을 검사한다.
