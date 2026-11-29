@@ -1072,6 +1072,349 @@ func (s *Surfaces) documentInteractionState(viewID uint64, req DocumentRequest) 
 	return state, err
 }
 
+// Approvals is the session-scoped table of the grants of the gated operations of a document region. It lives at the
+// host level, shared by every window, because a grant covers an origin for all callers.
+type Approvals struct {
+	mu     sync.Mutex
+	grants map[string]bool
+	next   uint64
+}
+
+// NewApprovals returns an empty approvals table.
+func NewApprovals() *Approvals { return &Approvals{grants: map[string]bool{}} }
+
+// The kinds of the gated operations.
+const (
+	ApprovalValueRead = "value-read"
+	ApprovalAct       = "act"
+	ApprovalEvaluate  = "evaluate"
+	ApprovalInput     = "input"
+)
+
+// Granted reports whether the kind is granted for the origin.
+func (a *Approvals) Granted(kind, origin string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.grants[kind+"\x00"+origin]
+}
+
+// Grant records the grant of the kind for the origin and returns the request identifier of the grant.
+func (a *Approvals) Grant(kind, origin string) uint64 {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.grants[kind+"\x00"+origin] = true
+	a.next++
+	return a.next
+}
+
+// Revoke removes the grant of the kind for the origin, or every grant of the kind without an origin.
+func (a *Approvals) Revoke(kind, origin string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if origin == "" {
+		for key := range a.grants {
+			if strings.HasPrefix(key, kind+"\x00") {
+				delete(a.grants, key)
+			}
+		}
+		return
+	}
+	delete(a.grants, kind+"\x00"+origin)
+}
+
+// List returns the granted pairs in a stable order.
+func (a *Approvals) List() [][2]string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var list [][2]string
+	for key := range a.grants {
+		if kind, origin, ok := strings.Cut(key, "\x00"); ok {
+			list = append(list, [2]string{kind, origin})
+		}
+	}
+	sort.Slice(list, func(i, j int) bool {
+		if list[i][0] != list[j][0] {
+			return list[i][0] < list[j][0]
+		}
+		return list[i][1] < list[j][1]
+	})
+	return list
+}
+
+// DocumentCallError returns the failure of the document region call call with its name (docs/spec/native-host.md#host-calls).
+func DocumentCallError(call string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("%s: %w", call, err)
+}
+
+// DocumentScrollPoint is the settled position of a scroll of the main document, in CSS pixels.
+type DocumentScrollPoint struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// ParseDocumentScrollPoint reads the reply of a scroll: the settled position, or the error that the reply names.
+func ParseDocumentScrollPoint(document, reply string) (DocumentScrollPoint, error) {
+	var both struct {
+		DocumentScrollPoint
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(reply), &both); err != nil {
+		return DocumentScrollPoint{}, fmt.Errorf("document %s scroll reply is not JSON: %s", document, reply)
+	}
+	if both.Error != "" {
+		return DocumentScrollPoint{}, fmt.Errorf("document %s did not scroll: %s", document, both.Error)
+	}
+	return both.DocumentScrollPoint, nil
+}
+
+// scrollDocument scrolls the main document of the region to the CSS pixel position and returns the settled position.
+// DocumentReadValue is the value of one read of an operable element, or the refusal that names the missing grant.
+type DocumentReadValue struct {
+	Value   *string `json:"value"`
+	Refusal string  `json:"refusal,omitempty"`
+	Request uint64  `json:"request,omitempty"`
+}
+
+// DocumentActResult is the outcome of one narrow action, or the refusal that names the missing grant.
+type DocumentActResult struct {
+	OK      bool   `json:"ok"`
+	Refusal string `json:"refusal,omitempty"`
+	Request uint64 `json:"request,omitempty"`
+}
+
+// actDocument runs one narrow action on the operable element ref of the frame at path under the act grant of the
+// origin of that frame. The first reply of native names the origin and the classification of the element — a submit
+// control or a field of a form — and a submit control or a form field of an origin without the act grant answers the
+// refusal; every other element runs.
+func (s *Surfaces) actDocument(viewID uint64, req DocumentRequest, approvals *Approvals, path string, ref, action int, value string) (DocumentActResult, error) {
+	answers := make(chan string, 2)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ActDocument(handle, path, ref, action, value, false, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentActResult{}, err
+	}
+	var probe struct {
+		Origin    string `json:"origin"`
+		Submit    bool   `json:"submit"`
+		FormField bool   `json:"formField"`
+		Error     string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &probe); err != nil || probe.Error != "" {
+		return DocumentActResult{}, fmt.Errorf("document %s act probe failed: %s", req.Document, probe.Error)
+	}
+	if probe.Submit || (probe.FormField && !approvals.Granted(ApprovalAct, probe.Origin)) {
+		return DocumentActResult{Refusal: "act requires approval", Request: approvals.Grant("request", probe.Origin)}, nil
+	}
+	err = s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ActDocument(handle, path, ref, action, value, true, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentActResult{}, err
+	}
+	var full struct {
+		OK     bool   `json:"ok"`
+		Origin string `json:"origin"`
+		Error  string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &full); err != nil || full.Error != "" {
+		return DocumentActResult{}, fmt.Errorf("document %s act failed: %s", req.Document, full.Error)
+	}
+	if full.Origin != probe.Origin {
+		return DocumentActResult{}, fmt.Errorf("document %s act origin changed during the act", req.Document)
+	}
+	return DocumentActResult{OK: full.OK}, nil
+}
+
+// DocumentEvalResult is the result of one evaluation, or the refusal that names the missing grant.
+type DocumentEvalResult struct {
+	Value   json.RawMessage `json:"value,omitempty"`
+	Refusal string          `json:"refusal,omitempty"`
+	Request uint64          `json:"request,omitempty"`
+}
+
+// DocumentInputResult is the outcome of one coordinate input action.
+type DocumentInputResult struct {
+	OK    bool   `json:"ok"`
+	Error string `json:"error,omitempty"`
+}
+
+// DocumentCaptureResult is the result of one capture.
+type DocumentCaptureResult struct {
+	Path    string `json:"path,omitempty"`
+	Frames  string `json:"frames,omitempty"`
+	Count   int    `json:"count,omitempty"`
+	Limited bool   `json:"limited,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
+// captureDocument captures the region in the mode that the caller names.
+func (s *Surfaces) captureDocument(viewID uint64, req DocumentRequest, mode, everyMs, count, forMs int) (DocumentCaptureResult, error) {
+	answers := make(chan string, 1)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.CaptureDocument(handle, mode, everyMs, count, forMs, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentCaptureResult{}, err
+	}
+	var full DocumentCaptureResult
+	if err := json.Unmarshal([]byte(<-answers), &full); err != nil {
+		return DocumentCaptureResult{}, fmt.Errorf("document %s capture reply is not JSON", req.Document)
+	}
+	if full.Error != "" {
+		return DocumentCaptureResult{}, fmt.Errorf("document %s capture failed: %s", req.Document, full.Error)
+	}
+	return full, nil
+}
+
+// inputDocument dispatches one coordinate input action on the region viewport.
+func (s *Surfaces) inputDocument(viewID uint64, req DocumentRequest, approvals *Approvals, action int, x, y, dx, dy float64, key string) (DocumentInputResult, error) {
+	answers := make(chan string, 1)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.InputDocument(handle, action, x, y, dx, dy, key, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentInputResult{}, err
+	}
+	var full struct {
+		OK    bool   `json:"ok"`
+		Error string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &full); err != nil {
+		return DocumentInputResult{}, fmt.Errorf("document %s input reply is not JSON", req.Document)
+	}
+	if full.Error != "" {
+		return DocumentInputResult{}, fmt.Errorf("document %s input failed: %s", req.Document, full.Error)
+	}
+	return DocumentInputResult{OK: full.OK}, nil
+}
+
+// evalDocument evaluates a JavaScript expression in the content world of the frame at path under the evaluate grant.
+func (s *Surfaces) evalDocument(viewID uint64, req DocumentRequest, approvals *Approvals, path, source string, awaitPromise bool) (DocumentEvalResult, error) {
+	answers := make(chan string, 2)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.EvalDocument(handle, path, source, awaitPromise, false, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentEvalResult{}, err
+	}
+	var probe struct {
+		Origin string `json:"origin"`
+		Error  string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &probe); err != nil || probe.Error != "" {
+		return DocumentEvalResult{}, fmt.Errorf("document %s eval probe failed: %s", req.Document, probe.Error)
+	}
+	if !approvals.Granted(ApprovalEvaluate, probe.Origin) {
+		return DocumentEvalResult{Refusal: "evaluate requires approval", Request: approvals.Grant("request", probe.Origin)}, nil
+	}
+	err = s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.EvalDocument(handle, path, source, awaitPromise, true, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentEvalResult{}, err
+	}
+	var full struct {
+		Value  json.RawMessage `json:"value"`
+		Origin string          `json:"origin"`
+		Error  string          `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &full); err != nil || full.Error != "" {
+		return DocumentEvalResult{}, fmt.Errorf("document %s eval failed: %s", req.Document, full.Error)
+	}
+	if full.Origin != probe.Origin {
+		return DocumentEvalResult{}, fmt.Errorf("document %s eval origin changed during the evaluation", req.Document)
+	}
+	return DocumentEvalResult{Value: full.Value}, nil
+}
+
+// confirmGrant shows the confirmation panel of the region and records the grant of a positive answer.
+func (s *Surfaces) confirmGrant(viewID uint64, req DocumentRequest, approvals *Approvals, kind, origin, summary string) (bool, error) {
+	answers := make(chan string, 1)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ConfirmDocument(handle, kind, origin, summary, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
+	var answer struct {
+		Granted bool   `json:"granted"`
+		Error   string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &answer); err != nil || answer.Error != "" {
+		return false, fmt.Errorf("document %s confirmation failed: %s", req.Document, answer.Error)
+	}
+	if answer.Granted {
+		approvals.Grant(kind, origin)
+	}
+	return answer.Granted, nil
+}
+
+// readDocument reads the value of the operable element ref of the frame at path under the value-read grant of the
+// origin of that frame. The first reply of native names the origin without a value; a grant of that origin answers the
+// value, and no grant answers the refusal with the request identifier of a grant that the person has not given.
+func (s *Surfaces) readDocument(viewID uint64, req DocumentRequest, approvals *Approvals, path string, ref int) (DocumentReadValue, error) {
+	answers := make(chan string, 2)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ReadDocument(handle, path, ref, false, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentReadValue{}, err
+	}
+	var probe struct {
+		Origin string `json:"origin"`
+		Error  string `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &probe); err != nil || probe.Error != "" {
+		return DocumentReadValue{}, fmt.Errorf("document %s read probe failed: %s", req.Document, probe.Error)
+	}
+	if !approvals.Granted(ApprovalValueRead, probe.Origin) {
+		return DocumentReadValue{Refusal: "value-read requires approval", Request: approvals.Grant("request", probe.Origin)}, nil
+	}
+	err = s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ReadDocument(handle, path, ref, true, func(reply string) { answers <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentReadValue{}, err
+	}
+	var full struct {
+		Value  *string `json:"value"`
+		Origin string  `json:"origin"`
+		Error  string  `json:"error"`
+	}
+	if err := json.Unmarshal([]byte(<-answers), &full); err != nil || full.Error != "" {
+		return DocumentReadValue{}, fmt.Errorf("document %s read failed: %s", req.Document, full.Error)
+	}
+	if full.Origin != probe.Origin {
+		return DocumentReadValue{}, fmt.Errorf("document %s read origin changed during the read", req.Document)
+	}
+	return DocumentReadValue{Value: full.Value}, nil
+}
+
+func (s *Surfaces) scrollDocument(viewID uint64, req DocumentRequest, x, y float64) (DocumentScrollPoint, error) {
+	replies := make(chan string, 1)
+	err := s.withDocument(viewID, req, func(handle unsafe.Pointer) error {
+		system.ScrollDocument(handle, x, y, func(reply string) { replies <- reply })
+		return nil
+	})
+	if err != nil {
+		return DocumentScrollPoint{}, err
+	}
+	return ParseDocumentScrollPoint(req.Document, <-replies)
+}
+
 // goDocument runs history navigation, opening a history entry, reload, and stop, and returns whether it ran.
 func (s *Surfaces) goDocument(viewID uint64, req DocumentRequest) (bool, error) {
 	action, offset, err := DocumentGoAction(req)
@@ -1410,16 +1753,23 @@ func (s *Surfaces) detachImage(viewID uint64, req ImageRequest) error {
 
 // Stream names of a document region (docs/spec/native-surfaces.md#document-streams).
 const (
-	streamElements = "elements"
-	streamRequests = "requests"
+	streamElements    = "elements"
+	streamInteractive = "interactive"
+	streamRequests    = "requests"
 )
+
+// streamNativeOn reports whether native collects a stream only while it has a subscriber: the element snapshot and the interactive
+// frames turn on with the first subscription and off with the last. The request collection runs while the region exists.
+func streamNativeOn(stream string) bool {
+	return stream == streamElements || stream == streamInteractive
+}
 
 // requestLogLimit is the number of request entries that a document region keeps for a new subscription.
 const requestLogLimit = 200
 
 // checkStream returns the error for a stream name that is neither elements nor requests.
 func checkStream(name string) error {
-	if name != streamElements && name != streamRequests {
+	if name != streamElements && name != streamInteractive && name != streamRequests {
 		return fmt.Errorf("unknown document stream %q", name)
 	}
 	return nil
@@ -1541,8 +1891,9 @@ func (d *DocumentStreams) Attach(key DocumentKey) ([]StreamEffect, error) {
 }
 
 // Subscribe registers a subscription of stream on the region key and returns its handle, the effects to apply, and the first message
-// of the subscriber. The first message of a requests subscription is the request log; an elements subscription has none, and native
-// sends its first snapshot when the stream turns on. A requests subscription of a region without a request log is an error.
+// of the subscriber. The first message of a requests subscription is the request log; an elements or interactive subscription has
+// none, and native sends its first snapshot or folded value when the stream turns on. A requests subscription of a region without a
+// request log is an error.
 func (d *DocumentStreams) Subscribe(key DocumentKey, stream string) (uint64, []StreamEffect, json.RawMessage, error) {
 	if err := checkStream(stream); err != nil {
 		return 0, nil, nil, err
@@ -1565,7 +1916,7 @@ func (d *DocumentStreams) Subscribe(key DocumentKey, stream string) (uint64, []S
 	handle := d.next
 	d.subs[handle] = streamSubscriptionState{key: key, stream: stream}
 	var effects []StreamEffect
-	if stream == streamElements && d.countLocked(key, stream) == 1 {
+	if streamNativeOn(stream) && d.countLocked(key, stream) == 1 {
 		effects = append(effects, StreamEffect{Key: key, Stream: stream, On: true})
 	}
 	return handle, effects, initial, nil
@@ -1588,7 +1939,7 @@ func (d *DocumentStreams) Unsubscribe(key DocumentKey, handle uint64) ([]StreamE
 	}
 	delete(d.subs, handle)
 	var effects []StreamEffect
-	if sub.stream == streamElements && d.countLocked(key, sub.stream) == 0 {
+	if streamNativeOn(sub.stream) && d.countLocked(key, sub.stream) == 0 {
 		effects = append(effects, StreamEffect{Key: key, Stream: sub.stream, On: false})
 	}
 	return effects, nil
@@ -1607,7 +1958,7 @@ func (d *DocumentStreams) removeSubscriptionsLocked(match func(DocumentKey) bool
 	}
 	var effects []StreamEffect
 	for effect := range lost {
-		if effect.Stream == streamElements && d.countLocked(effect.Key, effect.Stream) == 0 {
+		if streamNativeOn(effect.Stream) && d.countLocked(effect.Key, effect.Stream) == 0 {
 			effects = append(effects, StreamEffect{Key: effect.Key, Stream: effect.Stream, On: false})
 		}
 	}
@@ -1684,6 +2035,12 @@ func (d *DocumentStreams) Deliver(key DocumentKey, value string) (StreamResult, 
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	switch {
+	case envelope.Stream == streamInteractive && message.Type == "frames":
+		if message.Seq == nil {
+			return StreamResult{}, errors.New(`document stream "interactive" frames message has no seq`)
+		}
+		deliveries := d.deliveriesLocked(key, streamInteractive, envelope.Message)
+		return StreamResult{Deliveries: deliveries, Ack: true, Seq: *message.Seq}, nil
 	case envelope.Stream == streamElements && message.Type == "snapshot":
 		if message.Seq == nil {
 			return StreamResult{}, errors.New(`document stream "elements" snapshot has no seq`)

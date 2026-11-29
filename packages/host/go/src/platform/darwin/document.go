@@ -281,6 +281,92 @@ func (implementation) GoDocument(document unsafe.Pointer, action, offset int) bo
 	return bool(native.MainSpDocumentGo(document, int32(action), int32(offset)))
 }
 
+// ReadDocument reads the value of an operable element; the reply of native names the value or the error.
+func (implementation) ReadDocument(document unsafe.Pointer, path string, ref int, granted bool, reply func(value string)) {
+	native.DocumentRead(document, native.CString(path), int32(ref), granted, uintptr(handles.NewHandle(reply)))
+}
+
+// CaptureDocument captures the region; the reply of native names the result.
+func (implementation) CaptureDocument(document unsafe.Pointer, mode, everyMs, count, forMs int, reply func(value string)) {
+	native.DocumentCapture(document, int32(mode), int32(everyMs), int32(count), int32(forMs), uintptr(handles.NewHandle(reply)))
+}
+
+// goHost_document_captured receives the one reply of a capture and releases its receiver.
+func goHost_document_captured(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// InputDocument dispatches one coordinate input; the reply of native names the outcome.
+func (implementation) InputDocument(document unsafe.Pointer, action int, x, y, dx, dy float64, key string, reply func(value string)) {
+	native.DocumentInput(document, int32(action), x, y, dx, dy, native.CString(key), uintptr(handles.NewHandle(reply)))
+}
+
+// goHost_document_input receives the one reply of an input and releases its receiver.
+func goHost_document_input(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// EvalDocument evaluates a JavaScript expression; the reply of native names the origin or the result.
+func (implementation) EvalDocument(document unsafe.Pointer, path, source string, awaitPromise, granted bool, reply func(value string)) {
+	native.DocumentEval(document, native.CString(path), native.CString(source), awaitPromise, granted,
+		uintptr(handles.NewHandle(reply)))
+}
+
+// goHost_document_evaled receives the one reply of an evaluation and releases its receiver.
+func goHost_document_evaled(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// ActDocument runs one narrow action; the reply of native names the probe or the outcome.
+func (implementation) ActDocument(document unsafe.Pointer, path string, ref, action int, value string, granted bool, reply func(value string)) {
+	native.DocumentAct(document, native.CString(path), int32(ref), int32(action), native.CString(value), granted,
+		uintptr(handles.NewHandle(reply)))
+}
+
+// goHost_document_acted receives the one reply of an act and releases its receiver.
+func goHost_document_acted(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// ConfirmDocument shows the confirmation panel; the reply of native names the answer of the person.
+func (implementation) ConfirmDocument(document unsafe.Pointer, kind, origin, summary string, reply func(value string)) {
+	native.DocumentConfirm(document, native.CString(kind), native.CString(origin), native.CString(summary),
+		uintptr(handles.NewHandle(reply)))
+}
+
+// goHost_document_confirmed receives the one answer of a confirmation and releases its receiver.
+func goHost_document_confirmed(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// goHost_document_read receives the one reply of a read and releases its receiver.
+func goHost_document_read(context uintptr, value *byte) {
+	handle := handles.Handle(uintptr(context))
+	reply := handle.Value().(func(string))
+	handle.Delete()
+	reply(native.GoString(value))
+}
+
+// ScrollDocument scrolls the main document; the reply of native names the settled position.
+func (implementation) ScrollDocument(document unsafe.Pointer, x, y float64, reply func(value string)) {
+	native.DocumentScrollTo(document, x, y, uintptr(handles.NewHandle(reply)))
+}
+
 func (implementation) QueryDocument(document unsafe.Pointer, reply func(value string)) {
 	native.DocumentQuery(document, uintptr(handles.NewHandle(reply)))
 }

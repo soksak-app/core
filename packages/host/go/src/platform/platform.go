@@ -618,6 +618,29 @@ type Platform interface {
 	// GoDocument runs back 0, forward 1, reload 2, stop 3, and the history entry that is offset away from the current one 4,
 	// and returns whether it ran.
 	GoDocument(document unsafe.Pointer, action, offset int) bool
+	// CaptureDocument captures the region; reply receives the result once. The mode is 0 still, 1 sequence,
+	// 2 scroll, 3 video. Still replies the path of one PNG; the other modes follow.
+	CaptureDocument(document unsafe.Pointer, mode, everyMs, count, forMs int, reply func(value string))
+	// InputDocument dispatches one coordinate input action on the region viewport; reply receives the outcome once.
+	// The action is 0 click, 1 move, 2 drag, 3 press, 4 scroll.
+	InputDocument(document unsafe.Pointer, action int, x, y, dx, dy float64, key string, reply func(value string))
+	// EvalDocument evaluates a JavaScript expression in the content world of the frame at path; without the grant
+	// the reply names the origin alone, with the grant it names the result.
+	EvalDocument(document unsafe.Pointer, path, source string, awaitPromise, granted bool, reply func(value string))
+	// ActDocument runs one narrow action on the operable element ref of the frame at path; without the grant the
+	// reply names the origin of the frame and the classification of the element, with the grant it names the outcome.
+	// The action is 0 click, 1 fill, 2 press, 3 select; the fill and select actions take a value.
+	ActDocument(document unsafe.Pointer, path string, ref, action int, value string, granted bool, reply func(value string))
+	// ConfirmDocument shows the confirmation panel that names the kind, the origin and the summary; reply receives the
+	// answer of the person once, as {granted} or an error.
+	ConfirmDocument(document unsafe.Pointer, kind, origin, summary string, reply func(value string))
+	// ReadDocument reads the value of the operable element ref of the frame at path; without the grant the reply names
+	// the origin of the frame alone, with the grant it names the value and the origin, and the error reply names the
+	// failure.
+	ReadDocument(document unsafe.Pointer, path string, ref int, granted bool, reply func(value string))
+	// ScrollDocument scrolls the main document of the region to the CSS pixel position; reply receives the settled
+	// position once, as {x, y} or {error}.
+	ScrollDocument(document unsafe.Pointer, x, y float64, reply func(value string))
 	// QueryDocument asks the region for its media, capture and form state; reply receives the JSON reply of native once, as
 	// {media, capture, form} or {error}.
 	QueryDocument(document unsafe.Pointer, reply func(value string))

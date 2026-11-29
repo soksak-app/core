@@ -179,6 +179,112 @@ static NSString *const kFormScript = @"(() => {"
     "addEventListener('submit', clear, true);"
     "addEventListener('pagehide', clear);"
     "})();";
+// The script of the interactive stream (docs/spec/native-surfaces.md#document-streams). It runs in every frame in the content
+// world of the host, collects the operable elements of its own document with frame-local rects only while the stream is on,
+// issues a one-time binding token to each child frame slot, and relays the on and off of the stream to its children, which a
+// child accepts only from its parent. The page world receives the same message events, so a token is a slot claim, not a secret;
+// native settles the identity of a report with the frame of its message.
+static NSString *const kInteractiveMessage = @"soksakDocumentInteractive";
+static NSString *const kInteractiveScript = @"(() => {"
+    "const post = (value) => window.webkit.messageHandlers.soksakDocumentInteractive.postMessage(value);"
+    "const frame = crypto.randomUUID();"
+    "let bound = null; let on = false; let observer = null;"
+    "const boundOnce = new WeakSet();"
+    "const sensitive = (element) => element instanceof HTMLInputElement &&"
+    "  (element.type === 'password' || element.autocomplete === 'current-password' || element.autocomplete === 'new-password' ||"
+    "   element.autocomplete === 'one-time-code' || element.autocomplete.startsWith('cc-'));"
+    "const rect = (element) => { const r = element.getBoundingClientRect();"
+    "  return { x: r.x, y: r.y, w: r.width, h: r.height }; };"
+    "const children = () => Array.from(document.querySelectorAll('iframe, frame'));"
+    "const collect = () => {"
+    "  if (!on) return;"
+    "  const found = document.querySelectorAll('a, button, input, select, textarea, [contenteditable=\"true\"], [role]');"
+    "  const elements = []; let truncated = false;"
+    "  for (const el of found) {"
+    "    if (elements.length >= 200) { truncated = true; break; }"
+    "    const label = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.value || '')"
+    "      .trim().replace(/\\s+/g, ' ').slice(0, 60);"
+    "    elements.push({ ref: elements.length + 1, tag: el.localName, role: el.getAttribute('role') || '',"
+    "      label, rect: rect(el), sensitive: sensitive(el) });"
+    "  }"
+    "  const slots = [];"
+    "  for (const f of children()) {"
+    "    if (slots.length >= 32) break;"
+    "    const slot = { index: slots.length, rect: rect(f), src: f.src, token: null };"
+    "    if (!boundOnce.has(f)) { boundOnce.add(f); slot.token = crypto.randomUUID(); }"
+    "    slots.push(slot);"
+    "  }"
+    "  post({ frame, bound, origin: location.origin, viewport: { w: innerWidth, h: innerHeight },"
+    "    elements, slots, truncated });"
+    "};"
+    "const turnOn = () => { if (on) return; on = true;"
+    "  observer = new MutationObserver(() => collect());"
+    "  observer.observe(document, { childList: true, subtree: true, attributes: true });"
+    "  collect(); };"
+    "const turnOff = () => { if (!on) return; on = false; observer.disconnect(); observer = null; };"
+    "globalThis.soksakInteractive = (value) => {"
+    "  if (value) { if (on) collect(); else turnOn(); } else turnOff(); return null; };"
+    "globalThis.soksakInteractiveBound = (claim, value) => {"
+    "  bound = typeof claim === 'string' ? claim : null;"
+    "  if (value) { if (on) collect(); else turnOn(); } else turnOff(); return null; };"
+    "addEventListener('pagehide', () => post({ frame, gone: true }));"
+    // The load of a child frame replaces its document without changing this tree: the frame collects again, so the host
+    // sees the new document and hands the claim of the slot to it.
+    "addEventListener('load', (event) => {"
+    "  const target = event.target;"
+    "  if (target instanceof HTMLIFrameElement || target instanceof HTMLFrameElement) { boundOnce.delete(target); collect(); }"
+    "}, true);"
+    "globalThis.soksakReadValue = (ref) => {"
+    "  if (!Number.isInteger(ref) || ref < 1) return null;"
+    "  const found = document.querySelectorAll('a, button, input, select, textarea, [contenteditable=\"true\"], [role]');"
+    "  const el = found[ref - 1];"
+    "  if (!el) return null;"
+    "  if (el instanceof HTMLInputElement && el.type === 'password') return null;"
+    "  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)"
+    "    return el instanceof HTMLSelectElement ? (el.selectedOptions[0]?.textContent ?? '') : String(el.value ?? '');"
+    "  if (el.isContentEditable) return String(el.innerText ?? '');"
+    "  return el.getAttribute('href') ?? null;"
+    "};"
+    "const operable = () => document.querySelectorAll('a, button, input, select, textarea, [contenteditable=\"true\"], [role]');"
+    "const sensitiveOf = (el) => el instanceof HTMLInputElement &&"
+    "  (el.type === 'password' || el.autocomplete === 'current-password' || el.autocomplete === 'new-password' ||"
+    "   el.autocomplete === 'one-time-code' || el.autocomplete.startsWith('cc-'));"
+    "globalThis.soksakActProbe = (ref) => {"
+    "  if (!Number.isInteger(ref) || ref < 1) return null;"
+    "  const el = operable()[ref - 1];"
+    "  if (!el) return null;"
+    "  const submit = (el instanceof HTMLInputElement && (el.type === 'submit' || el.type === 'image')) ||"
+    "    (el instanceof HTMLButtonElement && !!el.form);"
+    "  const formField = !!el.closest('form');"
+    "  return { submit, formField };"
+    "};"
+    "globalThis.soksakAct = (ref, action, value) => {"
+    "  if (!Number.isInteger(ref) || ref < 1) return { error: 'unknown ref' };"
+    "  const el = operable()[ref - 1];"
+    "  if (!el) return { error: 'unknown ref' };"
+    "  const changed = () => {"
+    "    el.dispatchEvent(new Event('input', { bubbles: true }));"
+    "    el.dispatchEvent(new Event('change', { bubbles: true }));"
+    "  };"
+    "  if (action === 0) { el.click(); return { ok: true }; }"
+    "  if (action === 1) {"
+    "    if (sensitiveOf(el)) return { error: 'sensitive element' };"
+    "    el.value = String(value ?? ''); changed(); return { ok: true };"
+    "  }"
+    "  if (action === 2) {"
+    "    el.dispatchEvent(new KeyboardEvent('keydown', { key: String(value ?? ''), bubbles: true }));"
+    "    el.dispatchEvent(new KeyboardEvent('keyup', { key: String(value ?? ''), bubbles: true }));"
+    "    return { ok: true };"
+    "  }"
+    "  if (action === 3) {"
+    "    if (el instanceof HTMLSelectElement) { el.value = String(value ?? ''); changed(); return { ok: true }; }"
+    "    return { error: 'not a select' };"
+    "  }"
+    "  return { error: 'unknown action' };"
+    "};"
+    "post({ frame, ready: true });"
+    "})();";
+
 
 // The contexts of the key paths that the document view registers; a notification with another context belongs to the platform.
 static char kStateContext;
@@ -378,6 +484,19 @@ static NSString *binaryRefusal(SPBinaryStore *store, NSUInteger length, NSString
 @property BOOL elementsOn;
 @property BOOL requestsOn;
 @property BOOL ready;
+// The interactive stream (docs/spec/native-surfaces.md#document-streams). The on flag follows the subscribers, and the
+// pending flag marks a report that arrived while a folded value was unacknowledged.
+@property BOOL interactiveOn;
+@property BOOL interactivePending;
+// The seq of the folded value that the host has not acknowledged, of the interactive stream; the seq counter itself is
+// lastSeq, which the element snapshots share, so a seq names one stream message.
+@property unsigned long long interactiveUnacknowledged;
+// The reports of the frames, the order of their arrival and the binding of a child slot claim to its parent report and
+// slot index. The table of the frame infos holds the WKFrameInfo of each token; a main frame commit clears all of them.
+@property(retain) NSMutableDictionary<NSString *, NSDictionary *> *interactiveReports;
+@property(retain) NSMutableArray<NSString *> *interactiveOrder;
+@property(retain) NSMutableDictionary<NSString *, NSDictionary *> *interactiveBindings;
+@property(retain) NSMutableDictionary<NSString *, id> *interactiveInfos;
 // The element tree changed since the last snapshot was taken.
 @property BOOL dirty;
 // A snapshot is being taken from the document.
@@ -427,6 +546,13 @@ static NSString *binaryRefusal(SPBinaryStore *store, NSUInteger length, NSString
 - (void)sendStream:(NSString *)name message:(NSDictionary *)message;
 - (void)applyStream:(NSString *)name;
 - (void)takeSnapshot;
+- (void)interactiveFrameGone:(NSString *)token;
+- (void)interactiveFrameReport:(NSString *)token report:(NSDictionary *)report;
+- (void)interactiveChanged;
+- (void)sendInteractiveFold;
+- (void)deliverClaim:(NSString *)claim;
+- (WKFrameInfo *)interactiveFrameOfPath:(NSString *)path;
+- (NSMutableDictionary<NSString *, NSString *> *)interactivePaths;
 @end
 
 // The scheme of application documents inside webviews (docs/spec/native-host.md#application-addresses).
@@ -772,6 +898,51 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         else [view.formFrames removeObject:body[@"frame"]];
         return;
     }
+    // The interactive stream: a report, or the end, of one frame document of this region.
+    if ([message.name isEqualToString:kInteractiveMessage]) {
+        if (![body[@"frame"] isKindOfClass:NSString.class]) return;
+        NSString *token = body[@"frame"];
+        if ([body[@"gone"] isEqual:@YES]) {
+            [view interactiveFrameGone:token];
+            return;
+        }
+        if (body[@"probe"] != nil) {
+            fprintf(stderr, "PROBE %s: %s\n", token.UTF8String, [body[@"probe"] description].UTF8String);
+            return;
+        }
+        if (body[@"bindError"] != nil) {
+            fprintf(stderr, "BINDERR %s: %s\n", token.UTF8String, [body[@"bindError"] UTF8String]);
+            return;
+        }
+        if (body[@"ready"] != nil) {
+            // A frame that only reported its readiness holds a place for the delivery of its claim; the fold leaves the
+            // place out until the frame collects.
+            if (view.interactiveReports[token] == nil) {
+                if (view.interactiveReports.count >= 64) {
+                    NSString *oldest = view.interactiveOrder.firstObject;
+                    if (oldest != nil) [view interactiveFrameGone:oldest];
+                }
+                NSMutableDictionary *place = [NSMutableDictionary dictionary];
+                place[@"info"] = message.frameInfo;
+                view.interactiveReports[token] = place;
+                [view.interactiveOrder addObject:token];
+                view.interactiveInfos[token] = message.frameInfo;
+                // The arrival of this frame completes the pairing that an earlier report could not finish: every claim
+                // that no frame holds yet goes out again, and the address match takes the ones that name this frame.
+                for (NSString *claim in view.interactiveBindings.allKeys) [view deliverClaim:claim];
+            }
+            return;
+        }
+        if (![body[@"origin"] isKindOfClass:NSString.class] || ![body[@"elements"] isKindOfClass:NSArray.class]
+            || ![body[@"slots"] isKindOfClass:NSArray.class] || ![body[@"viewport"] isKindOfClass:NSDictionary.class]) return;
+        NSDictionary *bound = [body[@"bound"] isKindOfClass:NSString.class]
+            ? @{ @"bound": body[@"bound"] } : @{ };
+        NSMutableDictionary *report = [[body mutableCopy] autorelease];
+        [report addEntriesFromDictionary:bound];
+        report[@"info"] = message.frameInfo;
+        [view interactiveFrameReport:token report:report];
+        return;
+    }
     if (!message.frameInfo.isMainFrame) return;
     if ([message.name isEqualToString:kMessageMessage]) {
         if ([body[@"message"] isKindOfClass:NSString.class]) {
@@ -788,6 +959,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
             view.ready = YES;
             [view applyStream:@"elements"];
             [view applyStream:@"requests"];
+            [view applyStream:@"interactive"];
         }
         if ([body[@"changed"] isEqual:@YES]) {
             view.dirty = YES;
@@ -1058,8 +1230,16 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     self.ready = NO;
     self.dirty = NO;
     self.unacknowledged = 0;
+    self.interactivePending = NO;
+    self.interactiveUnacknowledged = 0;
+    // A main frame commit replaces every frame document, so the frame reports, their claims and their infos all go.
+    [self.interactiveReports removeAllObjects];
+    [self.interactiveOrder removeAllObjects];
+    [self.interactiveBindings removeAllObjects];
+    [self.interactiveInfos removeAllObjects];
     if (self.elementsOn) [self sendStream:@"elements" message:@{ @"type": @"reset" }];
     if (self.requestsOn) [self sendStream:@"requests" message:@{ @"type": @"reset" }];
+    if (self.interactiveOn) [self sendStream:@"interactive" message:@{ @"type": @"reset" }];
 }
 
 // Sends {"stream": name, "message": message} to the receiver of the streams.
@@ -1078,8 +1258,11 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 // nothing to tell; its ready message applies the streams.
 - (void)applyStream:(NSString *)name {
     if (self.closed || !self.ready) return;
-    BOOL on = [name isEqualToString:@"elements"] ? self.elementsOn : self.requestsOn;
-    [self callAsyncJavaScript:@"return soksakStream(name, on);" arguments:@{ @"name": name, @"on": @(on) } inFrame:nil
+    BOOL on = [name isEqualToString:@"elements"] ? self.elementsOn
+        : [name isEqualToString:@"interactive"] ? self.interactiveOn : self.requestsOn;
+    NSString *source = [name isEqualToString:@"interactive"] ? @"return soksakInteractive(on);"
+        : @"return soksakStream(name, on);";
+    [self callAsyncJavaScript:source arguments:@{ @"name": name, @"on": @(on) } inFrame:nil
         inContentWorld:[WKContentWorld worldWithName:kDocumentWorld] completionHandler:^(id result, NSError *error) {
         (void)result;
         if (error) sp_log_error("document stream", [NSString stringWithFormat:@"%@ %@: %@", name, on ? @"on" : @"off",
@@ -1111,6 +1294,219 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     }];
 }
 
+// Removes the report of a frame that ended and re-folds the value; the claims that its slots issued die with it, so the
+// children that hold them stop resolving until their next bind.
+- (void)interactiveFrameGone:(NSString *)token {
+    if (self.interactiveReports[token] == nil) return;
+    [self.interactiveReports removeObjectForKey:token];
+    [self.interactiveOrder removeObject:token];
+    [self.interactiveInfos removeObjectForKey:token];
+    for (NSString *claim in [self.interactiveBindings allKeys]) {
+        if ([self.interactiveBindings[claim][@"parent"] isEqualToString:token]) {
+            [self.interactiveBindings removeObjectForKey:claim];
+        }
+    }
+    [self interactiveChanged];
+}
+
+// Stores the report of one frame, learns the claims that its slots issue, and re-folds the value. The table holds at most
+// 64 tokens; the oldest report leaves first.
+- (void)interactiveFrameReport:(NSString *)token report:(NSDictionary *)report {
+    if (self.interactiveReports[token] == nil && self.interactiveReports.count >= 64) {
+        NSString *oldest = self.interactiveOrder.firstObject;
+        if (oldest == nil) return;
+        [self interactiveFrameGone:oldest];
+    }
+    if (self.interactiveReports[token] == nil) [self.interactiveOrder addObject:token];
+    self.interactiveReports[token] = report;
+    self.interactiveInfos[token] = report[@"info"];
+    for (NSDictionary *slot in report[@"slots"]) {
+        if (![slot isKindOfClass:NSDictionary.class]) continue;
+        NSString *claim = [slot[@"token"] isKindOfClass:NSString.class] ? slot[@"token"] : nil;
+        NSNumber *index = [slot[@"index"] isKindOfClass:NSNumber.class] ? slot[@"index"] : nil;
+        if (claim == nil || index == nil) continue;
+        self.interactiveBindings[claim] = @{ @"parent": token, @"index": index };
+        [self deliverClaim:claim];
+    }
+    [self interactiveChanged];
+}
+
+// Delivers the claim of a slot to the frame whose address matches it among the reports that hold no claim yet. A message
+// that a script of one frame posts does not reach the content world of another frame, so the host calls the frame itself.
+// The origin of the report of the frame at path, or nil for a frame without a report.
+- (NSString *)interactiveOriginOfPath:(NSString *)path {
+    NSDictionary *report = [self interactiveReportOfPath:path];
+    return [report[@"origin"] isKindOfClass:NSString.class] ? report[@"origin"] : nil;
+}
+
+// The report of the frame at path, composed with the same composition that the fold uses, or nil.
+- (NSDictionary *)interactiveReportOfPath:(NSString *)path {
+    __block NSDictionary *found = nil;
+    [self interactivePathsEnumerate:^(NSString *token, NSString *composed) {
+        if ([composed isEqualToString:path]) found = self.interactiveReports[token];
+    }];
+    return found;
+}
+
+// Walks the reports with their composed paths on the calling thread.
+- (void)interactivePathsEnumerate:(void (^)(NSString *token, NSString *path))visit {
+    if (self.interactiveReports.count == 0) return;
+    NSMutableDictionary<NSString *, NSString *> *paths = [self interactivePaths];
+    for (NSString *token in self.interactiveOrder) {
+        if (paths[token] != nil) visit(token, paths[token]);
+    }
+}
+
+// Resolves the frame info of a path with the same composition that the fold uses, or nil.
+- (WKFrameInfo *)interactiveFrameOfPath:(NSString *)path {
+    // The caller holds the main thread, so the composition runs inline; a synchronous dispatch to the main queue from
+    // the main thread would stop forever.
+    __block WKFrameInfo *found = nil;
+    [self interactivePathsEnumerate:^(NSString *token, NSString *composed) {
+        if ([composed isEqualToString:path]) {
+            id info = self.interactiveInfos[token];
+            if ([info isKindOfClass:[WKFrameInfo class]]) found = info;
+        }
+    }];
+    return found;
+}
+
+// The paths of the stored reports, composed as the fold composes them.
+- (NSMutableDictionary<NSString *, NSString *> *)interactivePaths {
+    NSMutableDictionary<NSString *, NSString *> *paths = [NSMutableDictionary dictionary];
+    for (NSString *token in self.interactiveOrder) {
+        WKFrameInfo *info = [self.interactiveInfos[token] isKindOfClass:[WKFrameInfo class]]
+            ? self.interactiveInfos[token] : nil;
+        if (info.isMainFrame) {
+            paths[token] = @"0";
+            break;
+        }
+    }
+    BOOL resolved = YES;
+    while (resolved) {
+        resolved = NO;
+        for (NSString *token in self.interactiveOrder) {
+            if (paths[token] != nil) continue;
+            NSDictionary *report = self.interactiveReports[token];
+            NSString *claim = [report[@"bound"] isKindOfClass:NSString.class] ? report[@"bound"] : nil;
+            NSDictionary *binding = claim != nil ? self.interactiveBindings[claim] : nil;
+            NSString *parent = binding[@"parent"];
+            NSString *parentPath = parent != nil ? paths[parent] : nil;
+            if (parentPath == nil) continue;
+            paths[token] = [NSString stringWithFormat:@"%@.%@", parentPath, binding[@"index"]];
+            resolved = YES;
+        }
+    }
+    return paths;
+}
+
+- (void)deliverClaim:(NSString *)claim {
+    NSString *want = [self interactiveSlotAddressOfClaim:claim];
+    if (want == nil) return;
+    for (NSString *other in self.interactiveOrder) {
+        NSDictionary *child = self.interactiveReports[other];
+        if ([child[@"bound"] isKindOfClass:NSString.class]) continue;
+        WKFrameInfo *info = [self.interactiveInfos[other] isKindOfClass:[WKFrameInfo class]]
+            ? self.interactiveInfos[other] : nil;
+        if (info == nil || ![info.request.URL.absoluteString isEqualToString:want]) continue;
+        [self callAsyncJavaScript:@"return soksakInteractiveBound(claim, on);"
+            arguments:@{ @"claim": claim, @"on": @(self.interactiveOn) } inFrame:info
+            inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+            completionHandler:^(id result, NSError *error) { (void)result; (void)error; }];
+        return;
+    }
+}
+
+// The address that the slot of a claim names: the resolved src of its frame, or the blank address of a frame without one.
+- (NSString *)interactiveSlotAddressOfClaim:(NSString *)claim {
+    NSDictionary *binding = self.interactiveBindings[claim];
+    if (binding == nil) return nil;
+    NSDictionary *parent = self.interactiveReports[binding[@"parent"]];
+    for (NSDictionary *slot in parent[@"slots"]) {
+        NSString *token = [slot[@"token"] isKindOfClass:NSString.class] ? slot[@"token"] : nil;
+        if (token == nil || ![token isEqualToString:claim]) continue;
+        NSString *src = [slot[@"src"] isKindOfClass:NSString.class] ? slot[@"src"] : @"";
+        return src.length ? src : @"about:blank";
+    }
+    return nil;
+}
+
+// Marks the fold changed and sends it when the previous value is acknowledged.
+- (void)interactiveChanged {
+    if (self.closed || !self.interactiveOn) return;
+    if (self.interactiveUnacknowledged) {
+        self.interactivePending = YES;
+        return;
+    }
+    [self sendInteractiveFold];
+}
+
+// Composes the paths of the stored reports from the main frame and the slot claims, and sends one folded value. A report
+// whose parent has not arrived yet stays out of this value; the arrival of its parent folds it in.
+- (void)sendInteractiveFold {
+    if (self.closed || !self.ready || !self.interactiveOn || self.interactiveUnacknowledged) return;
+    NSMutableDictionary<NSString *, NSString *> *paths = [NSMutableDictionary dictionary];
+    NSDictionary *main = nil;
+    for (NSString *token in self.interactiveOrder) {
+        NSDictionary *report = self.interactiveReports[token];
+        WKFrameInfo *info = [report[@"info"] isKindOfClass:[WKFrameInfo class]] ? report[@"info"] : nil;
+        if (info.isMainFrame) {
+            main = report;
+            paths[token] = @"0";
+            break;
+        }
+    }
+    if (main == nil) {
+        self.interactivePending = YES;
+        return;
+    }
+    BOOL resolved = YES;
+    while (resolved) {
+        resolved = NO;
+        for (NSString *token in self.interactiveOrder) {
+            if (paths[token] != nil) continue;
+            NSDictionary *report = self.interactiveReports[token];
+            NSString *claim = [report[@"bound"] isKindOfClass:NSString.class] ? report[@"bound"] : nil;
+            NSDictionary *binding = claim != nil ? self.interactiveBindings[claim] : nil;
+            NSString *parent = binding[@"parent"];
+            NSString *parentPath = parent != nil ? paths[parent] : nil;
+            if (parentPath == nil) continue;
+            paths[token] = [NSString stringWithFormat:@"%@.%@", parentPath, binding[@"index"]];
+            resolved = YES;
+        }
+    }
+    NSMutableArray *frames = [NSMutableArray array];
+    NSUInteger dropped = 0;
+    NSArray<NSString *> *ordered = [self.interactiveOrder sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+        return [paths[a] ?: @"" compare:paths[b] ?: @"" options:NSNumericSearch];
+    }];
+    for (NSString *token in ordered) {
+        if (paths[token] == nil || ![self.interactiveReports[token][@"elements"] isKindOfClass:NSArray.class]) {
+            dropped += 1;
+            continue;
+        }
+        if (frames.count >= 32) {
+            dropped += 1;
+            continue;
+        }
+        NSDictionary *report = self.interactiveReports[token];
+        NSMutableDictionary *frame = [[report mutableCopy] autorelease];
+        [frame removeObjectForKey:@"info"];
+        frame[@"path"] = paths[token];
+        [frames addObject:frame];
+    }
+    self.lastSeq += 1;
+    self.interactiveUnacknowledged = self.lastSeq;
+    NSMutableDictionary *message = [NSMutableDictionary dictionary];
+    message[@"type"] = @"frames";
+    message[@"seq"] = @(self.lastSeq);
+    message[@"frames"] = frames;
+    message[@"framesTruncated"] = @(dropped);
+    message[@"viewport"] = main[@"viewport"];
+    message[@"scale"] = main[@"scale"] ?: @1;
+    [self sendStream:@"interactive" message:message];
+}
+
 - (void)fail:(NSError *)error {
     // A new navigation that cancelled the earlier navigation is not a failure.
     if ([error.domain isEqualToString:NSURLErrorDomain] && error.code == NSURLErrorCancelled) return;
@@ -1123,6 +1519,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 // The WebContent process of this document ended. The view stays without a document; the failure reaches the page that
 // owns the region through the document state.
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)view {
+    fprintf(stderr, "WCPROCESS-TERMINATE\n");
     sp_log_error("document view", [NSString stringWithFormat:@"web content process terminated: %@", self.URL.absoluteString].UTF8String);
     self.navigation = nil;
     [self.replacedNavigations removeAllObjects];
@@ -1462,6 +1859,7 @@ static SPDocumentView *pluginView(const char *directory, const char *folder, con
     [configuration.userContentController addScriptMessageHandler:scroll contentWorld:world name:kPageMessage];
     [configuration.userContentController addScriptMessageHandler:scroll contentWorld:world name:kMessageMessage];
     [configuration.userContentController addScriptMessageHandler:scroll contentWorld:world name:kFormMessage];
+    [configuration.userContentController addScriptMessageHandler:scroll contentWorld:world name:kInteractiveMessage];
     if (isView) {
         // The channel script and its handler run in the page world, so the page can read the host messages through
         // window.sokView (docs/spec/native-surfaces.md#view-surfaces).
@@ -1472,6 +1870,8 @@ static SPDocumentView *pluginView(const char *directory, const char *folder, con
     }
     [configuration.userContentController addUserScript:[[[WKUserScript alloc] initWithSource:kFormScript
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:NO inContentWorld:world] autorelease]];
+    [configuration.userContentController addUserScript:[[[WKUserScript alloc] initWithSource:kInteractiveScript
+        injectionTime:WKUserScriptInjectionTimeAtDocumentEnd forMainFrameOnly:NO inContentWorld:world] autorelease]];
     [configuration.userContentController addUserScript:[[[WKUserScript alloc] initWithSource:kMessageScript
         injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES inContentWorld:world] autorelease]];
     WKUserScript *script = [[[WKUserScript alloc] initWithSource:kScrollScript
@@ -1620,6 +2020,411 @@ void *sp_document_create(void *surfaceHandle, const char *directory, const char 
     [view _setOverrideDeviceScaleFactor:sp_surface_scale(surface)];
     [openDocuments() addObject:view];
     return view; // The caller owns this reference until sp_document_close.
+}
+
+void sp_document_read(void *handle, const char *path, int ref, bool granted, sp_document_read_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    NSString *wanted = [NSString stringWithUTF8String:path ?: ""];
+    WKFrameInfo *frame = [view interactiveFrameOfPath:wanted];
+    if (frame == nil) {
+        reply(context, [[NSString stringWithFormat:@"{\"error\":\"no frame of path %s\"}", path ?: ""] UTF8String]);
+        return;
+    }
+    // Without the grant the reply names the origin of the frame alone, so the host gates on the origin of the frame
+    // that it is about to read, not on an origin that an earlier report held.
+    NSString *origin = [view interactiveOriginOfPath:wanted] ?: @"";
+    if (!granted) {
+        reply(context, [[NSString stringWithFormat:@"{\"origin\":\"%@\"}", origin] UTF8String]);
+        return;
+    }
+    [view callAsyncJavaScript:@"return soksakReadValue(ref);" arguments:@{ @"ref": @(ref) } inFrame:frame
+        inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+        completionHandler:^(id result, NSError *error) {
+            if (error) {
+                reply(context, [NSString stringWithFormat:@"{\"error\":\"%@\"}",
+                    error.localizedDescription].UTF8String);
+                return;
+            }
+            NSString *value = result == nil ? @"null" : [NSString stringWithFormat:@"\"%@\"", result];
+            reply(context, [[NSString stringWithFormat:@"{\"value\":%@,\"origin\":\"%@\"}",
+                value, origin] UTF8String]);
+        }];
+}
+
+// One confirmation panel: a floating panel with the origin, the summary and two buttons, which answers once.
+@interface SPDocumentConfirmPanel : NSPanel <NSWindowDelegate>
+@property(copy) void (^answer)(BOOL granted);
+@end
+
+@implementation SPDocumentConfirmPanel
+- (void)answer:(BOOL)granted {
+    if (!self.answer) return;
+    void (^block)(BOOL) = self.answer;
+    self.answer = nil;
+    [self orderOut:nil];
+    [self close];
+    block(granted);
+}
+- (void)grant { [self answer:YES]; }
+- (void)deny { [self answer:NO]; }
+- (void)windowWillClose:(NSNotification *)notification {
+    (void)notification;
+    [self answer:NO];
+}
+@end
+
+void sp_document_confirm(void *handle, const char *kind, const char *origin, const char *summary,
+    sp_document_confirm_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || !view.window) {
+        reply(context, "{\"granted\":false}");
+        return;
+    }
+    NSString *kindText = [NSString stringWithUTF8String:kind ?: ""];
+    NSString *originText = [NSString stringWithUTF8String:origin ?: ""];
+    NSString *summaryText = [NSString stringWithUTF8String:summary ?: ""];
+    // The panel names the origin, not the label: a label is page text that a page writes, the origin is the address
+    // that the frame reports.
+    NSPanel *panel = [[SPDocumentConfirmPanel alloc] initWithContentRect:NSMakeRect(0, 0, 420, 148)
+        styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskNonactivatingPanel
+        backing:NSBackingStoreBuffered defer:NO];
+    panel.title = [NSString stringWithFormat:@"%@ — %@", kindText, originText];
+    panel.floatingPanel = YES;
+    panel.hidesOnDeactivate = NO;
+    panel.delegate = (id<NSWindowDelegate>)panel;
+    NSTextField *text = [NSTextField labelWithString:[NSString stringWithFormat:@"%@\n%@", originText, summaryText]];
+    text.frame = NSMakeRect(16, 60, 388, 72);
+    text.lineBreakMode = NSLineBreakByWordWrapping;
+    [panel.contentView addSubview:text];
+    NSButton *deny = [NSButton buttonWithTitle:@"거부" target:panel action:@selector(deny)];
+    deny.frame = NSMakeRect(220, 12, 90, 32);
+    deny.keyEquivalent = @"\033";
+    [panel.contentView addSubview:deny];
+    NSButton *grant = [NSButton buttonWithTitle:@"승인" target:panel action:@selector(grant)];
+    grant.frame = NSMakeRect(320, 12, 84, 32);
+    grant.bezelStyle = NSBezelStyleRounded;
+    [panel.contentView addSubview:grant];
+    ((SPDocumentConfirmPanel *)panel).answer = ^(BOOL granted) {
+        reply(context, granted ? "{\"granted\":true}" : "{\"granted\":false}");
+    };
+    NSRect screen = (view.window.screen ?: NSScreen.mainScreen).visibleFrame;
+    NSPoint at = NSMakePoint(screen.origin.x + screen.size.width / 2 - 210, screen.origin.y + screen.size.height / 2 - 74);
+    [panel setFrameOrigin:at];
+    [panel makeKeyAndOrderFront:nil];
+}
+
+void sp_document_capture(void *handle, int mode, int every_ms, int count, int for_ms,
+    sp_document_capture_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    static unsigned long long nextCapture = 0;
+    nextCapture += 1;
+    NSString *folder = [NSString stringWithFormat:@"aside-captures/capture-%llu", nextCapture];
+    NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:folder];
+    [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+
+    // One snapshot of the region view, saved as a PNG. The block returns the path or nil.
+    void (^saveSnapshot)(void (^)(NSString *path, NSString *error)) = ^(void (^done)(NSString *, NSString *)) {
+        WKSnapshotConfiguration *config = [[WKSnapshotConfiguration alloc] init];
+        config.rect = view.bounds;
+        [view takeSnapshotWithConfiguration:config completionHandler:^(NSImage *image, NSError *error) {
+            if (error || !image) {
+                done(nil, error.localizedDescription ?: @"the snapshot is empty");
+                return;
+            }
+            NSBitmapImageRep *rep = [NSBitmapImageRep imageRepWithData:[image TIFFRepresentation]];
+            NSData *png = [rep representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+            if (!png.length) {
+                done(nil, @"the snapshot has no pixels");
+                return;
+            }
+            static unsigned long long nextFrame = 0;
+            nextFrame += 1;
+            NSString *name = [NSString stringWithFormat:@"frame-%llu.png", nextFrame];
+            NSString *path = [dir stringByAppendingPathComponent:name];
+            if (![png writeToFile:path atomically:YES]) {
+                done(nil, @"the capture file was not written");
+                return;
+            }
+            done(path, nil);
+        }];
+    };
+
+    if (mode == 0) {
+        // Still: one snapshot, one reply.
+        saveSnapshot(^(NSString *path, NSString *error) {
+            if (error) {
+                reply(context, [[NSString stringWithFormat:@"{\"error\":\"%@\"}", error] UTF8String]);
+                return;
+            }
+            reply(context, [[NSString stringWithFormat:@"{\"path\":\"%@\"}", path] UTF8String]);
+        });
+        return;
+    }
+    if (mode == 1 || mode == 3) {
+        // Sequence and video: the timer of the main thread drives the capture; the duration or the count stops it.
+        int limit = count > 0 ? count : (for_ms > 0 ? for_ms / (every_ms > 0 ? every_ms : 100) : 1);
+        __block int taken = 0;
+        __block BOOL stopped = NO;
+        __block void (^tick)(void) = nil;
+        NSMutableSet *paths = [NSMutableSet set];
+        void (^finish)(void) = ^{
+            if (stopped) return;
+            stopped = YES;
+            tick = nil;
+            if (mode == 1) {
+                reply(context, [[NSString stringWithFormat:
+                    @"{\"frames\":\"%@\",\"count\":%d,\"limited\":%@}",
+                    dir, taken, taken >= limit ? @"true" : @"false"] UTF8String]);
+            } else {
+                // Video: the frames folder is the answer; the encoding of AVAssetWriter is the follow-up F724.
+                reply(context, [[NSString stringWithFormat:
+                    @"{\"path\":\"%@\",\"frames\":\"%@\",\"count\":%d,\"durationMs\":%d}",
+                    dir, dir, taken, taken * every_ms] UTF8String]);
+            }
+        };
+        tick = ^{
+            if (stopped || taken >= limit) {
+                finish();
+                return;
+            }
+            saveSnapshot(^(NSString *path, NSString *error) {
+                if (stopped) return;
+                if (error) {
+                    finish();
+                    return;
+                }
+                if (path) [paths addObject:path];
+                taken += 1;
+                if (taken >= limit) {
+                    finish();
+                    return;
+                }
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, every_ms * NSEC_PER_MSEC), dispatch_get_main_queue(), tick);
+            });
+        };
+        dispatch_async(dispatch_get_main_queue(), tick);
+        return;
+    }
+    if (mode == 2) {
+        // Scroll: step the main document, snapshot each step, and reply the folder of the frames. The stitching
+        // of the frames is the follow-up F723.
+        __block int step = 0;
+        __block double lastY = -1;
+        __block void (^next)(void) = nil;
+        NSMutableSet *paths = [NSMutableSet set];
+        __block int total = 0;
+        next = ^{
+            if (step >= 200 || (lastY >= 0 && step > 0)) {
+                // The scroll stopped changing or the step limit arrived.
+                reply(context, [[NSString stringWithFormat:
+                    @"{\"path\":\"%@\",\"frames\":\"%@\",\"count\":%d,\"limited\":%d}",
+                    dir, dir, total, step >= 200 ? 1 : 0] UTF8String]);
+                next = nil;
+                return;
+            }
+            saveSnapshot(^(NSString *path, NSString *error) {
+                if (path) {
+                    [paths addObject:path];
+                    total += 1;
+                }
+                // Scroll one viewport minus 20 percent.
+                [view callAsyncJavaScript:
+                    @"window.scrollBy(0, window.innerHeight * 0.8); return window.scrollY;"
+                    arguments:@{} inFrame:nil
+                    inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+                    completionHandler:^(id result, NSError *error) {
+                        double y = [result isKindOfClass:NSNumber.class] ? [result doubleValue] : lastY;
+                        if (y == lastY) {
+                            // The scroll did not move: the document is at its end.
+                            reply(context, [[NSString stringWithFormat:
+                                @"{\"path\":\"%@\",\"frames\":\"%@\",\"count\":%d,\"limited\":%d}",
+                                dir, dir, total, step >= 200 ? 1 : 0] UTF8String]);
+                            next = nil;
+                            return;
+                        }
+                        lastY = y;
+                        step += 1;
+                        dispatch_async(dispatch_get_main_queue(), next);
+                    }];
+            });
+        };
+        dispatch_async(dispatch_get_main_queue(), next);
+        return;
+    }
+    reply(context, "{\"error\":\"the capture mode is unknown\"}");
+}
+
+void sp_document_input(void *handle, int action, double x, double y, double dx, double dy, const char *key,
+    sp_document_input_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    // The input dispatch runs in the page world of the main frame: it dispatches DOM events at the viewport
+    // coordinates, which reaches every element that the browser draws, including frames that no script of the host
+    // enters and closed shadow roots.
+    NSString *source = [NSString stringWithFormat:
+        @"(() => {"
+        "  const el = document.elementFromPoint(%f, %f);"
+        "  if (!el) return { ok: true };"
+        "  const opts = { bubbles: true, cancelable: true, clientX: %f, clientY: %f };"
+        "  if (%d === 0) { el.dispatchEvent(new MouseEvent('click', opts)); return { ok: true }; }"
+        "  if (%d === 1) { el.dispatchEvent(new MouseEvent('mousemove', opts)); return { ok: true }; }"
+        "  if (%d === 2) {"
+        "    el.dispatchEvent(new MouseEvent('mousedown', opts));"
+        "    const up = new MouseEvent('mouseup', { ...opts, clientX: %f, clientY: %f });"
+        "    el.dispatchEvent(up); return { ok: true };"
+        "  }"
+        "  if (%d === 3) {"
+        "    const k = %@;"
+        "    el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));"
+        "    el.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));"
+        "    return { ok: true };"
+        "  }"
+        "  if (%d === 4) {"
+        "    el.dispatchEvent(new WheelEvent('wheel', { ...opts, deltaX: %f, deltaY: %f, bubbles: true }));"
+        "    return { ok: true };"
+        "  }"
+        "  return { error: 'unknown action' };"
+        "})()",
+        x, y, x, y, action, action, action, x + dx, y + dy, action,
+        [NSString stringWithFormat:@"'%s'", [NSString stringWithUTF8String:key ?: ""].UTF8String],
+        action, dx, dy];
+    [view callAsyncJavaScript:source arguments:@{} inFrame:nil
+        inContentWorld:WKContentWorld.pageWorld
+        completionHandler:^(id result, NSError *error) {
+            if (error) {
+                reply(context, [[NSString stringWithFormat:@"{\"error\":\"%@\"}",
+                    error.localizedDescription] UTF8String]);
+                return;
+            }
+            BOOL ok = [result isKindOfClass:NSDictionary.class] && [result[@"ok"] boolValue];
+            NSString *err = [result isKindOfClass:NSDictionary.class] && [result[@"error"] isKindOfClass:NSString.class]
+                ? result[@"error"] : nil;
+            reply(context, [[NSString stringWithFormat:@"{\"ok\":%@%@}",
+                ok ? @"true" : @"false", err ? [NSString stringWithFormat:@",\"error\":\"%@\"", err] : @""]
+                UTF8String]);
+        }];
+}
+
+void sp_document_eval(void *handle, const char *path, const char *source, bool await_promise, bool granted,
+    sp_document_eval_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    NSString *wanted = [NSString stringWithUTF8String:path ?: ""];
+    WKFrameInfo *frame = [view interactiveFrameOfPath:wanted];
+    if (frame == nil) {
+        reply(context, [[NSString stringWithFormat:@"{\"error\":\"no frame of path %s\"}", path ?: ""] UTF8String]);
+        return;
+    }
+    NSString *origin = [view interactiveOriginOfPath:wanted] ?: @"";
+    if (!granted) {
+        reply(context, [[NSString stringWithFormat:@"{\"origin\":\"%@\"}", origin] UTF8String]);
+        return;
+    }
+    [view callAsyncJavaScript:@"try { return { value: await eval(source) }; } catch (e) { return { error: String(e) }; }"
+        arguments:@{ @"source": [NSString stringWithUTF8String:source ?: ""] } inFrame:frame
+        inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+        completionHandler:^(id result, NSError *error) {
+            if (error) {
+                reply(context, [[NSString stringWithFormat:@"{\"error\":\"%@\"}",
+                    error.localizedDescription] UTF8String]);
+                return;
+            }
+            reply(context, [[NSString stringWithFormat:@"{\"origin\":\"%@\"}", origin] UTF8String]);
+        }];
+}
+
+void sp_document_act(void *handle, const char *path, int ref, int action, const char *value, bool granted,
+    sp_document_act_reply reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    NSString *wanted = [NSString stringWithUTF8String:path ?: ""];
+    WKFrameInfo *frame = [view interactiveFrameOfPath:wanted];
+    if (frame == nil) {
+        reply(context, [[NSString stringWithFormat:@"{\"error\":\"no frame of path %s\"}", path ?: ""] UTF8String]);
+        return;
+    }
+    NSString *origin = [view interactiveOriginOfPath:wanted] ?: @"";
+    if (!granted) {
+        // The probe names the classification of the element — a submit control, or a field of a form — because the
+        // host gates on what the element is, not on the label that a page writes.
+        [view callAsyncJavaScript:@"return soksakActProbe(ref);"
+            arguments:@{ @"ref": @(ref) } inFrame:frame
+            inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+            completionHandler:^(id result, NSError *error) {
+                if (error || ![result isKindOfClass:NSDictionary.class]) {
+                    reply(context, [NSString stringWithFormat:@"{\"error\":\"the probe failed: %@\"}",
+                        error.localizedDescription].UTF8String);
+                    return;
+                }
+                NSDictionary *probe = result;
+                reply(context, [[NSString stringWithFormat:
+                    @"{\"origin\":\"%@\",\"submit\":%@,\"formField\":%@}",
+                    origin, [probe[@"submit"] boolValue] ? @"true" : @"false",
+                    [probe[@"formField"] boolValue] ? @"true" : @"false"] UTF8String]);
+            }];
+        return;
+    }
+    NSString *text = value ? [NSString stringWithUTF8String:value] : @"";
+    [view callAsyncJavaScript:@"return soksakAct(ref, action, value);"
+        arguments:@{ @"ref": @(ref), @"action": @(action), @"value": text } inFrame:frame
+        inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+        completionHandler:^(id result, NSError *error) {
+            if (error) {
+                reply(context, [NSString stringWithFormat:@"{\"error\":\"%@\"}",
+                    error.localizedDescription].UTF8String);
+                return;
+            }
+            reply(context, [[NSString stringWithFormat:@"{\"ok\":%@,\"origin\":\"%@\"}",
+                [result isKindOfClass:NSDictionary.class] && [result[@"ok"] boolValue] ? @"true" : @"false",
+                origin] UTF8String]);
+        }];
+}
+
+void sp_document_scroll_to(void *handle, double x, double y, sp_document_scrolled reply, void *context) {
+    NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
+    SPDocumentView *view = (SPDocumentView *)handle;
+    if (!view || view.closed) {
+        reply(context, "{\"error\":\"the document region is closed\"}");
+        return;
+    }
+    // The settled position is the completion of the scroll script: the document took the position when the script returned,
+    // and the scroll report of the state names the same position (docs/spec/native-surfaces.md#document-streams).
+    [view callAsyncJavaScript:@"window.scrollTo(x, y); return { x: window.scrollX, y: window.scrollY };"
+        arguments:@{ @"x": @(x), @"y": @(y) } inFrame:nil
+        inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+        completionHandler:^(id result, NSError *error) {
+            if (error || ![result isKindOfClass:NSDictionary.class]) {
+                reply(context, [NSString stringWithFormat:@"{\"error\":\"%@\"}",
+                    error ? error.localizedDescription : @"the scroll result is not an object"].UTF8String);
+                return;
+            }
+            NSDictionary *position = result;
+            reply(context, [NSString stringWithFormat:@"{\"x\":%@,\"y\":%@}",
+                position[@"x"], position[@"y"]].UTF8String);
+        }];
 }
 
 void sp_document_query(void *handle, sp_document_query_reply reply, void *context) {
@@ -2245,6 +3050,23 @@ bool sp_document_stream_on(void *handle, const char *stream, bool on) {
     } else if ([name isEqualToString:@"requests"]) {
         if (view.requestsOn == on) return true;
         view.requestsOn = on;
+    } else if ([name isEqualToString:@"interactive"]) {
+        if (view.interactiveOn == on) return true;
+        view.interactiveOn = on;
+        view.interactivePending = NO;
+        view.interactiveUnacknowledged = 0;
+        if (!on) {
+            for (id frame in view.interactiveInfos.allValues) {
+                if (![frame isKindOfClass:[WKFrameInfo class]]) continue;
+                [view callAsyncJavaScript:@"return soksakInteractive(on);" arguments:@{ @"on": @NO }
+                    inFrame:(WKFrameInfo *)frame inContentWorld:[WKContentWorld worldWithName:kDocumentWorld]
+                    completionHandler:^(id result, NSError *error) { (void)result; (void)error; }];
+            }
+            [view.interactiveReports removeAllObjects];
+            [view.interactiveOrder removeAllObjects];
+            [view.interactiveBindings removeAllObjects];
+            [view.interactiveInfos removeAllObjects];
+        }
     } else {
         return false;
     }
@@ -2258,6 +3080,20 @@ bool sp_document_stream_ack(void *handle, unsigned long long seq) {
     if (!view || view.closed) return false;
     // An acknowledgement of a snapshot sent before a reset releases nothing; one of a seq that was never sent is refused.
     if (seq == 0 || seq > view.lastSeq) return false;
+    // One seq counter serves both streams, so the seq names the message: an unacknowledged element snapshot releases the
+    // snapshot gate, an unacknowledged folded value releases the fold gate, and any earlier seq is already released.
+    if (seq == view.interactiveUnacknowledged) {
+        view.interactiveUnacknowledged = 0;
+        if (view.interactivePending) {
+            view.interactivePending = NO;
+            // The fold of the pending reports goes out as its own main-queue turn, so the stream callback that
+            // acknowledged the last value has returned before the next one enters it.
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [view sendInteractiveFold];
+            });
+        }
+        return true;
+    }
     if (seq != view.unacknowledged) return true;
     view.unacknowledged = 0;
     [view takeSnapshot];

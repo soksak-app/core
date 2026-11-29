@@ -129,6 +129,55 @@ bool sp_document_post(void *document, const char *json);
 // document lives.
 void sp_document_set_stream(void *document, sp_document_stream stream, void *context);
 
+// Scrolls the main document of the region to the CSS pixel position and reports the settled position once. The reply is
+// {"x": x, "y": y} with the position that the document took, or {"error": reason} for a closed region.
+typedef void (*sp_document_scrolled)(void *context, const char *json);
+void sp_document_scroll_to(void *document, double x, double y, sp_document_scrolled reply, void *context);
+
+// Shows a confirmation panel that names the kind, the origin and the summary, and reports the answer of the person
+// once. The panel blocks no thread: it appears as a floating panel of the window of the region and the reply arrives
+// as the click of its button. The reply is {"granted": true} or {"granted": false}.
+typedef void (*sp_document_confirm_reply)(void *context, const char *json);
+void sp_document_confirm(void *document, const char *kind, const char *origin, const char *summary,
+    sp_document_confirm_reply reply, void *context);
+
+// Reads the value of the operable element ref of the frame at path and reports it once. Without the grant the reply is
+// {"origin": origin} alone, so the host learns the origin of the frame that it gates on; with the grant the reply is
+// {"value": value, "origin": origin}, where a sensitive element answers a null value. The error reply names a closed
+// region, an unknown path or a read that failed.
+typedef void (*sp_document_read_reply)(void *context, const char *json);
+void sp_document_read(void *document, const char *path, int ref, bool granted, sp_document_read_reply reply, void *context);
+
+// Runs one narrow action on the operable element ref of the frame at path. Without the grant the reply names the
+// origin of the frame and whether the element is a form submit control or a field of a form, so the host gates on the
+// classification of the element it is about to act on; with the grant the reply names the outcome. The action is
+// 0 click, 1 fill, 2 press, 3 select; the fill and select actions take a value.
+typedef void (*sp_document_act_reply)(void *context, const char *json);
+void sp_document_act(void *document, const char *path, int ref, int action, const char *value, bool granted,
+    sp_document_act_reply reply, void *context);
+
+// Evaluates a JavaScript expression in the content world of the frame at path and reports the result once. Without
+// the grant the reply names the origin of the frame alone; with the grant it names the value of the expression as
+// JSON. The error reply names a closed region, an unknown path or a failure of the evaluation.
+typedef void (*sp_document_eval_reply)(void *context, const char *json);
+void sp_document_eval(void *document, const char *path, const char *source, bool await_promise, bool granted,
+    sp_document_eval_reply reply, void *context);
+
+// Dispatches one coordinate input action on the region viewport and reports the outcome once. The action is
+// 0 click, 1 move, 2 drag, 3 press, 4 scroll; the reply is {ok: true} or {error: reason}.
+typedef void (*sp_document_input_reply)(void *context, const char *json);
+void sp_document_input(void *document, int action, double x, double y, double dx, double dy, const char *key,
+    sp_document_input_reply reply, void *context);
+
+// Captures the region and reports the result once. The mode is 0 still, 1 sequence, 2 scroll, 3 video. Still
+// replies {path} of one PNG of the viewport. Sequence replies {frames, count, limited} of a folder of PNGs at the
+// interval. Scroll replies {path} of one stitched PNG of the whole document. Video replies {path, frames, durationMs}
+// of one mp4. The interval in milliseconds and the count or duration limit the sequence and video modes. The reply
+// is {error: reason} for a closed region or a failure.
+typedef void (*sp_document_capture_reply)(void *context, const char *json);
+void sp_document_capture(void *document, int mode, int every_ms, int count, int for_ms,
+    sp_document_capture_reply reply, void *context);
+
 // Turns the stream "elements" or "requests" of the document on or off; the host turns a stream on while it has a
 // subscriber. A stream that is off collects nothing. Turning the element stream on sends a snapshot; turning it off drops
 // an unacknowledged snapshot. Returns false for another stream name or a closed document.

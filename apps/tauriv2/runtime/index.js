@@ -405,6 +405,15 @@ export const page = (() => {
       load: (document, url) => call("documentLoad", { surface, document, url }),
       zoom: (document, zoom) => call("documentZoom", { surface, document, zoom }),
       go: (document, action, offset) => call("documentGo", offset === undefined ? { surface, document, action } : { surface, document, action, offset }),
+      scrollTo: (document, x, y) => call("documentScrollTo", { surface, document, x, y }),
+      read: (document, frame, ref) => call("documentRead", { surface, document, frame, ref }),
+      act: (document, frame, ref, action, value) => call("documentAct", { surface, document, frame, ref, action, value: value ?? "" }),
+      evaluate: (document, frame, js, awaitPromise) => call("documentEval", { surface, document, frame, js, await: awaitPromise ?? false }),
+      input: (document, action, x, y, dx, dy, key) => call("documentInput", { surface, document, action, x, y, dx: dx ?? 0, dy: dy ?? 0, key: key ?? "" }),
+      capture: (document, mode, every, count, forMs) => call("documentCapture", { surface, document, mode, every: every ?? 100, count: count ?? 0, for: forMs ?? 0 }),
+      approvalsGrant: (kind, origin, summary) => call("documentApprovalsGrant", { surface, kind, origin, summary: summary ?? "" }),
+      approvalsList: () => call("documentApprovalsList", { surface }),
+      approvalsRevoke: (kind, origin) => call("documentApprovalsRevoke", { surface, kind, origin: origin ?? "" }),
       detach: (document) => call("documentDetach", { surface, document }),
       onState: (fn) => listen("document-state", (e) => {
         if (e.payload.surface === surface) fn(e.payload.document, e.payload.state);

@@ -54,6 +54,62 @@ static void documentQueriedBridge(void *context, const char *reply) {
     hostRunOnWorker(^{ sp_host_callback_document_queried((uintptr_t)context, (char *)reply); });
 }
 
+static void documentScrolledBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_scrolled((uintptr_t)context, (char *)reply); });
+}
+
+static void documentConfirmBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_confirmed((uintptr_t)context, (char *)reply); });
+}
+
+void documentConfirm(void *document, const char *kind, const char *origin, const char *summary, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_confirm(document, kind, origin, summary, documentConfirmBridge, (void *)context); });
+}
+
+static void documentCaptureBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_captured((uintptr_t)context, (char *)reply); });
+}
+
+void documentCapture(void *document, int mode, int every_ms, int count, int for_ms, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_capture(document, mode, every_ms, count, for_ms, documentCaptureBridge, (void *)context); });
+}
+
+static void documentInputBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_input((uintptr_t)context, (char *)reply); });
+}
+
+void documentInput(void *document, int action, double x, double y, double dx, double dy, const char *key, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_input(document, action, x, y, dx, dy, key, documentInputBridge, (void *)context); });
+}
+
+static void documentEvalBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_evaled((uintptr_t)context, (char *)reply); });
+}
+
+void documentEval(void *document, const char *path, const char *source, bool await_promise, bool granted, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_eval(document, path, source, await_promise, granted, documentEvalBridge, (void *)context); });
+}
+
+static void documentActBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_acted((uintptr_t)context, (char *)reply); });
+}
+
+void documentAct(void *document, const char *path, int ref, int action, const char *value, bool granted, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_act(document, path, ref, action, value, granted, documentActBridge, (void *)context); });
+}
+
+static void documentReadBridge(void *context, const char *reply) {
+    hostRunOnWorker(^{ sp_host_callback_document_read((uintptr_t)context, (char *)reply); });
+}
+
+void documentRead(void *document, const char *path, int ref, bool granted, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_read(document, path, ref, granted, documentReadBridge, (void *)context); });
+}
+
+void documentScrollTo(void *document, double x, double y, uintptr_t context) {
+    hostRunOnMain(^{ sp_document_scroll_to(document, x, y, documentScrolledBridge, (void *)context); });
+}
+
 void documentQuery(void *document, uintptr_t context) {
     hostRunOnMain(^{ sp_document_query(document, documentQueriedBridge, (void *)context); });
 }
