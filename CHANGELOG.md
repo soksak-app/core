@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1719: A view send that names a folder grant reads the granted folder on every host, because the workbench passes the grant to `viewSidecarSend`.
 - F1718: The documentCapture call of the tauriv2 and gpuikit hosts replies with `{id}`, which the page waits on.
 - F1289-2: The appearance rows end with the window replay of the settings notice cases (F1289-2-9, F1289-2-9-5, F1561 and F1555-1).
 - F1289-2-9-10: The three settings notice cases replay in the window through their windowed cases, recorded from the window.

@@ -458,6 +458,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			ID      string          `json:"id"`
 			Body    json.RawMessage `json:"body"`
 			Cids    json.RawMessage `json:"cids"`
+			Grant   *string         `json:"grant"`
 		}](call)
 		if err != nil {
 			return err
@@ -471,6 +472,13 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		request := map[string]any{"source": call.Surface, "generation": call.Generation, "sidecar": fields.Sidecar, "surface": call.Surface, "body": fields.Body, "cids": []string{}}
 		if len(fields.Cids) > 0 {
 			request["cids"] = fields.Cids
+		}
+		// A grant names the folder setting that the request reads through (docs/spec/sidecars.md#folder-grant); none is a project request.
+		if fields.Grant != nil {
+			if *fields.Grant == "" {
+				return fmt.Errorf("surface %s sends an empty grant to sidecar %s", call.Surface, fields.Sidecar)
+			}
+			request["grant"] = *fields.Grant
 		}
 		s.calls.withContext(view.ctx).CallInOrder("sidecar:"+fields.Sidecar, "viewSidecarSend", request, answer)
 	case "runtime.sidecar.on":

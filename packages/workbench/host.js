@@ -225,6 +225,7 @@ function orderedSidecarPort(name) {
           if (request.kind === "window") return bridge.call("sidecarSend", { sidecar: name, surface, body: request.body, cids, ...answer });
           if (request.kind === "view") return bridge.call("viewSidecarSend", {
             source: request.source, generation: request.generation, sidecar: name, surface, body: request.body, cids, ...answer,
+            ...(request.grant === undefined ? {} : { grant: request.grant }),
           });
           throw new TypeError("ordered sidecar request has no declared owner");
         });
@@ -245,9 +246,9 @@ function orderedSidecarPort(name) {
  * envelope, never public plugin parameters or a later current-source lookup. */
 export function sendViewSidecar(request) {
   if (!request || typeof request !== "object" || Array.isArray(request)
-    || Object.keys(request).some(key => !["source","generation","sidecar","surface","body","cids","answer"].includes(key)))
+    || Object.keys(request).some(key => !["source","generation","sidecar","surface","body","cids","answer","grant"].includes(key)))
     throw new TypeError("view sidecar authority has undeclared fields");
-  const { source, generation, sidecar, surface, body, cids = [], answer = false } = request;
+  const { source, generation, sidecar, surface, body, cids = [], answer = false, grant } = request;
   if (typeof source !== "string" || !source || surface !== source)
     throw new TypeError("view sidecar source authority must equal its session surface");
   if (!Number.isSafeInteger(generation) || generation < 1)
@@ -255,8 +256,10 @@ export function sendViewSidecar(request) {
   if (typeof sidecar !== "string" || !sidecar || !Array.isArray(cids) || cids.some(cid => typeof cid !== "string"))
     throw new TypeError("view sidecar authority requires a sidecar and correlation identifiers");
   if (typeof answer !== "boolean") throw new TypeError("view sidecar answer must be a boolean");
+  // A grant names the folder setting of the request (docs/spec/sidecars.md#folder-grant); absent is a project request.
+  if (grant !== undefined && (typeof grant !== "string" || grant === "")) throw new TypeError("view sidecar grant must be a non-empty setting key");
   // Capture immutable primitive authority before entering the shared queue.
-  return orderedSidecarPort(sidecar).send(surface, { kind: "view", source, generation, body, answer }, [...cids]);
+  return orderedSidecarPort(sidecar).send(surface, { kind: "view", source, generation, body, answer, grant }, [...cids]);
 }
 
 /*

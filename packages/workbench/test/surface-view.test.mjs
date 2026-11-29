@@ -800,6 +800,39 @@ test("a view sends only to a sidecar its surface declares and a send to another 
   }
 });
 
+// A view send that names a folder grant carries the grant to the host, which reads the granted folder for that request
+// (docs/spec/sidecars.md#folder-grant); a send without a grant carries none.
+test("a view send names its folder grant to the host and a send without a grant names none", { timeout: 20000 }, async () => {
+  wire = selectPageWire("surface-view-sidecar-grant");
+  wire.declareReply("viewSidecarSend", {"result":null});
+  const dom = openDocument();
+  const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?view-sidecar-grant");
+  const pluginId = "fixture-view-grant";
+  const surfaceId = "fixture-view-grant-surface";
+  recordOrigin(surfaceId, null, "test fixture");
+  registerPlugin({ id: pluginId, surface: () => null });
+  const surface = viewSurface(surfaceId, pluginId, { sidecars: ["fixture-sidecar"] });
+  const sent = () => callsNamed("viewSidecarSend").map(({ payload }) => payload);
+  try {
+    authorizeSurface(surfaceId);
+    seedViewSource(pluginId, surfaceId);
+    await mountSurface(document.querySelector("#slot"), surface);
+    wire.deliverNotice({ event: "view-call", payload: { surface: surfaceId, plugin: pluginId, generation: 1, id: 1, command: "runtime.sidecar.send", params: { id: surfaceId, sidecar: "fixture-sidecar", body: { n: 1 }, cids: [], grant: "folder" } } });
+    await viewCallsIdle();
+    assert.deepEqual(replies().at(-1), { id: 1, result: null, page: pageIdentity, generation: 1, surface: surfaceId }, "the send with a grant was refused");
+    wire.deliverNotice({ event: "view-call", payload: { surface: surfaceId, plugin: pluginId, generation: 1, id: 2, command: "runtime.sidecar.send", params: { id: surfaceId, sidecar: "fixture-sidecar", body: { n: 2 }, cids: [] } } });
+    await viewCallsIdle();
+    assert.deepEqual(sent(), [
+      { source: surfaceId, generation: 1, sidecar: "fixture-sidecar", surface: surfaceId, body: { n: 1 }, cids: [], grant: "folder" },
+      { source: surfaceId, generation: 1, sidecar: "fixture-sidecar", surface: surfaceId, body: { n: 2 }, cids: [] },
+    ], "the grant of the view send did not reach the host");
+    await disposeSurface(surfaceId);
+    await end();
+  } finally {
+    dom.window.close();
+  }
+});
+
 // The composition and region calls of a view run the page operations of its surface: the attach goes through the region record of
 // the memory saver and the placement carries the composition revision of the document (docs/spec/native-surfaces.md#view-surfaces).
 test("the region calls of a view run the page operations of its surface", { timeout: 20000 }, async () => {

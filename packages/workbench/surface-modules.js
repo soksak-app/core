@@ -714,11 +714,12 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     const receivedPending = pending;
     const receivedOptions = { ...options, pending: receivedPending, runtime: { ...options.runtime,
       program: { run: (name, args) => programRuns.run(event.id, name, args) },
-      sidecar: { send: (id, body, cids, name) => {
+      sidecar: { send: (id, body, cids, name, grant) => {
         if (!surface.sidecars.includes(name)) throw new Error(`surface ${surface.surfaceId} cannot send to sidecar ${name}`);
         if (id !== surface.surfaceId) throw new Error(`surface ${surface.surfaceId} cannot send to sidecar surface ${id}`);
+        // A grant names the folder setting that the request reads through (docs/spec/sidecars.md#folder-grant); none is a project request.
         return page.admitSidecarSend(() => sendViewSidecar({ source: surface.surfaceId, generation: receivedSourceGeneration,
-          sidecar: name, surface: id, body, cids }));
+          sidecar: name, surface: id, body, cids, ...(grant === undefined ? {} : { grant }) }));
       } },
     } };
     const runCall = () => {

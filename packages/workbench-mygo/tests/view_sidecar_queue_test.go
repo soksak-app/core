@@ -72,3 +72,47 @@ func TestQueuedRetiredViewSidecarSendNeverReachesHostHandlerAfterReplacement(t *
 		}
 	}
 }
+
+// A view send that names a folder grant carries the grant to viewSidecarSend, and a send without a grant carries none
+// (docs/spec/sidecars.md#folder-grant).
+func TestAViewSendCarriesItsFolderGrantToTheHost(t *testing.T) {
+	grants := make(chan *string, 2)
+	stored := &surfaceHost{calls: map[string]workbench.HostCall{
+		"viewSidecarSend": func(_ context.Context, argument json.RawMessage) (any, error) {
+			var request struct {
+				Grant *string `json:"grant"`
+			}
+			if err := json.Unmarshal(argument, &request); err != nil {
+				return nil, err
+			}
+			grants <- request.Grant
+			return nil, nil
+		},
+	}}
+	f := surfaceShellOn(t, installedDocument, stored)
+	var surface string
+	for id, row := range stored.lastSurfaces(t) {
+		if row["plugin"] == "textprobe" {
+			surface = id
+			break
+		}
+	}
+	if surface == "" {
+		t.Fatal("fixture has no declared textprobe view")
+	}
+	send := func(id uint64, params map[string]any) {
+		params["sidecar"], params["id"], params["body"], params["cids"] = "@scope/sidecar-probe", surface, map[string]string{"operation": "list"}, []string{}
+		f.shell.Event("view-call", []any{map[string]any{"surface": surface, "plugin": "textprobe", "generation": uint64(1), "id": id,
+			"command": "runtime.sidecar.send", "params": params}})
+	}
+	send(1, map[string]any{"grant": "folder"})
+	f.pending.until(t, func() bool { return len(grants) == 1 })
+	send(2, map[string]any{})
+	f.pending.until(t, func() bool { return len(grants) == 2 })
+	if got := <-grants; got == nil || *got != "folder" {
+		t.Fatalf("the grant of the first send is %v, want folder", got)
+	}
+	if got := <-grants; got != nil {
+		t.Fatalf("the send without a grant carries the grant %q", *got)
+	}
+}

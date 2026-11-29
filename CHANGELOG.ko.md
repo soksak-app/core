@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1719: workbench가 grant를 `viewSidecarSend`에 넘기므로, folder grant를 지정한 view send가 모든 host에서 grant된 folder를 읽어요.
 - F1718: tauriv2와 gpuikit host의 documentCapture 호출이 page가 기다리는 `{id}`로 답해요.
 - F1289-2: settings notice case의 창 replay로 appearance 행들이 끝나요(F1289-2-9, F1289-2-9-5, F1561, F1555-1).
 - F1289-2-9-10: settings notice case 세 개가 창에서 기록한 windowed case를 통해 창에서 replay돼요.
