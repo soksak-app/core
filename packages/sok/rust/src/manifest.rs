@@ -3061,6 +3061,10 @@ mod programs_tests;
 mod accounts_tests;
 
 #[cfg(test)]
+#[path = "manifest_grants_test.rs"]
+mod grants_tests;
+
+#[cfg(test)]
 #[path = "manifest_categories_test.rs"]
 mod categories_tests;
 
