@@ -484,15 +484,13 @@ export function createWire(name, kase, shape) {
       const keep = (old, recordedValue, mode) => {
         if (declared(old)) {
           const spec = variables[old.slice(1)];
-          // A kept page variable takes the value that this step holds in this run (keptValues), so its example is the identifier of this run.
-          if (mode === "call" && hasType(recordedValue, typesOf(spec))) {
-            if (spec.source !== "page") return old;
-            // A page variable name keeps one value in a recording: a second step with another value takes the name that this run gives it.
-            const sentValue = ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue);
-            if (!keptValues.has(old.slice(1)) || isDeepStrictEqual(keptValues.get(old.slice(1)), sentValue)) {
-              keptValues.set(old.slice(1), sentValue);
-              return old;
-            }
+          // A call keeps a host variable by its type. A page variable is kept only where this run named the step with the same variable:
+          // nameGenerated gives a value the name that the case declares at its path, so a name that the run did not give the step is not
+          // kept, and one name never holds two values of a recording (keptValues holds the value that the step sent).
+          if (mode === "call" && spec.source !== "page" && hasType(recordedValue, typesOf(spec))) return old;
+          if (mode === "call" && spec.source === "page" && recordedValue === old) {
+            keptValues.set(old.slice(1), ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue));
+            return old;
           }
           // A reply value keeps the variable when it equals the example of the variable, as the comment of keptSteps states.
           if (mode !== "call" && isDeepStrictEqual(spec.example, recordedValue)) return old;
