@@ -1253,6 +1253,7 @@
 - F1217-17-4: The card group of the page 동작 has no description, because the spec states none for it.
 - F1289-2-8: The page-wire cases projects-switch-geometry, projects-switch-refused-write and projects-switch-layout-surfaces hold the replies that the removal, the refused write and the moved window give, and are `replay: false` with their reasons until a windowed producer and a fault member exist. The refused-write test expects the text `permission denied` that a read-only folder gives, in place of the text of a disk that is full.
 - F1289-2-6: The Go host answers the call appearance and announces each change of the application appearance as the event appearance, through one native observer shared by Wails and mygo.
+- F1289-2-8: The page-wire cases projects-switch-geometry, projects-switch-refused-write and projects-switch-layout-surfaces hold the replies that the removal, the refused write and the moved window give, and are `replay: false` with their reasons until a windowed producer and a fault member exist. The refused-write test expects the text `permission denied` that a read-only folder gives, in place of the text of a disk that is full.
 - F1289-2-3: The host publishes the status core.appearance from the application appearance, and the mygo workbench applies each change to its shells.
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
 - F1289-2-1: The mygo workbench resolves the mode system from the system appearance.

@@ -1252,6 +1252,7 @@
 - F1217-17-4: 동작 page의 카드 group은 명세가 설명을 두지 않으므로 설명이 없다.
 - F1289-2-8: page-wire case projects-switch-geometry, projects-switch-refused-write, projects-switch-layout-surfaces는 제거, 거부된 쓰기, 창 이동의 응답을 담으며, 창이 있는 producer와 fault member가 생기기 전까지 이유와 함께 `replay: false`다. refused-write 테스트는 디스크가 찬 경우의 문구 대신 읽기 전용 폴더가 내는 `permission denied` 문구를 기대한다.
 - F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
+- F1289-2-8: page-wire case projects-switch-geometry, projects-switch-refused-write, projects-switch-layout-surfaces는 제거, 거부된 쓰기, 창 이동의 응답을 담으며, 창이 있는 producer와 fault member가 생기기 전까지 이유와 함께 `replay: false`다. refused-write 테스트는 디스크가 찬 경우의 문구 대신 읽기 전용 폴더가 내는 `permission denied` 문구를 기대한다.
 - F1289-2-3: host가 애플리케이션 외형으로 상태 core.appearance를 내보내고, mygo workbench가 변경을 각 shell에 반영한다.
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.

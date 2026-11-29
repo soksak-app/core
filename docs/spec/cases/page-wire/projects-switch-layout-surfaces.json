@@ -292,5 +292,6 @@
         "result": null
       }
     }
-  ]
+  ],
+  "reason": "sidecarsRetain needs a window context in Go and does not exist in Rust"
 }

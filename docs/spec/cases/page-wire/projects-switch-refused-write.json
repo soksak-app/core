@@ -380,5 +380,6 @@
         "result": null
       }
     }
-  ]
+  ],
+  "reason": "the case format has no fault member"
 }
