@@ -221,6 +221,108 @@
       "type": "string",
       "example": "ko",
       "source": "page"
+    },
+    "theme-2": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-3": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "3px",
+          "--half-gap": "4.5px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "theme-4": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#101117",
+          "--card": "#191b24",
+          "--fg": "#ececf5",
+          "--muted": "#8f92a4",
+          "--edge": "#2b2e3d",
+          "--rule": "#22242f",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364c",
+          "--bg1": "#12141c",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
     }
   },
   "start": "start-3bb75e98",
