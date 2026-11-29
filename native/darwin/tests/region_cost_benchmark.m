@@ -31,8 +31,7 @@
 // The long mode (--long MINUTES) measures only U and S, at the same time, each in its own window. Both windows are ordered
 // front on the visible screen without activating the application. Each minute after both loads, it prints the footprint of
 // the WebContent process of each variant: the total, the dirty bytes of the MALLOC categories, the dirty bytes of the
-// WebKit malloc category, the dirty bytes of the graphics and JS JIT rows, the raw ri_phys_footprint bytes, the CPU time
-// of the process, and whether its window is visible; it prints vm.loadavg at the start and every 30 minutes. At the end it prints the least-squares slope
+// WebKit malloc category, and the dirty bytes of the graphics and JS JIT rows. At the end it prints the least-squares slope
 // of the total in megabytes per minute over the minutes 5 to MINUTES for each variant and the difference of the two slopes.
 //
 // The reload mode (--reload COUNT) measures U and then S, or the variants of --variants in the order of the table, each in
@@ -212,7 +211,6 @@ typedef struct {
     long graphicsDirty;
     long jitDirty;
     long allocDirty;     // the dirty bytes of the footprint rows whose category starts with MALLOC
-    long cpuNanoseconds; // the user and system CPU time of the process (ri_user_time + ri_system_time)
 } Reading;
 
 // The user agent suffix that the region sets: the version of the system Safari (copied from src/document_view.m).
@@ -385,10 +383,7 @@ static Reading readFootprint(WKWebView *view, NSString *step) {
     }
     NSString *text = footprintText(process);
     if (!text) failStep(step, @"footprint did not report the process", process);
-    mach_timebase_info_data_t timebase;
-    mach_timebase_info(&timebase);
-    long cpu = (long)((info.ri_user_time + info.ri_system_time) * timebase.numer / timebase.denom);
-    Reading reading = { (long)info.ri_phys_footprint, -1, -1, -1, -1, footprintMallocDirty(text), cpu };
+    Reading reading = { (long)info.ri_phys_footprint, -1, -1, -1, -1, footprintMallocDirty(text) };
     long dirty = 0;
     long reclaimable = 0;
     if (footprintRow(text, "WebKit malloc", &dirty, &reclaimable)) {
@@ -733,29 +728,9 @@ static double fitSlope(Fit fit) {
     return (fit.count * fit.sumXY - fit.sumX * fit.sumY) / (fit.count * fit.sumXX - fit.sumX * fit.sumX);
 }
 
-// The distance of each long-mode window from the edges of the visible screen. A titled window at a corner of the visible
-// screen is never reported occluded (make benchmark-occlusion), so the windows stay more than 28 points from the corners.
-static const CGFloat kLongEdgeInset = 40;
-
-// Prints the system load averages of vm.loadavg with a label.
-static void printLoadAverage(const char *label) {
-    struct loadavg load;
-    size_t size = sizeof(load);
-    if (sysctlbyname("vm.loadavg", &load, &size, NULL, 0) != 0) {
-        fprintf(stderr, "FAIL: sysctl vm.loadavg: %s\n", strerror(errno));
-        exit(1);
-    }
-    fprintf(stdout, "loadavg %s %.2f %.2f %.2f\n", label, (double)load.ldavg[0] / load.fscale,
-        (double)load.ldavg[1] / load.fscale, (double)load.ldavg[2] / load.fscale);
-    fflush(stdout);
-}
-
 // Loads the address in U and S at the same time, prints the footprint of each WebContent process at each minute after the
-// loads, and prints the slopes of the totals. The windows are placed kLongEdgeInset points below the top of the visible
-// screen: U kLongEdgeInset points from the left edge and S kLongEdgeInset points from the right edge; on a screen narrower
-// than both windows they overlap, and each minute line prints the occlusion state of each window. A window is ordered front
-// without activating the application. Each minute line also prints the raw footprint bytes and the CPU time of the process,
-// so a read that does not change shows as identical bytes and identical CPU time.
+// loads, and prints the slopes of the totals. The windows are placed at the top of the visible screen: U at the left edge
+// and S at the right edge. A window is ordered front without activating the application.
 static void measureLong(int minutes, NSURL *address, WKWebsiteDataStore *persistentStore, NSString *documentDirectory) {
     NSRect screen = NSScreen.mainScreen.visibleFrame;
     if (screen.size.width < kWindowWidth || screen.size.height < kWindowHeight) {
@@ -776,12 +751,12 @@ static void measureLong(int minutes, NSURL *address, WKWebsiteDataStore *persist
         [windows[j] setReleasedWhenClosed:NO];
         contents[j] = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, kWindowWidth, kWindowHeight)] autorelease];
         windows[j].contentView = contents[j];
-        CGFloat left = screen.origin.x + kLongEdgeInset + j * (screen.size.width - kWindowWidth - 2 * kLongEdgeInset);
-        [windows[j] setFrameTopLeftPoint:NSMakePoint(left, NSMaxY(screen) - kLongEdgeInset)];
+        CGFloat left = screen.origin.x + j * (screen.size.width - kWindowWidth);
+        [windows[j] setFrameTopLeftPoint:NSMakePoint(left, NSMaxY(screen))];
         steps[j] = [NSString stringWithFormat:@"long %s", specs[j]->name];
     }
     for (int j = 0; j < 2; j++) {
-        [windows[j] orderFrontRegardless];
+        [windows[j] orderFront:nil];
         NSRect frame = windows[j].frame;
         fprintf(stdout, "window %s frame=(%g, %g, %g, %g) backing_scale %g\n", specs[j]->name, (double)frame.origin.x,
             (double)frame.origin.y, (double)frame.size.width, (double)frame.size.height, (double)windows[j].backingScaleFactor);
@@ -805,16 +780,13 @@ static void measureLong(int minutes, NSURL *address, WKWebsiteDataStore *persist
     }
     fflush(stdout);
 
-    printLoadAverage("minute=0");
     for (int minute = 1; minute <= minutes; minute++) {
         waitUntil(loaded + 60.0 * minute);
-        if (minute % 30 == 0) printLoadAverage([NSString stringWithFormat:@"minute=%d", minute].UTF8String);
         for (int j = 0; j < 2; j++) {
             Reading reading = readFootprint(views[j], steps[j]);
-            fprintf(stdout, "minute=%d variant=%s elapsed_s=%.1f total_mb=%s malloc_dirty_mb=%s webkit_malloc_mb=%s graphics_mb=%s jit_mb=%s footprint_bytes=%ld cpu_ns=%ld visible=%d\n",
+            fprintf(stdout, "minute=%d variant=%s elapsed_s=%.1f total_mb=%s malloc_dirty_mb=%s webkit_malloc_mb=%s graphics_mb=%s jit_mb=%s\n",
                 minute, specs[j]->name, nowSeconds() - loaded, megabytes(reading.total), megabytes(reading.allocDirty),
-                megabytes(reading.mallocDirty), megabytes(reading.graphicsDirty), megabytes(reading.jitDirty), reading.total,
-                reading.cpuNanoseconds, (windows[j].occlusionState & NSWindowOcclusionStateVisible) ? 1 : 0);
+                megabytes(reading.mallocDirty), megabytes(reading.graphicsDirty), megabytes(reading.jitDirty));
             fflush(stdout);
             if (minute >= kLongSlopeFirstMinute) fitAdd(&fits[j], minute, (double)reading.total / kMegabyte);
         }

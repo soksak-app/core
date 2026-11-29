@@ -38,19 +38,7 @@ func Functions() abi.NativeFunctions {
 		DocumentCreate: func(a0 unsafe.Pointer, a1 *byte, a2 *byte, a3 *byte, a4 *byte, a5 *byte, a6 bool, a7 uintptr) unsafe.Pointer {
 			return C.documentCreate(a0, (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), (*C.char)(unsafe.Pointer(a3)), (*C.char)(unsafe.Pointer(a4)), (*C.char)(unsafe.Pointer(a5)), C.bool(a6), C.uintptr_t(a7))
 		},
-		DocumentEval: func(a0 unsafe.Pointer, a1 *byte, a2 *byte, a3 bool, a4 bool, a5 uintptr) {
-			C.documentEval(a0, (*C.char)(unsafe.Pointer(a1)), (*C.char)(unsafe.Pointer(a2)), C.bool(a3), C.bool(a4), C.uintptr_t(a5))
-		},
-		DocumentInput: func(a0 unsafe.Pointer, a1 int32, a2 float64, a3 float64, a4 float64, a5 float64, a6 *byte, a7 uintptr) {
-			C.documentInput(a0, C.int(a1), C.double(a2), C.double(a3), C.double(a4), C.double(a5), (*C.char)(unsafe.Pointer(a6)), C.uintptr_t(a7))
-		},
-		DocumentQuery: func(a0 unsafe.Pointer, a1 uintptr) { C.documentQuery(a0, C.uintptr_t(a1)) },
-		DocumentRead: func(a0 unsafe.Pointer, a1 *byte, a2 int32, a3 bool, a4 uintptr) {
-			C.documentRead(a0, (*C.char)(unsafe.Pointer(a1)), C.int(a2), C.bool(a3), C.uintptr_t(a4))
-		},
-		DocumentScrollTo: func(a0 unsafe.Pointer, a1 float64, a2 float64, a3 uintptr) {
-			C.documentScrollTo(a0, C.double(a1), C.double(a2), C.uintptr_t(a3))
-		},
+		DocumentQuery:                 func(a0 unsafe.Pointer, a1 uintptr) { C.documentQuery(a0, C.uintptr_t(a1)) },
 		DocumentSetEvent:              func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetEvent(a0, C.uintptr_t(a1)) },
 		DocumentSetMessage:            func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetMessage(a0, C.uintptr_t(a1)) },
 		DocumentSetStream:             func(a0 unsafe.Pointer, a1 uintptr) { C.documentSetStream(a0, C.uintptr_t(a1)) },
