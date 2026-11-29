@@ -43,6 +43,46 @@
       "type": "string",
       "example": "acf3a1dc-dbc1-4751-8dac-9cfffc36cdac",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "tab-cccccc",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "267674ae-0a74-4179-91aa-7c42673657a6",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "tab-eeeeee",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "tab-gggggg",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-iiiiii",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "tab-mmmmmm",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "tab-oooooo",
+      "source": "page"
     }
   },
   "steps": [
@@ -351,11 +391,11 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "error",
+              "event": "workbench.record.error",
               "fields": {
                 "class": "input",
                 "level": "debug",
@@ -796,7 +836,7 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "tab-iiiiii"
+            "surface": "$generated-5"
           }
         }
       }
