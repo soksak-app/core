@@ -1030,7 +1030,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	}
 	accounts, err := s.accounts.List(plugin.ID)
 	if err != nil {
-		// A record of another form fails the page through the error display, and the group shows no account.
+		// A record of another form fails the page through the error display, and the list shows no account.
 		s.accounts.fail(plugin.ID, err)
 		accounts = []AccountView{}
 	}
@@ -1061,6 +1061,11 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		}
 		// The row stands before its controls in document order, as the element of the page holds them.
 		row := b.add(SettingsControl{Name: "core.settings-tab.account", kind: controlAccount, account: content})
+		state, tone := accountBadgeState(account)
+		content.badge = b.add(SettingsControl{Name: "core.settings-tab.account-state", Label: state, tone: tone, kind: controlBadge})
+		if account.Login != nil && *account.Login && account.Until != nil {
+			content.until = *account.Until + "까지"
+		}
 		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
 		switch {
 		case account.Running:
@@ -1085,6 +1090,10 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 			}
 		}
 		rows = append(rows, settingsRow{controls: []*SettingsControl{row}})
+	}
+	kindNow := draft.kind
+	if kindNow == "" {
+		kindNow = declared.Kinds[0].Value
 	}
 	options := make([][2]string, len(declared.Kinds))
 	values := make([]string, len(declared.Kinds))

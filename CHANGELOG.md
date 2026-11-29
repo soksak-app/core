@@ -1226,6 +1226,8 @@
 - F1217-17-10-8: The page-wire case setup-parts-empty-machine declares the notificationState filter, and a test plays it on the agent page.
 - F1217-17-10-7: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components.
 - F1217-17-10-6: The readers accept the SetupStatus component with its three commands by position.
+- F1217-17-10-6: The agent page of mygo draws one account list for each plugin that declares accounts, each with its own draft.
+- F1217-17-10-5: The mygo host shows the accounts of each shown plugin in core.accounts, keeps each plugin's account draft apart, and draws its account rows with the identifier, the login badge and the expiry line.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.
 - F1217-17-10-3: The account row shows the login state as a badge and the expiry on its own line.
 - F1217-17-10-2: The status core.accounts lists the accounts of every shown plugin that declares accounts.

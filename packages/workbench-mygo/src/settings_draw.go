@@ -212,6 +212,17 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	}
 }
 
+// declaringPlugins returns the ids of the loaded plugins that declare accounts, in the order of the loaded plugins.
+func (s *Shell) declaringPlugins() []string {
+	var ids []string
+	for _, plugin := range s.plugins {
+		if s.accounts.Declares(plugin.ID) {
+			ids = append(ids, plugin.ID)
+		}
+	}
+	return ids
+}
+
 // settingsModelNow returns the model of the current state. It builds the model only when the key of the state changed.
 func (s *Shell) settingsModelNow() (*settingsModel, error) {
 	w := &s.settingsTab
