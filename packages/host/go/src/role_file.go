@@ -121,6 +121,16 @@ func roleKoFileContent(identifier, text, ko string, files []string) string {
 	return roleFileFirstLineKo + "\n" + body + filesBlock(roleFilesHeadingKo, files) + RoleFingerprint(identifier, text, files) + "\n"
 }
 
+// roleKoFileContent returns the content of role.ko.md: the Korean first line, the Korean text with one line feed at its end
+// when it has none, and the fingerprint of role.md, which is computed over the English text (docs/spec/agent-roles.md#role-file).
+func roleKoFileContent(identifier, text, ko string) string {
+	body := ko
+	if !strings.HasSuffix(body, "\n") {
+		body += "\n"
+	}
+	return roleFileFirstLineKo + "\n" + body + RoleFingerprint(identifier, text) + "\n"
+}
+
 // RoleTexts returns the texts of the handshake for the role file at roleFile, keyed by the names of the shared case file.
 func RoleTexts(roleFile string) map[string]string {
 	fill := func(text string) string { return strings.ReplaceAll(text, "<role file>", roleFile) }

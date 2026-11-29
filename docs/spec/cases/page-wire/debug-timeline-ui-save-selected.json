@@ -246,6 +246,19 @@
     },
     {
       "call": {
+        "name": "debugFollow",
+        "payload": {
+          "following": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "overlayUpdate",
         "payload": "$update-3"
       }

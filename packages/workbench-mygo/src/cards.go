@@ -140,6 +140,7 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 			s.drawDropPreview(c, inset)
 		})
 	})
+	s.drawErrorToasts(c, width)
 	s.forgetStrips()
 }
 
