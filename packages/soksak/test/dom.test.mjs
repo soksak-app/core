@@ -2426,6 +2426,31 @@ test("a drag that renumbers two held dividers files each under its new key, thou
   view.destroy();
 });
 
+test("a held divider whose seam a join renumbers and moves by a rounding keeps driving that seam", () => {
+  const { window, host, grid, view } = mount();
+  // The seam of the top row is line 1 at 480 px, and the bottom row has seams on lines 2, 3 and 4. A drag of line 2 onto line 1
+  // renumbers line 4 to 3, and the join puts the last seam a rounding away from where it stood.
+  grid.replace({ root: { cut: "y", kids: [
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.4, node: { card: "a" } }, { share: 0.6, node: { card: "b" } }] } },
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.42, node: { card: "c" } }, { share: 0.28, node: { card: "d" } }, { share: 0.15, node: { card: "e" } }, { share: 0.15, node: { card: "f" } }] } },
+  ] } });
+  view.render();
+  const joined = host.querySelector('.sp-divider[data-axis="x"][data-line="2"]');
+  const last = host.querySelector('.sp-divider[data-axis="x"][data-line="4"]');
+  const stood = grid.boundaryPos("x", 4);
+  pointer(window, last, "pointerdown", 1, stood, 450);
+  pointer(window, joined, "pointerdown", 2, grid.boundaryPos("x", 2), 450);
+  pointer(window, joined, "pointermove", 2, grid.boundaryPos("x", 1) + 3, 450);
+  assert.equal(grid.lines("x").length, 5, "the drag joined the two seams");
+  assert.notEqual(grid.boundaryPos("x", 3), stood, "the join moved the last seam by a rounding");
+  assert.ok(Math.abs(grid.boundaryPos("x", 3) - stood) < 1e-6, "and by no more than that");
+  pointer(window, last, "pointermove", 1, stood - 30, 450);
+  assert.ok(Math.abs(grid.boundaryPos("x", 3) - (stood - 30)) < 1e-6, `the finger drives the last seam, now line 3, to ${grid.boundaryPos("x", 3)}`);
+  pointer(window, last, "pointerup", 1, stood - 30, 450);
+  pointer(window, joined, "pointerup", 2, 0, 0);
+  view.destroy();
+});
+
 test("a mouse drag on a divider that a change removed drives no boundary", () => {
   const changes = [];
   const { window, host, grid, view } = mount({ onChange: (reason) => changes.push(reason) });
