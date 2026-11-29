@@ -76,8 +76,18 @@
     }
   },
   "steps": [
-    {"call": {"name": "appearance"}},
-    {"reply": {"result": {"mode": "light"}}},
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
     {
       "call": {
         "name": "workspace",
@@ -248,8 +258,18 @@
         "result": null
       }
     },
-    {"call": {"name": "appearance"}},
-    {"reply": {"result": {"mode": "light"}}},
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
     {
       "call": {
         "name": "workspace",

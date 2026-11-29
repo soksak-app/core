@@ -820,6 +820,9 @@ export const surfaces = native ? {
     // with the modal calls, so they go out at once: the start sends them directly after the settings snapshot, in that order (F1289-2-4).
     theme(values) {
       themeReply = tell("setTheme", values);
+      // A refused theme is written to the application log as the other refused host calls are, and the rejection still reaches the
+      // placement that waits for this reply.
+      themeReply.catch((why) => reportRecord("error", `host setTheme failed: ${why}`));
       return themeReply;
     },
 

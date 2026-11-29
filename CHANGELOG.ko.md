@@ -805,6 +805,7 @@
 - F1336-9, F1336-13: checklist에서 F1250-4의 toggle 크기와 F1294-1의 literal metric을 F1259-4-1과 F1291로 대체되었다고 종료한다.
 - F1250-4-7-2-4: 세트 카드의 이름을 디자인의 semibold control text로 검사한다.
 - F1250-4-7-2-5: 세트 카드의 caption은 디자인의 도움말 text, 토큰 fg3의 set-text-help다.
+- 거부된 theme(setTheme)을 다른 거부된 host call과 같이 `host setTheme failed: <text>`로 애플리케이션 로그에 기록한다.
 - F1250-4-7-2-3: 세트 카드의 caption과 이름을 선언된 line height로 그려, glyph가 box 안에 머문다.
 - F1337: 워크트리 branch에서 commit되었고 landing되지 않았던 단위와 그 판정(F1337-1부터 F1337-6까지)을 checklist에 기록한다.
 - F1290-22-2: 웹 프로젝트 홈의 고정된 행은 디자인 런처와 같이 목록에서 빼기 버튼을 보인다.

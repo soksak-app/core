@@ -649,6 +649,15 @@ export function createWire(name, kase, shape) {
     noticeDiffers(notice) {
       return difference(`step ${cursor}: notice`, steps[cursor].notice, notice, new Map());
     },
+    /** Writes a notice that the test delivers while recording: its payload is written with its generated identifiers as page variables. */
+    recordNotice(notice) {
+      if (!recording) throw fail("recordNotice runs only while the case is recorded");
+      recorded.push({ notice: { event: notice.event, payload: nameGenerated(notice.payload) } });
+    },
+    /** Returns the first difference between the notice step at the cursor and the notice that the test delivers, or null. */
+    noticeDiffers(notice) {
+      return difference(`step ${cursor}: notice`, steps[cursor].notice, notice, new Map());
+    },
     /** Keeps the settlement of a held reply or registration of the step `index` of the case; `heldName` is the name of its call or event. */
     hold(index, heldName, settle) {
       held.push({ index, name: heldName, settle });

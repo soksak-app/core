@@ -805,6 +805,7 @@
 - F1336-9, F1336-13: The checklist closes the toggle size of F1250-4 and the literal metric of F1294-1 as superseded by F1259-4-1 and F1291.
 - F1250-4-7-2-4: The name of a set card is checked as the semibold control text of the design.
 - F1250-4-7-2-5: The captions of a set card are the help text of the design, set-text-help in the token fg3.
+- A refused theme (setTheme) is written to the application log as `host setTheme failed: <text>`, the record that the other refused host calls already keep.
 - F1250-4-7-2-3: The caption and the name of a set card are drawn with the declared line height of their text, so their glyphs stay inside their box.
 - F1337: The checklist records the units that were committed on worktree branches and never landed, with their verdicts (F1337-1 to F1337-6).
 - F1290-22-2: A pinned row of the web project home shows its removal button, as the design launcher does.
