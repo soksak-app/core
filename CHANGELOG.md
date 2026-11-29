@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1290-11-3: The mygo shell draws each toast once, in its overlay; `drawWork` no longer draws the toasts a second time.
 - F1217-18-16-3: The mygo bar tests expect the space tab row in --bg1 with the --line rule, as F1217-18-16-1 draws it.
 - F1434-2: The Go hosts read the event type of a menu quit in a step of the main thread, so a quit from the Quit item of wailsv3 no longer ends the application with SIGABRT.
 - F1217-18-16-2: The chrome window check stops its recording after a still at the displayed time and expects the selected project chip in its project colour; it passes on wailsv3, tauriv2 and mygo.

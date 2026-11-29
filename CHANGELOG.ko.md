@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1290-11-3: mygo shell이 각 toast를 overlay에서 한 번만 그리고, `drawWork`는 더 이상 toast를 두 번째로 그리지 않는다.
 - F1217-18-16-3: mygo bar 시험이 F1217-18-16-1이 그리는 대로 space tab 행을 --bg1과 --line 선으로 기대한다.
 - F1434-2: Go host가 menu quit의 event type을 main thread 단계에서 읽어서 wailsv3 Quit item의 quit이 더 이상 application을 SIGABRT로 끝내지 않는다.
 - F1217-18-16-2: chrome window 검사가 표시 시각의 still 뒤에 녹화를 멈추고 선택된 project chip을 그 project 색으로 기대한다. wailsv3, tauriv2, mygo에서 통과한다.

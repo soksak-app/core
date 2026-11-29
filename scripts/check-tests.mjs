@@ -443,6 +443,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1290-11-3",
+    expected: "The mygo shell draws each toast once, in its overlay.",
+    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "ui.Overlay(c, func() { s.drawErrorToasts(c, width) })" }],
+    tests: [
+      { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestApplicationToastMovesIntoTheActiveNativeModal" },
+      { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheCardFormShowsThreeToastsAndCountsTheRest" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1434-2",
     expected: "The Go hosts read the event type of a menu quit in a step of the main thread, also when the framework runs the item on a goroutine.",
     implementation: [{ file: "packages/host/go/src/windows.go", symbol: "func quitEventType(" }],
