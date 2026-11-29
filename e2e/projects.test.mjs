@@ -92,8 +92,6 @@ async function scopeTabs(s) {
 /** Shows the scope of the settings tab: scope is common or project. */
 const pressScope = (s, scope) => s.run("core.settings-tab.scope", { scope });
 
-const hasKey = async (s, key) => (await s.get("core.settings-tab")).controls.some((c) => c.key === key);
-
 for (const app of Object.values(APPS)) {
   test(`${app.name}: two independent project states repeat create-use-close-recreate in one instance`, { timeout: 30000 }, async (t) => {
     const s = await open(t, app);
@@ -236,7 +234,6 @@ for (const app of Object.values(APPS)) {
     assert.ok(globalTab.x < projectTab.x);
     await pressScope(child, "project");
     await child.until("core.settings-tab", (tab) => tab.scope === "project", "folder settings scope was not selected");
-    assert.equal(await hasKey(child, "projectOpening"), false);
     await press(child, "core.settings-tab.choice", "mode", "light");
     await child.until("core.settings", (value) => value.values.mode === "light", "settings tab did not update its project");
     await child.until("core.settings", (value) => !value.saving, "the project setting was not saved");
@@ -244,19 +241,21 @@ for (const app of Object.values(APPS)) {
     assert.equal(read(join(second.root, ".soksak/settings.json")).mode, "light");
     assert.equal(read(join(config, "settings.json")).mode, "dark");
     const commonWidth = read(join(config, "settings.json")).sidebarWidth;
-    // The sidebar sizes are global: the project scope disables their sliders and writes no project value.
+    // The sidebar sizes are global: the project scope disables their sliders and writes no project value. They are on the page 작업 공간
+    // (docs/spec/settings.md#workspace).
     await press(child, "core.settings-tab.nav", "nav:sets");
-    await press(child, "core.settings-tab.nav", "nav:look");
+    await press(child, "core.settings-tab.nav", "nav:workspace");
     const projectWidth = await control(child, "core.settings-tab.set", "sidebarWidth", () => true,
       "the project scope shows no sidebarWidth slider");
     assert.equal(projectWidth.disabled, true, "the project scope enables the global sidebarWidth slider");
+    // In the project scope a global setting is disabled (docs/spec/settings.md#scope-of-a-control).
+    const projectOpening = await control(child, "core.settings-tab.choice", "projectOpening", () => true, "the project scope shows no projectOpening");
+    assert.equal(projectOpening.disabled, true, "the project scope enables the global setting projectOpening");
     assert.equal(read(join(second.root, ".soksak/settings.json")).sidebarWidth, undefined,
       "the project scope wrote a global sidebarWidth");
     await press(child, "core.settings-tab.nav", "nav:look");
     await child.until("core.settings-tab", (tab) => tab.scope === "project", "Look did not retain the selected project tab");
     await pressScope(child, "common");
-    await control(child, "core.settings-tab.choice", "projectOpening", () => true,
-      "Global tab did not display the global setting");
     // In the Global tab a setting that the project overrides shows the project value with its project mark (core.settings-tab.applied) and writes the
     // project scope; every other setting shows and writes the common value (docs/spec/settings.md#scope-of-a-control).
     const projectMode = await control(child, "core.settings-tab.choice", "mode");
@@ -264,6 +263,10 @@ for (const app of Object.values(APPS)) {
       "the Global tab mode control must show and write the project value of mode");
     await control(child, "core.settings-tab.applied", "applied:mode", () => true,
       "the Global tab did not mark the project value of mode");
+    // The page 작업 공간 holds the global settings projectOpening and sidebarWidth.
+    await press(child, "core.settings-tab.nav", "nav:workspace");
+    await control(child, "core.settings-tab.choice", "projectOpening", () => true,
+      "Global tab did not display the global setting");
     const globalWidth = commonWidth + 10;
     await press(child, "core.settings-tab.set", "sidebarWidth", String(globalWidth));
     await s.until("core.settings", (value) => value.values.sidebarWidth === globalWidth,
@@ -291,7 +294,9 @@ for (const app of Object.values(APPS)) {
     await openSettings(child);
     const homeTabs = await scopeTabs(child);
     assert.deepEqual(homeTabs.map((b) => ({ label: b.label, on: b.on })), [{ label: "전역", on: true }]);
-    assert.equal(await hasKey(child, "projectOpening"), true);
+    await press(child, "core.settings-tab.nav", "nav:workspace");
+    await control(child, "core.settings-tab.choice", "projectOpening", () => true, "the project home does not show projectOpening");
+    await press(child, "core.settings-tab.nav", "nav:look");
     await press(child, "core.settings-tab.choice", "mode", "light");
     await s.until("core.settings", (value) => value.values.mode === "light", "project home settings did not update common settings");
     await child.until("core.settings", (value) => !value.saving, "the common setting was not saved");
