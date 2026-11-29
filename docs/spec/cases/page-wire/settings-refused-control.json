@@ -164,7 +164,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -176,7 +176,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -188,7 +188,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -306,17 +306,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p1310d2c7-e000-4518-abff-c8a63707793c.1",
+      "example": "p47d7abf6-e416-4d60-a159-594b163e20ff.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T09:56:52.854+09:00",
+      "example": "2026-11-29T11:24:02.898+09:00",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "1310d2c7-e000-4518-abff-c8a63707793c",
+      "example": "47d7abf6-e416-4d60-a159-594b163e20ff",
       "source": "page"
     },
     "notices-bytes": {
