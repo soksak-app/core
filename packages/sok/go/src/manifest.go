@@ -2443,10 +2443,48 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if _, hasIcon := item["icon"]; iconOnly && !hasIcon {
 				return at("an icon-only button needs an icon")
 			}
-			if d, has := item["disabled"]; has {
-				if _, isBool := d.(bool); !isBool {
-					return at("disabled must be a boolean")
-				}
+		}
+	case "Chip":
+		if _, has := item["values"]; !has {
+			if _, has := item["source"]; !has {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if values, has := item["values"]; has {
+			if list, isList := values.([]any); !isList || len(list) == 0 {
+				return at("component Chip needs values or a source")
+			}
+		}
+		if item["command"] == nil {
+			return at("component Chip needs a command")
+		}
+		if remove, has := item["remove"]; has {
+			if _, isBool := remove.(bool); !isBool {
+				return at("remove must be a boolean")
+			}
+		}
+	case "Button":
+		if d, has := item["disabled"]; has {
+			if _, isBool := d.(bool); !isBool {
+				return at("disabled must be a boolean")
+			}
+		}
+		if disabled, _ := item["disabled"].(bool); !disabled && item["command"] == nil {
+			return at("component Button needs a command")
+		}
+		if variant, has := item["variant"]; has {
+			if v, _ := variant.(string); v != "primary" && v != "secondary" && v != "ghost" && v != "danger" {
+				return at("variant must be primary, secondary, ghost or danger")
+			}
+		}
+		if size, has := item["size"]; has {
+			if z, _ := size.(string); z != "md" && z != "sm" {
+				return at("size must be md or sm")
+			}
+		}
+		if icon, has := item["icon"]; has {
+			if name, isText := icon.(string); !isText || name == "" {
+				return at("icon must be a name")
 			}
 		}
 	case "Badge":

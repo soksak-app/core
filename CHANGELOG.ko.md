@@ -1310,6 +1310,8 @@
 - F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
 - F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
+- F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope("global"이어야 하고 key가 필요)를 case 표대로 검사한다.
+- F1250-2-0d: Go와 Rust 리더가 설정 구성 요소의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger, size md, sm과 icon 이름을 받고 disabled가 아니면 command가 필요하며, Badge의 tone은 ok, warn, acc, neutral이다. Chip은 command와 boolean remove, Search는 텍스트 placeholder와 이름 shortcut, Segmented는 값을 아이콘 이름에 대응하는 icons, Text는 텍스트 placeholder를 받는다. 데이터 구성 요소 여덟 개는 commands 목록이 필요하며, 플러그인은 theme 기본값을 거부한다.
 - F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
 - F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
 - F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
