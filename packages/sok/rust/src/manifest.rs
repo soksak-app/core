@@ -2946,6 +2946,9 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
         check_plugin_categories("requires", raw, Some(&categories))
             .map_err(|error| format!("{where_}: {error}"))?;
     }
+    if let Some(raw) = manifest.get("grants") {
+        check_grants(&where_, raw, &dependencies, manifest.get("settings"))?;
+    }
     let sidecars: Vec<&str> = sorted_keys(&dependencies)
         .into_iter()
         .map(String::as_str)
@@ -3019,9 +3022,6 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     if let Some(raw) = manifest.get("settings") {
         check_settings(&where_, raw, &declared_commands(manifest))?;
-    }
-    if let Some(raw) = manifest.get("grants") {
-        check_grants(&where_, raw, &dependencies, manifest.get("settings"))?;
     }
     if !has("surface") && !has("sections") && !has("contributes") {
         return Err(format!(

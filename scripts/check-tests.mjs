@@ -304,6 +304,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1659",
+    implementation: [{ file: "packages/sok/go/src/manifest.go", symbol: "func checkGrants(" }, { file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_grants(" }],
+    tests: [{ file: "packages/sok/go/src/manifest_grants_test.go", id: "TestGrantErrorComesBeforeASettingsItemError" }, { file: "packages/sok/rust/src/manifest_grants_test.rs", id: "a_grant_error_comes_before_a_settings_item_error" }],
+    expected: "The grants of plugin.json are checked after the categories and before the settings items, so a manifest with a grant error and a settings item error reports the grant error.",
+    levels: ["unit"],
+  },
+  {
     id: "F1655",
     implementation: [{file: "packages/sok/go/src/manifest.go", symbol: "func checkGrants("}, {file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_grants("}],
     tests: [{file: "packages/sok/go/src/manifest_grants_test.go", id: "TestGrantRefusalsNameTheReason"}, {file: "packages/sok/rust/src/manifest_grants_test.rs", id: "grant_refusals_name_the_reason"}],

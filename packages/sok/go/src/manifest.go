@@ -800,6 +800,11 @@ func ValidateManifest(value any) error {
 	if _, _, err := ManifestCategories(manifest); err != nil {
 		return err
 	}
+	if raw, ok := manifest["grants"]; ok {
+		if err := checkGrants(where, raw, dependencies, manifest["settings"]); err != nil {
+			return err
+		}
+	}
 	if raw, ok := manifest["dialogs"]; ok {
 		if _, hasSections := manifest["sections"]; !hasSurface && !hasSections {
 			return fmt.Errorf("%s: dialogs requires a surface or sections", where)
@@ -887,11 +892,6 @@ func ValidateManifest(value any) error {
 	}
 	if raw, ok := manifest["settings"]; ok {
 		if err := checkSettings(where, raw, declaredCommands(manifest)); err != nil {
-			return err
-		}
-	}
-	if raw, ok := manifest["grants"]; ok {
-		if err := checkGrants(where, raw, dependencies, manifest["settings"]); err != nil {
 			return err
 		}
 	}

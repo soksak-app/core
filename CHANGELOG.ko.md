@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1659: sok의 Go와 Rust validator는 plugin.json의 grants를 plugin-api와 같이 categories 뒤, settings 선언의 item 앞에서 검사한다. 그래서 grant 오류와 settings item 오류가 함께 있는 manifest는 grant 오류를 보고한다. Go 테스트 `TestGrantErrorComesBeforeASettingsItemError`와 Rust 테스트 `a_grant_error_comes_before_a_settings_item_error`가 이를 확인한다.
 - F1655: sok의 Go와 Rust validator가 plugin.json의 `grants` 멤버를 받아들이고, 잘못된 형태는 plugin-api의 문구로 거부한다. 그래서 folder grant가 있는 plugin이 unknown field로 거부되지 않는다. Go 테스트 `TestGrantNamingDependencyAndGlobalFolderIsAccepted`와 `TestGrantRefusalsNameTheReason`, Rust 테스트 `manifest_grants_test.rs`가 이를 확인한다.
 - F1657: plugin-api는 컴포넌트가 받지 않는 설정 항목 prop(`iconOnly`, `command`, `key`, `source`, `default`)과 비어 있지 않은 pattern과 message를 가진 객체가 아닌 `validate` member를 Go와 Rust 리더가 주는 문구로 거부한다. `docs/spec/cases/manifest-validation.json`의 거부 사례 18개와 허용 사례 3개가 이를 다루며, 표의 사례 457개가 plugin-api, Go, Rust에서 통과한다.
 - F1651: `capture_directory_checker_test.m`의 주석은 kit 용어 목록이 거부하는 folder permissions 대신 fixture directory의 chmod mode를 가리킨다.
