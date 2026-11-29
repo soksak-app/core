@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, keepCommonSettings, open, recordingSummary } from "@soksak/window-check/app.mjs";
-import { fresh, probeSidebarSets } from "./fixture.mjs";
+import { fresh, startSidebars } from "./fixture.mjs";
 import { tabElementIndex } from "./input-probe.mjs";
 
 /** The card of the grid that holds the tab surface. */
@@ -123,8 +123,8 @@ for (const app of Object.values(APPS)) {
     for (const side of ["top", "bottom", "left", "right"]) {
       await s.run("core.card.sidebar.set", { card: target.id, side, set: "inherit" });
     }
-    // The sets of the configuration take the sections of the layout probe, so a set and the sections that it shows are the same.
-    const stored = await probeSidebarSets(s);
+    // The start state holds the sets of the layout probe, so a set and the sections that it shows are the same.
+    const stored = startSidebars().sets;
     const sets = ["list", "tabs"].map(layout => stored.find(set => set.layout === layout));
     await s.run("core.card.fullscreen", { card: target.id });
     for (const [mode, set] of [["fullscreen", sets[0]], ["restored", sets[1]]]) {

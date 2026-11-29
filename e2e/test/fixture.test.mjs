@@ -9,7 +9,7 @@ import { startCasePlayer } from "@soksak/client/testing";
 import { Session } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets } from "@soksak/window-check/event-log.mjs";
 
-import { cardSidebar, paintProbeDocument, placeholderTabs, pluginChangeApplied, pluginChangeStarted, probeListSections, probeSidebarSets, replacePlaceholders, restoreRegistry, settingsClosed, settingsShown, START_ENTRIES, START_PLUGIN, startTab, useRegistry } from "../fixture.mjs";
+import { cardSidebar, paintProbeDocument, placeholderTabs, pluginChangeApplied, pluginChangeStarted, probeListSections, startSidebars, replacePlaceholders, restoreRegistry, settingsClosed, settingsShown, START_ENTRIES, START_PLUGIN, startTab, useRegistry } from "../fixture.mjs";
 
 /** A disposable configuration folder of an application; `log` is true for a check that reads its event log. */
 function configFolder(t, log = false) {
@@ -142,23 +142,16 @@ test("the start layout module names no real plugin and imports no terminal helpe
   assert.doesNotMatch(source, /["'](terminal|term|browser|files|editor|hwp)["'.]/);
 });
 
-test("the sidebar sets of the configuration take the sections of the layout probe set of their layout and keep their ids", async (t) => {
+test("the start state holds the sets of the layout probe and shows the set list in the left window sidebar", (t) => {
   const declared = JSON.parse(readFileSync(new URL("../fixtures/layout-probe/layoutprobe/plugin.json", import.meta.url), "utf8")).sidebars.sets;
-  const [list, tabs] = ["list", "tabs"].map((layout) => declared.find((set) => set.layout === layout).sections);
-  assert.notDeepEqual(list, tabs, "the two layouts show different sections");
-  assert.ok([...list, ...tabs].every((section) => section.startsWith(`${START_PLUGIN}.`)));
-  const want = [
-    { id: "set-install", title: "탐색기", sections: list, layout: "list" },
-    { id: "set-browser", title: "브라우저", sections: tabs, layout: "tabs" },
-  ];
-  const sets = await play(t, "sidebar-sets");
-  assert.deepEqual(await probeSidebarSets(sets.s), want);
-  await sets.server.played;
-  assert.deepEqual(commands(sets.server).at(-1), ["core.settings.set", { patch: { sets: want }, scope: "common" }]);
-  assert.equal(sets.s.cleanups.length, 1, "the sets are restored when the check ends");
-  await assert.rejects(probeSidebarSets((await play(t, "sidebar-sets-unknown-layout")).s),
-    /the layout probe declares no set of the layout grid of the set set-grid/);
-  await assert.rejects(probeSidebarSets((await play(t, "sidebar-sets-none")).s), /the configuration holds no sidebar set/);
+  assert.deepEqual(startSidebars(), { sets: declared, links: [{ place: "left", plugin: null, set: "list" }] });
+  assert.ok(startSidebars().sets.flatMap((set) => set.sections).every((section) => section.startsWith(`${START_PLUGIN}.`)),
+    "a start set names a section of a plugin that the check run does not install");
+  const folder = mkdtempSync(join(tmpdir(), "check-start-sidebars-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const manifest = join(folder, "plugin.json");
+  writeFileSync(manifest, JSON.stringify({ sidebars: { sets: [{ id: "tabs", title: "t", layout: "tabs", sections: ["a.b"] }] } }));
+  assert.throws(() => startSidebars(manifest), /declares no set list/);
 });
 
 test("the settings tab is shown while the status core.settings-tab is not null", async (t) => {

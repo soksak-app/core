@@ -50,9 +50,8 @@ export async function paintProbeDocument(s, surface, colour) {
 const LAYOUT_PROBE_MANIFEST = fileURLToPath(new URL("fixtures/layout-probe/layoutprobe/plugin.json", import.meta.url));
 
 /**
- * The sections of the set `list` that the layout probe declares: the default sections of the card sidebar of a check. A check
- * configuration does not hold that set, because the sidebars of environment.json replace the default sets of the plugins
- * (docs/spec/plugins.md#default-sidebar-sets), so the check stores its own set of these sections.
+ * The sections of the set `list` that the layout probe declares: the default sections of the card sidebar of a check, which stores
+ * its own set of these sections.
  */
 export function probeListSections(path = LAYOUT_PROBE_MANIFEST) {
   const sets = JSON.parse(readFileSync(path, "utf8")).sidebars?.sets ?? [];
@@ -62,23 +61,14 @@ export function probeListSections(path = LAYOUT_PROBE_MANIFEST) {
 }
 
 /**
- * Gives each common sidebar set of the configuration the sections of the set that the layout probe declares with its layout, and
- * keeps its id, title and layout, so that every link of the configuration shows sections of a loaded plugin. The sets of
- * environment.json name sections of plugins that a fixture configuration does not load, which a sidebar keeps and does not show
- * (docs/spec/plugins.md#plugins-that-are-not-loaded), and they replace the default sets of the plugins
- * (docs/spec/plugins.md#default-sidebar-sets). keepCommonSettings restores the sets when the check ends. Returns the stored sets.
+ * The sidebar settings of the start state of a check: the sets that the layout probe declares, with their ids, and one link, the set
+ * `list` in the left window sidebar. The sidebars of environment.json name sets of plugins that a check run does not install, which
+ * would show the warning of a missing plugin in every check (docs/spec/plugins.md#missing-plugins).
  */
-export async function probeSidebarSets(s, path = LAYOUT_PROBE_MANIFEST) {
-  const probe = JSON.parse(readFileSync(path, "utf8")).sidebars?.sets ?? [];
-  await keepCommonSettings(s);
-  const sets = (await s.get("core.settings")).values.sets.map((set) => {
-    const like = probe.find((item) => item.layout === set.layout);
-    if (!like) throw new Error(`the layout probe declares no set of the layout ${set.layout} of the set ${set.id}`);
-    return { ...set, sections: like.sections };
-  });
-  if (sets.length === 0) throw new Error("the configuration holds no sidebar set");
-  await s.run("core.settings.set", { patch: { sets }, scope: "common" });
-  return sets;
+export function startSidebars(path = LAYOUT_PROBE_MANIFEST) {
+  const sets = JSON.parse(readFileSync(path, "utf8")).sidebars?.sets ?? [];
+  if (!sets.some((set) => set.id === "list")) throw new Error(`${path} declares no set list`);
+  return { sets, links: [{ place: "left", plugin: null, set: "list" }] };
 }
 
 /**
@@ -111,8 +101,20 @@ export const cardSidebar = (s, { plugin = START_PLUGIN, set, sections = probeLis
  */
 export const recordCatalog = (app) => catalogOfConfiguration(app.configDir);
 
-/** Puts the window in the start state of a check with a START_PLUGIN start tab (start.mjs fresh) and returns `{surface, plugin}`. */
-export const fresh = (s, options = {}) => start.fresh(s, { ...options, startPlugin: START_PLUGIN, startEntries: START_ENTRIES });
+/**
+ * Puts the window in the start state of a check with a START_PLUGIN start tab (start.mjs fresh) and the sidebar settings of
+ * startSidebars, which `options.settings` may replace, and returns `{surface, plugin}`. A start state whose sidebar sets name a section
+ * of a plugin that is not loaded, which shows the warning of a missing plugin, fails with those sections.
+ */
+export async function fresh(s, options = {}) {
+  const tab = await start.fresh(s, { ...options, settings: { ...startSidebars(), ...options.settings }, startPlugin: START_PLUGIN,
+    startEntries: START_ENTRIES });
+  const loaded = new Set((await s.get("core.plugins")).plugins.filter((plugin) => plugin.state === "loaded").map((plugin) => plugin.id));
+  const missing = (await s.get("core.settings")).values.sets.flatMap((set) => set.sections.filter((section) => !loaded.has(section.split(".")[0]))
+    .map((section) => `${set.id}: ${section}`));
+  if (missing.length > 0) throw new Error(`the sidebar sets of the start state name sections of plugins that are not loaded: ${missing.join(", ")}`);
+  return tab;
+}
 
 /**
  * Waits until the page of the window has reloaded after a plugin operation that changed installed.json

@@ -443,6 +443,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1704",
+    expected: "The start state of a window check holds the sidebar sets of the layout probe, so no check starts with the warning of a missing plugin.",
+    implementation: [
+      { file: "e2e/fixture.mjs", symbol: "export function startSidebars(" },
+      { file: "e2e/fixture.mjs", symbol: "settings: { ...startSidebars(), ...options.settings }" },
+    ],
+    tests: [
+      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list in the left window sidebar" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1705",
     expected: "A held draw of the plane view paints the card order that the host gave when the draw was prepared.",
     implementation: [
@@ -19201,7 +19213,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/mygo/src/frontend.go", symbol: "func (f *Frontend) drawn() {" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "FirstScreen func()" },
       { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "func (s *Shell) cardRect(id string) (layout.Rect, bool) {" },
-      { file: "e2e/fixture.mjs", symbol: "export async function probeSidebarSets(" },
+      { file: "e2e/fixture.mjs", symbol: "export function startSidebars(" },
       { file: "e2e/fixture.mjs", symbol: "export async function settingsShown(" },
       { file: "e2e/fixture.mjs", symbol: "export async function pluginChangeStarted(" },
       { file: "packages/workbench-mygo/src/shell.go", symbol: "for _, refused := range []*string{snapshot.ProjectsError, snapshot.SettingsError} {" },
@@ -19384,7 +19396,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/mygo/tests/framework_test.go", id: "TestAWindowGoesOnTheScreenWithTheFirstScreenOfItsWorkbench" },
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartAtTheHomeShowsItsFirstScreenBeforeTheWindowIsReady" },
       { file: "packages/workbench-mygo/tests/shell_statuses_test.go", id: "TestFullscreenCoversThePlaneAndKeepsTheLayout" },
-      { file: "e2e/test/fixture.test.mjs", id: "the sidebar sets of the configuration take the sections of the layout probe set of their layout and keep their ids" },
+      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list in the left window sidebar" },
       { file: "e2e/test/fixture.test.mjs", id: "the settings tab is shown while the status core.settings-tab is not null" },
       { file: "e2e/test/fixture.test.mjs", id: "a plugin change waits for the new start in the event log, reads the workbench only when the page is ready again and waits until that start is complete" },
       { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestAProjectWithAnUnknownSectionInItsSetsDoesNotOpen" },

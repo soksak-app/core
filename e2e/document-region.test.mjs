@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, eventLine, readEvents, traceRows } from "@soksak/window-check/event-log.mjs";
-import { START_PLUGIN, fresh, probeSidebarSets } from "./fixture.mjs";
+import { START_PLUGIN, fresh, startSidebars } from "./fixture.mjs";
 
 const LIGHT_DOCUMENT = [231, 233, 238];
 const DARK_DOCUMENT = [21, 28, 42];
@@ -98,9 +98,8 @@ for (const app of Object.values(APPS)) {
     const own = cardOf(grid, surface);
     const other = grid.cards.find((card) => !card.fixed && card.id !== own.id && (card.tabs ?? []).length > 0);
     assert.ok(other, `the start layout has no other card beside ${own.id}`);
-    // The sets of environment.json replace the sets that the plugins declare (docs/spec/plugins.md#default-sidebar-sets), so the check
-    // gives its sets the sections of the layout probe and shows the first.
-    const set = (await probeSidebarSets(s))[0].id;
+    // The start state holds the sets of the layout probe (startSidebars), and the check shows the first.
+    const set = startSidebars().sets[0].id;
     s.cleanup(() => s.run("core.card.sidebar.set", { card: other.id, side: "left", set: "inherit" }));
 
     // A prepare request is applied inside the layer transaction of the window and does not appear on screen before the commit. While that, a surface that is visible on screen
