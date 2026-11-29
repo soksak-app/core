@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1729: F1227 and F1217-11 are complete with their children, F1289 waits for its child F1624, and twelve release-scope rows that no work advances are waiting.
 - F1729: The 127 active rows below F1289 outside the release scope are waiting, because no work of this release advances them.
 - F1728: A plane without a size removes the window sidebars of sides without a choice instead of keeping them for a draw that fails.
 - F1726: A plane adopted while the settings tab or the project home is in front places its window sidebars once it is shown.
