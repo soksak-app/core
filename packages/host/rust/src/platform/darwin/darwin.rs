@@ -105,6 +105,7 @@ mod standard_error;
 pub(crate) use standard_error::end_on_exception;
 #[path = "secret.rs"]
 mod secret;
+#[cfg(all(test, feature = "diagnostics"))]
 #[path = "secret_test.rs"]
 mod secret_test;
 #[path = "system.rs"]

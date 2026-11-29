@@ -3811,6 +3811,7 @@ mod tests;
 #[path = "documents_test.rs"]
 mod creation_test;
 
+#[cfg(test)]
 #[path = "documents_capture_test.rs"]
 mod capture_test;
 

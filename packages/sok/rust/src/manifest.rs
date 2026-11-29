@@ -3160,8 +3160,10 @@ mod section_rules_tests;
 #[path = "manifest_setup_status_test.rs"]
 mod setup_status_tests;
 
+#[cfg(test)]
 #[path = "manifest_secret_test.rs"]
 mod secret_tests;
 
+#[cfg(test)]
 #[path = "manifest_values_test.rs"]
 mod values_tests;
