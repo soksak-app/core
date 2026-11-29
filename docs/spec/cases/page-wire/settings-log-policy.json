@@ -200,7 +200,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     }

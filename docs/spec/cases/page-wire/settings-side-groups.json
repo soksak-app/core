@@ -97,7 +97,8 @@
             ]
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -176,7 +177,8 @@
             "right": false
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -249,7 +251,8 @@
             "right": false
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

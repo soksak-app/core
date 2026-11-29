@@ -2,6 +2,7 @@
   "name": "start-c34d6da4",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {

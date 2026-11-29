@@ -80,6 +80,14 @@ export const SHAPE = {
       if (change.state === "workspace" && (typeof change.value !== "object" || change.value === null || Array.isArray(change.value) || Object.keys(change.value).some((member) => !WORKSPACE_MEMBERS.includes(member)))) {
         fail(`${where} workspace change must hold the stored files ${WORKSPACE_MEMBERS.join(", ")}`);
       }
+      // Each member of a workspace change is the stored form of its file, which the producers write before the next step.
+      if (change.state === "workspace") {
+        try {
+          snapshotOf(change.value);
+        } catch (error) {
+          fail(`${where} ${error.message}`);
+        }
+      }
       if (change.state === "window" && (typeof change.value !== "object" || change.value === null || Array.isArray(change.value) || Object.keys(change.value).some((member) => !WINDOW_MEMBERS.includes(member)))) {
         fail(`${where} window change must hold the window state ${WINDOW_MEMBERS.join(", ")}`);
       }
@@ -331,7 +339,7 @@ function knownReplies() {
   // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.
   // Without a seed the host holds an empty directory: snapshot returns the empty document of workspace.go snapshot, and a patch of any
   // project is false, since no project is stored.
-  const emptySnapshot = { result: { projects: [], common: {}, pluginData: {} } };
+  const emptySnapshot = { result: { projects: [], common: {}, pluginData: {}, open: [] } };
   const sourceSnapshot = replies["workspace:snapshot"] ?? emptySnapshot;
   const sourcePatch = replies["workspace:patch"] ?? { result: false };
   replies["workspace:snapshot"] = () => {
@@ -356,7 +364,7 @@ function knownReplies() {
     // The source reply answers the write, and the write is stored when the reply is a success, so the next snapshot shows the patch.
     const answer = sourceSettings ?? { result: null };
     if ("result" in answer) {
-      storedWorkspace ??= { projects: [], common: {}, pluginData: {} };
+      storedWorkspace ??= { projects: [], common: {}, pluginData: {}, open: [] };
       const target = sent.payload.id ? storedWorkspace.projects.find((item) => item.id === sent.payload.id)?.settings : storedWorkspace.common;
       if (target !== undefined) {
         Object.assign(target, structuredClone(sent.payload.patch ?? {}));
@@ -369,7 +377,7 @@ function knownReplies() {
 }
 
 // The snapshot that the host answers for the stored documents of the workspace (workspace.go snapshot): the common settings without their
-// format, the projects of projects.json and the plugin data. The workspace member of a case and a seed hold the stored forms, each with its
+// format, the projects of projects.json, the plugin data, and the projects that windows hold open, none before a window opens one. The workspace member of a case and a seed hold the stored forms, each with its
 // format (docs/spec/cases/page-wire/README.md#members), and a document of another format is refused.
 function snapshotOf(workspace) {
   if (workspace === null || typeof workspace !== "object") throw new Error("seedWorkspace requires the stored documents of the workspace");
@@ -385,7 +393,15 @@ function snapshotOf(workspace) {
   if (projects !== undefined && (projects.format !== 4 || !Array.isArray(projects.projects))) throw new Error("seedWorkspace: projects format must be 4");
   if (pluginData !== undefined && pluginData.format !== 1) throw new Error("seedWorkspace: plugin-data format must be 1");
   const { format: _settingsFormat, ...common } = settings ?? {};
-  return structuredClone({ common, projects: projects?.projects ?? [], pluginData: pluginData?.plugins ?? {} });
+  return structuredClone({ common, projects: projects?.projects ?? [], pluginData: pluginData?.plugins ?? {}, open: [] });
+}
+
+// The members of the snapshot that the stored documents of a workspace change replace: common for settings, projects for projects and
+// pluginData for plugin-data.
+function snapshotMembers(documents) {
+  const snapshot = snapshotOf(documents);
+  return Object.fromEntries([["settings", "common"], ["projects", "projects"], ["plugin-data", "pluginData"]]
+    .filter(([file]) => documents[file] !== undefined).map(([, member]) => [member, snapshot[member]]));
 }
 
 // The start case of a run case (its start member names a case of the same directory with no start member of its own).
@@ -395,7 +411,9 @@ function composeStart(own, directory) {
   if (start.start !== undefined) throw new Error(`${own.name}: the start case ${own.start} names a start case of its own`);
   // A case holds no start steps of its own: its first steps must not repeat the steps of the start case.
   if (start.steps.length > 0 && isDeepStrictEqual(own.steps.slice(0, start.steps.length), start.steps)) throw new Error(`${own.name}: the case copies the steps of its start case ${own.start}, which the start member plays`);
-  return { ...own, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
+  // The steps of the start case play in the case, so a case whose start case needs a window needs a window.
+  const window = start.window === true ? { window: true } : {};
+  return { ...own, ...window, steps: [...start.steps, ...own.steps], variables: { ...start.variables, ...(own.variables ?? {}) }, filter: own.filter ?? start.filter };
 }
 
 // Writes a file through a temporary file in the same folder and renames it over the file, so a reader sees the old or the new content, never a part.
@@ -440,7 +458,10 @@ function startCaseOf(directory, caseName, steps, variables, pendingStarts) {
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
   const name = startCaseName(caseName, steps, variables);
   const variableMembers = Object.keys(used).length === 0 ? {} : { variables: used };
-  const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, steps, ...variableMembers };
+  // A producer without windows runs only the calls log and workspace, so a start with any other call needs a window
+  // (docs/spec/cases/page-wire/README.md#members).
+  const window = steps.some((step) => step.call !== undefined && step.call.name !== "log" && step.call.name !== "workspace") ? { window: true } : {};
+  const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, ...window, steps, ...variableMembers };
   const text = `${JSON.stringify(kase, null, 2)}\n`;
   const collision = `${name}: a start case of other content holds the name, which is the hash of its steps and variables; the hash collides`;
   if (pendingStarts.has(name) && pendingStarts.get(name) !== text) throw new Error(collision);
@@ -749,7 +770,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       if (recording) {
         wire.recordChange(change);
         // A change replaces the members it names in the workspace that the recording answers from, so later reads hold the change.
-        if (storedWorkspace !== null && (change.state === "workspace" || change.state === "window")) Object.assign(storedWorkspace, structuredClone(change.value));
+        if (storedWorkspace !== null && change.state === "workspace") Object.assign(storedWorkspace, snapshotMembers(change.value));
+        if (storedWorkspace !== null && change.state === "window") Object.assign(storedWorkspace, structuredClone(change.value));
         return structuredClone(change);
       }
       const step = wire.peek();
@@ -779,7 +801,10 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
         const registered = [...(listeners.get(notice.event) ?? [])];
         if (registered.length === 0) throw wire.fail(`the page has no listener of the notice ${notice.event}`);
         // The stored change of the workspace is written before the notice that it causes (docs/spec/cases/page-wire/README.md#steps).
-        if (notice.workspace !== undefined) wire.recordChange({ state: "workspace", value: notice.workspace });
+        if (notice.workspace !== undefined) {
+          wire.recordChange({ state: "workspace", value: notice.workspace });
+          if (storedWorkspace !== null) Object.assign(storedWorkspace, snapshotMembers(notice.workspace));
+        }
         wire.recordNotice(withoutWorkspace(notice));
         for (const listener of registered) listener(structuredClone(notice.payload));
         return;

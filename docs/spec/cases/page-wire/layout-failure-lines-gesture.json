@@ -1,7 +1,8 @@
 {
   "name": "layout-failure-lines-gesture",
   "description": "A failed layout that no command waits for writes its failure once as a workbench error record in the next log batch, and the page sends no other call.",
-  "replay": true,
+  "replay": false,
+  "reason": "The page writes its events through the host call log with its own clock readings, which the Go producer cannot reproduce without the page (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "page-identity": {
       "type": "string",

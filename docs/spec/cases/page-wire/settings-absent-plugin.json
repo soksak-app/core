@@ -240,7 +240,8 @@
               }
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

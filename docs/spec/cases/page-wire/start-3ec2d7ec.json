@@ -2,6 +2,7 @@
   "name": "start-3ec2d7ec",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {
@@ -48,7 +49,8 @@
               }
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

@@ -2,6 +2,7 @@
   "name": "start-59006faf",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {
@@ -19,7 +20,8 @@
             "sets": []
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

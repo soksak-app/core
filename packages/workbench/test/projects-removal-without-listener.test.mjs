@@ -34,7 +34,7 @@ test("a project that another window removes ends without a registered listener a
   assert.deepEqual(projects.all().map((project) => project.id), [PROJECT.id]);
 
   // Another window removes the project, and the host reports the change of the workspace.
-  wire.change({ state: "workspace", value: { projects: [] } });
+  wire.change({ state: "workspace", value: { projects: { format: 4, projects: [] } } });
   wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
   // The failure of the read reaches the window after the idle wait resolves, at the end of the microtask queue.

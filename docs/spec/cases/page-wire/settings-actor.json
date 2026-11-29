@@ -348,7 +348,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

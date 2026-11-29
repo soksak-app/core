@@ -228,7 +228,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -382,7 +383,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -404,7 +406,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -427,32 +430,35 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
+          "projects": {
+            "format": 4,
+            "projects": [
+              {
+                "id": "prj-one",
+                "root": "$root-prj-one",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-one",
+                "spaces": [
+                  {
+                    "id": "spc-one",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "main"
+                        },
+                        "name": "one"
+                      }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            }
-          ]
+                ],
+                "settings": {}
+              }
+            ]
+          }
         }
       }
     },
@@ -504,7 +510,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -551,7 +558,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -663,7 +671,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

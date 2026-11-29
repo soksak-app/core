@@ -112,7 +112,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -212,7 +213,8 @@
             "diagnostics.log": {}
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -316,7 +318,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     }

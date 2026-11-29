@@ -1011,56 +1011,59 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": [
-            {
-              "id": "prj-one",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "one"
+          "projects": {
+            "format": 4,
+            "projects": [
+              {
+                "id": "prj-one",
+                "root": "$root-prj-one",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-one",
+                "spaces": [
+                  {
+                    "id": "spc-one",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "main"
+                        },
+                        "name": "one"
+                      }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/other",
-              "identity": "2:2",
-              "title": "renamed elsewhere",
-              "color": "#000",
-              "named": 2,
-              "activeSpaceId": "spc-other",
-              "spaces": [
-                {
-                  "id": "spc-other",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      },
-                      "name": "other"
+                ],
+                "settings": {}
+              },
+              {
+                "id": "prj-other",
+                "root": "$root-prj-other",
+                "identity": "2:2",
+                "title": "renamed elsewhere",
+                "color": "#000",
+                "named": 2,
+                "activeSpaceId": "spc-other",
+                "spaces": [
+                  {
+                    "id": "spc-other",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "main"
+                        },
+                        "name": "other"
+                      }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            }
-          ]
+                ],
+                "settings": {}
+              }
+            ]
+          }
         }
       }
     },

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1702: Every page-wire case passes the Go and Rust producers: recorded snapshots carry `open`, start cases with window calls have `window: true`, which a composed case takes, and workspace changes hold the stored form of their files.
 - F1706: The internal tests of the mygo workbench package compile again: the duplicate tests of the declared settings pages are removed and `Refuse` takes its format and value.
 - F1703: The warning of a missing plugin of a sidebar shows on the status line of a card sidebar, as a toast while that card does not have the focus, and in the notice center, and no sidebar and no set card draws a line for it.
 - F1700: A press on the close control of the settings chip closes the settings tab and a press on the soksak logo shows the project home on the three hosts, and the status `core.settings-tab` is null after the tab closes.

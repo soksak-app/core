@@ -161,7 +161,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

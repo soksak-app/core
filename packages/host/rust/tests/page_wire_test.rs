@@ -46,6 +46,12 @@ struct Case {
     /// The projects of the registry that the producer registers before the steps (docs/spec/cases/page-wire/README.md#members).
     #[serde(default)]
     projects: Vec<Project>,
+    /// The stored documents and the page actions of a window run (docs/spec/cases/page-wire/README.md#members); this producer runs no
+    /// window, so it reads them only as members of the case.
+    #[allow(dead_code)]
+    workspace: Option<Value>,
+    #[allow(dead_code)]
+    commands: Option<Value>,
     /// The name of a start case of the folder, whose steps play before the steps of this case (docs/spec/cases/page-wire/README.md#members).
     start: Option<String>,
     steps: Vec<Step>,
@@ -92,11 +98,18 @@ fn compose_start(own: Case, directory: &Path) -> Result<Case, String> {
         description: own.description,
         replay: own.replay,
         reason: own.reason,
-        window: own.window,
+        // The steps of the start case play in the case, so a case whose start case needs a window needs a window.
+        window: if start.window == Some(true) {
+            start.window
+        } else {
+            own.window
+        },
         filter: own.filter.or(start.filter),
         writer: own.writer,
         variables,
         projects: own.projects,
+        workspace: own.workspace,
+        commands: own.commands,
         start: own.start,
         steps,
     })

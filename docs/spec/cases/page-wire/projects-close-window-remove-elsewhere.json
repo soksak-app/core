@@ -96,7 +96,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -245,7 +246,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

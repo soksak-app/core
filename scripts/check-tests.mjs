@@ -455,6 +455,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1702",
+    expected: "Every page-wire case passes the Go and Rust producers: a recorded snapshot carries open, a start case with a window call has window true, which a composed case takes, and a workspace change holds the stored form of its files.",
+    implementation: [
+      { file: "packages/workbench/test/runtime/page-wire.js", symbol: "function snapshotMembers(documents) {" },
+      { file: "packages/host/go/tests/pagewire/pagewire.go", symbol: "if start.Window != nil && *start.Window {" },
+      { file: "packages/host/rust/tests/page_wire_test.rs", symbol: "window: if start.window == Some(true) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/page_wire_test.go", id: "TestPageWire" },
+      { file: "packages/host/rust/tests/page_wire_test.rs", id: "every_page_wire_case_with_replay_true_gives_its_recorded_reply" },
+      { file: "packages/workbench/test/page-wire-workspace-change.test.mjs", id: "a workspace change whose projects member is an array and not the stored form of projects.json is refused" },
+      { file: "packages/workbench/test/page-wire-workspace-change.test.mjs", id: "a workspace change that holds the stored form of projects.json is read" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1703",
     expected: "The warning of a missing plugin of a sidebar is a sidebar notice of the notification path, and no sidebar and no set card draws a line for it.",
     implementation: [

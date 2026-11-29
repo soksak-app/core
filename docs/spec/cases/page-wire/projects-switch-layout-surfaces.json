@@ -161,27 +161,30 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": [
-            {
-              "id": "prj-three",
-              "root": "/work/one",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-one",
-              "spaces": [
-                {
-                  "id": "spc-one",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {}
+          "projects": {
+            "format": 4,
+            "projects": [
+              {
+                "id": "prj-three",
+                "root": "$root-prj-three",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-one",
+                "spaces": [
+                  {
+                    "id": "spc-one",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {}
+                    }
                   }
-                }
-              ],
-              "settings": {}
-            }
-          ]
+                ],
+                "settings": {}
+              }
+            ]
+          }
         }
       }
     },

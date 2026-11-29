@@ -2,6 +2,9 @@
   "name": "settings-policy-frame-off-change-read",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "writer": {
+    "policy": true
+  },
   "steps": [
     {
       "call": {

@@ -156,7 +156,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -319,7 +320,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

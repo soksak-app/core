@@ -287,7 +287,8 @@
           "common": {
             "mode": "system"
           },
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -388,7 +389,8 @@
           "common": {
             "mode": "dark"
           },
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

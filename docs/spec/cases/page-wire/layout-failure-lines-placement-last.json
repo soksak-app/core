@@ -1,7 +1,8 @@
 {
   "name": "layout-failure-lines-placement-last",
   "description": "The layouts of the test hold their preparation in the compositor and send no call to the host, so the page sends no call.",
-  "replay": true,
+  "replay": false,
+  "reason": "The page writes its events through the host call log with its own clock readings, which the Go producer cannot reproduce without the page (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "generated-1": {
       "type": "string",

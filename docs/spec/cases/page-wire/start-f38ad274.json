@@ -2,6 +2,7 @@
   "name": "start-f38ad274",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {
@@ -18,7 +19,8 @@
             "gap": "wide"
           },
           "pluginData": {},
-          "projects": []
+          "projects": [],
+          "open": []
         }
       }
     },
@@ -45,7 +47,8 @@
         "result": {
           "common": {},
           "pluginData": {},
-          "projects": []
+          "projects": [],
+          "open": []
         }
       }
     },

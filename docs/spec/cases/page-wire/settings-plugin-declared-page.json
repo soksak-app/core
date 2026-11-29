@@ -75,7 +75,8 @@
             "probe.on": true
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

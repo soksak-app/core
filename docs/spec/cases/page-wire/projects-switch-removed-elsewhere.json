@@ -547,72 +547,75 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": [
-            {
-              "id": "prj-next",
-              "root": "/work/prj-next",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-prj-next",
-              "spaces": [
-                {
-                  "id": "spc-prj-next",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "card-prj-next",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-next",
-                              "plugin": "fixture",
-                              "role": null
-                            }
-                          ]
+          "projects": {
+            "format": 4,
+            "projects": [
+              {
+                "id": "prj-next",
+                "root": "$root-prj-next",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-prj-next",
+                "spaces": [
+                  {
+                    "id": "spc-prj-next",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "card-prj-next",
+                          "data": {
+                            "tabs": [
+                              {
+                                "id": "tab-next",
+                                "plugin": "fixture",
+                                "role": null
+                              }
+                            ]
+                          }
                         }
                       }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-other",
-              "root": "/work/prj-other",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-prj-other",
-              "spaces": [
-                {
-                  "id": "spc-prj-other",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "card-prj-other",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-other",
-                              "plugin": "fixture",
-                              "role": null
-                            }
-                          ]
+                ],
+                "settings": {}
+              },
+              {
+                "id": "prj-other",
+                "root": "$root-prj-other",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-prj-other",
+                "spaces": [
+                  {
+                    "id": "spc-prj-other",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "card-prj-other",
+                          "data": {
+                            "tabs": [
+                              {
+                                "id": "tab-other",
+                                "plugin": "fixture",
+                                "role": null
+                              }
+                            ]
+                          }
                         }
                       }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            }
-          ]
+                ],
+                "settings": {}
+              }
+            ]
+          }
         }
       }
     },
@@ -1077,40 +1080,43 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": [
-            {
-              "id": "prj-other",
-              "root": "/work/prj-other",
-              "identity": "1:1",
-              "title": "one",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-prj-other",
-              "spaces": [
-                {
-                  "id": "spc-prj-other",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "card-prj-other",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-other",
-                              "plugin": "fixture",
-                              "role": null
-                            }
-                          ]
+          "projects": {
+            "format": 4,
+            "projects": [
+              {
+                "id": "prj-other",
+                "root": "$root-prj-other",
+                "identity": "1:1",
+                "title": "one",
+                "color": "#fff",
+                "named": 1,
+                "activeSpaceId": "spc-prj-other",
+                "spaces": [
+                  {
+                    "id": "spc-prj-other",
+                    "title": "SPACE1",
+                    "layout": {
+                      "state": {
+                        "root": {
+                          "card": "card-prj-other",
+                          "data": {
+                            "tabs": [
+                              {
+                                "id": "tab-other",
+                                "plugin": "fixture",
+                                "role": null
+                              }
+                            ]
+                          }
                         }
                       }
                     }
                   }
-                }
-              ],
-              "settings": {}
-            }
-          ]
+                ],
+                "settings": {}
+              }
+            ]
+          }
         }
       }
     },

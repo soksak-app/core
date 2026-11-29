@@ -127,7 +127,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -209,7 +210,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -291,7 +293,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

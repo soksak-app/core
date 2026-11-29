@@ -75,7 +75,8 @@
             "probe.work": "/chosen"
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -137,7 +138,8 @@
             "probe.work": "~/Other"
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

@@ -2,6 +2,7 @@
   "name": "plane-save-refusal-session",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {

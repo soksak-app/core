@@ -173,6 +173,10 @@ func Compose(own Case, directory string) (Case, error) {
 	if own.Filter == nil {
 		composed.Filter = start.Filter
 	}
+	// The steps of the start case play in the case, so a case whose start case needs a window needs a window.
+	if start.Window != nil && *start.Window {
+		composed.Window = start.Window
+	}
 	return composed, nil
 }
 

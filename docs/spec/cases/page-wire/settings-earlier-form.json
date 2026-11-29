@@ -29,7 +29,8 @@
             "cardSidebar": "inset"
           },
           "pluginData": {},
-          "projects": []
+          "projects": [],
+          "open": []
         }
       }
     },

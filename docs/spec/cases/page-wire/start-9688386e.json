@@ -1,7 +1,8 @@
 {
   "name": "start-9688386e",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
-  "replay": true,
+  "replay": false,
+  "reason": "The snapshot reply holds the common settings that the test seeds, and the producer writes no settings before the steps (docs/spec/cases/page-wire/README.md#limits).",
   "steps": [
     {
       "call": {
@@ -25,7 +26,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

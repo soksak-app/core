@@ -75,7 +75,8 @@
             "mode": "light"
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

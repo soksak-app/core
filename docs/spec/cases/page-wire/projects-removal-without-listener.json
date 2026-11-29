@@ -8,7 +8,10 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": []
+          "projects": {
+            "format": 4,
+            "projects": []
+          }
         }
       }
     },
@@ -30,7 +33,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -47,7 +51,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

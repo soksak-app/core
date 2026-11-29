@@ -2,6 +2,7 @@
   "name": "start-d981a33e",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
+  "window": true,
   "steps": [
     {
       "call": {
@@ -16,7 +17,8 @@
         "result": {
           "common": {},
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

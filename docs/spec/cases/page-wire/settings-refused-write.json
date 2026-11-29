@@ -219,7 +219,8 @@
             "memorySaver": true
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

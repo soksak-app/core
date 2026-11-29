@@ -75,7 +75,8 @@
             "autoDismissProblemToasts": true
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -138,7 +139,8 @@
             "problemToastDismissSeconds": 1
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -201,7 +203,8 @@
             "problemToastDismissSeconds": 60
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -264,7 +267,8 @@
             "problemToastDismissSeconds": 60
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

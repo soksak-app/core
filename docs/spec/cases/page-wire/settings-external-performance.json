@@ -145,7 +145,8 @@
             "diagnostics.performance": true
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

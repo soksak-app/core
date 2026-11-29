@@ -358,7 +358,8 @@
           "common": {
             "textSize": 1.5
           },
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -462,7 +463,8 @@
           "common": {
             "textSize": 1
           },
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

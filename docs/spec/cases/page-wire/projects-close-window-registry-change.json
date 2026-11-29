@@ -203,7 +203,8 @@
               "settings": {}
             }
           ],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -245,7 +246,10 @@
       "change": {
         "state": "workspace",
         "value": {
-          "projects": []
+          "projects": {
+            "format": 4,
+            "projects": []
+          }
         }
       }
     },
@@ -272,7 +276,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         },
         "held": true
       }
@@ -300,7 +305,8 @@
             }
           },
           "projects": [],
-          "pluginData": {}
+          "pluginData": {},
+          "open": []
         }
       }
     },

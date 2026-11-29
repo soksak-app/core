@@ -110,7 +110,8 @@
               "root": "$root-prj-a",
               "settingsError": "/work/a/.soksak/settings.json: settings.json: format must be 1"
             }
-          ]
+          ],
+          "open": []
         }
       }
     }

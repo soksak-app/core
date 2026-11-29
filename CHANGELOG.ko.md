@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1702: 모든 page-wire case가 Go와 Rust producer를 통과해요. 녹화된 snapshot은 `open`을 담고, window 호출이 있는 start case는 `window: true`를 가지며 합성된 case가 그것을 이어받고, workspace change는 파일의 저장 형식을 가져요.
 - F1706: mygo workbench package의 내부 test가 다시 컴파일돼요. 선언된 설정 page의 중복 test를 지웠고, `Refuse`는 format과 값을 받아요.
 - F1703: sidebar의 missing plugin 경고는 card sidebar의 상태줄에, 그 카드에 focus가 없는 동안 toast로, 그리고 알림함에 보여요. sidebar와 set card는 그 경고 줄을 그리지 않아요.
 - F1700: 세 host에서 settings chip의 close control을 누르면 settings tab이 닫히고, soksak logo를 누르면 project home이 나와요. tab이 닫힌 뒤 status `core.settings-tab`은 null이에요.
