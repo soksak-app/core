@@ -2,7 +2,7 @@
   "name": "settings-declared-rules",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-86a5af00",
   "steps": [
     {
       "call": {
@@ -19,82 +19,30 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "처음 폭 600pt가 범위 120–480pt 밖이다.",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -104,19 +52,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -141,8 +78,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -165,8 +102,18 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "9aac35e6-f1ce-44f0-ac85-089dfe986790",
+      "example": "078e8d24-9428-4586-974e-6a4eb0b26287",
       "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T09:56:42.989+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }

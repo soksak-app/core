@@ -2,7 +2,7 @@
   "name": "settings-source-values",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-75cc21af",
   "steps": [
     {
       "call": {
@@ -19,82 +19,58 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "hook file unreadable",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "hook file unreadable",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -104,19 +80,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -138,8 +103,18 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "83c29065-b016-4e64-b97b-bc62ad34fe93",
+      "example": "a9c0d06c-cbe3-4df7-b8bf-d8239cc71fc8",
       "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T09:56:56.208+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }
