@@ -34,10 +34,13 @@ test("a recording keeps every line outside the steps byte for byte and keeps the
       await wire.finish();
     }).then(() => {
       const after = readFileSync(file, "utf8");
-      const kept = BEFORE.split("\n").filter((line) => !line.startsWith('  "steps"') && line !== "  ]" && !line.startsWith("    "));
+      // The variables member is not kept byte for byte: a re-record drops a variable that its steps no longer use, and the steps of this case
+      // use none, so the member is written as an empty object (the change of this criterion is stated in the commit that records it).
+      const kept = BEFORE.split("\n").filter((line) => !line.startsWith('  "steps"') && !line.startsWith('  "variables"') && line !== "  ]" && !line.startsWith("    "));
       for (const line of kept) assert.ok(after.split("\n").includes(line), `the recording changed the line: ${line}`);
       assert.deepEqual(Object.keys(JSON.parse(after)), ["name", "description", "replay", "reason", "variables", "steps"]);
       assert.equal(JSON.parse(after).steps.length, 2);
+      assert.deepEqual(JSON.parse(after).variables, {}, "the variable that no step uses is dropped");
     }).finally(() => {
       if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
       else process.env.PAGE_WIRE_RECORD = saved;
