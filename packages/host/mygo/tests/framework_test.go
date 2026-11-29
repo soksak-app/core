@@ -63,11 +63,7 @@ func runQuitHelper() {
 
 // runApplicationHelper runs the application of the framework adapter with the fixture workbench and a fixture frontend.
 func runApplicationHelper() {
-	assets, err := support.FixtureFrontend()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "the fixture frontend failed:", err)
-		os.Exit(1)
-	}
+	assets := support.FixtureFrontend()
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	if err := adapter.Run(assets, host.Options{ConfigDir: os.Getenv(applicationHelper)}, &support.SceneWorkbench{}); err != nil {
 		fmt.Fprintln(os.Stderr, "the application failed:", err)

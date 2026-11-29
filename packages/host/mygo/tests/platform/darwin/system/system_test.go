@@ -93,11 +93,7 @@ func TestMain(m *testing.M) {
 
 // runSystemHelper runs the application of the framework adapter with the workbench of the step.
 func runSystemHelper() {
-	assets, err := support.FixtureFrontend()
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "the fixture frontend failed:", err)
-		os.Exit(1)
-	}
+	assets := support.FixtureFrontend()
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	workbench := &systemWorkbench{step: steps[os.Getenv(systemStep)]}
 	if err := adapter.Run(assets, host.Options{ConfigDir: os.Getenv(systemHelper)}, workbench); err != nil {
