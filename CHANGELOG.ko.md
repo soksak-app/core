@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1714: mygo test의 fixture frontend가 hosts 명세가 허용하는 공용 support 파일로 옮겨가요.
 - F1713: mygo application test의 fixture frontend가 글꼴을 golang.org/x/image에서 가져와요. 그래서 test가 workbench package의 파일을 읽지 않아요.
 - F1712: mygo application test의 fixture frontend가 앱 시작에 필요한 bundled font를 가져요.
 - F1710: Go host library test의 window fixture가 host에 workspace를 줘요. 그래서 창을 만들기 전의 snapshot 읽기가 실행돼요.

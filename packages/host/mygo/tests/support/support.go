@@ -1,5 +1,5 @@
 // Package support holds the helpers of the tests of the mygo framework adapter: the run of the tests in the application of the
-// framework, the fixture workbench, and the bundle and the log of a child application.
+// framework, the fixture workbench, the fixture frontend, and the bundle and the log of a child application.
 package support
 
 import (
@@ -13,11 +13,13 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/fsnotify/fsnotify"
+	"golang.org/x/image/font/gofont/goregular"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -522,3 +524,15 @@ func HostTemporary() (end func() error, err error) {
 // hostTemporary creates the short temporary folder of a host that a test starts. The name is short because a socket path holds at
 // most 103 bytes.
 func hostTemporary() (string, error) { return os.MkdirTemp("", "ct") }
+
+// FixtureFrontend returns the fixture frontend of an application run: an empty core root, no view imports, an empty view start
+// module and one bundled font, because the start of the application refuses a frontend without a bundled font
+// (RegisterBundledFonts). The font is the Go Regular TrueType data of golang.org/x/image, so the test reads no file of another package.
+func FixtureFrontend() fstest.MapFS {
+	return fstest.MapFS{
+		"frontend/core-root.json":                           {Data: []byte("[]")},
+		"frontend/view-imports.json":                        {Data: []byte(`{"imports":{}}`)},
+		"frontend/modules/@soksak/plugin-api/view-start.js": {Data: []byte("")},
+		"frontend/fonts/GoRegular.ttf":                      {Data: goregular.TTF},
+	}
+}
