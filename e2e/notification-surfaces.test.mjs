@@ -20,8 +20,9 @@ async function still(s, t, name) {
   return path;
 }
 
-// Closes a notice that the check added. A toast can end by its timer before the close, and the close is then refused with
-// -32602; the refusal is accepted only when core.toasts no longer lists the notice, and otherwise the refusal fails the check.
+// A toast ends by its own timer, and core.notices.close fails with -32602 for a notice that is no longer shown
+// (docs/spec/notifications.md#commands-and-statuses). A refused close is accepted only when core.toasts no longer lists the notice,
+// which is the end by the timer; a notice still listed fails the check.
 async function closeNotice(s, id) {
   try {
     await s.run("core.notices.close", { id });
@@ -55,14 +56,18 @@ for (const app of Object.values(APPS)) {
 
     for (const form of CENTER_FORMS) {
       await s.run("core.settings.set", { patch: { noticeCenterStyle: form }, scope: "common" });
+      // The notice of the center stays in the list after the toast closed, so the center lists a notice of this form.
+      const centerId = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `center form ${form} check` });
       const wasOpen = (await s.get("core.notices")).open;
       if (!wasOpen) await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === true, `the ${form} notice center did not open`);
       const panel = await s.rect("core.notices.panel", 0);
+      assert.ok((await s.get("core.notices")).entries.some((entry) => entry.id === centerId), `the ${form} notice center does not list the notice ${centerId}`);
       assert.ok(panel.width > 0 && panel.height > 0, `the ${form} notice center has no drawn size: ${JSON.stringify(panel)}`);
       await still(s, t, `${app.name} notice center ${form}`);
       await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === false, `the ${form} notice center did not close`);
+      await s.run("core.notices.close", { id: centerId });
     }
   });
 }
