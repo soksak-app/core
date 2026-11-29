@@ -1120,6 +1120,9 @@
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.
 - F1217-17-22-1: The status bar of the web window stays visible while the settings tab is in front; it is a child of the body after the work area.
 - F1290-5: settings-ui.js draws its page head, menu, menu items, foot, main column and pane through components of the set; the component check reports no finding in that file.
+- F1250-2-4: The layout-probe fixture declares its settings as a page, and its unit tests pass 16 of 16.
+- F1217-17-21: The declared rows of the rows section use the scope `global`, the term of the settings spec and of settingsPages, instead of `common`.
+- F1217-17-28: The mygo settings tests expect the language row as a select box of four values, because the Japanese menu language added the fourth value.
 - F1290-8: The declared Badge and Chip items of the settings tab draw their badges and chips through the chip row component.
 - F1290-4: The toast, chip, search, sidebar sets and reset of the settings tab draw through components of the component set.
 - F1217-17-24-4: The window snapshot element items carry `disabled`, `true` while the element takes no action; the web items report it from the DOM disabled state, and the exposure spec defines the member.
