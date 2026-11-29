@@ -3,7 +3,13 @@
   "description": "The page opens the menu modal of the picker at its rectangle in the page, the modal document reports the places of its elements, the page moves the modal with overlayPlace, the modal document reports the place of the remaining elements, and the page closes the modal by its element id; the host answers overlayShow with the rectangle that it fitted to the device pixels and the other calls with null.",
   "replay": false,
   "reason": "overlayShow opens a native modal view in the window, and the modal document sends its state through the overlay-pick notice; only the native host with a window produces them (the native tier of docs/operations/examples.md#test-kinds).",
-  "variables": {},
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "3976fc78-d866-46c1-bb11-e98eadafd2fb",
+      "source": "page"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -96,6 +102,124 @@
       "call": {
         "name": "overlayHide",
         "payload": "menu"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "info",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
       }
     },
     {

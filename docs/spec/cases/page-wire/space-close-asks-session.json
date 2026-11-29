@@ -229,152 +229,15 @@
       "type": "integer",
       "example": 5133993830,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
+  "start": "start-7927707d",
   "steps": [
-    {
-      "call": {
-        "name": "notificationState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "authorization": "notDetermined",
-          "error": null
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "info",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "projectFolder",
@@ -567,7 +430,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -607,8 +470,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -666,21 +529,21 @@
                   "state": {
                     "root": {
                       "card": "main",
+                      "fixed": false,
                       "data": {
                         "tabs": [
                           {
                             "id": "tab-bbbbbb",
                             "plugin": "fixture-space-close",
                             "title": "document",
+                            "role": null,
                             "origin": {
                               "directory": null
-                            },
-                            "role": null
+                            }
                           }
                         ],
                         "activeId": "tab-bbbbbb"
-                      },
-                      "fixed": false
+                      }
                     }
                   },
                   "leader": "main",
@@ -774,21 +637,21 @@
                   "state": {
                     "root": {
                       "card": "main",
+                      "fixed": false,
                       "data": {
                         "tabs": [
                           {
                             "id": "tab-bbbbbb",
                             "plugin": "fixture-space-close",
                             "title": "document",
+                            "role": null,
                             "origin": {
                               "directory": null
-                            },
-                            "role": null
+                            }
                           }
                         ],
                         "activeId": "tab-bbbbbb"
-                      },
-                      "fixed": false
+                      }
                     }
                   },
                   "leader": "main",
@@ -869,8 +732,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -923,21 +786,21 @@
                   "state": {
                     "root": {
                       "card": "main",
+                      "fixed": false,
                       "data": {
                         "tabs": [
                           {
                             "id": "tab-dddddd",
                             "plugin": "fixture-space-close",
                             "title": "document",
+                            "role": null,
                             "origin": {
                               "directory": null
-                            },
-                            "role": null
+                            }
                           }
                         ],
                         "activeId": "tab-dddddd"
-                      },
-                      "fixed": false
+                      }
                     }
                   },
                   "leader": "main",
@@ -975,7 +838,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 7
+                "count": "<measured>"
               }
             },
             {
@@ -987,7 +850,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

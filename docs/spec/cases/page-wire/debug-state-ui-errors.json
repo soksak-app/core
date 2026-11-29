@@ -204,6 +204,17 @@
     },
     {
       "call": {
+        "name": "overlayUpdate",
+        "payload": "$update"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "debugRecord",
         "payload": {
           "workbench": "$statuses"
@@ -251,17 +262,6 @@
             "modified": 1
           }
         ]
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -328,17 +328,6 @@
     },
     {
       "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-3"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -367,6 +356,17 @@
           "ts_us": "$clock-ts-us-2",
           "mono_ns": "$clock-mono-ns-2"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -414,6 +414,22 @@
         "result": {
           "ts_us": "$clock-ts-us-5",
           "mono_ns": "$clock-mono-ns-5"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayPlace",
+        "payload": "$place-toast-1"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
         }
       }
     },
@@ -482,22 +498,6 @@
     },
     {
       "call": {
-        "name": "overlayPlace",
-        "payload": "$place-toast-1"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
-      }
-    },
-    {
-      "call": {
         "name": "overlayUpdate",
         "payload": "$update-clear-1"
       }
@@ -540,6 +540,32 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-3",
+              "mono_ns": "$mono-ns-3",
+              "start": "$page-identity",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "debug",
+                "text": "compare: logs/state-9.json is not a state file of the list"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -589,32 +615,6 @@
       "call": {
         "name": "overlayHide",
         "payload": "debug"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "debug",
-                "text": "compare: logs/state-9.json is not a state file of the list"
-              }
-            }
-          ]
-        }
       }
     },
     {

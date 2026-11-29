@@ -79,6 +79,17 @@
     },
     {
       "call": {
+        "name": "overlayUpdate",
+        "payload": "$update-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "debugRecord",
         "payload": {
           "workbench": "$statuses"
@@ -90,17 +101,6 @@
         "result": {
           "path": "logs/state-1.json"
         }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -159,6 +159,22 @@
     },
     {
       "call": {
+        "name": "overlayShow",
+        "payload": "$show-request-again"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
+        }
+      }
+    },
+    {
+      "call": {
         "name": "debugRecord",
         "payload": {
           "workbench": "$statuses-again"
@@ -180,22 +196,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "overlayShow",
-        "payload": "$show-request-again"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
       }
     },
     {

@@ -3,6 +3,13 @@
   "description": "The page prepares a layout of one dom surface with the title bar height of the layout, presents each prepared ticket, and sends the same request again only after the page forgot it; each sync reply gives the window button region of its title bar.",
   "replay": false,
   "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the calls syncSurfaces and presentSurfaces.",
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -41,11 +48,11 @@
             {
               "id": "surface",
               "x": 1,
-              "y": 2,
+              "y": "$tab-bytes",
               "w": 3,
               "h": 4,
               "visible": true,
-              "scale": 2
+              "scale": "$tab-bytes"
             }
           ],
           "chrome": {
@@ -86,11 +93,11 @@
           {
             "id": "surface",
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "w": 3,
             "h": 4,
             "visible": true,
-            "scale": 2
+            "scale": "$tab-bytes"
           }
         ]
       }
@@ -127,16 +134,16 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "surface",
               "x": 1,
-              "y": 2,
+              "y": "$tab-bytes",
               "w": 3,
               "h": 4,
               "visible": true,
-              "scale": 2
+              "scale": "$tab-bytes"
             }
           ],
           "chrome": {
@@ -177,11 +184,11 @@
           {
             "id": "surface",
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "w": 3,
             "h": 4,
             "visible": true,
-            "scale": 2
+            "scale": "$tab-bytes"
           }
         ]
       }
@@ -223,11 +230,11 @@
             {
               "id": "surface",
               "x": 1,
-              "y": 2,
+              "y": "$tab-bytes",
               "w": 3,
               "h": 4,
               "visible": true,
-              "scale": 2
+              "scale": "$tab-bytes"
             }
           ],
           "chrome": {
@@ -268,11 +275,11 @@
           {
             "id": "surface",
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "w": 3,
             "h": 4,
             "visible": true,
-            "scale": 2
+            "scale": "$tab-bytes"
           }
         ]
       }

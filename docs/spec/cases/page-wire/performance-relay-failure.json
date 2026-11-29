@@ -219,7 +219,7 @@
               "event": "workbench.trace.command",
               "fields": {
                 "name": "core.ok",
-                "us": "$us",
+                "us": "<measured>",
                 "ok": true
               }
             }
@@ -230,19 +230,6 @@
     {
       "reply": {
         "error": "relay failed"
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "error": "switch failed"
       }
     },
     {
@@ -270,6 +257,19 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "switch failed"
       }
     }
   ]

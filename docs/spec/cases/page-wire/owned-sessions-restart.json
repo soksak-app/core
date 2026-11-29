@@ -88,6 +88,11 @@
       "type": "integer",
       "example": 1,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "filter": [
@@ -96,6 +101,136 @@
     "setMenuLanguage"
   ],
   "steps": [
+    {
+      "call": {
+        "name": "sidecarSessions",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "sessions": [
+            {
+              "session": "ses-keep",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-keep",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": "$tab-bytes"
+              },
+              "plugin": "fixture-session",
+              "program": "idle",
+              "params": {
+                "program": "claude",
+                "role": "manager-lead"
+              }
+            },
+            {
+              "session": "ses-room",
+              "surface": "tab-aaaaa3",
+              "root": "/work/project",
+              "creation": "c-room",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": "$tab-bytes"
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-gone",
+              "surface": "tab-zzzzzz",
+              "root": "/work/project",
+              "creation": "c-gone",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": "$tab-bytes"
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": null
+            },
+            {
+              "session": "ses-orphan",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-orphan",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": "$tab-bytes"
+              },
+              "plugin": "fixture-removed",
+              "program": null,
+              "params": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-zzzzzz",
+          "body": {
+            "operation": "end",
+            "session": "ses-gone"
+          },
+          "cids": [
+            "$owned-cid-1"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-gone",
+          "ended": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa3",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
     {
       "call": {
         "name": "log",
@@ -125,6 +260,31 @@
         "result": {
           "ts_us": "$clock-ts-us-2",
           "mono_ns": "$clock-mono-ns-2"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarSend",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "operation": "end",
+            "session": "ses-orphan"
+          },
+          "cids": [
+            "$owned-cid-2"
+          ],
+          "answer": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "session": "ses-orphan",
+          "ended": true
         }
       }
     },
@@ -173,161 +333,6 @@
         "result": {
           "ts_us": "$clock-ts-us-5",
           "mono_ns": "$clock-mono-ns-5"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSessions",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "sessions": [
-            {
-              "session": "ses-keep",
-              "surface": "tab-aaaaa1",
-              "root": "/work/project",
-              "creation": "c-keep",
-              "size": {
-                "width": 640,
-                "height": 384,
-                "scale": 2
-              },
-              "plugin": "fixture-session",
-              "program": "idle",
-              "params": {
-                "program": "claude",
-                "role": "manager-lead"
-              }
-            },
-            {
-              "session": "ses-room",
-              "surface": "tab-aaaaa3",
-              "root": "/work/project",
-              "creation": "c-room",
-              "size": {
-                "width": 640,
-                "height": 384,
-                "scale": 2
-              },
-              "plugin": "fixture-session",
-              "program": null,
-              "params": null
-            },
-            {
-              "session": "ses-gone",
-              "surface": "tab-zzzzzz",
-              "root": "/work/project",
-              "creation": "c-gone",
-              "size": {
-                "width": 640,
-                "height": 384,
-                "scale": 2
-              },
-              "plugin": "fixture-session",
-              "program": null,
-              "params": null
-            },
-            {
-              "session": "ses-orphan",
-              "surface": "tab-aaaaa1",
-              "root": "/work/project",
-              "creation": "c-orphan",
-              "size": {
-                "width": 640,
-                "height": 384,
-                "scale": 2
-              },
-              "plugin": "fixture-removed",
-              "program": null,
-              "params": null
-            }
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-aaaaa1",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-zzzzzz",
-          "cids": [
-            "$owned-cid-1"
-          ],
-          "answer": true,
-          "body": {
-            "operation": "end",
-            "session": "ses-gone"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "session": "ses-gone",
-          "ended": true
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-aaaaa3",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "cids": [
-            "$owned-cid-2"
-          ],
-          "answer": true,
-          "body": {
-            "operation": "end",
-            "session": "ses-orphan"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "session": "ses-orphan",
-          "ended": true
         }
       }
     },

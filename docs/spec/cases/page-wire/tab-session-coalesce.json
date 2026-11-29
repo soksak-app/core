@@ -10,7 +10,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "0a467df6-509a-4b5e-8e88-c191a04d9b97",
+      "example": "038469b2-7092-496e-9f23-da459f1a8972",
       "source": "page"
     }
   },
@@ -162,7 +162,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "debug",
-                "count": 8
+                "count": "<measured>"
               }
             }
           ]

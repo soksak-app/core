@@ -374,7 +374,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.boundary.move",
-                "micros": "$micros-1",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -416,7 +416,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.boundary.center",
-                "micros": "$micros-2",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -458,7 +458,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.boundary.move",
-                "micros": "$micros-3",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -500,7 +500,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.boundary.center",
-                "micros": "$micros-4",
+                "micros": "<measured>",
                 "ok": true
               }
             }
@@ -528,7 +528,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

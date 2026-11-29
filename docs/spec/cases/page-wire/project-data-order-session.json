@@ -352,301 +352,32 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "0753d8d8-1ced-4ae7-b381-b6d608b7a247",
+      "example": "9f1945d2-ac1f-4a46-8099-b1ebf0a83fb6",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.1",
+      "example": "p9f1945d2-ac1f-4a46-8099-b1ebf0a83fb6.1",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.2",
+      "example": "p9f1945d2-ac1f-4a46-8099-b1ebf0a83fb6.2",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.3",
+      "example": "p9f1945d2-ac1f-4a46-8099-b1ebf0a83fb6.3",
       "source": "page"
     },
     "generated-6": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.5",
+      "example": "p9f1945d2-ac1f-4a46-8099-b1ebf0a83fb6.5",
       "source": "page"
     }
   },
+  "start": "start-19f39d0b",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.log": {
-              "lifecycle": "info",
-              "call": "info"
-            }
-          },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "plugins": {
-                "probe": {
-                  "label": {
-                    "format": 1,
-                    "value": "alpha data"
-                  }
-                }
-              },
-              "settings": {}
-            },
-            {
-              "id": "prj-beta",
-              "root": "/work/beta",
-              "identity": "beta",
-              "title": "beta",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-beta",
-              "spaces": [
-                {
-                  "id": "spc-beta",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "plugins": {
-                "probe": {
-                  "label": {
-                    "format": 1,
-                    "value": "beta data"
-                  }
-                }
-              },
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "info",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us",
-          "mono_ns": "$clock-mono-ns"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.start",
-              "fields": {
-                "started_at": "<measured>",
-                "url": "http://soksak.test/index.html"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",

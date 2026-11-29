@@ -51,139 +51,15 @@
       "type": "string",
       "example": "en",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
+  "start": "start-91632caf",
   "steps": [
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -311,19 +187,7 @@
                   }
                 }
               ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "one"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "two"
-                  }
-                }
-              }
+              "settings": {}
             }
           ],
           "open": []
@@ -561,6 +425,173 @@
                 "probe": {
                   "first": {
                     "format": 1,
+                    "value": "one"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "two"
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": 1,
+                      "y": "<a>"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-alpha",
+          "patch": {
+            "plugins": {
+              "probe": {
+                "first": {
+                  "format": 1,
+                  "value": "kept"
+                },
+                "second": {
+                  "format": 1,
+                  "value": "later"
+                },
+                "third": {
+                  "format": 1,
+                  "value": "first change"
+                }
+              },
+              "ordered": {
+                "point": {
+                  "format": 1,
+                  "value": {
+                    "next": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
                     "value": "kept"
                   },
                   "second": {
@@ -643,8 +674,15 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1,
-                      "y": "<a>"
+                      "a": {
+                        "b": 1,
+                        "c": [
+                          {
+                            "d": "$tab-bytes",
+                            "e": 3
+                          }
+                        ]
+                      }
                     }
                   }
                 }
@@ -830,192 +868,6 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "a": {
-                        "b": 1,
-                        "c": [
-                          {
-                            "d": 2,
-                            "e": 3
-                          }
-                        ]
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-alpha",
-          "patch": {
-            "plugins": {
-              "probe": {
-                "first": {
-                  "format": 1,
-                  "value": "kept"
-                },
-                "second": {
-                  "format": 1,
-                  "value": "later"
-                },
-                "third": {
-                  "format": 1,
-                  "value": "first change"
-                }
-              },
-              "ordered": {
-                "point": {
-                  "format": 1,
-                  "value": {
-                    "next": 1
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true,
-        "held": true
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": 1
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
                       "x": 1
                     }
                   }
@@ -1128,7 +980,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1000
+                      "x": 1
                     }
                   }
                 }
@@ -1306,7 +1158,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 0
+                      "x": 1000
                     }
                   }
                 }
@@ -1373,6 +1225,184 @@
                     "format": 1,
                     "value": {
                       "x": 0
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-alpha",
+          "patch": {
+            "plugins": {
+              "probe": {
+                "first": {
+                  "format": 1,
+                  "value": "kept"
+                },
+                "second": {
+                  "format": 1,
+                  "value": "later"
+                },
+                "third": {
+                  "format": 1,
+                  "value": "first change"
+                }
+              },
+              "ordered": {
+                "point": {
+                  "format": 1,
+                  "value": {
+                    "next": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": 0
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": 9007199254740992
                     }
                   }
                 }
@@ -1550,7 +1580,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 9007199254740992
+                      "t": "<a>"
                     }
                   }
                 }
@@ -1728,7 +1758,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "t": "<a>"
+                      "t": "a/b"
                     }
                   }
                 }
@@ -1906,7 +1936,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "t": "a/b"
+                      "é": "é"
                     }
                   }
                 }
@@ -2084,190 +2114,9 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "é": "é"
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-alpha",
-          "patch": {
-            "plugins": {
-              "probe": {
-                "first": {
-                  "format": 1,
-                  "value": "kept"
-                },
-                "second": {
-                  "format": 1,
-                  "value": "later"
-                },
-                "third": {
-                  "format": 1,
-                  "value": "first change"
-                }
-              },
-              "ordered": {
-                "point": {
-                  "format": 1,
-                  "value": {
-                    "next": 1
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true,
-        "held": true
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
                       "x": [
                         1,
-                        2
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": [
-                        1,
-                        2
+                        "$tab-bytes"
                       ]
                     }
                   }
@@ -2382,7 +2231,7 @@
                     "value": {
                       "x": [
                         1,
-                        2
+                        "$tab-bytes"
                       ]
                     }
                   }
@@ -2451,7 +2300,7 @@
                     "value": {
                       "x": [
                         1,
-                        2
+                        "$tab-bytes"
                       ]
                     }
                   }
@@ -2523,7 +2372,10 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": null
+                      "x": [
+                        1,
+                        2
+                      ]
                     }
                   }
                 }
@@ -2660,7 +2512,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 0
+                      "x": null
                     }
                   }
                 }
@@ -2797,7 +2649,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": ""
+                      "x": 0
                     }
                   }
                 }
@@ -2934,7 +2786,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1
+                      "x": ""
                     }
                   }
                 }
@@ -3001,6 +2853,143 @@
                     "format": 1,
                     "value": {
                       "x": 1
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": 1
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": []
                     }
                   }
                 }
@@ -3137,143 +3126,6 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": []
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": 1
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
                       "x": 1
                     }
                   }
@@ -3345,8 +3197,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1,
-                      "y": "<a>"
+                      "x": 1
                     }
                   }
                 }
@@ -3525,6 +3376,193 @@
                   "point": {
                     "format": 1,
                     "value": {
+                      "x": 1,
+                      "y": "<a>"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "a": {
+                        "b": 1,
+                        "c": [
+                          {
+                            "d": "$tab-bytes",
+                            "e": 3
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-alpha",
+          "patch": {
+            "plugins": {
+              "probe": {
+                "first": {
+                  "format": 1,
+                  "value": "kept"
+                },
+                "second": {
+                  "format": 1,
+                  "value": "later"
+                },
+                "third": {
+                  "format": 1,
+                  "value": "first change"
+                }
+              },
+              "ordered": {
+                "point": {
+                  "format": 1,
+                  "value": {
+                    "next": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
                       "a": {
                         "b": 1,
                         "c": [
@@ -3599,15 +3637,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "a": {
-                        "b": 1,
-                        "c": [
-                          {
-                            "d": 2,
-                            "e": 3
-                          }
-                        ]
-                      }
+                      "x": 1
                     }
                   }
                 }
@@ -3785,7 +3815,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1
+                      "x": 1000
                     }
                   }
                 }
@@ -3963,184 +3993,6 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1000
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-alpha",
-          "patch": {
-            "plugins": {
-              "probe": {
-                "first": {
-                  "format": 1,
-                  "value": "kept"
-                },
-                "second": {
-                  "format": 1,
-                  "value": "later"
-                },
-                "third": {
-                  "format": 1,
-                  "value": "first change"
-                }
-              },
-              "ordered": {
-                "point": {
-                  "format": 1,
-                  "value": {
-                    "next": 1
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true,
-        "held": true
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": 0
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
                       "x": 0
                     }
                   }
@@ -4253,7 +4105,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 9007199254740992
+                      "x": 0
                     }
                   }
                 }
@@ -4431,7 +4283,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "t": "<a>"
+                      "x": 9007199254740992
                     }
                   }
                 }
@@ -4609,7 +4461,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "t": "a/b"
+                      "t": "<a>"
                     }
                   }
                 }
@@ -4787,7 +4639,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "é": "é"
+                      "t": "a/b"
                     }
                   }
                 }
@@ -4965,9 +4817,190 @@
                   "point": {
                     "format": 1,
                     "value": {
+                      "é": "é"
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
                       "x": [
                         1,
-                        2
+                        "$tab-bytes"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-alpha",
+          "patch": {
+            "plugins": {
+              "probe": {
+                "first": {
+                  "format": 1,
+                  "value": "kept"
+                },
+                "second": {
+                  "format": 1,
+                  "value": "later"
+                },
+                "third": {
+                  "format": 1,
+                  "value": "first change"
+                }
+              },
+              "ordered": {
+                "point": {
+                  "format": 1,
+                  "value": {
+                    "next": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "/work/alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": [
+                        1,
+                        "$tab-bytes"
                       ]
                     }
                   }
@@ -5036,7 +5069,7 @@
                     "value": {
                       "x": [
                         1,
-                        2
+                        "$tab-bytes"
                       ]
                     }
                   }
@@ -5218,10 +5251,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": [
-                        1,
-                        2
-                      ]
+                      "x": null
                     }
                   }
                 }
@@ -5399,7 +5429,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": null
+                      "x": 0
                     }
                   }
                 }
@@ -5577,7 +5607,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 0
+                      "x": ""
                     }
                   }
                 }
@@ -5755,184 +5785,6 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": ""
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-alpha",
-          "patch": {
-            "plugins": {
-              "probe": {
-                "first": {
-                  "format": 1,
-                  "value": "kept"
-                },
-                "second": {
-                  "format": 1,
-                  "value": "later"
-                },
-                "third": {
-                  "format": 1,
-                  "value": "first change"
-                }
-              },
-              "ordered": {
-                "point": {
-                  "format": 1,
-                  "value": {
-                    "next": 1
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true,
-        "held": true
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": 1
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
                       "x": 1
                     }
                   }
@@ -6045,7 +5897,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": []
+                      "x": 1
                     }
                   }
                 }
@@ -6223,7 +6075,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1
+                      "x": []
                     }
                   }
                 }

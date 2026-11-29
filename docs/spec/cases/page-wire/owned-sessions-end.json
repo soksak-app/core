@@ -78,6 +78,11 @@
       "type": "integer",
       "example": 1,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "filter": [
@@ -86,6 +91,82 @@
     "setMenuLanguage"
   ],
   "steps": [
+    {
+      "call": {
+        "name": "sidecarSessions",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "sessions": [
+            {
+              "session": "ses-keep",
+              "surface": "tab-aaaaa1",
+              "root": "/work/project",
+              "creation": "c-keep",
+              "size": {
+                "width": 640,
+                "height": 384,
+                "scale": "$tab-bytes"
+              },
+              "plugin": "fixture-session",
+              "program": null,
+              "params": {
+                "program": "claude",
+                "role": "manager-lead"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-aaaaa1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.ended",
+            "session": "ses-keep",
+            "reason": "ended"
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "sidecar-message",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "surface": "tab-aaaaa1",
+          "body": {
+            "event": "session.ended",
+            "session": "ses-keep",
+            "reason": "ended"
+          }
+        }
+      }
+    },
     {
       "call": {
         "name": "log",
@@ -163,82 +244,6 @@
         "result": {
           "ts_us": "$clock-ts-us-5",
           "mono_ns": "$clock-mono-ns-5"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSessions",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "sessions": [
-            {
-              "session": "ses-keep",
-              "surface": "tab-aaaaa1",
-              "root": "/work/project",
-              "creation": "c-keep",
-              "size": {
-                "width": 640,
-                "height": 384,
-                "scale": 2
-              },
-              "plugin": "fixture-session",
-              "program": null,
-              "params": {
-                "program": "claude",
-                "role": "manager-lead"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-aaaaa1",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "notice": {
-        "event": "sidecar-message",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "body": {
-            "event": "session.ended",
-            "session": "ses-keep",
-            "reason": "ended"
-          }
-        }
-      }
-    },
-    {
-      "notice": {
-        "event": "sidecar-message",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-aaaaa1",
-          "body": {
-            "event": "session.ended",
-            "session": "ses-keep",
-            "reason": "ended"
-          }
         }
       }
     },

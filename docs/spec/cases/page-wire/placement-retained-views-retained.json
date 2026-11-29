@@ -144,6 +144,11 @@
         "tokens": {}
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -299,7 +304,7 @@
             {
               "id": "visible-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 0,
               "w": 20,
@@ -308,7 +313,7 @@
             {
               "id": "retained-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 20,
               "y": 0,
               "w": 20,
@@ -317,7 +322,7 @@
             {
               "id": "cold-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 40,
               "y": 0,
               "w": 20,
@@ -514,7 +519,7 @@
           {
             "id": "visible-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 0,
             "y": 0,
             "w": 20,
@@ -523,7 +528,7 @@
           {
             "id": "retained-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 20,
             "y": 0,
             "w": 20,
@@ -532,7 +537,7 @@
           {
             "id": "cold-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 40,
             "y": 0,
             "w": 20,
@@ -571,12 +576,12 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "retained-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 20,
               "y": 0,
               "w": 20,
@@ -693,7 +698,7 @@
             {
               "id": "retained-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 20,
               "y": 0,
               "w": 20,
@@ -773,7 +778,7 @@
           {
             "id": "retained-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 20,
             "y": 0,
             "w": 20,

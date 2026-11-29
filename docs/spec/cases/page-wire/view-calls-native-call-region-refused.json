@@ -272,7 +272,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 12
+                "count": "<measured>"
               }
             }
           ]

@@ -94,74 +94,8 @@
       "source": "page"
     }
   },
+  "start": "start-8475f4a4",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "compositionDeclare",
@@ -499,7 +433,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 12
+                "count": "<measured>"
               }
             },
             {
@@ -511,7 +445,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

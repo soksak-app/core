@@ -43,6 +43,11 @@
       "type": "object",
       "example": {},
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -60,6 +65,17 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayUpdate",
+        "payload": "$update"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -85,17 +101,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "overlayUpdate",
-        "payload": "$update"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -168,7 +173,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": 2,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -211,19 +216,6 @@
     },
     {
       "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "overlayUpdate",
         "payload": "$update-3"
       }
@@ -237,7 +229,7 @@
       "call": {
         "name": "debugFollow",
         "payload": {
-          "following": false
+          "following": true
         }
       }
     },
@@ -260,6 +252,19 @@
           "w": 1024,
           "h": 768
         }
+      }
+    },
+    {
+      "call": {
+        "name": "debugFollow",
+        "payload": {
+          "following": false
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {

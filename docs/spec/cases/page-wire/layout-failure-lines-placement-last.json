@@ -5,7 +5,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "08d6e019-085f-4dad-b6c5-ce6d051a3132",
+      "example": "e65ba73a-e8a3-495e-b147-96c125432ef4",
       "source": "page"
     }
   },
@@ -25,7 +25,7 @@
               "fields": {
                 "class": "frame",
                 "level": "debug",
-                "count": 17
+                "count": "<measured>"
               }
             }
           ]

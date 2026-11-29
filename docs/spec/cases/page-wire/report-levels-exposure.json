@@ -75,7 +75,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.add",
-                "micros": "$micros",
+                "micros": "<measured>",
                 "ok": true
               }
             }

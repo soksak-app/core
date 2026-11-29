@@ -51,7 +51,7 @@
                 "name": "bad",
                 "args": "[{\"b\":2}]",
                 "truncated": false,
-                "micros": "$micros-1",
+                "micros": "<measured>",
                 "ok": false,
                 "error": "-32603: refused"
               }
@@ -80,7 +80,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

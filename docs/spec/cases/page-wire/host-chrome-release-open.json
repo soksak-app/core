@@ -3,6 +3,13 @@
   "description": "The page prepares an unsettled layout without surfaces, presents the open preparation as settled after the release without a second sync, and syncs and presents a later release of an equal layout.",
   "replay": false,
   "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the calls syncSurfaces and presentSurfaces.",
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -63,7 +70,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [],
           "chrome": {
             "controls": {

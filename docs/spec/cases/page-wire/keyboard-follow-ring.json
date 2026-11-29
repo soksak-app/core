@@ -1497,7 +1497,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 110
+                "count": "<measured>"
               }
             },
             {
@@ -1509,7 +1509,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -2169,7 +2169,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 92
+                "count": "<measured>"
               }
             },
             {
@@ -2181,7 +2181,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             },
             {
@@ -2428,7 +2428,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 13
+                "count": "<measured>"
               }
             },
             {
@@ -2468,6 +2468,19 @@
     },
     {
       "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": "$tab-id-73"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -2488,19 +2501,6 @@
               }
             }
           ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "surfaceFocus",
-        "payload": {
-          "surface": "$tab-id-73"
         }
       }
     },
@@ -2847,7 +2847,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 48
+                "count": "<measured>"
               }
             }
           ]

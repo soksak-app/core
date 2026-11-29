@@ -90,6 +90,19 @@
     },
     {
       "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "clock"
@@ -102,19 +115,6 @@
           "ts_us": "$ts-us",
           "mono_ns": "$mono-ns"
         }
-      }
-    },
-    {
-      "call": {
-        "name": "surfaceFocus",
-        "payload": {
-          "surface": null
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -217,7 +217,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

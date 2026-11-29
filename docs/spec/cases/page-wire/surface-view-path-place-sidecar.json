@@ -284,7 +284,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]

@@ -3,92 +3,8 @@
   "description": "The page reads the settings snapshot, reports the trace off and writes the default log policy; a switch change sends the theme and the menu language and then writes the settings, and the host answers the write after the page drew the change; the page reads the snapshot again once the write is answered.",
   "replay": false,
   "reason": "The calls setTheme and setMenuLanguage apply to the window of the native host, and the reply of the call workspace with the kind snapshot is the state of the registry and the ids of the open windows, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits).",
+  "start": "start-6e8f6fb6",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "setTheme",
@@ -210,7 +126,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pd91370a5-8cd8-400c-b572-cac2639055f3.1",
+      "example": "pb2aaef6f-ee99-47ba-b577-be230705367c.1",
       "source": "page"
     },
     "language-1": {

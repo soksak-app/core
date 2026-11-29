@@ -43,16 +43,6 @@
   "steps": [
     {
       "call": {
-        "name": "waitPresented"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -70,6 +60,16 @@
             }
           ]
         }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "waitPresented"
       }
     },
     {
@@ -118,7 +118,7 @@
               "fields": {
                 "class": "frame",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

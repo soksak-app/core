@@ -10,8 +10,13 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "20e52a7e-4b3b-4b0b-ab9f-e1768b3f2379",
+      "example": "9af44a0c-f9c6-48f6-b746-7b90204bfc5e",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -130,7 +135,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "probe",
@@ -260,7 +265,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

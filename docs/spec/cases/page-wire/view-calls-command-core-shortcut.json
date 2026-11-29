@@ -195,7 +195,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 5
+                "count": "<measured>"
               }
             },
             {
@@ -207,7 +207,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -269,7 +269,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             },
             {
@@ -281,7 +281,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

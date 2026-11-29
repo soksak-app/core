@@ -249,7 +249,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -270,9 +270,22 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$clock-ts-us-1",
+          "mono_ns": "$clock-mono-ns-1"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -290,23 +303,10 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "surfaceFocus",
-        "payload": {
-          "surface": null
         }
       }
     },
@@ -330,7 +330,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

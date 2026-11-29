@@ -165,7 +165,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.1",
+      "example": "p101ffa46-b017-4d7e-b99f-455b19631ab1.1",
       "source": "page"
     },
     "theme-3": {
@@ -213,12 +213,12 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.2",
+      "example": "p101ffa46-b017-4d7e-b99f-455b19631ab1.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "0dce7851-afe6-4b64-b3f1-c24b57e0f8ef",
+      "example": "101ffa46-b017-4d7e-b99f-455b19631ab1",
       "source": "page"
     },
     "language-1": {
@@ -237,91 +237,8 @@
       "source": "page"
     }
   },
+  "start": "start-0f187752",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "notificationState"
@@ -470,8 +387,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
         }
       }
     },
@@ -486,8 +403,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
         }
       }
     },
@@ -502,8 +419,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
         }
       }
     },
@@ -518,8 +435,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
         }
       }
     },
@@ -534,8 +451,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "$ts-us",
+          "mono_ns": "$mono-ns"
         }
       }
     },
@@ -565,7 +482,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             },
             {
@@ -577,7 +494,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
