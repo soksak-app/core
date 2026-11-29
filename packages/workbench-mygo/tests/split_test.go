@@ -782,7 +782,8 @@ func themeToken(t *testing.T, name, mode, token string) color.RGBA {
 	return color.RGBA{}
 }
 
-// The first row and the row of the spaces are bands of the card color, each with its edge under it, over the background of the stage.
+// The first row is a band of the card color with its edge under it, and the row of the spaces is the band bg1 with the line color under
+// it, as the design .ptabs draws it (settings-36 11.html), over the background of the stage.
 // At the seam (gap 0) the stage shares its top line with the line under the row of the spaces (docs/spec/settings.md#values), and the
 // focus ring of a focused card at the top of the plane colors that shared line, as it colors each line of the card.
 func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
@@ -809,14 +810,15 @@ func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
 			first := metric("chrome-h")
 			second := first + metric("space-tab-h") + 2*metric("space-tabs-pad-y") + 1
 			card, edge, stage := themeToken(t, theme[0], theme[1], "card"), themeToken(t, theme[0], theme[1], "edge"), themeToken(t, theme[0], theme[1], "bg")
+			band, line := themeToken(t, theme[0], theme[1], "bg1"), themeToken(t, theme[0], theme[1], "line")
 			if got := at(1); got != card {
 				t.Fatalf("the first row is %v, want %v", got, card)
 			}
 			if got := at(first - 0.5); got != edge {
 				t.Fatalf("the edge of the first row is %v, want %v", got, edge)
 			}
-			if got := at(first + 1); got != card {
-				t.Fatalf("the row of the spaces is %v, want %v", got, card)
+			if got := at(first + 1); got != band {
+				t.Fatalf("the row of the spaces is %v, want %v", got, band)
 			}
 			grid := status[struct {
 				Plane struct{ X, Y float64 } `json:"plane"`
@@ -825,7 +827,7 @@ func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
 					Focused bool
 				}
 			}](t, f, "core.grid")
-			plane, under := grid.Plane, edge
+			plane, under := grid.Plane, line
 			seam := slices.ContainsFunc(declaredThemes(t), func(declared map[string]any) bool {
 				return declared["name"] == theme[0] && declared["shape"].(map[string]any)["gap"] == "0px"
 			})
@@ -870,7 +872,8 @@ func TestTheCardsStartUnderTheTwoRows(t *testing.T) {
 	}
 }
 
-// The tabs of the bars are chips over the band of the card color: the selected one in the rail color, a selected project in its own color, the
+// The tabs of the bars are chips over their bands, the card color of the title row and bg1 of the row of the spaces: the selected space
+// tab in acc-soft, a selected project in its own color, the
 // others with no fill over the band, and the close button stands inside the chip. An inactive tab has no fill, as the design of .ptab (settings-36 11.html)
 // draws it, so the band shows through it.
 func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
@@ -909,13 +912,13 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 			off = id
 		}
 	}
-	// The selected space tab takes acc-soft over the card, as the design .ptab.on does (settings-36 11.html), not the rail at chip-on-mix.
-	selected := tinted(f.palette().Card, f.palette().AccSoft)
+	// The selected space tab takes acc-soft over the row bg1, as the design .ptab.on does (settings-36 11.html), not the rail at chip-on-mix.
+	selected := tinted(f.palette().Bg1, f.palette().AccSoft)
 	selectedFill := color.RGBA{selected.R, selected.G, selected.B, 255}
 	if got, want := inside(f.box("core.space-tab", on)), selectedFill; !near(got, want) {
 		t.Fatalf("the selected space tab is %v, want %v", got, want)
 	}
-	if got, want := inside(f.box("core.space-tab", off)), card; !near(got, want) {
+	if got, want := inside(f.box("core.space-tab", off)), themeToken(t, "midnight", "dark", "bg1"); !near(got, want) {
 		t.Fatalf("the other space tab is %v, want the band %v with no fill", got, want)
 	}
 	tint := ui.Hex(record["color"].(string))
