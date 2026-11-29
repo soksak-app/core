@@ -260,13 +260,14 @@ for (const app of Object.values(APPS))
       t.diagnostic(`${label}: sidebars ${bars.filter((bar) => bar.placement === "window").map((bar) => `${bar.sidebar}:${bar.set}`).join(", ")}; cards ${placed.map((card) => card.id).join(", ")}`);
     }
     await answers("fixture");
-    // The settings tab stays open on its page look while the controls change the settings, as a person uses it.
+    // The settings tab stays open on its page workspace, which holds the sidebar group (docs/spec/settings.md#menu), while the controls
+    // change the settings, as a person uses it.
     await s.run("core.settings.open");
     s.cleanup(() => s.run("core.settings.close"));
-    const look = await s.until("core.settings-tab", (tab) => tab !== null, "settings did not open");
-    const nav = look.controls.find((item) => item.name === "core.settings-tab.nav" && item.key === "nav:look");
+    const opened = await s.until("core.settings-tab", (tab) => tab !== null, "settings did not open");
+    const nav = opened.controls.find((item) => item.name === "core.settings-tab.nav" && item.key === "nav:workspace");
     await s.run(nav.command.name, nav.command.params);
-    await s.until("core.settings-tab", (tab) => tab.page === "look", "settings did not show 모양");
+    await s.until("core.settings-tab", (tab) => tab.page === "workspace", "settings did not show 작업 공간");
     // Scrolls the settings pane with the native wheel until the control stands inside the pane that scrolls, and returns the centre of
     // the control in window coordinates (element core.settings-tab.pane, docs/spec/settings.md#pages).
     async function reveal(label, name, index) {
