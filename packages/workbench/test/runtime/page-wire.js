@@ -439,9 +439,6 @@ function canonicalJson(value) {
 // The notice that the test gives, without the workspace that its stored change carries.
 const withoutWorkspace = (notice) => Object.fromEntries(Object.entries(notice).filter(([key]) => key !== "workspace"));
 
-// The start case of the steps and the variables that a recording names before the mark. Its name is start-<hash>, where hash is the first
-// eight hex digits of the SHA-256 of the canonical JSON of its steps and the variables that they use. Equal starts therefore share one
-// file, and no name depends on the other files of the folder. A start case of other content under the same name is a hash collision.
 /**
  * The name of the start case that the recording of the case `caseName` writes for its steps and variables: start-<hash>, where hash is the
  * first eight hex digits of the SHA-256 of the canonical JSON of the case name, the steps and the variables that the steps use. The case
@@ -453,6 +450,8 @@ export function startCaseName(caseName, steps, variables) {
   return `start-${createHash("sha256").update(canonicalJson({ case: caseName, steps, variables: used })).digest("hex").slice(0, 8)}`;
 }
 
+// The start case of the steps and the variables that the recording of the case caseName names before the mark. No name depends on the other
+// files of the folder, and a start case of other content under the same name is a hash collision.
 function startCaseOf(directory, caseName, steps, variables, pendingStarts) {
   const stepText = JSON.stringify(steps);
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));

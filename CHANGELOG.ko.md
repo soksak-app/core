@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1736: page-wire README와 recording runtime이 runtime이 적용하는 규칙대로, 기록한 케이스마다 시작 케이스 하나를 쓴다고 적어요.
 - F1733: page가 surface 배치의 답을 그 요청의 plane 원점으로 변환해서, 답이 오기 전에 plane이 움직여도 기록된 자리가 어긋나지 않아요.
 - F1734: mygo status `core.projects`가 고정이 저장되지 않은 project의 `pinned`를 page처럼 false로 보고해요.
 - F1368: document region의 still capture가 wailsv3, tauriv2, mygo에서 window check를 통과해서 region capture가 완료됐어요.
