@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1217-18-16-1: web host와 mygo의 space tab 행이 design `.ptabs`처럼 --bg1을 채우고 아래 선을 --line으로 그린다.
 - F1250-4-9-1: mygo shortcut 글자 시험이 `ShortcutText(table, name)`을 부르고 빈 key에 hint가 없기를 기대해서 `packages/workbench-mygo/tests`의 시험 package가 다시 compile된다.
 - F1492-1: fixture view가 `runtime.native.call`로 host를 부르고, Go host가 view host call의 거부를 호출의 reply 형식 `{id, error}`로 보내서 view가 모든 host에서 거부를 받는다.
 - F1661-1: exposure가 만든 이, 거르기, 배치의 segment를 many로 선언해서 검사가 각 segment를 index로 읽고, 시험이 모든 Segmented 이름에 이를 요구한다.

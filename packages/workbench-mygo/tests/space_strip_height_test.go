@@ -22,9 +22,9 @@ func TestTheSpaceStripIsTheDesignHeightAndTheTabSitsFourBelowItsTop(t *testing.T
 	f.settle()
 	image := f.tester.Image()
 	scale := float32(image.Bounds().Dx()) / f.tester.ElementTree()[0].Bounds.W
-	edge := f.palette().Edge
-	want := color.RGBA{R: edge.R, G: edge.G, B: edge.B, A: edge.A}
-	// The line under the strip is the first pixel of the edge colour below its top, at a point left of the first tab.
+	rule := f.palette().Line
+	want := color.RGBA{R: rule.R, G: rule.G, B: rule.B, A: rule.A}
+	// The line under the strip is the first pixel of the line colour (the design .ptabs rule) below its top, at a point left of the first tab.
 	line := float32(-1)
 	for py := int(top * scale); py < int((top+40)*scale); py++ {
 		if closeTo(image.RGBAAt(int(2*scale), py), want, 2) {
@@ -33,7 +33,7 @@ func TestTheSpaceStripIsTheDesignHeightAndTheTabSitsFourBelowItsTop(t *testing.T
 		}
 	}
 	if line < 0 {
-		t.Fatalf("no line of the edge colour lies under the space strip whose top is %v", top)
+		t.Fatalf("no line of the line colour lies under the space strip whose top is %v", top)
 	}
 	if got := line - top; got < 29.5 || got > 30.5 {
 		t.Fatalf("the line under the space strip lies %v points below its top, want 30 (tab 22 + 2 x 4 + line 1 = 31 points high)", got)

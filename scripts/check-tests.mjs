@@ -443,6 +443,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1217-18-16-1",
+    expected: "The space tab row fills --bg1 and rules --line, as the design .ptabs does.",
+    implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space{" }],
+    tests: [
+      { file: "packages/workbench/test/space-strip-fill.test.mjs", id: "the space tab row takes the bg1 background and the line rule of the design" },
+      { file: "packages/workbench-mygo/tests/space_strip_fill_test.go", id: "TestTheSpaceTabRowTakesTheBg1Token" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1492",
     expected: "The Tauri and gpuikit hosts refuse secret_set and secret_delete from a view webview, as they refuse secret_get.",
     implementation: [{ file: "packages/host/tauriv2/src/bindings.rs", symbol: "fn secret_set(" }],

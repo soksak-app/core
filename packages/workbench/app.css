@@ -131,7 +131,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
 .tabs--space{flex:0 0 auto;gap:var(--space-tabs-gap);
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
-  align-items:center;background:var(--card);border-bottom:var(--bw) solid var(--edge)}
+  align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
