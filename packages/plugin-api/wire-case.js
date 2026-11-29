@@ -167,6 +167,8 @@ export function createWire(name, kase, shape) {
   const failures = [];
   // The values that the consumer chose for the page variables, by name.
   const bound = new Map();
+  // The values of the page variables that the steps of a kept case hold in this run, by variable name.
+  const keptValues = new Map();
   // The values that the test seeds (seedVariable): the page receives the seeded value, and a recording writes the value as its variable.
   const seeded = new Map();
   // The replies and registrations that the case holds until the test releases them, in the order of their calls.
@@ -421,6 +423,9 @@ export function createWire(name, kase, shape) {
     recording,
     /** The steps that a recording has written, in the order of the calls. */
     /** The variables that a recording names its generated identifiers with: the page chooses their values, so they are page variables. */
+    get keptValues() {
+      return Object.fromEntries(keptValues);
+    },
     get recordedVariables() {
       return recordedVariables;
     },
@@ -452,7 +457,15 @@ export function createWire(name, kase, shape) {
       const keep = (old, recordedValue, mode) => {
         if (declared(old)) {
           const spec = variables[old.slice(1)];
-          if (mode === "call" ? hasType(recordedValue, typesOf(spec)) : isDeepStrictEqual(substitute(old), recordedValue)) return old;
+          // A kept page variable takes the value that this step holds in this run (keptValues), so its example is the identifier of this run.
+          if (mode === "call" && hasType(recordedValue, typesOf(spec))) {
+            if (spec.source === "page") {
+              const sentValue = ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue);
+              keptValues.set(old.slice(1), sentValue);
+            }
+            return old;
+          }
+          if (mode !== "call" && isDeepStrictEqual(substitute(old), recordedValue)) return old;
         }
         const host = mode === "call" ? undefined : hostVariableOf(recordedValue);
         if (host !== undefined) return `$${host}`;
