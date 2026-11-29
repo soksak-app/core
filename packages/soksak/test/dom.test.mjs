@@ -2324,6 +2324,26 @@ test("the card elements stand in the order that the host gives, and a reorder le
   view.destroy();
 });
 
+test("a held draw stands the cards in the order that the host gave when the draw was prepared", () => {
+  const pending = [];
+  // The order of the host reads the grid when it is asked, as a host that keeps its own structure of the cards does; the first draw of
+  // the mount runs before the grid is returned.
+  let live = null;
+  const { host, grid, view } = mount({ commit: (rects, draw) => pending.push(draw), order: (cards) => (live?.() ?? cards).map((card) => card.id) });
+  live = () => grid.cards;
+  pending.splice(0).forEach((draw) => draw());
+  view.render();
+  const prepared = grid.cards.map((card) => card.id);
+  const added = grid.split("card", "x");
+  assert.ok(grid.cards.some((card) => card.id === added), "the split added no card");
+  assert.doesNotThrow(() => pending.shift()(), "the held draw asked the order of a grid that changed after the draw was prepared");
+  assert.deepEqual(cardOrder(host), prepared, "the held draw does not stand the cards of its own preparation");
+  view.render();
+  pending.shift()();
+  assert.deepEqual(cardOrder(host), grid.cards.map((card) => card.id), "the next draw does not stand the cards of the grid");
+  view.destroy();
+});
+
 test("a second finger on a divider whose line a held draw renumbered drives the boundary of the first finger", () => {
   let hold = false;
   let pending = null;

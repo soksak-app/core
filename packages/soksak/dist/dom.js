@@ -265,9 +265,13 @@ export class SoksakView {
         const shown = this.drawn.rects(fullscreen);
         // default: a card that a fullscreen box does not show is hidden with an empty rect.
         const rects = new Map(this.grid.cards.map((card) => { var _a; return [card.id, (_a = shown.get(card.id)) !== null && _a !== void 0 ? _a : { x: 0, y: 0, w: 0, h: 0 }]; }));
+        const cards = [...this.grid.cards];
         const snapshot = {
             fullscreen,
-            cards: [...this.grid.cards],
+            cards,
+            // The order is asked with the cards of the snapshot: a held draw paints these cards after the grid and the structure of the
+            // host may have changed, so an order asked at the paint would name other cards.
+            order: this.orderOf(cards),
             shown: new Set(shown.keys()),
             rects,
             rules: fullscreen === null ? [...this.drawn.rules()] : [],
@@ -357,7 +361,7 @@ export class SoksakView {
             // default: `updateCard` is an optional hook; without it the view only places the card.
             (_b = (_a = this.options).updateCard) === null || _b === void 0 ? void 0 : _b.call(_a, held.el, card, rect);
         }
-        this.arrange(snapshot.cards);
+        this.arrange(snapshot.order);
         // The card is gone from the grid, so `destroyCard` receives the last copy
         // the view held.
         for (const [id, held] of this.cardEls) {
@@ -416,17 +420,11 @@ export class SoksakView {
         (_h = (_g = this.options).onChange) === null || _h === void 0 ? void 0 : _h.call(_g, reason);
     }
     /**
-     * Put the card elements in the order of `order`, the reading order of the
-     * grid by default.
-     *
-     * The elements of the cards whose places agree with the order keep their
-     * place, and only the others move: the longest run of elements that already
-     * stand in that order stays, and it always holds the element that holds the
-     * focus. Moving that element would take the focus from it, and moving any
-     * element tears down a frame or a plugin document inside it, so the view
-     * moves as few as the order allows.
+     * The order of the card elements for `cards`: the order of `order`, the
+     * reading order of the grid by default. An order that does not name each
+     * card once fails.
      */
-    arrange(cards) {
+    orderOf(cards) {
         const order = this.options.order
             ? this.options.order(cards)
             : [...cards].sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0).map((card) => card.id);
@@ -440,6 +438,20 @@ export class SoksakView {
                 (unknown.length ? `${missing.length ? ';' : ':'} unknown ${unknown.join(', ')}` : '') +
                 (order.length !== listed.size ? `${missing.length || unknown.length ? ';' : ':'} a card given twice` : ''));
         }
+        return order;
+    }
+    /**
+     * Put the card elements in the order that orderOf gave for the cards of the
+     * snapshot.
+     *
+     * The elements of the cards whose places agree with the order keep their
+     * place, and only the others move: the longest run of elements that already
+     * stand in that order stays, and it always holds the element that holds the
+     * focus. Moving that element would take the focus from it, and moving any
+     * element tears down a frame or a plugin document inside it, so the view
+     * moves as few as the order allows.
+     */
+    arrange(order) {
         const rank = new Map(order.map((id, index) => [id, index]));
         const standing = [...this.host.children].filter(
         // default: a child of the host that is no card element has no card id, so it is not a standing card.

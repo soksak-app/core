@@ -90,7 +90,8 @@ export interface ViewOptions {
    * meet the cards. A host that arranges the cards in a structure of its own,
    * as boxes that hold several cards, gives the order of that structure.
    * Without it, the order is the reading order of the grid, by the first row
-   * line and then by the first column line.
+   * line and then by the first column line. The view asks it when it prepares
+   * a draw, with the cards of that draw, and a held draw paints that order.
    */
   order?(cards: readonly Card[]): readonly string[];
 }
@@ -160,6 +161,8 @@ interface DragState {
 interface PaintSnapshot {
   fullscreen: string | null;
   cards: readonly Card[];
+  /** The order of the card elements that `order` gave for `cards` when the draw was prepared. */
+  order: readonly string[];
   /** The cards the drawn model shows; the others are hidden while something is fullscreen. */
   shown: ReadonlySet<string>;
   rects: ReadonlyMap<string, Rect>;
@@ -417,9 +420,13 @@ export class SoksakView {
     const shown = this.drawn.rects(fullscreen);
     // default: a card that a fullscreen box does not show is hidden with an empty rect.
     const rects = new Map(this.grid.cards.map((card) => [card.id, shown.get(card.id) ?? { x: 0, y: 0, w: 0, h: 0 }]));
+    const cards = [...this.grid.cards];
     const snapshot: PaintSnapshot = {
       fullscreen,
-      cards: [...this.grid.cards],
+      cards,
+      // The order is asked with the cards of the snapshot: a held draw paints these cards after the grid and the structure of the
+      // host may have changed, so an order asked at the paint would name other cards.
+      order: this.orderOf(cards),
       shown: new Set(shown.keys()),
       rects,
       rules: fullscreen === null ? [...this.drawn.rules()] : [],
@@ -507,7 +514,7 @@ export class SoksakView {
       // default: `updateCard` is an optional hook; without it the view only places the card.
       this.options.updateCard?.(held.el, card, rect);
     }
-    this.arrange(snapshot.cards);
+    this.arrange(snapshot.order);
     // The card is gone from the grid, so `destroyCard` receives the last copy
     // the view held.
     for (const [id, held] of this.cardEls) {
@@ -569,17 +576,11 @@ export class SoksakView {
   }
 
   /**
-   * Put the card elements in the order of `order`, the reading order of the
-   * grid by default.
-   *
-   * The elements of the cards whose places agree with the order keep their
-   * place, and only the others move: the longest run of elements that already
-   * stand in that order stays, and it always holds the element that holds the
-   * focus. Moving that element would take the focus from it, and moving any
-   * element tears down a frame or a plugin document inside it, so the view
-   * moves as few as the order allows.
+   * The order of the card elements for `cards`: the order of `order`, the
+   * reading order of the grid by default. An order that does not name each
+   * card once fails.
    */
-  private arrange(cards: readonly Card[]): void {
+  private orderOf(cards: readonly Card[]): readonly string[] {
     const order = this.options.order
       ? this.options.order(cards)
       : [...cards].sort((a, b) => a.r0 - b.r0 || a.c0 - b.c0).map((card) => card.id);
@@ -595,6 +596,21 @@ export class SoksakView {
           (order.length !== listed.size ? `${missing.length || unknown.length ? ';' : ':'} a card given twice` : ''),
       );
     }
+    return order;
+  }
+
+  /**
+   * Put the card elements in the order that orderOf gave for the cards of the
+   * snapshot.
+   *
+   * The elements of the cards whose places agree with the order keep their
+   * place, and only the others move: the longest run of elements that already
+   * stand in that order stays, and it always holds the element that holds the
+   * focus. Moving that element would take the focus from it, and moving any
+   * element tears down a frame or a plugin document inside it, so the view
+   * moves as few as the order allows.
+   */
+  private arrange(order: readonly string[]): void {
     const rank = new Map(order.map((id, index) => [id, index]));
     const standing = [...this.host.children].filter(
       // default: a child of the host that is no card element has no card id, so it is not a standing card.

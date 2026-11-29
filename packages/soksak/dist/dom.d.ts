@@ -86,7 +86,8 @@ export interface ViewOptions {
      * meet the cards. A host that arranges the cards in a structure of its own,
      * as boxes that hold several cards, gives the order of that structure.
      * Without it, the order is the reading order of the grid, by the first row
-     * line and then by the first column line.
+     * line and then by the first column line. The view asks it when it prepares
+     * a draw, with the cards of that draw, and a held draw paints that order.
      */
     order?(cards: readonly Card[]): readonly string[];
 }
@@ -243,8 +244,14 @@ export declare class SoksakView {
     render(reason?: ChangeReason): void;
     private paint;
     /**
-     * Put the card elements in the order of `order`, the reading order of the
-     * grid by default.
+     * The order of the card elements for `cards`: the order of `order`, the
+     * reading order of the grid by default. An order that does not name each
+     * card once fails.
+     */
+    private orderOf;
+    /**
+     * Put the card elements in the order that orderOf gave for the cards of the
+     * snapshot.
      *
      * The elements of the cards whose places agree with the order keep their
      * place, and only the others move: the longest run of elements that already

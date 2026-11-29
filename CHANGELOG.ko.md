@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1705: plane view의 held draw는 draw를 준비할 때 host가 준 카드 순서로 paint해요. 그래서 draw의 commit 중에 grid가 바뀌어도 presentation이 `order gave 3 cards for the 2 cards of the grid`로 실패하지 않아요.
 - F1695: native callback 시험이 ABI가 선언한 기본 callback 44개를 기대한다.
 - F1692: web space tab 행의 추가 버튼이 추가 버튼의 padding을 유지한다.
 - F1693: press의 release를 기다리는 키보드 이동은 그사이 자기 surface가 닫혔으면 키보드를 워크벤치에 주고 오류를 기록하지 않는다.

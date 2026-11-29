@@ -443,6 +443,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1705",
+    expected: "A held draw of the plane view paints the card order that the host gave when the draw was prepared.",
+    implementation: [
+      { file: "packages/soksak/src/dom.ts", symbol: "order: this.orderOf(cards)," },
+      { file: "packages/soksak/src/dom.ts", symbol: "this.arrange(snapshot.order);" },
+    ],
+    tests: [
+      { file: "packages/soksak/test/dom.test.mjs", id: "a held draw stands the cards in the order that the host gave when the draw was prepared" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1701",
     expected: "A button of the home action row centres its icon and its label vertically, and the primary button is filled with the accent.",
     implementation: [

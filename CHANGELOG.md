@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1705: A held draw of the plane view paints the card order that the host gave when the draw was prepared, so a grid that changes during the commit of the draw no longer fails the presentation with `order gave 3 cards for the 2 cards of the grid`.
 - F1695: The native callback test expects the 44 base callbacks that the ABI declares.
 - F1692: The add button of the web space tab row keeps the padding of the add button.
 - F1693: A keyboard move that waits for the release of a press gives the keyboard to the workbench when its surface closed meanwhile, and records no error.
