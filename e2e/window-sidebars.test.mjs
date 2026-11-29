@@ -192,8 +192,10 @@ for (const app of Object.values(APPS))
       // another plugin becomes the context.
       const grid = await s.get("core.grid");
       const own = cardOf(grid, surface);
-      const other = grid.cards.find((card) => card.id !== own && card.tabs?.length).id;
       const before = grid.cards.find((card) => card.id === own);
+      // The start layout has one content card; a split puts the card that the tab moves into beside it.
+      const { card: other, tab: beside } = await s.run("core.card.split", { card: own, side: "right", plugin: PLAIN });
+      s.cleanup(() => s.run("core.tab.close", { tab: beside }));
       const { tab: kept } = await s.run("core.card.add-tab", { card: own, plugin: PLAIN });
       s.cleanup(() => s.run("core.tab.close", { tab: kept }));
       await s.run("core.tab.select", { tab: before.active });

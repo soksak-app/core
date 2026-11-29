@@ -19,20 +19,27 @@ const LEFT_SECTIONS = ["layoutprobe.fill", "layoutprobe.beta"];
 /** The probe section that follows the core statuses core.sidebars and core.surfaces. */
 const FOLLOW = "layoutprobe.follow";
 
+/** The width (pt) of the widest card sidebar of these checks and the minimum content width of a card (docs/spec/example-model.md). */
+const WIDEST = 260;
+const CONTENT_MIN = 127;
+
 /**
- * Puts an active tab of the second probe on the card of the start layout that does not hold the start tab surface, so that the start
- * card is the only card that shows the start plugin, and focuses the start card again, because adding a tab focuses the card of the
- * tab. Returns the ids of the two cards as `{own, other}`.
+ * The start layout has one content card, the card of the start tab. Splits it with a card of the second probe on its right, so that the
+ * start card is the only card that shows the start plugin, gives the start card the width that its widest card sidebar and its content
+ * minimum need with both borders, and focuses the start card again, because the split focuses the new card. Returns the ids of the two
+ * cards as `{own, other}`.
  */
 async function soleStartCard(s, surface) {
   const grid = await s.get("core.grid");
   const own = grid.cards.find((card) => card.tabs?.some((tab) => tab.tab === surface)).id;
-  const other = grid.cards.find((card) => card.id !== own && card.tabs?.length > 0)?.id;
-  assert.ok(other, "the start layout has no second card with tabs");
-  const { tab } = await s.run("core.card.add-tab", { card: other, plugin: SECOND });
+  const { card: other, tab } = await s.run("core.card.split", { card: own, side: "right", plugin: SECOND });
   s.cleanup(() => s.run("core.tab.close", { tab }));
   await s.until("core.grid", (value) => value.cards.find((card) => card.id === other)?.active === tab,
     `the ${SECOND} tab did not become active`);
+  const room = WIDEST + CONTENT_MIN + 2;
+  await s.run("core.grid.size", { card: own, axis: "x", size: room });
+  await s.until("core.grid", (value) => value.cards.find((card) => card.id === own)?.w >= room,
+    `the start card did not become ${room} pt wide`);
   await s.run("core.card.focus", { card: own });
   return { own, other };
 }

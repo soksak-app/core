@@ -8,14 +8,12 @@ import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
 
 /**
- * Adds a tab of plugin to the card of the start layout that does not hold the start tab and returns its surface. The tabs of the
- * start layout report no directory, so the new tab has no origin directory.
+ * Splits the card of the start tab, the one content card of the start layout, with a tab of plugin in a new card on its right and
+ * returns its surface. The tabs of the start layout report no directory, so the new tab has no origin directory.
  */
 async function addTab(s, start, plugin) {
-  const card = (await s.get("core.grid")).cards.find((item) => item.pane !== null && item.tabs.length > 0
-    && !item.tabs.some((tab) => tab.tab === start));
-  assert.ok(card, "the start layout has no second card with tabs");
-  const { tab } = await s.run("core.card.add-tab", { card: card.id, plugin });
+  const card = (await s.get("core.grid")).cards.find((item) => item.tabs?.some((tab) => tab.tab === start));
+  const { tab } = await s.run("core.card.split", { card: card.id, side: "right", plugin });
   s.cleanup(() => s.run("core.tab.close", { tab }));
   await s.until("core.surfaces", (surfaces) => surfaces.some((item) =>
     item.surface === tab && item.visible && item.status.phase === "ready"),

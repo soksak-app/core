@@ -306,12 +306,10 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     const { surface, plugin } = await fresh(s);
     await keepCommonSettings(s);
-    // The start card shows the start plugin and the other card of the start layout a tab of the second probe.
+    // The start layout has one content card, which shows the start plugin; a split puts a card of the second probe beside it.
     const grid = await s.get("core.grid");
     const own = cardOf(grid, surface);
-    const other = grid.cards.find((card) => card.id !== own && card.tabs?.length > 0)?.id;
-    assert.ok(other, "the start layout has no second card with tabs");
-    const { tab: second } = await s.run("core.card.add-tab", { card: other, plugin: SECOND });
+    const { card: other, tab: second } = await s.run("core.card.split", { card: own, side: "right", plugin: SECOND });
     s.cleanup(() => s.run("core.tab.close", { tab: second }));
     // Three stored sets of probe sections: the override of each plugin and the general choice.
     const stored = await settingsValue(s, "sets");
