@@ -38,3 +38,26 @@ test("a recording names appearance by its host variable and answers tabState fro
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a recording answers tabSessions and tabSession from the tab sessions that its own puts wrote, as workspace.go lists them", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-known-replies-"));
+  const saved = process.env.PAGE_WIRE_RECORD;
+  try {
+    writeFileSync(join(directory, "known-sessions.json"), `${JSON.stringify({ name: "known-sessions", description: "A case of the known replies test.", replay: false, reason: "A test case.", steps: [] }, null, 2)}\n`);
+    process.env.PAGE_WIRE_RECORD = "known-sessions";
+    const wire = openPageWire("known-sessions", pathToFileURL(`${directory}/`));
+    assert.deepEqual(await wire.call("workspace", { kind: "tabSessions" }), []);
+    await wire.call("workspace", { kind: "tabSessionPut", tab: "tab-b", regions: { main: { session: "s-b" } } });
+    await wire.call("workspace", { kind: "tabSessionPut", tab: "tab-a", regions: { main: { session: "s-a" } } });
+    assert.deepEqual(await wire.call("workspace", { kind: "tabSessions" }), ["tab-a", "tab-b"]);
+    assert.deepEqual(await wire.call("workspace", { kind: "tabSession", tab: "tab-a" }), { main: { session: "s-a" } });
+    await wire.call("workspace", { kind: "tabSessionPut", tab: "tab-b", regions: null });
+    assert.deepEqual(await wire.call("workspace", { kind: "tabSessions" }), ["tab-a"]);
+    assert.equal(await wire.call("workspace", { kind: "tabSession", tab: "tab-b" }), null);
+    await wire.finish();
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

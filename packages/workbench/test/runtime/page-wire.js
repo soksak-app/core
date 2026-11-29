@@ -306,6 +306,18 @@ function knownReplies() {
   for (const key of ["windowReady", "overlayUpdate", "overlayHide", "compositionDeclare", "compositionPlace", "debugFollow", "viewReply", "viewEvent", "documentAttach", "documentLoad", "documentZoom", "documentPost", "documentDetach", "documentUnsubscribe", "imageAttach", "imageFocus", "imageCaret", "imageText", "imageDetach", "workspace:tabSession"]) replies[key] ??= { result: null };
   // The host stores the session file of a tab and answers the write with null.
   replies["workspace:tabSessionPut"] ??= { result: null };
+  // The tab session files follow the puts of this recording, as workspace.go stores them: a put writes the file of its tab, a null
+  // regions removes it, tabSession reads it (null when absent), and tabSessions lists the tabs that have a file in name order.
+  const tabSessions = new Map();
+  const putReply = replies["workspace:tabSessionPut"];
+  replies["workspace:tabSessionPut"] = (sent) => {
+    const { tab, regions } = sent.payload;
+    if (regions === null || regions === undefined) tabSessions.delete(tab);
+    else tabSessions.set(tab, structuredClone(regions));
+    return typeof putReply === "function" ? putReply(sent) : putReply;
+  };
+  replies["workspace:tabSession"] = (sent) => ({ result: tabSessions.has(sent.payload.tab) ? structuredClone(tabSessions.get(sent.payload.tab)) : null });
+  replies["workspace:tabSessions"] = () => ({ result: [...tabSessions.keys()].sort() });
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
   // The snapshot and the patch of a seeded recording: the seed is the stored workspace, and patch answers true only for a project of it, as
   // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.

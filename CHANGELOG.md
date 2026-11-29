@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1670: A recording answers `tabSessions` and `tabSession` from the tab session puts of the recording, as `workspace.go` stores them, so `settings-controls` records again and replays.
 - F1668: The section drawing test of the mygo settings tab reads the title and the description inside the group of its section, and compares the description per line. The test read the heading of the page, which repeats the text of the first section, so the code was judged against the wrong node.
 - F1669: The notification surface check accepts a refused `core.notices.close` only when `core.toasts` no longer lists the notice, so a toast that ended by its timer does not fail the check, and a notice still listed fails it.
 - F1217-18-16: The chrome design check `e2e/chrome-design-metrics.test.mjs` reads the stop time of each recording before the recording starts. The recording plans its only still at its start, so a stop time read after the start was later than that still and the stop refused with `the recording ended at <t> ms, before the requested time <after> ms`.

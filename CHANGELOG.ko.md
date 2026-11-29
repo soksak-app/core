@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1670: recording이 `workspace.go`가 저장하는 대로 recording의 tab session put으로 `tabSessions`와 `tabSession`에 답하므로 `settings-controls`가 다시 기록되고 재생된다.
 - F1668: mygo 설정 탭의 섹션 그리기 테스트는 제목과 설명을 그 섹션의 묶음 안에서 읽고 설명을 줄마다 비교한다. 이전 테스트는 첫 섹션과 같은 글을 가진 페이지 머리를 읽어서 코드를 엉뚱한 노드로 판정했다.
 - F1669: notification surface 검사는 거부된 `core.notices.close`를 `core.toasts`가 notice를 더 나열하지 않을 때만 받아들인다. 그래서 timer로 toast가 끝난 notice는 검사를 실패시키지 않고, 여전히 나열된 notice는 검사를 실패시킨다.
 - F1217-18-16: 크롬 디자인 검사 `e2e/chrome-design-metrics.test.mjs`는 각 녹화의 stop 시각을 녹화가 시작하기 전에 읽는다. 녹화는 자기 시작 시점에 still 하나만 계획하므로, 시작 뒤에 읽은 stop 시각은 그 still보다 늦었고, stop은 `the recording ended at <t> ms, before the requested time <after> ms`로 거부했다.

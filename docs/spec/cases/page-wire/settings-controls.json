@@ -2,7 +2,7 @@
   "name": "settings-controls",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-73fa53b0",
   "steps": [
     {
       "call": {
@@ -41,6 +41,46 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "autoDismissProblemToasts": true
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "autoDismissProblemToasts": true
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-3"
       }
@@ -59,6 +99,47 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "problemToastDismissSeconds": 1
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "autoDismissProblemToasts": true,
+            "problemToastDismissSeconds": 1
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -85,6 +166,47 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "problemToastDismissSeconds": 60
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-4"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "autoDismissProblemToasts": true,
+            "problemToastDismissSeconds": 60
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-5"
       }
@@ -107,82 +229,71 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "autoDismissProblemToasts": true
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-5"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
         }
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "common": {
+            "autoDismissProblemToasts": true,
+            "problemToastDismissSeconds": 60
+          },
+          "projects": [],
+          "pluginData": {}
         }
       }
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "Invalid setting problemToastDismissSeconds: \"\" is not an integer from 1 to 60",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -192,19 +303,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -229,8 +329,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -241,8 +341,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -253,8 +353,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -469,8 +569,38 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "9c4e353b-93ee-4482-8172-5c56d2a6ec2e",
+      "example": "6314b770-dbe1-4600-b66d-ed609eb859d8",
       "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p6314b770-dbe1-4600-b66d-ed609eb859d8.1",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p6314b770-dbe1-4600-b66d-ed609eb859d8.2",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "p6314b770-dbe1-4600-b66d-ed609eb859d8.3",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "p6314b770-dbe1-4600-b66d-ed609eb859d8.4",
+      "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T14:55:52.460+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }
