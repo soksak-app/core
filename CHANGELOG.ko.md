@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web content card의 그려진 head가 디자인과 mygo처럼 tab list button 앞의 accent dot으로 시작해요.
 - F1762: settings tab이 앞에 있는 동안 mygo status bar가 창 아래 가장자리에 있어요.
 - F1762: mygo project tab의 add button이 page처럼 옆 tab의 chip 높이 `project-chip-h`를 가져요.
 - F1762: page가 window sidebar head의 ×를 pointer가 sidebar 위에 있거나 sidebar에 focus가 있을 때만 그려서, 그 밖에는 mygo처럼 element의 area가 없어요.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The drawn head of a web content card begins with the accent dot, before the tab list button, as the design and mygo order it.
 - F1762: The mygo status bar stays at the bottom edge of the window while the settings tab is in front.
 - F1762: The mygo add button of the project tabs has the chip height `project-chip-h` of the tabs beside it, as the page draws it.
 - F1762: The page draws the × of a window sidebar head only while the pointer is over the sidebar or the sidebar has focus, so the element has no area otherwise, as on mygo.

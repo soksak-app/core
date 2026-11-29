@@ -364,13 +364,14 @@ function updateCard(el, card, rect) {
   if (!ham) {
     ham = parts.chromeHam(declaredIcons["card-tabs"]);
     bind(ham, "core.card.tab-list", () => ({ card: el.dataset.cardId }));
-    chrome.insertBefore(ham, chrome.firstChild);
+    // The head begins with the accent dot (cardHead), so the buttons stand after it, as the design .card-h orders them.
+    chrome.querySelector(":scope > .chrome__dot").after(ham);
   }
   // The space app button at the very start of the head of a fullscreen card. CSS hides it when the card is not fullscreen (docs/spec/example-model.md).
   if (!chrome.querySelector(".chrome__apps")) {
     const apps = parts.chromeApps(declaredIcons["card-tabs"]);
     bind(apps, "core.space.apps", () => ({ card: el.dataset.cardId }));
-    chrome.insertBefore(apps, chrome.firstChild);
+    ham.before(apps);
   }
   let strip = chrome.querySelector(".chrome__tabs");
   if (!strip) {

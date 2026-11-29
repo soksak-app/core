@@ -95,3 +95,10 @@ test("a notice of the tab that is not active names the tab on the card line and 
   await flushEvents();
   await wire.finish();
 });
+
+test("the drawn head of a content card begins with the accent dot, then the space app and tab list buttons and the tab strip", { timeout: 5000 }, () => {
+  const head = document.querySelector('#plane .card[data-card-id="main"] > .chrome');
+  assert.notEqual(head, null, "the head of the card is drawn");
+  const order = [...head.children].slice(0, 4).map((child) => child.className.split(" ")[0]);
+  assert.deepEqual(order, ["chrome__dot", "chrome__apps", "chrome__ham", "chrome__tabs"], "the head keeps the order of the design .card-h");
+});
