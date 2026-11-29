@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1729: release scope 밖의 F1289 미만 active 행 127개를 waiting으로 바꿨어요. 이번 release의 어떤 작업도 그 행들을 진행하지 않기 때문이에요.
 - F1728: 크기 없는 plane은 선택이 없는 side의 window sidebar를 남겨 draw를 실패시키지 않고 제거해요.
 - F1726: settings tab이나 project home이 앞에 있을 때 adopt한 plane이 보이게 되면 window sidebar를 배치해요.
 - F1725: status `core.settings-tab`의 각 control이 그룹의 주 버튼인지 알려줘요.
