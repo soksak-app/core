@@ -63,81 +63,15 @@
       "type": "string",
       "example": "/work/a",
       "source": "host"
+    },
+    "root-prj-a": {
+      "type": "string",
+      "example": "$root",
+      "source": "page"
     }
   },
+  "start": "start-9d28c84c",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "gap": 8
-          },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-a",
-              "root": "$root",
-              "settings": {
-                "gap": 12
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "change": {
         "state": "workspace",
@@ -173,7 +107,7 @@
           "projects": [
             {
               "id": "prj-a",
-              "root": "$root",
+              "root": "$root-prj-a",
               "settingsError": "/work/a/.soksak/settings.json: settings.json: format must be 1"
             }
           ]
