@@ -6847,15 +6847,18 @@
       },
       {
         "name": "core.settings-tab.link",
-        "description": "The set selects of the plugin windows and cards, bound to core.settings.link."
+        "description": "The set selects of the plugin windows and cards, bound to core.settings.link.",
+        "many": true
       },
       {
         "name": "core.settings-tab.override",
-        "description": "The chips of a common row with a project value, bound to core.settings-tab.scope."
+        "description": "The chips of a common row with a project value, bound to core.settings-tab.scope.",
+        "many": true
       },
       {
         "name": "core.settings-tab.side",
-        "description": "The four rows of the sidebar list, one per side in placement order."
+        "description": "The four rows of the sidebar list, one per side in placement order.",
+        "many": true
       },
       {
         "name": "core.settings-tab.set-title",
@@ -6863,7 +6866,8 @@
       },
       {
         "name": "core.settings-tab.set-card",
-        "description": "A sidebar set row, drawn as a card with its name, its badges and its section chips in the first column, and its buttons in the second column."
+        "description": "A sidebar set row, drawn as a card with its name, its badges and its section chips in the first column, and its buttons in the second column.",
+        "many": true
       },
       {
         "name": "core.settings-tab.toast",
@@ -6905,7 +6909,8 @@
       },
       {
         "name": "core.settings-tab.browse-row",
-        "description": "The rows of the page 찾아보기, bound to core.settings-tab.plugin."
+        "description": "The rows of the page 찾아보기, bound to core.settings-tab.plugin.",
+        "many": true
       },
       {
         "name": "core.settings-tab.browse-find",
@@ -6913,15 +6918,18 @@
       },
       {
         "name": "core.settings-tab.plugin-item",
-        "description": "The items of the menu group of plugins with settings, bound to core.settings-tab.plugin."
+        "description": "The items of the menu group of plugins with settings, bound to core.settings-tab.plugin.",
+        "many": true
       },
       {
         "name": "core.settings-tab.plugin-row",
-        "description": "The rows of the page 설치됨, bound to core.settings-tab.plugin."
+        "description": "The rows of the page 설치됨, bound to core.settings-tab.plugin.",
+        "many": true
       },
       {
         "name": "core.settings-tab.plugins.switch",
-        "description": "The enable switches of the plugin rows and pages, bound to core.plugins.enable and core.plugins.disable."
+        "description": "The enable switches of the plugin rows and pages, bound to core.plugins.enable and core.plugins.disable.",
+        "many": true
       },
       {
         "name": "core.settings-tab.setup-install-all",

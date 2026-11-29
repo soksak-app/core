@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1745: 목록을 가리키는 settings tab element 이름을 `many`로 선언해서, 요청이 index로 각 element를 가리켜요.
 - F1743: mygo set editor의 각 배치 segment가 자기 배치의 command를 가진 settings status control이에요.
 - F1744: folder grant check가 프로젝트 밖 경로의 거절을 error display에서 기대해요.
 - F1742: mygo element `core.sidebar.head`가 page처럼 창 사이드바의 head row이고, 순서 배지는 그 첫 항목이에요.
