@@ -327,18 +327,23 @@ function knownReplies() {
   };
   // A settings write has the reply that the test declares (a refusal of the store), else the reply of the source cases.
   const sourceSettings = replies["workspace:settings"];
-  // A settings write of the common scope stores its patch and removes its keys, then answers null (workspace.go, case settings), so the next
-  // snapshot shows it. A write of a project scope is not stored by a recording. A declared refusal answers instead of the write.
+  // A settings write stores its patch and removes its keys in the scope it names, then answers with the source reply, so the next
+  // snapshot shows it: the common scope (no id) in the stored workspace, a project scope (id) in that project's settings. A declared
+  // refusal answers instead of the write.
   replies["workspace:settings"] = (sent) => {
     const declared = declaredReplies.get("workspace:settings");
     if (declared !== undefined) return declared;
-    if (sourceSettings !== undefined) return sourceSettings;
-    if (!sent.payload.id) {
+    // The source reply answers the write, and the write is stored when the reply is a success, so the next snapshot shows the patch.
+    const answer = sourceSettings ?? { result: null };
+    if ("result" in answer) {
       storedWorkspace ??= { projects: [], common: {}, pluginData: {} };
-      Object.assign(storedWorkspace.common, structuredClone(sent.payload.patch ?? {}));
-      for (const key of sent.payload.remove ?? []) delete storedWorkspace.common[key];
+      const target = sent.payload.id ? storedWorkspace.projects.find((item) => item.id === sent.payload.id)?.settings : storedWorkspace.common;
+      if (target !== undefined) {
+        Object.assign(target, structuredClone(sent.payload.patch ?? {}));
+        for (const key of sent.payload.remove ?? []) delete target[key];
+      }
     }
-    return { result: null };
+    return answer;
   };
   return replies;
 }
@@ -524,9 +529,33 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     // The host variables that the steps use are declared with the shape's example, so the case names the value that the host chooses.
     const hosted = Object.fromEntries(Object.entries(SHAPE.hostVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
     const used = { ...generated, ...hosted };
-    const variables = Object.keys(used).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...used } };
+    // The case keeps the variables of its earlier recording that the steps still use; a variable of this run replaces the earlier one of its name.
+    // The variables of the earlier recording that the steps still use keep their names; each takes the value that its steps hold in this run.
+    const kept = Object.fromEntries(Object.entries(own.variables ?? {}).filter(([variable]) => stepText.includes(`"$${variable}"`))
+      .map(([variable, spec]) => [variable, wire.keptValues[variable] === undefined ? spec : { ...spec, example: wire.keptValues[variable] }]));
+    const merged = { ...kept, ...used };
+    for (const [variable, example] of Object.entries(wire.keptValues)) if (merged[variable] !== undefined) merged[variable] = { ...merged[variable], example };
+    // The start case declares its own variables, and the case replays both sets by name: a variable of this case that has the name of a start
+    // variable with another value is renamed, so one name never binds two values.
+    const startFile = start === undefined ? undefined : new URL(`${start}.json`, directory);
+    const startText = start === undefined ? undefined : (pendingStarts.get(start) ?? (existsSync(startFile) ? readFileSync(startFile, "utf8") : undefined));
+    const startVariables = startText === undefined ? {} : (JSON.parse(startText).variables ?? {});
+    const taken = new Set([...Object.keys(merged), ...Object.keys(startVariables)]);
+    let writtenSteps = steps;
+    for (const name of Object.keys(merged)) {
+      if (startVariables[name] === undefined || isDeepStrictEqual(startVariables[name].example, merged[name].example)) continue;
+      let index = 1;
+      while (taken.has(`${name.replace(/-\d+$/, "")}-${index}`)) index += 1;
+      const fresh = `${name.replace(/-\d+$/, "")}-${index}`;
+      taken.add(fresh);
+      writtenSteps = JSON.parse(JSON.stringify(writtenSteps).replaceAll(`"$${name}"`, `"$${fresh}"`));
+      merged[fresh] = merged[name];
+      delete merged[name];
+    }
+    // A file without variables keeps none; a file with variables writes its member, so an earlier variable that the steps no longer use is removed.
+    const variables = Object.keys(merged).length === 0 && own.variables === undefined ? {} : { variables: merged };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
-    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps, ...variables };
+    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps: writtenSteps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
     pendingCase = text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written);
   };
