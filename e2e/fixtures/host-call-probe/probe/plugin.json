@@ -10,7 +10,13 @@
   "mark": "H",
   "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>",
   "exposes": {
-    "status": [],
+    "status": [
+      {
+        "name": "probehost.ready",
+        "description": "true once the view registers its commands, false before; the checks wait for true before they call a command.",
+        "schema": { "type": "boolean" }
+      }
+    ],
     "commands": [
       {
         "name": "probehost.secret-get",

@@ -10,6 +10,8 @@ import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
 
 const PROBE = "probehost";
+// The declared status that the view sets after it registers its commands (e2e/fixtures/host-call-probe/probe/plugin.json).
+const READY = "probehost.ready";
 const COMMAND = "probehost.secret-get";
 const REFUSAL = "host call secret_get is not served to plugins";
 
@@ -24,6 +26,7 @@ for (const app of Object.values(APPS)) {
     const { tab } = await s.run("core.card.add-tab", { card: card.id, plugin: PROBE });
     s.cleanup(() => s.run("core.tab.close", { tab }));
     await s.until("core.surfaces", (list) => list.some((x) => x.surface === tab), `probe surface ${tab} did not register`);
+    await s.until(READY, (value) => value === true, "the probe view did not register its commands", { surface: tab });
 
     s.step("call the host command secret_get from the view");
     const result = await s.run(COMMAND, { plugin: PROBE, key: "secret" }, tab);
@@ -51,6 +54,7 @@ for (const app of Object.values(APPS)) {
       const { tab } = await s.run("core.card.add-tab", { card: card.id, plugin: PROBE });
       s.cleanup(() => s.run("core.tab.close", { tab }));
       await s.until("core.surfaces", (list) => list.some((x) => x.surface === tab), `probe surface ${tab} did not register`);
+      await s.until(READY, (value) => value === true, "the probe view did not register its commands", { surface: tab });
 
       s.step(`call the host command ${name} from the view`);
       const result = await s.run(command, { plugin: PROBE, key: "secret", ...params }, tab);
