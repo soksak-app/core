@@ -27,6 +27,7 @@ test("the card row shows the letter icon, the name, the meta line and the instal
   assert.ok(install.querySelector("svg"), "the install button has no plus icon");
 });
 
+// The names follow the id order of the spec (docs/spec/settings.md, the row 필요), since the registry map keeps no declaration order.
 test("the row 필요 names each dependency with 있음 when installed and 함께 설치됨 when it installs with the plugin", async () => {
   await openSettingsTab(ctx);
   await ctx.run("core.settings-tab.plugin", { plugin: "pad" });

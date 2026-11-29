@@ -1421,6 +1421,10 @@
 - F1330-4-2c: 플러그인 행의 배지 `<id> 필요`가 두 host에서 로드된 manifest가 아니라 상태 `needs`를 읽는다. page-wire 케이스 library-plugins-dependency는 db의 레지스트리 버전이 lone을 적는다.
 - F1330-4-2c: needs가 null인 상태의 플러그인 행에는 `필요` 배지가 없고, id 하나를 나열한 행에는 그 배지만 보인다. 두 테스트는 base에서 통과한다.
 - F1330-4-3: 선언된 Segmented 또는 Select는 값이 `warnIf`와 같은 동안 컨트롤 아래에 경고 줄 `warn`을 두 host에서 그린다. 세 매니페스트 검증기가 warnIf와 warn을 검사한다.
+
+## 2026-11-27
+
+- F1330-4-2c: 플러그인 행의 배지 `<id> 필요`가 두 host에서 로드된 manifest가 아니라 상태 `needs`를 읽는다. page-wire 케이스 library-plugins-dependency는 db의 레지스트리 버전이 lone을 적는다.
 - F1338: web 설정의 섹션 컴포넌트가 플러그인 페이지의 사이드 그룹과 작업 공간 사이드바 그룹의 카드를 상자(`.set-box`) 안에 그린다. 디자인 sideGridC와 같다. 명세의 Section 규칙과 섹션 프레임 및 사이드 그룹 테스트가 이를 적는다. mygo는 이미 목록을 상자 안에 그린다.
 - F1217-17-5: 에이전트 연동 page head는 명세대로 범위 컨트롤 대신 배지 전역 전용을 보인다.
 
