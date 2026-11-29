@@ -73,6 +73,16 @@ async function closeSettings(s) {
 }
 
 /** The settings scope buttons: label, whether selected, and index. */
+// The scope control reads 전역 and <project name> · <n>, where n is the number of settings of the page that the project overrides
+// (docs/spec/settings.md#page-head).
+async function scopeLabels(s, project) {
+  const { title } = (await s.get("core.projects")).find((item) => item.id === project.id);
+  const labels = (await scopeTabs(s)).map((b) => b.label);
+  assert.equal(labels.length, 2, `the scope control shows ${JSON.stringify(labels)}`);
+  assert.equal(labels[0], "전역");
+  assert.match(labels[1], new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} · \\d+$`), `the project segment reads ${labels[1]}`);
+}
+
 async function scopeTabs(s) {
   const { controls } = await s.until("core.settings-tab",
     (tab) => tab.controls.some((c) => c.name === "core.settings-tab.scope"), "scope tabs did not render");
@@ -219,7 +229,7 @@ for (const app of Object.values(APPS)) {
     await openSettings(child);
     await openSettings(s);
     const tabs = await scopeTabs(child);
-    assert.deepEqual(tabs.map((b) => b.label), ["전역", "프로젝트"]);
+    await scopeLabels(child, second);
     assert.deepEqual(tabs.map((b) => b.on), [true, false]);
     const [globalTab, projectTab] = await Promise.all(tabs.map((b) => child.rect("core.settings-tab.scope", b.index)));
     assert.equal(globalTab.y, projectTab.y);
@@ -296,7 +306,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(await mode(child), "light", "workspace must restore its project override");
     assert.equal((await child.get("core.window.workbench")).scheme, "light");
     await openSettings(child);
-    assert.deepEqual((await scopeTabs(child)).map((b) => b.label), ["전역", "프로젝트"]);
+    await scopeLabels(child, second);
     await closeSettings(child);
 
     await settings(s, { projectOpening: "tabs" }, "common");
