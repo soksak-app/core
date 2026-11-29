@@ -158,7 +158,7 @@ A page request names one grant by its `setting` key. For that request the host:
 
 Only a sidecar that declares `grant: true` receives the `grant` member. Every other sidecar receives the messages of [messages](#messages) unchanged, so protocol version 1 is unchanged for them.
 
-A grant request is not a session. Its `root` is the granted folder, the root of the surface stays the project at its first send ([messages](#messages)), the sidecar must not create or change a session for the request, and the host sends no `closed` message for it. The sidecar resolves every path against the `root` of the request, as it does for a project request.
+A grant request is not a session. Its `root` is the granted folder, the root of the surface stays the project at its first send ([messages](#messages)), the sidecar must not create or change a session for the request, and the host sends no `closed` message for it. The sidecar resolves every path against the `root` of the request, as it does for a project request. The host delivers the reply of a grant request to the window of its surface: it records that window for the surface until the window closes the surface, and a reply for that surface is no protocol violation, though the surface holds no session.
 
 A grant request holds no watch, snapshot, selection or other state, so a folder removed between two requests fails the next request only.
 

@@ -156,6 +156,9 @@ type sidecar struct {
 	surfaces map[string]bool
 	// closedSurfaces marks sessions this process must no longer deliver after native-view removal. c.mu protects it.
 	closedSurfaces map[string]bool
+	// grants holds, for each surface that sent a grant request to this process, the window that receives its replies. A grant request
+	// keeps no session, so the surface is not in surfaces and its close sends no closed message (docs/spec/sidecars.md). c.mu protects it.
+	grants map[string]SidecarOwner
 	// stopClosing is a close of this process that Stop removed from the closing list. A sidecar on standard input and output replies to this close while it ends,
 	// so that reply is not a failure (docs/spec/sidecars.md#messages). c.mu protects it.
 	stopClosing map[string]int
@@ -918,7 +921,12 @@ func (c *Sidecars) sendRootGuarded(ctx context.Context, owner SidecarOwner, name
 	case process.outbox <- queue(line, c.now()):
 		outdatedChanged = (started || !process.surfaces[surface] || c.owners[surface] == nil) && c.outdated(process)
 		// A grant request is sessionless: it records no surface, owner, root or persistent surface, so no close message follows it.
-		if !grant {
+		if grant {
+			if process.grants == nil {
+				process.grants = map[string]SidecarOwner{}
+			}
+			process.grants[surface] = owner
+		} else {
 			process.surfaces[surface] = true
 			c.owners[surface] = owner
 			// A surface of a window that shows no project has no session to keep: no retain list can name it without a root.
@@ -1128,6 +1136,10 @@ func (c *Sidecars) closeSurfaceMode(surface string, nativeView bool) bool {
 		}
 		c.mu.Unlock()
 	}()
+	// A grant request keeps no session, so its surface gets no closed message; its replies have no window after the close.
+	for _, process := range c.running {
+		delete(process.grants, surface)
+	}
 	if _, ok := c.owners[surface]; !ok {
 		return false
 	}
@@ -2972,6 +2984,10 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 		addressed := process.surfaces[event.Surface]
 		if process.closedSurfaces[event.Surface] {
 			owner = nil
+		}
+		// A surface that sent only grant requests has no session, and its replies go to the window that sent them.
+		if granted, ok := process.grants[event.Surface]; ok && !addressed {
+			addressed, owner = true, granted
 		}
 		c.mu.Unlock()
 		// A message of a surface that was never sent to this process is a protocol violation. When it was sent and there is no owner window, the message was sent by the sidecar

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1739: host가 folder grant 요청의 답을 그 표면의 창에 전달해요. 전에는 protocol 위반으로 보고 sidecar를 끝냈어요.
 - F1727, F1732, F1733, F1735: wailsv3, tauriv2, mygo에서 `e2e/commands.test.mjs` 18개가 모두 통과해요.
 - F1736: page-wire README와 recording runtime이 runtime이 적용하는 규칙대로, 기록한 케이스마다 시작 케이스 하나를 쓴다고 적어요.
 - F1733: page가 surface 배치의 답을 그 요청의 plane 원점으로 변환해서, 답이 오기 전에 plane이 움직여도 기록된 자리가 어긋나지 않아요.

@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -43,6 +44,42 @@ func TestGrantRequestSendsTheGrantedFolderAndKeepsNoSession(t *testing.T) {
 	}
 	if _, known := c.roots["tab-1"]; known || process.surfaces["tab-1"] || c.owners["tab-1"] != nil {
 		t.Fatalf("a grant request kept a session: roots %v, surface %v, owner %v", c.roots, process.surfaces["tab-1"], c.owners["tab-1"])
+	}
+}
+
+// grantReplyOwner records the messages that the window of a surface receives.
+type grantReplyOwner struct{ delivered *[]SidecarMessage }
+
+func (grantReplyOwner) ProjectRoot() string { return "/fixture/project" }
+func (grantReplyOwner) Emit(string, ...any) {}
+func (o grantReplyOwner) DeliverSidecarMessage(m SidecarMessage) {
+	*o.delivered = append(*o.delivered, m)
+}
+
+// The reply of a grant request goes to the window of its surface, and the grant keeps no session: the reply is no protocol violation,
+// and the close of the surface sends no closed message (docs/spec/sidecars.md).
+// contract: sidecars.requests.sends-grant-root
+func TestTheReplyOfAGrantRequestGoesToTheWindowOfItsSurface(t *testing.T) {
+	c, process := grantSendFixture(t, `{"executable":"grant","displayName":"soksak://sidecar/probe","protocol":1,"grant":true}`)
+	var delivered []SidecarMessage
+	if err := c.sendRootGuarded(context.Background(), grantReplyOwner{&delivered}, "fixture-grant", "tab-1", t.TempDir(), true,
+		json.RawMessage(`{"operation":"list"}`), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	receiveLine(t, process)
+	if violation := c.relay(process, strings.NewReader(`{"surface":"tab-1","body":{"entries":[]}}`+"\n")); violation != "" {
+		t.Fatalf("the reply of a grant request is a violation: %s", violation)
+	}
+	if len(delivered) != 1 || delivered[0].Surface != "tab-1" {
+		t.Fatalf("the window received %+v, want the reply of tab-1", delivered)
+	}
+	if c.closeSurface("tab-1") {
+		t.Fatal("the close of a surface that only sent grant requests waits for a closed reply")
+	}
+	select {
+	case line := <-process.outbox:
+		t.Fatalf("the close of a grant surface sent %s", line.bytes)
+	default:
 	}
 }
 

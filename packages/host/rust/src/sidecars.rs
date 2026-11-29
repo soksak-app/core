@@ -1328,6 +1328,9 @@ struct Process {
     surfaces: HashSet<String>,
     /// Sessions closed after native-view removal, whose later messages are discarded while a persistent owner remains.
     closed_surfaces: HashSet<String>,
+    /// The surfaces that sent a grant request to this process. A grant request keeps no session, so such a surface is not in
+    /// surfaces and gets no closed message; its replies go to the window in grant_owners (docs/spec/sidecars.md#folder-grant).
+    grant_surfaces: HashSet<String>,
     /// Ends when the read thread of a standard-I/O process has read the output to its end and judged it, so the stop
     /// reads the record of that judgment after it (docs/spec/sidecars.md#declaration-and-startup), and when the reader of a
     /// persistent connection has handled the end of the connection, so the stop ends after it.
@@ -1453,6 +1456,9 @@ struct State<O> {
     /// Enqueues an immutable status while the state lock orders mutations.
     status_changed: Option<StatusChanged<O>>,
     owners: HashMap<String, O>,
+    /// The window of each surface that sent a grant request, which receives the replies of its grant requests. The close of the
+    /// window removes it (docs/spec/sidecars.md#folder-grant).
+    grant_owners: HashMap<String, O>,
     /// The plugin of each surface of the last complete list of the project layouts, and None before the first list. A
     /// session stays recoverable while a layout holds its surface, also when the surface has not sent in this process.
     layout: Option<HashMap<String, String>>,
@@ -2099,6 +2105,7 @@ impl<O: Owner> Sidecars<O> {
                     closing_changed: None,
                     status_changed: None,
                     owners: HashMap::new(),
+                    grant_owners: HashMap::new(),
                     layout: None,
                     roots: HashMap::new(),
                     persistent_surfaces: HashMap::new(),
@@ -2870,6 +2877,17 @@ impl<O: Owner> Sidecars<O> {
                     .insert(name.to_string());
             }
         }
+        if delivered.is_ok() && grant {
+            state
+                .running
+                .get_mut(name)
+                .expect("started above")
+                .grant_surfaces
+                .insert(surface.to_string());
+            state
+                .grant_owners
+                .insert(surface.to_string(), owner.clone());
+        }
         if delivered.is_ok() && !cids.is_empty() {
             for _ in 0..state
                 .requests
@@ -2974,6 +2992,19 @@ impl<O: Owner> Sidecars<O> {
             // hook records the panic.
             .unwrap_or_else(PoisonError::into_inner);
         let key = owner.key();
+        // A grant request keeps no session, so its surface gets no closed message; its replies have no window after the close.
+        let granted: Vec<String> = state
+            .grant_owners
+            .iter()
+            .filter(|(surface, current)| current.key() == key && selected(surface))
+            .map(|(surface, _)| surface.clone())
+            .collect();
+        for surface in &granted {
+            state.grant_owners.remove(surface);
+            for process in state.running.values_mut() {
+                process.grant_surfaces.remove(surface);
+            }
+        }
         let gone: Vec<String> = state
             .owners
             .iter()
@@ -4551,6 +4582,7 @@ impl<O: Owner> Core<O> {
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
                 closed_surfaces: HashSet::new(),
+                grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
                 terminated,
             },
@@ -5280,6 +5312,7 @@ impl<O: Owner> Core<O> {
                 plugins: Vec::new(),
                 surfaces: HashSet::new(),
                 closed_surfaces: HashSet::new(),
+                grant_surfaces: HashSet::new(),
                 read_ended: Some(read_ended),
                 terminated: Arc::default(),
                 persistent: Some(PersistentConnection {
@@ -5772,10 +5805,15 @@ fn relay<O: Owner>(
             // default: a lock that a panicking thread poisoned still holds the sidecar state, which is only read; the
             // panic hook records the panic.
             let state = state.lock().unwrap_or_else(PoisonError::into_inner);
+            let granted = state
+                .running
+                .get(sidecar)
+                .is_some_and(|process| process.grant_surfaces.contains(&event.surface));
             let addressed = state
                 .running
                 .get(sidecar)
                 .is_some_and(|process| process.surfaces.contains(&event.surface))
+                || granted
                 || state
                     .stopping
                     .get(&pid)
@@ -5785,10 +5823,15 @@ fn relay<O: Owner>(
                 .get(sidecar)
                 .is_some_and(|process| process.closed_surfaces.contains(&event.surface));
             (
+                // A surface that sent only grant requests has no session, and its replies go to the window that sent them.
                 if closed {
                     None
                 } else {
-                    state.owners.get(&event.surface).cloned()
+                    state.owners.get(&event.surface).cloned().or_else(|| {
+                        granted
+                            .then(|| state.grant_owners.get(&event.surface).cloned())
+                            .flatten()
+                    })
                 },
                 addressed,
             )

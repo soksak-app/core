@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1739: The host delivers the reply of a folder grant request to the window of its surface; it ended the sidecar with a protocol violation before.
 - F1727, F1732, F1733, F1735: `e2e/commands.test.mjs` passes 18 of 18 on wailsv3, tauriv2 and mygo.
 - F1736: The page-wire README and the recording runtime state one start case per recorded case, the rule that the runtime applies.
 - F1733: The page converts the answer of a surface placement with the plane origin of its request, so a plane that moves before the answer does not shift the recorded seat.

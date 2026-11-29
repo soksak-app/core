@@ -158,7 +158,7 @@ sidecar는 `sidecar.json`에 `grant`를 선언한다([선언과 시작](#선언�
 
 `grant: true`를 선언한 sidecar만 `grant` 멤버를 받는다. 다른 sidecar는 [메시지](#메시지)의 메시지를 그대로 받으므로, protocol 버전 1은 그들에게 바뀌지 않는다.
 
-grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표면의 root는 처음 보낼 때의 project로 남으며([메시지](#메시지)), sidecar는 이 요청을 위해 session을 만들거나 바꾸지 않고, host는 이 요청에 대해 `closed` 메시지를 보내지 않는다. sidecar는 모든 경로를 project 요청과 같이 요청의 `root`에 대해 해석한다.
+grant 요청은 session이 아니다. 그 `root`는 grant된 폴더이고, 표면의 root는 처음 보낼 때의 project로 남으며([메시지](#메시지)), sidecar는 이 요청을 위해 session을 만들거나 바꾸지 않고, host는 이 요청에 대해 `closed` 메시지를 보내지 않는다. sidecar는 모든 경로를 project 요청과 같이 요청의 `root`에 대해 해석한다. host는 grant 요청의 답을 그 표면의 창에 전달한다. 창이 표면을 닫을 때까지 표면의 창을 기록하므로, 표면에 session이 없어도 그 표면의 답은 protocol 위반이 아니다.
 
 grant 요청은 watch, snapshot, 선택 같은 상태를 갖지 않는다. 그래서 두 요청 사이에 폴더가 사라지면 그다음 요청만 실패한다.
 
