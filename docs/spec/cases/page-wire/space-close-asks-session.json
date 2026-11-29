@@ -344,18 +344,9 @@
     },
     {
       "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
+        "result": {
+          "mode": "light"
+        }
       }
     },
     {
