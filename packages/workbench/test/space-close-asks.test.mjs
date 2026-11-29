@@ -13,6 +13,8 @@ import { pageMemorySaver } from "./support/memory-saver.mjs";
 
 const pluginId = "fixture-space-close";
 const wire = selectPageWire("space-close-asks-session");
+// The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
+wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
 
 const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true,
@@ -66,7 +68,8 @@ const { installCoreExposure } = await import("../core-exposure.js");
 // The stored layouts of the two spaces: the plane of the environment with the tab ids that the bytes of the draw give.
 const layoutOf = (byte) => {
   const kept = plane.fresh((buffer) => buffer.fill(byte));
-  return { state: kept.state, focusedId: kept.focusedId, windowSidebars: kept.windowSidebars, named: kept.named, sidebars: kept.sidebars };
+  return { state: kept.state, leader: kept.leader, lastCard: kept.lastCard, focusedId: kept.focusedId, windowSidebars: kept.windowSidebars,
+    named: kept.named, sidebars: kept.sidebars };
 };
 const PROJECT = {
   id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 2, activeSpaceId: "spc-aaaaaa",
@@ -88,6 +91,9 @@ projects.onSwitch({
 projects.begin(structuredClone({ common: COMMON, projects: [PROJECT], open: [] }));
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
+// A recording answers the host state from the workspace that the test seeds: the project of the three spaces that the test starts with.
+wire.seedWorkspace({ settings: { format: 1 }, "plugin-data": { format: 1, plugins: {} }, projects: { format: 4, projects: structuredClone([PROJECT]) },
+  open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
 await startPage(wire, store, projects, {});
 
 test("core.space.close asks about modified tabs before it removes the active space", { timeout: 5000 }, async () => {
