@@ -202,12 +202,11 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
-// the plugin of a plugin page.
+// settingsPageTitle is the title of the page in front: the name of the plugin of a plugin page, or the declared title of a core page
+// (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageTitle() string {
 	w := s.settingsTab
-	switch w.page {
-	case "plugin":
+	if w.page == "plugin" {
 		return w.chosen
 	}
 	// The head of a core page shows its declared title, which can differ from its menu name (docs/spec/settings.md#page-head).
@@ -219,16 +218,20 @@ func (s *Shell) settingsPageTitle() string {
 	if ok && head.Title != "" {
 		return head.Title
 	}
-	page, err := s.settings.Catalog.menuPageOf(w.page)
+	page, ok, err := s.settings.Catalog.declaredPage(w.page)
 	if err != nil {
 		s.errors.Show("settings title", err.Error(), "")
 		return ""
 	}
-	return page.Name
+	if !ok {
+		s.errors.Show("settings title", fmt.Sprintf("the workbench declaration has no settings page %s", w.page), "")
+		return ""
+	}
+	return page.Title
 }
 
-// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
-// another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
+// settingsPageDescription is the description of the page head: the declared description of a core page, in which the count placeholder
+// <N> is replaced by the catalog count, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageDescription() string {
 	head, ok, err := s.settings.Catalog.pageHead(s.settingsTab.page)
 	if err != nil {

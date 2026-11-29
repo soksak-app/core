@@ -19,6 +19,7 @@ import (
 type DeclaredPage struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
+	Title       string `json:"title"`
 	Description string `json:"description"`
 	// Icon is the declared design icon of the page in the menu, set for a page whose menu entry takes it from this declaration.
 	Icon     string            `json:"icon"`
