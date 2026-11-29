@@ -21,8 +21,13 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "d9974cb4-16cc-4b7d-8606-d64ca23a373f",
+      "example": "1ffa1d6d-dc3f-4c07-bfab-80445b90e0a2",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -396,7 +401,7 @@
               }
             ]
           },
-          "folders": 2,
+          "folders": "$tab-bytes",
           "installed": {
             "format": 3,
             "plugins": {
@@ -483,7 +488,7 @@
               }
             ]
           },
-          "folders": 2,
+          "folders": "$tab-bytes",
           "installed": {
             "format": 3,
             "plugins": {
@@ -583,7 +588,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

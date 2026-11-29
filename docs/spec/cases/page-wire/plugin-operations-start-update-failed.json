@@ -3,6 +3,13 @@
   "description": "The page subscribes to plugins-changed, reads the plugin state, which reports the failure of the update at start of the plugin probe in startUpdate, and reads the outdated sidecars.",
   "replay": false,
   "reason": "The case reports the failure of an update at start that the Go producer runs no window to observe, and the notice subscription needs a window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -15,7 +22,7 @@
           "core": "0.0.46",
           "registry": "file:///registry/index.json",
           "index": {
-            "format": 2,
+            "format": "$tab-bytes",
             "plugins": [],
             "sidecars": [],
             "packs": [],

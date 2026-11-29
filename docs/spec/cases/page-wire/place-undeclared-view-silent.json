@@ -11,6 +11,11 @@
         "tokens": {}
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -78,7 +83,7 @@
             {
               "id": "declared-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 0,
               "w": 3,
@@ -123,7 +128,7 @@
           {
             "id": "declared-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 0,
             "y": 0,
             "w": 3,
@@ -162,12 +167,12 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "declared-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 1,
               "y": 0,
               "w": 3,
@@ -212,7 +217,7 @@
           {
             "id": "declared-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 1,
             "y": 0,
             "w": 3,
@@ -288,7 +293,7 @@
             {
               "id": "declared-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 1,
               "y": 0,
               "w": 3,
@@ -297,7 +302,7 @@
             {
               "id": "silent-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 6,
               "y": 0,
               "w": 3,
@@ -351,7 +356,7 @@
           {
             "id": "declared-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 1,
             "y": 0,
             "w": 3,
@@ -360,7 +365,7 @@
           {
             "id": "silent-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 6,
             "y": 0,
             "w": 3,

@@ -97,6 +97,11 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -176,8 +181,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }

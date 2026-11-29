@@ -295,6 +295,11 @@
         }
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-aca7646a",

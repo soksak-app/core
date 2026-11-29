@@ -3,6 +3,13 @@
   "description": "The page cancels its open preparation once, sends the equal request again after the cancel, and presents it; a cancel of a presented preparation sends no call.",
   "replay": false,
   "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the calls syncSurfaces, cancelSurfaces and presentSurfaces.",
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -61,7 +68,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [],
           "chrome": {
             "controls": {

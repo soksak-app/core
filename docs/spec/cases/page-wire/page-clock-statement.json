@@ -85,7 +85,7 @@
               "level": "info",
               "event": "workbench.start",
               "fields": {
-                "started_at": 1,
+                "started_at": "<measured>",
                 "url": "wails://localhost/"
               }
             },

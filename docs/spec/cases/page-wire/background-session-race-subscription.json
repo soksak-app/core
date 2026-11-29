@@ -118,7 +118,7 @@
     {
       "reply": {
         "result": {
-          "authorization": "notDetermined",
+          "authorization": "$authorization",
           "error": null
         }
       }

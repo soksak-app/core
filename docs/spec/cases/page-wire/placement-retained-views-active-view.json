@@ -11,6 +11,11 @@
         "tokens": {}
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -114,12 +119,12 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "active-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 0,
               "w": 20,
@@ -164,7 +169,7 @@
           {
             "id": "active-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 0,
             "y": 0,
             "w": 20,

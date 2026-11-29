@@ -11,6 +11,11 @@
         "tokens": {}
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -90,7 +95,7 @@
             {
               "id": "retained-race-view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 0,
               "w": 20,
@@ -135,7 +140,7 @@
           {
             "id": "retained-race-view",
             "visible": true,
-            "scale": 2,
+            "scale": "$tab-bytes",
             "x": 0,
             "y": 0,
             "w": 20,
@@ -159,7 +164,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [],
           "chrome": {
             "controls": {

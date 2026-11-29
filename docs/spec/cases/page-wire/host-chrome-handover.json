@@ -3,6 +3,13 @@
   "description": "The page hands over a preparation to the next preparation, which commits it, cancels a handed-over preparation that the next preparation refused, and cancels a handed-over preparation when no handover follows.",
   "replay": false,
   "reason": "The producer runs only the calls log and workspace (docs/spec/cases/page-wire/README.md#producer-runs), and this case holds the calls syncSurfaces, cancelSurfaces and presentSurfaces.",
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -48,7 +55,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [],
           "chrome": {
             "controls": {

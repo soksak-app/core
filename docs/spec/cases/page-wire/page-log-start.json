@@ -33,7 +33,7 @@
               "level": "info",
               "event": "workbench.start",
               "fields": {
-                "started_at": 1791500000000.5,
+                "started_at": "<measured>",
                 "url": "app://workbench/index.html?window=w1"
               }
             }

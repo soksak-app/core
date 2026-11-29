@@ -83,6 +83,16 @@
       "type": "string",
       "example": "tab-oooooo",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "06daab8c-c1a9-40e4-98c3-550648cc3ed7",
+      "source": "page"
     }
   },
   "steps": [

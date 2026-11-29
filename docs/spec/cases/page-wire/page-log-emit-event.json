@@ -54,7 +54,7 @@
               "level": "warn",
               "event": "plugin.fixture.slow",
               "fields": {
-                "us": 9
+                "us": "<measured>"
               }
             }
           ]

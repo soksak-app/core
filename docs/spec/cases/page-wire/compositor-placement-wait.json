@@ -3,7 +3,13 @@
   "description": "The page prepares three layouts of one DOM surface of a plugin, and the host answers each syncSurfaces call only after the test releases it, with the placement that it applied: a visible rectangle, a hidden rectangle, and a visible rectangle after the sidebar grew.",
   "replay": false,
   "reason": "syncSurfaces reserves the native placement of a window, and the Go producer runs only log and workspace calls without a window.",
-  "variables": {},
+  "variables": {
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -42,7 +48,7 @@
             {
               "id": "surface",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 22,
               "y": 30,
               "w": 176,
@@ -94,7 +100,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "surface",
@@ -155,7 +161,7 @@
             {
               "id": "surface",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 212,
               "y": 30,
               "w": 206,

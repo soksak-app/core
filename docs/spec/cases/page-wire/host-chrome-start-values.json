@@ -97,7 +97,7 @@
             {
               "id": "view",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 0,
               "w": 3,
@@ -106,7 +106,7 @@
             {
               "id": "dom",
               "visible": true,
-              "scale": 2,
+              "scale": "$tab-bytes",
               "x": 0,
               "y": 4,
               "w": 3,
@@ -136,6 +136,11 @@
         }
       },
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }

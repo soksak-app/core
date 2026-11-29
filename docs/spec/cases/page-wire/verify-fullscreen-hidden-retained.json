@@ -12,6 +12,11 @@
       "type": "string",
       "example": "b55b9e2a-017b-4603-8d30-698362db4305",
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -130,7 +135,7 @@
     {
       "reply": {
         "result": {
-          "ticket": 2,
+          "ticket": "$tab-bytes",
           "placements": [
             {
               "id": "probe",
