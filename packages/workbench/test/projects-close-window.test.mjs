@@ -7,36 +7,40 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire, startPage } from "@soksak/runtime";
+import { host, selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
+import { loadWindowModules } from "./support/fresh-window.mjs";
 
 const PROJECT = {
   id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
   activeSpaceId: "spc-one", spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "one" } } }], settings: {},
 };
 // The stored settings store the operations of the page (the class call) and the start of the document (the class lifecycle).
+const COMMON = { "diagnostics.log": { lifecycle: "info", call: "info" } };
 const POLICY = { lifecycle: "info", input: "error", call: "info", io: "error", frame: "error" };
 
-// The case of the page start is selected by start, which every test calls too.
+// The page-wire case of the window that the test simulates; start selects it.
 let wire;
 
-// The window of the page: its address, its history and the error event that the page reports failures through.
-const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
-globalThis.document = dom.window.document;
-globalThis.location = dom.window.location;
-globalThis.history = dom.window.history;
-globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
-globalThis.ErrorEvent = dom.window.ErrorEvent;
 // The failures reported through the window error event.
 const reported = [];
-dom.window.addEventListener("error", (event) => reported.push(event.message));
 
-const projects = await import("../projects.js");
-const { orderedCallsAnswered } = await import("../host.js");
-const { HostWorkspaceStore } = await import("../host-store.js");
-const { set } = await import("../settings.js");
-const { logGate } = await import("../log-gate.js");
-const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
+// The page modules of the window that the test simulates; start loads them.
+let projects, orderedCallsAnswered, HostWorkspaceStore, set, logGate, flushEvents, recordWorkbenchStart, startPageStores;
+
+/**
+ * The document of a new window: its address, its history and the error event that the page reports failures through. Each
+ * window has its own document, so a listener that an earlier window attached cannot answer the calls of this window.
+ */
+function openDocument() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
+  globalThis.document = dom.window.document;
+  globalThis.location = dom.window.location;
+  globalThis.history = dom.window.history;
+  globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
+  globalThis.ErrorEvent = dom.window.ErrorEvent;
+  dom.window.addEventListener("error", (event) => reported.push(event.message));
+}
 
 /* Whether the person keeps a modified tab; the question is recorded in `order` and `asks`. */
 let kept = false;
@@ -45,32 +49,46 @@ let held = null;
 /* The questions and the emptied planes in the order of the callbacks, and the number of host calls at each question. */
 const order = [];
 const asks = [];
-projects.onSwitch({
-  check: () => {}, save: () => PROJECT.spaces[0].layout, load: () => {}, update: () => {}, retain: async () => {},
-  presented: async () => {}, empty: async () => { order.push("empty"); },
-  settleTabs: async () => { order.push("ask"); asks.push(wire.calls.length); if (held) await held; return !kept; },
-});
-
-// The start of the page: the first screen is the project home, and the start of the document is the first event that leaves the log.
-await start("projects-close-window-start");
-await orderedCallsAnswered();
-logGate.set(POLICY);
-recordWorkbenchStart(location, performance.timeOrigin);
-await flushEvents();
-await wire.finish();
 
 /**
- * Starts the page over the case of a test: the settings and the project list connect to the store of that case, so no call of the page
- * reaches the case of an earlier test. The address of the start names the project `project`, or no project, so no test starts at the
- * address that an earlier test left.
+ * Opens a window of the page over the case of a test, as a page that starts in a new window does: a new document, a new copy of the
+ * page modules, the registration of the project switch, and the start of the page. The address of the start names the project
+ * `project`, or no project, so no test starts at the address that an earlier test left.
  */
 async function start(name, { project = null } = {}) {
   wire = selectPageWire(name);
+  // The stored workspace of the window: the project that the window shows, and the replies of its window calls.
+  // The stored settings give the log policy of the window, as the page reads it at start: every class it names stores its level.
+  wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": COMMON["diagnostics.log"] }, projects: { format: 4, projects: [PROJECT] } });
+  for (const call of ["windowReady", "windowState", "windowCloseKept", "windowClose", "windowNew", "projectShown", "projectRelease", "projectRemoveAnswer"]) wire.declareReply(call, { result: null });
+  wire.declareReply("workspace:patch", { result: true });
+  openDocument();
   history.replaceState(null, "", project === null ? location.pathname : `${location.pathname}?project=${project}`);
+  kept = false;
+  held = null;
   order.length = 0;
   asks.length = 0;
+  const modules = await loadWindowModules(["projects.js", "host.js", "host-store.js", "settings.js", "log-gate.js", "page-log.js", "page-start.js"]);
+  projects = modules["projects.js"];
+  ({ orderedCallsAnswered } = modules["host.js"]);
+  ({ HostWorkspaceStore } = modules["host-store.js"]);
+  ({ set } = modules["settings.js"]);
+  ({ logGate } = modules["log-gate.js"]);
+  ({ flushEvents, recordWorkbenchStart } = modules["page-log.js"]);
+  ({ startPageStores } = modules["page-start.js"]);
+  projects.onSwitch({
+    check: () => {}, save: () => PROJECT.spaces[0].layout, load: () => {}, update: () => {}, retain: async () => {},
+    presented: async () => {}, empty: async () => { order.push("empty"); },
+    settleTabs: async () => { order.push("ask"); asks.push(wire.calls.length); if (held) await held; return !kept; },
+  });
+  // The start of the page: the first screen is the project home, and the start of the document is the first event that leaves the log.
   const store = new HostWorkspaceStore(host);
-  await startPage(wire, store, projects, {});
+  await startPageStores(store, projects, {});
+  wire.markStart();
+  await orderedCallsAnswered();
+  logGate.set(POLICY);
+  recordWorkbenchStart(location, performance.timeOrigin);
+  await flushEvents();
 }
 
 /** The names of the host calls of the page from the call at index `from` on. */
@@ -83,7 +101,8 @@ const eventsFrom = (from) => callsFrom(from, "log").filter(({ payload }) => payl
 
 // On a first run the starter install emits a plugin change before the page initialises its projects (F199.4).
 test("flushing the projects before initialise fails with an explicit error", async () => {
-  await assert.rejects(projects.flush(), { message: "projects.flush: the projects are not initialised" });
+  const fresh = (await loadWindowModules(["projects.js"]))["projects.js"];
+  await assert.rejects(fresh.flush(), { message: "projects.flush: the projects are not initialised" });
 });
 
 test("a window close request asks about modified tabs before it saves and closes", async () => {
@@ -147,11 +166,14 @@ test("removing the project shown in the window asks about modified tabs before i
 
 test("removing a project that another window shows asks that window and keeps the project when it refuses", async () => {
   await start("projects-close-window-remove-elsewhere");
+  // The owner window refuses the first question and permits the second.
+  wire.declareReply("projectRemoveAsk", [{ result: false }, { result: true }]);
   await projects.showHome();
   const from = wire.calls.length;
   // The host answers the first question of the owner window with a refusal and the second with the permission.
   assert.equal(await projects.close(PROJECT.id), false);
   await drained();
+  await flushEvents();
   assert.deepEqual(namesFrom(from), ["projectRemoveAsk", "log"], "the refusal of the owner window did not keep the project");
   assert.equal(wire.calls[from].payload, PROJECT.id);
   const second = wire.calls.length;
@@ -206,6 +228,7 @@ test("opening a project, removing it, opening a window and closing it are operat
   await projects.newWindow();
   await projects.close(PROJECT.id);
   // Another window adds the project again: the host announces the registry change and the window reads the registry.
+  wire.change({ state: "workspace", value: { projects: [structuredClone(PROJECT)] } });
   wire.deliverNotice({ event: "workspace-changed" });
   await projects.idle();
   await projects.activate(PROJECT.id);
@@ -242,6 +265,7 @@ test("the page flushes its event queue after the operation of the close starts a
   await projects.activate(PROJECT.id);
   kept = false;
   // A settings write that the host has not answered stands when the close request arrives; the close saves the settings first.
+  wire.holdNext("workspace:settings");
   const saving = set({ left: false }, "common", "core.settings.set");
   await orderedCallsAnswered();
   await drained();
@@ -258,12 +282,15 @@ test("the page flushes its event queue after the operation of the close starts a
   await drained();
   // The window ends with the call, so the queue that the drain hands to the writer of the host must already hold the first
   // event of the operation (F161.26): the batch that carries it stands between the geometry and the close.
+  // The write reply applies the settings, which sends the theme and the menu language of the window before the close. The order of the
+  // geometry, the drain and the close among the calls of the page is the criterion; the theme calls belong to the write.
   const sent = wire.calls.slice(from);
-  assert.deepEqual(sent.map(({ name }) => name), ["workspace", "windowState", "log", "windowClose"],
-    `the settings read, the geometry, the drain and the close ran in another order: ${namesFrom(from)}`);
+  const closing = sent.filter(({ name }) => ["windowState", "log", "windowClose"].includes(name));
+  assert.deepEqual(closing.map(({ name }) => name), ["windowState", "log", "windowClose"],
+    `the geometry, the drain and the close ran in another order: ${namesFrom(from)}`);
   assert.deepEqual(sent[0].payload, { kind: "snapshot" });
   assert.deepEqual(eventsFrom(from).map(({ event, fields }) => [event, fields]), [["workbench.window.operation", { action: "close" }]]);
-  assert.deepEqual(sent[3].cids, eventsFrom(from)[0].cids);
+  assert.deepEqual(closing[2].cids, eventsFrom(from)[0].cids);
   await wire.finish();
 });
 
@@ -277,6 +304,8 @@ test("a close request that follows a registry change without the shown project a
   order.length = 0;
   asks.length = 0;
   // The host answers the read of the registry that the change started after the close request arrived.
+  wire.holdNext("workspace:snapshot");
+  wire.change({ state: "workspace", value: { projects: [] } });
   wire.deliverNotice({ event: "workspace-changed" });
   wire.deliverNotice({ event: "project-close-request" });
   await drained();

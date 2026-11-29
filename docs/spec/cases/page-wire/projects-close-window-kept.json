@@ -4,207 +4,19 @@
   "replay": false,
   "reason": "The steps send the theme of the window and the window calls of a project (windowReady, projectFolder, projectOpen, projectShown, windowState and the calls that close the window and release or answer the removal of a project), which reach only a window, and the notices of the window reach only the listeners of a window; the Go producer runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-one",
-            "root": "/work/one",
-            "identity": "1:1",
-            "title": "one",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-one",
-            "spaces": [
-              {
-                "id": "spc-one",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    },
-                    "name": "one"
-                  }
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "cid-kept": {
+    "generated-3": {
       "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.3",
+      "example": "p871b0420-d6b9-4815-8359-9bd1894c18c4.2",
       "source": "page"
     },
-    "ts-us-kept": {
-      "type": "integer",
-      "example": 1791000000000471,
-      "source": "page"
-    },
-    "mono-ns-kept": {
-      "type": "integer",
-      "example": 5000000801,
-      "source": "page"
-    },
-    "page-identity": {
+    "generated-4": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "cid": {
-      "type": "string",
-      "example": "pa48d174c-bc80-4a19-90ad-d9ca4054792c.3",
-      "source": "page"
-    },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000020904,
-      "source": "page"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5020448769,
-      "source": "page"
-    },
-    "page-identity-2": {
-      "type": "string",
-      "example": "5f2a056e-1c6f-4891-9f3d-6af92b59dd4c",
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p5f2a056e-1c6f-4891-9f3d-6af92b59dd4c.3",
-      "source": "page"
-    },
-    "opened-at": {
-      "type": "integer",
-      "example": 1794617943279,
+      "example": "871b0420-d6b9-4815-8359-9bd1894c18c4",
       "source": "page"
     }
   },
+  "start": "start-0cd8759f",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowState"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/one"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/one",
-          "identity": "1:1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectOpen",
-        "payload": {
-          "id": "prj-one",
-          "root": "/work/one",
-          "separate": true,
-          "geometry": null
-        },
-        "cids": [
-          "$cid"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "local": true
-        }
-      }
-    },
     {
       "call": {
         "name": "log",
@@ -212,78 +24,18 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us",
-              "mono_ns": "$mono-ns",
-              "start": "$page-identity-2",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
               "level": "info",
-              "event": "workbench.project.operation",
+              "event": "workbench.start",
               "fields": {
-                "action": "open",
-                "project": "prj-one"
-              },
-              "cids": [
-                "$cid-2"
-              ]
+                "started_at": "<measured>",
+                "url": "http://soksak.test/index.html?project=prj-one"
+              }
             }
           ]
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "projectShown",
-        "payload": {
-          "project": {
-            "id": "prj-one",
-            "root": "/work/one",
-            "title": "one"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-one",
-          "patch": {
-            "lastOpened": "$opened-at"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
       }
     },
     {
@@ -300,7 +52,7 @@
       "call": {
         "name": "windowCloseKept",
         "cids": [
-          "$cid-kept"
+          "$generated-3"
         ]
       }
     },
@@ -316,16 +68,16 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-kept",
-              "mono_ns": "$mono-ns-kept",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-4",
               "level": "info",
               "event": "workbench.window.operation",
               "fields": {
                 "action": "close_kept"
               },
               "cids": [
-                "$cid-kept"
+                "$generated-3"
               ]
             }
           ]
