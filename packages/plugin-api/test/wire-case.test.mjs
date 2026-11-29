@@ -112,6 +112,14 @@ test("a case that holds a clock step is refused, since no case holds the clock r
   assert.throws(() => withCase(kase, false, () => undefined), /clock-held-fixture.*clock/);
 });
 
+// A recording replaces the case that it writes, so the stale clock steps of that case are not read as a refusal of the recording.
+test("a recording of a case that holds a clock step is accepted, and the clock request is answered without a step", () => {
+  const kase = { name: "clock-recorded-fixture", replay: true, steps: [{ call: CLOCK_REQUEST }, { reply: { result: { ts_us: "<measured>", mono_ns: "<measured>" } } }] };
+  const outcome = withCase(kase, true, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST)));
+  assert.equal(outcome.error, undefined);
+  assert.equal(Number.isInteger(outcome.reply.result.ts_us) && outcome.reply.result.ts_us > 0, true);
+});
+
 test("a replay answers the clock request with the one fixed reading", () => {
   const kase = { name: "clock-replay-fixture", replay: true, steps: [] };
   const outcome = withCase(kase, false, (wire) => wire.match(wire.onTheWire(CLOCK_REQUEST)));
