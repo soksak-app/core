@@ -271,6 +271,13 @@ type pluginHead struct {
 	about []string
 }
 
+// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
+type pluginHead struct {
+	back  *SettingsControl
+	name  string
+	about []string
+}
+
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
 type settingsModel struct {
 	close        *SettingsControl
@@ -1534,6 +1541,10 @@ func (s *SettingsStore) SetSystemDark(dark bool) {
 func (s *SettingsStore) Palette() (Palette, error) {
 	name, _ := s.Value("theme").(string) // silent: the settings store checks the type of the value.
 	theme, err := s.Catalog.Theme(name)
+	if err != nil {
+		return Palette{}, err
+	}
+	declared, err := Declared()
 	if err != nil {
 		return Palette{}, err
 	}
