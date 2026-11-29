@@ -526,6 +526,14 @@ func (s *Shell) forgetStrips() {
 	}
 }
 
+// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (settings-36 11.html, .card-h color fg2).
+func (s *Shell) cardTabColor(on bool) ui.Color {
+	if on {
+		return s.palette.Fg
+	}
+	return s.palette.Fg2
+}
+
 // tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (settings-36 11.html, .card-h).
 func (s *Shell) tabText() (float32, string) {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.cardTabAtBase / s.metrics.textBase, s.metrics.cardTabFont
@@ -570,8 +578,8 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 	family := s.fontFamily()
 	mark := spanWidth(c, ui.Span{Text: tabCloseMark, Size: size, Font: family})
 	holder := tabHolder(c, tab.ID)
-	color := s.palette.Muted
-	if on || holder.Hovered() {
+	color := s.cardTabColor(on)
+	if holder.Hovered() {
 		color = s.palette.Fg
 	}
 	if s.dragging != nil && s.dragging.tab == tab.ID {

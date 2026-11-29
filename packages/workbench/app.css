@@ -348,7 +348,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* A tab is at most 200 points wide, so one long title leaves the width of the strip to the other tabs; the name is cut with
    an ellipsis inside that bound, and the tab shows the whole name as its tooltip (docs/spec/example-model.md#card-tabs). */
 .tab{display:flex;align-items:center;gap:var(--tab-gap);padding:var(--tab-pad-y) var(--tab-pad-x);border-radius:var(--r-xs);
-  font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--muted);cursor:grab;user-select:none;white-space:nowrap;
+  font-family:var(--card-tab-font-stack);font-size:var(--card-tab-font-size);color:var(--fg2);cursor:grab;user-select:none;white-space:nowrap;
   flex:0 0 auto;max-width:var(--tab-max-w)}
 .tab:hover{color:var(--fg)}
 .tab[data-active=true]{color:var(--fg);background:var(--chip-sel)}
