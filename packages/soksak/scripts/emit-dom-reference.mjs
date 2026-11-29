@@ -20,6 +20,7 @@ export function emitDomReference(file) {
   if (!text.startsWith(line)) writeFileSync(file, `${line}\n${text}`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+// import.meta.main names the entry module through the resolved path, so a run through a linked folder writes the file as a direct run does.
+if (import.meta.main) {
   emitDomReference(fileURLToPath(new URL('../dist/dom.d.ts', import.meta.url)));
 }

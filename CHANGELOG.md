@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1685: The DOM reference script of `packages/soksak` runs as the entry module through `import.meta.main`, so a run through a linked folder writes the reference.
 - F1684: The import check of the fixture registry test names the GitHub stub of the kit.
 - F1683: `make create-published-cases` copies the published view-wire case, and the published copy holds the case without clock steps.
 - F1681: Nine workbench tests declare their plugin state, install, update state and modal place, `modal-error-toasts` waits for the dismissal on the timers of the page, and their page-wire cases are recorded from the current page.
