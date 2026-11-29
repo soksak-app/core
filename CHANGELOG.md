@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1759: The hidden view reload check stores only the log classes of the events that it reads, so a run stays within the volume budget.
+- F1731, F1737, F1740, F1742, F1745, F1746, F1753: The commands, sidebar, window sidebar, hidden view, layout failure and section checks pass on wailsv3, tauriv2 and mygo.
 - F1753: `core.sidebars` of the page reports no sidebar while the settings tab is in front, as mygo reports it, because the window draws none.
 - F1738, F1741, F1743, F1747–F1750, F1752, F1754–F1758: The projects, settings and retained view checks pass on wailsv3, tauriv2 and mygo.
 - F1758: Each segment entry of the mygo settings status carries the value that it writes, and the settings check reads the declared rows from the manifest.

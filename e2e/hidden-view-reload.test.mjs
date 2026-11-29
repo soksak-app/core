@@ -6,7 +6,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { EVERY_LEVEL } from "@soksak/window-check/log-policy.mjs";
 import { allRows, tailOf } from "@soksak/window-check/chains.mjs";
 import { fresh, START_PLUGIN } from "./fixture.mjs";
 import { ensureRasters, REGION } from "./raster-probe.mjs";
@@ -28,7 +27,9 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: a hidden view session detaches and reattaches its image across reload`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     const fixtureStart = await tailOf(s);
-    await fresh(s, { settings: { memorySaver: false }, log: EVERY_LEVEL, reads: READS });
+    // The policy stores the classes of the events that the check reads, lifecycle and io: the step records of the frame class at every
+    // level would exceed the volume budget of the run (docs/spec/logging.md#volume-budget).
+    await fresh(s, { settings: { memorySaver: false }, log: { lifecycle: "trace", io: "debug" }, reads: READS });
     const [raster] = await ensureRasters(s, 1);
     const surface = raster.surface;
     const beforeSession = await s.until("rasterprobe.session", (state) => Boolean(state?.session),
