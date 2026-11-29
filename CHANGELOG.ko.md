@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1368: document region의 still capture가 wailsv3, tauriv2, mygo에서 window check를 통과해서 region capture가 완료됐어요.
 - F1731: status `core.projects`가 고정이 저장되지 않은 project의 `pinned`를 false로 보고하고, window check가 선언된 parameter로 `core.settings.reset`을 보내요.
 - F1730: web host에서 settings tab의 Select가 mygo shell처럼 선택지들의 command를 status에 보고해요.
 - F1729: F1227, F1217-11을 하위 항목과 함께 완료로 바꾸고, F1289는 하위 항목 F1624를 기다리는 waiting으로 바꾸고, 진행하는 작업이 없는 release scope 행 12개를 waiting으로 바꿨어요.
