@@ -265,19 +265,6 @@
     },
     {
       "call": {
-        "name": "debugSaveAll"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "saved": "/d/soksak.tar.gz",
-          "total": 3000
-        }
-      }
-    },
-    {
-      "call": {
         "name": "overlayPlace",
         "payload": {
           "id": "debug",
