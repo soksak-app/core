@@ -126,9 +126,14 @@ for (const app of Object.values(APPS)) {
     await section(s, "installed");
     const list = await s.until("core.settings-tab", (tab) => tab.plugin === null && tab.listed.length > 0,
       "the plugin list did not show");
-    // The list holds the enabled installed plugins of the configuration, in the order of their ids.
+    // The list holds the enabled installed plugins of the configuration: the rows with a problem first, then the rows with an update, then
+    // the rest, each group by name with localeCompare (docs/spec/settings.md#installed).
     const { plugins: installed } = JSON.parse(readFileSync(join(s.app.configDir, "plugins", "installed.json"), "utf8"));
-    assert.deepEqual(list.listed, Object.keys(installed).filter((id) => installed[id].enabled).sort());
+    const { plugins: pluginList, updates } = await s.get("core.plugins");
+    const pluginRows = Object.fromEntries(pluginList.map((row) => [row.id, row]));
+    const group = (id) => (["refused", "requires", "reload"].includes(pluginRows[id].state) ? 0 : updates.some((row) => row.id === id) ? 1 : 2);
+    assert.deepEqual(list.listed, Object.keys(installed).filter((id) => installed[id].enabled)
+      .sort((a, b) => group(a) - group(b) || pluginRows[a].name.localeCompare(pluginRows[b].name)));
     assert.equal(list.query, "");
     const rows = list.controls.filter((c) => c.name === "core.settings-tab.plugin-row");
     assert.deepEqual(rows.map((c) => c.command?.params?.plugin), list.listed);

@@ -325,6 +325,10 @@ for (const app of Object.values(APPS)) {
     await startTab(s);
     const space = await child.run("core.space.add");
     await child.run("core.space.rename", { id: space.id, title: "Saved space" });
+    // The start state of a check links only the left window sidebar, so the project links the set list on the right too, which gives
+    // the right window sidebar whose width the space saves.
+    await settings(child, { links: [{ place: "left", plugin: null, set: "list" }, { place: "right", plugin: null, set: "list" }] }, "project");
+    await child.until("core.grid", (grid) => grid.cards.some((card) => card.id === "right"), "the right window sidebar did not stand");
     await child.run("core.grid.size", { card: "right", axis: "x", size: 213 });
     await child.run("core.grid.size", { card: "left", axis: "x", size: 215 });
     await settings(child, { left: false }, "project");
