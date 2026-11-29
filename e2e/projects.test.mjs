@@ -292,8 +292,9 @@ for (const app of Object.values(APPS)) {
     assert.equal(await mode(child), "dark", "the project home must apply common settings after leaving a project");
     assert.equal((await child.get("core.window.workbench")).scheme, "dark");
     await openSettings(child);
-    const homeTabs = await scopeTabs(child);
-    assert.deepEqual(homeTabs.map((b) => ({ label: b.label, on: b.on })), [{ label: "전역", on: true }]);
+    // On the project home no project is selected, so the page head has no scope segment (docs/spec/settings.md#page-head).
+    assert.deepEqual((await child.get("core.settings-tab")).controls.filter((c) => c.name === "core.settings-tab.scope"), [],
+      "the project home shows the scope segment");
     await press(child, "core.settings-tab.nav", "nav:workspace");
     await control(child, "core.settings-tab.choice", "projectOpening", () => true, "the project home does not show projectOpening");
     await press(child, "core.settings-tab.nav", "nav:look");

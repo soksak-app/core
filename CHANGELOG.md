@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1750: The projects check requires that the project home shows no scope segment.
+- F1751: A check that ends at its limit names the waits of every window of the check with their last values.
 - F1739, F1744: `e2e/grant-folder.test.mjs` passes 3 of 3 on the three hosts.
 - F1748: The mygo settings status lists every exposed element of the tab with its element name, and names the section chips `core.settings-tab.value-chip`.
 - F1749: The projects check requires the common value of an overridden setting in the common scope.

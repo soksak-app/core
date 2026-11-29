@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1750: projects check가 project home에 scope segment가 없는지 확인해요.
+- F1751: limit에서 끝난 check가 check의 모든 window의 기다림을 마지막 값과 함께 보고해요.
 - F1739, F1744: `e2e/grant-folder.test.mjs`가 세 host에서 3개 모두 통과해요.
 - F1748: mygo settings status가 tab에 노출된 element를 모두 element 이름과 함께 나열하고, section chip을 `core.settings-tab.value-chip`으로 불러요.
 - F1749: projects check가 common scope에서 덮어쓴 설정의 common 값을 요구해요.
