@@ -2122,6 +2122,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1230",
+    implementation: [
+      { file: "packages/host/go/src/sidecar_grant.go", symbol: "func resolveGrantFolder(configDir, plugin, sidecar, key string) (string, error)" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/sidecar_grant_test.go", id: "TestResolveGrantFolderNamesTheFolderOrRefusesIt" },
+      { file: "packages/host/go/src/sidecar_grant_view_test.go", id: "TestViewGrantRequestSendsTheSettingFolderAsRoot" },
+      { file: "e2e/grant-folder.test.mjs", id: "a folder grant lists the granted folder outside the project and a request without it stays in the project" },
+    ],
+    expected: "A plugin that declares a folder grant reads the granted folder outside the project through its sidecar, and a request without the grant stays in the project.",
+    levels: ["unit", "application"],
+  },
+  {
     id: "F1230-2-1",
     implementation: [
       { file: "e2e/fixtures/sidecars/grantprobe/package.json", symbol: "\"build\": \"GOWORK=off go build -o bin/sok-grantprobe .\"" },

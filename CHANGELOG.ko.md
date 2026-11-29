@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1230, F1230-2, F1230-2-2, F1694, F1721, F1722, F1724: folder grant, sidebar, window sidebar check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1761: mygo settings chip이 앞에 있을 때도 투명 border를 유지해서, tab이 앞으로 와도 너비가 바뀌지 않아요.
 - F1760: component sheet check가 verification error 없이 wailsv3, tauriv2, mygo에서 통과해요.
 - F1760: page가 창이 plane을 그리는 동안에만 plane을 검증해서, settings tab이 앞에 있는 동안의 검증이 숨겨진 surface를 비교하지 않아요.
