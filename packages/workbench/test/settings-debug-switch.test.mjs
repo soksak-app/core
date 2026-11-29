@@ -23,6 +23,8 @@ test("the debug switch runs core.settings.debug and is on only when the trace an
   await ctx.run("core.settings.change", { key: "diagnostics.log", value: { call: "trace" }, scope: "common" });
   await ctx.run("core.settings-tab.nav", { page: "diag" });
   assert.equal(debugSwitch()?.getAttribute("aria-checked") === "true", false, "the switch is on while one class is not at trace");
+  // The debug state is switched off again, so the trace that the test turned on does not run after it.
+  await ctx.run("core.settings.debug", { on: false });
 });
 
 // The debug row takes its label from the declared row it is drawn from, and writes no label of its own (docs/spec/settings.md#pages).
