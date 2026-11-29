@@ -54,6 +54,14 @@ export function sidebarNote(group) {
 }
 
 /**
+ * The sidebar text of a group's warning: the plugin name and the count of its missing sections in the set, as the design states it
+ * (settings-36 11, missingNote). It names the plugin once for each group.
+ */
+export function sidebarNote(group) {
+  return `${group.name} 플러그인이 없어 섹션 ${group.sections.length}개를 못 보여 준다`;
+}
+
+/**
  * The title, text and button of a group's warning, or null when the plugin needs no warning (a plugin that is reloading). The title names
  * the plugin and the text states its state and its section count (docs/spec/plugins.md#missing-plugins). The install button is absent when
  * the catalog does not list the plugin (latest is null).

@@ -1114,6 +1114,9 @@
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-4: The language row of the 동작 page is a select of 자동 (시스템), 한국어, English and 日本語 in the mygo host too; the mygo row named the automatic choice 자동.
 - F1217-17-2: The mygo host draws the row 열기 방식 in the project scope disabled, and labels its second value 현재 창의 새 탭 as the spec states.
+- F1290-14-2: The sidebar chips take the design background, and the sidebar missing-plugin note uses the design font stack and text.
+- F1290-14-1: The sidebar tab strip is a row of chips with the design metric values, and the sidebar missing-plugin note has the design warn icon in a grid.
+- F1290-11-2: The project and space tab strips draw each tab, its name, close control, rename field, + button and project column through components-bar.js.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.
@@ -1193,6 +1196,16 @@
 - F1290-13: The notice center, the notice mark of a tab and the notice view draw every object through a component, and the component check finds nothing in their files.
 - F1290-13-1: The notice center draws the icon read-all control, the radio filter with the quiet switch, the side column of an entry, the empty state and the foot without a trailing period, as the specification states. The mygo panel reads the declared radius, icon box, section paddings and dot placement.
 - F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge `오류` with tone warn for a part with an error, Chip with `source` reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
+- F1290-9: The project home draws its objects through components of `components.js`, and the component check reports no finding for `home.js`.
+- F1290-22: The project home matches the design launcher in its markup: icons, action labels, listbox and option roles, pin state, row tint and footer keys.
+- F1290-22: The project home matches the design launcher in its markup and sizes: icons, labels, listbox and option roles, pin state, row tint, footer keys, and every size as a metric of workbench.json.
+- F1290-26: The shell modules draw their objects through components of `components-shell.js`, and the check reports no finding for the picker, surface status, activity and dialog seat.
+- F1290-19: The placeholder of a tab and the version mismatch page of the plane draw their objects through components of `components-card.js`.
+- F1290-18: The window sidebars and the card sidebars of the plane draw their objects through components of `components-card.js`.
+- F1290-17: The card creation and the card head of the plane draw their objects through components of `components-card.js`.
+- F1290-9: The project home draws its objects through components of `components-home.js`, and the component check reports no finding for `home.js`.
+- F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.
+- F1250-2-5: The web readers take the value forms of the data components: Status reads the parts of core.setup and shows the badge 오류 with tone warn for a part with an error, Chip with source reads its {value, label} list, Chip remove is a boolean that draws the × with the item command, and a source that gives null draws the empty state.
 - F1217-17-8: The web host draws the plus icon on the button 설치 of a Browse row.
 - F1231-3-2: The seat test of a section body expects a fill section 214 points high from before the head row and the status row existed; it now derives the height from the declared foot-h. The code is unchanged.
 - F1231-3-1: The window sidebar head and seat tests count the warning line of a missing section above the set.
