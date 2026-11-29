@@ -2,7 +2,7 @@
   "name": "settings-refused-control",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-0f7ffc9b",
   "steps": [
     {
       "call": {
@@ -41,6 +41,46 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "memorySaver": false
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "error": "the configuration directory is read-only"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "memorySaver": true
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-3"
       }
@@ -63,82 +103,30 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "the configuration directory is read-only",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -148,20 +136,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -185,8 +162,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -197,8 +174,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -209,8 +186,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -329,8 +306,23 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "4bbe8e0f-4399-41fa-bf04-cb88c7087ed9",
+      "example": "p1310d2c7-e000-4518-abff-c8a63707793c.1",
       "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T09:56:52.854+09:00",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "1310d2c7-e000-4518-abff-c8a63707793c",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }

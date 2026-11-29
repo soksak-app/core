@@ -2,7 +2,7 @@
   "name": "settings-plugin-data-sources",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-ae336283",
   "steps": [
     {
       "call": {
@@ -19,82 +19,30 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -104,19 +52,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -136,13 +73,82 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -162,13 +168,108 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -188,13 +289,134 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -214,13 +436,160 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -240,13 +609,186 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-6",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-6",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -266,13 +808,212 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-6",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-6",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-6",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-6",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-7",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-7",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -292,13 +1033,119 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"mcp\",\"label\":\"MCP 등록\",\"path\":\"~/.claude.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"ton",
+              "text": "e\":\"err\",\"label\":\"<깨짐> \\\"따옴표\\\" /\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-3",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":1.5,\"label\":7},{\"value\":1e+21,\"label\":\"큰 수\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-4",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"busy\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-4",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-5",
+              "kind": "error",
+              "title": "plugin probe status probe.badges: the Badge reads [{label, tone}] with a tone of ok, warn, acc or neutral, it has [{\"lab",
+              "text": "el\":\"켜짐\",\"tone\":\"ok\",\"title\":\"설명\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-5",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-6",
+              "kind": "error",
+              "title": "plugin probe status probe.chips: the Chip reads [{value, label}] with a text or number value and a text label, it has [{",
+              "text": "\"value\":\"dom\",\"label\":\"DOM\",\"hint\":\"문서\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-6",
+              "count": 1,
+              "read": true
+            },
+            {
+              "id": "notice-7",
+              "kind": "error",
+              "title": "plugin probe status probe.rows: the Status reads [{id, label, path, state}] of texts with a state of ok, diff, missing o",
+              "text": "r error, it has [{\"id\":\"a\",\"label\":\"첫째\",\"path\":\"/one/a.json\",\"state\":\"ok\",\"note\":\"메모\"}]",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-7",
+              "count": 1,
+              "read": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -321,8 +1168,48 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "7af082b0-e466-4adc-8b6a-683605319a0b",
+      "example": "11d2b7f8-8486-4198-b56c-81ac7de5a1ad",
       "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.430+09:00",
+      "source": "page"
+    },
+    "notice-at-2": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.469+09:00",
+      "source": "page"
+    },
+    "notice-at-3": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.489+09:00",
+      "source": "page"
+    },
+    "notice-at-4": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.505+09:00",
+      "source": "page"
+    },
+    "notice-at-5": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.520+09:00",
+      "source": "page"
+    },
+    "notice-at-6": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.534+09:00",
+      "source": "page"
+    },
+    "notice-at-7": {
+      "type": "string",
+      "example": "2026-11-29T09:56:49.548+09:00",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }
