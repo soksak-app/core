@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1675: The feature links name the kit 0.0.20 release, the completed-item call that reads `checklistText`, and the release checklist that holds the moved sentence.
 - F1674: Core pins the kit release 0.0.20.
 - F1673: The fsnotify fork is replaced at its tag `v1.10.1-soksak.1`, and the mygo host requires `workbench-mygo` at `v0.0.0` with a replacement by its folder, so no Go module of core names a commit.
 - F1672: The 1737 trees that ended before v0.0.61 moved from `docs/features.md` to `docs/features/v0.0.61/features.md`, in both languages, and the checklist readers of core read the open checklist with the release checklists.
