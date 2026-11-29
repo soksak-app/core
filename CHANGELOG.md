@@ -1347,6 +1347,9 @@
 - F1266: The mygo host reports the plugin folder count as `folders` and reads the state again on `plugins-folders-changed`.
 - F1250-4: The mygo page of a plugin draws its settings pages from the declaration: each section is a group with its boundary label, a Select lists the label and the hint of each value, Number is a stepper, and a Button draws its declared icon before its label.
 - F1250-4: The toggle of a setting is 34 by 20 points with radius 10, the design size; the focus outline check tolerates anti-aliased pixels.
+- F1284-3: The right sidebar fold test closes the missing-plugin warning toast that covers the fold at 1200 points before the click, as a person does; the toast stays until its × closes it. The code is unchanged.
+- F1284-2: The link test to a missing set supplies the notice store that the sidebars require (F1231-1). The check of the environment error is unchanged.
+- F1284-1: The theme swatch gap test expects 6 points, the gap of the design's theme grid and of `theme-grid-gap`; it expected 8 points, a stale value. The code is unchanged.
 - F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
 - F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
 - F1250-2-0d: The Go and Rust readers check the Folder component, the typed values (all text or all integers, with icon keys matched by their text form) and the item scope, which must be "global" and needs a key, as the case table states.

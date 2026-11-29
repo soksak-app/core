@@ -1346,6 +1346,9 @@
 - F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
 - F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.
 - F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
+- F1284-3: 우측 sidebar fold test는 1200 point 폭에서 fold를 가리는 누락된 plugin 경고 토스트를 클릭 전에 닫는다. 사용자가 하는 것과 같다. 토스트는 ×로 닫힐 때까지 남는다. 코드는 바뀌지 않았다.
+- F1284-2: 없는 set link test가 sidebar가 요구하는 notice store를 넘긴다(F1231-1). environment 오류 검사는 바뀌지 않았다.
+- F1284-1: theme swatch gap test가 6 point를 기대한다. 이는 design의 theme grid gap이자 `theme-grid-gap`의 값이다. 이전 test는 오래된 8 point를 기대했고, 코드는 바뀌지 않았다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
 - F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
 - F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope("global"이어야 하고 key가 필요)를 case 표대로 검사한다.
