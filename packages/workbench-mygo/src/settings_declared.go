@@ -758,6 +758,9 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 			if !slices.Contains(declaredDrawnComponents, item.Component) {
 				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
 			}
+			if !slices.Contains(declaredDrawnComponents, item.Component) {
+				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
+			}
 			position++
 		}
 	}
