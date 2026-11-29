@@ -100,12 +100,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "tab-6xjfr3",
+      "example": "tab-l4dff5",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "a77caa02-44e7-4b2c-94e6-949f73c6db18",
+      "example": "5c9ca133-b799-4735-a21f-f2570bab76a3",
       "source": "page"
     }
   },
@@ -169,7 +169,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -181,7 +181,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -221,7 +221,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

@@ -144,21 +144,6 @@
       }
     },
     {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-bbbbb1",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
       "notice": {
         "event": "sidecar-message",
         "payload": {
@@ -225,6 +210,101 @@
             "session": "ses-keep",
             "state": "working"
           }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarListen",
+        "payload": {
+          "sidecar": "@scope/fixture-sidecar",
+          "id": "tab-bbbbb1",
+          "on": true
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },

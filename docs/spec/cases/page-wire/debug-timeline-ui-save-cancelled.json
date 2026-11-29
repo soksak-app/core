@@ -192,7 +192,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": "$statuses"
+          "workbench": []
         }
       }
     },
@@ -350,17 +350,33 @@
     },
     {
       "call": {
-        "name": "overlayPlace",
-        "payload": "$place-3"
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
       }
     },
     {
       "reply": {
         "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },

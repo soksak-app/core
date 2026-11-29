@@ -223,6 +223,7 @@
       "source": "host"
     }
   },
+  "start": "start-deb01532",
   "steps": [
     {
       "call": {
@@ -388,7 +389,7 @@
           "geometry": null
         },
         "cids": [
-          "$cid-open"
+          "$generated-1"
         ]
       }
     },
@@ -406,9 +407,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-open",
-              "mono_ns": "$mono-ns-open",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -416,7 +417,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-open"
+                "$generated-1"
               ]
             }
           ]
@@ -438,7 +439,67 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            },
+            "projectOpening": "replace"
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            },
+            {
+              "id": "prj-two",
+              "root": "/work/two",
+              "identity": "2:2",
+              "title": "two",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-two",
+              "spaces": [
+                {
+                  "id": "spc-two",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "two"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
       }
     },
     {

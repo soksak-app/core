@@ -218,6 +218,11 @@
       "type": "integer",
       "example": 5000000789,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "acf3a1dc-dbc1-4751-8dac-9cfffc36cdac",
+      "source": "page"
     }
   },
   "steps": [
@@ -232,6 +237,54 @@
           "authorization": "notDetermined",
           "error": null
         }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(0, 0, 0)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 1,
+          "h": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -307,54 +360,6 @@
     },
     {
       "call": {
-        "name": "overlayShow",
-        "payload": {
-          "id": "picker",
-          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
-          "rect": {
-            "x": 2,
-            "y": 2,
-            "w": 0,
-            "h": 0
-          },
-          "mode": "menu",
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          },
-          "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
-          "css": ".card { --bw: 1px; --divider: 1px; }",
-          "border": "rgb(0, 0, 0)",
-          "radius": 0
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 2,
-          "y": 2,
-          "w": 1,
-          "h": 1
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -368,7 +373,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             }
           ]
@@ -395,7 +400,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -457,6 +462,17 @@
     },
     {
       "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "exposureForward",
         "payload": {
           "id": 2,
@@ -483,8 +499,24 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-5",
+              "mono_ns": "$mono-ns-5",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
       }
     },
     {
@@ -499,15 +531,14 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
               "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 3
+                "where": "tab error tab-eeeeee",
+                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
               }
             }
           ]
@@ -558,23 +589,8 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "tab error tab-eeeeee",
-                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
-              }
-            }
-          ]
-        }
+        "name": "overlayHide",
+        "payload": "picker"
       }
     },
     {
@@ -610,17 +626,6 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -634,7 +639,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -646,7 +651,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -673,7 +678,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -735,29 +740,6 @@
     },
     {
       "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 4,
-          "surface": "tab-gggggg",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-gggggg"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -774,15 +756,113 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-11",
-              "mono_ns": "$mono-ns-11",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(0, 0, 0)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 1,
+          "h": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "tab-iiiiii",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "tab-iiiiii"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
               }
             }
           ]
@@ -836,79 +916,6 @@
         "name": "exposureForward",
         "payload": {
           "id": 5,
-          "surface": "tab-iiiiii",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-iiiiii"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-12",
-              "mono_ns": "$mono-ns-12",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": 1
-              }
-            },
-            {
-              "ts_us": "$ts-us-13",
-              "mono_ns": "$mono-ns-13",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 3
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 6,
           "surface": "tab-mmmmmm",
           "method": "command.run",
           "params": {
@@ -929,6 +936,82 @@
     },
     {
       "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "tab error tab-mmmmmm",
+                "text": "저장하지 못했습니다 · fixture-close-modified.save left the tab modified"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "overlayShow",
         "payload": {
           "id": "picker",
@@ -966,85 +1049,9 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-14",
-              "mono_ns": "$mono-ns-14",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": 1
-              }
-            },
-            {
-              "ts_us": "$ts-us-15",
-              "mono_ns": "$mono-ns-15",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 4
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-16",
-              "mono_ns": "$mono-ns-16",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "tab error tab-mmmmmm",
-                "text": "저장하지 못했습니다 · fixture-close-modified.save left the tab modified"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "exposureForward",
         "payload": {
-          "id": 7,
+          "id": 6,
           "surface": "tab-oooooo",
           "method": "command.run",
           "params": {
@@ -1065,43 +1072,6 @@
     },
     {
       "call": {
-        "name": "overlayShow",
-        "payload": {
-          "id": "picker",
-          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
-          "rect": {
-            "x": 2,
-            "y": 2,
-            "w": 0,
-            "h": 0
-          },
-          "mode": "menu",
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          },
-          "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
-          "css": ".card { --bw: 1px; --divider: 1px; }",
-          "border": "rgb(0, 0, 0)",
-          "radius": 0
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 2,
-          "y": 2,
-          "w": 1,
-          "h": 1
-        }
-      }
-    },
-    {
-      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -1118,27 +1088,27 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-17",
-              "mono_ns": "$mono-ns-17",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-18",
-              "mono_ns": "$mono-ns-18",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -1157,15 +1127,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-19",
-              "mono_ns": "$mono-ns-19",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

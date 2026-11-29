@@ -109,6 +109,7 @@
       "source": "host"
     }
   },
+  "start": "start-0773aedb",
   "steps": [
     {
       "call": {
@@ -399,19 +400,7 @@
                   }
                 }
               ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "one"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "two"
-                  }
-                }
-              }
+              "settings": {}
             }
           ],
           "open": []
@@ -649,24 +638,11 @@
                 "probe": {
                   "first": {
                     "format": 1,
-                    "value": "kept"
+                    "value": "one"
                   },
                   "second": {
                     "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": 1,
-                      "y": "<a>"
-                    }
+                    "value": "two"
                   }
                 }
               }
@@ -5777,7 +5753,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": ""
+                      "x": 0
                     }
                   }
                 }
@@ -5955,7 +5931,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1
+                      "x": ""
                     }
                   }
                 }
@@ -6133,7 +6109,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": []
+                      "x": 1
                     }
                   }
                 }
@@ -6311,7 +6287,7 @@
                   "point": {
                     "format": 1,
                     "value": {
-                      "x": 1
+                      "x": []
                     }
                   }
                 }

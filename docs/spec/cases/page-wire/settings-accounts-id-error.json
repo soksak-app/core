@@ -52,7 +52,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "cf95db35-f5cb-4105-9b99-7be059a14803",
+      "example": "7f35f09c-f3e2-4f45-aa6f-8a74e3528845",
       "source": "page"
     }
   },
@@ -292,7 +292,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 5
+                "count": "<measured>"
               }
             }
           ]

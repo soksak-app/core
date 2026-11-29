@@ -112,7 +112,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": "$statuses"
+          "workbench": []
         }
       }
     },
@@ -435,7 +435,21 @@
     {
       "call": {
         "name": "overlayPlace",
-        "payload": "$place-6"
+        "payload": {
+          "id": "debug",
+          "rect": {
+            "x": 0,
+            "y": 0,
+            "w": 1024,
+            "h": 768
+          },
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          }
+        }
       }
     },
     {

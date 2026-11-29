@@ -1388,6 +1388,7 @@
       "source": "host"
     }
   },
+  "start": "start-b1cb61de",
   "steps": [
     {
       "call": {
@@ -1579,7 +1580,7 @@
           "geometry": null
         },
         "cids": [
-          "$cid"
+          "$generated-1"
         ]
       }
     },
@@ -1600,7 +1601,114 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbbb",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-bbbbbb"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-cccccc"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-cccccc",
+                  "title": "SPACE3",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-dddddd",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-dddddd"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
       }
     },
     {
@@ -1620,7 +1728,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid"
+                "$generated-1"
               ]
             }
           ]
@@ -2062,9 +2170,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -2074,9 +2182,9 @@
               }
             },
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {

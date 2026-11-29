@@ -317,7 +317,7 @@
               "fields": {
                 "class": "frame",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             },
             {
@@ -329,7 +329,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

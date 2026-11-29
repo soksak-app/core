@@ -82,7 +82,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": "$statuses"
+          "workbench": []
         }
       }
     },
@@ -222,7 +222,12 @@
     },
     {
       "reply": {
-        "result": null
+        "result": {
+          "x": 0,
+          "y": 0,
+          "w": 1024,
+          "h": 768
+        }
       }
     },
     {

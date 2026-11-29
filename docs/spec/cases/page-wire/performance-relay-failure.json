@@ -98,6 +98,11 @@
       "type": "integer",
       "example": 5000000842,
       "source": "page"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "a949a317-1058-4b11-920a-aad0936d2c90",
+      "source": "page"
     }
   },
   "steps": [
@@ -128,7 +133,7 @@
               "event": "workbench.trace.command",
               "fields": {
                 "name": "core.ok",
-                "us": "$us",
+                "us": "<measured>",
                 "ok": true
               }
             }
@@ -143,32 +148,19 @@
     },
     {
       "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "error": "switch failed"
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": 1791000000000809,
+              "mono_ns": 5000353810,
+              "start": "$generated-1",
               "level": "warn",
               "event": "workbench.log.dropped",
               "fields": {
                 "count": 2,
-                "bytes": "$lost-bytes",
+                "bytes": 110,
                 "reason": "the host refused the batch"
               }
             }
@@ -179,6 +171,19 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "switch failed"
       }
     }
   ]

@@ -112,7 +112,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": "$statuses"
+          "workbench": []
         }
       }
     },
@@ -346,7 +346,7 @@
       "call": {
         "name": "debugSaveText",
         "payload": {
-          "name": "$save-name",
+          "name": "soksak-timeline-20261128T162603Z.txt",
           "text": "1970-01-01T00:00:00.000020Z debug host host.window.created window=w1\n1970-01-01T00:00:00.000030Z warn workbench workbench.call.slow name=\"windows.list\"\n"
         }
       }

@@ -127,6 +127,11 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "4be3123d-4d3a-414e-b044-2b0bc2dd8886",
+      "source": "page"
     }
   },
   "steps": [
@@ -158,7 +163,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -186,23 +191,9 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "surfaceFocus",
         "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 2
-              }
-            }
-          ]
+          "surface": null
         }
       }
     },
@@ -213,9 +204,23 @@
     },
     {
       "call": {
-        "name": "surfaceFocus",
+        "name": "log",
         "payload": {
-          "surface": null
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
         }
       }
     },
@@ -239,7 +244,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

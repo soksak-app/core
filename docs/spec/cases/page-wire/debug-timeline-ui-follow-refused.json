@@ -162,7 +162,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": "$statuses"
+          "workbench": []
         }
       }
     },
@@ -320,24 +320,50 @@
     },
     {
       "call": {
-        "name": "overlayPlace",
-        "payload": "$place-3"
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
       }
     },
     {
       "reply": {
         "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
         }
       }
     },
     {
       "call": {
-        "name": "overlayUpdate",
-        "payload": "$update-4"
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "debug",
+                "text": "follow: argument request.following is missing"
+              }
+            }
+          ]
+        }
       }
     },
     {

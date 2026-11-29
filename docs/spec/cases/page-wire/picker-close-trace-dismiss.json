@@ -198,13 +198,16 @@
       "call": {
         "name": "surfaceFocus",
         "payload": {
-          "surface": null
+          "action": "clock"
         }
       }
     },
     {
       "reply": {
-        "result": null
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
       }
     },
     {
@@ -247,7 +250,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

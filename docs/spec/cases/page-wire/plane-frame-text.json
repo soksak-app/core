@@ -166,7 +166,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.1",
+      "example": "p3939cc92-88bc-4af7-a560-3c7acd80c90d.1",
       "source": "page"
     },
     "theme-3": {
@@ -214,12 +214,12 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "p0dce7851-afe6-4b64-b3f1-c24b57e0f8ef.2",
+      "example": "p3939cc92-88bc-4af7-a560-3c7acd80c90d.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "0dce7851-afe6-4b64-b3f1-c24b57e0f8ef",
+      "example": "3939cc92-88bc-4af7-a560-3c7acd80c90d",
       "source": "page"
     },
     "language-1": {
@@ -238,91 +238,8 @@
       "source": "page"
     }
   },
+  "start": "start-0f187752",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "notificationState"
@@ -475,7 +392,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             },
             {
@@ -487,7 +404,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
