@@ -197,15 +197,6 @@ function pageRuntime(surface, scoped, compositionReady, lifetime) {
       load: (name, url) => invoke("documentLoad", { document: name, url }),
       zoom: (name, zoom) => invoke("documentZoom", { document: name, zoom }),
       go: (name, action, offset) => invoke("documentGo", offset === undefined ? { document: name, action } : { document: name, action, offset }),
-      scrollTo: (name, x, y) => invoke("documentScrollTo", { document: name, x, y }),
-      read: (name, frame, ref) => invoke("documentRead", { document: name, frame, ref }),
-      act: (name, frame, ref, action, value) => invoke("documentAct", { document: name, frame, ref, action, value: value ?? "" }),
-      evaluate: (name, frame, js, awaitPromise) => invoke("documentEval", { document: name, frame, js, await: awaitPromise ?? false }),
-      input: (name, action, x, y, dx, dy, key) => invoke("documentInput", { document: name, action, x, y, dx: dx ?? 0, dy: dy ?? 0, key: key ?? "" }),
-      capture: (name, mode, every, count, forMs) => invoke("documentCapture", { document: name, mode, every: every ?? 100, count: count ?? 0, for: forMs ?? 0 }),
-      approvalsGrant: (kind, origin, summary) => invoke("documentApprovalsGrant", { kind, origin, summary: summary ?? "" }),
-      approvalsList: () => invoke("documentApprovalsList", {}),
-      approvalsRevoke: (kind, origin) => invoke("documentApprovalsRevoke", { kind, origin: origin ?? "" }),
       detach: async (name) => {
         const reply = await hostClose("documentDetach", { document: name });
         documentRegions.detached(surface.surfaceId, name);

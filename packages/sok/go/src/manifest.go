@@ -1945,22 +1945,6 @@ func settingUnknown(where, place string, object map[string]any, allowed ...strin
 	return nil
 }
 
-// settingText reports whether the value is a string of from low to high UTF-16 code units.
-func settingText(value any, low, high int) bool {
-	s, ok := value.(string)
-	return ok && utf16Length(s) >= low && utf16Length(s) <= high
-}
-
-// settingUnknown reports the first field of the object that the allowed fields do not name.
-func settingUnknown(where, place string, object map[string]any, allowed ...string) error {
-	for _, key := range sortedKeys(object) {
-		if !slices.Contains(allowed, key) {
-			return settingError(where, place, "unknown field "+key)
-		}
-	}
-	return nil
-}
-
 // isSettingAddress reports whether the value is an empty string or an http or https address of at most 2048 characters.
 func isSettingAddress(value any) bool {
 	if value == nil || value == "" {
@@ -2175,9 +2159,6 @@ func checkSettingItem(where, section string, index int, raw any, declared []stri
 		if component == "InstalledList" && len(commands) != 6 {
 			return settingError(where, place, "component InstalledList needs the six commands install, update, enable, disable, open and browse")
 		}
-		if component == "SetupStatus" && len(commands) != 3 {
-			return settingError(where, place, "component SetupStatus needs the three commands check, install and change")
-		}
 		// Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
 		if component == "AccountList" || component == "SetupStatus" {
 			for position, name := range commands {
@@ -2299,7 +2280,6 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if text, isText := placeholder.(string); !isText || text == "" {
 				return at("placeholder must be a text")
 			}
-			return nil
 		}
 		kind, isText := item["kind"].(string)
 		if !isText || (kind != "text" && kind != "address" && kind != "secret") {
@@ -2326,11 +2306,6 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 				return at("secret " + jsValueText(item["key"]) + " takes no scope")
 			}
 			return nil
-		}
-		if placeholder, has := item["placeholder"]; has {
-			if text, isString := placeholder.(string); !isString || text == "" {
-				return at("placeholder must be a text")
-			}
 		}
 		if kind == "address" {
 			if _, has := item["maxLength"]; has {
@@ -2461,49 +2436,6 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 			if _, hasIcon := item["icon"]; iconOnly && !hasIcon {
 				return at("an icon-only button needs an icon")
-			}
-		}
-	case "Chip":
-		if _, has := item["values"]; !has {
-			if _, has := item["source"]; !has {
-				return at("component Chip needs values or a source")
-			}
-		}
-		if values, has := item["values"]; has {
-			if list, isList := values.([]any); !isList || len(list) == 0 {
-				return at("component Chip needs values or a source")
-			}
-		}
-		if item["command"] == nil {
-			return at("component Chip needs a command")
-		}
-		if remove, has := item["remove"]; has {
-			if _, isBool := remove.(bool); !isBool {
-				return at("remove must be a boolean")
-			}
-		}
-	case "Button":
-		if d, has := item["disabled"]; has {
-			if _, isBool := d.(bool); !isBool {
-				return at("disabled must be a boolean")
-			}
-		}
-		if disabled, _ := item["disabled"].(bool); !disabled && item["command"] == nil {
-			return at("component Button needs a command")
-		}
-		if variant, has := item["variant"]; has {
-			if v, _ := variant.(string); v != "primary" && v != "secondary" && v != "ghost" && v != "danger" {
-				return at("variant must be primary, secondary, ghost or danger")
-			}
-		}
-		if size, has := item["size"]; has {
-			if z, _ := size.(string); z != "md" && z != "sm" {
-				return at("size must be md or sm")
-			}
-		}
-		if icon, has := item["icon"]; has {
-			if name, isText := icon.(string); !isText || name == "" {
-				return at("icon must be a name")
 			}
 		}
 	case "Badge":
