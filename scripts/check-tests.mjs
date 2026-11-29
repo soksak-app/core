@@ -443,6 +443,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1661-1",
+    expected: "The exposure declares every element name that a Segmented draws many, since each segment carries the name of its call.",
+    implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function segmented({" }],
+    tests: [{ file: "packages/workbench/test/settings-components.test.mjs", id: "every element name that a Segmented draws is declared many" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1628",
     expected: "The Rust main page reload writes one host.view.reloaded record with the surface, the plugin and the committed URL for each live view before the view ends.",
     implementation: [

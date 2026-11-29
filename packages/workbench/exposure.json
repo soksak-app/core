@@ -6762,7 +6762,8 @@
       },
       {
         "name": "core.settings-tab.filter",
-        "description": "The filter segment of the page 설치됨."
+        "description": "The filter segments of the Segmented 거르기 of the page 설치됨, in order.",
+        "many": true
       },
       {
         "name": "core.settings-tab.undo",
@@ -6823,7 +6824,8 @@
       },
       {
         "name": "core.settings-tab.layout",
-        "description": "The layout segments of the set editor, the Segmented 배치, bound to core.settings.sets.update."
+        "description": "The layout segments of the set editor, the Segmented 배치, in order, bound to core.settings.sets.update.",
+        "many": true
       },
       {
         "name": "core.settings-tab.link",
@@ -6867,7 +6869,8 @@
       },
       {
         "name": "core.settings-tab.browse-maker",
-        "description": "The segment 만든 이 of the page 찾아보기 with the choices 모두, 공식 and 커뮤니티, bound to core.settings-tab.browse."
+        "description": "The segments 모두, 공식 and 커뮤니티 of the Segmented 만든 이 of the page 찾아보기, in order, bound to core.settings-tab.browse.",
+        "many": true
       },
       {
         "name": "core.settings-tab.browse-category",

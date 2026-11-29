@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1661-1: exposure가 만든 이, 거르기, 배치의 segment를 many로 선언해서 검사가 각 segment를 index로 읽고, 시험이 모든 Segmented 이름에 이를 요구한다.
 - F1628: Rust main page reload의 창 시험이 살아 있는 view마다의 host.view.reloaded 기록 없이는 실패하고 기록이 있으면 통과한다.
 - F1691-1: F1217-17-14부터 F1217-17-16이 폐기되었으므로 사이드바 세트 편집기의 완료 행은 F1217-17-30부터 F1217-17-32이다.
 - F1691: release 0.0.61의 checklist가 F1170, F1127, F372, F372-1, F373, F373-1, F1239-8을 origin/main과 같게 적어서, 옮긴 항목의 상태가 바뀌지 않는다.

@@ -353,6 +353,34 @@ test("the choice and the set layout are the Segmented, and no module draws a sec
   }
 });
 
+// A Segmented gives each of its segments the element name of its call, so a page draws that name once per choice, and the exposure
+// declares every such name many; a name without many answers element.rect with `element <name> has <n> elements`.
+test("every element name that a Segmented draws is declared many", () => {
+  const declared = new Map(JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes.element
+    .map((item) => [item.name, item.many === true]));
+  const fallback = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8")
+    .match(/export function segmented\(\{[\s\S]*?\bexpose = "([^"]+)"/)?.[1];
+  assert.ok(fallback, "the default element name of segmented is not found");
+  const names = new Set();
+  for (const file of ["settings-components.js", "settings-controls.js", "settings-declared.js", "settings-pages.js", "settings-plugins.js"]) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+    for (const match of source.matchAll(/(?<!function )\bsegmented\(\{/g)) {
+      // The argument of the call ends at the brace that closes the one it opens.
+      let depth = 0;
+      let end = match.index + match[0].length - 1;
+      for (; end < source.length; end++) {
+        if (source[end] === "{") depth++;
+        else if (source[end] === "}" && --depth === 0) break;
+      }
+      const argument = source.slice(match.index, end + 1);
+      names.add(argument.match(/\bexpose: "([^"]+)"/)?.[1] ?? fallback);
+    }
+  }
+  assert.ok(names.size >= 5, `the scan found only ${[...names].join(", ")}`);
+  const single = [...names].filter((name) => declared.get(name) !== true);
+  assert.deepEqual(single, [], `the exposure does not declare many for ${single.join(", ")}`);
+});
+
 // The dot of an enabled plugin is the element core.settings-tab.dot with the item of its menu entry, and it is the design's 6 points square
 // (docs/spec/settings.md#menu).
 test("the dot of an enabled plugin is the element core.settings-tab.dot of its item, 6 points square", () => {
