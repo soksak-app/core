@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1217-18-16: 크롬 디자인 검사 `e2e/chrome-design-metrics.test.mjs`는 각 녹화의 stop 시각을 녹화가 시작하기 전에 읽는다. 녹화는 자기 시작 시점에 still 하나만 계획하므로, 시작 뒤에 읽은 stop 시각은 그 still보다 늦었고, stop은 `the recording ended at <t> ms, before the requested time <after> ms`로 거부했다.
 - F1663: 설정 명세의 컨트롤 색 규칙에 `err` 톤을 넣었다. 컴포넌트 표가 이미 디자인의 `.t-err` 톤으로 적은 내용과 맞춘 것이다. `err` 톤은 디자인의 `err` 값과 같은 `no` 토큰으로 그린다. 플러그인이 쓰는 톤 목록은 네 개로 유지한다. 플러그인 상태 배지의 mygo 테스트가 그렇게 기대하기 때문이다.
 - F1664: mygo host는 보이는 notice가 없는 id의 `core.notices.close`를 web host와 같은 문구 `notice <id> is not shown`으로 거부한다. e2e 테스트 `notification-surfaces.test.mjs`는 각 toast를 한 번만 닫는다. cleanup은 `core.toasts`가 여전히 나열할 때만 닫으므로, body가 이미 한 닫기를 되풀이하지 않는다.
 - F1659: 최상단 바의 프로젝트 탭은 22 point 대신 디자인 칩 `.tchip`의 24 point 높이다. `workbench.json`의 사본 다섯 개의 `project-chip-h` 선언과 명세 `docs/spec/projects.md`가 24를 정한다.
