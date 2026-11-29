@@ -10,8 +10,18 @@
     },
     "cid-1": {
       "type": "string",
-      "example": "p5436c235-2427-43a5-9518-abc08225556c.1",
+      "example": "p31191ffb-2808-4c42-8b9c-345a26b4feeb.1",
       "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "31191ffb-2808-4c42-8b9c-345a26b4feeb",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -284,7 +294,7 @@
                   "sidecar": "@scope/sidecar-probe",
                   "planned": "0.1.3",
                   "running": "0.1.2",
-                  "sessions": 2
+                  "sessions": "$tab-bytes"
                 }
               ]
             }
@@ -313,7 +323,7 @@
             "sidecar": "@fixture/sidecar-service",
             "running": "0.0.3",
             "installed": "0.0.7",
-            "sessions": 2,
+            "sessions": "$tab-bytes",
             "surfaces": [
               "surface-2",
               "surface-3"
@@ -502,7 +512,7 @@
               "plugins": []
             }
           },
-          "folders": 3,
+          "folders": 4,
           "installed": {
             "format": 3,
             "plugins": {
@@ -569,12 +579,63 @@
                   "sidecar": "@scope/sidecar-probe",
                   "planned": "0.1.3",
                   "running": "0.1.2",
-                  "sessions": 2
+                  "sessions": "$tab-bytes"
                 }
               ]
             }
           ]
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

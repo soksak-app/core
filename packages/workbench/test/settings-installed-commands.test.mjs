@@ -6,12 +6,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 import declaration from "../workbench.json" with { type: "json" };
+import { appUpdateState, installDb, pluginsStateSequence, sidecarsOutdated } from "./support/plugin-catalog.mjs";
 
 const wire = selectPageWire("library-plugins-list");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
 const { commandOf } = await import("../commands.js");
+// The install, the outdated services and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
+wire.declareReply("pluginsRun:install", installDb);
+wire.declareReply("sidecarsOutdated", sidecarsOutdated);
+wire.declareReply("appUpdateState", appUpdateState);
+wire.declareReply("pluginsState", pluginsStateSequence);
 const installing = pluginOperations.run("install", "db");
 wire.release();
 await installing;

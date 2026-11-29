@@ -4,8 +4,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
+import { appUpdateState, needingLone, pluginsStateSequence, sidecarsOutdated } from "./support/plugin-catalog.mjs";
 
-selectPageWire("library-plugins-installed-needs");
+const wire = selectPageWire("library-plugins-installed-needs");
+// The plugin state after the install of db, whose registry version names lone, and the services and the update state of the catalog module.
+wire.declareReply("pluginsState", needingLone(pluginsStateSequence[1]));
+wire.declareReply("sidecarsOutdated", sidecarsOutdated);
+wire.declareReply("appUpdateState", appUpdateState);
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");

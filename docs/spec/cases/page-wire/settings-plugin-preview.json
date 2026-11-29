@@ -3,6 +3,13 @@
   "description": "The page reads the notification state and then a plugin state with the available plugin pad, which requires the installed tty and the available ghost.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "cf99aedb-6ca5-4df1-a6ec-f980f7648f60",
+      "source": "page"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -112,6 +119,33 @@
             "sidecars": {}
           }
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

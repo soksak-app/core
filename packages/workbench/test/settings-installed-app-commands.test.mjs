@@ -5,8 +5,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
 import declaration from "../workbench.json" with { type: "json" };
+import { appUpdateAvailable, pluginsStateCore008 } from "./support/plugin-catalog.mjs";
 
-selectPageWire("library-app-update-operations");
+const wire = selectPageWire("library-app-update-operations");
+// The plugin state of the core 0.0.8 and its update state, which offers the release 0.0.9 (support/plugin-catalog.mjs).
+wire.declareReply("pluginsState", pluginsStateCore008);
+wire.declareReply("appUpdateState", appUpdateAvailable);
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");

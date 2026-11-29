@@ -4,8 +4,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
+import { pluginsStateFolders } from "./support/plugin-catalog.mjs";
 
-selectPageWire("settings-menu-count-folders");
+const wire = selectPageWire("settings-menu-count-folders");
+// The plugin state of the page is declared by the catalog module (support/plugin-catalog.mjs).
+wire.declareReply("pluginsState", pluginsStateFolders);
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations } = await import("../installed-plugins.js");

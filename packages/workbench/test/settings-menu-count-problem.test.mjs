@@ -5,8 +5,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
+import { appUpdateState, installDb, needingLone, pluginsStateSequence, sidecarsOutdated } from "./support/plugin-catalog.mjs";
 
 const wire = selectPageWire("library-plugins-dependency");
+// The install and the plugin states of the catalog module, whose registry version of db names lone (support/plugin-catalog.mjs).
+wire.declareReply("pluginsRun:install", installDb);
+wire.declareReply("pluginsState", pluginsStateSequence.map(needingLone));
+wire.declareReply("sidecarsOutdated", sidecarsOutdated);
+wire.declareReply("appUpdateState", appUpdateState);
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 // The loaded plugin db requires lone, which the state lists as available and not installed: a missing dependency.
 const ctx = await startSettingsTab(null, {

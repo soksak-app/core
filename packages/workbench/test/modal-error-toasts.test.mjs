@@ -6,9 +6,12 @@ import { selectPageWire } from "@soksak/runtime";
 import { recordsOf } from "./support/records.mjs";
 import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
-test("the debug copy shares the foreground toast of the window and forwards its close once", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+test("the debug copy shares the foreground toast of the window and forwards its close once", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("error-toast-debug");
+  // The host places the debug modal over the window, records the state file and lists no file; the show waits for its release.
+  wire.declareReply("overlayShow", { result: { x: 0, y: 0, w: 800, h: 600 } });
+  wire.declareReply("debugRecord", { result: { path: "logs/state.json" } });
+  wire.declareReply("debugFiles", { result: [] });
   const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   const dom = new JSDOM(markup, { url: "http://localhost/" });
   const copy = new JSDOM('<body><div role="dialog" id="copy"></div></body>');
@@ -33,6 +36,7 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   const { idle: keyboardIdle } = await import("../keyboard.js");
   const { flushEvents } = await import("../page-log.js");
   const { onAnswer } = await import("../card.js");
+  const { onToastChange } = await import("../tab-reports.js");
   const { updateContent } = await import("../overlay-content.js");
   const debug = await import("../debug-ui.js");
 
@@ -62,6 +66,7 @@ test("the debug copy shares the foreground toast of the window and forwards its 
 
   errors.withdraw("layout");
   assert.equal(errors.newest(), message);
+  wire.holdNext("overlayShow");
   await debug.openDebug();
   assert.equal(debug.debugState().recorded, "logs/state.json");
   // The state and file listing can finish while the native modal is opening. Its ordered updates wait for that reply.
@@ -78,12 +83,16 @@ test("the debug copy shares the foreground toast of the window and forwards its 
     settings: async (id, values) => { memory.common = { ...memory.common, ...values }; },
     onChange: () => () => {},
   });
-  await settingsModule.set({ autoDismissProblemToasts: true, problemToastDismissSeconds: 4 }, "common", "test");
+  // The dismissal runs on the timer of the page; the test waits for the change of the toasts that removes the last one.
+  const dismissed = new Promise((resolve) => {
+    const stop = onToastChange(() => { if (errors.newest() === null) { stop(); resolve(); } });
+  });
+  await settingsModule.set({ autoDismissProblemToasts: true, problemToastDismissSeconds: 1 }, "common", "test");
   let dismissals = 0;
   registry.watch((name) => { if (name === "core.notices.close") dismissals++; });
   const answers = [];
   onAnswer(copy.window.document, (key, value) => answers.push({ key, value }));
-  t.mock.timers.tick(4000);
+  await dismissed;
   await orderedCallsAnswered();
   assert.equal(errors.newest(), null);
   errors.withdraw("activity");

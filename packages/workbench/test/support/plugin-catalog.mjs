@@ -504,6 +504,16 @@ export const pluginsStateSequence = [
   }
 ]; // shared
 
+/**
+ * The pluginsState reply `reply` in which the registry version 2.0.0 of db names lone, which the index lists and no state installs, so db
+ * has a missing dependency (docs/spec/installation.md#plugin-states).
+ */
+export function needingLone(reply) {
+  const next = structuredClone(reply);
+  next.result.index.plugins.find((plugin) => plugin.id === "db").versions[0].plugins = { lone: "^1.0.0" };
+  return next;
+}
+
 /** The reply of pluginsRun install of db at version 2.0.0, whose sidecar is at 1.0.1. */
 export const installDb = {
   result: {
@@ -777,5 +787,281 @@ export const setupChangeReply = {
         "step": "/Applications/soksak.app/Contents/MacOS/sok setup install hook"
       }
     ]
+  }
+};
+
+/** The reply of pluginsState with one installed plugin, tty, and two plugin folders: no plugin has a problem or an update. */
+export const pluginsStateFolders = {
+  result: {
+    core: "0.0.24",
+    registry: "file:///registry/index.json",
+    index: {
+      plugins: [
+        {
+          id: "ghost",
+          package: "@x/ghost",
+          name: "고스트",
+          description: "고스트 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 7,
+          versions: [
+            {
+              version: "1.0.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        },
+        {
+          id: "pad",
+          package: "@x/pad",
+          name: "패드",
+          description: "패드 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 7,
+          versions: [
+            {
+              version: "1.2.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {
+                tty: "^0.1.0",
+                ghost: "^1.0.0"
+              }
+            }
+          ]
+        },
+        {
+          id: "tty",
+          package: "@x/tty",
+          name: "터미널",
+          description: "터미널 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 7,
+          versions: [
+            {
+              version: "0.1.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        }
+      ],
+      revoked: {
+        plugins: [],
+        sidecars: [],
+        core: []
+      }
+    },
+    installed: {
+      format: 3,
+      plugins: {
+        tty: {
+          version: "0.1.0",
+          enabled: true,
+          sidecars: {}
+        }
+      },
+      sidecars: {}
+    },
+    folders: 2
+  }
+};
+
+/** The reply of pluginsState in which pad is available and requires tty, which is installed, and ghost, which installs with pad. */
+export const pluginsStatePadPreview = {
+  result: {
+    core: "0.0.24",
+    registry: "file:///registry/index.json",
+    index: {
+      plugins: [
+        {
+          id: "ghost",
+          package: "@x/ghost",
+          name: "고스트",
+          description: "고스트 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 10,
+          versions: [
+            {
+              version: "1.0.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        },
+        {
+          id: "pad",
+          package: "@x/pad",
+          name: "패드",
+          description: "패드 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 20,
+          versions: [
+            {
+              version: "1.2.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {
+                tty: "^0.1.0",
+                ghost: "^1.0.0"
+              }
+            }
+          ]
+        },
+        {
+          id: "tty",
+          package: "@x/tty",
+          name: "터미널",
+          description: "터미널 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 30,
+          versions: [
+            {
+              version: "0.1.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        }
+      ],
+      revoked: {
+        plugins: [],
+        sidecars: [],
+        core: []
+      }
+    },
+    folders: 1,
+    installed: {
+      format: 4,
+      plugins: {
+        tty: {
+          version: "0.1.0",
+          enabled: true,
+          sidecars: {}
+        }
+      },
+      sidecars: {}
+    }
+  }
+};
+
+/** The reply of pluginsState of the page Browse: the index lists ghost, pad and tty, and tty is installed. */
+export const pluginsStateBrowsePreview = {
+  result: {
+    core: "0.0.24",
+    registry: "file:///registry/index.json",
+    index: {
+      plugins: [
+        {
+          id: "ghost",
+          package: "@x/ghost",
+          name: "고스트",
+          description: "고스트 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 10,
+          versions: [
+            {
+              version: "1.0.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        },
+        {
+          id: "pad",
+          package: "@x/pad",
+          name: "패드",
+          description: "패드 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 20,
+          versions: [
+            {
+              version: "1.2.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {
+                tty: "^0.1.0",
+                ghost: "^1.0.0"
+              }
+            }
+          ]
+        },
+        {
+          id: "tty",
+          package: "@x/tty",
+          name: "터미널",
+          description: "터미널 표면.",
+          maker: "soksak",
+          categories: [],
+          updated: "2026-11-01",
+          installs: 30,
+          versions: [
+            {
+              version: "0.1.0",
+              engines: {
+                soksak: "*"
+              },
+              sidecars: {},
+              plugins: {}
+            }
+          ]
+        }
+      ],
+      revoked: {
+        plugins: [],
+        sidecars: [],
+        core: []
+      }
+    },
+    folders: 1,
+    installed: {
+      format: 4,
+      plugins: {
+        tty: {
+          version: "0.1.0",
+          enabled: true,
+          sidecars: {}
+        }
+      },
+      sidecars: {}
+    }
   }
 };

@@ -20,6 +20,8 @@ const at = (id) => document.getElementById(id);
 // its own instance of the host module: the instance registers its listeners on the host of its test.
 test("an element of a modal that hides its box, like a menu, answers the same way and the report bounds it", async () => {
   const wire = selectPageWire("overlay-element-rect-menu");
+  // The host places the modal at the frame that the page gives it.
+  wire.declareReply("overlayShow", { result: { x: 715, y: 142, w: 160, h: 60 } });
   const { overlay, overlayElementRect, orderedCallsAnswered } = await import("../host.js?overlay-element-rect-menu");
   at("menu").hidden = true;
   overlay.show(at("menu"), { x: 715, y: 142, w: 160, h: 60 }, () => {});

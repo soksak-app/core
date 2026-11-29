@@ -4,53 +4,15 @@
   "replay": false,
   "reason": "The stage and apply calls stage and apply an application bundle through the native host and its registry, which the Go producer does not run.",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "op-cid": {
-      "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234.1",
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
+      "example": "6c9ea7fa-3288-47f8-85ac-19ce3f2c6f33",
       "source": "page"
     },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000491,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000831,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000492,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5000000832,
-      "source": "page"
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "steps": [
@@ -138,7 +100,7 @@
               "plugins": []
             }
           },
-          "folders": 2,
+          "folders": "$tab-bytes",
           "installed": {
             "plugins": {
               "notes": {
@@ -187,133 +149,20 @@
     },
     {
       "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": {
-            "version": "0.0.9",
-            "release": {
-              "url": "file:///registry/core/soksak-0.0.9.tar.gz"
-            }
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": null
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "version": "0.0.8",
-          "available": {
-            "version": "0.0.9",
-            "release": {
-              "url": "https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9.tar.gz"
-            }
-          }
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateStage",
-        "payload": {
-          "version": "0.0.9"
-        },
-        "cids": [
-          "$op-cid"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "bundle": "soksak-0.0.9.app"
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
-              "event": "workbench.update.operation",
+              "event": "workbench.log.gated",
               "fields": {
-                "action": "update",
-                "version": "0.0.9"
-              },
-              "cids": [
-                "$op-cid"
-              ]
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "appUpdateApply",
-        "payload": {
-          "bundle": "soksak-0.0.9.app"
-        },
-        "cids": [
-          "$op-cid"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "error": "application update: sha256 differs",
-        "held": true
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "library app update",
-                "text": "0.0.9 업데이트하지 못했습니다: application update: sha256 differs"
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
               }
             }
           ]

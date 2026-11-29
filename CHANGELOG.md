@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1681: Nine workbench tests declare their plugin state, install, update state and modal place, `modal-error-toasts` waits for the dismissal on the timers of the page, and their page-wire cases are recorded from the current page.
 - F1680: Five workbench tests declare their stored workspace, refusals and holds, each `holdNext` holds one reply, the recorder answers `projectFolder` and `projectShown`, and their page-wire cases are recorded with start cases.
 - F1679: Three comments name Korean labels in English, and the settings tab test awaits its page-wire finish.
 - F1678: The page-wire cases of eight workbench tests and the five start cases that they name are recorded from the current page.

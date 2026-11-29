@@ -3,6 +3,18 @@
   "description": "The page reads the notification state and then a plugin state whose installed tty has no update and no problem, while plugins/ holds two plugin folders, so the folder count differs from the count of the installed rows.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "1fd219ae-8872-42ae-91be-8faab5f8803c",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -110,8 +122,35 @@
             },
             "sidecars": {}
           },
-          "folders": 2
+          "folders": "$tab-bytes"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

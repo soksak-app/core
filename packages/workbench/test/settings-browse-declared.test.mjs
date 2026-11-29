@@ -5,10 +5,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
+import { pluginsStateBrowsePreview } from "./support/plugin-catalog.mjs";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import declaration from "../workbench.json" with { type: "json" };
 
-selectPageWire("settings-browse-preview");
+const wire = selectPageWire("settings-browse-preview");
+// The plugin state of the page is declared by the catalog module (support/plugin-catalog.mjs).
+wire.declareReply("pluginsState", pluginsStateBrowsePreview);
 const { pluginOperations } = await import("../installed-plugins.js");
 const { commandOf } = await import("../commands.js");
 await pluginOperations.refresh();
