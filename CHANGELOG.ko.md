@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1753: settings tab이 앞에 있는 동안 page의 `core.sidebars`가 mygo처럼 sidebar를 보고하지 않아요. 창이 sidebar를 그리지 않기 때문이에요.
 - F1738, F1741, F1743, F1747–F1750, F1752, F1754–F1758: projects, settings, retained view check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1758: mygo settings status의 각 segment entry가 자기가 쓰는 값을 실어요. settings check는 선언된 행을 manifest에서 읽어요.
 - F1757: settings check가 지금 specification의 설치됨 목록과 plugin page를 확인해요.

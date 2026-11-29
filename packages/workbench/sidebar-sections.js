@@ -416,7 +416,18 @@ function reportedStatus(record) {
   return { status: statuses.get(record.container)?.text ?? null, notice: null }; // default: null when no status text is shown, as docs/spec/external-sidebars.md states: "the shown status text (`status`, null while a notice shows)".
 }
 
+/* Whether the window hides its surfaces: while the settings tab is in front, the window draws no sidebar, so core.sidebars reports
+   none (docs/spec/plugins.md#sections, docs/spec/settings.md#opening-and-closing). */
+let sidebarsHidden = false;
+
+/** Hides the sidebars of the window from core.sidebars, or reports them again; the plane sets it with the hiding of its surfaces. */
+export function setSidebarsHidden(hidden) {
+  if (typeof hidden !== "boolean") throw new TypeError("hidden must be a boolean");
+  sidebarsHidden = hidden;
+}
+
 export function sidebarsState() {
+  if (sidebarsHidden) return [];
   return [...document.querySelectorAll(".set[data-sidebar]")].map((container) => drawn.get(container)).filter((record) => record && !record.context.hidden)
     .map((record) => {
       // A sidebar without a set has no choice, and its report makes none that the space would store.

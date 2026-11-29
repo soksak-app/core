@@ -14,7 +14,7 @@ import { activeTab, appendTab, cardTextSize, noticeTargetIn, removeTab, settleAc
 import { fitHead, headLead, minimumCardWidth } from "./head-fit.js";
 import { hasPlugin, isPlace, plugin, plugins } from "./registry.js";
 import { sectionSurfaceShown } from "./section-surfaces.js";
-import { clearSet, drawSet, restoreSidebarChoices, sidebarChoices } from "./sidebar-sections.js";
+import { clearSet, drawSet, restoreSidebarChoices, setSidebarsHidden, sidebarChoices } from "./sidebar-sections.js";
 import { bindSidebarGrip } from "./sidebar-grip.js";
 import { targetCardInsets } from "./card-insets.js";
 import { CARD_TOOL_MENUS, createCardTools, updateCardTools } from "./card-tools.js";
@@ -1816,6 +1816,7 @@ export function setSurfacesHidden(hidden) {
   if (typeof hidden !== "boolean") throw new TypeError("hidden must be a boolean");
   if (surfacesHidden === hidden) return;
   surfacesHidden = hidden;
+  setSidebarsHidden(hidden);
   settle();
 }
 

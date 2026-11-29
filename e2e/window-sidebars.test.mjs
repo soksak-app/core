@@ -240,14 +240,16 @@ for (const app of Object.values(APPS))
     const sides = ["left", "right", "top", "bottom"];
     // The window sidebars that the settings give: a side whose switch is on holds a sidebar when a link of the window chooses content
     // for it, and the sidebar shows a set when the general link or the override of the focused plugin chooses one (docs/spec/external-sidebars.md).
-    async function answers(label) {
+    // While the settings tab is in front (settingsFront), the window draws no sidebar, so core.sidebars reports none
+    // (docs/spec/plugins.md#sections, docs/spec/settings.md#opening-and-closing); the plane still holds the window sidebars.
+    async function answers(label, settingsFront = false) {
       const settings = (await s.get("core.settings")).values;
       const grid = await s.get("core.grid");
       const focused = grid.cards.find((card) => card.focused);
       const plugin = focused?.tabs.find((tab) => tab.tab === focused.active)?.plugin ?? null;
       const held = settings.sidebarOrder.filter((side) => settings[side] && settings.links.some((link) =>
         link.place === side || link.place === `window-${side}`));
-      const expected = held.filter((side) => settings.links.some((link) =>
+      const expected = settingsFront ? [] : held.filter((side) => settings.links.some((link) =>
         (link.place === side && link.plugin === null) || (link.place === `window-${side}` && link.plugin === plugin)));
       const bars = await s.until("core.sidebars", (all) => {
         const shown = all.filter((bar) => bar.placement === "window").map((bar) => bar.sidebar).sort();
@@ -303,7 +305,7 @@ for (const app of Object.values(APPS))
         await s.run(found.command.name, { ...found.command.params, [param]: value });
       }
       await s.until("core.settings", (settings) => applied(settings.values), `${label}: core.settings does not hold the change after ${input}`);
-      await answers(label);
+      await answers(label, true);
     }
     const order = "core.settings-tab.order";
     const select = "core.settings-tab.side";
@@ -329,6 +331,9 @@ for (const app of Object.values(APPS))
       ["top", "left", "right", "bottom"]);
     await change("top switch off", select, "top", undefined, undefined, (values) => values.top === false);
     await change("bottom switch off", select, "bottom", undefined, undefined, (values) => values.bottom === false);
+    // The work screen in front draws the window sidebars that the last settings give.
+    await s.run("core.settings.close");
+    await answers("settings closed");
   });
 
 // The title bar of the window shows the window tools of its screen (docs/spec/external-sidebars.md#window-tools): the work screen
