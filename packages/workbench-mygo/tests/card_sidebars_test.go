@@ -169,7 +169,8 @@ func TestTheToolMenuHoldsTheSidesAndTheHeadKeepsTheFullScreen(t *testing.T) {
 	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "top", "set": "set-install"})
 	// The window leaves the card too narrow for its tools and for its left side, and wide enough for tab-min-w beside the kept tools
 	// (docs/spec/example-model.md#card-tabs).
-	f.tester.SetSize(640, 700)
+	// The plane holds the gutter of 12 points on each side: 650 points leave the plane as wide as 640 points did with a stage inset of 7.
+	f.tester.SetSize(650, 700)
 	f.settle()
 	f.click("core.card.tools", card)
 	menu := f.menu()

@@ -268,7 +268,12 @@ func TestAStageHasALineAround(t *testing.T) {
 			lowest = other
 		}
 	}
-	bottom := lowest.Y + lowest.H + palette.StagePad() + palette.BorderWidth - 0.5
+	// The stage holds the plane inset by the gutter, and at the seam by the line of the stage alone (cards.go stageInset).
+	inset := palette.Gap
+	if palette.Seam() {
+		inset = palette.BorderWidth
+	}
+	bottom := lowest.Y + lowest.H + inset - 0.5
 	if got, want := f.pixelOf(lowest.X+lowest.W/2, bottom), opaque(palette.Rule); !near(got, want) {
 		t.Fatalf("the bottom edge of the stage at %v of %v is %v, want %v", bottom, root.H, got, want)
 	}

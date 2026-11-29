@@ -424,8 +424,9 @@ func TestThePlaneHasTheGapOfThePage(t *testing.T) {
 	if got := terminal.X - (left.X + left.W); got != 12 {
 		t.Fatalf("the cards are %v apart, want 12", got)
 	}
-	if left.X != 7 {
-		t.Fatalf("the plane starts at %v, want 7", left.X)
+	// The plane holds the gutter on each side, which is 12 points with the default gap (settings-36 11.html, .cards padding).
+	if left.X != 12 {
+		t.Fatalf("the plane starts at %v, want 12", left.X)
 	}
 }
 
