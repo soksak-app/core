@@ -67,6 +67,8 @@ test('project values override common values and opening mode remains global', ()
 
 test('the performance trace flag is a declared boolean defaulting to false', async () => {
   const wire = selectPageWire('settings-performance-flag');
+  // The stored settings hold the switch off, as the default of the declaration does, so a recording starts from the stored value.
+  wire.seedWorkspace({ settings: { format: 1, 'diagnostics.performance': false } });
   const { connectSettings, set: change, value } = await import('../settings.js?test=performance-flag');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
@@ -117,6 +119,8 @@ test('the log policy is a declared object of levels for the classes, applied whe
 test('a settings file change propagates the effective performance switch', async () => {
   await writeOtherPolicy('settings-policy-frame-off');
   const wire = selectPageWire('settings-external-performance');
+  // The stored settings hold the switch off at the start, so the page reports it off before the settings file turns it on.
+  wire.seedWorkspace({ settings: { format: 1, 'diagnostics.performance': false } });
   const { connectSettings } = await import('../settings.js?test=external-performance');
   const { orderedCallsAnswered, watchReduceMotion } = await import('../host.js');
   // The page follows the reduced motion of the host at its start, through the motion call of the page.
@@ -153,6 +157,9 @@ test('settings stored in an earlier form are refused with the file that holds th
 
 test('stored settings of a plugin that is not loaded are kept and not applied', async () => {
   const wire = selectPageWire('settings-absent-plugin');
+  // The stored common and project settings hold the values of the plugin that is not loaded, next to the core value gap.
+  wire.seedWorkspace({ settings: { format: 1, gap: 8, 'absent.option': 3 },
+    projects: { format: 4, projects: [{ id: 'prj-a', root: '/work/a', settings: { 'absent.option': 4 } }] } });
   const { connectSettings, set: change, value } = await import('../settings.js?test=absent-plugin');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));
