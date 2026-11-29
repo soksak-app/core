@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1289-2-9-9: 창에서 기록한 모든 case(prefix `windowed-`)가 자기 test 없이 창에서 replay돼요.
 - F1289-2-9-8: windowed producer가 node case의 창 case를 기록해요. 호출과 응답, 제 지점의 입력이 들어가요.
 - F1711: mygo callback test의 native caller가 ABI의 새 callback 세 개를 불러요. 그래서 test가 51개를 모두 세요.
 - F1716: 실패한 host contract run이 build 폴더를 지우기 전에 모든 build를 기다려요. 그래서 임시 폴더에 폴더를 남기지 않아요.

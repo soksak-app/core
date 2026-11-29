@@ -64,15 +64,24 @@ func windowCaseInputs(t *testing.T, kase pagewire.Case) []windowCaseInput {
 	return inputs
 }
 
-// TestTheWindowCaseRunsItsCommands replays the window case window-command-toggle of the page-wire cases on the windowed child. Each call
-// line of the page is matched with the case by identity (docs/spec/cases/page-wire/README.md#producer-runs), and each command of the case
-// is written to the child when every call step before its index is played.
-func TestTheWindowCaseRunsItsCommands(t *testing.T) {
-	kase, err := pagewire.Read(filepath.Join("..", "..", "..", "docs", "spec", "cases", "page-wire", "window-command-toggle.json"))
+// TestEachWindowCaseReplays replays each window case windowed-*.json of the page-wire cases on the windowed child
+// (docs/spec/cases/page-wire/README.md#producer-runs). Each call line of the page is matched with the case by identity, and each command,
+// workspace change and notice of the case is written to the child when every call step before its index is played.
+func TestEachWindowCaseReplays(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "docs", "spec", "cases", "page-wire", "windowed-*.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	replayWindowCase(t, kase)
+	if len(files) == 0 {
+		t.Fatal("the page-wire cases hold no window case")
+	}
+	for _, file := range files {
+		kase, err := pagewire.Read(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Run(kase.Name, func(t *testing.T) { replayWindowCase(t, kase) })
+	}
 }
 
 // replayWindowCase replays a case with a window on the windowed child: each call line of the page is matched with the case, and each

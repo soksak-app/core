@@ -1,5 +1,5 @@
 {
-  "name": "window-command-toggle",
+  "name": "windowed-command-toggle",
   "description": "The window starts the workbench page, and the command core.notices.toggle that the test runs answers with its reply on the page.",
   "replay": true,
   "window": true,

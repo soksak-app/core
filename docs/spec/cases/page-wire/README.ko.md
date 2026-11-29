@@ -10,7 +10,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 
 - 파일 이름은 `<name>.json`이며, `name` 멤버는 `.json`을 뺀 파일 이름과 같다.
 - 시험 하나가 case 하나를 고른다. 두 시험 범위가 고른 case 이름은 `make check-page-wire-cases`가 실패시킨다. 시험 범위는 `test(` 호출이며, 모듈 범위는 모든 시험 밖의 파일이다. 각 범위는 자기 이름을 고르고, 범위의 파일 이름이 그 이름을 유일하게 한다.
-- 파일 이름 접두사는 호출의 영역(`log-`, `overlay-`, `workspace-`)이거나 case 를 재생하는 시험 파일 이름에서 `.test.mjs` 를 뺀 것이다(예: `exposure.test.mjs` 의 trace 시험은 `exposure-trace-`).
+- 파일 이름 접두사는 호출의 영역(`log-`, `overlay-`, `workspace-`)이거나 case 를 재생하는 시험 파일 이름에서 `.test.mjs` 를 뺀 것이다(예: `exposure.test.mjs` 의 trace 시험은 `exposure-trace-`). 창에서 기록한 case 의 접두사는 `windowed-` 다([producer 실행](#producer-실행)).
 
 ## 멤버
 
@@ -20,7 +20,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 | `description` | 예 | 호출이 하는 일과 응답이 무엇인지 설명하는 한 문장(영어). |
 | `replay` | 예 | `true`이면 producer가 실제 host에서 case를 실행한다. `false`이면 `reason`이 필요하다. |
 | `reason` | `replay`가 `false`일 때 | producer가 case를 실행하지 않는 이유. |
-| `window` | 아니오 | case가 window를 필요로 하면 `true`다. 그 호출들이 window 또는 application의 상태를 읽는다(예: `sidecarsRetain`, `appearance`). window가 없는 producer는 `window: true`인 case를 건너뛰고 이유로 `window`를 적는다. window가 있는 producer는 창에서 기록한 window case `window-*.json`을 실행한다([producer 실행](#producer-실행)). |
+| `window` | 아니오 | case가 window를 필요로 하면 `true`다. 그 호출들이 window 또는 application의 상태를 읽는다(예: `sidecarsRetain`, `appearance`). window가 없는 producer는 `window: true`인 case를 건너뛰고 이유로 `window`를 적는다. window가 있는 producer는 창에서 기록한 window case `windowed-*.json`을 실행한다([producer 실행](#producer-실행)). |
 | `filter` | 아니오 | reader가 step과 맞추지 않고 `calls`에도 세지 않은 채 응답하는 call 이름의 목록. 이름은 `notificationState`(`{"authorization": "notDetermined", "error": null}`로 응답), `setTheme`(`null`로 응답), `setMenuLanguage`(`null`로 응답)이다. reader는 다른 이름을 거부한다. |
 | `variables` | 아니요 | host나 page가 고르는 값. 각 변수는 `"<name>": {"type": ..., "example": ..., "source": ...}`이다. |
 | `writer` | 아니요 | case가 실행되는 host의 event writer 상태. `policy`가 `true`이면 writer에 policy 파일(설정 디렉터리의 `log-policy.json`)이 있다. 멤버가 없으면 writer에 policy 파일이 없다. |
@@ -90,7 +90,7 @@ page-wire producer를 가진 각 패키지는 `replay: true`인 case를 실제 h
 
 wailsv3 host의 windowed producer는 `window: true`인 case를 test binary의 자식 프로세스에서 실행하며, 이 자식 프로세스는 workbench page가 있는 host의 window를 연다. 자식은 page의 각 호출을 표준 출력에 `call <json>` 줄로 쓰며, 그 객체는 `name`, `payload`, `cids`와 host가 준 응답(`result` 또는 `error`)을 가진다. 테스트 프로세스는 case의 notice를 그 앞의 호출 step이 모두 실행된 뒤 `notice <event>` 줄로 자식의 표준 입력에 쓰고, 테스트 프로세스는 `commands` 항목을 그 인덱스 앞의 호출 step이 모두 실행된 뒤 `command <json>` 줄로 쓴다. 그 객체는 `name`과 `params`를 가진다. 자식은 그 command를 외부 command 요청이 가는 경로인 host relay를 거쳐 exposure 요청 `command.run`으로 page에 보내며, page는 호출 `exposureReply`로 답하고, case는 이것을 step으로 기록한다. 자식의 page 호출 진입점은 `packages/host/wailsv3/src/bindings.go`의 `Bindings.Call`이며, 이 진입점은 각 호출의 이름을 page의 메서드 이름으로 쓴다. window에서는 순서와 완전성의 규칙이 다르다. 순서는 node replay가 소유한다. node replay의 응답은 즉시 오므로 그 순서가 결정적이다. window에서는 서로 독립인 시작 호출의 순서가 host의 응답 지연에 따라 달라지므로, 순서를 엄격히 맞추면 시간을 재는 것이 된다. window producer는 host의 응답과 호출 집합의 완전성을 소유한다. 각 호출 줄은 이름과 payload가 같은 첫 번째 미실행 step과 맞추므로, 같은 호출끼리는 case의 순서대로 맞고, 그 step의 응답은 node replay와 같이 비교한다. 어떤 미실행 step과도 맞지 않는 호출 줄은 즉시 실패하고, case가 끝났을 때 아직 실행되지 않은 step이 있으면 case가 실패한다. `log`의 flush 호출(`clock`과 `batch`)은 맞추지 않는다. batcher의 타이머가 page가 보내는 개수와 시각을 정하기 때문이다. `listen` step도 맞추지 않는다. `host.on`은 page의 native listener에 등록하며 host 호출을 만들지 않으므로 window가 등록을 볼 수 없고, window는 그 step을 건너뛴다. 각 줄은 처음 다른 곳에서 실패한다. 자식은 표준 입력이 끝나면 끝나며, 자식이 오류로 종료하면 테스트 프로세스는 실패한다. runner는 각 notice step을 그 index 앞의 call step이 모두 재생된 때 `notice <json>` 줄로 쓰며, 자식은 notice를 page window의 event로 보내고 step에 payload가 있으면 그것을 유일한 인자로 준다. notice에는 ack가 없다. page가 notice를 받았다는 사실은 page의 이후 호출이 보여준다.
 
-node replay와 창은 같은 교환에서 서로 다른 호출 집합을 기록한다. 창 page는 시작 전체를 실행하지만 case의 workbench test는 그것을 실행하지 않고, 그 호출의 응답은 실제 host의 상태다. 그래서 node replay의 case는 창에서 replay하지 않는다. 그 창 case는 창에서 기록한다. `PAGE_WIRE_RECORD_WINDOW=<name>`과 함께 `make repeat-go PACKAGE=./apps/wailsv3/tests COUNT=1 TEST='^TestTheWindowRecordingWritesItsCase$'`를 실행하면, node case `<name>`의 `workspace`를 그 start case와 합쳐 windowed child를 시작하고, page가 1초 동안 호출하지 않을 때까지 기다린 뒤, node case의 workspace change와 notice를 순서대로 쓰고 각각 뒤에 다시 기다린다. 그리고 `window-<name>.json`을 쓴다. 이 case는 `replay: true`, `window: true`이고 `start`가 없다. step은 도착 순서대로의 call line과 그 응답이고, 각 change와 notice step은 그것을 쓴 지점에 놓인다. 자식의 configuration directory는 `string` 변수 `$temp-dir`이다. node case는 `replay: false`를 유지하고, 그 reason은 창 case의 이름을 적는다. `TestEachWindowCaseReplays`는 이 디렉터리의 모든 `window-*.json` case를 창에서 replay한다.
+node replay와 창은 같은 교환에서 서로 다른 호출 집합을 기록한다. 창 page는 시작 전체를 실행하지만 case의 workbench test는 그것을 실행하지 않고, 그 호출의 응답은 실제 host의 상태다. 그래서 node replay의 case는 창에서 replay하지 않는다. 그 창 case는 창에서 기록한다. `PAGE_WIRE_RECORD_WINDOW=<name>`과 함께 `make repeat-go PACKAGE=./apps/wailsv3/tests COUNT=1 TEST='^TestTheWindowRecordingWritesItsCase$'`를 실행하면, node case `<name>`의 `workspace`를 그 start case와 합쳐 windowed child를 시작하고, page가 1초 동안 호출하지 않을 때까지 기다린 뒤, node case의 workspace change와 notice를 순서대로 쓰고 각각 뒤에 다시 기다린다. 그리고 `windowed-<name>.json`을 쓴다. 이 case는 `replay: true`, `window: true`이고 `start`가 없다. step은 도착 순서대로의 call line과 그 응답이고, 각 change와 notice step은 그것을 쓴 지점에 놓인다. 자식의 configuration directory는 `string` 변수 `$temp-dir`이다. node case는 `replay: false`를 유지하고, 그 reason은 창 case의 이름을 적는다. `TestEachWindowCaseReplays`는 이 디렉터리의 모든 `windowed-*.json` case를 창에서 replay한다.
 
 ## 한계
 

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1289-2-9-9: Every case recorded from the window, with the prefix `windowed-`, replays in the window without a test of its own.
 - F1289-2-9-8: The windowed producer records the window case of a node case, with the calls, their replies and the inputs at their points.
 - F1711: The native caller of the mygo callback test calls the three newer callbacks of the ABI, so the test counts all 51.
 - F1716: A failed host contract run waits for all its builds before it removes the build folder, so it leaves no folder in the temporary folder.

@@ -32,7 +32,7 @@ type recordedCallLine struct {
 	Error   *string         `json:"error"`
 }
 
-// recordedCase returns the window case `window-<name>` of the events (docs/spec/cases/page-wire/README.md#producer-runs): each call line
+// recordedCase returns the window case `windowed-<name>` of the events (docs/spec/cases/page-wire/README.md#producer-runs): each call line
 // becomes a call step and its reply step, each change or notice step stays at its point, and each of the configuration directory paths
 // of the child becomes the string variable `$temp-dir`. A call line that is not JSON is an error.
 func recordedCase(name, description string, events []recordedEvent, configDirs []string) ([]byte, error) {
@@ -63,7 +63,7 @@ func recordedCase(name, description string, events []recordedEvent, configDirs [
 		}
 		steps = append(steps, map[string]any{"call": call}, map[string]any{"reply": reply})
 	}
-	kase := map[string]any{"name": "window-" + name, "description": description, "replay": true, "window": true, "steps": steps}
+	kase := map[string]any{"name": "windowed-" + name, "description": description, "replay": true, "window": true, "steps": steps}
 	data, err := json.MarshalIndent(kase, "", "  ")
 	if err != nil {
 		return nil, err
@@ -110,7 +110,7 @@ func TestARecordedCaseHoldsTheCallsTheirRepliesAndTheInputsAtTheirPoints(t *test
 	if err != nil {
 		t.Fatal(err)
 	}
-	file := filepath.Join(t.TempDir(), "window-probe.json")
+	file := filepath.Join(t.TempDir(), "windowed-probe.json")
 	if err := os.WriteFile(file, data, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -118,7 +118,7 @@ func TestARecordedCaseHoldsTheCallsTheirRepliesAndTheInputsAtTheirPoints(t *test
 	if err != nil {
 		t.Fatalf("the recorded case is not a case: %v\n%s", err, data)
 	}
-	if kase.Name != "window-probe" || kase.Replay == nil || !*kase.Replay || kase.Window == nil || !*kase.Window || kase.Start != nil {
+	if kase.Name != "windowed-probe" || kase.Replay == nil || !*kase.Replay || kase.Window == nil || !*kase.Window || kase.Start != nil {
 		t.Fatalf("the members of the recorded case: %s", data)
 	}
 	if len(kase.Steps) != 5 || kase.Steps[0].Call.Name != "motion" || kase.Steps[2].Notice == nil || kase.Steps[3].Call.Name != "pluginsState" {
@@ -135,7 +135,7 @@ func TestARecordedCaseHoldsTheCallsTheirRepliesAndTheInputsAtTheirPoints(t *test
 // TestTheWindowRecordingWritesItsCase records the window case of the node case that PAGE_WIRE_RECORD_WINDOW names
 // (docs/spec/cases/page-wire/README.md#producer-runs). It starts the windowed child with the workspace of the node case composed with its
 // start case, waits until the page makes no call for windowRecordingQuiet, and writes each workspace change and notice of the node case in
-// its order, waiting again after each. The case is written as window-<name>.json of the page-wire cases.
+// its order, waiting again after each. The case is written as windowed-<name>.json of the page-wire cases.
 func TestTheWindowRecordingWritesItsCase(t *testing.T) {
 	name := os.Getenv("PAGE_WIRE_RECORD_WINDOW")
 	if name == "" {
@@ -216,7 +216,7 @@ func TestTheWindowRecordingWritesItsCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "window-"+name+".json"), data, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "windowed-"+name+".json"), data, 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
