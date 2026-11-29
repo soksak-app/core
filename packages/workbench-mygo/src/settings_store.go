@@ -342,10 +342,9 @@ type SettingsStore struct {
 }
 
 // NewSettingsStore returns the store of the catalog and the plugin settings definitions.
-func NewSettingsStore(definitions []SettingDefinition, save SaveSettings) (*SettingsStore, error) {
-	catalog, err := ReadSettingsCatalog()
-	if err != nil {
-		return nil, err
+func NewSettingsStore(catalog *SettingsCatalog, definitions []SettingDefinition, save SaveSettings) (*SettingsStore, error) {
+	if catalog == nil {
+		return nil, errors.New("the settings store has no settings catalog")
 	}
 	defaults := maps.Clone(catalog.Settings.Defaults)
 	shape, err := shapeOf(&catalog.Themes[0])

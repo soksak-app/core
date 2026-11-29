@@ -882,7 +882,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if s.plugins, definitions, err = readLoadedPlugins(installed, options.Environment); err != nil {
 		return nil, err
 	}
-	if s.settings, err = NewSettingsStore(definitions, s.settingsSave); err != nil {
+	if s.settings, err = NewSettingsStore(options.Declared.Settings(), definitions, s.settingsSave); err != nil {
 		return nil, err
 	}
 	if err = s.settings.SidebarDefaults(s.sidebars.Declared()); err != nil {

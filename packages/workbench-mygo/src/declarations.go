@@ -42,6 +42,8 @@ type Declarations struct {
 	Statuses, Commands, Elements map[string]bool
 	// Shortcuts is the shortcut table.
 	Shortcuts []Shortcut
+	// settings is the settings catalog of workbench.json, which the settings store reads (docs/spec/settings.md#declaration).
+	settings *SettingsCatalog
 	// Icons are the SVG elements of the icons of a card head.
 	Icons map[string]string
 	// CardTools are the names of the card tools and the reasons of their refusals (docs/spec/example-model.md#card-tools).
@@ -166,6 +168,17 @@ func (d *Declarations) ChromeValue(name string) string {
 		panic(fmt.Sprintf("the chrome value %s is not declared", name))
 	}
 	return value
+}
+
+// Settings returns the settings catalog of the declarations.
+func (d *Declarations) Settings() *SettingsCatalog { return d.settings }
+
+// WithSettings returns a copy of the declarations whose settings catalog is catalog, as a build whose workbench.json declares that
+// catalog reads it.
+func (d *Declarations) WithSettings(catalog *SettingsCatalog) *Declarations {
+	out := *d
+	out.settings = catalog
+	return &out
 }
 
 // WithChrome returns a copy of the declarations whose chrome value name is value, as a build whose workbench.json declares that value
@@ -464,7 +477,12 @@ func ReadDeclarations() (*Declarations, error) {
 			}
 		}
 	}
+	catalog, err := ReadSettingsCatalog()
+	if err != nil {
+		return nil, err
+	}
 	return &Declarations{
+		settings: catalog,
 		Statuses: names(exposes["status"]), Commands: names(exposes["commands"]), Elements: names(exposes["element"]),
 		Icons: values.Icons, CardTools: values.CardTools, ActivityNames: values.Activities, Shortcuts: shortcuts.Shortcuts, surface: surface, params: params, many: many, chrome: values.Chrome, plain: values.Plain, themes: values.Themes,
 	}, nil
