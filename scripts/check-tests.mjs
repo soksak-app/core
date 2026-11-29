@@ -21744,6 +21744,17 @@ const FEATURE_LINKS = [
     expected: "The background ticket error of a mounted surface names the surface.",
     levels: ["unit"],
   },
+  {
+    id: "F1635",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-case.test.mjs", id: "a recording of a case that holds a clock step is accepted, and the clock request is answered without a step" },
+    ],
+    expected: "A recording replaces a case that holds a log clock step, and a replay still refuses it.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

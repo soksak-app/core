@@ -15,6 +15,7 @@
 - F1629: settings.test.mjs의 디버그 스위치 테스트는 새 창의 저장된 workspace에서 시작하며, 파일의 앞선 테스트가 저장된 workspace에 남긴 trace 상태를 읽지 않는다.
 - F1628: Rust window reload가 live view마다 surface, plugin, committed URL을 담은 `host.view.reloaded` 기록을 view가 끝나기 전에 하나씩 쓴다. Go host와 같다. 계약 사례 view.reload.records-each-reloaded-view는 apps/tauriv2/tests/view_reload_record_test.rs가 선언한다. 이 Red와 Green 실행은 아직 하지 않았고 batch에서 실행한다.
 - F1625: 프로젝트 닫기 창 page-wire 케이스를 페이지 시작에서 보내는 appearance 호출 기준으로 다시 녹화했다.
+- F1635: page-wire reader는 log clock step을 재생에서만 거부하므로, 기록이 그 step을 가진 case를 대체할 수 있다.
 - F1616: page-wire case `settings-agents-summary`를 agents summary 검사의 흐름으로 다시 기록한 자체 case로 둔다. `setup-parts-settings`는 `setupInstall`을 호출하는 `settings-setup`용으로 남기고, agents summary 검사는 그 호출을 하지 않으므로 이 case를 쓰지 않는다. summary 검사는 `settings-agents-summary`를 선택한다.
 - F1289-2-4: tab-state readiness 테스트의 page-wire case는 page가 첫 host 호출 전에 보내는 시작 `setTheme`과 `appearance` 호출을 기록한다.
 - F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.

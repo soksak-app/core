@@ -179,10 +179,6 @@ export function createWire(name, kase, shape) {
   }
   // The clock request belongs to the page process, not to a test: no case holds it, so it is answered outside the stream (match).
   const isClock = (call) => Boolean(call) && call[identity] === shape.logName && call[params]?.action === "clock";
-  // A case that holds a clock request is refused with its name, so a case written before this rule fails in the reader, not in a replay.
-  if (steps.some((step) => "call" in step && isClock(step.call))) {
-    throw new TypeError(`${name}: the case holds a log clock step, which the reader refuses: the clock request belongs to the page process and no case holds it`);
-  }
   const inLogStream = (call) => Boolean(call) && call[identity] === shape.logName && call[params]?.action !== "clock" && shape.logActions.includes(call[params]?.action);
   const isLogCall = (step) => Boolean(step) && "call" in step && inLogStream(step.call);
   const logCalls = steps.flatMap((step, index) => (isLogCall(step) ? [index] : []));
@@ -298,6 +294,11 @@ export function createWire(name, kase, shape) {
   // default: an unset variable names no case, so no case records and every case replays.
   const target = process.env[`${subject.toUpperCase()}_WIRE_RECORD`] ?? "";
   const recording = target === "*" || target === name;
+  // A replay refuses a case that holds a clock request, so a case written before this rule fails in the reader, not in a replay. A recording
+  // writes the case again from its own calls, so it reads the stale clock steps of that case without a refusal.
+  if (!recording && steps.some((step) => "call" in step && isClock(step.call))) {
+    throw new TypeError(`${name}: the case holds a log clock step, which the reader refuses: the clock request belongs to the page process and no case holds it`);
+  }
   // The discriminator of a call is its payload action, or its payload kind when the call has no action (workspace calls have a kind).
   // default: a call without an action is discriminated by its kind, and a call with neither has no discriminator.
   const discriminator = (call) => call[params]?.action ?? call[params]?.kind;
