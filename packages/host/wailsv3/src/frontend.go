@@ -1,7 +1,9 @@
 package adapter
 
 import (
+	"fmt"
 	"math"
+	"strconv"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"

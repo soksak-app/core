@@ -558,6 +558,7 @@
 - F1381: 시리즈 head의 Rust 소스는 rustfmt 형식이며, 변경된 파일에서 형식 검사가 통과한다.
 - F1362-6: gpuikit main 창은 고정 색 없이 만들어지고, setup이 보이기 전에 저장된 테마 색을 적용한다.
 - F1362-5: gpuikit Frontend는 열린 main web view의 배경을 정하므로 `set_background`가 색을 거부하지 않고 적용한다.
+- F1362-4-1: Go Frontend port는 SetBackground를 가지고, mygo와 Wails 창은 배경을 #rrggbb 색으로 정하며 다른 값은 거부한다.
 - F1362-3: mygo host는 host.call `motion`에 창의 reduced motion override로 답한다. wailsv3 host와 같다.
 - F1362-2: gpuikit runtime은 host.call `projectClone`을 받고, dispatch는 `project_clone`으로 저장소 복제에 답한다. tauriv2와 같다.
 - F1362-1: gpuikit runtime은 host.call `motion`을 받고, dispatch는 창의 reduced motion override로 답한다. tauriv2와 같다.

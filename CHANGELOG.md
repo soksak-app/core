@@ -558,6 +558,7 @@
 - F1381: The Rust sources of the series head are in rustfmt form; the format check now passes on the changed files.
 - F1362-6: The gpuikit main window is created without a fixed colour; setup applies the stored theme colour before the window is shown.
 - F1362-5: The gpuikit Frontend sets the background of its open main web view, so `set_background` applies a colour instead of refusing it.
+- F1362-4-1: The Go Frontend port has SetBackground, and the mygo and Wails windows set their background to a #rrggbb colour and refuse any other value.
 - F1362-3: The mygo host answers host.call `motion` with the reduced motion override of the window, as the wailsv3 host does.
 - F1362-2: The gpuikit runtime accepts host.call `projectClone`, and its dispatch answers `project_clone` with the clone of a repository, as tauriv2 does.
 - F1362-1: The gpuikit runtime accepts host.call `motion`, and its dispatch answers with the reduced motion override of the window, as tauriv2 does.
