@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1690-6: layout view의 시험이 break press-line-of와 stands-renumbered를 잡는다.
 - F1690-4: layout geometry에서 grid의 어떤 plane에도 없는 폭 0 slot과 읽히지 않는 line을 위한 code를 지우고, 그 code의 break 세 개도 지운다.
 - F1690-3: layout library의 시험이 break inside-out과 stands-inside를 잡는다.
 - F1690-2: layout library의 `canInsertAt`이 axis에 없는 line을 `standing`만으로 거부하고, 아무 동작도 없애지 않던 break insert-line을 지운다.
