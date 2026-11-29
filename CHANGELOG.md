@@ -1000,6 +1000,8 @@
 - F1259-3-3: A plugin page draws its Badge, Chip and Status items from the statuses that the plugin sends, in the declared value forms, and shows a value outside its form as an error; before, a plugin page with a data item was refused for want of a source reader.
 - F1259-3-2: The plugin page draws the sections of the settings pages that a plugin declares, each item with the component that it names and its key under the plugin id; before, it drew one row per setting with a control chosen by the value type, so a Number showed a slider and a Segmented a choice. A changed key and a search result draw the plugin row from the same item.
 - F1259-2: The component sheet fixture declares one item per row of the design sheet F1259-1, thirteen in all, in the sheet order; its test reads the row order from the sheet.
+- F1304-4: The output lines of a clone are kept in the home state, and no element draws them; the display is held (F1304-4-1).
+- F1304-4: The web project home draws the commands core.home.add, core.home.open-folder, core.home.import, core.home.clone {address} and core.home.open-path {path} in place of the form commands; the form commands and core.home.choose-folder are removed from the web exposure, shortcuts, page-wire case and tests.
 - F1290-14-4b: The section contract drops `actions`, the fold of a section and the section size: a sidebar has no divider, and the validators refuse a manifest with `actions` and a stored sidebar entry with `folded` or `sizes`.
 - F1290-14-4b: The web and mygo workbenches draw no section fold, size or action, and a stored sidebar entry holds only its tab.
 - F1290-14-4a: A window sidebar draws no status line, and its notices show in the notice center only; the element `core.sidebar.status` is removed.

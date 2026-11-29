@@ -2,7 +2,6 @@
 // projects of the registry, opens one in place, pins, and removes records from the list. It has no tabs and no plugin entry.
 import * as projects from "./projects.js";
 import { fresh } from "./plane.js";
-import { value } from "./settings.js";
 import { windows } from "@soksak/runtime";
 import { delegate, mark, run } from "./commands.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
