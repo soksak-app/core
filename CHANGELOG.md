@@ -1011,6 +1011,7 @@
 - F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.
 - F1290-23: The three action buttons of the home draw their icon at the declared size act-icon, with the label home-acts-gap after it.
 - F1217-17-24-4-1: The exposure contract case of the window snapshot expects the `disabled` field of each element item, which the snapshot reports.
+- F1290-3-2: The changelog has one 2026-11-27 heading and no repeated entry line; 24 repeated entry lines and one repeated heading were removed.
 - F1290-23: The home path row labels the path with its colon, and its padding, gap and text size come from the declared empty-row metrics.
 - F1290-23-10: The web project mark takes its size, radius, saturation and lightness from the declared mark metrics and its hue from the id as the custom property --mark-hue; the duplicate metric home-row-mark-r is removed.
 - F1290-23-2: The declaration check reads the runtime custom properties from their sources, and each theme token must be declared by every theme in both modes.
