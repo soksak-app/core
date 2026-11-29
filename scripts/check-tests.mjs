@@ -22839,6 +22839,11 @@ export function auditGeneratedOutputTracking(paths, roots = ["apps/tauriv2/gen/"
     .map((path) => `${path}: generated output of tauri_build is tracked or not ignored; the folder is build output`);
 }
 
+// Red stub: reports no module of the sources, so the fixture cases of the test file fail until the rule is implemented.
+export function auditTestModuleGuards(sources) {
+  return [];
+}
+
 export function auditCompletedFeatureLinks(features, checklistSource = readFileSync(`${ROOT}docs/features.md`, "utf8")) {
   const linked = new Set(features.map((feature) => feature.id));
   const { errors, removed } = removalFollowUps(checklistSource.split("\n"));
