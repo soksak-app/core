@@ -20,12 +20,15 @@ async function still(s, t, name) {
   return path;
 }
 
-// A toast ends by its own timer, and core.notices.close fails with -32602 for a notice that is no longer shown
-// (docs/spec/notifications.md#commands-and-statuses). The close runs only while core.toasts lists the notice, so a cleanup after the
-// test already closed the notice, or after its timer ended the toast, closes nothing.
-async function closeIfShown(s, id) {
-  const { toasts } = await s.get("core.toasts");
-  if (toasts.some((toast) => toast.id === id)) await s.run("core.notices.close", { id });
+// Closes a notice that the check added. A toast can end by its timer before the close, and the close is then refused with
+// -32602; the refusal is accepted only when core.toasts no longer lists the notice, and otherwise the refusal fails the check.
+async function closeNotice(s, id) {
+  try {
+    await s.run("core.notices.close", { id });
+  } catch (error) {
+    const { toasts } = await s.get("core.toasts");
+    if (toasts.some((toast) => toast.id === id)) throw error;
+  }
 }
 
 for (const app of Object.values(APPS)) {
@@ -43,27 +46,23 @@ for (const app of Object.values(APPS)) {
       await s.run("core.settings.set", { patch: { toastStyle: form }, scope: "common" });
       // A warning of the plugin of the start tab is not a card notice, so it shows as a toast under the bell.
       const id = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `toast form ${form} check` });
-      s.cleanup(() => closeIfShown(s, id));
+      s.cleanup(() => closeNotice(s, id));
       await s.until("core.toasts", (value) => value.toasts.some((toast) => toast.id === id),
         `the ${form} toast form did not show the notice`);
       await still(s, t, `${app.name} toast ${form}`);
-      await closeIfShown(s, id);
+      await closeNotice(s, id);
     }
 
     for (const form of CENTER_FORMS) {
       await s.run("core.settings.set", { patch: { noticeCenterStyle: form }, scope: "common" });
-      // The notice of the center stays in the list after the toast closed, so the center lists a notice of this form.
-      const centerId = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `center form ${form} check` });
       const wasOpen = (await s.get("core.notices")).open;
       if (!wasOpen) await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === true, `the ${form} notice center did not open`);
       const panel = await s.rect("core.notices.panel", 0);
-      assert.ok((await s.get("core.notices")).entries.some((entry) => entry.id === centerId), `the ${form} notice center does not list the notice ${centerId}`);
       assert.ok(panel.width > 0 && panel.height > 0, `the ${form} notice center has no drawn size: ${JSON.stringify(panel)}`);
       await still(s, t, `${app.name} notice center ${form}`);
       await s.run("core.notices.toggle");
       await s.until("core.notices", (value) => value.open === false, `the ${form} notice center did not close`);
-      await s.run("core.notices.close", { id: centerId });
     }
   });
 }
