@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1760: The component sheet check passes on wailsv3, tauriv2 and mygo without a verification error.
 - F1760: The page verifies the plane only while the window draws it, so a verification while the settings tab is in front compares no hidden surface.
 - F1303-2, F1662, F1669: The shortcut rows, chrome design metrics and notification surface checks pass on wailsv3, tauriv2 and mygo.
 - F1759: The hidden view reload check stores only the log classes of the events that it reads, so a run stays within the volume budget.

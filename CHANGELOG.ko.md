@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1760: component sheet check가 verification error 없이 wailsv3, tauriv2, mygo에서 통과해요.
 - F1760: page가 창이 plane을 그리는 동안에만 plane을 검증해서, settings tab이 앞에 있는 동안의 검증이 숨겨진 surface를 비교하지 않아요.
 - F1303-2, F1662, F1669: shortcut rows, chrome design metrics, notification surface check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1759: hidden view reload check가 자기가 읽는 event의 log class만 저장해서, run이 volume budget 안에 있어요.
