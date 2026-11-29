@@ -17,7 +17,6 @@ import (
 	"strings"
 	"syscall"
 	"testing"
-	"testing/fstest"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -64,10 +63,10 @@ func runQuitHelper() {
 
 // runApplicationHelper runs the application of the framework adapter with the fixture workbench and a fixture frontend.
 func runApplicationHelper() {
-	assets := fstest.MapFS{
-		"frontend/core-root.json":                           {Data: []byte("[]")},
-		"frontend/view-imports.json":                        {Data: []byte(`{"imports":{}}`)},
-		"frontend/modules/@soksak/plugin-api/view-start.js": {Data: []byte("")},
+	assets, err := support.FixtureFrontend()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "the fixture frontend failed:", err)
+		os.Exit(1)
 	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	if err := adapter.Run(assets, host.Options{ConfigDir: os.Getenv(applicationHelper)}, &support.SceneWorkbench{}); err != nil {

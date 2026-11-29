@@ -19,7 +19,6 @@ import (
 	"sync"
 	"syscall"
 	"testing"
-	"testing/fstest"
 
 	"github.com/ebitengine/purego/objc"
 	"github.com/egoist/mygo"
@@ -94,10 +93,10 @@ func TestMain(m *testing.M) {
 
 // runSystemHelper runs the application of the framework adapter with the workbench of the step.
 func runSystemHelper() {
-	assets := fstest.MapFS{
-		"frontend/core-root.json":                           {Data: []byte("[]")},
-		"frontend/view-imports.json":                        {Data: []byte(`{"imports":{}}`)},
-		"frontend/modules/@soksak/plugin-api/view-start.js": {Data: []byte("")},
+	assets, err := support.FixtureFrontend()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "the fixture frontend failed:", err)
+		os.Exit(1)
 	}
 	mygo.App.SetActivationPolicy(mygo.ActivationPolicyProhibited)
 	workbench := &systemWorkbench{step: steps[os.Getenv(systemStep)]}

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1712: mygo application test의 fixture frontend가 앱 시작에 필요한 bundled font를 가져요.
 - F1710: Go host library test의 window fixture가 host에 workspace를 줘요. 그래서 창을 만들기 전의 snapshot 읽기가 실행돼요.
 - F1709: Go host plugin test의 fixture registry가 GitHub 저장소를 가리키고, releases 목록을 로컬에서 내주고, plugin에 maker를 줘요. 그래서 registry build가 받아들여요.
 - F1708: sok manifest reader의 중첩된 `if` 문이 `if let` chain 하나가 되어, clippy가 sok crate에서 통과해요.
