@@ -242,6 +242,8 @@ test('stored and changed core setting values must have their declared form', asy
       `reading ${key} ${JSON.stringify(stored)} was accepted`);
   }
   // The first snapshot of the case holds the value gap wide, and the second holds no stored settings.
+  wire.declareNextSnapshotReply({ common: { gap: "wide" }, pluginData: {}, projects: [] });
+  wire.declareNextSnapshotReply({ common: {}, pluginData: {}, projects: [] });
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)), /Invalid setting gap: "wide"/);
   await connectSettings(new HostWorkspaceStore(host));
   wire.markStart();

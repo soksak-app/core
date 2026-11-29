@@ -25,6 +25,7 @@
 - F1631: page-wire case `space-close-asks-session`을 테스트에서 `startPage`의 start member와 함께 다시 기록한다. 테스트는 프로젝트의 workspace를 시드하고, 레이아웃 복사는 저장 형식이 요구하는 `leader`와 `lastCard`를 유지한다.
 - F1638: 거부된 tab 저장은 작업 이름과 cause를 tab 오류 한도 안에서 보이고, 전체 cause는 애플리케이션 로그에 쓰므로 저장 catch가 긴 cause에서 더 이상 throw하지 않는다.
 - F1634: `markStart`가 요구하는 start member를 가진 page-wire case 여덟 개를 테스트에서 다시 기록한다: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state`, `view-events-settings`.
+- F1640: page-wire case `settings-core-values`를 테스트에서 다시 기록한다. 테스트가 읽는 두 저장 스냅샷(잘못된 gap과 빈 settings)을 declareNextSnapshotReply로 선언한다.
 - F1639: page-wire case `settings-refused-write`와 `settings-switch-order`를 테스트에서 다시 기록한다. refused-write 테스트는 저장된 memorySaver를 시드하고 호스트의 거부를 선언하며, switch-order 테스트는 holdNext로 settings 쓰기를 보류한다.
 - F1637: settings 테스트의 page-wire case 여섯 개를 테스트에서 다시 기록한다: `settings-performance-flag`, `settings-external-performance`, `settings-absent-plugin`, `settings-refused-project-file`, `settings-actor`, `settings-change-read`. 테스트는 기록이 시작할 때 읽는 저장된 settings를 시드한다.
 - F1631: page-wire case `space-close-asks-session`을 테스트에서 `startPage`의 start member와 함께 다시 기록한다. 테스트는 프로젝트의 workspace를 시드하고, 레이아웃 복사는 저장 형식이 요구하는 `leader`와 `lastCard`를 유지한다.
