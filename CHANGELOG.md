@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The web space row keeps its height while a space tab is renamed, so the plane below it does not move.
 - F1762: The set of a mygo window sidebar ends at the bottom edge of the sidebar, as a drawn window sidebar has no status line.
 - F1762: The drawn head of a web content card begins with the accent dot, before the tab list button, as the design and mygo order it.
 - F1762: The mygo status bar stays at the bottom edge of the window while the settings tab is in front.

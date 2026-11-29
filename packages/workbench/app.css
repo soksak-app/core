@@ -129,8 +129,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tabs--project{align-self:center}
 
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
-/* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. */
-.tabs--space{flex:0 0 auto;height:auto;gap:var(--space-tabs-gap);
+/* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. The height is fixed,
+   so the rename field, which is higher than a tab, stands in the padding and does not move the plane. */
+.tabs--space{flex:0 0 auto;height:calc(var(--space-tab-h) + var(--space-tabs-pad-y) + var(--space-tabs-pad-y) + var(--bw));gap:var(--space-tabs-gap);
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}

@@ -15,5 +15,5 @@ test("the stage pads the plane by the gap less its border", () => {
 test("the space tab row takes no height of the project tab row", () => {
   const rule = /\.tabs--space\{([^}]*)\}/.exec(css)?.[1];
   assert.ok(rule, "app.css has no .tabs--space rule");
-  assert.match(rule, /height:auto/, "the space tab row takes the height of .tabs");
+  assert.match(rule, /height:calc\(var\(--space-tab-h\) /, "the space tab row takes the height of .tabs");
 });

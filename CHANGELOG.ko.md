@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web space row가 space tab 이름을 바꾸는 동안 높이를 지켜서 그 아래 plane이 움직이지 않아요.
 - F1762: 그려진 window sidebar에는 status line이 없으므로 mygo window sidebar의 set이 sidebar 아래 가장자리에서 끝나요.
 - F1762: web content card의 그려진 head가 디자인과 mygo처럼 tab list button 앞의 accent dot으로 시작해요.
 - F1762: settings tab이 앞에 있는 동안 mygo status bar가 창 아래 가장자리에 있어요.
