@@ -2,7 +2,7 @@
   "name": "settings-control-scope",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-6c38bde6",
+  "start": "start-b5b9e74c",
   "steps": [
     {
       "call": {
@@ -41,6 +41,72 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "prj-a",
+          "patch": {},
+          "remove": [
+            "mode"
+          ]
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "top": false,
+            "mode": "dark",
+            "sets": [
+              {
+                "id": "set-1",
+                "title": "탐색기",
+                "sections": [],
+                "layout": "list"
+              }
+            ]
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {
+                "top": true,
+                "links": [
+                  {
+                    "place": "left",
+                    "plugin": null,
+                    "set": "set-1"
+                  }
+                ]
+              }
+            }
+          ],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-4"
       }
@@ -59,6 +125,83 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "prj-a",
+          "patch": {
+            "sidebarOrder": [
+              "top",
+              "left",
+              "right",
+              "bottom"
+            ]
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "top": false,
+            "mode": "dark",
+            "sets": [
+              {
+                "id": "set-1",
+                "title": "탐색기",
+                "sections": [],
+                "layout": "list"
+              }
+            ]
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {
+                "top": true,
+                "links": [
+                  {
+                    "place": "left",
+                    "plugin": null,
+                    "set": "set-1"
+                  }
+                ],
+                "sidebarOrder": [
+                  "top",
+                  "left",
+                  "right",
+                  "bottom"
+                ]
+              }
+            }
+          ],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -85,6 +228,94 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "prj-a",
+          "patch": {
+            "links": [
+              {
+                "place": "left",
+                "plugin": null,
+                "set": "set-1"
+              },
+              {
+                "place": "window-left",
+                "plugin": "alpha",
+                "set": "set-1"
+              }
+            ]
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "top": false,
+            "mode": "dark",
+            "sets": [
+              {
+                "id": "set-1",
+                "title": "탐색기",
+                "sections": [],
+                "layout": "list"
+              }
+            ]
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {
+                "top": true,
+                "links": [
+                  {
+                    "place": "left",
+                    "plugin": null,
+                    "set": "set-1"
+                  },
+                  {
+                    "place": "window-left",
+                    "plugin": "alpha",
+                    "set": "set-1"
+                  }
+                ],
+                "sidebarOrder": [
+                  "top",
+                  "left",
+                  "right",
+                  "bottom"
+                ]
+              }
+            }
+          ],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-6"
       }
@@ -103,6 +334,94 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": "prj-a",
+          "patch": {
+            "alpha.win.order": [
+              "top",
+              "left",
+              "right",
+              "bottom"
+            ]
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-4"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "top": false,
+            "mode": "dark",
+            "sets": [
+              {
+                "id": "set-1",
+                "title": "탐색기",
+                "sections": [],
+                "layout": "list"
+              }
+            ]
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {
+                "top": true,
+                "links": [
+                  {
+                    "place": "left",
+                    "plugin": null,
+                    "set": "set-1"
+                  },
+                  {
+                    "place": "window-left",
+                    "plugin": "alpha",
+                    "set": "set-1"
+                  }
+                ],
+                "sidebarOrder": [
+                  "top",
+                  "left",
+                  "right",
+                  "bottom"
+                ],
+                "alpha.win.order": [
+                  "top",
+                  "left",
+                  "right",
+                  "bottom"
+                ]
+              }
+            }
+          ],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -129,81 +448,67 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
-        }
+          "kind": "settings",
+          "id": "prj-a",
+          "patch": {},
+          "remove": [
+            "top",
+            "links",
+            "sidebarOrder"
+          ]
+        },
+        "cids": [
+          "$generated-5"
+        ]
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": null
       }
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "snapshot"
         }
       }
     },
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "common": {
+            "top": false,
+            "mode": "dark",
+            "sets": [
+              {
+                "id": "set-1",
+                "title": "탐색기",
+                "sections": [],
+                "layout": "list"
+              }
+            ]
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {
+                "alpha.win.order": [
+                  "top",
+                  "left",
+                  "right",
+                  "bottom"
+                ]
+              }
+            }
+          ],
+          "pluginData": {}
         }
       }
     },
@@ -214,20 +519,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-6",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -237,9 +531,9 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-6",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -249,9 +543,9 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-6",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -513,7 +807,37 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "27deebf6-d238-431f-bb30-dc180e65961b",
+      "example": "p7dc903c2-c273-401f-83ac-bc05ef1b7cd0.1",
+      "source": "page"
+    },
+    "root-prj-a": {
+      "type": "string",
+      "example": "/work/a",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p7dc903c2-c273-401f-83ac-bc05ef1b7cd0.2",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p7dc903c2-c273-401f-83ac-bc05ef1b7cd0.3",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "p7dc903c2-c273-401f-83ac-bc05ef1b7cd0.4",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "p7dc903c2-c273-401f-83ac-bc05ef1b7cd0.5",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "7dc903c2-c273-401f-83ac-bc05ef1b7cd0",
       "source": "page"
     }
   }
