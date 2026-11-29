@@ -219,7 +219,8 @@ func TestANarrowHeadHasTheToolMenuAndTheTabList(t *testing.T) {
 	// (docs/spec/example-model.md#card-tabs).
 	// The window is 500 points of plane and the status bar below it (docs/spec/external-sidebars.md#status-bar), so the plane keeps the
 	// height that leaves the card its split below.
-	f.tester.SetSize(280, 500+int(statusBarHeight(t)))
+	// The plane holds the gutter of 12 points on each side: 290 points leave the plane as wide as 280 points did with a stage inset of 7.
+	f.tester.SetSize(290, 500+int(statusBarHeight(t)))
 	f.settle()
 	if f.has("core.card.add", card) || !f.has("core.card.tools", card) || !f.has("core.card.tab-list", card) {
 		t.Fatalf("the head has the tools %v, the menu %v and the list %v", f.has("core.card.add", card), f.has("core.card.tools", card), f.has("core.card.tab-list", card))
@@ -1286,7 +1287,9 @@ func TestANarrowHeadKeepsTheFullscreenButtonBesideTheToolMenu(t *testing.T) {
 	card := f.tabbedCards()[0]
 	// The window holds a head too narrow for its tools and wide enough for tab-min-w beside the kept tools
 	// (docs/spec/example-model.md#card-tabs).
-	f.tester.SetSize(220, 500)
+	// The plane holds the gutter of 12 points on each side, so 230 points leave the plane 206 points wide, as 220 points did with the
+	// stage inset of 7 points.
+	f.tester.SetSize(230, 500)
 	f.settle()
 	if f.has("core.card.add", card) || !f.has("core.card.tools", card) {
 		t.Fatalf("the head of %s is not folded into its tool menu", card)

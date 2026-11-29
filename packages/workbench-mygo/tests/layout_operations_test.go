@@ -608,7 +608,9 @@ func thinWindow(t *testing.T) float64 {
 	const share = 0.12
 	const gaps = 5 // the stage, two window sidebar corridors and two kid corridors (docs/spec/external-sidebars.md#window-plane)
 	smallest := catalog.Settings.Defaults["sidebarMinWidth"].(float64)
-	return math.Ceil(minimum/share) + gaps*float64(palette.Gap) + side + 2*float64(palette.BorderWidth) + smallest
+	// The stage holds the gutter on each side (cards.go stageInset), where it held the half gap and the border of the stage before.
+	gutter, border := float64(palette.Gap), float64(palette.BorderWidth)
+	return math.Ceil(minimum/share) + gaps*gutter + side + 2*border + smallest + 2*(gutter-gutter/2-border)
 }
 
 // contract: layout.open.refusal-changes-nothing

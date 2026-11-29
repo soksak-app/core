@@ -17,8 +17,15 @@ import (
 // The stage of a project: the cards of the plane with their head, tab strip, slot and status line, as packages/workbench/plane.js
 // draws them.
 
-// stageInset is the space around the plane: the margin of the stage, half the gap, and the border of the stage.
-func (s *Shell) stageInset() float32 { return s.palette.StagePad() + s.palette.BorderWidth }
+// stageInset is the space around the plane. With a gap the plane holds the gutter on all four sides (.cards padding of
+// settings-36 11.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
+// that line (docs/spec/settings.md#values).
+func (s *Shell) stageInset() float32 {
+	if s.palette.Seam() {
+		return s.palette.BorderWidth
+	}
+	return s.palette.Gap
+}
 
 // stageShare is how far the stage reaches over the bottom line of the space bar above it and over the right line of the project column
 // at its left: at the seam the stage shares those lines and draws its own line on them, so the edge of the plane is one line on each
