@@ -722,6 +722,18 @@ async function main(argv) {
 }
 
 /**
+ * Waits until every promise of `promises` has ended, then resolves with their values in order, or rejects with the reason of the first
+ * one that rejected. Promise.all rejects at the first rejection while the other builds still write into the build folder, which the
+ * caller then removes; the builds that ended later filled the removed folder again and left it in the temporary folder.
+ */
+export async function allEnded(promises) {
+  const settled = await Promise.allSettled(promises);
+  const failed = settled.find((result) => result.status === 'rejected');
+  if (failed !== undefined) throw failed.reason;
+  return settled.map((result) => result.value);
+}
+
+/**
  * Builds each Rust run and runs its tests that `selected` accepts before the next run builds. The runs build in one target folder of
  * cargo, where a build places each binary of a package at one path, such as the `sok` that the tests of soksak-sok run through
  * `CARGO_BIN_EXE_sok`; the build of the next feature set replaces that binary, so a test that ran after it would run the binary of
@@ -754,14 +766,14 @@ async function runContract(values, cases, buildDir, write, concurrency) {
   const selected = (item) => only === null || item.name.includes(only);
   const selectedHosts = values.host === undefined ? HOSTS : [values.host];
   const discoverRuns = (name) => (selectedHosts.includes(name)
-    ? Promise.all(GO_RUNS[name]({ ldflags: values['go-ldflags'], cgoLdflags: values['cgo-ldflags'] }).filter((run) => run.id.includes(runText)).map((run) => discoverGo({ ...run, cwd: ROOT, buildDir, write, concurrency, timeoutMs: TEST_TIMEOUT_MS })))
+    ? allEnded(GO_RUNS[name]({ ldflags: values['go-ldflags'], cgoLdflags: values['cgo-ldflags'] }).filter((run) => run.id.includes(runText)).map((run) => discoverGo({ ...run, cwd: ROOT, buildDir, write, concurrency, timeoutMs: TEST_TIMEOUT_MS })))
     : Promise.resolve([]));
   // The Rust runs of the selected Rust hosts; a run that serves both builds and runs once.
   const rustSelected = RUST_RUNS.filter((entry) => entry.id.includes(runText) && entry.hosts.some((host) => selectedHosts.includes(host)));
   const rustRuns = rustSelected.length > 0
     ? runRustRuns({ runs: rustSelected, cwd: ROOT, write, concurrency, timeoutMs: TEST_TIMEOUT_MS, selected })
     : Promise.resolve({ found: [], results: new Map() });
-  const [wailsFound, mygoFound, rust] = await Promise.all([discoverRuns('wailsv3'), discoverRuns('mygo'), rustRuns]);
+  const [wailsFound, mygoFound, rust] = await allEnded([discoverRuns('wailsv3'), discoverRuns('mygo'), rustRuns]);
   const rustOf = (host) => rust.found.filter((entry) => runHosts(entry.id).includes(host));
   const found = { wailsv3: wailsFound, mygo: mygoFound, tauriv2: rustOf('tauriv2'), gpuikit: rustOf('gpuikit') };
   const goItems = [...wailsFound, ...mygoFound].flatMap((entry) => entry.tests).filter(selected);

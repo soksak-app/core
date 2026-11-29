@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1716: 실패한 host contract run이 build 폴더를 지우기 전에 모든 build를 기다려요. 그래서 임시 폴더에 폴더를 남기지 않아요.
 - F1699: wailsv3 test의 windowed child가 자기 임시 폴더를 쓰고 test가 그 폴더를 지워요. 그래서 host의 socket 폴더가 어디에도 남지 않아요.
 - F1715: Rust host가 종료 때 plugins folder watch를 멈춰요. Rust workspace가 diagnostic, default build 모두에서 clippy를 통과해요.
 - F1714: mygo test의 fixture frontend가 hosts 명세가 허용하는 공용 support 파일로 옮겨가요.

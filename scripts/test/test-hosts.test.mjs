@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { cargoCommand } from '@soksak/window-check/cargo.mjs';
-import { auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
+import { allEnded, auditDeclarations, auditHostContract, parseContractCases, staticCheck, GO_RUNS, RUST_RUNS, groupResults, goTestSourceFilesForRun, harnessLessTestFiles, parseDeclarations, runRustRuns, selectRustDeclarations, uncoveredCases, e2eDeclarationErrors } from '../test-hosts.mjs';
 
 const SPEC = `# Hosts
 
@@ -699,4 +699,12 @@ test('the static check lists the declared contract cases of every host without b
     assert.match(output, new RegExp(`${host}: \\d+ of \\d+ contract cases declared`));
   }
   assert.doesNotMatch(output, /DISK after/);
+});
+
+test('a failed build of a contract run rejects only after every other build of the run ended', async () => {
+  const ended = [];
+  const slow = new Promise((resolve) => { setImmediate(() => { ended.push('slow'); resolve('slow'); }); });
+  await assert.rejects(allEnded([Promise.reject(new Error('the build failed')), slow]), /the build failed/);
+  assert.deepEqual(ended, ['slow'], 'the slow build ended before the rejection');
+  assert.deepEqual(await allEnded([Promise.resolve(1), Promise.resolve(2)]), [1, 2]);
 });
