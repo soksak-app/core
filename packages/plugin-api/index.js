@@ -824,6 +824,7 @@ function checkSettingPage(where, page, core, declared, corePages) {
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
+    if (section.rules !== undefined) checkSettingRules(sectionWhere, section.rules);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
     checkSectionRules(sectionWhere, section);
   }
