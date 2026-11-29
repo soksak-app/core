@@ -299,6 +299,71 @@
     },
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "info",
+            "input": "error",
+            "call": "info",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -347,16 +412,6 @@
     {
       "reply": {
         "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowState"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -674,8 +729,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-settings",
-              "mono_ns": "$mono-ns-settings",
+              "ts_us": "$ts-us-close",
+              "mono_ns": "$mono-ns-close",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.settings.change",
@@ -685,7 +740,7 @@
                 "keys": "left"
               },
               "cids": [
-                "$cid-settings"
+                "$cid-close"
               ]
             }
           ]
@@ -765,16 +820,16 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-close",
-              "mono_ns": "$mono-ns-close",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.window.operation",
               "fields": {
                 "action": "close"
               },
               "cids": [
-                "$cid-close"
+                "$generated-5"
               ]
             }
           ]

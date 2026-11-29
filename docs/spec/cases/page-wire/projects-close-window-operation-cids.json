@@ -274,6 +274,71 @@
     },
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "info",
+            "input": "error",
+            "call": "info",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -366,9 +431,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us",
-              "mono_ns": "$mono-ns",
-              "start": "$page-identity-2",
+              "ts_us": "$ts-us-open",
+              "mono_ns": "$mono-ns-open",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -376,7 +441,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-2"
+                "$cid-open"
               ]
             }
           ]
@@ -530,8 +595,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-open",
-              "mono_ns": "$mono-ns-open",
+              "ts_us": "$ts-us-new",
+              "mono_ns": "$mono-ns-new",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.project.operation",
@@ -540,7 +605,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-open"
+                "$cid-new"
               ]
             }
           ]
@@ -619,16 +684,16 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-new",
-              "mono_ns": "$mono-ns-new",
-              "start": "$page-identity",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity-3",
               "level": "info",
               "event": "workbench.window.operation",
               "fields": {
                 "action": "new"
               },
               "cids": [
-                "$cid-new"
+                "$cid-4"
               ]
             }
           ]
@@ -675,9 +740,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity-3",
+              "ts_us": "$ts-us-3",
+              "mono_ns": "$mono-ns-3",
+              "start": "$page-identity-4",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -685,7 +750,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-4"
+                "$cid-6"
               ]
             }
           ]
@@ -811,9 +876,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity-4",
+              "ts_us": "$ts-us-close",
+              "mono_ns": "$mono-ns-close",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -821,7 +886,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-6"
+                "$cid-close"
               ]
             }
           ]
@@ -935,8 +1000,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-close",
-              "mono_ns": "$mono-ns-close",
+              "ts_us": "$ts-us-kept",
+              "mono_ns": "$mono-ns-kept",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.window.operation",
@@ -944,7 +1009,7 @@
                 "action": "close"
               },
               "cids": [
-                "$cid-close"
+                "$cid-kept"
               ]
             }
           ]
@@ -994,16 +1059,16 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-kept",
-              "mono_ns": "$mono-ns-kept",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.window.operation",
               "fields": {
                 "action": "close_kept"
               },
               "cids": [
-                "$cid-kept"
+                "$generated-8"
               ]
             }
           ]

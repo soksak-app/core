@@ -9,6 +9,7 @@ import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
+import { loadWindowModules } from "./support/fresh-window.mjs";
 
 const PROJECT = {
   id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
@@ -20,16 +21,21 @@ const POLICY = { lifecycle: "info", input: "error", call: "info", io: "error", f
 // The case of the page start is selected by start, which every test calls too.
 let wire;
 
-// The window of the page: its address, its history and the error event that the page reports failures through.
-const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
-globalThis.document = dom.window.document;
-globalThis.location = dom.window.location;
-globalThis.history = dom.window.history;
-globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
-globalThis.ErrorEvent = dom.window.ErrorEvent;
+/**
+ * The document of a new window: its address, its history and the error event that the page reports failures through. Each
+ * window has its own document, so a listener that an earlier window attached cannot answer the calls of this window.
+ */
+function openDocument() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
+  globalThis.document = dom.window.document;
+  globalThis.location = dom.window.location;
+  globalThis.history = dom.window.history;
+  globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
+  globalThis.ErrorEvent = dom.window.ErrorEvent;
+  dom.window.addEventListener("error", (event) => reported.push(event.message));
+}
 // The failures reported through the window error event.
 const reported = [];
-dom.window.addEventListener("error", (event) => reported.push(event.message));
 
 const projects = await import("../projects.js");
 const { orderedCallsAnswered } = await import("../host.js");
@@ -64,8 +70,41 @@ await wire.finish();
  * reaches the case of an earlier test. The address of the start names the project `project`, or no project, so no test starts at the
  * address that an earlier test left.
  */
-async function start(name, { project = null } = {}) {
+/**
+ * Opens a window of the page over the case `name`, as a page that starts in a new window does: a new copy of the page modules, the
+ * registration of the project switch, and the start of the document. The calls of the start are recorded in the case of the window.
+ */
+async function openWindow(name) {
   wire = selectPageWire(name);
+  openDocument();
+  history.replaceState(null, "", location.pathname);
+  const modules = await loadWindowModules(["projects.js", "host.js", "host-store.js", "settings.js", "log-gate.js", "page-log.js"]);
+  projects = modules["projects.js"];
+  ({ orderedCallsAnswered } = modules["host.js"]);
+  ({ HostWorkspaceStore } = modules["host-store.js"]);
+  ({ connectSettings, set } = modules["settings.js"]);
+  ({ logGate } = modules["log-gate.js"]);
+  ({ flushEvents, recordWorkbenchStart } = modules["page-log.js"]);
+  kept = false;
+  held = null;
+  order.length = 0;
+  asks.length = 0;
+  projects.onSwitch({
+    check: () => {}, save: () => PROJECT.spaces[0].layout, load: () => {}, update: () => {}, retain: async () => {},
+    presented: async () => {}, empty: async () => { order.push("empty"); },
+    settleTabs: async () => { order.push("ask"); asks.push(wire.calls.length); if (held) await held; return !kept; },
+  });
+  
+  // The start of the page: the first screen is the project home, and the start of the document is the first event that leaves the log.
+  projects.begin({ common: structuredClone(COMMON), projects: [], open: [] });
+  await orderedCallsAnswered();
+  logGate.set(POLICY);
+  recordWorkbenchStart(location, performance.timeOrigin);
+  await flushEvents();
+}
+
+async function start(name, { project = null } = {}) {
+  await openWindow(name);
   history.replaceState(null, "", project === null ? location.pathname : `${location.pathname}?project=${project}`);
   order.length = 0;
   asks.length = 0;
@@ -83,7 +122,8 @@ const eventsFrom = (from) => callsFrom(from, "log").filter(({ payload }) => payl
 
 // On a first run the starter install emits a plugin change before the page initialises its projects (F199.4).
 test("flushing the projects before initialise fails with an explicit error", async () => {
-  await assert.rejects(projects.flush(), { message: "projects.flush: the projects are not initialised" });
+  const fresh = (await loadWindowModules(["projects.js"]))["projects.js"];
+  await assert.rejects(fresh.flush(), { message: "projects.flush: the projects are not initialised" });
 });
 
 test("a window close request asks about modified tabs before it saves and closes", async () => {

@@ -169,6 +169,71 @@
     },
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "info",
+            "input": "error",
+            "call": "info",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -221,16 +286,6 @@
     },
     {
       "call": {
-        "name": "windowState"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
         "payload": "/work/one"
       }
@@ -271,9 +326,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us",
-              "mono_ns": "$mono-ns",
-              "start": "$page-identity-2",
+              "ts_us": "$ts-us-remove",
+              "mono_ns": "$mono-ns-remove",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -281,7 +336,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-2"
+                "$cid-remove"
               ]
             }
           ]
@@ -352,6 +407,38 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "spaces": [
+              {
+                "id": "spc-one",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "spc-one",
+            "named": 1
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
         "name": "projectRelease",
         "payload": "prj-one",
         "cids": [
@@ -385,9 +472,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-remove",
-              "mono_ns": "$mono-ns-remove",
-              "start": "$page-identity",
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -395,7 +482,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-remove"
+                "$generated-3"
               ]
             }
           ]
