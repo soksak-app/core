@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1634: The page-wire cases of eight tests are recorded again from their tests, each with the start member that its `markStart` requires: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state` and `view-events-settings`.
+- F1640: The page-wire case `settings-core-values` is recorded from its test, which declares the two stored snapshots that the test reads: the invalid gap and the empty settings.
 - F1639: The page-wire cases `settings-refused-write` and `settings-switch-order` are recorded from their tests. The refused-write test seeds the stored memorySaver and declares the host refusal, and the switch-order test holds the settings write with holdNext.
 - F1637: Six page-wire cases of the settings tests are recorded from their tests: `settings-performance-flag`, `settings-external-performance`, `settings-absent-plugin`, `settings-refused-project-file`, `settings-actor` and `settings-change-read`. The tests seed the stored settings that the recording reads at start.
 - F1631: The page-wire case `space-close-asks-session` is recorded from its test again, with the start member of `startPage`. The test seeds the workspace of its project, and the layout copy keeps `leader` and `lastCard` that the stored format requires.
