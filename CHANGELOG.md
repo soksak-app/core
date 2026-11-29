@@ -1117,6 +1117,8 @@
 - F1290-14-2: The sidebar chips take the design background, and the sidebar missing-plugin note uses the design font stack and text.
 - F1290-14-1: The sidebar tab strip is a row of chips with the design metric values, and the sidebar missing-plugin note has the design warn icon in a grid.
 - F1290-11-2: The project and space tab strips draw each tab, its name, close control, rename field, + button and project column through components-bar.js.
+- F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
+- F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.
