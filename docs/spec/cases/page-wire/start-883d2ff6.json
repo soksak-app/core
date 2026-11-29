@@ -1,0 +1,161 @@
+{
+  "name": "start-883d2ff6",
+  "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "gap": 8
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "settings": {
+                "gap": 12
+              }
+            }
+          ],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "theme-1": {
+      "type": "object",
+      "example": {
+        "scheme": "dark",
+        "tokens": {
+          "--bg": "#0e0f15",
+          "--card": "#171923",
+          "--fg": "#ececef",
+          "--muted": "#888a96",
+          "--edge": "#33364d",
+          "--rule": "#232534",
+          "--rail": "#7b82ff",
+          "--acc-fg": "#ffffff",
+          "--focus": "#ffb36b",
+          "--no": "#ff6b6b",
+          "--fail": "#ff7cd3",
+          "--ok": "#4cc38a",
+          "--warn": "#f0a33a",
+          "--bg4": "#212331",
+          "--line2": "#33364d",
+          "--bg0": "#0b0b0f",
+          "--bg1": "#12141c",
+          "--bg2": "#171923",
+          "--line": "#232534",
+          "--fg2": "#afb1bb",
+          "--fg3": "#888a96",
+          "--acc-soft": "#7b82ff2b",
+          "--r": "10px",
+          "--half-gap": "6px",
+          "--bw": "1px",
+          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+          "--size": "13px"
+        }
+      },
+      "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
+    },
+    "root-prj-a": {
+      "type": "string",
+      "example": "$root",
+      "source": "page"
+    },
+    "language-1": {
+      "type": "string",
+      "example": "ko",
+      "source": "page"
+    }
+  }
+}

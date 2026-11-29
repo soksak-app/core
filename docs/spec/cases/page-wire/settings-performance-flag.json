@@ -111,71 +111,15 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "p1d7c1023-740d-42e8-a082-539ac6e95f0c.1",
+      "source": "page"
     }
   },
+  "start": "start-6c832def",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "setTheme",
@@ -210,7 +154,7 @@
           "remove": []
         },
         "cids": [
-          "$cid"
+          "$generated-1"
         ]
       }
     },
@@ -233,8 +177,8 @@
           "common": {
             "diagnostics.performance": false
           },
-          "pluginData": {},
-          "projects": []
+          "projects": [],
+          "pluginData": {}
         }
       }
     }
