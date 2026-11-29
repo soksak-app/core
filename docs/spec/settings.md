@@ -572,6 +572,14 @@ A workbench module outside the component set writes an element style only as its
 - Theme modules `settings.js`, `chrome-metrics.js` and `frame-text.js` copy the values that `workbench.json` declares to the document root: the tokens of the theme and metrics and `colorScheme`.
 - Interaction state: `card.js` writes `cursor` and `userSelect` of the body while a drag runs, and `debug-ui.js` writes `visibility` of a card that a native modal hides. These states describe an input, not a look.
 
+The value that a `source` gives is read as follows. A `source` that gives `null` draws the empty state of its component: no rows and no badges, and no error.
+
+- Badge: a list of `{label, tone}`, one badge for each entry; `tone` is `ok`, `warn`, `acc` or `neutral`.
+- Chip with `source`: a list of `{value, label}`, the form of the `values` of Segmented and Select; one chip for each entry.
+- Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path.
+- AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
+- PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
+
 ### Dependency and validation rules
 
 - Every error line of the tab is shown through the error display path, which writes `error: <where>: <text>` to the application log ([exposure](exposure.md)). An invalid field shows its error line under the field. The field keeps the value that the person typed, and the stored value does not change.
