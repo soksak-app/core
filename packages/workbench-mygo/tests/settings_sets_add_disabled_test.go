@@ -16,10 +16,14 @@ func TestTheAddSectionSelectIsDisabledWhenTheSetHoldsEverySection(t *testing.T) 
 				options = control.Options
 			}
 		}
-		if len(options) == 0 {
+		// The first option is the prompt 섹션 추가… with the empty value, and the registered sections follow (docs/spec/settings.md#status).
+		if len(options) == 0 || options[0] != "" {
+			t.Fatalf("the options of 섹션 추가… are %q, want the empty prompt first", options)
+		}
+		if len(options) == 1 {
 			break
 		}
-		f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "add", "section": options[0]})
+		f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "add", "section": options[1]})
 	}
 	for _, control := range f.modal().Controls {
 		if control.Name == "core.settings-tab.add" && control.Key != nil && *control.Key == "add:set-2" {

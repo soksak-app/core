@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1752: The mygo select `섹션 추가…` lists the empty value of its prompt as its first option in the settings status.
 - F1750: The projects check requires that the project home shows no scope segment.
 - F1751: A check that ends at its limit names the waits of every window of the check with their last values.
 - F1739, F1744: `e2e/grant-folder.test.mjs` passes 3 of 3 on the three hosts.

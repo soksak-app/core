@@ -105,6 +105,9 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
+	// prompt says that the select shows its label as the prompt of an empty value, which the status lists as its first option, as the page
+	// lists the value of its prompt (docs/spec/settings.md#status).
+	prompt bool
 	// elementItem is the item of the drawn element when it differs from the key of the status: the order buttons share the key of their
 	// order, as the page reports it, and each element is addressed by its row and its direction (docs/spec/settings.md#status).
 	elementItem string
@@ -1260,6 +1263,11 @@ func namedControls(controls []*SettingsControl) []*SettingsControl {
 	for _, control := range controls {
 		if control.Name == "" {
 			continue
+		}
+		if control.prompt {
+			listed := *control
+			listed.Options = append([]string{""}, control.Options...)
+			control = &listed
 		}
 		named = append(named, control)
 		switch control.kind {

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1752: mygo `섹션 추가…` select가 settings status에 prompt의 빈 값을 첫 option으로 내요.
 - F1750: projects check가 project home에 scope segment가 없는지 확인해요.
 - F1751: limit에서 끝난 check가 check의 모든 window의 기다림을 마지막 값과 함께 보고해요.
 - F1739, F1744: `e2e/grant-folder.test.mjs`가 세 host에서 3개 모두 통과해요.
