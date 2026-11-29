@@ -648,7 +648,7 @@
     {
       "call": {
         "name": "setMenuLanguage",
-        "payload": "$language"
+        "payload": "$language-2"
       }
     },
     {

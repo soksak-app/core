@@ -328,27 +328,27 @@
     },
     "language-2": {
       "type": "string",
-      "example": "$language-2",
+      "example": "ko",
       "source": "page"
     },
     "generated-1": {
       "type": "string",
-      "example": "bc331645-1d58-4e52-9bae-4739dc79dd89",
+      "example": "8edf4476-fda7-49fb-bae1-36a35a22263b",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pbc331645-1d58-4e52-9bae-4739dc79dd89.1",
+      "example": "p8edf4476-fda7-49fb-bae1-36a35a22263b.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T10:32:58.061+09:00",
+      "example": "2026-11-29T11:23:39.976+09:00",
       "source": "page"
     },
     "notice-at-2": {
       "type": "string",
-      "example": "2026-11-29T10:32:58.075+09:00",
+      "example": "2026-11-29T11:23:39.984+09:00",
       "source": "page"
     },
     "notices-bytes": {

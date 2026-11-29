@@ -253,7 +253,7 @@
     },
     "language-2": {
       "type": "string",
-      "example": "$language-2",
+      "example": "ko",
       "source": "page"
     },
     "theme-3": {
@@ -301,22 +301,22 @@
     },
     "language-3": {
       "type": "string",
-      "example": "$language-3",
+      "example": "ko",
       "source": "page"
     },
     "generated-1": {
       "type": "string",
-      "example": "pf825b1f6-425b-4170-8a0f-1fc6be1c7894.1",
+      "example": "p47d7abf6-e416-4d60-a159-594b163e20ff.1",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "$notice-at-1",
+      "example": "2026-11-29T11:24:02.898+09:00",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "f825b1f6-425b-4170-8a0f-1fc6be1c7894",
+      "example": "47d7abf6-e416-4d60-a159-594b163e20ff",
       "source": "page"
     },
     "notices-bytes": {
