@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1303-2, F1662, F1669: shortcut rows, chrome design metrics, notification surface check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1759: hidden view reload check가 자기가 읽는 event의 log class만 저장해서, run이 volume budget 안에 있어요.
 - F1731, F1737, F1740, F1742, F1745, F1746, F1753: commands, sidebar, window sidebar, hidden view, layout failure, section check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1753: settings tab이 앞에 있는 동안 page의 `core.sidebars`가 mygo처럼 sidebar를 보고하지 않아요. 창이 sidebar를 그리지 않기 때문이에요.
