@@ -150,7 +150,7 @@ fn invalid_json_closes_connection() {
 | `page-wire.notice.is-acknowledged-by-its-channel` | page wire channel은 notice 줄마다 `ack`와 notice 이름을 담은 줄로 답한다. | mygo only: notice 채널은 mygo page-wire 시험만 실행하는 자식 프로세스의 stdin과 stdout 프로토콜이다. wailsv3 소스에는 그런 채널이 없다 |
 | `host.menu-quit.without-event-type-names-only-the-menu` | event type이 없는 menu quit은 source `menu`만 보고하고 event type은 보고하지 않는다. | all |
 | `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | all |
-| `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | tauriv2, gpuikit only: Go 백그라운드 ticket 오류가 surface 이름을 담지 않는다. parity defect F1627 |
+| `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | all |
 | `sidecars.window-send.main-and-surface-callers-are-admitted` | window sidecar send의 거부 판정은 main webview, surface webview, plugin page 주소의 호출자를 허용한다. | all |
 | `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | wailsv3, mygo only: Rust 재로드는 host.view.reloaded 기록을 쓰지 않고 host.view.killed의 caller로 view-reloaded를 기록한다. parity defect F1628 |
 | `documents.capture.without-window-is-an-error` | 창이 없는 document capture 호출은 `host call has no window` 오류로 거부된다. | wailsv3, mygo only: Go Host는 연결된 창이 없는 호출을 거부한다. Rust 바인딩은 프레임워크가 넘긴 webview에서 창을 얻으므로 창 없이 도달하는 호출이 없다 |

@@ -3,6 +3,7 @@ package host
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 )
 
@@ -29,7 +30,7 @@ func (o *sourceOrigins) watchAbsence(surface string) (*sourceAbsence, error) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if _, mounted := o.views[surface]; mounted {
-		return nil, errors.New("surface requires viewSidecarSend with its original source generation")
+		return nil, fmt.Errorf("surface %s requires viewSidecarSend with its original source generation", surface)
 	}
 	if o.absences == nil {
 		o.absences = map[string]map[*sourceAbsence]struct{}{}

@@ -21668,6 +21668,31 @@ const FEATURE_LINKS = [
     expected: "The static host contract listing reports no test function that declares no contract case.",
     levels: ["unit"],
   },
+  {
+    id: "F1626",
+    implementation: [
+      { file: "packages/host/go/src/surfaces.go", symbol: "func (s *Surfaces) windowSidecarSend(" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/window_background_test.go", id: "TestASnapshotWithoutCommonSettingsFailsTheWindowBackground" },
+      { file: "packages/host/go/src/menu_quit_test.go", id: "TestAMenuQuitWithoutAnEventTypeNamesOnlyTheMenu" },
+      { file: "packages/host/go/src/window_sidecar_admission_test.go", id: "TestAWindowSendWithoutAViewSourceIsAdmittedForAnUnmountedSurface" },
+      { file: "packages/host/go/src/window_sidecar_admission_test.go", id: "TestABackgroundTicketOfAMountedSurfaceNamesTheSurface" },
+    ],
+    expected: "The four Go host cases of the narrow scopes pass by exact name.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1627",
+    implementation: [
+      { file: "packages/host/go/src/source_origins.go", symbol: "func (o *sourceOrigins) watchAbsence(surface string) (*sourceAbsence, error) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/window_sidecar_admission_test.go", id: "TestABackgroundTicketOfAMountedSurfaceNamesTheSurface" },
+    ],
+    expected: "The background ticket error of a mounted surface names the surface.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.

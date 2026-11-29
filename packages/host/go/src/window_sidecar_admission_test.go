@@ -168,3 +168,14 @@ func TestAWindowSendWithoutAViewSourceIsAdmittedForAnUnmountedSurface(t *testing
 		t.Fatalf("window send without a view source was refused: %v", err)
 	}
 }
+
+// A background ticket of a surface that a view has mounted is refused with an error that names the surface and viewSidecarSend.
+// contract: sidecars.view-send.background-ticket-names-the-surface
+func TestABackgroundTicketOfAMountedSurfaceNamesTheSurface(t *testing.T) {
+	origins := &sourceOrigins{views: map[string]uint64{"probe-surface": 1}}
+	_, err := origins.watchAbsence("probe-surface")
+	want := "surface probe-surface requires viewSidecarSend with its original source generation"
+	if err == nil || err.Error() != want {
+		t.Fatalf("background ticket of a mounted surface = %v, want %q", err, want)
+	}
+}
