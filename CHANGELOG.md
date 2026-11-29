@@ -1166,6 +1166,10 @@
 - F1250-4: A mygo declared section is the group of the design: its label in the text color and its description above a bordered box with rounded corners that holds its rows, with one edge line between two rows, on the metrics of the web tab.
 - F1250-4: The mygo settings tab draws its text and its fields in the UI font of the declaration, and a row label is set-text at weight 550 in the text color, as the web tab and the design draw them.
 - F1217-17-8: The mygo host draws the plus icon on the button 설치 of a Browse catalog row.
+- F1284-3: The right sidebar fold test closes the missing-plugin warning toast that covers the fold at 1200 points before the click, as a person does; the toast stays until its × closes it. The code is unchanged.
+- F1284-2: The link test to a missing set supplies the notice store that the sidebars require (F1231-1). The check of the environment error is unchanged.
+- F1284-1: The theme swatch gap test expects 6 points, the gap of the design's theme grid and of `theme-grid-gap`; it expected 8 points, a stale value. The code is unchanged.
+- F1250-4: The mygo settings tab draws its text and its fields in the UI font of the declaration, and a row label is set-text at weight 550 in the text color, as the web tab and the design draw them.
 - F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The chrome metrics set-foot-h, set-toast-h, set-toast-pad-start and set-toast-pad-end hold the lengths.
 - F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.
 - F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
