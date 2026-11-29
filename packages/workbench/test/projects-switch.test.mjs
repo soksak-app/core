@@ -253,6 +253,7 @@ test("the surfaces of every layout are listed with their project root, and remov
   // The stored project keeps its space without a layout tree, which the reconciliation reports.
   wire.change({ state: "workspace", value: { projects: [{ ...structuredClone(one), spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: {} } }] }] } });
   await projects.initialise(store);
+  wire.markStart();
   assert.deepEqual(reported, ["project prj-three space spc-one has no layout tree"],
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
   reported.length = 0;
@@ -943,6 +944,7 @@ test("a change of the store is read through the read of that change", { timeout:
   await projects.idle();
   assert.equal(snapshots() - before, 1, "the read of the change is the only registry read");
   assert.equal(projects.all()[0].title, "renamed by the change", "the registry did not take the answer of the read of the change");
+  wire.declareReply("workspace:snapshot", undefined);
   await wire.finish();
 });
 

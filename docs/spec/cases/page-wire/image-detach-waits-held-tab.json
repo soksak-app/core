@@ -179,8 +179,8 @@
     {
       "reply": {
         "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
+          "ts_us": "<measured>",
+          "mono_ns": "<measured>"
         }
       }
     },

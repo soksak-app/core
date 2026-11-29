@@ -309,6 +309,15 @@ export function createWire(name, kase, shape) {
   // holds no value of one run.
   const recordedVariables = {};
   const variableOf = new Map();
+  // The host values that the test seeds, by value: a recording names each of them with its variable, so the case holds the variable and not
+  // the value that this run chose (seedValue).
+  const seededNames = new Map();
+  const nameSeeded = (value) => {
+    if (typeof value === "string") return seededNames.has(value) ? `$${seededNames.get(value)}` : value;
+    if (Array.isArray(value)) return value.map(nameSeeded);
+    if (isObject(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, nameSeeded(item)]));
+    return value;
+  };
   // A time that the page sends, named by the prefix of shape.timeFields for its key: the case holds its example as a page variable of type string.
   const timeOf = new Map();
   const nameTime = (key, value) => {
@@ -362,6 +371,7 @@ export function createWire(name, kase, shape) {
   }
   const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
   const nameGenerated = (value, scope, path, event) => {
+    if (typeof value === "string" && seededNames.has(value) && !isDeclaredLiteral(scope, path, value)) return `$${seededNames.get(value)}`;
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
         // default: a path with no declared variable has an empty list, so no declared name is free there and the fresh name applies.
