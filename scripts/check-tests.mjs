@@ -312,6 +312,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1663",
+    implementation: [{file: "docs/spec/settings.md", symbol: "`err` from `no`"}, {file: "packages/workbench-mygo/src/components_settings.go", symbol: "label, tone = \"오류\", \"err\""}],
+    tests: [{file: "packages/workbench-mygo/src/setup_state_tone_test.go", id: "TestTheStateBadgeToneOfASetupPart"}],
+    expected: "The settings spec names the err tone of the design, which the state badge of a failed or absent setup part uses.",
+    levels: ["unit"],
+  },
+  {
     id: "F1645",
     implementation: [{file: "packages/workbench-mygo/src/modified_tabs.go", symbol: "func saveRefusal("}],
     tests: [{file: "packages/workbench-mygo/tests/save_refusal_test.go", id: "TestASaveRefusedWithALongCauseShowsTheOperationWithinTheLimit"}],

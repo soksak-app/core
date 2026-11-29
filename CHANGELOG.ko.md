@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1663: 설정 명세의 컨트롤 색 규칙에 `err` 톤을 넣었다. 컴포넌트 표가 이미 디자인의 `.t-err` 톤으로 적은 내용과 맞춘 것이다. `err` 톤은 디자인의 `err` 값과 같은 `no` 토큰으로 그린다. 플러그인이 쓰는 톤 목록은 네 개로 유지한다. 플러그인 상태 배지의 mygo 테스트가 그렇게 기대하기 때문이다.
 - F1659: 최상단 바의 프로젝트 탭은 22 point 대신 디자인 칩 `.tchip`의 24 point 높이다. `workbench.json`의 사본 다섯 개의 `project-chip-h` 선언과 명세 `docs/spec/projects.md`가 24를 정한다.
 - F1655: sok의 Go와 Rust validator가 plugin.json의 `grants` 멤버를 받아들이고, 잘못된 형태는 plugin-api의 문구로 거부한다. 그래서 folder grant가 있는 plugin이 unknown field로 거부되지 않는다. Go 테스트 `TestGrantNamingDependencyAndGlobalFolderIsAccepted`와 `TestGrantRefusalsNameTheReason`, Rust 테스트 `manifest_grants_test.rs`가 이를 확인한다.
 - F1657: plugin-api는 컴포넌트가 받지 않는 설정 항목 prop(`iconOnly`, `command`, `key`, `source`, `default`)과 비어 있지 않은 pattern과 message를 가진 객체가 아닌 `validate` member를 Go와 Rust 리더가 주는 문구로 거부한다. `docs/spec/cases/manifest-validation.json`의 거부 사례 18개와 허용 사례 3개가 이를 다루며, 표의 사례 457개가 plugin-api, Go, Rust에서 통과한다.

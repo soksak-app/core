@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1663: The settings spec color rule lists `err` among the badge tones, as the design's `.t-err` tone and the component table already do. The `err` tone draws from `no`, the token of the design's `err` value. The plugin-facing tone lists keep four tones, as the mygo test of plugin status badges expects.
 - F1659: The project tab of the top bar is 24 points high, the design chip `.tchip`, instead of 22 points. The `project-chip-h` declaration of the five copies of `workbench.json` and the spec `docs/spec/projects.md` state 24.
 - F1655: The sok validators of Go and Rust accept the `grants` member of plugin.json and refuse its invalid forms with the texts of plugin-api, so a plugin with a folder grant is no longer refused as an unknown field. The tests `TestGrantNamingDependencyAndGlobalFolderIsAccepted` and `TestGrantRefusalsNameTheReason` (Go) and the tests of `manifest_grants_test.rs` (Rust) check it.
 - F1657: plugin-api refuses a settings item prop that its component does not take (`iconOnly`, `command`, `key`, `source`, `default`) and a `validate` member that is not an object with a non-empty pattern and message, with the text the Go and Rust readers give. Eighteen refusal cases and three accepted cases of `docs/spec/cases/manifest-validation.json` cover them, and the 457 cases pass in plugin-api, Go and Rust.

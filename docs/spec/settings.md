@@ -516,7 +516,7 @@ Sizes and keys of the controls:
 - A select box moves its highlight with ↑ and ↓, chooses with Enter, closes with Escape and leaves with Tab. Each option shows its hint at its end. The list opens upward when no room is below the control.
 - A text field stores its value on Enter and on blur.
 - A key press that changes a value runs the command of its control. A key that only moves the focus or the highlight runs no command.
-- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc` and `neutral`, drawn from the theme tokens: `ok` from `ok`, `acc` from `rail`, `warn` from `focus` and `neutral` from `muted`. The ok icon of the foot and the dot of an enabled plugin in the menu use `ok` too. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
+- Every color of a control is a token of the applied theme. The tone of a badge is one of `ok`, `warn`, `acc`, `neutral` and `err`, drawn from the theme tokens: `ok` from `ok`, `acc` from `rail`, `warn` from `focus`, `neutral` from `muted` and `err` from `no`, the token that the design's `err` value equals. The ok icon of the foot and the dot of an enabled plugin in the menu use `ok` too. The text on an accent (`acc-fg`) is `#111111` when the WCAG relative luminance of the accent, computed from the sRGB channels, is above 0.4, else `#ffffff`.
 
 ### Frame components
 
