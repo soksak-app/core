@@ -2321,24 +2321,44 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "element": {
+                  "name": {
                     "type": "string"
+                  },
+                  "index": {
+                    "type": "integer"
                   },
                   "key": {
-                    "type": "string"
-                  },
-                  "command": {
-                    "type": "string"
-                  },
-                  "value": {},
-                  "options": {
-                    "type": ["array", "null"]
+                    "type": ["string", "null"]
                   },
                   "disabled": {
                     "type": "boolean"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "command": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "params": {
+                        "type": "object"
+                      }
+                    },
+                    "required": ["name", "params"]
+                  },
+                  "value": {
+                    "type": ["string", "null"]
+                  },
+                  "on": {
+                    "type": ["boolean", "null"]
+                  },
+                  "options": {
+                    "type": ["array", "null"]
                   }
                 },
-                "required": ["element", "key", "command", "value", "disabled", "options"]
+                "required": ["name", "index", "key", "disabled", "label", "command", "value", "on", "options"]
               }
             },
             "scroll": {

@@ -322,6 +322,15 @@ test("Status draws one row per part with the badge column, the title over the pa
   assert.deepEqual([fix.textContent, fix.dataset.expose, fix.classList.contains("set-btn--sm")], ["고치기", "core.settings-tab.setup-install", true]);
 });
 
+// A control of the status names the command that it runs with its params, so a check reads which setting and scope the control writes
+// (docs/spec/settings.md#status).
+test("the status of the tab reports the command of a control with its name and params", async () => {
+  place(sc.button({ label: "프로젝트", command: "core.settings-tab.scope", params: { scope: "project" }, expose: "core.settings-tab.scope", key: "scope" }));
+  const found = (await ctx.status("core.settings-tab")).controls.find((item) => item.name === "core.settings-tab.scope" && item.label === "프로젝트");
+  assert.ok(found, "the status lists no scope control");
+  assert.deepEqual(found.command, { name: "core.settings-tab.scope", params: { scope: "project" } });
+});
+
 test("the status of the tab reports Select with its value and its option values", async () => {
   place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"], ["system", "시스템 따름"]], now: "light" }));
   const found = (await ctx.status("core.settings-tab")).controls.find((item) => item.key === "mode" && item.options !== null);

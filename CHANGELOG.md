@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1720: The status `core.settings-tab` of the web workbench gives the command of a control with its params, as the mygo workbench does.
 - F1723: A settings change while the settings tab or the project home is in front keeps the size of the plane, so the window sidebars stay placed.
 - F1719: A view send that names a folder grant reads the granted folder on every host, because the workbench passes the grant to `viewSidecarSend`.
 - F1718: The documentCapture call of the tauriv2 and gpuikit hosts replies with `{id}`, which the page waits on.

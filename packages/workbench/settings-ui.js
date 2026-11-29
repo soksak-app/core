@@ -347,7 +347,8 @@ function controlOf() {
       key,
       disabled: disabledOf(el, key),
       label: isSelect ? "" : el.textContent.trim(),
-      command: command === null ? null : command.name,
+      // The command of the control with its params, so a reader of the status knows the setting and the scope that it writes.
+      command,
       value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,
       // A switch reports its state; the Toggle of the component set holds it in aria-checked (docs/spec/settings.md#controls).
       on: el.getAttribute("role") === "switch" ? el.getAttribute("aria-checked") === "true" : el.dataset.on === undefined ? null : el.dataset.on === "true",
