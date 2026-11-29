@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1690-2: layout library의 `canInsertAt`이 axis에 없는 line을 `standing`만으로 거부하고, 아무 동작도 없애지 않던 break insert-line을 지운다.
 - F1690-1: layout view의 시험이 break merge-reason-mouse, key-hold, forget-mouse를 잡는다.
 - F1682: debug toast 재생 시험이 notice store에 page clock을 주어, 그려진 toast bar가 시험의 실행 시간에 따라 달라지지 않는다.
 - F1689: Rust reload 기록 시험이 같은 이름의 Go 시험 파일과 짝을 이룬다.

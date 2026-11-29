@@ -220,13 +220,6 @@ export const BREAKS = [
     to: "        let start = along[line - 1];\n        let end = along[line + 1];",
   },
   {
-    id: "insert-line",
-    what: "canInsertAt answers for the line one past the end of the axis",
-    file: "dist/soksak.js",
-    find: "if (!Number.isInteger(line) || line < 0 || line > a.length - 1)",
-    to: "if (!Number.isInteger(line) || line < 0 || line > a.length)",
-  },
-  {
     id: "blank-corridor",
     what: "a slot standing at zero width is asked what it holds now, not what it will hold once wide",
     file: "dist/geometry.js",

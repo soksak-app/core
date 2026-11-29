@@ -1966,12 +1966,11 @@ export class Soksak {
    * Whether a card spanning the whole plane can be placed on this boundary:
    * the line is an edge of the plane or a seam of the root cut along `axis`.
    * No card crosses such a line, and a line that no card crosses but that two
-   * cuts share by chance is no seam, so nothing stands there.
+   * cuts share by chance is no seam, so nothing stands there. A value that is
+   * no line of the axis matches no edge and no seam, so `standing` refuses it.
    */
   canInsertAt(axis: Axis, line: number): boolean {
     if (this.noAxis(axis)) return false;
-    const a = this.arr(axis);
-    if (!Number.isInteger(line) || line < 0 || line > a.length - 1) return false;
     return this.standing(axis, line) !== null;
   }
 

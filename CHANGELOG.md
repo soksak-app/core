@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1690-2: `canInsertAt` of the layout library refuses a line that the axis does not have through `standing` alone, and the break insert-line, which removed no behavior, is gone.
 - F1690-1: Tests of the layout view catch the breaks merge-reason-mouse, key-hold and forget-mouse.
 - F1682: The debug toast replay test gives the notice store the page clock, so its drawn toast bar does not depend on the run time of the test.
 - F1689: The Rust reload record test pairs with the Go test file of the same name.
