@@ -2,6 +2,8 @@ package workbench
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 )
 
 // The pages of the settings tab (docs/spec/settings.md#pages). Each builder adds the groups of one page in document order. A builder
@@ -88,35 +90,41 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
-// the plugin of a plugin page.
+// settingsPageTitle is the title of the page in front: the name of the plugin of a plugin page, or the declared title of a core page
+// (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageTitle() string {
 	w := s.settingsTab
-	switch w.page {
-	case "plugin":
+	if w.page == "plugin" {
 		return w.chosen
-	case "installed":
-		// The head titles of the plugin list pages are the titles of the design, which differ from their menu names (docs/spec/settings.md#installed).
-		return "설치된 플러그인"
-	case "browse":
-		return "플러그인 찾아보기"
 	}
-	page, err := s.settings.Catalog.menuPageOf(w.page)
+	page, ok, err := s.settings.Catalog.declaredPage(w.page)
 	if err != nil {
 		s.errors.Show("settings title", err.Error(), "")
 		return ""
 	}
-	return page.Name
+	if !ok {
+		s.errors.Show("settings title", fmt.Sprintf("the workbench declaration has no settings page %s", w.page), "")
+		return ""
+	}
+	return page.Title
 }
 
-// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
-// another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
+// settingsPageDescription is the description of the page head: the declared description of a core page, in which the count placeholder
+// <N> is replaced by the catalog count, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageDescription() string {
-	if s.settingsTab.page == "browse" {
-		catalog, _, _ := s.browseMatches()
-		return fmt.Sprintf("카탈로그 %d개. 분류를 고르고, 하나를 누르면 설치 전에 자세히 본다.", len(catalog))
+	page, ok, err := s.settings.Catalog.declaredPage(s.settingsTab.page)
+	if err != nil {
+		s.errors.Show("settings description", err.Error(), "")
+		return ""
 	}
-	return s.settings.Catalog.Rows.pageDescription(s.settingsTab.page)
+	if !ok {
+		return ""
+	}
+	if !strings.Contains(page.Description, "<N>") {
+		return page.Description
+	}
+	catalog, _, _ := s.browseMatches()
+	return strings.ReplaceAll(page.Description, "<N>", strconv.Itoa(len(catalog)))
 }
 
 // buildInstalled builds Installed from its declaration: the PluginHead and InstalledList items of its section

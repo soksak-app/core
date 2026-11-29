@@ -227,17 +227,6 @@ func (r declaredRows) match(query string) []rowMatch {
 	return matches
 }
 
-// pageDescription returns the description of the page with the id, which the declaration gives under the title of the page, or empty
-// for an id that the declaration does not name (docs/spec/settings.md#pages).
-func (r declaredRows) pageDescription(id string) string {
-	for _, page := range r.Pages {
-		if page.ID == id {
-			return page.Description
-		}
-	}
-	return ""
-}
-
 // pageName returns the name of the page with the id, which the declaration names.
 func (r declaredRows) pageName(id string) string {
 	for _, page := range r.Pages {
