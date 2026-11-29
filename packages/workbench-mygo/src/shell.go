@@ -144,7 +144,7 @@ type metrics struct {
 
 	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
-	titleChipH, titleChipPad, titleChipGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
+	titleChipH, titleChipPad, titleChipGap, titleGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
 	// The close control of the settings chip (.tchip-x): its side, its space before the end of the group, its radius and its icon size.
 	titleChipX, titleChipXEnd, titleChipXRadius, titleChipXIcon float32
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
@@ -354,6 +354,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("title-bar-chip-x-end", &m.titleChipXEnd)
 	read("set-r-in", &m.titleChipXRadius)
 	read("set-menu-icon", &m.titleChipXIcon)
+	read("title-bar-gap", &m.titleGap)
 	read("title-bar-tools-gap", &m.titleToolsGap)
 	read("title-bar-sep-h", &m.titleSepH)
 	read("title-bar-sep-mx", &m.titleSepMx)
