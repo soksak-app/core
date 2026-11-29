@@ -1247,6 +1247,9 @@
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
 - F1289-2-1: The mygo workbench resolves the mode system from the system appearance.
 - F1289-1: The application appearance is observed natively and read through the Go platform operations, with Windows returning not implemented.
+- F1217-17-7: The development build badge of Installed shows the installed and the published version as its title in mygo, as the spec states.
+- F1217-17-7: The outdated sidecar row of Installed shows the running and the installed version only, as the spec states, in both hosts.
+- F1217-17-7: The installed page record states the progress of its differences 27–31, the maker check, and the footer owner.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.

@@ -1246,6 +1246,9 @@
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.
 - F1289-1: 애플리케이션 외형을 native에서 관찰하고 Go platform 작업으로 읽으며, Windows는 not implemented를 반환한다.
+- F1217-17-7: 설치됨의 개발 빌드 배지가 mygo에서 설치 버전과 배포 버전을 제목으로 보인다. 명세가 그렇게 정한다.
+- F1217-17-7: 설치됨의 오래된 사이드카 행이 두 host에서 실행 버전과 설치 버전만 보인다. 명세가 그렇게 정한다.
+- F1217-17-7: 설치됨 page 기록이 차이 27–31의 진행, 만든 이 확인, 바닥글 담당을 적는다.
 - F1217-17-8: 찾아보기 행이 버전 앞에 plugin의 package를 보인다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 위치별로 검사한다. command는 plugin이 exposes.commands에 노출한 이름이어야 하며, 거부 문구는 위치와 이름을 말한다.
 - F1250-2-0d: Go와 Rust 리더가 AccountList의 command를 case 표와 같은 여섯 개로 검사한다. 개수를 검사하고 문구는 여섯 command를 말한다.

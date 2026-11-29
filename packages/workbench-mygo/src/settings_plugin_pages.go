@@ -223,7 +223,9 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 		content.controls = append(content.controls, pluginBadge(b, "업데이트 "+*row.Latest, "acc"))
 	}
 	if entry.development {
-		content.controls = append(content.controls, pluginBadge(b, "개발 빌드", "warn"))
+		badge := pluginBadge(b, "개발 빌드", "warn")
+		badge.Title = fmt.Sprintf("설치 %s > 배포 %s", row.Installed.Version, *row.Latest)
+		content.controls = append(content.controls, badge)
 	}
 	for _, dependency := range entry.missing {
 		content.controls = append(content.controls, pluginBadge(b, dependency+" 필요", "warn"))
