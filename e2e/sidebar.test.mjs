@@ -207,7 +207,7 @@ const rects = async (s, name) => {
 };
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a sidebar starts with its sections and lines up its header and status rules with the neighbouring cards`, async (t) => {
+  test(`${app.name}: a sidebar starts with its sections below a head row that is the head of a card`, async (t) => {
     const s = await open(t, app);
     const { surface, plugin } = await fresh(s);
     const { own } = await soleStartCard(s, surface);
@@ -232,17 +232,16 @@ for (const app of Object.values(APPS)) {
       assert.ok(box.height > 100, `${sidebar}: the sections have only ${box.height} pt`);
       return { box, header, line };
     };
-    // Neighbor cards: the header of the top card of the board and the footer of the bottom card of the board.
+    // Neighbor cards: the header of the top card of the board.
     const cardHeaders = await rects(s, "core.card.header");
     const top = cardHeaders.reduce((a, b) => (b.y < a.y ? b : a));
-    const cardFooters = await rects(s, "core.card.status");
-    const bottom = cardFooters.reduce((a, b) => (b.y + b.height > a.y + a.height ? b : a));
-    // The window sidebar aligns with the header and footer lines of the neighbor cards. The sidebar inside the card is measured below from the card header.
+    // A window sidebar is a card of the plane, so its head row is the head of a card: it stands where the header of the top card
+    // stands and is as high (docs/spec/external-sidebars.md#sidebar-head-and-edge). The sidebar inside the card is measured below
+    // from the card header.
     for (const sidebar of ["left", "right"]) {
-      const { header, line } = await locate(sidebar);
-      assert.ok(near(header.y + header.height, top.y + top.height),
-        `${sidebar}: the first header rule is at ${header.y + header.height}, the card header rule at ${top.y + top.height}`);
-      assert.ok(near(line.y, bottom.y), `${sidebar}: the status line rule is at ${line.y}, the card footer rule at ${bottom.y}`);
+      const { line } = await locate(sidebar);
+      assert.ok(near(line.y, top.y) && near(line.y + line.height, top.y + top.height),
+        `${sidebar}: the head row is at ${line.y} to ${line.y + line.height}, the card header at ${top.y} to ${top.y + top.height}`);
     }
     // The sidebar inside the card shares the card header line, so the first section starts right below that header.
     await s.until("core.sidebars", (value) => value.some((item) => item.sidebar === inset), "the inset sidebar was not drawn");
@@ -378,8 +377,12 @@ for (const app of Object.values(APPS)) {
     const listed = (await s.request("exposure.list")).element.find((entry) => entry.name === "core.sidebar.fold");
     assert.ok(listed?.registered, `the window sidebar fold control is not declared and registered: ${JSON.stringify(listed)}`);
     await s.presented();
-    const fold = await s.rect("core.sidebar.fold", 0);
+    // The × button is shown while the pointer is over the sidebar or the sidebar has focus
+    // (docs/spec/external-sidebars.md#sidebar-head-and-edge), so the pointer moves onto the head first.
     const status = await s.rect("core.sidebar.head", 0);
+    await s.pointer(status.x + status.width / 2, status.y + status.height / 2, "move");
+    await s.presented();
+    const fold = await s.rect("core.sidebar.fold", 0);
     assert.ok(fold.y >= status.y - 0.5 && fold.y + fold.height <= status.y + status.height + 0.5 && fold.x + fold.width <= status.x + status.width + 0.5,
       `the fold control is not in the head row: ${JSON.stringify({ fold, status })}`);
     await s.click(fold.x + fold.width / 2, fold.y + fold.height / 2);

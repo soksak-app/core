@@ -75,7 +75,14 @@ for (const app of Object.values(APPS))
         const selected = override ?? settings.links.find((link) => link.place === side && link.plugin === null);
         const bar = bars.find((item) => item.sidebar === side);
         if (!selected) {
-          assert.equal(bar, undefined, "an inactive plugin output remains displayed");
+          // A side without a set is drawn while its switch is on, and its head shows the side name with no section
+          // (docs/spec/external-sidebars.md#sidebar-head-and-edge); a side whose switch is off is not drawn.
+          if (settings[side]) {
+            assert.ok(bar, `${side}: the switch is on and the sidebar without a set is not drawn`);
+            assert.deepEqual([bar.set, bar.plugin, bar.sections], [null, null, []], `${side}: an inactive plugin output remains displayed`);
+          } else {
+            assert.equal(bar, undefined, `${side}: the switch is off and the sidebar is drawn`);
+          }
           continue;
         }
         assert.ok(bar, `${side} selected sidebar is missing`);
@@ -203,11 +210,11 @@ for (const app of Object.values(APPS))
       await expectContext("start card focus");
       const start = (await s.get("core.grid")).cards.find((card) => card.id === own);
       const moved = start.tabs.find((item) => item.tab === start.active);
-      await s.run("core.tab.move", { tab: moved.id, card: other, zone: "centre" });
+      await s.run("core.tab.move", { tab: moved.tab, card: other, zone: "centre" });
       await expectContext("tab moved into the other card");
       await s.run("core.card.focus", { card: own });
       await expectContext("start card after the move");
-      await s.run("core.tab.close", { tab: moved.id });
+      await s.run("core.tab.close", { tab: moved.tab });
       await expectContext("moved tab closed");
       await s.run("core.card.focus", { card: other });
       await expectContext("other card focus");
