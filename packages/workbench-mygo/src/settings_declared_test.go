@@ -332,3 +332,18 @@ func TestADeclaredPageRefusesASearchFieldOnAnotherComponent(t *testing.T) {
 		t.Fatalf("a Toggle with a shortcut error = %v; want it to name Toggle", err)
 	}
 }
+
+// A plugin whose settings page names a component that is not in the component set is refused alone, by name.
+func TestAPluginPageWithAnUnknownComponentIsRefusedByName(t *testing.T) {
+	installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
+		`{"id":"main","label":"Main","description":"Main page.","sections":[{"id":"one","label":"One","items":[` +
+		`{"component":"Dial","label":"D","key":"dial"}]}]}]}}]}`)
+	_, refused, err := dropUndrawn(installed)
+	if err != nil {
+		t.Fatalf("dropUndrawn returned %v", err)
+	}
+	want := "settings: plugin decl page main item 0: component Dial is not in the component set"
+	if len(refused) != 1 || refused[0].Error() != want {
+		t.Fatalf("refusals are %v; want exactly %q", refused, want)
+	}
+}
