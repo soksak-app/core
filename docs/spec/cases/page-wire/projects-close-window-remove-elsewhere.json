@@ -4,181 +4,48 @@
   "replay": false,
   "reason": "The steps send the theme of the window and the window calls of a project (windowReady, projectFolder, projectOpen, projectShown, windowState and the calls that close the window and release or answer the removal of a project), which reach only a window, and the notices of the window reach only the listeners of a window; the Go producer runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs). The registry of the host lists the project after its remove call, as the stored registry of the test did; the Go producer does not build that state.",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-one",
-            "root": "/work/one",
-            "identity": "1:1",
-            "title": "one",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-one",
-            "spaces": [
-              {
-                "id": "spc-one",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    },
-                    "name": "one"
-                  }
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "cid-ask-refused": {
+    "generated-1": {
       "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.3",
+      "example": "f3485c4c-44d6-47d7-95a4-1fb868210ee4",
       "source": "page"
     },
-    "ts-us-ask-refused": {
-      "type": "integer",
-      "example": 1791000000000471,
-      "source": "page"
-    },
-    "mono-ns-ask-refused": {
-      "type": "integer",
-      "example": 5000000801,
-      "source": "page"
-    },
-    "page-identity": {
+    "generated-2": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "example": "pf3485c4c-44d6-47d7-95a4-1fb868210ee4.1",
       "source": "page"
     },
-    "cid-ask-allowed": {
+    "root-prj-one": {
       "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.7",
+      "example": "/work/one",
       "source": "page"
     },
-    "ts-us-ask-allowed": {
-      "type": "integer",
-      "example": 1791000000000472,
+    "generated-3": {
+      "type": "string",
+      "example": "pf3485c4c-44d6-47d7-95a4-1fb868210ee4.2",
       "source": "page"
-    },
-    "mono-ns-ask-allowed": {
-      "type": "integer",
-      "example": 5000000802,
-      "source": "page"
-    },
-    "snapshot-empty": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [],
-        "open": []
-      }
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     }
   },
+  "start": "start-cfe514eb",
   "steps": [
     {
       "call": {
-        "name": "workspace",
+        "name": "log",
         "payload": {
-          "kind": "snapshot"
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.start",
+              "fields": {
+                "started_at": "<measured>",
+                "url": "http://soksak.test/index.html"
+              }
+            }
+          ]
         }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
       }
     },
     {
@@ -196,7 +63,41 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -217,7 +118,7 @@
         "name": "projectRemoveAsk",
         "payload": "prj-one",
         "cids": [
-          "$cid-ask-refused"
+          "$generated-2"
         ]
       }
     },
@@ -233,9 +134,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-ask-refused",
-              "mono_ns": "$mono-ns-ask-refused",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -243,7 +144,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-ask-refused"
+                "$generated-2"
               ]
             }
           ]
@@ -260,7 +161,7 @@
         "name": "projectRemoveAsk",
         "payload": "prj-one",
         "cids": [
-          "$cid-ask-allowed"
+          "$generated-3"
         ]
       }
     },
@@ -276,9 +177,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-ask-allowed",
-              "mono_ns": "$mono-ns-ask-allowed",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -286,7 +187,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-ask-allowed"
+                "$generated-3"
               ]
             }
           ]
@@ -303,7 +204,7 @@
         "name": "projectRelease",
         "payload": "prj-one",
         "cids": [
-          "$cid-ask-allowed"
+          "$generated-3"
         ]
       }
     },
@@ -336,7 +237,16 @@
     },
     {
       "reply": {
-        "result": "$snapshot-empty"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
