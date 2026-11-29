@@ -211,6 +211,13 @@
       "type": "integer",
       "example": 1794618299216,
       "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -225,6 +232,16 @@
     {
       "reply": {
         "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
       }
     },
     {
@@ -380,7 +397,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -543,7 +560,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at-open"
+            "lastOpened": "<measured>"
           }
         }
       }
@@ -824,7 +841,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at-2"
+            "lastOpened": "<measured>"
           }
         }
       }

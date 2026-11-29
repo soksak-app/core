@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1625: 프로젝트 닫기 창 page-wire 케이스를 페이지 시작에서 보내는 appearance 호출 기준으로 다시 녹화했다.
 - F1616: page-wire case `settings-agents-summary`를 agents summary 검사의 흐름으로 다시 기록한 자체 case로 둔다. `setup-parts-settings`는 `setupInstall`을 호출하는 `settings-setup`용으로 남기고, agents summary 검사는 그 호출을 하지 않으므로 이 case를 쓰지 않는다. summary 검사는 `settings-agents-summary`를 선택한다.
 - F1289-2-4: tab-state readiness 테스트의 page-wire case는 page가 첫 host 호출 전에 보내는 시작 `setTheme`과 `appearance` 호출을 기록한다.
 - F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.

@@ -20478,6 +20478,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1625",
+    implementation: [
+      { file: "docs/spec/cases/page-wire/projects-close-window-asks-first.json", symbol: '"name": "projects-close-window-asks-first"' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/projects-close-window.test.mjs", id: "a window close request asks about modified tabs before it saves and closes" },
+    ],
+    expected: "The project close window cases record the appearance call that the page sends at its start, and the close window test replays them.",
+    levels: ["unit"],
+  },
+  {
     id: "F1367",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: 'export const MEASURED = "<measured>";' },

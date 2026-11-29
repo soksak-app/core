@@ -106,6 +106,13 @@
         "projects": [],
         "open": []
       }
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -120,6 +127,16 @@
     {
       "reply": {
         "result": "$snapshot"
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
       }
     },
     {
@@ -285,7 +302,7 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "$opened-at"
+            "lastOpened": "<measured>"
           }
         }
       }
