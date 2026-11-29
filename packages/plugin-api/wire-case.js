@@ -486,8 +486,12 @@ export function createWire(name, kase, shape) {
           // nameGenerated gives a value the name that the case declares at its path, so a name that the run did not give the step is not
           // kept, and one name never holds two values of a recording (keptValues holds the value that the step sent).
           if (mode === "call" && spec.source !== "page" && hasType(recordedValue, typesOf(spec))) return old;
+          // The value that the page sent under the name is the example that this run recorded for the name (recordedCall for a chosen payload,
+          // nameGenerated for an identifier), so a kept variable of an object payload holds the object and never the reference to it.
           if (mode === "call" && spec.source === "page" && recordedValue === old) {
-            keptValues.set(old.slice(1), ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue));
+            const sent = recordedVariables[old.slice(1)]?.example;
+            if (sent === undefined) throw fail(`keptSteps: the page variable ${old.slice(1)} has no value in this recording`);
+            keptValues.set(old.slice(1), sent);
             return old;
           }
           // A reply value keeps the variable when it equals the example of the variable, as the comment of keptSteps states.
