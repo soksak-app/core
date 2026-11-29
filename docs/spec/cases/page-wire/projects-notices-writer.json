@@ -6,7 +6,7 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T08:32:05.870+09:00",
+      "example": "2026-11-29T09:56:40.586+09:00",
       "source": "page"
     },
     "theme-1": {
@@ -59,7 +59,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "bbcc469b-b85a-42e3-8b7d-479da250dde0",
+      "example": "76ab74cb-4b9d-4105-bec3-f192e04f9ac9",
       "source": "page"
     },
     "appearance": {
@@ -67,6 +67,11 @@
       "example": {
         "mode": "light"
       },
+      "source": "host"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
       "source": "host"
     }
   },
@@ -82,10 +87,18 @@
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
           "projects": [],
-          "open": []
+          "pluginData": {}
         }
       }
     },
@@ -114,7 +127,7 @@
       "call": {
         "name": "performance",
         "payload": {
-          "action": "off"
+          "action": "on"
         }
       }
     },
@@ -140,11 +153,11 @@
         "payload": {
           "action": "policy",
           "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
+            "lifecycle": "trace",
+            "input": "trace",
+            "call": "trace",
+            "io": "trace",
+            "frame": "trace"
           }
         }
       }
@@ -165,10 +178,18 @@
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
           "projects": [],
-          "open": []
+          "pluginData": {}
         }
       }
     },
@@ -232,10 +253,18 @@
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
           "projects": [],
-          "open": []
+          "pluginData": {}
         }
       }
     },
@@ -260,10 +289,18 @@
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
           "projects": [],
-          "open": []
+          "pluginData": {}
         }
       }
     },
@@ -342,87 +379,7 @@
     },
     {
       "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -432,26 +389,14 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
-              "event": "workbench.log.clock",
+              "event": "workbench.record.info",
               "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "lifecycle",
-                "level": "info",
-                "count": "<measured>"
+                "where": "notice info",
+                "text": "plugin probe: ready"
               }
             }
           ]
