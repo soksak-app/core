@@ -1214,6 +1214,10 @@
 - F1217-17-23-2: The Order rows of the sidebar lists are 200 points wide, show the project badge of an overridden row, and draw the reset captions of the workspace list and the window and card lists in the web host.
 - F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
 - F1217-17-23-1: The mygo host draws the sidebar lists of Workspace and of each plugin page as the declared Order component in one card, with the shortcut caption under the card.
+- F1217-17-23: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
+- F1217-17-13: The mygo host draws each sidebar set row as a card, with its actions in a second column.
+
+- F1217-17-23: The sidebar lists of Workspace and of each plugin page draw the declared Order component in one card, in the web host.
 - F1217-17-3-1: The set name field shows the line 이름이 필요하다. while its text is empty, in the web and mygo hosts.
 - F1217-17-3-4: The selected tab of a sidebar set draws its ring with the declared chrome metrics set-tab-ring-w and set-tab-ring-mix, not literals.
 - F1336-1: The agents page AccountList component draws the account rows and the six commands by position.

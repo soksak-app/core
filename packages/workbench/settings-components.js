@@ -723,7 +723,8 @@ export function sideList({ key, now, labels, disabled = false, command = "core.s
     row.append(element("span", "set-side__n", String(index + 1)), element("span", "set-side__name", label), spare, ...rowControls(item), buttons);
     list.append(row);
   });
-  return list;
+  card.append(list, ...extras);
+  return card;
 }
 
 /** OrderRow: an Order card as one row of a list of rows, such as a search result, which carries key as data-row, so a change of key draws it again. */

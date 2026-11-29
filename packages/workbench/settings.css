@@ -271,6 +271,27 @@
   border-top-style: none;
 }
 
+/* A sidebar group of a plugin page or of Workspace: its title and description, then its order card, with no separator (docs/spec/settings.md#order-rows). */
+.set-grp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.set-grp__title {
+  margin: 0;
+  font-size: var(--set-text-sm);
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.set-grp__desc {
+  margin: 0;
+  font-size: var(--set-text-help);
+  color: var(--muted);
+}
+
 .set-list {
   display: flex;
   flex-direction: column;
@@ -1520,7 +1541,7 @@
   align-items: center;
   gap: var(--space-2);
   box-sizing: border-box;
-  height: var(--set-order-row-h);
+  min-height: var(--set-order-row-h);
   padding-top: 0;
   padding-right: var(--set-order-pad-end);
   padding-bottom: 0;
