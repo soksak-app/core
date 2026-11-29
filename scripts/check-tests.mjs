@@ -443,6 +443,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1434-2",
+    expected: "The Go hosts read the event type of a menu quit in a step of the main thread, also when the framework runs the item on a goroutine.",
+    implementation: [{ file: "packages/host/go/src/windows.go", symbol: "func quitEventType(" }],
+    tests: [{ file: "packages/host/go/src/menu_quit_test.go", id: "TestTheQuitItemOfTheApplicationMenuRecordsItsSourceMenu" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1217-18-16-1",
     expected: "The space tab row fills --bg1 and rules --line, as the design .ptabs does.",
     implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space{" }],

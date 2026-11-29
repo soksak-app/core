@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1434-2: Go host가 menu quit의 event type을 main thread 단계에서 읽어서 wailsv3 Quit item의 quit이 더 이상 application을 SIGABRT로 끝내지 않는다.
 - F1217-18-16-2: chrome window 검사가 표시 시각의 still 뒤에 녹화를 멈추고 선택된 project chip을 그 project 색으로 기대한다. wailsv3, tauriv2, mygo에서 통과한다.
 - F1217-18-16-1: web host와 mygo의 space tab 행이 design `.ptabs`처럼 --bg1을 채우고 아래 선을 --line으로 그린다.
 - F1250-4-9-1: mygo shortcut 글자 시험이 `ShortcutText(table, name)`을 부르고 빈 key에 hint가 없기를 기대해서 `packages/workbench-mygo/tests`의 시험 package가 다시 compile된다.

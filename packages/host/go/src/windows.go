@@ -703,14 +703,17 @@ func (h *Host) removeWindowRecords(s *Surfaces, id uint) bool {
 }
 
 // quitEventType is the type of the event that the application handles now, which names a quit of the menu or a key
-// equivalent; -1 when the platform cannot be read.
+// equivalent; -1 when the platform cannot be read. A framework runs the item of a menu on a goroutine of its own (the click of a Wails
+// menu item), and the current event is read only on the main thread, so the read is a step of the main thread.
 func quitEventType() int {
 	current, err := platform.Current()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "exit request: the current event cannot be read: %v\n", err)
 		return -1
 	}
-	return current.QuitEventType()
+	kind := -1
+	mainThreadStep(func() { kind = current.QuitEventType() })
+	return kind
 }
 
 // shouldQuit answers the quit request of the framework. A quit that no ready window holds begins the quit stop of the sidecars
