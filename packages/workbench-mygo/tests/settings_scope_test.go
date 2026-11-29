@@ -105,7 +105,14 @@ func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *te
 	if _, _, marked := f.modalControl("core.settings-tab.applied", "applied:top"); marked {
 		t.Fatal("the project tab marks its own value")
 	}
-	if !slices.Contains(f.modal().keys("core.settings-tab.reset"), "reset:top") {
-		t.Fatal("the project tab has no reset of top")
+	// A side switch that the project overrides shows its project badge in its row and no reset (docs/spec/settings.md#order-rows).
+	badge := false
+	for _, control := range f.modal().Controls {
+		if control.Name == "core.settings-tab.override" && control.Key != nil && *control.Key == "override:top" && control.Label == "alpha 값" {
+			badge = true
+		}
+	}
+	if !badge || slices.Contains(f.modal().keys("core.settings-tab.reset"), "reset:top") {
+		t.Fatal("the project tab of top shows no badge alpha, or a reset in its row")
 	}
 }

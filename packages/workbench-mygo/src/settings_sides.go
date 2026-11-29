@@ -68,10 +68,11 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 			on = value
 		}
 		linkOverridden := inProject && s.settings.Overridden("links") && linked(projectLinks, place, list.plugin) != linked(commonLinks, place, list.plugin)
-		orderOverridden := inProject && s.settings.Overridden(list.order)
-		if inProject && (linkOverridden || orderOverridden || (list.switches && s.settings.Overridden(side))) {
+		// A row shows the badge <project> 값 when the project overrides its switch or its link; a row has no reset of its own
+		// (docs/spec/settings.md#order-rows).
+		if inProject && (linkOverridden || (list.switches && s.settings.Overridden(side))) {
 			row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + side),
-				Label: s.opened().Title + " 값", kind: controlBadge, tone: "acc"}))
+				Label: s.opened().Title + " 값", kind: controlBadge, Tone: "acc"}))
 		}
 		if !inProject && list.switches {
 			row.controls = append(row.controls, s.overrideControls(b, side, name)...)

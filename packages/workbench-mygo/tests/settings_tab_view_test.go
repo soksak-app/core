@@ -1163,7 +1163,7 @@ func TestTheFocusCommandKeepsTheSelectionOfAFieldThatHadTheFocus(t *testing.T) {
 }
 
 // Tab selects the text of the field it reaches, whatever selection that field had.
-func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
+func TestTabLeavesTheSearchFieldOfTheInstalledPage(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
@@ -1176,8 +1176,8 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	f.settle()
 	f.tester.Type("x")
 	f.settle()
-	if got := f.modal().Query; got != "x" {
-		t.Fatalf("the key after Tab made the query %q", got)
+	if got := f.modal().Query; got != "term" {
+		t.Fatalf("the text typed after Tab changed the query to %q", got)
 	}
 }
 

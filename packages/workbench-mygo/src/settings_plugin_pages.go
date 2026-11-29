@@ -98,7 +98,7 @@ func installedQueryMatches(entry pluginEntry, categories []string, query string)
 
 // pluginBadge is a badge of a row of Installed with its tone (docs/spec/settings.md#plugins).
 func pluginBadge(b *settingsBuilder, label, tone string) *SettingsControl {
-	return b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text(label), Label: label, tone: tone, kind: controlBadge})
+	return b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text(label), Label: label, Tone: tone, kind: controlBadge})
 }
 
 // pluginAction is an action button of a plugin row or page, which is disabled while an operation runs. Its key is the plugin and the

@@ -593,6 +593,7 @@ A workbench module outside the component set writes an element style only as its
 - A setting that depends on another is indented under it. It is disabled while its parent is off: `memorySaverDelay` depends on `memorySaver`, and `problemToastDismissSeconds` depends on `autoDismissProblemToasts`.
 - A text field of a set name with an empty value shows `이름이 필요하다.`. A text field of an account identifier shows `소문자, 숫자, _ - 만 쓸 수 있다.` for an invalid identifier and `이미 있는 식별자다.` for a repeated one.
 - Names of the sides are `왼쪽`, `오른쪽`, `위` and `아래`. The text `상단` and `하단` is not used.
+- A reset with several `keys` is one change: the effective values after it are validated as `core.settings.change` validates them, and a refused reset stores nothing. A link that would lose its set is refused with `a <place> link requires a known set: <set>`, which names the set.
 
 ### Agents
 

@@ -353,6 +353,10 @@ func (s *Shell) drawCoreMatches(b *settingsBuilder, rows declaredRows, matches [
 			if !ok {
 				return fmt.Errorf("the search matches %s, which the page %s does not draw", match.row.Key, page)
 			}
+			// The label of a matched setting counts it in the scope segment of the results (docs/spec/settings.md#search).
+			if label, ok := scratch.model.labels[match.row.Key]; ok {
+				b.model.labels[match.row.Key] = label
+			}
 			// The rows of one group are drawn in one group, in the order of the page.
 			var groupOrder []string
 			rowsByGroup := map[string][]settingsRow{}

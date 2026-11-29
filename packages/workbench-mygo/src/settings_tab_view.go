@@ -453,7 +453,7 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 		switch *item.Key {
 		case "nav:agents":
 			if warn := countSetupWarnings(s.setupOperations.Parts()); warn > 0 {
-				item.Badge, item.tone = strconv.Itoa(warn), "warn"
+				item.Badge, item.Tone = strconv.Itoa(warn), "warn"
 			}
 		case "nav:installed":
 			switch {
@@ -535,7 +535,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		}
 		model.folder = project.Root
 	}
-	// A query of the menu search replaces the page with its results (docs/spec/settings.md#search).
+	// A query of the menu search replaces the page with its results, whose scope head follows the results (docs/spec/settings.md#search).
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
@@ -690,6 +690,8 @@ func (s *Shell) controlScope(key string) string {
 	return s.settings.Source(settingOf(key))
 }
 
+// resetButton is the reset control of an override in the project tab, which removes the project value of the key
+// (docs/spec/settings.md#scope-of-a-control).
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
 	// A reset names the project scope, the only scope that holds an override (docs/spec/settings.md#reset-of-project-values).
 	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})

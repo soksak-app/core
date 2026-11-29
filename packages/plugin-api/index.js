@@ -1896,7 +1896,7 @@ export function validateSidebars(sidebars, where, loaded = null) {
     if (general && link.plugin !== null) throw new Error(`${where}: a general window link requires plugin null`);
     if (!general && link.plugin === null) throw new Error(`${where}: a ${link.place} link names a plugin`);
     const kept = loaded !== null && link.plugin !== null && !loaded.has(link.plugin);
-    if (!kept && !setIds.has(link.set)) throw new Error(`${where}: a ${link.place} link requires a known set`);
+    if (!kept && !setIds.has(link.set)) throw new Error(`${where}: a ${link.place} link requires a known set: ${link.set}`);
     // default: a link without plugin is a general sidebar link and is written as general in the overlap check key.
     const key = `${link.place} ${link.plugin ?? "general"}`;
     if (seen.has(key)) throw new Error(`${where}: link ${key} appears twice`);

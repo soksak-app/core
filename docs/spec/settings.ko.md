@@ -610,6 +610,7 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
 - 세트 이름 칸이 비면 `이름이 필요하다.`를 보인다. 계정 식별자 칸은 잘못된 식별자에 `소문자, 숫자, _ - 만 쓸 수 있다.`를, 중복된 식별자에 `이미 있는 식별자다.`를 보인다.
 - 변 이름은 `왼쪽`, `오른쪽`, `위`, `아래`다. `상단`과 `하단`은 쓰지 않는다.
+- `keys`가 여럿인 reset은 한 번의 변경이다. 변경 후 적용 값은 `core.settings.change`와 같은 방식으로 검증하며, 거부된 reset은 아무것도 저장하지 않는다. 세트를 잃게 되는 링크는 `a <place> link requires a known set: <set>`로 거부하며, 이 메시지는 세트를 이름으로 밝힌다.
 
 ### 에이전트
 

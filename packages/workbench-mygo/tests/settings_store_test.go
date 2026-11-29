@@ -459,7 +459,7 @@ func TestTheSetsAndLinksAreCheckedAsThePageChecksThem(t *testing.T) {
 		{`[` + good + `]`, `[{"place":"card-left","plugin":"","set":"a"}]`, "settings: a link plugin is null or a plugin id"},
 		{`[` + good + `]`, `[{"place":"left","plugin":"acme","set":"a"}]`, "settings: a general window link requires plugin null"},
 		{`[` + good + `]`, `[{"place":"card-left","plugin":null,"set":"a"}]`, "settings: a card-left link names a plugin"},
-		{`[` + good + `]`, `[{"place":"card-left","plugin":"acme","set":"b"}]`, "settings: a card-left link requires a known set"},
+		{`[` + good + `]`, `[{"place":"card-left","plugin":"acme","set":"b"}]`, "settings: a card-left link requires a known set: b"},
 		{`[` + good + `]`, `[{"place":"left","plugin":null,"set":"a"},{"place":"left","plugin":null,"set":"a"}]`, "settings: link left general appears twice"},
 		{`[{"id":"a","title":"a","sections":["acme.gone"],"layout":"list"}]`, `[]`, "settings: set a names unknown section acme.gone"},
 		{`[` + good + `]`, `[{"place":"card-left","plugin":"solo","set":"a"}]`, "settings: link names plugin solo without a surface"},

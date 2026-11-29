@@ -155,7 +155,7 @@ for (const app of Object.values(APPS)) {
       if (initialSettings.overridden.includes(key)) {
         await s.run("core.settings.set", { patch: { [key]: initialSettings.values[key] }, scope: "project" });
       } else {
-        await s.run("core.settings.reset", { key });
+        await s.run("core.settings.reset", { keys: [key] });
       }
     };
     s.cleanupSteps(
