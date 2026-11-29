@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1688: Rust host library의 단위 시험이 모든 Rust host에 대해 창 reload의 `host.view.reloaded` 기록을 검사한다.
 - F1687: manifest 검증기의 grant 시험이 host contract의 계약 case 세 개를 선언한다.
 - F1686: macOS process table을 읽는 run 시험은 `scripts/test/platform/darwin/system/` 아래에 있고 platform 검사로 건너뛰지 않는다.
 - F1685: `packages/soksak`의 DOM reference 스크립트가 `import.meta.main`으로 entry module로 실행되어, 링크된 폴더를 거친 실행도 reference를 쓴다.

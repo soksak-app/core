@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1688: A unit test of the Rust host library checks the `host.view.reloaded` records of a window reload for every Rust host.
 - F1687: The grant tests of the manifest validators declare three contract cases of the host contract.
 - F1686: The run tests that read the process table of macOS live under `scripts/test/platform/darwin/system/` and skip by no platform check.
 - F1685: The DOM reference script of `packages/soksak` runs as the entry module through `import.meta.main`, so a run through a linked folder writes the reference.
