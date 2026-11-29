@@ -607,6 +607,8 @@
 - F1356: 콘텐츠 card의 최소 너비를 선언된 chrome metric과 가장 넓은 theme 테두리에서 유도한다(96포인트에서 112포인트로). 그래서 최소 크기의 머리가 활성 tab의 grab 너비를 남긴다.
 - F1351: card 머리의 fold는 padding, gap, 버튼과 tab 너비를 `chromeEdges`와 측정한 사각형을 통해 선언된 chrome metric에서 읽는다. layout이 없는 런타임에서 길이가 아닌 computed style을 읽지 않는다.
 - F1351-1: 그룹 header fold가 computed style이 아니라 선언된 card-head-pad와 활성 theme 테두리 너비에서 padding을 센다.
+- F1250-3-11: 사이드바 폭은 전역 설정으로 선언되고, mygo 사이드바 테스트는 `sidebarWidth`를 공통 범위에서 바꾼다.
+- F1250-3-10: plugin manifest reader는 설정 섹션의 `rules`를 받고, 각 규칙을 그 섹션의 Slider 항목에 대해 검사한다.
 - F1354: 그룹 드롭 검사는 hit마다 드롭 하나를 유지한다. 결과가 드롭에 의존하므로 줄이려면 plane 코드로 미리 계산해야 한다.
 - F1316-39: F1327에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1290-11-1-3: 상태 줄 글자가 두 host에서 선언된 11px mono 글꼴의 bg2 위 fg3임을 확인했다.
