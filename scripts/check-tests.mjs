@@ -304,6 +304,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1655",
+    implementation: [{file: "packages/sok/go/src/manifest.go", symbol: "func checkGrants("}, {file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_grants("}],
+    tests: [{file: "packages/sok/go/src/manifest_grants_test.go", id: "TestGrantRefusalsNameTheReason"}, {file: "packages/sok/rust/src/manifest_grants_test.rs", id: "grant_refusals_name_the_reason"}],
+    expected: "sok accepts the grants member of plugin.json and refuses its invalid forms with the reasons of plugin-api.",
+    levels: ["unit"],
+  },
+  {
     id: "F1645",
     implementation: [{file: "packages/workbench-mygo/src/modified_tabs.go", symbol: "func saveRefusal("}],
     tests: [{file: "packages/workbench-mygo/tests/save_refusal_test.go", id: "TestASaveRefusedWithALongCauseShowsTheOperationWithinTheLimit"}],

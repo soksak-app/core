@@ -25,7 +25,7 @@ const SET_TITLE_MAX: usize = 40;
 const MENU_TITLE_MAX: usize = 40;
 
 /// The members that plugin.json may hold (validateManifest).
-const TOP_LEVEL_KEYS: [&str; 24] = [
+const TOP_LEVEL_KEYS: [&str; 25] = [
     "id",
     "name",
     "description",
@@ -50,6 +50,7 @@ const TOP_LEVEL_KEYS: [&str; 24] = [
     "accounts",
     "categories",
     "requires",
+    "grants",
 ];
 
 /// The case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core. Rust sok includes it
@@ -727,6 +728,83 @@ fn declared_commands(manifest: &Map<String, Value>) -> Vec<&str> {
         })
         // default: names that are not text declare no command; the menu, save and drop checks then refuse the name.
         .unwrap_or_default()
+}
+
+/// Checks the folder grants of plugin.json: each names a dependency sidecar and a global folder setting of the plugin, once per pair
+/// (docs/spec/sidecars.md#folder-grant). It runs after check_settings, so the settings have their shape.
+fn check_grants(
+    where_: &str,
+    raw: &Value,
+    dependencies: &Map<String, Value>,
+    settings: Option<&Value>,
+) -> Result<(), String> {
+    let grants = raw
+        .as_array()
+        .ok_or_else(|| format!("{where_}: grants must be an array"))?;
+    let items = setting_items_by_key(settings);
+    let mut seen: Vec<(String, String)> = vec![];
+    for raw_grant in grants {
+        let grant = raw_grant
+            .as_object()
+            .ok_or_else(|| format!("{where_}: grant must be an object"))?;
+        only(&format!("{where_} grant"), grant, &["sidecar", "setting"])?;
+        let sidecar = js_field_text(grant, "sidecar");
+        let declared = grant
+            .get("sidecar")
+            .and_then(Value::as_str)
+            .is_some_and(|name| dependencies.contains_key(name));
+        if !declared {
+            return Err(format!(
+                "{where_}: grant sidecar {sidecar} is not a dependency"
+            ));
+        }
+        let setting = js_field_text(grant, "setting");
+        let folder = grant
+            .get("setting")
+            .and_then(Value::as_str)
+            .and_then(|key| items.get(key))
+            .is_some_and(|item| {
+                item.get("component").and_then(Value::as_str) == Some("Folder")
+                    && item.get("scope").and_then(Value::as_str) == Some("global")
+            });
+        if !folder {
+            return Err(format!(
+                "{where_}: grant setting {setting} is not a global folder setting"
+            ));
+        }
+        let pair = (sidecar.clone(), setting.clone());
+        if seen.contains(&pair) {
+            return Err(format!("{where_}: grant {sidecar} {setting} is repeated"));
+        }
+        seen.push(pair);
+    }
+    Ok(())
+}
+
+/// Maps each keyed item of a settings declaration to its first item with that key. A value that is not a page, section or item
+/// holds no item, since check_settings has checked the form.
+fn setting_items_by_key(settings: Option<&Value>) -> std::collections::HashMap<&str, &Value> {
+    let mut items = std::collections::HashMap::new();
+    for page in settings.and_then(Value::as_array).into_iter().flatten() {
+        for section in page
+            .get("sections")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            for item in section
+                .get("items")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(key) = item.get("key").and_then(Value::as_str) {
+                    items.entry(key).or_insert(item);
+                }
+            }
+        }
+    }
+    items
 }
 
 /// Checks the dependencies of plugin.json and returns the names with their ranges (checkDependencies of the reader).
@@ -2941,6 +3019,9 @@ pub fn validate_manifest(value: &Value) -> Result<(), String> {
     }
     if let Some(raw) = manifest.get("settings") {
         check_settings(&where_, raw, &declared_commands(manifest))?;
+    }
+    if let Some(raw) = manifest.get("grants") {
+        check_grants(&where_, raw, &dependencies, manifest.get("settings"))?;
     }
     if !has("surface") && !has("sections") && !has("contributes") {
         return Err(format!(

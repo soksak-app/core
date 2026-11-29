@@ -51,7 +51,7 @@ const (
 // topLevelKeys are the members that plugin.json may hold (validateManifest).
 var topLevelKeys = []string{"id", "name", "description", "maker", "mark", "icon", "surface", "sections", "preview", "dependencies", "background",
 	"programs", "exposes", "settings", "data", "sidebars", "dialogs", "extends", "contributes", "events", "sessions", "accounts",
-	"categories", "requires"}
+	"categories", "requires", "grants"}
 
 // pluginCategoryCases is the case file of the plugin categories (docs/spec/cases/plugin-categories.json), the one authored list of core.
 // The copy beside this file is made by make copy-sok-json.
@@ -890,6 +890,11 @@ func ValidateManifest(value any) error {
 			return err
 		}
 	}
+	if raw, ok := manifest["grants"]; ok {
+		if err := checkGrants(where, raw, dependencies, manifest["settings"]); err != nil {
+			return err
+		}
+	}
 	if !hasSurface && !hasSections && !hasContributes {
 		return fmt.Errorf("%s: a plugin requires a surface, sections or contributes", where)
 	}
@@ -1001,6 +1006,82 @@ func checkCategoryList(where, member string, raw any, served []string) ([]string
 func isPluginCategory(value any) bool {
 	name, ok := value.(string)
 	return ok && slices.Contains(pluginCategories, name)
+}
+
+// checkGrants checks the folder grants of plugin.json: each names a dependency sidecar and a global folder setting of the plugin,
+// once per pair (docs/spec/sidecars.md#folder-grant). It runs after checkSettings, so the settings have their shape.
+func checkGrants(where string, raw any, dependencies map[string]any, settings any) error {
+	grants, ok := raw.([]any)
+	if !ok {
+		return fmt.Errorf("%s: grants must be an array", where)
+	}
+	items := settingItemsByKey(settings)
+	seen := map[string]bool{}
+	for _, rawGrant := range grants {
+		grant, ok := rawGrant.(map[string]any)
+		if !ok {
+			return fmt.Errorf("%s: grant must be an object", where)
+		}
+		if err := only(where+" grant", grant, "sidecar", "setting"); err != nil {
+			return err
+		}
+		sidecar, isText := grant["sidecar"].(string)
+		if _, declared := dependencies[sidecar]; !isText || !declared {
+			return fmt.Errorf("%s: grant sidecar %s is not a dependency", where, jsFieldText(grant, "sidecar"))
+		}
+		setting, isText := grant["setting"].(string)
+		item := items[setting]
+		if !isText || item == nil || item["component"] != "Folder" || item["scope"] != "global" {
+			return fmt.Errorf("%s: grant setting %s is not a global folder setting", where, jsFieldText(grant, "setting"))
+		}
+		pair := sidecar + "\n" + setting
+		if seen[pair] {
+			return fmt.Errorf("%s: grant %s %s is repeated", where, sidecar, setting)
+		}
+		seen[pair] = true
+	}
+	return nil
+}
+
+// settingItemsByKey maps each keyed item of a settings declaration to its first item with that key. A value that is not a page,
+// section or item holds no item, since checkSettings has checked the form.
+func settingItemsByKey(settings any) map[string]map[string]any {
+	items := map[string]map[string]any{}
+	pages, ok := settings.([]any)
+	if !ok {
+		return items
+	}
+	for _, rawPage := range pages {
+		page, ok := rawPage.(map[string]any)
+		if !ok {
+			continue
+		}
+		sections, ok := page["sections"].([]any)
+		if !ok {
+			continue
+		}
+		for _, rawSection := range sections {
+			section, ok := rawSection.(map[string]any)
+			if !ok {
+				continue
+			}
+			list, ok := section["items"].([]any)
+			if !ok {
+				continue
+			}
+			for _, rawItem := range list {
+				item, ok := rawItem.(map[string]any)
+				if !ok {
+					continue
+				}
+				key, isText := item["key"].(string)
+				if _, seen := items[key]; isText && !seen {
+					items[key] = item
+				}
+			}
+		}
+	}
+	return items
 }
 
 // checkDependencies checks the dependencies of plugin.json and returns them as a map.

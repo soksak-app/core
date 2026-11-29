@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1655: sok의 Go와 Rust validator가 plugin.json의 `grants` 멤버를 받아들이고, 잘못된 형태는 plugin-api의 문구로 거부한다. 그래서 folder grant가 있는 plugin이 unknown field로 거부되지 않는다. Go 테스트 `TestGrantNamingDependencyAndGlobalFolderIsAccepted`와 `TestGrantRefusalsNameTheReason`, Rust 테스트 `manifest_grants_test.rs`가 이를 확인한다.
 - F1651: `capture_directory_checker_test.m`의 주석은 kit 용어 목록이 거부하는 folder permissions 대신 fixture directory의 chmod mode를 가리킨다.
 - F1650: fixture registry는 GitHub release stub을 kit 모듈 `@soksak/kit/github-stub`에서 가져오며 사본을 두지 않는다. 시험 `the GitHub stub answers the releases of a repository with the packed files of the registry folder`도 이를 kit에서 가져온다.
 - F1645: mygo host의 거부된 tab 저장은 작업 이름과 cause를 tab 오류 한도 안에서 보이고, 전체 cause는 log 줄에 붙으므로 보이는 글이 한도를 넘지 않는다.
