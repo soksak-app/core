@@ -6,11 +6,12 @@
 // page-wire case of each window.
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
 const workbench = fileURLToPath(new URL("../..", import.meta.url));
-const pluginApi = resolve(workbench, "../plugin-api");
+// The sources of the plugin API are the installed package of the workbench, resolved by its declared name.
+const pluginApi = dirname(fileURLToPath(import.meta.resolve("@soksak/plugin-api/package.json")));
 const testFolder = join(workbench, "test");
 const folders = [];
 
