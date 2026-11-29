@@ -42,23 +42,13 @@ export interface Frames {
  */
 export declare function cardInset(plane: Plane, axis: Axis, card: Card, side: 'lo' | 'hi', read?: Set<number>): number;
 /**
- * The gap a slot holds: half a gap for every card edge that insets into it.
+ * The gap a slot holds: half a gap for every card edge that insets into it, and
+ * one gap for each frame of the slot.
  *
- * Lines at one position form one boundary, and a zero-width slot cannot hold a
- * gap, so the cost falls on the nearest slot that can. Two lines of a run can
- * each place an edge here, and one half gap covers both, so the run takes the
- * largest value rather than the sum.
+ * The grid derives its lines from the card edges at least EPS apart, so every
+ * line is the edge of a card and no two lines stand at one position.
  */
 export declare function corridorOf(plane: Plane, axis: Axis, slot: number, read?: Set<number>): number;
-/**
- * The corridor a slot holds once it has a width.
- *
- * A slot standing at zero width carries none: the slot beside the run holds it,
- * because a slot with no width has nothing to carry one with. A caller about to
- * give such a slot a width needs the corridor it will then hold, not the zero it
- * holds now.
- */
-export declare function corridorWhenWide(plane: Plane, axis: Axis, slot: number, read?: Set<number>): number;
 /** The px size each slot declares: the largest value any card in it sets. */
 export declare function heldSizes(plane: Plane, axis: Axis): (number | null)[];
 /** Drawn width of every slot, gap removed. */
@@ -144,8 +134,6 @@ export declare function touching(plane: Plane, axis: Axis): Touching;
  * and nothing to draw solid.
  */
 export declare function boundarySpans(plane: Plane, axis: Axis, line: number, meet?: Touching): [number, number][];
-/** True when no card references this line. */
-export declare function isVirtual(plane: Plane, axis: Axis, line: number, read?: Set<number>): boolean;
 /** Interior line indices. The two borders are excluded. */
 export declare function interiorLines(plane: Plane, axis: Axis): number[];
 /** A boundary to draw. One virtual rule per line, plus its solid stretches. */

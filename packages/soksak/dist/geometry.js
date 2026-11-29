@@ -20,26 +20,19 @@ function frameSide(frames, axis, side) {
 /**
  * The number of frames a slot carries: the most frames of a card that starts on
  * its lower line on that side, and the most of a card that ends on its upper
- * line on that side, a run of lines at one position counting as its slot.
+ * line on that side.
  */
 function slotFrames(plane, axis, slot) {
     if (!plane.frames || plane.frames.size === 0)
         return 0;
-    const a = lines(plane, axis);
     const [lo, hi] = SPAN[axis];
-    let from = slot;
-    let to = slot + 1;
-    while (from > 0 && blank(plane, axis, from - 1))
-        from--;
-    while (to < a.length - 1 && blank(plane, axis, to))
-        to++;
     let low = 0;
     let high = 0;
     for (const card of plane.cards) {
         const frames = plane.frames.get(card.id);
-        if (card[lo] >= from && card[lo] <= slot)
+        if (card[lo] === slot)
             low = Math.max(low, frameSide(frames, axis, 'lo'));
-        if (card[hi] >= slot + 1 && card[hi] <= to)
+        if (card[hi] === slot + 1)
             high = Math.max(high, frameSide(frames, axis, 'hi'));
     }
     return low + high;
@@ -58,74 +51,15 @@ export function cardInset(plane, axis, card, side, read = linesRead(plane, axis)
 const lines = (plane, axis) => (axis === 'x' ? plane.xs : plane.ys);
 const extent = (plane, axis) => (axis === 'x' ? plane.width : plane.height);
 /**
- * The gap a slot holds: half a gap for every card edge that insets into it.
+ * The gap a slot holds: half a gap for every card edge that insets into it, and
+ * one gap for each frame of the slot.
  *
- * Lines at one position form one boundary, and a zero-width slot cannot hold a
- * gap, so the cost falls on the nearest slot that can. Two lines of a run can
- * each place an edge here, and one half gap covers both, so the run takes the
- * largest value rather than the sum.
+ * The grid derives its lines from the card edges at least EPS apart, so every
+ * line is the edge of a card and no two lines stand at one position.
  */
 export function corridorOf(plane, axis, slot, read = linesRead(plane, axis)) {
-    const a = lines(plane, axis);
-    if (blank(plane, axis, slot))
-        return 0;
-    let lo = inset(plane, axis, slot, 'lo', read);
-    for (let k = slot - 1; k >= 0 && blank(plane, axis, k); k--) {
-        lo = Math.max(lo, inset(plane, axis, k, 'lo', read));
-    }
-    let hi = inset(plane, axis, slot + 1, 'hi', read);
-    for (let k = slot + 2; k < a.length && blank(plane, axis, k - 1); k++) {
-        hi = Math.max(hi, inset(plane, axis, k, 'hi', read));
-    }
-    return lo + hi + slotFrames(plane, axis, slot) * corridor(plane, axis, read);
-}
-/**
- * The corridor a slot holds once it has a width.
- *
- * A slot standing at zero width carries none: the slot beside the run holds it,
- * because a slot with no width has nothing to carry one with. A caller about to
- * give such a slot a width needs the corridor it will then hold, not the zero it
- * holds now.
- */
-export function corridorWhenWide(plane, axis, slot, read = linesRead(plane, axis)) {
-    if (!blank(plane, axis, slot))
-        return corridorOf(plane, axis, slot, read);
-    const a = lines(plane, axis);
-    const half = halfCorridor(plane, axis, read);
-    // `inset` reads the plane as it stands, where this slot is one of a run and the
-    // scan passes through it, so a run reaching a border answers 0 for the slot
-    // that is about to carry the corridor. Once it has width its own two lines
-    // inset into it, and those two terms are read off the lines instead.
-    let lo = slot === 0 || !read.has(slot) ? 0 : half;
-    let hi = slot + 1 === a.length - 1 || !read.has(slot + 1) ? 0 : half;
-    // The slots still standing at zero width place their edges here too, and one
-    // half gap covers a whole run, so the run takes the largest rather than the
-    // sum — the rule `corridorOf` follows.
-    for (let k = slot - 1; k >= 0 && blank(plane, axis, k); k--) {
-        lo = Math.max(lo, k === 0 || !read.has(k) ? 0 : half);
-    }
-    for (let k = slot + 2; k < a.length && blank(plane, axis, k - 1); k++) {
-        hi = Math.max(hi, k === a.length - 1 || !read.has(k) ? 0 : half);
-    }
-    return lo + hi + slotFrames(plane, axis, slot) * corridor(plane, axis, read);
-}
-/**
- * True when a slot draws at zero width: no span to take a share with and no px
- * size. The two lines around it land at the same position.
- *
- * The cards are scanned only when a slot has no span, which is rare, so a plane
- * with no coincident lines costs one subtraction per call.
- */
-function blank(plane, axis, slot) {
-    const a = lines(plane, axis);
-    if (a[slot + 1] - a[slot] >= 1e-9)
-        return false;
-    const [lo] = SPAN[axis];
-    for (const card of plane.cards) {
-        if (card[lo] === slot && spanOf(card, axis) === 1 && fixedSize(card, axis) !== null)
-            return false;
-    }
-    return true;
+    return inset(plane, axis, slot, 'lo', read) + inset(plane, axis, slot + 1, 'hi', read)
+        + slotFrames(plane, axis, slot) * corridor(plane, axis, read);
 }
 /** The px size each slot declares: the largest value any card in it sets. */
 export function heldSizes(plane, axis) {
@@ -234,14 +168,12 @@ export function linePositions(plane, axis) {
         out.push(out[out.length - 1] + size);
     return out;
 }
-/** How far a card's edge insets from its line: half a gap, or 0 at a border. */
 /**
  * Gap width for this axis, capped at what the plane can hold.
  *
  * Each interior line that a card references costs one gap. When the total
- * exceeds the plane size, the gap is reduced to fit. Every slot is at least the
- * gap it holds; a card whose own lines are at one position has zero width, and
- * `rectIn` places it accordingly.
+ * exceeds the plane size, the gap is reduced to fit. A card whose insets meet
+ * has zero width, and `rectIn` places it accordingly.
  */
 function corridor(plane, axis, read = linesRead(plane, axis)) {
     if (plane.unit)
@@ -258,8 +190,7 @@ function corridor(plane, axis, read = linesRead(plane, axis)) {
     // A frame takes one gap of the corridor of its slot (R5), so it counts as a
     // line does when the plane cannot hold the gaps.
     for (let slot = 0; slot < a.length - 1; slot++) {
-        if (!blank(plane, axis, slot))
-            real += slotFrames(plane, axis, slot);
+        real += slotFrames(plane, axis, slot);
     }
     if (real <= 0)
         return plane.gap;
@@ -284,22 +215,9 @@ export function linesRead(plane, axis) {
  */
 export function inset(plane, axis, index, side, read = linesRead(plane, axis)) {
     const a = lines(plane, axis);
+    // A card edge on a border of the plane is drawn against it.
     const flush = side === 'lo' ? index === 0 : index === a.length - 1;
     if (flush)
-        return 0;
-    // A line no card references separates nothing and takes no gap.
-    if (!read.has(index))
-        return 0;
-    // Lines at one position form one boundary. The card on this side has its size
-    // in the first slot past the zero-width ones, so the run is scanned rather
-    // than treated as one slot: a card spanning coincident lines still insets half
-    // a gap from what it meets. A run ending at the plane's edge has nothing to
-    // inset into and the card there is drawn against the border.
-    const step = side === 'lo' ? 1 : -1;
-    let slot = side === 'lo' ? index : index - 1;
-    while (slot >= 0 && slot <= a.length - 2 && blank(plane, axis, slot))
-        slot += step;
-    if (slot < 0 || slot > a.length - 2)
         return 0;
     return corridor(plane, axis, read) / 2;
 }
@@ -423,10 +341,6 @@ function cover(cards, o0, o1) {
     }
     return out;
 }
-/** True when no card references this line. */
-export function isVirtual(plane, axis, line, read = linesRead(plane, axis)) {
-    return !read.has(line);
-}
 /** Interior line indices. The two borders are excluded. */
 export function interiorLines(plane, axis) {
     const a = lines(plane, axis);
@@ -454,17 +368,10 @@ export function rules(plane) {
         // and a rule extended by the other axis's gap misses the corridor it reaches.
         const half = halfCorridor(plane, down);
         const meet = touching(plane, axis);
-        const read = linesRead(plane, axis);
         // A rule stays inside the plane. Extending it half a gap past each end made
         // the host scroll, because the view places these in the host's element.
         const hold = (v) => Math.min(Math.max(v, 0), across);
         for (const line of interiorLines(plane, axis)) {
-            // A line no card reads has no card edge anywhere along it. The line stays
-            // in the array, because it is what a card that paid for its slot comes
-            // back to, but there is nothing to draw for it. `dividers` already yields
-            // nothing there.
-            if (isVirtual(plane, axis, line, read))
-                continue;
             const at = along[line] - 0.5;
             out.push(axis === 'x'
                 ? { key: `vx:${line}`, axis, line, virtual: true, x: at, y: 0, w: 1, h: across }

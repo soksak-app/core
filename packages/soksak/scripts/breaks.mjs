@@ -220,13 +220,6 @@ export const BREAKS = [
     to: "        let start = along[line - 1];\n        let end = along[line + 1];",
   },
   {
-    id: "blank-corridor",
-    what: "a slot standing at zero width is asked what it holds now, not what it will hold once wide",
-    file: "dist/geometry.js",
-    find: "    let lo = slot === 0 || !read.has(slot) ? 0 : half;",
-    to: "    let lo = inset(plane, axis, slot, 'lo', read);",
-  },
-  {
     id: "inside-out",
     what: "a grab area over coincident lines is drawn with a negative length",
     file: "dist/geometry.js",
@@ -514,13 +507,6 @@ export const BREAKS = [
       "     * End a drag and report whether it moved the boundary.",
   },
   {
-    id: "unread-rule",
-    what: "a line no card reads is drawn as a rule",
-    file: "dist/geometry.js",
-    find: "            if (isVirtual(plane, axis, line, read))\n                continue;",
-    to: "            ;",
-  },
-  {
     id: "lost-release",
     what: "a press after a drag whose release was lost centres the boundary",
     file: "dist/dom.js",
@@ -805,13 +791,6 @@ export const BREAKS = [
       "  background: var(--${prefix}-grip-active);\n" +
       "}\n",
     to: "\n",
-  },
-  {
-    id: "run-at-border",
-    what: "a run of coincident lines reaching the plane's border is inset as if it met a card",
-    file: "dist/geometry.js",
-    find: "        slot += step;\n    if (slot < 0 || slot > a.length - 2)\n        return 0;\n    return corridor(plane, axis, read) / 2;\n",
-    to: "        slot += step;\n    return corridor(plane, axis, read) / 2;\n",
   },
   {
     id: "no-area",
