@@ -2495,9 +2495,9 @@ export function closeCard(id) {
 function askBeforeClose(cardId, t, then) {
   const save = plugin(t.plugin).save;
   const items = [
-    ...(save ? [{ key: "save", name: "저장하고 닫기" }] : []),
-    { key: "discard", name: "저장하지 않고 닫기" },
-    { key: "keep", name: "닫지 않기" },
+    ...(save ? [{ key: "save", name: "저장하고 닫기", mark: "", svg: "" }] : []),
+    { key: "discard", name: "저장하지 않고 닫기", mark: "", svg: "" },
+    { key: "keep", name: "닫지 않기", mark: "", svg: "" },
   ];
   // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
   const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
@@ -2558,9 +2558,9 @@ async function settleTabs(words) {
 function askModified(cardId, t, words) {
   const save = plugin(t.plugin).save;
   const items = [
-    ...(save ? [{ key: "save", name: words.save }] : []),
-    { key: "discard", name: words.discard },
-    { key: "keep", name: words.keep },
+    ...(save ? [{ key: "save", name: words.save, mark: "", svg: "" }] : []),
+    { key: "discard", name: words.discard, mark: "", svg: "" },
+    { key: "keep", name: words.keep, mark: "", svg: "" },
   ];
   // default: a header too narrow for its tabs shows no button for the tab, so the question opens at the card.
   const anchor = cardElement(cardId)?.querySelector(`[data-tab-id="${t.id}"]`) ?? cardElement(cardId);
@@ -3248,7 +3248,7 @@ export function openGroupMenu(id, menuAnchor) {
   const anchor = menuAnchor ?? plane.querySelector(`[data-group-card="${CSS.escape(card)}"] [data-do="group-menu"]`);
   if (!anchor) throw new Error(`group ${card} has no close button`);
   if (picker?.anchor === anchor) { closePicker("toggle"); return null; }
-  openLayer(anchor, "그룹 메뉴", [{ key: "close", name: "그룹 닫기" }, { key: "dissolve", name: "그룹 풀기" }],
+  openLayer(anchor, "그룹 메뉴", [{ key: "close", name: "그룹 닫기", mark: "", svg: "" }, { key: "dissolve", name: "그룹 풀기", mark: "", svg: "" }],
     (key) => run(key === "close" ? "core.card.close" : "core.group.dissolve", key === "close" ? { card } : { group: card }));
   return null;
 }

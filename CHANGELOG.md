@@ -10,6 +10,7 @@
 - F1610: The page-wire cases `overlay-element-rect-menu`, `plane-sidebar-head` and `debug-save-ui-refused` are re-recorded. Each lacked calls that the page sends in its replay: the log flush after the last step of the case (`overlay-element-rect-menu`, `plane-sidebar-head`) and an overlay update that precedes the failed-state update (`debug-save-ui-refused`). Each case replays in three runs.
 - F1615: The comment at the head of the host call probe view script is wrapped at 120 columns.
 - F1617: The project home asks each listed root once for each distinct list of roots. The page-wire case home-folder-asks and home-folder-asks.test.mjs check the calls, and the removed case home-folders-once is replaced by them.
+- F1622: The picker items of the modified-tab question and of the group menu draw an empty icon slot instead of the text undefined. The test `space-close-asks.test.mjs` asserts that no picker item draws undefined, and the page-wire case `space-close-asks-session` records the empty icon slot.
 - F1613: The glyph check of the card tab name requires GLYPH_MIN_PIXELS (3) pixels of --fg2 in the tab rect, so one stray pixel no longer passes it.
 - F1607: The process-wait and private-file tests of each platform declare the cross-platform cases that state the implemented and the not-implemented behavior.
 - F1606: The tests of install_declarations_test.go, install_declarations_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.

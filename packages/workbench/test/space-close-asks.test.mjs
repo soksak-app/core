@@ -107,6 +107,10 @@ test("core.space.close asks about modified tabs before it removes the active spa
     const kept = registry.run("core.space.close", { id: "spc-aaaaaa" });
     await drained();
     assert.equal(plane.pickerState().open, true, "the active space was removed without the question");
+    // The question's items draw no word of the script: an item without an icon keeps an empty icon slot.
+    const drawn = [...document.querySelectorAll("#picker .picker__item")].map((b) => b.outerHTML);
+    assert.equal(drawn.length, 2, "the question has two items");
+    assert.deepEqual(drawn.filter((html) => html.includes("undefined")), [], "a picker item draws the text undefined");
     assert.deepEqual(spaceIds(), ["spc-aaaaaa", "spc-bbbbbb", "spc-cccccc"]);
     plane.pickItem(1);
     assert.deepEqual(await kept, { closed: false });
