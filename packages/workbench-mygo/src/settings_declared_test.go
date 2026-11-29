@@ -249,6 +249,34 @@ func TestADeclaredShortcutOnAToggleIsRefusedByName(t *testing.T) {
 
 // A component of the set that only core pages compose, such as the toast or the menu, is not an item of a plugin page, as the reader of
 // plugin.json refuses it, so mygo refuses it as outside the component set and never as a component that it does not draw yet.
+// A valid Search is accepted, and a Search without a command is refused by name, so its command is never dropped (docs/spec/settings.md#controls).
+func TestADeclaredSearchIsDrawnWithItsCommandAndShortcut(t *testing.T) {
+	page := DeclaredPage{ID: "main", Label: "Main", Sections: []DeclaredSection{
+		{ID: "one", Label: "First", Items: []DeclaredItem{
+			{Component: "Search", Label: "Find", Command: "core.settings-tab.find", Placeholder: "설정 찾기", Shortcut: "core.settings-tab.find.focus"},
+		}},
+	}}
+	if err := checkDrawn("probe", page); err != nil {
+		t.Fatalf("a valid Search is refused: %v", err)
+	}
+	page.Sections[0].Items[0].Command = ""
+	err := checkDrawn("probe", page)
+	if err == nil || !strings.Contains(err.Error(), "Search") || !strings.Contains(err.Error(), "command") {
+		t.Fatalf("a Search without a command error = %v; want it to name Search and command", err)
+	}
+}
+
+// A shortcut on a component other than Search is refused by name, so no value of a declaration is dropped.
+func TestADeclaredPageRefusesASearchFieldOnAnotherComponent(t *testing.T) {
+	page := DeclaredPage{ID: "main", Label: "Main", Sections: []DeclaredSection{
+		{ID: "one", Label: "First", Items: []DeclaredItem{{Component: "Toggle", Label: "Dim", Key: "dim", Shortcut: "x"}}},
+	}}
+	err := checkDrawn("probe", page)
+	if err == nil || !strings.Contains(err.Error(), "Toggle") {
+		t.Fatalf("a Toggle with a shortcut error = %v; want it to name Toggle", err)
+	}
+}
+
 func TestAPluginPageWithACoreOnlyComponentIsRefusedAsOutsideTheSet(t *testing.T) {
 	for _, component := range []string{"Toast", "ChipOpen", "Menu", "PageHead", "Pane"} {
 		installed := []byte(`{"plugins":[{"id":"decl","version":"0.0.1","manifest":{"name":"Decl","description":"Decl.","settings":[` +
