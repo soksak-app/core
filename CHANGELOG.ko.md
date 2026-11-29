@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1665: stage가 자기 테두리를 포함해 평면의 각 변에 간격 전체를 두고, web space tab 행이 design처럼 padding, tab 하나와 그 rule의 높이다.
 - F1661-3: mygo 명령 `core.settings-tab.browse`가 고른 plugin과 find 글 없이 찾아보기 page를 연다.
 - F1303-2-3: web project home의 검색 field가 cmd+Backspace에 registry로 `core.home.confirm {answer: ask}`를 실행하고, 단축키 행 window 검사가 세 host에서 통과한다.
 - F1669-1: 알림 surface 검사가 `readStillCapture`로 still을 찍어서 session이 그 폴더를 추적한다.

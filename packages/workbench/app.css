@@ -129,7 +129,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .tabs--project{align-self:center}
 
 /* Space tab row. It sits directly above the plane, so the bottom of a tab continues into the plane. */
-.tabs--space{flex:0 0 auto;gap:var(--space-tabs-gap);
+/* The row is as high as its padding, a tab and its rule, as .ptabs of the design is, so it takes no height of .tabs. */
+.tabs--space{flex:0 0 auto;height:auto;gap:var(--space-tabs-gap);
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
@@ -196,9 +197,9 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .statusbar button:hover{color:var(--fg);text-decoration:underline}
 
 /* Plane */
-/* The stage pads the plane by the half gap and by the insets that put the plane on the device pixel grid (alignPlane of
-   device-grid.js). */
-.stage{--stage-pad:var(--half-gap);--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
+/* The stage holds the gutter around the plane with its border, as .cards of settings-36 11.html pads the cards by --gut, and pads it
+   by the insets that put the plane on the device pixel grid (alignPlane of device-grid.js). At the seam the inset is the border. */
+.stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));--plane-grid-top:0px;--plane-grid-right:0px;--plane-grid-bottom:0px;--plane-grid-left:0px;
   position:relative;flex:1 1 auto;min-height:0;
   padding:calc(var(--stage-pad) + var(--plane-grid-top)) calc(var(--stage-pad) + var(--plane-grid-right))
     calc(var(--stage-pad) + var(--plane-grid-bottom)) calc(var(--stage-pad) + var(--plane-grid-left));

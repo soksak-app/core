@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1665: The stage holds the gap around the plane on each side, its border included, and the web space tab row is as high as its padding, a tab and its rule, as the design draws them.
 - F1661-3: The mygo command `core.settings-tab.browse` opens the page Browse with no chosen plugin and no find text.
 - F1303-2-3: The search field of the web project home runs `core.home.confirm {answer: ask}` through the registry for cmd+Backspace, and the shortcut row window check passes on the three hosts.
 - F1669-1: The notification surface check takes its stills through `readStillCapture`, so the session tracks their folders.

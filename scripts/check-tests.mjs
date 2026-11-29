@@ -443,6 +443,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1665",
+    expected: "The stage holds the gap around the plane on each side, its border included, and the space tab row takes no height of the project tab row.",
+    implementation: [
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32" },
+      { file: "packages/workbench/app.css", symbol: ".stage{--stage-pad:calc(var(--half-gap) + var(--half-gap) - var(--bw));" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/card_gutter_test.go", id: "TestTheCardsStandTheGutterInsideTheWindowEdges" },
+      { file: "packages/workbench/test/stage-gutter.test.mjs", id: "the stage pads the plane by the gap less its border" },
+      { file: "packages/workbench/test/stage-gutter.test.mjs", id: "the space tab row takes no height of the project tab row" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1661-3",
     expected: "The mygo command core.settings-tab.browse opens the page Browse with no chosen plugin and no find text.",
     implementation: [{ file: "packages/workbench-mygo/src/settings_tab_commands.go", symbol: 'w.page, w.chosen, w.find = "browse", "", ""' }],
