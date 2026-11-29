@@ -134,6 +134,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   padding:var(--space-tabs-pad-y) var(--space-tabs-pad-x);
   align-items:center;background:var(--bg1);border-bottom:var(--bw) solid var(--line)}
 .tabs--space .bar-tab{height:var(--space-tab-h);padding:0 var(--space-tab-pad)}
+.tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}
 .tabs--space .bar-tab[data-on=true]{background:var(--acc-soft)}
 
 .bar-tab{display:flex;align-items:center;gap:var(--bar-tab-gap);height:var(--project-chip-h);padding:0 var(--project-chip-pad);border:0;

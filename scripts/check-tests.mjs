@@ -443,6 +443,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1692",
+    expected: "The add button of the web space tab row keeps the padding bar-tab-add-pad of the add button.",
+    implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}" }],
+    tests: [{ file: "packages/workbench/test/space-add-pad.test.mjs", id: "the add button of the space tab row keeps the padding of the add button" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1693",
     expected: "A keyboard move that waits for the release of a press gives the keyboard to the workbench when its surface closed meanwhile.",
     implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "static void runKeyboardMove(NSWindow *window, SPKeyboardMove *move)" }],
