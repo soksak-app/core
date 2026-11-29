@@ -8,7 +8,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/soksak-app/core/packages/host/go v0.0.0
 	github.com/soksak-app/core/packages/sok/go v0.0.0
-	github.com/soksak-app/core/packages/workbench-mygo v0.0.0-20261127144131-662c78c5c22f
+	github.com/soksak-app/core/packages/workbench-mygo v0.0.0
 	golang.org/x/sys v0.48.0
 )
 
@@ -45,3 +45,5 @@ replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-
 replace github.com/soksak-app/core/packages/host/go => ../go
 
 replace github.com/soksak-app/core/packages/sok/go => ../../sok/go
+
+replace github.com/soksak-app/core/packages/workbench-mygo => ../../workbench-mygo
