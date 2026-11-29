@@ -1119,6 +1119,7 @@
 - F1290-11-2: 프로젝트와 스페이스 탭 줄이 각 탭, 이름, 닫기 조절, 이름 바꾸기 입력, + 버튼과 프로젝트 열을 components-bar.js의 컴포넌트로 그린다.
 - F1217-17-16: mygo host가 섹션 추가… select의 각 항목에 플러그인 id를 힌트로 보인다. 웹 host와 같다.
 - F1217-17-15: mygo host가 버튼 새 세트에 선언된 더하기 아이콘을 글자 앞에 그린다. 웹 host와 같다.
+- F1289-2-5: Tauri host가 호출 appearance에 {mode}로 답하고, 애플리케이션 외형의 각 변경을 프로세스의 native 관찰자 하나로 이벤트 appearance로 보낸다. Windows는 `not implemented on windows`로 답한다.
 - F1217-17-22-3: 설정 탭이 앞일 때 설정 칩 그룹은 표면 토큰 bg4와 테두리 토큰 line2를 칠한다. workbench.json의 테마가 두 토큰을 선언한다.
 - F1217-17-22-4: 모드의 테마가 색 토큰을 선언하지 않으면 셸 팔레트가 토큰, 테마, 모드를 이름으로 든 오류를 반환한다.
 - F1217-17-22-5: 테마 스와치 격자 테스트가 디자인과 선언이 쓰지 않는 8포인트 대신 선언된 6포인트 간격을 기대한다.
@@ -1242,6 +1243,7 @@
 - F1217-17-10-1: 에이전트 연동 page의 AccountList 컴포넌트가 계정 행과 위치별 명령 여섯 개를 그린다.
 - F1217-17-4: 동작 page의 카드 group은 명세가 설명을 두지 않으므로 설명이 없다.
 - F1289-2-8: page-wire case projects-switch-geometry, projects-switch-refused-write, projects-switch-layout-surfaces는 제거, 거부된 쓰기, 창 이동의 응답을 담으며, 창이 있는 producer와 fault member가 생기기 전까지 이유와 함께 `replay: false`다. refused-write 테스트는 디스크가 찬 경우의 문구 대신 읽기 전용 폴더가 내는 `permission denied` 문구를 기대한다.
+- F1289-2-6: Go host가 호출 appearance에 답하고, 애플리케이션 외형의 각 변경을 이벤트 appearance로 알리며, Wails와 mygo가 native 관찰자 하나를 공유한다.
 - F1289-2-3: host가 애플리케이션 외형으로 상태 core.appearance를 내보내고, mygo workbench가 변경을 각 shell에 반영한다.
 - F1289-2-2: mygo workbench가 선언된 모드 선택지 dark, light, system을 제공하고, 모드 system에서 고른 테마를 그 모드로 저장한다.
 - F1289-2-1: mygo workbench가 모드 system을 시스템 외형에서 정한다.

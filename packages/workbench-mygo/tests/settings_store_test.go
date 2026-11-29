@@ -175,6 +175,21 @@ func TestChoosingAThemeInTheSystemModeStoresIt(t *testing.T) {
 	}
 }
 
+// The mode system is a declared choice, so a theme chosen in it stores the mode system and the scheme follows the appearance.
+func TestChoosingAThemeInTheSystemModeStoresIt(t *testing.T) {
+	var writes []saved
+	store := settingsStore(t, &writes)
+	if err := store.Begin(nil, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Theme("paper", "system", "common"); err != nil {
+		t.Fatalf("Theme in the mode system: %v", err)
+	}
+	if patch := writes[0].patch; patch["mode"] != "system" {
+		t.Fatalf("patch %v; want mode system", patch)
+	}
+}
+
 func TestChoosingAThemeSetsItsShape(t *testing.T) {
 	var writes []saved
 	store := settingsStore(t, &writes)

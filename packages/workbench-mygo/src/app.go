@@ -165,6 +165,7 @@ func (a *App) Build(window host.Frontend) func(c *ui.Context) {
 	if err != nil {
 		panic(err) // NewApp read the same embedded declarations.
 	}
+	a.observeAppearance()
 	painted := window.(Painted)
 	shell, err := NewShell(ShellOptions{Now: time.Now, Declared: declared, Calls: NewCalls(a.options.Table(window), a.options.Post),
 		Environment: a.options.Environment, Installed: a.options.Installed(),

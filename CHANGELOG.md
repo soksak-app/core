@@ -1119,6 +1119,7 @@
 - F1290-11-2: The project and space tab strips draw each tab, its name, close control, rename field, + button and project column through components-bar.js.
 - F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
 - F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
+- F1289-2-5: The Tauri host answers the call appearance with {mode} and emits each change of the application appearance as the event appearance through one native observer of the process; Windows answers `not implemented on windows`.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.
 - F1217-17-22-4: The shell palette returns an error that names the color token, the theme and the mode when the theme of the mode does not declare the token.
 - F1217-17-22-5: The theme swatch grid test expects the declared 6-point gap instead of 8 points, which the design and the declaration do not use.
@@ -1243,6 +1244,7 @@
 - F1217-17-10-1: The agents page AccountList component draws the account rows and the six commands by position.
 - F1217-17-4: The card group of the page 동작 has no description, because the spec states none for it.
 - F1289-2-8: The page-wire cases projects-switch-geometry, projects-switch-refused-write and projects-switch-layout-surfaces hold the replies that the removal, the refused write and the moved window give, and are `replay: false` with their reasons until a windowed producer and a fault member exist. The refused-write test expects the text `permission denied` that a read-only folder gives, in place of the text of a disk that is full.
+- F1289-2-6: The Go host answers the call appearance and announces each change of the application appearance as the event appearance, through one native observer shared by Wails and mygo.
 - F1289-2-3: The host publishes the status core.appearance from the application appearance, and the mygo workbench applies each change to its shells.
 - F1289-2-2: The mygo workbench offers the declared mode choices dark, light and system, and a theme chosen in the mode system stores it.
 - F1289-2-1: The mygo workbench resolves the mode system from the system appearance.
