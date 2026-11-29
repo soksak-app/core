@@ -12,7 +12,7 @@ const CATEGORY = "core.settings-tab.browse-category";
 // The chip of all plugins and the ten plugin categories of docs/spec/settings.md#browse.
 const CATEGORY_CHIPS = 11;
 const CONTROLS = ["core.settings-tab.browse-maker", "core.settings-tab.browse-sort"];
-// The list shows 30 rows, and the button <n>개 더 보기 shows only when more rows match (docs/spec/settings.md#browse). The fixture
+// The list shows 30 rows, and the button that shows more rows (`core.settings-tab.browse-more`) shows only when more rows match (docs/spec/settings.md#browse). The fixture
 // registry of the window checks lists fewer than 30 plugins, so the page draws no more button.
 const MORE = "core.settings-tab.browse-more";
 

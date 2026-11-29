@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// core.settings-tab.browse opens the page Browse from any page, with no chosen plugin and no find text, as the button 찾아보기에서 보기
+// core.settings-tab.browse opens the page Browse from any page, with no chosen plugin and no find text, as the browse button of a plugin page
 // of a search result runs it (docs/spec/settings.md#browse).
 func TestTheBrowseCommandOpensTheBrowsePage(t *testing.T) {
 	f := browseFixture(t, []string{"zzz", "aaa", "mmm"}, "zzz")
