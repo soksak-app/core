@@ -1308,6 +1308,8 @@
 - F1268: local monitor 제거마다 `native.observe.removed`를 저장하고, 등록과 짝을 제거 수로 맞춘다.
 - F1217-17-10: 계정 그룹 설명을 workbench.json에 한 번 선언하고 두 워크벤치가 읽는다.
 - F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
+- F1250-4: mygo의 플러그인 page는 선언에서 settings page를 그린다. 각 section은 경계 라벨이 있는 group이고, Select는 각 값의 label과 hint를 나열하며, Number는 stepper이고, Button은 선언된 icon을 label 앞에 그린다.
+- F1250-4: 설정 토글은 디자인 크기 34 × 20 point, 반지름 10이며, 포커스 윤곽 검사는 안티앨리어싱된 픽셀을 허용한다.
 - F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
 - F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
 - F1250-2-0d: Go와 Rust 리더가 Folder 구성 요소, 타입이 있는 values(모두 text 또는 모두 정수, icons 키는 text 형태로 대응), item scope("global"이어야 하고 key가 필요)를 case 표대로 검사한다.

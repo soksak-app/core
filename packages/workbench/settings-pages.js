@@ -100,9 +100,6 @@ const declaredRow = (page, declared) => (item) => {
 export const setupWarnings = () => setupParts.parts().filter((part) => part.state !== "ok").length;
 
 
-/** The pages that have a setting outside rowsOf and that no project can override: the agent page, whose setup parts are common (docs/spec/settings.md#agents). */
-const COMMON_ONLY_PAGES = new Set(["agents"]);
-
 /**
  * The keys of a page that a project can override: the key of each declared item, and the keys that its Order and SetList components
  * store (docs/spec/settings.md#scope-of-a-control).

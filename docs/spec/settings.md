@@ -125,8 +125,6 @@ The settings tab draws every page from its declaration and the [component set](#
 
 The settings tab draws its text in the UI font, the chrome metric `ui-font`, and draws code values (addresses, paths and keys) in the mono font, the chrome metric `ui-mono-font`. A section shows its label and its description above a box with a border and rounded corners, which holds the rows of the section with one line between two rows. A row label is in the text color, at weight 550.
 
-The settings tab draws its text in the UI font, the chrome metric `ui-font`, and draws code values (addresses, paths and keys) in the mono font, the chrome metric `ui-mono-font`. A section shows its label and its description above a box with a border and rounded corners, which holds the rows of the section with one line between two rows. A row label is in the text color, at weight 550.
-
 
 The pages follow the menu order. The text in quotation marks is the label shown to the person.
 
@@ -194,12 +192,6 @@ Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가�
 | Label | Control | Choices | Default | Scope |
 | --- | --- | --- | --- | --- |
 | `프로젝트 폴더` | Folder | any folder | `~/Projects` | global only |
-
-Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
-
-| Label | Control | Choices | Default | Scope |
-| --- | --- | --- | --- | --- |
-| `프로젝트 폴더` | Folder | any folder | `~/Projects` | common only |
 
 Group `위치`, description `프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.`
 
@@ -577,14 +569,6 @@ A workbench module outside the component set writes an element style only as its
 - Layout modules `plane.js`, `compositor.js`, `dialog-seat.js`, `device-grid.js` and `sidebar-sections.js` write the geometry that the layout computes at run time from the stored tree: `left`, `top`, `width`, `height`, `zIndex` and `transform` of cards, planes, drop rectangles, pickers and seats, and the layout tokens `--plane*`, `--p*` and `--section-height`. No design value is written: a position computed from the layout is no object of the design, so the rule that every visible object is a component does not apply to it, while a look (a colour, a border, a size of a drawn box) is an object of the design and belongs to a component.
 - Theme modules `settings.js`, `chrome-metrics.js` and `frame-text.js` copy the values that `workbench.json` declares to the document root: the tokens of the theme and metrics and `colorScheme`.
 - Interaction state: `card.js` writes `cursor` and `userSelect` of the body while a drag runs, and `debug-ui.js` writes `visibility` of a card that a native modal hides. These states describe an input, not a look.
-
-The value that a `source` gives is read as follows. A `source` that gives `null` draws the empty state of its component: no rows and no badges, and no error.
-
-- Badge: a list of `{label, tone}`, one badge for each entry; `tone` is `ok`, `warn`, `acc` or `neutral`.
-- Chip with `source`: a list of `{value, label}`, the form of the `values` of Segmented and Select; one chip for each entry.
-- Status: the `parts` list of the value of `core.setup`; each part is `{part, file, state, reason?, error?}`, where `state` is `ok`, `missing` or `error`, and `reason` is `absent`, `differs`, `codex absent` or `codex differs`. A `missing` part with reason `differs` shows `다름`, one with reason `absent` shows `없음`, and a part with `error` shows its `error` text through the error display path.
-- AccountList: the `accounts` list of the value of `core.accounts`, which is `{plugin, accounts}` or `null`; each account is `{id, name, kind, login, until, usage}`.
-- PluginHead, InstalledList, BrowseRow and PluginRow read the `plugins` list of the value of `core.plugins`; LookPreview, SetList and SetEditor read the value of `core.settings`.
 
 ### Dependency and validation rules
 
