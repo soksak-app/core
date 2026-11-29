@@ -82,3 +82,20 @@ fn grant_refusals_name_the_reason() {
         assert_eq!(error, want, "error = {error}");
     }
 }
+
+// A manifest with a grant error and a settings item error reports the grant error first, as plugin-api does: plugin-api checks the
+// grants before the items of the settings declaration.
+#[test]
+fn a_grant_error_comes_before_a_settings_item_error() {
+    let grant = json!({"sidecar": "@scope/other", "setting": "assets"});
+    let mut manifest = grants_manifest(Some(json!([grant])));
+    manifest["settings"][0]["sections"][0]["items"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("command");
+    let error = validate_manifest(&manifest).unwrap_err();
+    assert_eq!(
+        error, "plugin probe: grant sidecar @scope/other is not a dependency",
+        "error = {error}"
+    );
+}
