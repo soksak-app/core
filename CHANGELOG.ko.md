@@ -13,6 +13,7 @@
 - F1622: 저장 확인 메뉴와 그룹 메뉴의 선택 항목은 undefined 글자 대신 빈 아이콘 칸을 그린다. 테스트 `space-close-asks.test.mjs`는 선택 항목에 undefined 글자가 없음을 검사하고, page-wire case `space-close-asks-session`은 빈 아이콘 칸을 기록한다.
 - F1623: svg나 mark 값이 없는 picker 항목은 항목 이름을 밝힌 오류로 거부된다. 이전에는 picker가 아이콘 칸에 undefined 글자를 그렸다. 테스트 `picker-layer.test.mjs`가 거부를 검사한다.
 - F1613: 카드 탭 이름의 글자 검사는 탭 사각형에서 --fg2와 맞는 픽셀을 GLYPH_MIN_PIXELS(3)개 이상 요구한다. 픽셀 하나로는 통과하지 않는다.
+- F1626: host 계약의 좁은 scope 일곱 개를 다른 host 소스와 대조했다. Go 선언이나 시험으로 셋을 `all`로 넓혔고, F1627과 F1628은 parity defect 두 개를 기록하며, 좁은 사유 두 개를 바로잡았다.
 - F1607: 각 플랫폼의 process wait와 private 파일 시험이 구현된 동작과 구현되지 않은 동작을 모두 밝히는 플랫폼 간 사례를 선언한다.
 - F1606: install_declarations_test.go, install_declarations_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1605: embed_copy_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.

@@ -49,3 +49,17 @@ func TestTheQuitItemOfTheApplicationMenuRecordsItsSourceMenu(t *testing.T) {
 		t.Fatalf("the Quit item stored the source %v, want menu", source)
 	}
 }
+
+// A menu quit without an event type stores only the menu as its source: the event type is absent, not zero.
+// contract: host.menu-quit.without-event-type-names-only-the-menu
+func TestAMenuQuitWithoutAnEventTypeNamesOnlyTheMenu(t *testing.T) {
+	t.Cleanup(func() { pendingQuit.Store(nil) })
+	QuitFromMenu(func() int { return -1 }, func() {})
+	source := pendingQuit.Swap(nil)
+	if source == nil || (*source)["source"] != "menu" {
+		t.Fatalf("the Quit item stored the source %v, want menu", source)
+	}
+	if _, has := (*source)["event_type"]; has {
+		t.Fatalf("the Quit item without an event type stored event_type %v", (*source)["event_type"])
+	}
+}

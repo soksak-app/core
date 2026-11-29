@@ -13,6 +13,7 @@
 - F1622: The picker items of the modified-tab question and of the group menu draw an empty icon slot instead of the text undefined. The test `space-close-asks.test.mjs` asserts that no picker item draws undefined, and the page-wire case `space-close-asks-session` records the empty icon slot.
 - F1623: A picker item that passes no svg or mark is refused with an error that names the item. The picker drew the text undefined in its icon slot before. The test `picker-layer.test.mjs` asserts the refusal.
 - F1613: The glyph check of the card tab name requires GLYPH_MIN_PIXELS (3) pixels of --fg2 in the tab rect, so one stray pixel no longer passes it.
+- F1626: The seven narrow host contract scopes were audited against the other host's source. Three widened to `all` with Go declarations or tests; F1627 and F1628 record the two parity defects; two narrow reasons were corrected.
 - F1607: The process-wait and private-file tests of each platform declare the cross-platform cases that state the implemented and the not-implemented behavior.
 - F1606: The tests of install_declarations_test.go, install_declarations_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1605: The tests of embed_copy_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.

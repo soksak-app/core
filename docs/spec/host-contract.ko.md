@@ -147,13 +147,13 @@ fn invalid_json_closes_connection() {
 | `manifest.section.takes-min-below-max-and-in-range` | 알려진 key를 가리키는 `minBelowMax`와 `inRange` rule을 가진 section은 받아들여진다. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | consumer가 없거나 plugin id가 아니거나 default, 알 수 없는 field, scope가 있는 secret text item은 그 이유를 이름으로 든 오류로 거부된다. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | consumer가 있는 secret text item은 manifest 검증기가 받아들인다. | all |
-| `page-wire.notice.is-acknowledged-by-its-channel` | page wire channel은 notice 줄마다 `ack`와 notice 이름을 담은 줄로 답한다. | mygo only: page wire channel을 child process로 실행하는 시험은 mygo 시험뿐이며, Wails 시험은 다루지 않는다 |
-| `host.menu-quit.without-event-type-names-only-the-menu` | event type이 없는 menu quit은 source `menu`만 보고하고 event type은 보고하지 않는다. | tauriv2, gpuikit only: 이 사례를 읽는 시험은 Rust menu quit source 시험뿐이며, Go 시험은 다루지 않는다 |
-| `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | tauriv2, gpuikit only: 이 사례를 읽는 시험은 Rust window background 시험뿐이며, Go 시험은 다루지 않는다 |
-| `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | tauriv2, gpuikit only: 이 ticket은 Rust ViewSourceOrigins가 발급하며, 이 사례를 다루는 Go 시험은 없다 |
-| `sidecars.window-send.main-and-surface-callers-are-admitted` | window sidecar send의 거부 판정은 main webview, surface webview, plugin page 주소의 호출자를 허용한다. | tauriv2, gpuikit only: 이 호출자의 허용은 Rust documents 모듈이 정하며, 이 사례를 다루는 Go 시험은 없다 |
-| `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | wailsv3, mygo only: host.view.reloaded 기록을 읽는 시험은 Go view record 시험뿐이며, Rust 시험은 이 사례를 다루지 않는다 |
-| `documents.capture.without-window-is-an-error` | 창이 없는 document capture 호출은 `host call has no window` 오류로 거부된다. | wailsv3, mygo only: 창 없이 호출하는 시험은 Go host binding의 DocumentCapture뿐이다 |
+| `page-wire.notice.is-acknowledged-by-its-channel` | page wire channel은 notice 줄마다 `ack`와 notice 이름을 담은 줄로 답한다. | mygo only: notice 채널은 mygo page-wire 시험만 실행하는 자식 프로세스의 stdin과 stdout 프로토콜이다. wailsv3 소스에는 그런 채널이 없다 |
+| `host.menu-quit.without-event-type-names-only-the-menu` | event type이 없는 menu quit은 source `menu`만 보고하고 event type은 보고하지 않는다. | all |
+| `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | all |
+| `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | tauriv2, gpuikit only: Go 백그라운드 ticket 오류가 surface 이름을 담지 않는다. parity defect F1627 |
+| `sidecars.window-send.main-and-surface-callers-are-admitted` | window sidecar send의 거부 판정은 main webview, surface webview, plugin page 주소의 호출자를 허용한다. | all |
+| `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | wailsv3, mygo only: Rust 재로드는 host.view.reloaded 기록을 쓰지 않고 host.view.killed의 caller로 view-reloaded를 기록한다. parity defect F1628 |
+| `documents.capture.without-window-is-an-error` | 창이 없는 document capture 호출은 `host call has no window` 오류로 거부된다. | wailsv3, mygo only: Go Host는 연결된 창이 없는 호출을 거부한다. Rust 바인딩은 프레임워크가 넘긴 webview에서 창을 얻으므로 창 없이 도달하는 호출이 없다 |
 | `host.frontend-port.set-background-takes-a-color` | Frontend port는 배경 색을 받고 오류를 돌려주는 SetBackground 연산을 가진다. | all |
 | `host.appearance.change-reaches-each-listener-once` | appearance 변경은 각 listener에 한 번씩 변경 순서대로 전달되며, 나중에 추가된 listener는 그 뒤의 변경만 듣는다. | all |
 | `host.appearance.refuses-before-the-platform` | appearance 호출은 host에 platform이 없거나 application이 시작되지 않았으면 appearance를 이름으로 든 오류로 거부된다. | all |

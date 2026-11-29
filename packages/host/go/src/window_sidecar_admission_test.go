@@ -157,3 +157,14 @@ func TestWindowSidecarAbsenceTicketsEndWithTheActualRequest(t *testing.T) {
 		})
 	}
 }
+
+// A window send whose context carries no view source is admitted for an unmounted surface. Every caller of the main webview, of a
+// surface webview and of a plugin page address reaches this path without a view source, so this one send covers all three callers.
+// contract: sidecars.window-send.main-and-surface-callers-are-admitted
+func TestAWindowSendWithoutAViewSourceIsAdmittedForAnUnmountedSurface(t *testing.T) {
+	s, service, _ := mountedSidecarProject(t)
+	service.outbox = make(chan queuedLine, 1)
+	if err := s.windowSidecarSend(context.Background(), service.name, "background-owner", json.RawMessage(`{"operation":"list"}`), nil); err != nil {
+		t.Fatalf("window send without a view source was refused: %v", err)
+	}
+}
