@@ -194,7 +194,7 @@ func (s *Shell) register() {
 			return nil, Refuse(InvalidParams, "core.notices.close requires an id")
 		}
 		if !s.errors.CloseNotice(params.ID) {
-			return nil, Refuse(InvalidParams, fmt.Sprintf("notice %s is not shown", params.ID))
+			return nil, Refuse(InvalidParams, "notice %s is not shown", params.ID)
 		}
 		s.options.Invalidate()
 		return nil, nil
