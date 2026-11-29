@@ -1207,6 +1207,8 @@
 - F1217-17-8: web host가 찾아보기 행의 버튼 설치에 더하기 아이콘을 그린다.
 - F1231-3-2: section body의 seat 시험은 머리 행과 상태 행이 생기기 전의 fill section 높이 214 point를 기대했다. 이제 선언된 foot-h로 높이를 구한다. 코드는 바뀌지 않았다.
 - F1231-3-1: 창 사이드바 머리와 seat 시험이 빠진 section의 경고 줄을 세트 위에 센다.
+- F1217-17-23-4: 작업 공간 사이드바 Order가 명세대로 rowControls를 선언한다. sidebar-sets 원천 select(접두어 빈 값), 그다음 toggle.
+- F1217-17-23: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
 - F1217-17-13: mygo host가 사이드바 세트 행을 카드로 그리고 동작을 둘째 열에 둔다.
 
 - F1217-17-23-2: 설정 컨트롤 시험이 Order 이동 버튼을 레이블로 고른다.
