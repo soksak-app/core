@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1699: The windowed child of the wailsv3 tests takes a temporary folder of its own, which its test removes, so the socket folder of its host is left nowhere.
 - F1715: The Rust host stops the watch of the plugins folder at exit, and the Rust workspace passes clippy in the diagnostic and default builds.
 - F1714: The fixture frontend of the mygo tests moves into the shared support file, which the hosts specification allows.
 - F1713: The fixture frontend of the mygo application tests takes its font from golang.org/x/image, so the tests read no file of the workbench package.
