@@ -364,10 +364,12 @@ export function createWire(name, kase, shape) {
   const nameGenerated = (value, scope, path, event) => {
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
+        // default: a path with no declared variable has an empty list, so no declared name is free there and the fresh name applies.
         const declaredHere = [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])].find((candidate) => recordedVariables[candidate] === undefined);
         // A fresh name is one that no variable of the composed case or of this recording uses.
         let index = variableOf.size + 1;
         while (variables[`generated-${index}`] !== undefined || recordedVariables[`generated-${index}`] !== undefined) index += 1;
+        // default: when every declared name at the path is taken, the next unused generated name is the contract.
         const name = declaredHere ?? `generated-${index}`;
         variableOf.set(value, name);
         recordedVariables[name] = { type: "string", example: value, source: "page" };
