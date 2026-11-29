@@ -2,7 +2,7 @@
 // for the call (docs/spec/cases/page-wire/README.md, Reader semantics). The reply of the case is replaced by the declared reply.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createWire } from "../../plugin-api/wire-case.js";
+import { createWire } from "@soksak/plugin-api/wire-case";
 import { declareRecordedReply, SHAPE } from "./runtime/page-wire.js";
 
 const CASE = "reply-declared-record";
