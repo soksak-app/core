@@ -238,13 +238,13 @@ func TestProjectRenameUsesTheSharedInputHeight(t *testing.T) {
 	}
 }
 
-// sidebarHeadBand is the height of the band above the set of a window sidebar: the head of sidebar-head-min-h and the space below it of
-// sidebar-head-margin (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// sidebarHeadBand is the height of the band above the set of a window sidebar: the head of a card, head-h
+// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func sidebarHeadBand(t *testing.T) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	return float32(declared.ChromeNumber("sidebar-head-min-h", "px") + declared.ChromeNumber("sidebar-head-margin", "px"))
+	return float32(declared.ChromeNumber("head-h", "px"))
 }

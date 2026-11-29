@@ -443,6 +443,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1694",
+    expected: "A window sidebar is a card, so its head is the head of a card, head-h high with no space below it, on the web and mygo hosts.",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: ".card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}" },
+      { file: "packages/workbench-mygo/src/components_sidebar.go", symbol: "ui.Row(c).FillWidth().Height(metrics.HeadH)" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head is the height of a card head, with the design gap between its items" },
+      { file: "packages/workbench-mygo/tests/sidebar_head_height_test.go", id: "TestTheWindowSidebarHeadIsTheHeightOfACardHead" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1692",
     expected: "The add button of the web space tab row keeps the padding bar-tab-add-pad of the add button.",
     implementation: [{ file: "packages/workbench/app.css", symbol: ".tabs--space .bar-tab--add{padding:0 var(--bar-tab-add-pad)}" }],
@@ -604,9 +617,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1217-18-13",
-    implementation: [{ file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);min-height:var(--sidebar-head-min-h);" }],
-    tests: [{ file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head is the design .sb-h height, space and gap from the declared metrics" }],
-    expected: "The window sidebar head is the design .sb-h: 20px minimum height, 6px margin and the declared sidebar head gap.",
+    implementation: [{ file: "packages/workbench/app.css", symbol: ".sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);" }],
+    tests: [{ file: "packages/workbench/test/plane-sidebar-head.test.mjs", id: "the window head is the height of a card head, with the design gap between its items" }],
+    expected: "The items of the window sidebar head are the declared sidebar head gap apart, as the design .sb-h.",
     levels: ["unit"],
   },
   {

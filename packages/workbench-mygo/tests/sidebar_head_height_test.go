@@ -9,15 +9,14 @@ import (
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
-// The head of a window sidebar is the design .sb-h: its row is sidebar-head-min-h high, and the space below it is sidebar-head-margin,
-// so the set starts below both (settings-36 11.html, .sb-h; docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func TestTheWindowSidebarHeadIsTheDesignHeightWithItsSpaceBelow(t *testing.T) {
+// A window sidebar is a card, so its head is the head of a card: its row is head-h high with no space below it, and the set starts
+// below it (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func TestTheWindowSidebarHeadIsTheHeightOfACardHead(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	headH := float32(declared.ChromeNumber("sidebar-head-min-h", "px"))
-	space := float32(declared.ChromeNumber("sidebar-head-margin", "px"))
+	headH := float32(declared.ChromeNumber("head-h", "px"))
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
 	var failed error
 	tt := ui.NewTester(func(c *ui.Context) {
@@ -36,8 +35,8 @@ func TestTheWindowSidebarHeadIsTheDesignHeightWithItsSpaceBelow(t *testing.T) {
 	// gone.section with its margin space-2, which the sidebar draws above its sections (docs/spec/plugins.md#missing-plugins).
 	note := element(t, tt, "core.sidebar.missing", "left:gone").Bounds
 	margin := float32(declared.ChromeNumber("space-2", "px"))
-	if note.Y != headH+space {
-		t.Fatalf("the missing note of the window sidebar starts %v below its top, want the head height %v and its space %v", note.Y, headH, space)
+	if note.Y != headH {
+		t.Fatalf("the missing note of the window sidebar starts %v below its top, want the card head height %v", note.Y, headH)
 	}
 	set := element(t, tt, "core.sidebar", "left").Bounds
 	if want := note.Y + note.H + margin; set.Y != want {
@@ -77,14 +76,14 @@ func TestTheWindowSidebarHeadItemsAreTheDesignGapApart(t *testing.T) {
 	}
 }
 
-// The head of a window sidebar draws no line below it: the design .sb-h has no border, and the space below the head separates it from
-// the set (settings-36 11.html; docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// The head of a window sidebar draws no line below it: the design .sb-h has no border (settings-36 11.html;
+// docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func TestTheWindowSidebarHeadDrawsNoLineBelowIt(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
 	}
-	band := float32(declared.ChromeNumber("sidebar-head-min-h", "px") + declared.ChromeNumber("sidebar-head-margin", "px"))
+	band := float32(declared.ChromeNumber("head-h", "px"))
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
 	var failed error
 	tt := ui.NewTester(func(c *ui.Context) {

@@ -775,7 +775,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* A window sidebar has its head row and its status line below its set (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
 .card[data-place] > .chrome:not(.sidebar-head){display:none}
 .card[data-place] > .set{grid-row:2}
-.card:has(> .sidebar-head){grid-template-rows:minmax(0,calc(var(--sidebar-head-min-h) + var(--sidebar-head-margin))) minmax(0,1fr)}
+/* A window sidebar is a card, so its head row is the card head row of head-h (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
+.card:has(> .sidebar-head){grid-template-rows:minmax(0,var(--head-h)) minmax(0,1fr)}
 /* The warning line of a window sidebar takes the status line; its text is cut at the end and its whole text is the tooltip. */
 .set{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column}
 /* The status line has the same height and text as the card foot, so the bottom lines of the sidebar and the neighboring card lie in one line. */
@@ -786,7 +787,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .sidebar-head__fold{opacity:0}
 .card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold,.sidebar-head__fold:focus-visible{opacity:var(--opaque)}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
-.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);min-height:var(--sidebar-head-min-h);margin-bottom:var(--sidebar-head-margin);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
+.sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 .sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}
 .sidebar-head__spacer{flex:1 1 auto}
 .sidebar-head__layout{font-size:var(--sidebar-head-desc-font-size);color:var(--fg3)}

@@ -14,7 +14,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadH: 20, SidebarHeadSpace: 6, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapTop: 6, SectionCapBottom: 2, SectionCapLine: 1.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapTop: 6, SectionCapBottom: 2, SectionCapLine: 1.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
 
 func pixels(v int) *int { return &v }
 
@@ -256,7 +256,7 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 		return node
 	}
 	first, second := seat("spc-1/left/fieldprobe.tree").Bounds, seat("spc-1/left/git.log").Bounds
-	// The body of a section starts below the head band of the window sidebar (sidebar-head-min-h and sidebar-head-margin) and the caption of the section (.sb-sec).
+	// The body of a section starts below the head band of the window sidebar (head-h, the head of a card) and the caption of the section (.sb-sec).
 	head, sectionHead := sidebarHeadBand(t), sectionCaption(t)
 	if first.Y != head+sectionHead || first.H != 100 || first.W != 240 {
 		t.Fatalf("the seat of the first section is %+v", first)

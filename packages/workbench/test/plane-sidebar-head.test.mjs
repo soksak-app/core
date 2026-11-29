@@ -125,19 +125,19 @@ test("the section caption draws the design caption size, weight, font and color"
   assert.equal(declared.chrome["sidebar-section-font"], "mono-system");
 });
 
-// The head of a window sidebar is the design .sb-h: 20 px high at least, 6 px of space below it, and 6 px between its items
-// (settings-36 11.html). Each value is a declared chrome metric, and the grid row of the sidebar card holds the head and its space.
-test("the window head is the design .sb-h height, space and gap from the declared metrics", () => {
+// A window sidebar is a card, so its head is the head of a card: head-h high with no space below it, and its items are the design
+// sidebar-head-gap apart (docs/spec/external-sidebars.md#sidebar-head-and-edge). The grid row of the sidebar card is the card head row.
+test("the window head is the height of a card head, with the design gap between its items", () => {
   const css = readFileSync(new URL("../app.css", import.meta.url), "utf8");
   const declared = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
   const head = css.match(/\.sidebar-head\{([^}]*)\}/)?.[1] ?? "";
-  assert.match(head, /min-height:var\(--sidebar-head-min-h\)/, "the head is at least the design 20 px high");
-  assert.match(head, /margin-bottom:var\(--sidebar-head-margin\)/, "the head has the design 6 px of space below it");
+  assert.match(head, /height:var\(--head-h\)/, "the head is not the height of a card head");
+  assert.doesNotMatch(head, /margin-bottom|min-height/, "the head has a space below it or a height of its own");
   assert.match(head, /gap:var\(--sidebar-head-gap\)/, "the items of the head are 6 px apart");
-  assert.match(css, /\.card:has\(> \.sidebar-head\)\{grid-template-rows:minmax\(0,calc\(var\(--sidebar-head-min-h\) \+ var\(--sidebar-head-margin\)\)\) minmax\(0,1fr\)\}/,
-    "the grid row of the head holds the head and its space");
-  assert.equal(declared.chrome["sidebar-head-min-h"], "20px");
-  assert.equal(declared.chrome["sidebar-head-margin"], "6px");
+  assert.match(css, /\.card:has\(> \.sidebar-head\)\{grid-template-rows:minmax\(0,var\(--head-h\)\) minmax\(0,1fr\)\}/,
+    "the grid row of the head is not the card head row");
+  assert.equal(declared.chrome["sidebar-head-min-h"], undefined, "the chrome metrics declare a head height of the window sidebar");
+  assert.equal(declared.chrome["sidebar-head-margin"], undefined, "the chrome metrics declare a space below the window sidebar head");
   assert.equal(declared.chrome["sidebar-head-gap"], "6px");
 });
 

@@ -288,9 +288,9 @@ func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Col
 
 // setHeader draws the head row of a window sidebar, the design .sb-h, and the space below it.
 func setHeader(c *ui.Context, metrics SidebarMetrics, children func()) {
-	// The row holds the head and the space below it, so the set that follows starts where the top band of the window sidebar ends. It
-	// draws no line below it, as the design .sb-h has no border.
-	ui.Row(c).FillWidth().Height(metrics.SidebarHeadH+metrics.SidebarHeadSpace).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, metrics.SidebarHeadSpace, metrics.CardHeadPad).
+	// A window sidebar is a card, so the row is the head of a card, head-h high, and the set that follows starts below it. It draws no line
+	// below it, as the design .sb-h has no border (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+	ui.Row(c).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, 0, metrics.CardHeadPad).
 		Children(children)
 }
 
