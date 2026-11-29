@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1690-5: The breaks range-here, split-fits and fits-min name the current code of the layout again, and the suite catches each of them.
 - F1690-8: A test of the layout view catches the break nearest-line.
 - F1690-7: A test of the layout view catches the breaks refile-order, across-start and refile-taken.
 - F1690-6: Tests of the layout view catch the breaks press-line-of and stands-renumbered.

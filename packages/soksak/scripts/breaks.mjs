@@ -209,8 +209,8 @@ export const BREAKS = [
     id: "range-here",
     what: "the range a boundary can move within leaves out where it stands",
     file: "dist/soksak.js",
-    find: "                return Math.max(0, drawn(node) - this.min - (axis === 'y' ? (_a = this.above.get(node.card)) !== null && _a !== void 0 ? _a : 0 : 0));",
-    to: "                return drawn(node) - this.min - (axis === 'y' ? (_a = this.above.get(node.card)) !== null && _a !== void 0 ? _a : 0 : 0);",
+    find: "                return Math.max(0, drawn(node) - this.minOn(axis) - (axis === 'y' ? this.headsAbove(node.card) : 0));",
+    to: "                return drawn(node) - this.minOn(axis) - (axis === 'y' ? this.headsAbove(node.card) : 0);",
   },
   {
     id: "middle-lines",
@@ -714,14 +714,14 @@ export const BREAKS = [
     id: "split-fits",
     what: "a split that takes another card below the size it has is kept rather than undone",
     file: "dist/soksak.js",
-    find: "if (!this.stillFits(axis, was, empty) || (whole === null && drawn < this.min - 0.01)) {",
-    to: "if (whole === null && drawn < this.min - 0.01) {",
+    find: "        this.keepFixed(drawnBefore);\n        const below = this.belowMinimum(drawnBefore);\n",
+    to: "        this.keepFixed(drawnBefore);\n        const below = null;\n",
   },
   {
     id: "fits-min",
     what: "the check a change runs reads no card's size, so a change may take one below the minimum",
     file: "dist/soksak.js",
-    find: "            if (now < Math.min(this.min, was) - 0.01)\n                return false;",
+    find: "            if (now < Math.min(this.minOn(axis), was) - 0.01)\n                return false;",
     to: "            ;",
   },
   {

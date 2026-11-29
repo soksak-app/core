@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1690-5: break range-here, split-fits, fits-min이 다시 layout의 현재 code를 가리키고, 시험이 셋을 모두 잡는다.
 - F1690-8: layout view의 시험이 break nearest-line을 잡는다.
 - F1690-7: layout view의 시험이 break refile-order, across-start, refile-taken을 잡는다.
 - F1690-6: layout view의 시험이 break press-line-of와 stands-renumbered를 잡는다.
