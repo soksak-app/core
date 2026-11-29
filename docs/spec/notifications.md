@@ -122,7 +122,7 @@ The commands create, read and remove notices as `tab.notify` does, so that an ag
 | `core.notices.read-all` | command | Marks every entry read |
 | `core.notices.clear {group}` | command | Removes the entries of a group of the center |
 | `core.notices.clear-all` | command | Removes every entry |
-| `core.notices.close {id}` | command | Closes the toast and the status line notice of the notice and keeps its entry; an id that no shown notice has fails with -32602 |
+| `core.notices.close {id}` | command | Closes the toast and the status line notice of the notice and keeps its entry; an id that no shown notice has fails with -32602 and the message `notice <id> is not shown`; closing a notice that is no longer shown, such as a toast that its timer ended, fails the same way |
 | `core.notices.show {id}` | command | Opens the center, scrolled to the entry of `id` and marking that entry as the shown entry; an id that no entry has fails with -32602, which names the id |
 | `core.toasts.list {open}` | command | Shows (`open` true) or hides (`open` false) the other toasts as the card column under the line form; Escape and a second press on the count also hide it |
 | `core.toasts` | status | `{toasts, listOpen}`: the shown toasts in order, each with `id`, `kind`, `title`, `count` and its remaining time in milliseconds, or `null` while it waits for the person, and `listOpen`, whether the line form shows the list of its other toasts |

@@ -20,6 +20,14 @@ async function still(s, t, name) {
   return path;
 }
 
+// A toast ends by its own timer, and core.notices.close fails with -32602 for a notice that is no longer shown
+// (docs/spec/notifications.md#commands-and-statuses). The close runs only while core.toasts lists the notice, so a cleanup after the
+// test already closed the notice, or after its timer ended the toast, closes nothing.
+async function closeIfShown(s, id) {
+  const { toasts } = await s.get("core.toasts");
+  if (toasts.some((toast) => toast.id === id)) await s.run("core.notices.close", { id });
+}
+
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the bell, the three toast forms and both notice center forms show their notices`, { timeout: 300000 }, async (t) => {
     const s = await open(t, app);
@@ -35,11 +43,11 @@ for (const app of Object.values(APPS)) {
       await s.run("core.settings.set", { patch: { toastStyle: form }, scope: "common" });
       // A warning of the plugin of the start tab is not a card notice, so it shows as a toast under the bell.
       const id = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `toast form ${form} check` });
-      s.cleanup(() => s.run("core.notices.close", { id }));
+      s.cleanup(() => closeIfShown(s, id));
       await s.until("core.toasts", (value) => value.toasts.some((toast) => toast.id === id),
         `the ${form} toast form did not show the notice`);
       await still(s, t, `${app.name} toast ${form}`);
-      await s.run("core.notices.close", { id });
+      await closeIfShown(s, id);
     }
 
     for (const form of CENTER_FORMS) {

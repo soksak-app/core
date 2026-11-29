@@ -121,7 +121,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 | `core.notices.read-all` | command | 모든 항목을 읽음으로 표시한다 |
 | `core.notices.clear {group}` | command | 센터 묶음의 항목을 지운다 |
 | `core.notices.clear-all` | command | 모든 항목을 지운다 |
-| `core.notices.close {id}` | command | notice의 toast와 status line notice를 닫고 항목은 남긴다. 보이는 notice가 없는 id는 -32602로 실패한다 |
+| `core.notices.close {id}` | command | notice의 toast와 status line notice를 닫고 항목은 남긴다. 보이는 notice가 없는 id는 -32602와 메시지 `notice <id> is not shown`으로 실패한다. 더 이상 보이지 않는 notice, 예를 들어 timer가 끝낸 toast를 닫으면 같은 이유로 실패한다 |
 | `core.notices.show {id}` | command | 알림 센터를 열고 `id`의 항목으로 스크롤하며 그 항목을 보인 항목으로 표시한다. 항목이 없는 id는 -32602로 실패하고 id를 이름으로 적는다 |
 | `core.toasts.list {open}` | command | `open`이 true면 줄 형식 아래에 나머지 toast를 카드 형식의 열로 보이고, false면 숨긴다. Escape와 수를 한 번 더 누르는 것도 숨긴다 |
 | `core.toasts` | status | `{toasts, listOpen}`: 보이는 toast를 순서대로 나열한다. 각각은 `id`, `kind`, `title`, `count`와 밀리초 단위의 남은 시간을 가지며, 사용자를 기다리는 동안에는 `null`이다. `listOpen`은 줄 형식이 나머지 toast의 목록을 보이는지다 |

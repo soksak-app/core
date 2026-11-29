@@ -305,6 +305,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1664",
+    implementation: [{ file: "packages/workbench-mygo/src/shell_commands.go", symbol: 's.registry.Command("core.notices.close"' }],
+    tests: [{ file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestCloseNoticeClosesTheToastByItsId" }],
+    expected: "A close of a notice that is not shown is refused with the text notice <id> is not shown, the same text as the web host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1655",
     implementation: [{file: "packages/sok/go/src/manifest.go", symbol: "func checkGrants("}, {file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_grants("}],
     tests: [{file: "packages/sok/go/src/manifest_grants_test.go", id: "TestGrantRefusalsNameTheReason"}, {file: "packages/sok/rust/src/manifest_grants_test.rs", id: "grant_refusals_name_the_reason"}],
