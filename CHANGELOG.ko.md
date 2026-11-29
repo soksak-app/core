@@ -524,6 +524,7 @@
 - F1259-5-3-3: mygo 설정 메뉴는 tone이 있는 개수를 Badge로, plugin 점을 ok 토큰으로 그린다.
 - F1259-5-3-2: mygo는 행의 순서 버튼을 디자인처럼 간격 없이 그린다.
 - F1259-5-3-1: mygo는 plugin 페이지 머리를 모든 페이지의 머리로 그리며, 디자인 머리의 제목, 설명, rule 선을 쓴다.
+- F1371: mygo 보기 페이지 테스트가 mode segment의 세 모드와 system 라벨을 기대한다.
 - F1259-5-2: mygo가 element tree가 담는 디자인 시트의 모든 컴포넌트 측정값을 그린다: control 모서리 6, Select padding 10, step 글리프 14, padding이 있는 Number 단위, Segmented option과 Theme swatch의 label 크기.
 - F1367-5: divider grab test가 factor 1의 첫 행으로 layout을 준비하므로, 그려진 commit이 두 번째 요청을 보내지 않는다.
 - F1367-2: settings와 거부된 push의 view-calls case가 page가 선언된 theme에서 보내는 theme token을 기록한다.
