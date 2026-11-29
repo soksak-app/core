@@ -456,7 +456,9 @@ const closeDebug = () => { debugScreen?.closeDebug(); };
 /** Draws the settings tab again when it is mounted; the rows and pages of the tab read the current settings. */
 export const redrawSettings = () => { settingsScreen?.redrawSettingsTab(); };
 
-const withOpen = (project) => ({ ...project, open: projects.isOpen(project.id) });
+// A project record without a stored pin is not pinned; the status reports pinned false for it, the form that an unpin stores, as the
+// mygo shell reports every project (docs/spec/projects.md#project-home).
+const withOpen = (project) => ({ ...project, pinned: project.pinned ?? false, open: projects.isOpen(project.id) });
 
 /** Gives keyboard focus to the element of an element name. */
 function focusElement(name, index = 0) {

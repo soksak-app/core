@@ -205,6 +205,15 @@ test("the declared cmd+o command focuses the project home search field, cmd+Back
   await assert.rejects(registry.run(shortcut.command, {}), /the project home is not shown/);
 });
 
+// A project without a stored pin is reported unpinned with the member pinned false, the form of an unpinned project, as the mygo shell
+// reports it, so a reader compares one form of the state (docs/spec/projects.md#project-home).
+test("core.projects reports a project without a stored pin with pinned false", async () => {
+  begin({ common: {}, projects: [project("q", "quebec", { pinned: undefined })], open: [] });
+  await settled();
+  const reply = await registry.handle({ id: 1, method: "status.get", params: { name: "core.projects" } });
+  assert.deepEqual(reply.result?.map(({ id, pinned }) => ({ id, pinned })), [{ id: "q", pinned: false }], JSON.stringify(reply));
+});
+
 // A project that was never opened has no last-opened time, so its row shows no day rather than the first day of the epoch.
 test("a project that was never opened shows no last-opened day", async () => {
   const never = project("n", "never", {});

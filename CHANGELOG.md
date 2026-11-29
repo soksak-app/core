@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1731: The status `core.projects` reports `pinned` false for a project without a stored pin, and the window checks send `core.settings.reset` with its declared parameters.
 - F1730: The Select of the settings tab reports the command of its options in the status on the web hosts, as the mygo shell does.
 - F1729: F1227 and F1217-11 are complete with their children, F1289 waits for its child F1624, and twelve release-scope rows that no work advances are waiting.
 - F1729: The 127 active rows below F1289 outside the release scope are waiting, because no work of this release advances them.

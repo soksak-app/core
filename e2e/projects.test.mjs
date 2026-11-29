@@ -194,7 +194,7 @@ for (const app of Object.values(APPS)) {
     await settings(s, { mode: "dark" }, "common");
     await settings(s, { mode: "light" }, "common");
     assert.equal(await mode(child), "dark");
-    await child.run("core.settings.reset", { key: "mode" });
+    await child.run("core.settings.reset", { keys: ["mode"], scope: "project" });
     assert.deepEqual(read(join(second.root, ".soksak/settings.json")), { format: SETTINGS_FORMAT });
     await child.until("core.settings", (value) => value.values.mode === "light", "reset did not restore common settings");
     assert.equal(await failure(settings(child, { projectOpening: "tabs" }, "project")), -32602,
