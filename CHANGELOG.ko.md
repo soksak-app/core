@@ -592,6 +592,7 @@
 - F1250-3-13: 사이드바 폭은 전역 설정으로 선언되고, mygo 사이드바 테스트는 `sidebarWidth`를 공통 범위에서 바꾼다.
 - F1250-3-12: plugin manifest reader는 설정 섹션의 `rules`를 받고, 각 규칙을 그 섹션의 Slider 항목에 대해 검사한다.
 - F1217-18-11-3: card tab의 이름이 기본 텍스트 크기 기준 11.5 point의 mono 글꼴로 그려진다.
+- F1358: check-tests 목록이 테스트 manifest_setup_status_test.go, plugin_dependencies_test.go, settings_choice_entries_test.go를 각 lane에서 claim한다.
 - F1316-40: F1328에 기능 링크를 추가해 완료 항목 검사가 이를 확인한다.
 - F1316-41: F937-55 기능 링크가 drawCutText를 정의하는 components.go를 가리킨다.
 - F1290-5-1-14: 설정 페이지 제목 아래 설명이 fg2 색으로 제목에서 2 point 아래에서 시작한다(web과 mygo).

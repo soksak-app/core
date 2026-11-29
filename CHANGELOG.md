@@ -592,6 +592,7 @@
 - F1250-3-13: The sidebar widths are declared as global settings, and the mygo sidebar test sets `sidebarWidth` in the common scope.
 - F1250-3-12: The plugin manifest reader accepts the `rules` of a settings section and checks each rule against the Slider items of that section.
 - F1217-18-11-3: The name of a card tab is drawn in the mono font at 11.5 points at the base text size.
+- F1358: The check-tests inventory claims the tests manifest_setup_status_test.go, plugin_dependencies_test.go and settings_choice_entries_test.go in their lanes.
 - F1316-40: F1328 has a feature link to the segment box test, so the completed-item audit accepts it.
 - F1316-41: The feature link of F937-55 names components.go for the function drawCutText, which that file defines.
 - F1290-5-1-14: The page description under the title of a settings page is fg2 and starts 2 points below the title, in web and mygo.
