@@ -583,6 +583,9 @@ function themeOf(name) {
   return found;
 }
 
+/** The text color on an accent, from the chrome values acc-fg-dark, acc-fg-light and acc-fg-threshold of workbench.json. */
+const ACCENT_LOOK = { dark: CHROME["acc-fg-dark"], light: CHROME["acc-fg-light"], threshold: Number(CHROME["acc-fg-threshold"]) };
+
 /** The current token values. A surface and a modal receive the same values. */
 function themeTokens() {
   const theme = themeOf(settings.theme);

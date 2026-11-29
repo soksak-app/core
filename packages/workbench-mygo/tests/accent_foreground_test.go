@@ -15,6 +15,14 @@ import (
 )
 
 func TestAccentForegroundCases(t *testing.T) {
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	look, err := declared.AccentLook()
+	if err != nil {
+		t.Fatal(err)
+	}
 	text, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "spec", "cases", "accent-foreground.json"))
 	if err != nil {
 		t.Fatal(err)
