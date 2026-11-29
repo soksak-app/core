@@ -3,7 +3,7 @@
   "description": "The calls of the test settings-debug-switch after the start of settings-start, with the trace and log settings that the test sets.",
   "replay": false,
   "reason": "The start reads the appearance, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-2735a213",
+  "start": "start-cfea74c1",
   "variables": {
     "theme-2": {
       "type": "object",
@@ -50,7 +50,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p19a18163-a0a7-4e52-af6d-3a0d5c758d2d.1",
+      "example": "p84c1cca5-f7c0-4b8b-94fe-dd2a163c2c22.1",
       "source": "page"
     },
     "language-2": {
@@ -60,7 +60,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "19a18163-a0a7-4e52-af6d-3a0d5c758d2d",
+      "example": "84c1cca5-f7c0-4b8b-94fe-dd2a163c2c22",
       "source": "page"
     },
     "theme-3": {
@@ -108,7 +108,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "p19a18163-a0a7-4e52-af6d-3a0d5c758d2d.2",
+      "example": "p84c1cca5-f7c0-4b8b-94fe-dd2a163c2c22.2",
       "source": "page"
     },
     "language-3": {
@@ -187,60 +187,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "settings",
-          "id": null,
-          "patch": {
-            "diagnostics.performance": true,
-            "diagnostics.log": {
-              "lifecycle": "trace",
-              "input": "trace",
-              "call": "trace",
-              "io": "trace",
-              "frame": "trace"
-            }
-          },
-          "remove": []
-        },
-        "cids": [
-          "$generated-1"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.performance": true,
-            "diagnostics.log": {
-              "lifecycle": "trace",
-              "input": "trace",
-              "call": "trace",
-              "io": "trace",
-              "frame": "trace"
-            }
-          },
-          "pluginData": {},
-          "projects": []
-        }
       }
     },
     {
@@ -473,51 +419,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "settings",
-          "id": null,
-          "patch": {
-            "diagnostics.log": {
-              "call": "trace"
-            }
-          },
-          "remove": []
-        },
-        "cids": [
-          "$generated-3"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.performance": true,
-            "diagnostics.log": {
-              "call": "trace"
-            }
-          },
-          "pluginData": {},
-          "projects": []
-        }
       }
     },
     {

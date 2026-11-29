@@ -26,6 +26,7 @@
 - F1597: The tests of source_origins_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1596: The tests of view_sidecar_send_test.go declare the host contract case of the mounted view surface refusal. The tests of bindings_test.rs and bindings_surface_test.rs also declare the admitted-caller case. The spec defines each case with the scope of its host coverage.
 - F1595: The tests of view_call_record_test.go declare their host contract cases, which the spec defines with the scope of their host coverage.
+- F1608: The settings tests replay against the current page: each settings test that starts the window names its own run case, the window start is finished at the end of its file, the recorded cases of the changed page start are recorded again, and a settings row without `dependsOn` is no longer indented.
 - F1594: The tests of document_capture_binding_test.go, documents_capture_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1593: The tests of framework_background_test.go, framework_background_test.rs declare their host contract cases, which the spec defines with the scope of their host coverage.
 - F1494: The page-wire cases that log through the batcher record the clock requests of the page (`{action: "clock"}`) that anchor its batch clock, and the readings are written as `<measured>`.

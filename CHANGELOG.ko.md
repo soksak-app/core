@@ -26,6 +26,7 @@
 - F1597: source_origins_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1596: view_sidecar_send_test.go의 시험 함수는 mounted view surface 거부 사례를 선언한다. bindings_test.rs와 bindings_surface_test.rs의 시험 함수는 거부 사례와 허용 호출자 사례를 선언한다. 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1595: view_call_record_test.go의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
+- F1608: 설정 테스트가 현재 페이지에 대해 재생된다. 설정 창을 시작하는 각 테스트는 자기 실행 케이스를 이름으로 가리키고, 설정 창 시작은 파일 끝에서 마무리되며, 페이지 시작이 바뀐 케이스는 다시 녹화되고, `dependsOn`이 없는 설정 행은 더 이상 들여쓰기되지 않는다.
 - F1594: document_capture_binding_test.go, documents_capture_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1593: framework_background_test.go, framework_background_test.rs의 시험 함수가 host 계약 사례를 선언하며, 사례는 시험이 다루는 host 범위로 spec에 정의된다.
 - F1494: batcher로 기록하는 page-wire case는 page가 batch 시계를 고정하려고 보내는 시계 요청(`{action: "clock"}`)을 기록하고, 읽은 값은 `<measured>`로 적는다.
