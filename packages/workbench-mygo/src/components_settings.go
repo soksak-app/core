@@ -139,7 +139,7 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 		case len(row.sides) > 0:
 			s.drawOrderList(c, row.name, row.sides, pane)
 		case len(row.controls) > 0 && row.controls[0].kind == controlSwatch:
-			// .th-grid: as many columns of the least width as the pane holds, which share the free width.
+			// .set-themes: as many columns of the least width as the pane holds, which share the free width.
 			ui.Grid(c).ColumnTracks(ui.Fr(1).Min(pane.swatchMinW).AutoFill()).FillWidth().Gap(pane.gridGap).Margin(0, 0, pane.gridMargin, 0).Children(func() {
 				for _, control := range row.controls {
 					s.drawControl(c, control, pane)
@@ -360,8 +360,8 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	})
 }
 
-// drawSwatch draws a theme with its own values, the .th of packages/workbench/app.css: its background, rail, focus, and two cards with the
-// passage and the radius of the theme.
+// drawSwatch draws a theme with its own colors, the .set-theme of the Theme of the component set (packages/workbench/settings.css): its
+// background, rail, focus, and two cards on the geometry of the theme tokens.
 func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane settingsPane) {
 	theme := control.theme
 	colors := theme.Dark

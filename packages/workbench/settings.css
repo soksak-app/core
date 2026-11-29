@@ -1559,6 +1559,7 @@
   grid-template-columns: repeat(auto-fill, minmax(var(--theme-swatch-min-w), 1fr));
   gap: var(--theme-grid-gap);
   width: var(--fill);
+  margin: 0 0 var(--theme-grid-margin);
 }
 
 .set-theme {

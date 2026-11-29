@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1761: settings page가 theme swatch를 swatch의 유일한 drawing인 component set의 Theme으로 그려서, 모든 host에서 이름이 `set-text-xs`의 mono font를 써요.
 - F1230, F1230-2, F1230-2-2, F1694, F1721, F1722, F1724: folder grant, sidebar, window sidebar check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1761: mygo settings chip이 앞에 있을 때도 투명 border를 유지해서, tab이 앞으로 와도 너비가 바뀌지 않아요.
 - F1760: component sheet check가 verification error 없이 wailsv3, tauriv2, mygo에서 통과해요.

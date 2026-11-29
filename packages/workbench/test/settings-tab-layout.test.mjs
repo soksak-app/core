@@ -31,7 +31,7 @@ test("the settings tab places the menu and the content in two columns", () => {
 });
 
 test("the control of a wide row takes the whole row", () => {
-  const grid = document.querySelector('.set-row[data-row="theme"] .th-grid');
+  const grid = document.querySelector('.set-row[data-row="theme"] .set-themes');
   assert.ok(grid, "the page 모양 has no theme swatch grid");
   const column = grid.parentElement;
   assert.equal(column.className, "set-row__control");

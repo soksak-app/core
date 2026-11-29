@@ -115,7 +115,7 @@ test("each form draws its control in the control column of its row", async () =>
   assert.ok(size.querySelector("input.set-num"), "the stepper has no number input");
   // The theme row takes the whole row, with the swatch grid in it.
   assert.ok(rowOf("theme").classList.contains("set-row--wide"));
-  assert.ok(rowOf("theme").querySelector(".th-grid .th"), "the theme row has no swatch");
+  assert.ok(rowOf("theme").querySelector(".set-themes .set-theme"), "the theme row has no swatch");
 });
 
 test("a row that depends on another is indented under it", async () => {

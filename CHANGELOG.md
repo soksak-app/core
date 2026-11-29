@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1761: The settings pages draw the theme swatches with the Theme of the component set, the one drawing of a swatch, so the name takes the mono font at `set-text-xs` on every host.
 - F1230, F1230-2, F1230-2-2, F1694, F1721, F1722, F1724: The folder grant, sidebar and window sidebar checks pass on wailsv3, tauriv2 and mygo.
 - F1761: The mygo settings chip keeps its transparent border in front, so its width does not change when the tab comes to the front.
 - F1760: The component sheet check passes on wailsv3, tauriv2 and mygo without a verification error.

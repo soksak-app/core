@@ -635,28 +635,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background:var(--bg);color:var(--fg);font:inherit;font-size:var(--text-control);cursor:pointer}
 .ui-button:hover{border-color:var(--rail)}
 
-/* Theme swatch. It draws the values that the theme has with the values of that theme. Painting only the background and two cards
-   would not show the differences between themes.
-
-     box background   --bg          two cards     --card and --edge
-     left band        --rail        between them  --rule (theme with passage 0)
-     right dot        --focus       corners       radius of that theme
-     gap between      passage of that theme                                              */
-.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--theme-swatch-min-w),1fr));gap:var(--theme-grid-gap);
-  margin:0 0 var(--theme-grid-margin)}
-.th{display:flex;flex-direction:column;align-items:stretch;gap:var(--theme-swatch-gap);padding:var(--theme-swatch-pad);
-  border:var(--bw) solid transparent;border-radius:var(--r-xs);background:transparent;
-  color:var(--muted);font:inherit;font-size:var(--text-caption);cursor:pointer}
-.th:hover{color:var(--fg)}
-.th[data-on=true]{border-color:var(--focus);color:var(--fg)}
-.th__box{position:relative;display:block;height:var(--theme-box-h);overflow:hidden;
-  border:var(--theme-box-border) solid;border-radius:var(--r-xs)}
-.th__rail{position:absolute;left:0;top:0;bottom:0;width:var(--theme-rail-w)}
-.th__pair{position:absolute;left:var(--theme-pair-left);top:var(--theme-pair-inset);right:var(--theme-pair-inset);bottom:var(--theme-pair-inset);display:flex}
-.th__card{position:relative;flex:1 1 0;min-width:0;border:var(--theme-box-border) solid}
-.th__dot{position:absolute;right:var(--theme-dot-inset);bottom:var(--theme-dot-inset);width:var(--theme-dot);height:var(--theme-dot);border-radius:var(--circle)}
-.th__name{text-align:center}
-
 /* The error color is used only on a data-error element that the error display path (shown-errors.js) attaches (AGENTS.md), and by the notice
    elements of the notification path: the bell, the toasts, the status line and the center (docs/spec/notifications.md#decisions). */
 [data-error] { color: var(--no); }

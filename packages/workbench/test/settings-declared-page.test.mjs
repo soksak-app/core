@@ -49,7 +49,8 @@ test("each item is a row with the control of its component", () => {
   assert.deepEqual([range.min, range.max, range.step], ["0", "32", "1"]);
   assert.ok(size.querySelector('[data-expose="core.settings-tab.stepper"]'), "the Number item has no stepper");
   assert.ok(theme.classList.contains("set-row--wide"), "the Theme item does not take the whole row");
-  assert.ok(theme.querySelector(".th-grid .th"), "the Theme item has no swatch grid");
+  // The Theme item draws the Theme of the component set, the one drawing of a theme swatch (docs/spec/settings.md#controls).
+  assert.ok(theme.querySelector(".set-themes .set-theme .set-theme__n"), "the Theme item has no swatch grid of the component set");
   const dim = work.querySelector(".set-row");
   assert.equal(dim.querySelector(".set-row__name").textContent, "포커스 밖 흐리게");
   assert.equal(dim.querySelector(".set-caption").textContent, "포커스 밖 카드를 흐리게 한다.");
@@ -102,7 +103,7 @@ test("a page of every component of the set draws each item with its component", 
   assert.equal(part(9, ".set-chip").textContent, "DOM");
   assert.equal(rows[10].querySelectorAll(".set-order-row").length, 4);
   assert.ok(rows[10].classList.contains("set-row--wide"), "Order does not take the whole row");
-  assert.ok(part(11, ".th-grid .th"), "Theme");
+  assert.ok(part(11, ".set-themes .set-theme"), "Theme");
   assert.equal(part(12, ".set-status__row .set-badge").textContent, "다름");
   assert.equal(part(12, ".set-status__row button").dataset.command, "core.setup.check");
   const missing = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
