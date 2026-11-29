@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1289-2-9-10: settings notice case 세 개가 창에서 기록한 windowed case를 통해 창에서 replay돼요.
+- F1289-2-9-11: 기록한 창 case가 node case의 workspace로 시작하고, 자기가 가리키는 변수를 선언하고, node recorder의 배치를 따라요.
 - F1289-2-9-9: 창에서 기록한 모든 case(prefix `windowed-`)가 자기 test 없이 창에서 replay돼요.
 - F1289-2-9-8: windowed producer가 node case의 창 case를 기록해요. 호출과 응답, 제 지점의 입력이 들어가요.
 - F1711: mygo callback test의 native caller가 ABI의 새 callback 세 개를 불러요. 그래서 test가 51개를 모두 세요.

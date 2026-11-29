@@ -1,0 +1,985 @@
+{
+  "name": "windowed-settings-refused-project-file",
+  "description": "The page applies the start document of a project, reads the same settings from the host, and when the host notifies a change whose snapshot reports that it refuses the settings file of the shown project, the page sends no further call and keeps the applied settings. The case is recorded from the window, where the page runs its whole start.",
+  "replay": true,
+  "window": true,
+  "variables": {
+    "root": {
+      "type": "string",
+      "example": "/work/a",
+      "source": "host"
+    },
+    "temp-dir": {
+      "type": "string",
+      "source": "host"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1795968068412681,
+          "mono_ns": 10524741462583
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "motion"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "reduce": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#0e0f15",
+            "--card": "#171923",
+            "--fg": "#ececef",
+            "--muted": "#888a96",
+            "--edge": "#33364d",
+            "--rule": "#232534",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364d",
+            "--bg0": "#0b0b0f",
+            "--bg1": "#12141c",
+            "--bg2": "#171923",
+            "--line": "#232534",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.61",
+          "registry": null,
+          "index": null,
+          "installed": {
+            "format": 3,
+            "plugins": {},
+            "sidecars": {}
+          },
+          "folders": 0,
+          "firstRun": true,
+          "starter": null,
+          "held": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1795968068417727,
+          "mono_ns": 10524746508833
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1795968068418619,
+          "mono_ns": 10524747399708
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appUpdateState"
+      }
+    },
+    {
+      "reply": {
+        "error": "$temp-dir/plugins/registry.json does not exist; run sok registry use <index.json>"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1795968068419861,
+          "mono_ns": 10524748642583
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1795968068421125,
+          "mono_ns": 10524749906250
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068421125,
+              "mono_ns": 10524749906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1000
+              }
+            },
+            {
+              "ts_us": 1795968068385125,
+              "mono_ns": 10524713906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "info",
+              "event": "workbench.start",
+              "fields": {
+                "started_at": 1795968068346,
+                "url": "wails://localhost/"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsUseRegistry",
+        "payload": {
+          "index": "https://soksak-app.github.io/registry/index.json"
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "https://soksak-app.github.io/registry/index.json: registry index: format must be 4, found 2"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068449125,
+              "mono_ns": 10524777906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "workbench",
+                "text": "시작 플러그인 묶음 starter을 설치하지 못했습니다 · https://soksak-app.github.io/registry/index.json: registry index: format must be 4, found 2."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "call": "debug",
+              "frame": "debug",
+              "input": "debug",
+              "io": "debug",
+              "lifecycle": "debug"
+            }
+          },
+          "open": [],
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "dark"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": {
+          "scheme": "dark",
+          "tokens": {
+            "--bg": "#0e0f15",
+            "--card": "#171923",
+            "--fg": "#ececef",
+            "--muted": "#888a96",
+            "--edge": "#33364d",
+            "--rule": "#232534",
+            "--rail": "#7b82ff",
+            "--acc-fg": "#ffffff",
+            "--focus": "#ffb36b",
+            "--no": "#ff6b6b",
+            "--fail": "#ff7cd3",
+            "--ok": "#4cc38a",
+            "--warn": "#f0a33a",
+            "--bg4": "#212331",
+            "--line2": "#33364d",
+            "--bg0": "#0b0b0f",
+            "--bg1": "#12141c",
+            "--bg2": "#171923",
+            "--line": "#232534",
+            "--fg2": "#afb1bb",
+            "--fg3": "#888a96",
+            "--acc-soft": "#7b82ff2b",
+            "--r": "10px",
+            "--half-gap": "6px",
+            "--bw": "1px",
+            "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
+            "--size": "13px"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "debug",
+            "input": "debug",
+            "call": "debug",
+            "io": "debug",
+            "frame": "debug"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068457125,
+              "mono_ns": 10524785906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "setMenuLanguage",
+                "args": "[\"ko\"]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "viewSourceOrigins"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "floor": 0,
+          "views": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068457125,
+              "mono_ns": 10524785906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "viewSourceOrigins",
+                "args": "[null]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068459125,
+              "mono_ns": 10524787906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "workspace",
+                "args": "[{\"kind\":\"tabState\"}]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068459125,
+              "mono_ns": 10524787906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "workspace",
+                "args": "[{\"kind\":\"tabSessions\"}]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068460125,
+              "mono_ns": 10524788906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "workspace",
+                "args": "[{\"kind\":\"notices\"}]",
+                "truncated": false,
+                "micros": 1000,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068475125,
+              "mono_ns": 10524803906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.keyboard.follow",
+              "fields": {
+                "cause": "responder",
+                "target": null,
+                "sent": null,
+                "owed": true,
+                "decided": false,
+                "decision": "send"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "pluginsState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "core": "0.0.61",
+          "registry": null,
+          "index": null,
+          "installed": {
+            "format": 3,
+            "plugins": {},
+            "sidecars": {}
+          },
+          "folders": 0,
+          "firstRun": true,
+          "starter": null,
+          "held": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068476125,
+              "mono_ns": 10524804906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "windowReady",
+                "args": "[null]",
+                "truncated": false,
+                "micros": 14000,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsOutdated"
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068477125,
+              "mono_ns": 10524805906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "surfaceFocus",
+                "args": "[{\"surface\":null}]",
+                "truncated": false,
+                "micros": 2000,
+                "ok": true
+              }
+            },
+            {
+              "ts_us": 1795968068477125,
+              "mono_ns": 10524805906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "pluginsState",
+                "args": "[null]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsRetain",
+        "payload": {
+          "surfaces": []
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "closed": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068478125,
+              "mono_ns": 10524806906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "sidecarsOutdated",
+                "args": "[null]",
+                "truncated": false,
+                "micros": 1000,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968068479125,
+              "mono_ns": 10524807906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "sidecarsRetain",
+                "args": "[{\"surfaces\":[]}]",
+                "truncated": false,
+                "micros": 0,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968069386125,
+              "mono_ns": 10525714906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "lifecycle",
+                "level": "info",
+                "count": 2
+              }
+            },
+            {
+              "ts_us": 1795968069386125,
+              "mono_ns": 10525714906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 9
+              }
+            },
+            {
+              "ts_us": 1795968069386125,
+              "mono_ns": 10525714906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "change": {
+        "state": "workspace",
+        "value": {
+          "projectFiles": {
+            "$root": {
+              ".soksak/settings.json": "{\"format\": 2}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "call": "debug",
+              "frame": "debug",
+              "input": "debug",
+              "io": "debug",
+              "lifecycle": "debug"
+            }
+          },
+          "open": [],
+          "pluginData": {},
+          "projects": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1795968070398125,
+              "mono_ns": 10526726906250,
+              "start": "b2eb4b21-12ff-450c-a120-7ff2797899c2",
+              "level": "debug",
+              "event": "workbench.call",
+              "fields": {
+                "name": "workspace",
+                "args": "[{\"kind\":\"snapshot\"}]",
+                "truncated": false,
+                "micros": 4000,
+                "ok": true
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

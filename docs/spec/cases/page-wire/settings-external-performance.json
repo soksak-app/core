@@ -2,7 +2,7 @@
   "name": "settings-external-performance",
   "description": "The page reports the stored trace switch as off at its start and writes the default log policy, which differs from the policy that the page wrote last; when the host notifies a change of the settings files and the snapshot holds the switch on, the page applies the theme, sends the switch on to the host and then sends the menu language.",
   "replay": false,
-  "reason": "The window run calls the page start sequence of the real window (notificationState, motion, pluginsState, sidecarsOutdated, appUpdateState, pluginsUseRegistry, appearance and the workspace reads), and the workbench test of this case does not make those calls, so the case has no step for them.",
+  "reason": "The window page runs its whole start, which the workbench test of this case does not run, so the window replays the case windowed-settings-external-performance, which is recorded from the window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "window": true,
   "filter": [
     "notificationState"

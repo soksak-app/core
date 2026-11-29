@@ -1,7 +1,8 @@
 {
   "name": "settings-refused-project-file",
   "description": "The page applies the start document of a project, reads the same settings from the host, and when the host notifies a change whose snapshot reports that it refuses the settings file of the shown project, the page sends no further call and keeps the applied settings.",
-  "replay": true,
+  "replay": false,
+  "reason": "The window page runs its whole start, which the workbench test of this case does not run, so the window replays the case windowed-settings-refused-project-file, which is recorded from the window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "window": true,
   "variables": {
     "theme-1": {
