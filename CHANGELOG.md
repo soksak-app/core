@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1700: A press on the close control of the settings chip closes the settings tab and a press on the soksak logo shows the project home on the three hosts, and the status `core.settings-tab` is null after the tab closes.
 - F1704: The start state of a window check holds the sidebar sets of the layout probe and fails when a set names a section of a plugin that is not loaded, so no check starts with the warning of a missing plugin.
 - F1705: A held draw of the plane view paints the card order that the host gave when the draw was prepared, so a grid that changes during the commit of the draw no longer fails the presentation with `order gave 3 cards for the 2 cards of the grid`.
 - F1695: The native callback test expects the 44 base callbacks that the ABI declares.
