@@ -12,6 +12,10 @@ func (s *Shell) statusBar(c *ui.Context, label string, width, height, topLine fl
 		Background(s.palette.Bg2).BorderWidth(topLine, 0, 0, 0).BorderColor(s.palette.Line).Role(ui.RoleGroup).Label(label).Children(children)
 }
 
+// statusLine is the line of a status bar text: the line box of statusbar-text at the line height line-height, as the page lays out the
+// line of a .statusbar item.
+func (s *Shell) statusLine() float32 { return lineBox(s.metrics.statusbarText, s.metrics.lineHeight) }
+
 // statusText draws one text item of a status bar in one line of the control text size and the color color. A nonempty name exposes the
 // item as the element of that name, whose text the commands read.
 func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
@@ -19,7 +23,7 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 	if name != "" {
 		at = s.binder.Name(c, name, "")
 	}
-	ui.Text(at, text).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
+	ui.Text(at, text).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).FixedLineHeight(s.statusLine()).TextColor(color)
 }
 
 // statusButton draws a button item of a status bar that presses the command command under the name name, with the label label in the
@@ -33,7 +37,7 @@ func (s *Shell) statusButton(c *ui.Context, name, command, label string, color u
 		color = s.palette.Fg
 	}
 	button.Children(func() {
-		text := ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).TextColor(color)
+		text := ui.Text(c, label).SingleLine().Font(s.settingsMono()).FontSize(s.metrics.statusbarText).FixedLineHeight(s.statusLine()).TextColor(color)
 		if hovered {
 			text = text.Underline()
 		}

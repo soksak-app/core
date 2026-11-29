@@ -2,10 +2,12 @@ package workbench_test
 
 import (
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // statusBarText is the lowest node of the window with the label, which is the status bar copy of the text.
@@ -252,20 +254,24 @@ func TestTheStatusBarButtonDrawsTheFgTokenOnHover(t *testing.T) {
 	}
 }
 
-// fgPixelsInLastRow counts the pixels of the last row of the element that have the colour fg.
-func fgPixelsInLastRow(f *shellFixture, node ui.ElementNode, fg color.RGBA) int {
-	count := 0
-	y := node.Bounds.Y + node.Bounds.H - 1
-	for x := node.Bounds.X; x < node.Bounds.X+node.Bounds.W; x++ {
-		if closeTo(f.pixelOf(x, y), fg, 2) {
-			count++
+// fgPixelsInWidestRow counts the pixels of the colour fg in the row of the element that holds the most of them: an underline fills a row
+// across the label, which no row of the glyphs does.
+func fgPixelsInWidestRow(f *shellFixture, node ui.ElementNode, fg color.RGBA) int {
+	most := 0
+	for y := node.Bounds.Y; y < node.Bounds.Y+node.Bounds.H; y++ {
+		count := 0
+		for x := node.Bounds.X; x < node.Bounds.X+node.Bounds.W; x++ {
+			if closeTo(f.pixelOf(x, y), fg, 2) {
+				count++
+			}
 		}
+		most = max(most, count)
 	}
-	return count
+	return most
 }
 
 // TestTheHoveredStatusBarButtonIsUnderlined: the label of the hovered button Home of the workspace status bar has an underline, which the
-// design draws for .sbar button:hover (settings-36 11.html). The underline is drawn in the last row of the label.
+// design draws for .sbar button:hover (settings-36 11.html). The underline fills one row across the label.
 func TestTheHoveredStatusBarButtonIsUnderlined(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
@@ -275,13 +281,32 @@ func TestTheHoveredStatusBarButtonIsUnderlined(t *testing.T) {
 	if !ok {
 		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
 	}
-	resting := fgPixelsInLastRow(f, home, fg)
+	resting := fgPixelsInWidestRow(f, home, fg)
 	f.tester.Move(home.Bounds.X+home.Bounds.W/2, home.Bounds.Y+home.Bounds.H/2)
 	f.settle()
 	home, _ = statusBarText(f, "홈")
-	hovered := fgPixelsInLastRow(f, home, fg)
-	t.Logf("fg pixels in the last row: resting %d, hovered %d", resting, hovered)
-	if hovered <= resting {
-		t.Fatalf("the hovered home button has no underline: %d fg pixels in its last row, resting %d", hovered, resting)
+	hovered := fgPixelsInWidestRow(f, home, fg)
+	t.Logf("fg pixels in the widest row: resting %d, hovered %d", resting, hovered)
+	if float32(hovered) < home.Bounds.W*0.8 || hovered <= resting {
+		t.Fatalf("the hovered home button has no underline: %d fg pixels in its widest row of %v, resting %d", hovered, home.Bounds.W, resting)
+	}
+}
+
+// TestAStatusBarTextIsOneLineOfTheLineHeight: a text of the status bar is one line of the line height line-height at statusbar-text,
+// in whole points as the page lays out the line of a .statusbar item, not the natural height of its font.
+func TestAStatusBarTextIsOneLineOfTheLineHeight(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := float32(math.Floor(declared.ChromeNumber("statusbar-text", "px") * declared.ChromeNumber("line-height", "")))
+	home, ok := statusBarText(f, "홈")
+	if !ok {
+		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	if home.Bounds.H != want {
+		t.Fatalf("the home text of the status bar is %v high, want the line %v", home.Bounds.H, want)
 	}
 }
