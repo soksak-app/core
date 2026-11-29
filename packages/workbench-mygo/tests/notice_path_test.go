@@ -52,8 +52,12 @@ func TestCloseNoticeClosesTheToastByItsId(t *testing.T) {
 	f.shell.StartFailed(errors.New(failure))
 	f.shownRecords()
 	id := shownToasts(t, f.shellFixture)[0].ID
-	if err := f.runQuiet("core.notices.close", map[string]any{"id": "notice-none"}); err == nil {
+	err := f.runQuiet("core.notices.close", map[string]any{"id": "notice-none"})
+	if err == nil {
 		t.Fatal("closing an unknown notice succeeded")
+	}
+	if want := "notice notice-none is not shown"; err.Error() != want {
+		t.Fatalf("closing an unknown notice fails with %q, want %q", err.Error(), want)
 	}
 	f.run(t, "core.notices.close", `{"id":"`+id+`"}`)
 	if toasts := shownToasts(t, f.shellFixture); len(toasts) != 0 || f.tester.HasText(failure) {
