@@ -122,6 +122,39 @@ test("the preparation carries the title bar height and the presented chrome is t
   await wire.finish();
 });
 
+// The host answers in page coordinates the placement of a request that the page made in page coordinates from the plane origin of that
+// moment, so the answer is converted with that origin: a plane that moved after the request, such as at the start of a rename that
+// changes the height of a bar above it, does not move the recorded seat of a surface (docs/spec/native-surfaces.md).
+test("the answer of a placement is converted with the plane origin of its request", { timeout: 5000 }, async () => {
+  const wire = selectPageWire("host-place-plane-moved");
+  const dom = new JSDOM('<div id="plane"></div>');
+  globalThis.document = dom.window.document;
+  const calls = wire.calls;
+  // The plane stands at the page origin until the request is sent and 4 px lower after it.
+  document.getElementById("plane").getBoundingClientRect = () => {
+    const top = calls.length ? 4 : 0;
+    return { left: 0, top, right: 800, bottom: 600 + top, width: 800, height: 600, x: 0, y: top };
+  };
+  const { surfaces } = await import("../host.js?plane-moved");
+  const record = {
+    surfaces: [{
+      id: "surface", dim: false, visible: true,
+      surface: { module: "surface-module", composition: { kind: "dom" } },
+      applied: { x: 1, y: 2, w: 3, h: 4 },
+    }],
+    grabs: [], settled: true, drawn: false, titlebar: 54, viewport: { width: 800, height: 600 },
+  };
+  try {
+    const prepared = await surfaces.place(record);
+    assert.equal(calls[0].payload.surfaces[0].y, 2, "the request places the surface from the plane origin of its moment");
+    assert.deepEqual(prepared.placements, [{ id: "surface", visible: true, scale: 2, x: 1, y: 2, w: 3, h: 4 }],
+      "the answer was converted with the plane origin after the request");
+  } finally {
+    dom.window.close();
+  }
+  await wire.finish();
+});
+
 test("a release during an open preparation presents that preparation as settled without a second synchronization", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-chrome-release-open");
   const dom = new JSDOM('<div id="plane"></div>');

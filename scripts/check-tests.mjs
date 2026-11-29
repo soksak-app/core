@@ -20443,7 +20443,7 @@ const FEATURE_LINKS = [
     id: "F949",
     implementation: [
       { file: "packages/soksak/src/dom.ts", symbol: "this.options.commit(on, drawn, snapshot.dividers.map((divider) => ({ ...divider, ...onGrid(divider, step) })));" },
-      { file: "packages/workbench/host.js", symbol: "...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab), cut: false })) : [])," },
+      { file: "packages/workbench/host.js", symbol: "...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : [])," },
       { file: "packages/workbench-mygo/src/components.go", symbol: "Size(float32(divider.W), float32(divider.H)).Cursor(cursor).Focusable().KeepFocus().FocusRing(false)." },
     ],
     tests: [

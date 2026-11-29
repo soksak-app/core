@@ -58,16 +58,23 @@ function over(colour, ground) {
   return `rgb(${mix(r, br)}, ${mix(g, bg)}, ${mix(b, bb)})`;
 }
 
-/** Converts a rectangle relative to the plane into one relative to the page. */
-function toPage(rect) {
+/** The position of the plane in the page. */
+function planeOrigin() {
   const plane = document.getElementById("plane").getBoundingClientRect();
-  return { x: plane.left + rect.x, y: plane.top + rect.y, w: rect.w, h: rect.h };
+  return { left: plane.left, top: plane.top };
 }
 
-/** Converts a rectangle relative to the page back into one relative to the plane. The application answers in page coordinates. */
-function toPlane(rect) {
-  const plane = document.getElementById("plane").getBoundingClientRect();
-  return { x: rect.x - plane.left, y: rect.y - plane.top, w: rect.w, h: rect.h };
+/** Converts a rectangle relative to the plane into one relative to the page, from the plane origin of this moment unless origin is given. */
+function toPage(rect, origin = planeOrigin()) {
+  return { x: origin.left + rect.x, y: origin.top + rect.y, w: rect.w, h: rect.h };
+}
+
+/**
+ * Converts a rectangle relative to the page back into one relative to the plane. The application answers in page coordinates the placement
+ * of a request, so the answer is converted with the plane origin of that request: the plane can move in the page before the answer arrives.
+ */
+function toPlane(rect, origin) {
+  return { x: rect.x - origin.left, y: rect.y - origin.top, w: rect.w, h: rect.h };
 }
 
 /**
@@ -832,6 +839,8 @@ export const surfaces = native ? {
         const viewRecords = record.surfaces.filter(({ surface }) => surface?.composition?.kind === "view");
         const surfaceModules = viewRecords.length ? await import("./surface-modules.js") : null;
         const mountedSurface = surfaceModules?.mountedSurface;
+        // The request and the conversion of its answer use one plane origin.
+        const origin = planeOrigin();
         const surfaces = record.surfaces.map((s) => ({
           id: s.id,
           dim: s.dim,
@@ -840,7 +849,7 @@ export const surfaces = native ? {
           // The programs that the plugin of a view declares, which the host checks each run against (docs/spec/native-surfaces.md#program-runs).
           ...programsOfSurface(s.surface),
           visible: s.visible,
-          ...toPage(s.applied),
+          ...toPage(s.applied, origin),
           // The start values of the view of a view surface (docs/spec/native-surfaces.md#view-surfaces); a surface of another
           // composition carries none.
           ...(s.start ? { start: s.start } : {}),
@@ -888,7 +897,7 @@ export const surfaces = native ? {
           // Each error toast is cut out of the container of the surface hosts while no modal is open.
           overlays: [
             ...windowOverlays(),
-            ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab), cut: false })) : []),
+            ...(dialogSurface() === null ? record.grabs.map((grab) => ({ ...toPage(grab, origin), cut: false })) : []),
             ...toastCuts(),
           ],
           surfaces: requestedSurfaces,
@@ -980,7 +989,7 @@ export const surfaces = native ? {
         const result = layoutResult;
         return result.then((placed) => ({
           // A visible placement names the backing scale whose device pixels the host fitted it to; a hidden one names none.
-          placements: placed.map((p) => ({ id: p.id, visible: p.visible, ...(p.scale === undefined ? {} : { scale: p.scale }), ...toPlane(p) })),
+          placements: placed.map((p) => ({ id: p.id, visible: p.visible, ...(p.scale === undefined ? {} : { scale: p.scale }), ...toPlane(p, origin) })),
           deferred: deferredViews,
         })).catch((error) => {
           if (result === layoutResult) { last = ""; lastRequest = null; layoutPresented = false; }
