@@ -92,76 +92,15 @@
       "type": "integer",
       "example": 5000000789,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
+  "start": "start-5fae6619",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "compositionDeclare",
@@ -390,7 +329,7 @@
     },
     {
       "reply": {
-        "result": "$bytes"
+        "result": "$tab-bytes"
       }
     },
     {
@@ -400,27 +339,27 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$flush-ts-us-b1e2",
-              "mono_ns": "$flush-mono-ns-b1e2",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 12
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$flush-ts-us-b1e3",
-              "mono_ns": "$flush-mono-ns-b1e3",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "lifecycle",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

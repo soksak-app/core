@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1634: The page-wire cases of eight tests are recorded again from their tests, each with the start member that its `markStart` requires: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state` and `view-events-settings`.
 - F1631: The page-wire case `space-close-asks-session` is recorded from its test again, with the start member of `startPage`. The test seeds the workspace of its project, and the layout copy keeps `leader` and `lastCard` that the stored format requires.
 - F1616: The page-wire case `settings-agents-summary` is its own case, re-recorded from the flow of the agents summary test. The case `setup-parts-settings` stays for `settings-setup`, which calls `setupInstall`, and the agents summary test does not call it. The summary test selects `settings-agents-summary`.
 - F1289-2-4: The page-wire cases of the tab-state readiness test record the startup `setTheme` and `appearance` calls that the page sends before its first host call.

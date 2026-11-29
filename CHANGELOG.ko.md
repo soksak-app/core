@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1634: `markStart`가 요구하는 start member를 가진 page-wire case 여덟 개를 테스트에서 다시 기록한다: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state`, `view-events-settings`.
 - F1631: page-wire case `space-close-asks-session`을 테스트에서 `startPage`의 start member와 함께 다시 기록한다. 테스트는 프로젝트의 workspace를 시드하고, 레이아웃 복사는 저장 형식이 요구하는 `leader`와 `lastCard`를 유지한다.
 - F1616: page-wire case `settings-agents-summary`를 agents summary 검사의 흐름으로 다시 기록한 자체 case로 둔다. `setup-parts-settings`는 `setupInstall`을 호출하는 `settings-setup`용으로 남기고, agents summary 검사는 그 호출을 하지 않으므로 이 case를 쓰지 않는다. summary 검사는 `settings-agents-summary`를 선택한다.
 - F1289-2-4: tab-state readiness 테스트의 page-wire case는 page가 첫 host 호출 전에 보내는 시작 `setTheme`과 `appearance` 호출을 기록한다.
