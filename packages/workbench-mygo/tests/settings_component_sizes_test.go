@@ -99,21 +99,21 @@ func sizeValueOf(f *shellFixture) string {
 	return ""
 }
 
-// The plus button of the stepper is disabled at the upper bound, and the minus is not (docs/spec/settings.md#controls).
-func TestTheSizeStepperPlusIsDisabledAtTheUpperBound(t *testing.T) {
+// The plus button of the stepper takes no press at the upper bound, and the minus still takes one there (docs/spec/settings.md#controls).
+func TestTheSizeStepperPlusTakesNoPressAtTheUpperBound(t *testing.T) {
 	f := settingsMetricsPage(t, "look")
 	for range 200 {
-		if exposedNodeOf(f, "core.settings-tab.step", "size:up").Disabled {
+		if exposedNodeOf(f, "core.settings-tab.step", "size:up").Actions&ui.ActionPress == 0 {
 			break
 		}
 		f.click("core.settings-tab.step", "size:up")
 		f.settle()
 	}
-	if !exposedNodeOf(f, "core.settings-tab.step", "size:up").Disabled {
-		t.Fatalf("the plus button of the text size is not disabled at the value %s, the upper bound", sizeValueOf(f))
+	if exposedNodeOf(f, "core.settings-tab.step", "size:up").Actions&ui.ActionPress != 0 {
+		t.Fatalf("the plus button of the text size takes a press at the value %s, the upper bound", sizeValueOf(f))
 	}
-	if exposedNodeOf(f, "core.settings-tab.step", "size:down").Disabled {
-		t.Fatal("the minus button of the text size is disabled at the upper bound")
+	if exposedNodeOf(f, "core.settings-tab.step", "size:down").Actions&ui.ActionPress == 0 {
+		t.Fatal("the minus button of the text size takes no press at the upper bound")
 	}
 }
 

@@ -117,14 +117,12 @@
 - 맞는 것이 없으면 `일치하는 설정이 없다.`를 보인다.
 - 검색은 사이드바 세트 목록이나 설치 목록의 내용과 맞추지 않는다.
 - 검색 중에는 선택된 메뉴 항목이 없다. 검색어를 지우면 마지막 페이지로 돌아간다.
-- `shortcut`을 가진 Search 항목의 검색칸은 힌트로 `shortcut` 이름을 `command`로 가진 `shortcuts.json` 항목 하나의 키를 macOS 키 글자로 보인다. 수식 키를 ⌃⌥⇧⌘ 순서로 쓰고 그 뒤에 키를 쓴다(예: `⌘F`). 키가 없거나 서로 다른 키가 둘 이상인 이름, 그리고 키 글자가 없는 키는 명령 이름을 밝히는 오류다. `shortcut`이 없는 Search는 힌트를 보이지 않는다.
+- `shortcut`을 가진 Search 항목의 검색칸은 `shortcut`이 이름을 준 `shortcuts.json` 항목의 `key`를 ⌘ 형식으로 힌트에 보인다. 그 항목의 `key`가 비어 있는 동안 검색칸은 힌트를 보이지 않으며, `shortcut`이 없는 Search도 힌트를 보이지 않는다.
 - 검색은 입력 이벤트마다 불러온 데이터에서 실행한다. 타이머를 쓰지 않는다.
 
 ## 페이지
 
 설정 탭은 모든 페이지를 선언에서 그리며, [컴포넌트 집합](#컨트롤)으로만 구성한다. 어떤 페이지도 자체 마크업이나 코드 경로를 갖지 않는다. 핵심 페이지는 `packages/workbench/workbench.json`에, 플러그인 페이지는 `plugin.json`의 `settings`에 선언한다([선언](#선언)). 메뉴는 `settingsMenu`다: 그 group을 순서대로, 각 group의 label과 page를 순서대로 보인다. 어느 host도 group, page, label의 목록을 따로 두지 않는다. `settingsPages` 항목에 icon이 있는 핵심 페이지는 메뉴 항목(label과 icon)과 페이지를 그 항목에서 얻는다. icon이 없는 핵심 페이지는 icon을 선언할 때까지 메뉴 항목을 `rows.pages`에서 얻는다. 진단 페이지는 섹션을 `settingsPages`에서 그린다. 페이지, 섹션, 항목의 글은 선언된 글이며 사람에게 그대로 보인다.
-
-설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색이고 굵기 550이다.
 
 설정 탭은 글을 UI 글꼴인 chrome metric `ui-font`로 그리고, 코드 값(주소, 경로, 키)은 mono 글꼴인 chrome metric `ui-mono-font`로 그린다. 섹션은 라벨과 설명을 테두리와 둥근 모서리가 있는 상자 위에 보이고, 상자는 섹션의 행을 담으며 두 행 사이에 선 하나를 둔다. 행 라벨은 글자 색이고 굵기 550이다.
 
@@ -189,12 +187,6 @@
 | 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
 | --- | --- | --- | --- | --- |
 | `열기 방식` | 셀렉트 | `별도 창`(`windows`), `현재 창의 새 탭`(`tabs`), `현재 창 교체`(`replace`) | `별도 창` | 전역 전용 |
-
-묶음 `프로젝트 폴더`, 설명 `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
-
-| 라벨 | 컨트롤 | 선택지 | 기본값 | 범위 |
-| --- | --- | --- | --- | --- |
-| `프로젝트 폴더` | 폴더 | 임의의 폴더 | `~/Projects` | 전역 전용 |
 
 묶음 `프로젝트 폴더`, 설명 `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
 
@@ -544,19 +536,6 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | KeyLine | 줄바꿈하는 키 줄. 각 키는 key box에 들고 그 뒤에 label이 온다. 작업 공간 사이드바 묶음의 단축키 줄이다([순서 행](#순서-행)) |
 | OrderRow | 찾기 결과의 행 하나로 둔 Order 카드. 키가 바뀌면 다시 그린다([검색](#검색)) |
 
-### 프레임 컴포넌트
-
-탭의 프레임은 선언의 항목이 아닌 컴포넌트가 그린다. 선언이 이 가운데 하나를 항목 컴포넌트로 적으면 컴포넌트 집합 밖의 컴포넌트로 거부한다. 각 컴포넌트는 탭 프레임의 한 부분을 그리며, 어떤 페이지도 그 부분을 직접 그리지 않는다.
-
-| 컴포넌트 | 그리는 것 |
-| --- | --- |
-| Menu | 메뉴: 검색 필드와 그룹([메뉴](#메뉴)) |
-| MenuItem | 메뉴의 항목 하나: 아이콘, 이름, 끝의 배지, 개수 또는 점. 선택한 항목은 표시된다 |
-| PageHead | 페이지 머리: 플러그인 페이지의 뒤로 링크, 제목, 설명, 범위 컨트롤과 폴더 캡션([페이지 머리](#페이지-머리)) |
-| Foot | 저장 줄과 되돌리기 토스트([저장과 되돌리기](#저장과-되돌리기)) |
-| MainColumn | 페이지 머리, 패널과 foot |
-| Pane | 페이지 또는 검색 결과. scroll key가 바뀌면 위로 돌아간다 |
-
 ### 특별 컴포넌트
 
 특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 설치됨 페이지는 `workbench.json`의 선언 페이지 `installed`이며, 두 host가 그 section과 PluginHead, InstalledList item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 보류된 작업은 InstalledList item에서 자기 action(install, update, enable)의 명령을 실행하고, 검색의 플러그인 행과 플러그인 페이지의 control도 그 item의 명령을 실행한다. 찾아보기 페이지는 선언 페이지 `browse`이며, 두 host가 그 section과 BrowseHead, BrowseRow item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
@@ -592,14 +571,6 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 테마 모듈 `settings.js`, `chrome-metrics.js`, `frame-text.js`는 `workbench.json`이 선언한 값을 문서 루트에 옮긴다. 테마와 지표의 토큰, `colorScheme`이다.
 - 상호작용 상태: `card.js`는 드래그 중 body의 `cursor`와 `userSelect`를, `debug-ui.js`는 네이티브 모달이 가리는 카드의 `visibility`를 쓴다. 이 상태는 입력을 나타내며 외관이 아니다.
 
-`source`가 주는 값은 다음처럼 읽는다. `null`을 주는 `source`는 그 컴포넌트의 빈 상태를 그린다. 행도 배지도 없고 오류도 없다.
-
-- Badge: `{label, tone}`의 목록이며 항목마다 배지 하나다. `tone`은 `ok`, `warn`, `acc`, `neutral`이다.
-- `source`를 가진 Chip: `{value, label}`의 목록이며, Segmented와 Select의 `values`와 같은 형태다. 항목마다 칩 하나다.
-- Status: `core.setup` 값의 `parts` 목록이다. 각 part는 `{part, file, state, reason?, error?}`이며, `state`는 `ok`, `missing`, `error`이고, `reason`은 `absent`, `differs`, `codex absent`, `codex differs`다. `differs` 사유의 `missing` part는 `다름`을, `absent` 사유의 `missing` part는 `없음`을 보이며, `error`인 part는 그 `error` 문구를 오류 표시 경로로 보인다.
-- AccountList: `core.accounts` 값의 `accounts` 목록이며, 그 값은 `{plugin, accounts}` 또는 `null`이다. 계정마다 `{id, name, kind, login, until, usage}`다.
-- PluginHead, InstalledList, BrowseRow, PluginRow는 `core.plugins` 값의 `plugins` 목록을 읽는다. LookPreview, SetList, SetEditor는 `core.settings` 값을 읽는다.
-
 ### 의존과 검증 규칙
 
 - 탭의 모든 오류 줄은 `error: <where>: <text>`를 애플리케이션 log에 쓰는 표시 경로([exposure](exposure.ko.md))를 거쳐 보인다. 잘못된 칸은 칸 아래에 오류 줄을 보인다. 칸은 사람이 입력한 값을 유지하고, 저장된 값은 바뀌지 않는다.
@@ -610,7 +581,6 @@ BrowseHead는 명령 하나, BrowseRow는 명령 셋, PluginHead와 InstalledLis
 - 다른 설정에 딸린 설정은 그 설정 아래에 들여 쓴다. 부모가 꺼지면 비활성이다. `memorySaverDelay`는 `memorySaver`에, `problemToastDismissSeconds`는 `autoDismissProblemToasts`에 딸린다.
 - 세트 이름 칸이 비면 `이름이 필요하다.`를 보인다. 계정 식별자 칸은 잘못된 식별자에 `소문자, 숫자, _ - 만 쓸 수 있다.`를, 중복된 식별자에 `이미 있는 식별자다.`를 보인다.
 - 변 이름은 `왼쪽`, `오른쪽`, `위`, `아래`다. `상단`과 `하단`은 쓰지 않는다.
-- `keys`가 여럿인 reset은 한 번의 변경이다. 변경 후 적용 값은 `core.settings.change`와 같은 방식으로 검증하며, 거부된 reset은 아무것도 저장하지 않는다. 세트를 잃게 되는 링크는 `a <place> link requires a known set: <set>`로 거부하며, 이 메시지는 세트를 이름으로 밝힌다.
 
 ### 에이전트
 

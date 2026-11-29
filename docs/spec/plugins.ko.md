@@ -318,7 +318,7 @@ plugin 저장소는 자기 `package.json`이 development dependency로 pin한 `@
 
 ## 표면 소유권
 
-Wails와 Tauri host의 OS 창마다 앱 DOM WebView가 하나 있고, mygo host의 창에는 없다. 워크벤치는 표면의 카드 요소를 소유하며, `view` 합성의 표면은 자기 view에서 페이지를 실행하고 호스트가 그 view를 카드 요소 위에 배치한다([view 표면](#view-표면)). 플러그인은 내부 WebView나 iframe을 만들지 않는다. 표면은 카드가 주는 theme token `--card`로 자기 바탕을 칠하고 자기만의 고정 바탕을 칠하지 않는다([view 표면](native-surfaces.ko.md#view-표면)). 표면 context에서 보낸 사이드카 메시지는 보낸 순서대로 사이드카에 도착한다. 워크벤치는 같은 사이드카에 대한 이전 전송이 끝난 뒤에야 다음 전송을 시작하며, 그 사이드카의 모든 표면과 background 세션이 한 순서를 공유한다. 표면이 아닌 표면에서 보낸 전송은 거부한다.
+Wails와 Tauri host의 OS 창마다 앱 DOM WebView가 하나 있고, mygo host의 창에는 없다. 워크벤치는 표면의 카드 요소를 소유하며, `view` 합성의 표면은 자기 view에서 페이지를 실행하고 호스트가 그 view를 카드 요소 위에 배치한다([view 표면](#view-표면)). 플러그인은 내부 WebView나 iframe을 만들지 않는다. 표면 context에서 보낸 사이드카 메시지는 보낸 순서대로 사이드카에 도착한다. 워크벤치는 같은 사이드카에 대한 이전 전송이 끝난 뒤에야 다음 전송을 시작하며, 그 사이드카의 모든 표면과 background 세션이 한 순서를 공유한다. 표면이 아닌 표면에서 보낸 전송은 거부한다.
 
 ## Background sessions
 

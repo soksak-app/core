@@ -14,7 +14,7 @@ func TestViewPostsRunOnTheUIThread(t *testing.T) {
 	p := echoViewProbe(t)
 	p.ready(t)
 	p.s.invoke = mainThreadStep
-	p.s.postThemeToViews(Theme{})
+	p.s.postThemeToViews()
 	if theme := p.waitReceived(t, 2)[1]; theme["event"] != "theme" {
 		t.Fatalf("the page received %v after the theme change, want the theme", theme)
 	}

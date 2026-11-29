@@ -233,7 +233,7 @@ func validateSidebars(sets, links any, where string, loaded map[string]bool) err
 		set, _ := link["set"].(string) // silent: a set that is no string is no known set.
 		kept := loaded != nil && named && !loaded[plugin]
 		if !kept && !known[set] {
-			return fmt.Errorf("%s: a %s link requires a known set: %s", where, place, set)
+			return fmt.Errorf("%s: a %s link requires a known set", where, place)
 		}
 		key := place + " general"
 		if named {

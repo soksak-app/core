@@ -322,9 +322,6 @@ func (functions NativeFunctions) Validate() error {
 	if functions.CoreRootSet == nil {
 		return fmt.Errorf("native API function is missing: coreRootSet")
 	}
-	if functions.DocumentAct == nil {
-		return fmt.Errorf("native API function is missing: documentAct")
-	}
 	if functions.DocumentAddScript == nil {
 		return fmt.Errorf("native API function is missing: documentAddScript")
 	}
@@ -343,20 +340,8 @@ func (functions NativeFunctions) Validate() error {
 	if functions.DocumentCreate == nil {
 		return fmt.Errorf("native API function is missing: documentCreate")
 	}
-	if functions.DocumentEval == nil {
-		return fmt.Errorf("native API function is missing: documentEval")
-	}
-	if functions.DocumentInput == nil {
-		return fmt.Errorf("native API function is missing: documentInput")
-	}
 	if functions.DocumentQuery == nil {
 		return fmt.Errorf("native API function is missing: documentQuery")
-	}
-	if functions.DocumentRead == nil {
-		return fmt.Errorf("native API function is missing: documentRead")
-	}
-	if functions.DocumentScrollTo == nil {
-		return fmt.Errorf("native API function is missing: documentScrollTo")
 	}
 	if functions.DocumentSetEvent == nil {
 		return fmt.Errorf("native API function is missing: documentSetEvent")

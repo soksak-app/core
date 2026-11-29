@@ -233,49 +233,6 @@ fn write_role_file_writes_korean_file_beside_role_file() {
     assert!(leftovers.is_empty(), "temporary files left: {leftovers:?}");
 }
 
-// contract: roles.role-ko-file
-#[test]
-fn write_role_file_writes_korean_file_beside_role_file() {
-    let temp = temp_config();
-    let config = temp.path();
-    let first = load_cases()["texts_ko"]["role_file_first_line"]
-        .as_str()
-        .expect("the case file pins a Korean first line in texts_ko")
-        .to_string();
-    let path = write_role_file(config, "tab-1", "reviewer", "You review.\n", "검토한다.").unwrap();
-    let korean = path.parent().unwrap().join("role.ko.md");
-    // The Korean file carries the fingerprint of role.md, computed over the English text.
-    assert_eq!(
-        fs::read_to_string(&korean).unwrap(),
-        format!(
-            "{first}\n검토한다.\n{}\n",
-            role_fingerprint("reviewer", "You review.\n")
-        )
-    );
-    assert_mode(&korean, 0o600);
-    write_role_file(
-        config,
-        "tab-1",
-        "reviewer",
-        "You review the tests.\n",
-        "test를 검토한다.\n",
-    )
-    .unwrap();
-    assert_eq!(
-        fs::read_to_string(&korean).unwrap(),
-        format!(
-            "{first}\ntest를 검토한다.\n{}\n",
-            role_fingerprint("reviewer", "You review the tests.\n")
-        )
-    );
-    let leftovers: Vec<_> = fs::read_dir(path.parent().unwrap())
-        .unwrap()
-        .map(|e| e.unwrap().file_name())
-        .filter(|n| n.to_string_lossy().starts_with(".role-"))
-        .collect();
-    assert!(leftovers.is_empty(), "temporary files left: {leftovers:?}");
-}
-
 // contract: roles.role-file-removes-leftovers
 #[test]
 fn write_role_file_removes_leftover_temporary_files() {

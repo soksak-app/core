@@ -185,19 +185,6 @@ func (r *Registry) StatusOnSurface(name string, read SurfaceStatus) {
 }
 
 // Status registers the reader of the declared status name.
-// StatusOnSurface registers the read of the declared status name that answers the surface of its request.
-func (r *Registry) StatusOnSurface(name string, read SurfaceStatus) {
-	if !r.declared.Statuses[name] {
-		panic(fmt.Sprintf("status %s is not declared", name))
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.statuses[name] != nil || r.statusSurface[name] != nil {
-		panic(fmt.Sprintf("status %s is already registered", name))
-	}
-	r.statusSurface[name] = read
-}
-
 func (r *Registry) Status(name string, read Status) {
 	if !r.declared.Statuses[name] {
 		panic(fmt.Sprintf("status %s is not declared", name))

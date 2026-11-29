@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPane) {
@@ -239,36 +238,6 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
 			s.drawControl(c, control.browse, pane)
 		})
-	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			s.drawControl(c, control.browse, pane)
-		})
-	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			s.drawControl(c, control.browse, pane)
-		})
-	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			s.drawControl(c, control.browse, pane)
-		})
-	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
-			s.drawControl(c, control.browse, pane)
-		})
-	case controlFolder:
-		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.
-		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
-			s.drawControl(c, control.browse, pane)
-		})
 	case controlSetup:
 		s.drawSetupRow(c, control, pane)
 	case controlAccount:
@@ -353,10 +322,6 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 	if !control.small {
 		look.Height = pane.fieldH
 	}
-	if control.Disabled {
-		button.Disabled(true).Opacity(float32(s.options.Declared.ChromeNumber("set-disabled-opacity", ""))).Cursor(ui.CursorNotAllowed)
-	}
-	look := s.buttonLook(control.variant, control.Primary, control.small, pane)
 	if on {
 		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}

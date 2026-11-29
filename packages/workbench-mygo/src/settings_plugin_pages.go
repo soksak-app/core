@@ -98,7 +98,7 @@ func installedQueryMatches(entry pluginEntry, categories []string, query string)
 
 // pluginBadge is a badge of a row of Installed with its tone (docs/spec/settings.md#plugins).
 func pluginBadge(b *settingsBuilder, label, tone string) *SettingsControl {
-	return b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text(label), Label: label, Tone: tone, kind: controlBadge})
+	return b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text(label), Label: label, tone: tone, kind: controlBadge})
 }
 
 // pluginAction is an action button of a plugin row or page, which is disabled while an operation runs. Its key is the plugin and the
@@ -223,9 +223,7 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 		content.controls = append(content.controls, pluginBadge(b, "업데이트 "+*row.Latest, "acc"))
 	}
 	if entry.development {
-		badge := pluginBadge(b, "개발 빌드", "warn")
-		badge.Title = fmt.Sprintf("설치 %s > 배포 %s", row.Installed.Version, *row.Latest)
-		content.controls = append(content.controls, badge)
+		content.controls = append(content.controls, pluginBadge(b, "개발 빌드", "warn"))
 	}
 	for _, dependency := range entry.missing {
 		content.controls = append(content.controls, pluginBadge(b, dependency+" 필요", "warn"))
@@ -950,7 +948,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			for i, id := range ids {
 				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
-			b.Group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
+			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
 		}
 	}
 	// The sidebar choices come from the loaded manifest, so a plugin that is not loaded has no sidebar group.

@@ -57,16 +57,6 @@ func TestAnInstalledVersionNewerThanThePublishedOneShowsTheDevelopmentBuildBadge
 	if badges := labelsOf(f.controlsOf(), "core.settings-tab.badge"); !slices.Contains(badges, "개발 빌드") {
 		t.Fatalf("the badges are %q, want 개발 빌드", badges)
 	}
-	// The badge carries its versions as its title (docs/spec/settings.md#plugins).
-	for _, control := range f.controlsOf() {
-		if control.Name == "core.settings-tab.badge" && control.Label == "개발 빌드" {
-			if control.Title != "설치 2.0.0 > 배포 1.2.0" {
-				t.Fatalf("the development build badge has the title %q", control.Title)
-			}
-			return
-		}
-	}
-	t.Fatal("no development build badge is drawn")
 }
 
 // A row of Installed shows the requires badge for an enabled plugin whose required category no loaded plugin serves, and not

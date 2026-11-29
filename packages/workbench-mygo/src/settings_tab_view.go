@@ -264,41 +264,6 @@ type pluginHead struct {
 	about []string
 }
 
-// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
-type pluginHead struct {
-	back  *SettingsControl
-	name  string
-	about []string
-}
-
-// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
-type pluginHead struct {
-	back  *SettingsControl
-	name  string
-	about []string
-}
-
-// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
-type pluginHead struct {
-	back  *SettingsControl
-	name  string
-	about []string
-}
-
-// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
-type pluginHead struct {
-	back  *SettingsControl
-	name  string
-	about []string
-}
-
-// pluginHead is the head of the page of a plugin, which draws its name and its description once (docs/spec/settings.md#plugin-page).
-type pluginHead struct {
-	back  *SettingsControl
-	name  string
-	about []string
-}
-
 // settingsModel is the card: its section buttons, its scope buttons, the folder of the project scope and its groups.
 type settingsModel struct {
 	close        *SettingsControl
@@ -481,7 +446,7 @@ func (s *Shell) menuBadges(items []*SettingsControl) error {
 		switch *item.Key {
 		case "nav:agents":
 			if warn := countSetupWarnings(s.setupOperations.Parts()); warn > 0 {
-				item.Badge, item.Tone = strconv.Itoa(warn), "warn"
+				item.Badge, item.tone = strconv.Itoa(warn), "warn"
 			}
 		case "nav:installed":
 			switch {
@@ -563,7 +528,7 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 		}
 		model.folder = project.Root
 	}
-	// A query of the menu search replaces the page with its results, whose scope head follows the results (docs/spec/settings.md#search).
+	// A query of the menu search replaces the page with its results (docs/spec/settings.md#search).
 	if w.find != "" {
 		match := s.matchSettings(store, w.find)
 		model.results = &settingsResultsStatus{Settings: match.keys(), Plugins: match.installed, Catalog: len(match.catalog)}
@@ -638,6 +603,16 @@ func (s *Shell) pageBuilders() map[string]func(*settingsBuilder) error {
 	return map[string]func(*settingsBuilder) error{"look": s.buildLook, "workspace": s.buildWorkspace, "sets": s.buildSets,
 		"behavior": s.buildBehavior, "agents": s.buildAgents, "diag": s.buildDiag, "installed": s.buildInstalled, "browse": s.buildBrowse,
 		"plugin": s.buildPluginTab}
+}
+
+func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
+	// A row without its own description takes the declared description of its setting, as the web rows do.
+	for i := range rows {
+		if rows[i].description == "" && len(rows[i].controls) > 0 && rows[i].controls[0].Key != nil {
+			rows[i].description = b.descriptions[*rows[i].controls[0].Key]
+		}
+	}
+	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
 }
 
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
@@ -718,8 +693,6 @@ func (s *Shell) controlScope(key string) string {
 	return s.settings.Source(settingOf(key))
 }
 
-// resetButton is the reset control of an override in the project tab, which removes the project value of the key
-// (docs/spec/settings.md#scope-of-a-control).
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
 	// A reset names the project scope, the only scope that holds an override (docs/spec/settings.md#reset-of-project-values).
 	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})
@@ -1057,7 +1030,7 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 	}
 	accounts, err := s.accounts.List(plugin.ID)
 	if err != nil {
-		// A record of another form fails the page through the error display, and the list shows no account.
+		// A record of another form fails the page through the error display, and the group shows no account.
 		s.accounts.fail(plugin.ID, err)
 		accounts = []AccountView{}
 	}
@@ -1088,11 +1061,6 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 		}
 		// The row stands before its controls in document order, as the element of the page holds them.
 		row := b.add(SettingsControl{Name: "core.settings-tab.account", kind: controlAccount, account: content})
-		state, tone := accountBadgeState(account)
-		content.badge = b.add(SettingsControl{Name: "core.settings-tab.account-state", Label: state, tone: tone, kind: controlBadge})
-		if account.Login != nil && *account.Login && account.Until != nil {
-			content.until = *account.Until + "까지"
-		}
 		params := map[string]any{"plugin": plugin.ID, "id": account.ID}
 		switch {
 		case account.Running:
@@ -1117,10 +1085,6 @@ func (s *Shell) accountRows(b *settingsBuilder, plugin *LoadedPlugin, declared *
 			}
 		}
 		rows = append(rows, settingsRow{controls: []*SettingsControl{row}})
-	}
-	kindNow := draft.kind
-	if kindNow == "" {
-		kindNow = declared.Kinds[0].Value
 	}
 	options := make([][2]string, len(declared.Kinds))
 	values := make([]string, len(declared.Kinds))
@@ -1562,14 +1526,6 @@ func (s *SettingsStore) SetSystemDark(dark bool) {
 func (s *SettingsStore) Palette() (Palette, error) {
 	name, _ := s.Value("theme").(string) // silent: the settings store checks the type of the value.
 	theme, err := s.Catalog.Theme(name)
-	if err != nil {
-		return Palette{}, err
-	}
-	declared, err := Declared()
-	if err != nil {
-		return Palette{}, err
-	}
-	declared, err := Declared()
 	if err != nil {
 		return Palette{}, err
 	}

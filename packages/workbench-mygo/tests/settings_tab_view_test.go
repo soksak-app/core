@@ -1163,7 +1163,7 @@ func TestTheFocusCommandKeepsTheSelectionOfAFieldThatHadTheFocus(t *testing.T) {
 }
 
 // Tab selects the text of the field it reaches, whatever selection that field had.
-func TestTabLeavesTheSearchFieldOfTheInstalledPage(t *testing.T) {
+func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]string{"page": "installed"})
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
@@ -1176,8 +1176,8 @@ func TestTabLeavesTheSearchFieldOfTheInstalledPage(t *testing.T) {
 	f.settle()
 	f.tester.Type("x")
 	f.settle()
-	if got := f.modal().Query; got != "term" {
-		t.Fatalf("the text typed after Tab changed the query to %q", got)
+	if got := f.modal().Query; got != "x" {
+		t.Fatalf("the key after Tab made the query %q", got)
 	}
 }
 
@@ -1879,8 +1879,6 @@ func TestAFirstWidthOutsideTheRangeShowsItsLineAndTheFixButton(t *testing.T) {
 	h := acme()
 	h.common["sidebarMinWidth"], h.common["sidebarMaxWidth"], h.common["sidebarWidth"] = 300.0, 500.0, 200.0
 	f := newShell(t, h)
-	// The window is tall enough to show the whole workspace page above the foot of the tab, so the press finds the fix button.
-	f.tester.SetSize(1200, 3200)
 	f.run("core.settings.open", nil)
 	// The line is an error of the tab, so the press and the draw that show it are quiet: the error display records it.
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "workspace"})

@@ -114,20 +114,6 @@ fn role_ko_file_content(identifier: &str, text: &str, ko: &str, files: &[String]
     )
 }
 
-/// Returns the content of role.ko.md: the Korean first line, the Korean text with one line feed at its end when it has none,
-/// and the fingerprint of role.md, which is computed over the English text (docs/spec/agent-roles.md#role-file).
-fn role_ko_file_content(identifier: &str, text: &str, ko: &str) -> String {
-    let body = if ko.ends_with('\n') {
-        ko.to_string()
-    } else {
-        format!("{ko}\n")
-    };
-    format!(
-        "{ROLE_FILE_FIRST_LINE_KO}\n{body}{}\n",
-        role_fingerprint(identifier, text)
-    )
-}
-
 /// Returns the texts of the handshake for the role file at role_file, keyed by the names of the shared case file.
 pub fn role_texts(role_file: &str) -> BTreeMap<String, String> {
     let fill = |text: &str| text.replace("<role file>", role_file);

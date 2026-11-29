@@ -1503,7 +1503,6 @@ func (g *Grid) changed() {
 	g.rev++
 	if !g.probing {
 		clear(g.splitMemo)
-		g.revision++
 	}
 	g.commit()
 }
@@ -1514,6 +1513,5 @@ func (g *Grid) restore(state State) {
 	g.rev++
 	if !g.probing {
 		clear(g.splitMemo)
-		g.revision++
 	}
 }

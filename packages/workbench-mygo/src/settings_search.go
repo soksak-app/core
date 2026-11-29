@@ -223,6 +223,17 @@ func (r declaredRows) match(query string) []rowMatch {
 	return matches
 }
 
+// pageDescription returns the description of the page with the id, which the declaration gives under the title of the page, or empty
+// for an id that the declaration does not name (docs/spec/settings.md#pages).
+func (r declaredRows) pageDescription(id string) string {
+	for _, page := range r.Pages {
+		if page.ID == id {
+			return page.Description
+		}
+	}
+	return ""
+}
+
 // pageName returns the name of the page with the id, which the declaration names.
 func (r declaredRows) pageName(id string) string {
 	for _, page := range r.Pages {
@@ -251,7 +262,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
 		head = append(head, b.add(SettingsControl{Label: "일치하는 설정이 없다.", kind: controlCaption}))
 	}
-	b.Group("", "", settingsRow{controls: head})
+	b.group("", "", settingsRow{controls: head})
 	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
 		return nil
 	}
@@ -283,7 +294,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 				installed = append(installed, s.installedRows(b, entry, status, busy, commands)...)
 			}
 		}
-		b.Group("설치된 플러그인", "", installed...)
+		b.group("설치된 플러그인", "", installed...)
 	}
 	if len(match.catalog) > 0 {
 		names := strings.Join(match.catalog[:min(len(match.catalog), 4)], ", ")
@@ -295,7 +306,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 			b.add(SettingsControl{Label: names, kind: controlCaption}),
 			b.small("browse-find", "core.settings-tab.browse-find", "찾아보기에서 보기", "core.settings-tab.browse", map[string]any{"query": query}),
 		}}
-		b.Group("", "", card)
+		b.group("", "", card)
 	}
 	return nil
 }
@@ -342,10 +353,6 @@ func (s *Shell) drawCoreMatches(b *settingsBuilder, rows declaredRows, matches [
 			if !ok {
 				return fmt.Errorf("the search matches %s, which the page %s does not draw", match.row.Key, page)
 			}
-			// The label of a matched setting counts it in the scope segment of the results (docs/spec/settings.md#search).
-			if label, ok := scratch.model.labels[match.row.Key]; ok {
-				b.model.labels[match.row.Key] = label
-			}
 			// The rows of one group are drawn in one group, in the order of the page.
 			var groupOrder []string
 			rowsByGroup := map[string][]settingsRow{}
@@ -360,7 +367,7 @@ func (s *Shell) drawCoreMatches(b *settingsBuilder, rows declaredRows, matches [
 				rowsByGroup[item.group] = append(rowsByGroup[item.group], item.row)
 			}
 			for _, name := range groupOrder {
-				b.Group(rows.pageName(page)+" · "+name, "", rowsByGroup[name]...)
+				b.group(rows.pageName(page)+" · "+name, "", rowsByGroup[name]...)
 			}
 			b.model.declaredRows = append(b.model.declaredRows, settingsRow{key: match.row.Key, controls: found[0].row.controls})
 		}

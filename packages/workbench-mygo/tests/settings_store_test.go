@@ -21,7 +21,7 @@ type saved struct {
 
 func settingsStore(t *testing.T, writes *[]saved, definitions ...workbench.SettingDefinition) *workbench.SettingsStore {
 	t.Helper()
-	store, err := workbench.NewSettingsStore(embeddedCatalog(t), definitions, func(project string, patch map[string]any, remove []string, restore func()) {
+	store, err := workbench.NewSettingsStore(definitions, func(project string, patch map[string]any, remove []string, restore func()) {
 		*writes = append(*writes, saved{project, patch, remove})
 	})
 	if err != nil {
@@ -157,21 +157,6 @@ func TestAGlobalKeyHasNoProjectValueAndAProjectScopeNeedsAProject(t *testing.T) 
 	}
 	if err := store.Begin(nil, map[string]any{"textSize": 1.0}, "prj-a"); err == nil || !strings.Contains(err.Error(), "textSize is global") {
 		t.Fatalf("a stored global override: %v", err)
-	}
-}
-
-// The mode system is a declared choice, so a theme chosen in it stores the mode system and the scheme follows the appearance.
-func TestChoosingAThemeInTheSystemModeStoresIt(t *testing.T) {
-	var writes []saved
-	store := settingsStore(t, &writes)
-	if err := store.Begin(nil, nil, ""); err != nil {
-		t.Fatal(err)
-	}
-	if err := store.Theme("paper", "system", "common"); err != nil {
-		t.Fatalf("Theme in the mode system: %v", err)
-	}
-	if patch := writes[0].patch; patch["mode"] != "system" {
-		t.Fatalf("patch %v; want mode system", patch)
 	}
 }
 
@@ -474,7 +459,7 @@ func TestTheSetsAndLinksAreCheckedAsThePageChecksThem(t *testing.T) {
 		{`[` + good + `]`, `[{"place":"card-left","plugin":"","set":"a"}]`, "settings: a link plugin is null or a plugin id"},
 		{`[` + good + `]`, `[{"place":"left","plugin":"acme","set":"a"}]`, "settings: a general window link requires plugin null"},
 		{`[` + good + `]`, `[{"place":"card-left","plugin":null,"set":"a"}]`, "settings: a card-left link names a plugin"},
-		{`[` + good + `]`, `[{"place":"card-left","plugin":"acme","set":"b"}]`, "settings: a card-left link requires a known set: b"},
+		{`[` + good + `]`, `[{"place":"card-left","plugin":"acme","set":"b"}]`, "settings: a card-left link requires a known set"},
 		{`[` + good + `]`, `[{"place":"left","plugin":null,"set":"a"},{"place":"left","plugin":null,"set":"a"}]`, "settings: link left general appears twice"},
 		{`[{"id":"a","title":"a","sections":["acme.gone"],"layout":"list"}]`, `[]`, "settings: set a names unknown section acme.gone"},
 		{`[` + good + `]`, `[{"place":"card-left","plugin":"solo","set":"a"}]`, "settings: link names plugin solo without a surface"},
@@ -663,7 +648,7 @@ func TestErrorToastDismissalSecondsRequireAWholeCommonValue(t *testing.T) {
 // A refused change puts back the values that the change replaced, and removes the override that the change added.
 func TestARefusedChangeRestoresTheValuesItReplaced(t *testing.T) {
 	var restores []func()
-	store, err := workbench.NewSettingsStore(embeddedCatalog(t), nil, func(_ string, _ map[string]any, _ []string, restore func()) {
+	store, err := workbench.NewSettingsStore(nil, func(_ string, _ map[string]any, _ []string, restore func()) {
 		restores = append(restores, restore)
 	})
 	if err != nil {
@@ -695,7 +680,7 @@ func TestARefusedChangeRestoresTheValuesItReplaced(t *testing.T) {
 // A refused change leaves a key that a later pending change has set to that later value.
 func TestARefusedChangeKeepsTheValueOfALaterPendingChange(t *testing.T) {
 	var restores []func()
-	store, err := workbench.NewSettingsStore(embeddedCatalog(t), nil, func(_ string, _ map[string]any, _ []string, restore func()) {
+	store, err := workbench.NewSettingsStore(nil, func(_ string, _ map[string]any, _ []string, restore func()) {
 		restores = append(restores, restore)
 	})
 	if err != nil {

@@ -116,7 +116,7 @@ The result shows the heading `“<query>” 찾기`. The line under the heading 
 - A query without a match shows `일치하는 설정이 없다.`
 - A search does not match the content of the set list or of the installed list.
 - A search shows no selected menu item. Clearing the query returns to the last page.
-- The search field of a Search item with `shortcut` shows as its hint the key of the one `shortcuts.json` entry whose `command` is the `shortcut` name, in macOS key text: the modifiers in the order ⌃⌥⇧⌘, then the key, such as `⌘F`. A name with no key, or with several different keys, and a key without key text are errors that name the command. A Search without `shortcut` shows no hint.
+- The search field of a Search item with `shortcut` shows the `key` of the `shortcuts.json` entry that the `shortcut` names, in ⌘ form, as its hint. While that entry has an empty `key`, the field shows no hint, and a Search without `shortcut` shows no hint.
 - The search runs over the loaded data at each input event. It uses no timer.
 
 ## Pages
@@ -535,19 +535,6 @@ The frame of the tab is drawn by components that are not items of a declaration:
 | KeyLine | a line of keys that wraps; each key is in a key box and its label follows it; it is the shortcut line of the workspace sidebar group ([order rows](#order-rows)) |
 | OrderRow | an Order card as one row of a search result, drawn again for a change of its key ([search](#search)) |
 
-### Frame components
-
-The frame of the tab is drawn by components that are not items of a declaration: a declaration that names one of them as an item component is refused as a component outside the set. Each one draws a part of the frame of the tab, and no page draws that part by hand.
-
-| Component | Draws |
-| --- | --- |
-| Menu | the menu: its search field and its groups ([menu](#menu)) |
-| MenuItem | one item of the menu with its icon, its label, and its badge, count or dot at the end; the selected item is marked |
-| PageHead | the page head: the back link of a plugin page, the title, the description, the scope control and the folder caption ([page head](#page-head)) |
-| Foot | the line of saving and the undo toast ([saving and undo](#saving-and-undo)) |
-| MainColumn | the page head, the pane and the foot |
-| Pane | the page or the search result; it returns to the top when its scroll key changes |
-
 ### Special components
 
 A special component draws the status of its `source` and runs the commands of its rows. The page Installed is the declared page `installed` of `workbench.json`, drawn in both hosts from its section and its PluginHead and InstalledList items, each of which runs the commands of its item. A held operation runs the command of its action (install, update or enable) of the InstalledList item, and the plugin rows of the search and the controls of a plugin page run the commands of that item as well. The page Browse is the declared page `browse`, drawn in both hosts from its section and its BrowseHead and BrowseRow items, each of which runs the commands of its item. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:
@@ -593,7 +580,6 @@ A workbench module outside the component set writes an element style only as its
 - A setting that depends on another is indented under it. It is disabled while its parent is off: `memorySaverDelay` depends on `memorySaver`, and `problemToastDismissSeconds` depends on `autoDismissProblemToasts`.
 - A text field of a set name with an empty value shows `이름이 필요하다.`. A text field of an account identifier shows `소문자, 숫자, _ - 만 쓸 수 있다.` for an invalid identifier and `이미 있는 식별자다.` for a repeated one.
 - Names of the sides are `왼쪽`, `오른쪽`, `위` and `아래`. The text `상단` and `하단` is not used.
-- A reset with several `keys` is one change: the effective values after it are validated as `core.settings.change` validates them, and a refused reset stores nothing. A link that would lose its set is refused with `a <place> link requires a known set: <set>`, which names the set.
 
 ### Agents
 

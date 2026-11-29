@@ -212,17 +212,6 @@ func (s *Shell) settingsForFrame(c *ui.Context, width, height float32) {
 	}
 }
 
-// declaringPlugins returns the ids of the loaded plugins that declare accounts, in the order of the loaded plugins.
-func (s *Shell) declaringPlugins() []string {
-	var ids []string
-	for _, plugin := range s.plugins {
-		if s.accounts.Declares(plugin.ID) {
-			ids = append(ids, plugin.ID)
-		}
-	}
-	return ids
-}
-
 // settingsModelNow returns the model of the current state. It builds the model only when the key of the state changed.
 func (s *Shell) settingsModelNow() (*settingsModel, error) {
 	w := &s.settingsTab
@@ -273,16 +262,6 @@ func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("u
 // settingsMono is the UI mono font of the declaration, in which the settings tab draws values: theme names, option hints, numbers and
 // addresses (docs/spec/settings.md#controls).
 func (s *Shell) settingsMono() string { return s.options.Declared.ChromeValue("ui-mono-font") }
-
-// settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
-func (s *Shell) settingsPlain() PlainControls {
-	plain := s.plainControls()
-	plain.Font = s.settingsFont()
-	return plain
-}
-
-// settingsFont is the UI font of the declaration, in which the settings tab draws its text and its fields (docs/spec/settings.md#pages).
-func (s *Shell) settingsFont() string { return s.options.Declared.ChromeValue("ui-font") }
 
 // settingsPlain are the plain controls of the settings tab, which draw their text in the UI font as the fields of the web tab inherit it.
 func (s *Shell) settingsPlain() PlainControls {
@@ -356,69 +335,17 @@ func stepperTargets(value, step, lo, hi float64) (down, up float64) {
 	return math.Max(lo, value-step), math.Min(hi, value+step)
 }
 
-// badgeColor returns the theme token of a badge tone. A tone outside ok, warn, acc and neutral stops the drawing, because
-// err is not a tone (docs/spec/settings.md#controls) and an unknown tone is a defect of the builder.
+// badgeColor returns the theme token of a badge tone; an unknown tone is rejected by the caller that builds the badge.
 func (s *Shell) badgeColor(tone string) ui.Color {
 	switch tone {
-	case "ok":
-		return s.palette.Ok
-	case "acc":
+	case "ok", "acc":
 		return s.palette.Rail
 	case "warn":
 		return s.palette.Focus
-	case "neutral":
-		return s.palette.Muted
+	case "err":
+		return s.palette.No
 	}
-	panic(fmt.Sprintf("badge tone %q is not one of ok, warn, acc, neutral", tone))
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
-}
-
-// snapStep returns value at the nearest multiple of step; a step of zero or less takes the nearest integer. The sliders of the
-// settings tab use it on release, so the stored value is a multiple of the step of its row (docs/spec/settings.md#controls).
-func snapStep(value, step float64) float64 {
-	if step <= 0 {
-		return math.Round(value)
-	}
-	return math.Round(value/step) * step
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
-}
-
-// over is the color of top laid over base, as a background color over another; a transparent base shows top alone.
-func over(base, top ui.Color) ui.Color {
-	if base.A == 0 {
-		return top
-	}
-	opaque := top
-	opaque.A = base.A
-	return mixed(opaque, base, float32(top.A)/255)
+	return s.palette.Muted
 }
 
 // over is the color of top laid over base, as a background color over another; a transparent base shows top alone.

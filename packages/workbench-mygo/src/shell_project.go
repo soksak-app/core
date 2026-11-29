@@ -782,7 +782,7 @@ func (s *Shell) storeSpacesDone(project *projectRecord, done func(error)) {
 
 // spacesPatch is the patch that stores the spaces of project.
 func spacesPatch(project *projectRecord) map[string]any {
-	return map[string]any{"spaces": layout.WriteStoredSpaces(project.Spaces), "activeSpaceId": project.ActiveSpaceID, "named": project.Named}
+	return map[string]any{"spaces": project.Spaces, "activeSpaceId": project.ActiveSpaceID, "named": project.Named}
 }
 
 // patch writes members of the stored project id in the order of the changes.

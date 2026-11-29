@@ -25,118 +25,6 @@ func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 	return theme
 }
 
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
-// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
-// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
-func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
-	themeScope := s.controlScope("theme")
-	theme := settingsRow{key: "theme"}
-	for i := range s.settings.Catalog.Themes {
-		item := &s.settings.Catalog.Themes[i]
-		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
-			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
-		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
-		theme.controls = append(theme.controls, swatch)
-	}
-	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
-	return theme
-}
-
 // buildLook builds Look: the theme and its mode, the shape values and the display choices.
 func (s *Shell) buildLook(b *settingsBuilder) error {
 	page, ok, err := s.settings.Catalog.declaredPage("look")
@@ -202,11 +90,12 @@ func (s *Shell) debugRow(b *settingsBuilder, item DeclaredItem) settingsRow {
 	return settingsRow{name: item.Label, key: item.Command, controls: []*SettingsControl{debug}}
 }
 
-// settingsPageTitle is the title of the page in front: the name of the plugin of a plugin page, or the declared title of a core page
-// (docs/spec/settings.md#page-head).
+// settingsPageTitle is the title of the page in front: the title of a plugin list page, its label in the declared menu, or the name of
+// the plugin of a plugin page.
 func (s *Shell) settingsPageTitle() string {
 	w := s.settingsTab
-	if w.page == "plugin" {
+	switch w.page {
+	case "plugin":
 		return w.chosen
 	}
 	// The head of a core page shows its declared title, which can differ from its menu name (docs/spec/settings.md#page-head).
@@ -218,20 +107,16 @@ func (s *Shell) settingsPageTitle() string {
 	if ok && head.Title != "" {
 		return head.Title
 	}
-	page, ok, err := s.settings.Catalog.declaredPage(w.page)
+	page, err := s.settings.Catalog.menuPageOf(w.page)
 	if err != nil {
 		s.errors.Show("settings title", err.Error(), "")
 		return ""
 	}
-	if !ok {
-		s.errors.Show("settings title", fmt.Sprintf("the workbench declaration has no settings page %s", w.page), "")
-		return ""
-	}
-	return page.Title
+	return page.Name
 }
 
-// settingsPageDescription is the description of the page head: the declared description of a core page, in which the count placeholder
-// <N> is replaced by the catalog count, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
+// settingsPageDescription is the description of the page head: on Browse the description of the design with the catalog count, and on
+// another page its declared description, or empty for a page that the declaration does not name (docs/spec/settings.md#page-head).
 func (s *Shell) settingsPageDescription() string {
 	head, ok, err := s.settings.Catalog.pageHead(s.settingsTab.page)
 	if err != nil {
@@ -283,18 +168,4 @@ func (s *Shell) accountListRows(b *settingsBuilder) []settingsRow {
 		rows = append(rows, s.accountRows(b, plugin, s.units[id].Accounts)...)
 	}
 	return rows
-}
-
-// buildAgentAccounts adds the group 계정 of the agent page: one account list for each loaded plugin that declares accounts, each headed
-// by the plugin name (docs/spec/settings.md#plugin-page). The group is left out while no plugin declares accounts.
-func (s *Shell) buildAgentAccounts(b *settingsBuilder) {
-	var rows []settingsRow
-	for _, id := range s.declaringPlugins() {
-		plugin := s.loadedPlugin(id)
-		rows = append(rows, settingsRow{name: plugin.Name})
-		rows = append(rows, s.accountRows(b, plugin, s.units[id].Accounts)...)
-	}
-	if len(rows) > 0 {
-		b.group("계정", s.settings.Catalog.Rows.Accounts.Description, rows...)
-	}
 }

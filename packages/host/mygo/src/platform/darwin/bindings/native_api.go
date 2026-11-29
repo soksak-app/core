@@ -62,16 +62,6 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.CoreRootSet, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "documentAct")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentAct: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentAct: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.DocumentAct, address)
-	}
-	{
 		address, err := purego.Dlsym(library, "documentAddScript")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API documentAddScript: %w", err)
@@ -132,26 +122,6 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.DocumentCreate, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "documentEval")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentEval: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentEval: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.DocumentEval, address)
-	}
-	{
-		address, err := purego.Dlsym(library, "documentInput")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentInput: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentInput: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.DocumentInput, address)
-	}
-	{
 		address, err := purego.Dlsym(library, "documentQuery")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API documentQuery: %w", err)
@@ -160,26 +130,6 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API documentQuery: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.DocumentQuery, address)
-	}
-	{
-		address, err := purego.Dlsym(library, "documentRead")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentRead: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentRead: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.DocumentRead, address)
-	}
-	{
-		address, err := purego.Dlsym(library, "documentScrollTo")
-		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentScrollTo: %w", err)
-		}
-		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API documentScrollTo: symbol has a null address")
-		}
-		purego.RegisterFunc(&functions.DocumentScrollTo, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "documentSetEvent")

@@ -19,7 +19,6 @@ import (
 type DeclaredPage struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
-	Title       string `json:"title"`
 	Description string `json:"description"`
 	// Icon is the declared design icon of the page in the menu, set for a page whose menu entry takes it from this declaration.
 	Icon     string            `json:"icon"`
@@ -755,12 +754,6 @@ func checkDrawn(plugin string, page DeclaredPage) error {
 			}
 			if item.Component != "Search" && item.Shortcut != "" {
 				return fmt.Errorf("settings: plugin %s page %s item %d: component %s takes no shortcut", plugin, page.ID, position, item.Component)
-			}
-			if !slices.Contains(declaredDrawnComponents, item.Component) {
-				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
-			}
-			if !slices.Contains(declaredDrawnComponents, item.Component) {
-				return fmt.Errorf("settings: plugin %s page %s item %d: component %s is not in the component set", plugin, page.ID, position, item.Component)
 			}
 			position++
 		}

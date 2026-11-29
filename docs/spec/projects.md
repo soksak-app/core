@@ -67,8 +67,6 @@ A terminal or shell surface opened in a project starts in the project's canonica
 
 ## Shared appearance
 
-
-The page starts in one order: it reads the appearance of the system with the `appearance` call, then the settings snapshot, then it draws the theme with `setTheme`. The theme depends on the effective mode of the settings ([settings](settings.md#pages)), so no `setTheme` call is sent before the appearance reply and the settings snapshot. After the snapshot the start sends `performance` with `off` and the log policy, then `setTheme`, then `setMenuLanguage`. The two theme calls do not wait for other ordered calls, so this order is the same in every start.
 The project home and project workspace use the same typography, color, border, corner, and spacing definitions in `app.css`. `library.css` defines the project home layout and its component placement. It does not define a separate type scale or fixed theme colors and corner radii.
 
 The configured font family and base size apply to both screens. At the default 13px base size, project names and controls use 12px, secondary content uses 11px, and metadata and status text use 10px. These sizes scale with the base size. Body and control text use the same line height and normal letter spacing; section captions share one letter-spacing value. Screen headings use the base size rather than a separate large display style.

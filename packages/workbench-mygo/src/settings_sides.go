@@ -1,7 +1,12 @@
 package workbench
 
 import (
+	"fmt"
 	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The sidebar list of Workspace (docs/spec/settings.md#pages): one row per side in the order of sidebarOrder. Each row shows its
@@ -68,11 +73,10 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 			on = value
 		}
 		linkOverridden := inProject && s.settings.Overridden("links") && linked(projectLinks, place, list.plugin) != linked(commonLinks, place, list.plugin)
-		// A row shows the badge <project> 값 when the project overrides its switch or its link; a row has no reset of its own
-		// (docs/spec/settings.md#order-rows).
-		if inProject && (linkOverridden || (list.switches && s.settings.Overridden(side))) {
+		orderOverridden := inProject && s.settings.Overridden(list.order)
+		if inProject && (linkOverridden || orderOverridden || (list.switches && s.settings.Overridden(side))) {
 			row.controls = append(row.controls, b.add(SettingsControl{Name: "core.settings-tab.override", Key: text("override:" + side),
-				Label: s.opened().Title + " 값", kind: controlBadge, Tone: "acc"}))
+				Label: s.opened().Title + " 값", kind: controlBadge, tone: "acc"}))
 		}
 		if !inProject && list.switches {
 			row.controls = append(row.controls, s.overrideControls(b, side, name)...)
@@ -144,104 +148,6 @@ func orderButtons(b *settingsBuilder, key string, order []any, index int, scope 
 	down := b.small(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "아래로", "core.settings.change",
 		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
 	down.Icon, down.iconOnly = "settings-down", true
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
-	down.Disabled = index == len(order)-1
-	return []*SettingsControl{up, down}
-}
-
-// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
-// the ↑ of the first row and the ↓ of the last row are disabled.
-func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
-	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
-	up.title = "위로"
-	up.Disabled = index == 0
-	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
-		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
-	down.title = "아래로"
 	down.Disabled = index == len(order)-1
 	return []*SettingsControl{up, down}
 }

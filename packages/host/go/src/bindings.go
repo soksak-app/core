@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"time"
 )
 
@@ -828,19 +827,6 @@ func runNative(s *Surfaces, viewID uint64, call nativeCall) (any, error) {
 			return DocumentSubscription{Handle: handle}, err
 		case "DocumentUnsubscribe":
 			return nil, s.unsubscribeDocument(viewID, req)
-		case "DocumentScrollTo":
-			var position struct {
-				X float64 `json:"x"`
-				Y float64 `json:"y"`
-			}
-			if err := nativeArgs(call, nativeArg{"x", &position.X}, nativeArg{"y", &position.Y}); err != nil {
-				return nil, err
-			}
-			if !isFinite(position.X) || !isFinite(position.Y) {
-				return nil, fmt.Errorf("scrollTo requires finite x and y")
-			}
-			point, err := s.scrollDocument(viewID, req, position.X, position.Y)
-			return point, DocumentCallError("documentScrollTo", err)
 		default:
 			return nil, s.detachDocument(viewID, req)
 		}

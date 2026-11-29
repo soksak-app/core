@@ -704,25 +704,6 @@ build-gpuikit-release: check-cargo build-native build
 	@$(call bundle-sign,$(GPUKIT_RELEASE_BUNDLE))
 	@$(call bundle-install,$(GPUKIT_RELEASE_BUNDLE))
 
-build-gpuikit: check-cargo build-native copy-frontend-gpuikit
-	@$(call bundle-info,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
-	@$(call bundle-dev,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
-	@$(CARGO_ENV) $(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
-	@cp target/debug/sok-gpuikit $(GPUKIT_DEBUG)
-	@mkdir -p $(GPUKIT_DEBUG_BUNDLE)/Contents/MacOS
-	@cp -R apps/gpuikit/frontend $(GPUKIT_DEBUG_BUNDLE)/Contents/MacOS/frontend
-	@$(call sok-gpuikit,$(GPUKIT_DEBUG_BUNDLE),debug)
-	@$(call bundle-sign,$(GPUKIT_DEBUG_BUNDLE))
-
-build-gpuikit-release: check-cargo build-native build
-	@$(call bundle-info,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
-	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)
-	@cp target/release/sok-gpuikit $(GPUKIT_RELEASE)
-	@cp -R apps/gpuikit/frontend $(GPUKIT_RELEASE_BUNDLE)/Contents/MacOS/frontend
-	@$(call sok-gpuikit,$(GPUKIT_RELEASE_BUNDLE),release)
-	@$(call bundle-sign,$(GPUKIT_RELEASE_BUNDLE))
-
 build-mygo-release: build-native-mygo build
 	@$(call bundle-info,$(MYGO_RELEASE_BUNDLE),mygo)
 	@$(call copy-mygo,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
