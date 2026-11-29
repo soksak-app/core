@@ -1541,6 +1541,10 @@ func (s *SettingsStore) Palette() (Palette, error) {
 	if err != nil {
 		return Palette{}, err
 	}
+	declared, err := Declared()
+	if err != nil {
+		return Palette{}, err
+	}
 	radius, _ := s.Value("radius").(float64) // silent: the settings store checks the type of the value.
 	gap, _ := s.Value("gap").(float64)       // silent: the settings store checks the type of the value.
 	return declared.PaletteOf(*theme, s.Scheme(), radius, gap)
