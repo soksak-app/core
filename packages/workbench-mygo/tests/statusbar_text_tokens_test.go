@@ -310,3 +310,19 @@ func TestAStatusBarTextIsOneLineOfTheLineHeight(t *testing.T) {
 		t.Fatalf("the home text of the status bar is %v high, want the line %v", home.Bounds.H, want)
 	}
 }
+
+// TestTheStatusBarStaysAtTheBottomEdgeBehindTheSettingsTab: the main window keeps its status bar at its bottom edge while the settings tab
+// is in front (docs/spec/external-sidebars.md#status-bar), so the tab, which draws in the content rectangle, does not move it under the
+// chrome.
+func TestTheStatusBarStaysAtTheBottomEdgeBehindTheSettingsTab(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.open", nil)
+	f.settle()
+	home, ok := statusBarText(f, "홈")
+	if !ok {
+		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
+	}
+	if top := fixtureHeight - statusBarHeight(t); home.Bounds.Y < top {
+		t.Fatalf("the status bar text 홈 stands at y %v while the settings tab is in front, above the bottom bar at %v", home.Bounds.Y, top)
+	}
+}

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo status bar stays at the bottom edge of the window while the settings tab is in front.
 - F1762: The mygo add button of the project tabs has the chip height `project-chip-h` of the tabs beside it, as the page draws it.
 - F1762: The page draws the × of a window sidebar head only while the pointer is over the sidebar or the sidebar has focus, so the element has no area otherwise, as on mygo.
 - F1761: The mygo fork tag `v0.7.4-244-g4abb83d-soksak.23` lets a system font of a font list cover every character, as WebKit does, and the mygo status bar draws its texts in the line box of `line-height`; the component sheet sizes agree on wailsv3, tauriv2 and mygo.
