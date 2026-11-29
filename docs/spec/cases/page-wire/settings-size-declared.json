@@ -2,7 +2,7 @@
   "name": "settings-size-declared",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-a308df85",
+  "start": "start-83d00f80",
   "steps": [
     {
       "call": {
@@ -19,82 +19,30 @@
     },
     {
       "call": {
-        "name": "log",
+        "name": "workspace",
         "payload": {
-          "action": "clock"
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "처음 폭 600pt가 범위 120–480pt 밖이다.",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-1",
+              "count": 1,
+              "read": false
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": "$notices-bytes"
       }
     },
     {
@@ -104,19 +52,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.clock",
-              "fields": {
-                "trip_us": 0,
-                "resolution_us": 1
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -136,13 +73,41 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "처음 폭 600pt가 범위 120–480pt 밖이다.",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 2,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -184,6 +149,56 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "sidebarWidth": 300
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-2"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "sidebarMinWidth": 120,
+            "sidebarMaxWidth": 480,
+            "sidebarWidth": 300
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {}
+            }
+          ],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-3"
       }
@@ -191,6 +206,47 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "noticesPut",
+          "notices": [
+            {
+              "id": "notice-1",
+              "kind": "error",
+              "title": "처음 폭 600pt가 범위 120–480pt 밖이다.",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-2",
+              "count": 2,
+              "read": false
+            },
+            {
+              "id": "notice-2",
+              "kind": "error",
+              "title": "처음 폭 700pt가 범위 120–480pt 밖이다.",
+              "text": "",
+              "source": {
+                "kind": "core"
+              },
+              "actions": [],
+              "at": "$notice-at-3",
+              "count": 1,
+              "read": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": "$notices-bytes"
       }
     },
     {
@@ -211,8 +267,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -232,13 +288,63 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "sidebarWidth": 700
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "sidebarMinWidth": 120,
+            "sidebarMaxWidth": 480,
+            "sidebarWidth": 700
+          },
+          "projects": [
+            {
+              "id": "prj-a",
+              "root": "$root-prj-a",
+              "title": "a",
+              "spaces": [],
+              "settings": {}
+            }
+          ],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -249,8 +355,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -273,7 +379,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "f1d561fd-8973-42ac-ac0c-835bc7adbd22",
+      "example": "26c92621-cf9c-467c-b7a8-e1ce9616a06f",
       "source": "page"
     },
     "theme-2": {
@@ -371,6 +477,41 @@
       "type": "string",
       "example": "ko",
       "source": "page"
+    },
+    "root-prj-a": {
+      "type": "string",
+      "example": "/work/a",
+      "source": "page"
+    },
+    "notice-at-1": {
+      "type": "string",
+      "example": "2026-11-29T10:21:23.999+09:00",
+      "source": "page"
+    },
+    "notice-at-2": {
+      "type": "string",
+      "example": "2026-11-29T10:21:24.094+09:00",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "p26c92621-cf9c-467c-b7a8-e1ce9616a06f.1",
+      "source": "page"
+    },
+    "notice-at-3": {
+      "type": "string",
+      "example": "2026-11-29T10:21:24.149+09:00",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p26c92621-cf9c-467c-b7a8-e1ce9616a06f.2",
+      "source": "page"
+    },
+    "notices-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   }
 }
