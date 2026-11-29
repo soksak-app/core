@@ -471,6 +471,7 @@ export function createWire(name, kase, shape) {
      * written as recorded.
      */
     keptSteps(oldSteps, offset) {
+      keptValues.clear();
       const declared = (value) => typeof value === "string" && VARIABLE.test(value) && variables[value.slice(1)] !== undefined;
       // A reply value that equals the example of a host variable of its type is the value that the host chose for the variable, so the step
       // names the variable whatever the step held before. A call holds no host variable.
@@ -483,11 +484,13 @@ export function createWire(name, kase, shape) {
           const spec = variables[old.slice(1)];
           // A kept page variable takes the value that this step holds in this run (keptValues), so its example is the identifier of this run.
           if (mode === "call" && hasType(recordedValue, typesOf(spec))) {
-            if (spec.source === "page") {
-              const sentValue = ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue);
+            if (spec.source !== "page") return old;
+            // A page variable name keeps one value in a recording: a second step with another value takes the name that this run gives it.
+            const sentValue = ((value) => { for (const [sent, name] of variableOf) if (`$${name}` === value) return sent; return value; })(recordedValue);
+            if (!keptValues.has(old.slice(1)) || isDeepStrictEqual(keptValues.get(old.slice(1)), sentValue)) {
               keptValues.set(old.slice(1), sentValue);
+              return old;
             }
-            return old;
           }
           // A reply value keeps the variable when it equals the example of the variable, as the comment of keptSteps states.
           if (mode !== "call" && isDeepStrictEqual(spec.example, recordedValue)) return old;
