@@ -239,6 +239,8 @@
 - F1436: 워크벤치 패키지는 `index.html`이 import하는 `page-start.js`를 `files`에 선언하므로 stage가 이 파일을 복사한다. `packages/workbench/test/files-list.test.mjs`는 페이지가 상대 import로 도달하는 모든 파일이 존재하고 선언되도록 요구한다.
 - F1437: 상위 항목 F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314, F1334가 열린 하위 항목을 ID로 적는다. F1314와 F1217-17은 보류된 하위 항목을 가져 `[!]`이고, F1250-3은 하위 항목이 끝나 `[o]`다.
 
+- F1353: 완료 항목 일곱 개의 check-tests 기능 링크가 각 fix가 바꾼 symbol과 테스트를 가리키고, plugin 설정 계약 행과 테스트 claim을 추가했다.
+- F1355: check-tests의 기록 전용 완료 항목 F1333과 F1296-1을 이유와 함께 예외로 두고, F1343 기능 링크가 workbench package file list의 계정 행 module 항목과 files-list 테스트를 가리킨다.
 ## 2026-11-28
 - F1438: unmerged index의 경로를 저장소 목록이 한 번만 나열하므로, 파일이 충돌 중이어도 test inventory의 반복 규칙이 feature link를 거부하지 않는다.
 - F1439: `@soksak/window-check`가 의존하는 `@parcel/watcher` 패치가 consumer에 적용되지 않는다고 기록했다. pnpm은 `patchedDependencies`를 install root에서만 읽기 때문이며, 패치된 패키지를 포함할 fork 저장소에 대한 결정을 기다린다.

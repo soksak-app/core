@@ -2245,6 +2245,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1343",
+    implementation: [{ file: "packages/workbench/package.json", symbol: "\"settings-account-list.js\"," }],
+    tests: [{ file: "packages/workbench/test/files-list.test.mjs", id: "every file that the start document and the modules of the page import is listed in package.json files" }],
+    expected: "Every module that the start document and the modules of the page import is listed in the file list of the workbench package, so the staged application serves it.",
+    levels: ["unit"],
+  },
+  {
     id: "F1344",
     implementation: [
       { file: "packages/host/go/src/main_test.go", symbol: "func runOnMainThread(" },

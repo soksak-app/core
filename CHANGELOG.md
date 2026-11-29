@@ -239,6 +239,8 @@
 - F1436: The workbench package declares `page-start.js` in `files`, which `index.html` imports, so staging copies it. `packages/workbench/test/files-list.test.mjs` requires every file that a page loads through relative imports to exist and to be declared.
 - F1437: The parent rows F1208, F1217, F1217-17, F1217-18, F1217-9-3, F1250-3, F1259-5-3, F1290-12, F1298, F1314 and F1334 state their open children by ID; F1314 and F1217-17 are `[!]` with their held children, and F1250-3 is `[o]` with its children done.
 
+- F1353: The check-tests feature links of seven completed items name the symbols and tests their fixes changed, and the plugin-setting contract row and its test claims are in place.
+- F1355: The check-tests record-only completions F1333 and F1296-1 are exempt with their reasons, and the F1343 feature link names the account row module entry of the workbench package file list and its files-list test.
 ## 2026-11-28
 - F1438: The repository inventory of the checks lists a path in an unmerged index once, so the repeat rule of the test inventory no longer refuses a feature link while a file is in conflict.
 - F1439: The `@parcel/watcher` patch that `@soksak/window-check` relies on is recorded as not applied to consumers, because pnpm reads `patchedDependencies` from the install root only; the item waits for the decision on the fork repository that includes the patched package.
