@@ -1230,6 +1230,9 @@
 - F1368-2: darwin 호스트가 문서 영역의 still capture를 공개 WebKit snapshot으로 찍어 device pixel PNG로 쓰며, native test document_capture_test가 pixel 크기와 두 거부를 검사한다.
 - F1217-17-10-8: page-wire case setup-parts-empty-machine이 agent 폴더가 없는 machine의 setupState 응답을 기록한다.
 - F1217-17-10-8: page-wire case setup-parts-empty-machine이 notificationState filter를 선언하고, test가 에이전트 page에서 이를 재생한다.
+- F1217-17-10-8: err 톤의 배지는 거부된다. 웹 컴포넌트 집합과 mygo 배지 그리기는 ok, warn, acc, neutral만 받는다.
+- F1217-17-10-7: 에이전트 설치 상태의 오류 배지는 warn 톤으로 그려진다.
+- F1217-17-10-8: page-wire case setup-parts-empty-machine이 agent 폴더가 없는 machine의 setupState 응답을 기록한다.
 - F1217-17-10-7: 에이전트 연동 page가 선언 renderer와 SetupStatus, AccountList 컴포넌트로 그려진다.
 - F1217-17-10-6: 리더가 세 명령을 위치로 받는 SetupStatus 컴포넌트를 받아들인다.
 - F1217-17-10-4: 계정 묶음이 플러그인마다 AccountList로 그려지고, 계정 칸의 명령이 plugin을 받는다.

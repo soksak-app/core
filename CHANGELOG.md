@@ -1231,6 +1231,9 @@
 - F1368-2: The darwin host takes the still capture of a document region with the public WebKit snapshot and writes it as a PNG at device pixels, and the native test document_capture_test checks the pixel size and the two refusals.
 - F1217-17-10-8: The page-wire case setup-parts-empty-machine records the setupState reply of a machine without agent folders.
 - F1217-17-10-8: The page-wire case setup-parts-empty-machine declares the notificationState filter, and a test plays it on the agent page.
+- F1217-17-10-8: A badge with the err tone is refused: the web component set and the mygo badge drawer accept only ok, warn, acc and neutral.
+- F1217-17-10-7: A setup part in error shows its error badge with the warn tone, not err.
+- F1217-17-10-8: The page-wire case setup-parts-empty-machine records the setupState reply of a machine without agent folders.
 - F1217-17-10-7: The agents page is drawn by the declared renderer with the SetupStatus and AccountList components.
 - F1217-17-10-6: The readers accept the SetupStatus component with its three commands by position.
 - F1217-17-10-4: The account groups draw each plugin with AccountList, and the account field commands take the plugin.

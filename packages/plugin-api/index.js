@@ -763,6 +763,9 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "InstalledList" && item.commands.length !== INSTALLED_LIST_COMMANDS) {
     throw new Error(`${where}: component InstalledList needs the six commands install, update, enable, disable, open and browse`);
   }
+  if (item.component === "SetupStatus" && item.commands.length !== SETUP_STATUS_COMMANDS) {
+    throw new Error(`${where}: component SetupStatus needs the three commands check, install and change`);
+  }
   // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
   if (item.component === "AccountList" || item.component === "SetupStatus") {
     item.commands.forEach((name, index) => {

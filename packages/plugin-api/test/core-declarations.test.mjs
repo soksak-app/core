@@ -82,6 +82,16 @@ test("a SetupStatus names by position its check, install and change commands, wh
     /command 3 core\.setup\.change is not a declared command/);
 });
 
+const setupStatus = (commands) => manifest([{ component: "SetupStatus", label: "Setup", source: "core.setup", commands }]);
+const coreSetup = ["core.setup.check", "core.setup.install", "core.setup.change"];
+
+test("a SetupStatus names by position its check, install and change commands, which the core option declares", () => {
+  assert.doesNotThrow(() => validateManifest(setupStatus(coreSetup), { core: { ...core, commands: coreSetup } }));
+  assert.throws(() => validateManifest(setupStatus(coreSetup.slice(0, 2))), /component SetupStatus needs the three commands check, install and change/);
+  assert.throws(() => validateManifest(setupStatus(coreSetup), { core: { ...core, commands: coreSetup.slice(0, 2) } }),
+    /command 3 core\.setup\.change is not a declared command/);
+});
+
 test("an AccountList names by position commands that the core option declares", () => {
   assert.doesNotThrow(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts } }));
   assert.throws(() => validateManifest(accountList(coreAccounts), { core: { ...core, commands: coreAccounts.slice(0, 3) } }),

@@ -180,6 +180,43 @@ function setupRow(part, { install, change }) {
   return el;
 }
 
+/** The name of a setup part, and the state label of its state (docs/spec/settings.md#agents). */
+const SETUP_NAMES = { path: "명령 경로", skill: "스킬", mcp: "MCP 등록", hook: "훅" };
+const SETUP_STATES = { ok: ["설치됨", "ok"], missing: ["없음", "warn"] };
+
+/** Whether a part differs: the producer reports a missing part whose reason is differs or `<kind> differs` (docs/spec/cli.md#setup-parts). */
+const differs = (part) => part.state === "missing" && part.reason?.endsWith("differs") === true;
+
+/** The row of one setup part: its state, its file, and its action, which runs the install or change command of the item (docs/spec/settings.md#agents). */
+function setupRow(part, { install, change }) {
+  const where = `setup:${part.part}:${part.file}`;
+  let state;
+  if (part.state === "error") {
+    state = statusBadge("오류", "warn");
+    showTabError(where, part.error);
+  } else {
+    hideTabError(where);
+    if (part.part === "path" && part.enabled === false) state = statusBadge("사용 안 함", "neutral");
+    else if (differs(part)) state = statusBadge("다름", "warn");
+    else state = statusBadge(...SETUP_STATES[part.state]);
+  }
+  const actions = [];
+  if (part.part === "path" && typeof part.enabled === "boolean") {
+    actions.push(actionButton(part.enabled ? "끄기" : "켜기", {
+      expose: "core.settings-tab.setup-change", command: change, params: { part: "path", enabled: !part.enabled }, key: where, variant: "sm",
+    }));
+  } else if ((part.part === "skill" || part.part === "mcp") && part.state === "missing") {
+    actions.push(actionButton(differs(part) ? "고치기" : "설치", {
+      expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "sm",
+    }));
+  }
+  const control = element("span", "set-setup");
+  control.append(state, element("span", "set-caption", part.file));
+  const el = row({ label: SETUP_NAMES[part.part], control, key: where, extras: actions });
+  el.dataset.expose = "core.settings-tab.setup";
+  return el;
+}
+
 /**
  * The components of the set, each returning the control of the row, whether it takes the whole row, and the labels of its values for the
  * scope marks. A component of a stored setting (`key`) runs `core.settings.change {key, value, scope}`, or `core.settings.theme` for Theme.
@@ -303,6 +340,33 @@ const COMPONENTS = {
     // default: a status that is not loaded yet lists no plugin.
     const rows = (status?.plugins ?? []).map((entry) => accountPluginRow(entry.plugin, entry.accounts, item.commands));
     return { control: set.accountsList(rows), wide: true };
+  },
+  // The agent setup status: the parts of the machine, one row each, and the summary with the check and install-all buttons. The commands of
+  // the item are check, install and change, by position (docs/spec/settings.md#agents).
+  SetupStatus: (item) => {
+    const [check, install, change] = item.commands;
+    const parts = sourceOf(item);
+    const warn = parts.filter((part) => part.state !== "ok").length;
+    const summary = warn ? statusBadge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : statusBadge("모두 설치됨", "ok");
+    const rows = parts.map((part) => setupRow(part, { install, change }));
+    if (rows.length === 0) rows.push(element("p", "set-caption", "이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
+    const kinds = missingKinds(parts);
+    const actions = element("div", "set-actions");
+    actions.append(
+      summary,
+      actionButton("다시 확인", { expose: "core.settings-tab.setup-check", command: check, params: {}, variant: "sm" }),
+      actionButton("모두 설치", { expose: "core.settings-tab.setup-install-all", command: install, params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
+    );
+    const control = element("div", "set-setups");
+    control.append(...rows, actions);
+    return { control, wide: true };
+  },
+  // The accounts of every shown plugin that declares them, one AccountList for each plugin (docs/spec/settings.md#agents).
+  AccountList: (item) => {
+    const status = sourceOf(item);
+    const control = element("div", "set-accounts-list");
+    for (const entry of status?.plugins ?? []) control.append(accountPluginRow(entry.plugin, entry.accounts, item.commands));
+    return { control, wide: true };
   },
 };
 

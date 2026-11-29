@@ -1853,7 +1853,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 11] = [
+const SETTING_DATA_COMPONENTS: [&str; 12] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1868,7 +1868,7 @@ const SETTING_DATA_COMPONENTS: [&str; 11] = [
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 10] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -2328,6 +2328,13 @@ fn check_setting_item(
                 where_,
                 &place,
                 "component InstalledList needs the six commands install, update, enable, disable, open and browse",
+            ));
+        }
+        if component == "SetupStatus" && commands.map_or(0, Vec::len) != 3 {
+            return Err(setting_error(
+                where_,
+                &place,
+                "component SetupStatus needs the three commands check, install and change",
             ));
         }
         // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
