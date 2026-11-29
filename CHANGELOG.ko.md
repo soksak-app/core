@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1684: fixture registry 시험의 import 검사가 kit의 GitHub stub을 가리킨다.
 - F1683: `make create-published-cases`가 공개 view-wire case를 복사하고, 공개 사본은 clock step이 없는 case를 가진다.
 - F1681: workbench 시험 9개가 plugin 상태, install, update 상태, modal 위치를 선언하고, `modal-error-toasts`가 page의 timer에서 dismissal을 기다리고, 그 page-wire case가 현재 page로 기록된다.
 - F1680: workbench 시험 5개가 저장 workspace, 거절, 보류를 선언하고, `holdNext` 하나가 reply 하나를 보류하고, 기록기가 `projectFolder`와 `projectShown`에 답하고, 그 page-wire case가 start case와 함께 기록된다.
