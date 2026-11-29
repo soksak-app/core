@@ -108,7 +108,7 @@ func newPageEndWindow(t *testing.T, screen bool) (*Host, *Surfaces, *pageEndWind
 	previousFramework := framework
 	framework = nativePagelessFramework{pagelessFramework{window: window}}
 	t.Cleanup(func() { framework = previousFramework })
-	h := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget]()}
+	h := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget](), workspace: NewWorkspace(t.TempDir())}
 	s := h.newWindow("main", "")
 	t.Cleanup(func() { endObservations(s) })
 	h.mu.Lock()

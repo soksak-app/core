@@ -230,7 +230,7 @@ func TestAClosedWindowReleasesTheViewsOfItsElements(t *testing.T) {
 	previousFramework := framework
 	framework = nativePagelessFramework{pagelessFramework{window: f.window}}
 	t.Cleanup(func() { framework = previousFramework })
-	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget]()}
+	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget](), workspace: NewWorkspace(t.TempDir())}
 	s := host.newWindow("main", "")
 	s.views = map[string]*nativeWebview{"a": {owner: s}}
 	s.setElement("a", SurfaceElement{Surface: f.views[0], Key: f.views[1]})

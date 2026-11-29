@@ -31,7 +31,7 @@ func askedHost(t *testing.T) (*Host, *Surfaces, *askedWindow) {
 	previousFramework, previousSystem := framework, system
 	framework, system = pagelessFramework{window: window}, &closingPlatform{}
 	t.Cleanup(func() { framework, system = previousFramework, previousSystem })
-	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget]()}
+	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget](), workspace: NewWorkspace(t.TempDir())}
 	s := host.newWindow("main", "")
 	host.mu.Lock()
 	s.ready = true

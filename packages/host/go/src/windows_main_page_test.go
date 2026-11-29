@@ -149,7 +149,7 @@ func realPagelessHost(t *testing.T, window Frontend, use func(platform.Platform)
 		framework = nativePagelessFramework{pagelessFramework{window: window}}
 	}
 	t.Cleanup(func() { framework, system = previousFramework, previousSystem })
-	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget]()}
+	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, sidecars: &Sidecars{}, quit: &Quit{}, relay: NewRelay[relayTarget](), workspace: NewWorkspace(t.TempDir())}
 	s := host.newWindow("main", "")
 	t.Cleanup(func() { endObservations(s) })
 	return host, s
@@ -543,7 +543,7 @@ func TestAResizeReadsTheContentSizeInAMainThreadStep(t *testing.T) {
 	calls := &contentSizeReads{Platform: current, inStep: &inStep}
 	framework, system = nativeSteppingFramework{pagelessFramework: pagelessFramework{window: window}, inStep: &inStep}, calls
 	t.Cleanup(func() { framework, system = previousFramework, previousSystem })
-	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}}
+	host := &Host{windows: map[uint]*Surfaces{}, owners: map[string]*Surfaces{}, workspace: NewWorkspace(t.TempDir())}
 	s := host.newWindow("main", "")
 	t.Cleanup(func() { endObservations(s) })
 	// A window that closed reads no on-screen state in the step, so the step holds only the read of the content size.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1710: The window fixtures of the Go host library tests give their host a workspace, so the snapshot read before a window is created runs.
 - F1709: The fixture registries of the Go host plugin tests name GitHub repositories, serve their releases list locally and give the plugin a maker, so the registry build accepts them.
 - F1708: The nested `if` statements of the sok manifest reader are single `if let` chains, so clippy passes on the sok crate.
 - F1707: Two test comments name a button by its element and role in place of its Korean label, so every comment of the sources is English.
