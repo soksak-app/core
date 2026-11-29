@@ -567,6 +567,8 @@
 - F1330: settings tab 항목을 닫는다. 자식 -1부터 -4까지 체크리스트에서 닫혔고, 각자 근거를 가진다.
 - F1217-18-11-4: card 머리의 강조 점 반지름을 선언된 `card-head-dot-radius`에서 읽는다.
 - F1217-17-29-2: 미리보기 머리는 카드 머리의 metric을 쓰고, 선언은 중복 키를 갖지 않는다.
+## 2026-11-28
+- F1359: host 계약이 sok 명령 테스트가 가리키는 case cli.plugin.state-index-fields, cli.plugin.state-index-format-error, cli.registry.index-fields를 명시한다.
 - F1250-4-13-20-1: mygo가 세트 페이지를 선언에서 그린다. SetList와 SetEditor 항목을 쓰며 그룹 제목이 없다.
 - F1250-4-13-20-3: 편집 중인 세트의 편집기가 그 줄 바로 아래에 온다. 페이지는 SetEditor 항목을 선언하지 않는다.
 - F1217-17-9-16: mygo가 카드 행, 찾아보기 행, 코어 행과 오래된 사이드카 행에 글자 아이콘을 그린다.

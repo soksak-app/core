@@ -567,6 +567,8 @@
 - F1330: The settings tab item is closed: its children -1 to -4 are closed in the checklist, and each has its own evidence.
 - F1217-18-11-4: The accent dot of a card header takes its radius from the declared `card-head-dot-radius`.
 - F1217-17-29-2: The preview head takes the card head metrics, and the declaration no longer holds its duplicate keys.
+## 2026-11-28
+- F1359: The host contract states the cases cli.plugin.state-index-fields, cli.plugin.state-index-format-error and cli.registry.index-fields that the tests of the sok commands name.
 - F1250-4-13-20-1: mygo draws the Sets page from its declaration, with the SetList and SetEditor items and no group title.
 - F1250-4-13-20-3: the editor of the edited set follows its row in the Sets page, and the page declares no SetEditor item.
 - F1217-17-9-16: mygo draws the letter icon of the card row, the Browse rows, the core row and the outdated sidecar rows.
