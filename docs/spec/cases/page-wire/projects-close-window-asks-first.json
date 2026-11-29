@@ -69,15 +69,8 @@
     },
     "language-1": {
       "type": "string",
-      "example": "ko",
+      "example": "/work/one",
       "source": "page"
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     }
   },
   "start": "start-cdafcdc1",

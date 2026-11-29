@@ -23,32 +23,6 @@
       "type": "string",
       "example": "pf3485c4c-44d6-47d7-95a4-1fb868210ee4.2",
       "source": "page"
-    },
-    "mono-ns-ask-allowed": {
-      "type": "integer",
-      "example": 5000000802,
-      "source": "page"
-    },
-    "snapshot-empty": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [],
-        "open": []
-      }
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     }
   },
   "start": "start-cfe514eb",
@@ -335,7 +309,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$cid-ask-allowed"
+                "$generated-3"
               ]
             }
           ]

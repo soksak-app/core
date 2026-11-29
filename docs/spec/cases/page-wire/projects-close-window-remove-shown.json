@@ -13,57 +13,6 @@
       "type": "string",
       "example": "50107695-48db-4101-935e-671cfec1251a",
       "source": "page"
-    },
-    "cid": {
-      "type": "string",
-      "example": "p6aff62a5-2ff6-4c61-8ea0-198768db1aaf.5",
-      "source": "page"
-    },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000018268,
-      "source": "page"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5017812352,
-      "source": "page"
-    },
-    "page-identity-2": {
-      "type": "string",
-      "example": "98f12f51-d511-4ab6-a1ed-bda7955915f4",
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p98f12f51-d511-4ab6-a1ed-bda7955915f4.5",
-      "source": "page"
-    },
-    "opened-at": {
-      "type": "integer",
-      "example": 1794617949963,
-      "source": "page"
-    },
-    "snapshot-empty": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [],
-        "open": []
-      }
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     }
   },
   "start": "start-0bf4755b",
@@ -307,7 +256,22 @@
           "kind": "patch",
           "id": "prj-one",
           "patch": {
-            "lastOpened": "<measured>"
+            "spaces": [
+              {
+                "id": "spc-one",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main"
+                    },
+                    "name": "one"
+                  }
+                }
+              }
+            ],
+            "activeSpaceId": "spc-one",
+            "named": 1
           }
         }
       }

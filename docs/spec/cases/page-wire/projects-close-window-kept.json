@@ -257,63 +257,6 @@
       }
     },
     {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "projectShown",
-        "payload": {
-          "project": {
-            "id": "prj-one",
-            "root": "/work/one",
-            "title": "one"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-one",
-          "patch": {
-            "lastOpened": "<measured>"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
       "notice": {
         "event": "project-close-request"
       }

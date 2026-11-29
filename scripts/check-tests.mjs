@@ -21804,6 +21804,17 @@ const FEATURE_LINKS = [
     expected: "A recording replaces a case that holds a log clock step, and a replay still refuses it.",
     levels: ["unit"],
   },
+  {
+    id: "F1654",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/wire-kept-object.test.mjs", id: "a kept object payload variable holds the object that the page sent, not its reference" },
+    ],
+    expected: "A kept page variable of a chosen object payload holds the object that the page sent.",
+    levels: ["unit"],
+  },
 ];
 
 // Generated output is checked for agreement with its source and is not counted as an independent implementation.
