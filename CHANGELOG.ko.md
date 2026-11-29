@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1691: release 0.0.61의 checklist가 F1170, F1127, F372, F372-1, F373, F373-1, F1239-8을 origin/main과 같게 적어서, 옮긴 항목의 상태가 바뀌지 않는다.
 - F1690-5: break range-here, split-fits, fits-min이 다시 layout의 현재 code를 가리키고, 시험이 셋을 모두 잡는다.
 - F1690-8: layout view의 시험이 break nearest-line을 잡는다.
 - F1690-7: layout view의 시험이 break refile-order, across-start, refile-taken을 잡는다.

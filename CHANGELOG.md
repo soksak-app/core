@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1691: The checklist of release 0.0.61 states F1170, F1127, F372, F372-1, F373, F373-1 and F1239-8 as origin/main does, so no moved item changes its state.
 - F1690-5: The breaks range-here, split-fits and fits-min name the current code of the layout again, and the suite catches each of them.
 - F1690-8: A test of the layout view catches the break nearest-line.
 - F1690-7: A test of the layout view catches the breaks refile-order, across-start and refile-taken.
