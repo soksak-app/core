@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1631: The page-wire case `space-close-asks-session` is recorded from its test again, with the start member of `startPage`. The test seeds the workspace of its project, and the layout copy keeps `leader` and `lastCard` that the stored format requires.
 - F1616: The page-wire case `settings-agents-summary` is its own case, re-recorded from the flow of the agents summary test. The case `setup-parts-settings` stays for `settings-setup`, which calls `setupInstall`, and the agents summary test does not call it. The summary test selects `settings-agents-summary`.
 - F1289-2-4: The page-wire cases of the tab-state readiness test record the startup `setTheme` and `appearance` calls that the page sends before its first host call.
 - F1609: `startOwnedSessions` ends after each owner of a restored session has registered its listener, so a notice of a restored session is delivered to its owner. The test `owned-sessions-program` failed on main, because its first notice was delivered before the listen of its second session was sent; it passes after this change.

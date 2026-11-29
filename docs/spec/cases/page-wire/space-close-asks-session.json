@@ -284,172 +284,30 @@
       "type": "number",
       "example": 2,
       "source": "host"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "24f327c9-0c41-4381-a457-bb574967bf89",
+      "source": "page"
     }
   },
+  "start": "start-a82d1f06",
   "steps": [
     {
       "call": {
-        "name": "notificationState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "authorization": "notDetermined",
-          "error": null
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "info",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
-        "payload": "/work/one"
+        "payload": "$root-prj-one"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/one",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -459,7 +317,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "/work/one",
+          "root": "$root-prj-one",
           "separate": true,
           "geometry": null
         },
@@ -471,7 +329,8 @@
     {
       "reply": {
         "result": {
-          "local": true
+          "local": true,
+          "staged": true
         }
       }
     },
@@ -485,36 +344,124 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
+        "result": {
+          "common": {},
+          "projects": [
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.project.operation",
-              "fields": {
-                "action": "open",
-                "project": "prj-one"
-              },
-              "cids": [
-                "$cid"
-              ]
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbbb",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            }
+                          ],
+                          "activeId": "tab-bbbbbb"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            }
+                          ],
+                          "activeId": "tab-cccccc"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-cccccc",
+                  "title": "SPACE3",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-dddddd",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            }
+                          ],
+                          "activeId": "tab-dddddd"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {}
             }
-          ]
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -523,7 +470,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "/work/one",
+            "root": "$root-prj-one",
             "title": "one"
           }
         }
@@ -607,12 +554,12 @@
             {
               "surface": "tab-bbbbbb",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             },
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             }
           ]
         }
@@ -678,7 +625,10 @@
                             "id": "tab-cccccc",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-cccccc"
@@ -706,7 +656,10 @@
                             "id": "tab-dddddd",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-dddddd"
@@ -786,7 +739,10 @@
                             "id": "tab-dddddd",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-dddddd"
@@ -869,7 +825,7 @@
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             }
           ]
         }
@@ -941,9 +897,21 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -953,9 +921,9 @@
               }
             },
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
