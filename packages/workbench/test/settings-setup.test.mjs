@@ -29,6 +29,10 @@ test("changing the desired PATH setup sends the selected value and publishes the
 
 test("the agent page reads the parts when it shows, shows the PATH preference, and runs the setup commands", { timeout: 10000 }, async (t) => {
   const wire = selectPageWire("setup-parts-settings-settings-setup");
+  // The setup parts are declared by the catalog module (support/plugin-catalog.mjs), in the order of the reads and the commands.
+  wire.declareReply("setupState", setupStateSequence);
+  wire.declareReply("setupInstall", setupInstallReply);
+  wire.declareReply("setupChange", setupChangeReply);
   const ctx = await startSettingsTab(t, { connect: false });
   const { installSetupExposure } = await import("../setup-exposure.js");
   const shown = [];
