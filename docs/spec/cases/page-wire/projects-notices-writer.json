@@ -76,6 +76,8 @@
     }
   },
   "steps": [
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {
       "call": {
         "name": "workspace",
@@ -162,6 +164,10 @@
         }
       }
     },
+    {"reply": {"result": null}},
+    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7279ff", "--focus": "#ffb36b", "--no": "#ff7c7c", "--fail": "#ff7cd3", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
+    {"reply": {"result": null}},
+    {"call": {"name": "setMenuLanguage", "payload": "ko"}},
     {
       "reply": {
         "result": null
@@ -242,6 +248,8 @@
         "result": null
       }
     },
+    {"call": {"name": "appearance"}},
+    {"reply": {"result": {"mode": "light"}}},
     {
       "call": {
         "name": "workspace",
@@ -268,6 +276,10 @@
         }
       }
     },
+    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7279ff", "--focus": "#ffb36b", "--no": "#ff7c7c", "--fail": "#ff7cd3", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
+    {"reply": {"result": null}},
+    {"call": {"name": "setMenuLanguage", "payload": "ko"}},
+    {"reply": {"result": null}},
     {
       "call": {
         "name": "appearance"

@@ -2,6 +2,7 @@
   "status": [
     "core.roles",
     "core.tab.role",
+    "core.appearance",
     "core.window.workbench",
     "core.window.close",
     "core.screen",

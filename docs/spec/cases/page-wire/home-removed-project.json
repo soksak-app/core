@@ -1,7 +1,7 @@
 {
   "name": "home-removed-project",
   "replay": false,
-  "reason": "The case calls notificationState, setTheme, setMenuLanguage and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "reason": "The case calls notificationState and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "authorization": {
       "type": "string",

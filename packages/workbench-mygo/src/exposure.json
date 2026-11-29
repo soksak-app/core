@@ -66,6 +66,24 @@
       }
     },
       {
+        "name": "core.appearance",
+        "description": "The appearance of the system: mode is dark or light. The host publishes the value at start and on each change of the system appearance; no reader polls it. The workbench resolves the stored mode system from it.",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "enum": [
+                "dark",
+                "light"
+              ]
+            }
+          },
+          "required": [
+            "mode"
+          ]
+        }
+      },
+      {
         "name": "core.window.workbench",
         "description": "The workbench of the window: start identifies one start of the workbench and startedAt is its start time in milliseconds since the epoch (the page identity and the time origin of the main page on a host with a main page); readyState; visibility, hidden while the window is minimized or not shown; scheme, the color scheme of the workbench (dark or light); background, whether the workbench is drawn with the background blur of an open modal; scale, the backing scale of the window; width and height, the content size of the window in points.",
         "schema": {

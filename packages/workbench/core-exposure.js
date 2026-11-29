@@ -622,6 +622,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // surface of its request, and a change of the stored workspace refreshes every open watch (exposure.js).
   status("core.tab.role", (surface) => projects.roleOf(surface), { surface: true });
   status("core.window.close", () => projects.closeStatus());
+  status("core.appearance", () => systemAppearanceState());
   status("core.window.workbench", () => ({
     start: pageIdentity,
     startedAt: performance.timeOrigin,

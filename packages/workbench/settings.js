@@ -856,7 +856,7 @@ const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 /** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
 export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
   { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
-export const modeName = () => settings.mode;
+export const modeName = () => effectiveMode();
 
 /**
  * Half the distance (px) between two adjacent cards: half the gap setting. The plane sets its gap to twice this value, and the

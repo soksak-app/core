@@ -695,6 +695,11 @@
         "tabs",
         "replace"
       ],
+      "mode": [
+        "dark",
+        "light",
+        "system"
+      ],
       "viewProcess": [
         "plugin",
         "view"
