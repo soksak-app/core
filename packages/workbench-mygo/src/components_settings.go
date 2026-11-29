@@ -264,9 +264,9 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			s.drawControl(c, control.browse, pane)
 		})
 	case controlFolder:
-		// .set-folder: the path in the text color, which wraps anywhere, and the button 찾아보기 after it, in the control column.
+		// .set-folder: the path (.set-path), which wraps anywhere, and the button 찾아보기 after it, in the control column.
 		ui.Row(c).Shrink(1).MinWidth(0).AlignItems(ui.Center).Role(ui.RoleGroup).Label(control.Label).Children(func() {
-			ui.Text(c, control.Label).Wrap().Shrink(1).FontSize(s.textControl()).TextColor(s.palette.Fg)
+			s.settingsPath(ui.Text(c, control.Label).Wrap().Shrink(1))
 			s.drawControl(c, control.browse, pane)
 		})
 	case controlSetup:
