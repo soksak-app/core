@@ -946,7 +946,7 @@ func (s *Shell) drawStatus(c *ui.Context, id string, data *layout.CardData, fold
 			where := "tab error " + active.ID
 			if report := s.surfaces.reports[active.ID]; report != nil && report.Error != "" {
 				// The error text of the tab shows in the error toast; the status row holds no copy of it.
-				s.errors.Show(where, report.Error, "")
+				s.errors.Show(where, report.Error, report.errorDetail)
 			} else {
 				s.errors.Hide(where)
 			}

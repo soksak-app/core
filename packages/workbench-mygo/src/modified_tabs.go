@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
+	"unicode"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
@@ -66,14 +68,42 @@ func (s *Shell) askModified(card string, tab layout.Tab, words modifiedAnswers, 
 	layer.dismiss = func() { answered(false) }
 }
 
+// tabErrorLimit is the longest text of a tab error in UTF-16 code units, which the page counts (docs/spec/plugins.md#tab-reports).
+const tabErrorLimit = 1024
+
+// saveRefusal is the shown text of a save that the surface refused and the detail that the log adds to it. The shown text names the
+// operation and keeps the cause within tabErrorLimit, cut by characters with an ellipsis; a cut cause is written in full as the detail.
+// Each control character of the cause is written as a space, as reportSaveError of packages/workbench/plane.js does.
+func saveRefusal(save, cause string) (string, string) {
+	cause = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, cause)
+	prefix := "저장하지 못했습니다 · " + save + ": "
+	if shown := prefix + cause; utf16Length(shown) <= tabErrorLimit {
+		return shown, ""
+	}
+	const ellipsis = "…"
+	kept := ""
+	for _, r := range cause {
+		if utf16Length(prefix+kept+string(r)+ellipsis) > tabErrorLimit {
+			break
+		}
+		kept += string(r)
+	}
+	return prefix + kept + ellipsis, "; full cause: " + cause
+}
+
 // saveTab runs the save command of a surface. The answer is true when the command succeeds and the tab is no longer modified.
 func (s *Shell) saveTab(tab, save string, answered func(settled bool)) {
 	s.registry.RunOn(save, json.RawMessage(`{}`), tab, func(_ any, err error) {
 		present := s.cardOfTab(tab) != "" // The tab leaves with its plane while the view saves, and then nothing is left to close.
-		failure := ""
+		failure, detail := "", ""
 		switch {
 		case err != nil:
-			failure = fmt.Sprintf("저장하지 못했습니다 · %s: %v", save, err)
+			failure, detail = saveRefusal(save, err.Error())
 		case present && s.tabModified(tab):
 			failure = fmt.Sprintf("저장하지 못했습니다 · %s left the tab modified", save)
 		}
@@ -83,11 +113,12 @@ func (s *Shell) saveTab(tab, save string, answered func(settled bool)) {
 			// The failure is the error of the tab, which core.grid reports and its card shows and records, as reportError of
 			// packages/workbench/plane.js reports it (docs/spec/plugins.md#tab-reports).
 			s.report(tab).Error = failure
+			s.report(tab).errorDetail = detail
 			s.options.Invalidate()
 			s.settle()
 		default:
 			// The tab left with its plane, so no card shows the failure, which lost the work of the person.
-			s.errors.Show(tab, failure, "")
+			s.errors.Show(tab, failure, detail)
 			s.settle()
 		}
 		answered(failure == "" && present)

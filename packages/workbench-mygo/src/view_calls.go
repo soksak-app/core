@@ -104,9 +104,11 @@ func (v *viewState) end() {
 // tabReport holds what a view reported of its tab.
 type tabReport struct {
 	Title, Footer, Directory, Error string
-	Modified                        bool
-	Keeps                           map[string]bool
-	Notice                          *tabNotice
+	// errorDetail is the part of a refused save's cause that Error does not show; the error display writes it to the log with Error.
+	errorDetail string
+	Modified    bool
+	Keeps       map[string]bool
+	Notice      *tabNotice
 	// noticePolicy is the checked policy of Notice.
 	noticePolicy string
 }
@@ -796,6 +798,9 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		field := map[string]*string{"tab.title": &report.Title, "tab.footer": &report.Footer, "tab.directory": &report.Directory,
 			"tab.error": &report.Error}[call.Command]
+		if call.Command == "tab.error" {
+			report.errorDetail = ""
+		}
 		if *field != value {
 			*field = value
 			s.options.Invalidate()

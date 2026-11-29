@@ -304,6 +304,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
 const PORTABLE_REQUIREMENT_PLATFORMS = { darwin: { status: "required" }, linux: { status: "required" }, win32: { status: "required" } };
 const FEATURE_LINKS = [
   {
+    id: "F1645",
+    implementation: [{file: "packages/workbench-mygo/src/modified_tabs.go", symbol: "func saveRefusal("}],
+    tests: [{file: "packages/workbench-mygo/tests/save_refusal_test.go", id: "TestASaveRefusedWithALongCauseShowsTheOperationWithinTheLimit"}],
+    expected: "A refused tab save in the mygo host shows its operation and a cause within the tab error limit, and the full cause follows in the log line.",
+    levels: ["unit"],
+  },
+  {
     id: "F1585",
     implementation: [{file: "packages/workbench/tab-reports.js", symbol: "function notify()"}],
     tests: [{file: "packages/workbench/test/debug-timeline-ui-overlay-toast.test.mjs", id: "an error toast that arrives while the debug view is shown is in the last overlay copy that the page sends"}],
@@ -8545,7 +8552,7 @@ const FEATURE_LINKS = [
   {
     id: "F632",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "s.errors.Show(where, report.Error, \"\")" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "s.errors.Show(where, report.Error, report.errorDetail)" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestTheErrorOfTheActiveTabIsRecordedWhenItAppears" },

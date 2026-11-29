@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1651: The comment in `capture_directory_checker_test.m` names the chmod mode of the fixture directory instead of the folder permissions, which the kit term list rejects.
 - F1650: The fixture registry imports the GitHub releases stub from the kit module `@soksak/kit/github-stub` and keeps no copy of it. The test `the GitHub stub answers the releases of a repository with the packed files of the registry folder` imports it from the kit as well.
+- F1645: A refused tab save in the mygo host shows its operation and a cause within the tab error limit, and the full cause follows in the log line, so the shown text never exceeds the limit.
 - F1641: The Go sok copy of the workbench declaration and the `packages/soksak/dist` output match their sources. The copy holds the keys `set-cat-disabled-opacity`, `set-cat-count-size`, `set-cat-on-border-mix` and `set-browse-sort-w`, and `dist/soksak.js` holds the comment of `src/soksak.ts`. `scripts/check-generated-copies.mjs` (`make check-generated-copies`) fails on a tracked copy that differs from its source.
 - F1627: The Go background ticket error names the surface, as the Rust ticket does. F1626-1: the four Go tests of the scope audit pass by exact name.
 - F1629: The debug switch test of settings.test.mjs starts from the stored workspace of a new window, and no longer reads the trace state that an earlier test of the file left in the stored workspace.
