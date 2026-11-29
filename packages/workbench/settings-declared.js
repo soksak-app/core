@@ -346,7 +346,8 @@ function itemRows(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
   const stored = item.key !== undefined;
-  const depends = item.dependsOn;
+  // default: an item without dependsOn has no parent, and the declaration omits the member, so it reads as null.
+  const depends = item.dependsOn ?? null;
   const disabled = (stored && !editable(item.key)) || (depends !== null && shownValue(depends) === false);
   // default: a component without marks of its own adds none to the scope marks of its row.
   const drawn = draw(item, disabled);
