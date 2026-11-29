@@ -92,8 +92,8 @@ func TestADoubleClickRenameHasTheSharedInputBorderBoxHeight(t *testing.T) {
 	}
 }
 
-// The element of a sidebar holds its set: the set starts below the head row and ends above the status line at the bottom of the card
-// (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+// The element of a sidebar holds its set: the set starts below the head row and ends at the inner bottom edge of the card, as a drawn
+// window sidebar has no status line (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func TestTheSidebarElementStartsBelowItsHead(t *testing.T) {
 	f := sidebarShell(t)
 	card, side := f.box("core.card", "left"), f.box("core.sidebar", "left")
@@ -101,9 +101,8 @@ func TestTheSidebarElementStartsBelowItsHead(t *testing.T) {
 	if top := card.Y + cardBorder + sidebarHeadBand(t); !designNear(side.Y, top) {
 		t.Fatalf("the sidebar starts at %v, want below the head and its space at %v", side.Y, top)
 	}
-	// The status line at the bottom of the sidebar is the chrome metric foot-h high.
-	if bottom := card.Y + card.H - cardBorder - footRow(t); !designNear(side.Y+side.H, bottom) {
-		t.Fatalf("the sidebar ends at %v, want above the status line at %v", side.Y+side.H, bottom)
+	if bottom := card.Y + card.H - cardBorder; !designNear(side.Y+side.H, bottom) {
+		t.Fatalf("the sidebar ends at %v, want the inner bottom edge of the card at %v", side.Y+side.H, bottom)
 	}
 }
 

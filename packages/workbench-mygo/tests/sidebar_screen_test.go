@@ -261,18 +261,10 @@ func TestTheSeatOfASectionIsItsBody(t *testing.T) {
 	if first.Y != head+sectionHead || first.H != 100 || first.W != 240 {
 		t.Fatalf("the seat of the first section is %+v", first)
 	}
-	// The fill section ends above the status row at the bottom of the window sidebar (foot-h) of the 400-point frame.
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	footer, ok := declared.Metric("foot-h")
-	if !ok {
-		t.Fatal("the chrome metric foot-h is not declared")
-	}
-	// The fill section starts below the first section (a caption and its 100-point body) and the caption of the second section.
+	// The fill section starts below the first section (a caption and its 100-point body) and the caption of the second section, and ends
+	// at the bottom edge of the 400-point frame, as a window sidebar has no status line.
 	secondTop := head + 2*sectionHead + 100
-	if second.Y != secondTop || second.H != float32(400)-float32(footer)-secondTop {
+	if second.Y != secondTop || second.H != float32(400)-secondTop {
 		t.Fatalf("the seat of the fill section is %+v", second)
 	}
 }
@@ -510,5 +502,16 @@ func TestATabsFrameWhoseOrderOmitsASectionFails(t *testing.T) {
 	}()
 	if failure == nil || !strings.Contains(fmt.Sprint(failure), "git.log is not in Order") {
 		t.Fatalf("the draw failed with %v, want the section named as missing from Order", failure)
+	}
+}
+
+// A drawn window sidebar has no status line (docs/spec/external-sidebars.md#sidebar-head-and-edge), so its set takes the room below the
+// head down to the bottom edge, as the page draws it.
+func TestTheSetOfAWindowSidebarReachesTheBottomEdge(t *testing.T) {
+	frame := listFrame()
+	tt := drawSidebar(&frame, recorder(t, new([]call), sidebarCommands...))
+	set := element(t, tt, "core.sidebar", "left")
+	if bottom := set.Bounds.Y + set.Bounds.H; math.Abs(float64(bottom-400)) > 0.01 {
+		t.Fatalf("the set of the window sidebar is %+v and ends at %v, want the bottom edge 400", set.Bounds, bottom)
 	}
 }

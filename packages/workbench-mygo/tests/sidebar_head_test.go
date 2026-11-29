@@ -26,20 +26,6 @@ func headRow(t *testing.T) float32 {
 	return float32(head)
 }
 
-// footRow is the height of the status line at the bottom of a window sidebar, the chrome metric foot-h.
-func footRow(t *testing.T) float32 {
-	t.Helper()
-	declared, err := workbench.Declared()
-	if err != nil {
-		t.Fatal(err)
-	}
-	foot, ok := declared.Metric("foot-h")
-	if !ok {
-		t.Fatal("the chrome metric foot-h is not declared")
-	}
-	return float32(foot)
-}
-
 // orderBadge returns the order badge of the head of the window sidebar side: the first element of its head row, the element
 // core.sidebar.head (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func orderBadge(t *testing.T, tt *ui.Tester, side string) ui.ElementNode {
