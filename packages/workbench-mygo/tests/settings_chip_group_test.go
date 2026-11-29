@@ -59,3 +59,18 @@ func TestTheSettingsChipCloseIsTheDesignSquareRightAfterTheChip(t *testing.T) {
 		t.Error("the close control draws the text ×, want the icon settings-close")
 	}
 }
+
+// The chip keeps the transparent border bw of .settings-chip__open while the tab is in front, as behind another screen, so its width does
+// not change when it comes to the front (docs/spec/settings.md#opening-and-closing).
+func TestTheSettingsChipKeepsItsWidthInFront(t *testing.T) {
+	f, alpha, _ := twoProjects(t)
+	f.run("core.settings.open", nil)
+	f.settle()
+	front := element(t, f.tester, "core.settings-tab.chip", "").Bounds
+	f.run("core.project.activate", map[string]any{"id": alpha})
+	f.settle()
+	behind := element(t, f.tester, "core.settings-tab.chip", "").Bounds
+	if front.W != behind.W {
+		t.Fatalf("the settings chip is %v wide in front and %v behind, want one width", front.W, behind.W)
+	}
+}

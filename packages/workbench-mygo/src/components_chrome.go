@@ -45,16 +45,14 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 	m := s.metrics
 	front := s.settingsTabInFront()
 	size := s.frameFont(s.textControl())
-	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on),
-	// and the chip has no border of its own. Behind the tab the chip has a transparent border of the same width, so its size does not change.
+	// In front the chip and its close control stand in one group with the surface bg4 and the border line2 (the design group .tgroup.on).
+	// The chip keeps the transparent border bw of .settings-chip__open in front and behind, so its size does not change.
 	gap := s.frameLength(m.chromeGap)
 	chipH := s.frameLength(m.titleChipH)
 	chips := func() {
 		open := s.binder.Press(c, "core.settings-tab.chip", "core.settings.open", "", nil)
-		chip := open.Height(chipH).PaddingX(s.frameLength(m.titleChipPad)).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(m.titleChipGap))
-		if !front {
-			chip = chip.Border(s.palette.BorderWidth, ui.Transparent)
-		}
+		chip := open.Height(chipH).PaddingX(s.frameLength(m.titleChipPad)).AlignItems(ui.Center).Radius(s.radiusSmall()).Gap(s.frameLength(m.titleChipGap)).
+			Border(s.palette.BorderWidth, ui.Transparent)
 		chip.Label("설정").Children(func() {
 			// The gear is the settings icon of the title bar gear, at its size and stroke.
 			icon := s.frameLength(m.actIcon)
