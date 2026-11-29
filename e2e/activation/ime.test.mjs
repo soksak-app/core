@@ -66,7 +66,7 @@ for (const app of Object.values(APPS)) {
       const offsets = nativeInputStart(s);
       const start = await lastTransaction(s, surface);
 
-      // Order from the user report: ddd with the English layout, then Hangul with the Korean 2-set layout (g k s r m f), Space, Enter.
+      // Order of the defect input: ddd with the English layout, then Hangul with the Korean 2-set layout (g k s r m f), Space, Enter.
       assert.equal((await s.request("diagnostics.input.source", { select: "latin" })).current, "latin");
       for (const typed of ["d", "dd", "ddd"]) {
         await s.press("d");

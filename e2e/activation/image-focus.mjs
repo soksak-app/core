@@ -12,7 +12,7 @@ import { imageFocused, imagePoint } from "../input-probe.mjs";
  * asks the system to activate the application, as a person does by choosing it, and waits until the window is really active; the
  * window moves away from the pointer, a move over the region makes the window key and a press focuses it, and the probe focuses its
  * region. The input methods of the system serve only the key window of the really active application, and `activate: true` only
- * emulates the activation (docs/spec/exposure.md#virtual-key-window), so this tier, which the person approved to take the focus,
+ * emulates the activation (docs/spec/exposure.md#virtual-key-window), so this tier, which is approved to take the focus,
  * asks LaunchServices for the activation (`open -a` of the bundle of the checked executable).
  */
 export async function focusImageActive(s, surface) {

@@ -139,7 +139,7 @@ Each item is a sub-item of R2-7 and is entered in [features](../features.md) bef
 6. R2-7-9 — Document regions (group 11). Verification: `document-region.test.mjs` document-data case.
 7. R2-7-10 — Frame transport in the host (group 12, D4) with a contract case for the `memfd` token and its rejections. Verification: host contract cases with a test-owned supplier.
 8. R2-7-11 — vt sidecar Linux renderer (D3) in the sidecar repository, entered in its own checklist. Verification: the sidecar's frame tests on Linux; a terminal window check on both hosts.
-9. R2-7-12 — Image region keyboard, IME, and accessibility (group 13). Verification: activation-tier IME checks run with the user's approval.
+9. R2-7-12 — Image region keyboard, IME, and accessibility (group 13). Verification: activation-tier IME checks run with approval.
 10. R2-7-13 — Input injection, clipboard, links, file drop, notifications, desktop actions (groups 16, 20–24). Verification: window checks under X11.
 11. R2-7-14 — Diagnostics (groups 17–19): capture on X11, process exit wait, web process kill, explicit errors for unavailable operations. Verification: capture checks under X11.
 12. R2-7-15 — Linux packages and `ci.yml` jobs for both hosts. Verification: the full suites once, when every R2-7 item is complete.

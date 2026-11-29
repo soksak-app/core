@@ -115,7 +115,7 @@ view branch `feat/view-kind-F212.7`은 2026-10-21에 main에 합쳐지고 지워
 - 창을 활성화하거나 focus하지 않는다. `diagnostics.capture.still`로 캡처하고 `diagnostics.capture.start`와 `diagnostics.capture.stop`으로 녹화한다. 이미지는 원래 해상도로 본다. 이미지는 관찰이지 통과 결과가 아니다.
 - 화면이나 시간 동작은 gesture 전체를 녹화하고, 잰 frame 간격과 좌표를 추적되는 증거로 만든다.
 - 검사 중 application 오류는 검사가 `expectError`로 선언하지 않으면 모두 실패다.
-- 입력기 검사(`make test-app-activation`)는 사람의 승인을 받고만 돌린다.
+- 입력기 검사(`make test-app-activation`)는 승인된 실행에서만 돌린다.
 - 시간 한도는 [AGENTS.md](../../AGENTS.ko.md)(검증)를 따른다.
 
 ### 검증이 필요한 결정
@@ -196,7 +196,7 @@ F212.9는 필요하다. view가 하나도 열려 있지 않을 때 sidebar secti
 - F212.13: view의 입력기 activation 검사를 승인을 받고 돌린다.
 - F212.14: 모든 plugin view를 (i), (ii), (iii), (iii-b), (v), (viii)에 비추어 마지막으로 잰다.
 
-통과값은 `docs/spec/plugin-processes.md`의 "통과값" 절에 있다. 값을 만족하지 못하면 잰 값을 checklist에 적는다. 기구 값 (v), (vi), (viii)이 실패하면 기구 항목(F212.7b, F212.7c, F212.8a)과 그것에 기대는 항목을 멈춘다. plugin 값 (i), (ii), (iii), (iii-b)가 실패하면 그 plugin만 멈추고, 비용을 받아들일지 adversarial review에 올리는 명세 개정판에서 층을 바꿀지는 사람이 정한다. (iv)의 editor view footprint가 50 MB를 넘으면 F212.9 뒤에 editor buffer와 분석을 sidecar로 옮기는 항목을 더한다. F212의 완료에는 (i), (ii), (iii), (iii-b), (v), (vi), (viii)의 통과와 (iv)의 측정이 필요하다.
+통과값은 `docs/spec/plugin-processes.md`의 "통과값" 절에 있다. 값을 만족하지 못하면 잰 값을 checklist에 적는다. 기구 값 (v), (vi), (viii)이 실패하면 기구 항목(F212.7b, F212.7c, F212.8a)과 그것에 기대는 항목을 멈춘다. plugin 값 (i), (ii), (iii), (iii-b)가 실패하면 그 plugin만 멈추고, 비용을 받아들일지 adversarial review에 올리는 명세 개정판에서 층을 바꿀지는 정해지지 않았다. (iv)의 editor view footprint가 50 MB를 넘으면 F212.9 뒤에 editor buffer와 분석을 sidecar로 옮기는 항목을 더한다. F212의 완료에는 (i), (ii), (iii), (iii-b), (v), (vi), (viii)의 통과와 (iv)의 측정이 필요하다.
 
 ### 8. 제거와 release
 

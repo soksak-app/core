@@ -859,7 +859,7 @@ static int runIME(sp_ime_cli_mode mode) { @autoreleasepool {
     check(NSTextInputContext.currentInputContext == context, @"the region's input context is current again");
     [events removeAllObjects];
 
-    // User report: typing ddd followed by the Hangul word U+D55C U+AE00 yields ddd followed by only U+AE00. The committed input of the image region must be exactly ddd followed by the whole word.
+    // Defect: typing ddd followed by the Hangul word U+D55C U+AE00 yields ddd followed by only U+AE00. The committed input of the image region must be exactly ddd followed by the whole word.
     [events removeAllObjects];
     NSUInteger (^regionAnswered)(void) = ^NSUInteger { return events.count; };
     typeDddHangul(window, context, regionAnswered);

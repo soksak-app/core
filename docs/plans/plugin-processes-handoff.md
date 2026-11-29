@@ -115,7 +115,7 @@ Window checks are end-to-end checks of the applications with installed plugins. 
 - Never activate or focus a window. Capture with `diagnostics.capture.still`, and record with `diagnostics.capture.start` and `diagnostics.capture.stop`. Inspect images at original resolution. An image is observation, not a pass result.
 - For visual or time behavior, record the whole gesture and derive the measured frame gaps and coordinates as tracked evidence.
 - Every application error during a check fails it unless the check declares it with `expectError`.
-- The input method checks (`make test-app-activation`) run only with the person's approval.
+- The input method checks (`make test-app-activation`) run only with approval.
 - Time limits follow [AGENTS.md](../../AGENTS.md) (Verification).
 
 ### Decisions that need a review
@@ -196,7 +196,7 @@ Each move is an item of its own plugin repository, made against main. The table 
 - F212.13: the input method activation check of views, run with approval.
 - F212.14: the final measurement of every plugin view against (i), (ii), (iii), (iii-b), (v) and (viii).
 
-The pass values are in `docs/spec/plugin-processes.md`, section "Pass values". When a value is not met, record the measured values in the checklist. A failed mechanism value ((v), (vi) or (viii)) stops the mechanism items (F212.7b, F212.7c, F212.8a) and the items that depend on them. A failed plugin value ((i), (ii), (iii), (iii-b)) stops only that plugin, and the person decides between accepting the cost and changing its layer in a revision of the specification that goes to adversarial review. When the editor view footprint of (iv) exceeds 50 MB, add the item that moves the editor buffer and its analysis to a sidecar after F212.9. Completion of F212 requires (i), (ii), (iii), (iii-b), (v), (vi) and (viii) to pass and (iv) to be measured.
+The pass values are in `docs/spec/plugin-processes.md`, section "Pass values". When a value is not met, record the measured values in the checklist. A failed mechanism value ((v), (vi) or (viii)) stops the mechanism items (F212.7b, F212.7c, F212.8a) and the items that depend on them. A failed plugin value ((i), (ii), (iii), (iii-b)) stops only that plugin, and the decision is between accepting the cost and changing its layer in a revision of the specification that goes to adversarial review. When the editor view footprint of (iv) exceeds 50 MB, add the item that moves the editor buffer and its analysis to a sidecar after F212.9. Completion of F212 requires (i), (ii), (iii), (iii-b), (v), (vi) and (viii) to pass and (iv) to be measured.
 
 ### 8. Removal and release
 
