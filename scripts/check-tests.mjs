@@ -20478,6 +20478,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1608",
+    implementation: [
+      { file: "docs/spec/cases/page-wire/settings-debug-switch-policy.json", symbol: '"name": "settings-debug-switch-policy"' },
+    ],
+    tests: [
+      { file: "packages/workbench/test/settings.test.mjs", id: "the debug switch sets the trace and every class to trace, and off restores the defaults" },
+    ],
+    expected: "Each settings test selects its own run case, and the debug switch test starts from the stored workspace of a new window.",
+    levels: ["unit"],
+  },
+  {
     id: "F1625",
     implementation: [
       { file: "docs/spec/cases/page-wire/projects-close-window-asks-first.json", symbol: '"name": "projects-close-window-asks-first"' },

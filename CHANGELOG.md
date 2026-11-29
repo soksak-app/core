@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1627: The Go background ticket error names the surface, as the Rust ticket does. F1626-1: the four Go tests of the scope audit pass by exact name.
+- F1629: The debug switch test of settings.test.mjs starts from the stored workspace of a new window, and no longer reads the trace state that an earlier test of the file left in the stored workspace.
 - F1625: The project close window page-wire cases are recorded again for the appearance call that the page sends at its start.
 - F1616: The page-wire case `settings-agents-summary` is its own case, re-recorded from the flow of the agents summary test. The case `setup-parts-settings` stays for `settings-setup`, which calls `setupInstall`, and the agents summary test does not call it. The summary test selects `settings-agents-summary`.
 - F1289-2-4: The page-wire cases of the tab-state readiness test record the startup `setTheme` and `appearance` calls that the page sends before its first host call.
