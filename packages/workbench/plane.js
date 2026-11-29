@@ -959,13 +959,17 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   };
   pickerEl.style.left = `${rect.x}px`;
   pickerEl.style.top = `${rect.y}px`;
-  picker = { anchor, pick, rect, keys, columns: pickerColumns(pickerEl) };
+  picker = { anchor, pick, rect, keys, columns: pickerColumns(pickerEl), showing: null };
   pickerChanged();
   // DOM cannot be drawn over a native view, and a web view is a native view that renders DOM. The application receives this
   // element and renders it in such a view, so the surfaces below keep running. The whole element is passed, so the
   // application does not need to know its content.
   if (native) {
-    overlay.show(pickerEl, rect, pickerAnswer(keys, run), () => closePicker("refused"));
+    const shownPicker = picker;
+    const answer = overlay.show(pickerEl, rect, pickerAnswer(keys, run), () => closePicker("refused"));
+    // The show is ordered behind the host calls not yet answered, so the pick waits for its answer (pickItem).
+    shownPicker.showing = answer;
+    answer.then(() => { if (shownPicker.showing === answer) shownPicker.showing = null; });
     pickerEl.hidden = true;
   } else {
     standIn(true, rect);
@@ -3068,7 +3072,10 @@ function movedTab(tabId) {
   return { tab: tabId, card: target, zone: side };
 }
 
-/** Chooses one item of the open picker layer. */
+/**
+ * Chooses one item of the open picker layer. The returned promise settles after the pick has run. The pick waits for the
+ * picker show when the host has not answered it, since the show can wait behind an unanswered host call (native-modals.md).
+ */
 export function pickItem(index) {
   if (!picker) throw new Error("no menu is open");
   const key = picker.keys[index];

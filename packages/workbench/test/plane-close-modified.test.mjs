@@ -21,7 +21,26 @@ const saveName = `${pluginId}.save`;
 const wire = selectPageWire("plane-close-modified-session");
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
 wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+// The save commands of the surface answer in the order of the saves: a save that succeeds, a refusal, a refusal with another text, then successes.
+wire.declareReply("exposureForward", [
+  { result: { result: null } },
+  { result: { error: { code: -32000, message: "write refused" } } },
+  { result: { error: { code: -32000, message: "first write refused" } } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+]);
 const drained = () => new Promise((resolve) => setImmediate(resolve));
+const forwardCount = () => wire.calls.filter(({ name }) => name === "exposureForward").length;
+// The save of a pick leaves the page after the steps of the command runner. The wire has no event for that call, so the test
+// waits for the call itself on the wire, one turn at a time, and fails when it does not come.
+const saveSent = async (before) => {
+  for (let turns = 0; forwardCount() === before; turns += 1) {
+    assert.ok(turns < 100, "the picked save must be sent");
+    await drained();
+  }
+};
 
 test(behaviorName, { timeout: 5000 }, async (t) => {
   const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
@@ -66,6 +85,13 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   const reports = await import("../tab-reports.js");
   const { installCoreExposure } = await import("../core-exposure.js");
   const plane = await import("../plane.js");
+  // Picks the save item and waits for the save of that pick on the wire (saveSent).
+  const pickSave = async () => {
+    await flushEvents();
+    const before = forwardCount();
+    await plane.pickItem(0);
+    await saveSent(before);
+  };
   const { flushEvents } = await import("../page-log.js");
   // The registry of the page connects to the host, so it forwards the command of a surface to the surface.
   await installCoreExposure({
@@ -128,7 +154,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   let id = fresh();
   reports.reportModified(id, true);
   await ask(id);
-  plane.pickItem(2);
+  await plane.pickItem(2);
   assert.equal(has(id), true, "keep preserves the modified tab");
   assert.equal(plane.pickerState().open, false);
   assert.deepEqual(saves(), []);
@@ -136,13 +162,14 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
-  plane.pickItem(0);
+  wire.holdNext("exposureForward");
+  await pickSave();
   await drained();
   await flushEvents();
   assert.deepEqual(saves(), [id], "save targets the tab that requested closure");
   assert.equal(has(id), true, "a pending save cannot close its tab");
   let decided = decision(id);
-  wire.release();
+  wire.release("exposureForward");
   await decided;
   assert.equal(has(id), true, "a save reply that leaves unsaved edits must retain the tab");
   assert.equal(reports.tabModified(id), true);
@@ -153,11 +180,12 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
-  plane.pickItem(0);
+  wire.holdNext("exposureForward");
+  await pickSave();
   await drained();
   await flushEvents();
   decided = decision(id);
-  wire.release();
+  wire.release("exposureForward");
   await decided;
   assert.equal(has(id), true, "a failed save must retain the tab");
   assert.equal(reports.tabError(id), `저장하지 못했습니다 · ${saveName}: write refused`);
@@ -175,12 +203,12 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
     try {
       reports.reportModified(dirty, true);
       await ask(dirty);
-      plane.pickItem(0);
+      // The hide of this pick stays unanswered until the retry releases it, so the picker show of the retry queues behind it.
+      wire.holdNext("overlayHide");
+      await pickSave();
       await drained();
       await flushEvents();
-      const failed = decision(dirty);
-      wire.release();
-      await failed;
+      await decision(dirty);
       assert.equal(has(dirty), true, "the failed attempt must retain the same dirty tab for retry");
       assert.equal(reports.tabModified(dirty), true);
       const failure = `저장하지 못했습니다 · ${saveName}: first write refused`;
@@ -189,10 +217,21 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
       draw();
       assert.ok((await loggedLines()).some((line) => line.includes(failure)), "the failed attempt must remain observable in the error log");
 
+      wire.holdNext("exposureForward");
       await ask(dirty);
-      plane.pickItem(0);
+      const sentBefore = forwardCount();
+      // The show waits behind the held hide, so the pick waits for the show answer and the save stays unsent.
+      const picked = plane.pickItem(0);
       await drained();
       await flushEvents();
+      assert.equal(forwardCount(), sentBefore, "the retry save must not leave before the picker show that precedes it");
+      wire.release("overlayHide");
+      await picked;
+      await saveSent(sentBefore);
+      await drained();
+      await flushEvents();
+      const names = wire.calls.map(({ name }) => name);
+      assert.ok(names.lastIndexOf("overlayShow") < names.lastIndexOf("exposureForward"), "the picker show must precede the retry save");
       assert.deepEqual(saves(), [dirty, dirty], "retry must run save again for the same dirty tab");
       assert.equal(has(dirty), true, "the retry must retain the same tab while its save is pending");
       assert.equal(reports.tabModified(dirty), true);
@@ -210,7 +249,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
       reports.reportModified(dirty, false);
       assert.equal(has(dirty), true, "a clean retry report must still wait for that retry's reply");
       assert.equal(closures, 0, "the failed attempt must not close the tab during the retry");
-      wire.release();
+      wire.release("exposureForward");
       await closed;
       assert.equal(closures, 1, "the same tab must close exactly once after its retry succeeds");
       assert.deepEqual(tabs().map(({ id }) => id), [other], "save recovery must leave the other tab unchanged");
@@ -226,13 +265,14 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
-  plane.pickItem(0);
+  wire.holdNext("exposureForward");
+  await pickSave();
   await drained();
   await flushEvents();
   decided = decision(id);
   reports.reportModified(id, false);
   assert.equal(has(id), true, "a clean report still waits for the pending save reply");
-  wire.release();
+  wire.release("exposureForward");
   await decided;
   assert.equal(has(id), false, "a successful clean save closes the tab");
   assert.equal(tabs().length, 1);
@@ -247,10 +287,11 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   reports.reportModified(id, true);
   let allowed = plane.settleModifiedTabsToClose();
   assert.equal(plane.pickerState().open, true);
-  plane.pickItem(0);
+  wire.holdNext("exposureForward");
+  await pickSave();
   await drained();
   await flushEvents();
-  wire.release();
+  wire.release("exposureForward");
   assert.equal(await allowed, false, "window closure must be refused when a save leaves unsaved edits");
   assert.equal(has(id), true);
   assert.equal(reports.tabError(id), `저장하지 못했습니다 · ${saveName} left the tab modified`);
@@ -258,11 +299,12 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   allowed = plane.settleModifiedTabsToClose();
-  plane.pickItem(0);
+  wire.holdNext("exposureForward");
+  await pickSave();
   await drained();
   await flushEvents();
   reports.reportModified(id, false);
-  wire.release();
+  wire.release("exposureForward");
   assert.equal(await allowed, true, "a clean completed save permits window closure");
   assert.equal(has(id), true, "window-close permission does not remove the tab itself");
   await flushEvents();
@@ -304,7 +346,7 @@ test("close boundary owner assertions detect missing guards and blocked save rec
       assertion: /window closure must be refused when a save leaves unsaved edits/ },
     { name: "save recovery", before: 'if (key === "save") {\n      try {\n        await registry.run(save, {}, t.id);',
       after: 'if (key === "save") {\n      if (tabError(t.id)) return;\n      try {\n        await registry.run(save, {}, t.id);',
-      assertion: /retry must run save again for the same dirty tab/ },
+      assertion: /retry must run save again for the same dirty tab|the picker show must precede the retry save|the picked save must be sent/ },
   ];
   for (const mutation of mutations) {
     assert.equal(original.split(mutation.before).length - 1, 1, `${mutation.name} has exactly one site`);
