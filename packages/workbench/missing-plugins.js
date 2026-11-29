@@ -38,20 +38,6 @@ export function missingGroups(sectionIds, pluginRows) {
   return [...groups.values()];
 }
 
-// The state words of the sidebar note: a missing or available plugin is missing, a disabled plugin is turned off (settings-36 11, missingNote; docs/spec/plugins.md#missing-plugins).
-// A refused or a requires plugin is an error and has no note.
-const NOTE_STATE = { absent: "없어", available: "없어", disabled: "꺼져 있어" };
-
-/**
- * The sidebar text of a group's warning: the plugin name, the state word and the count of its missing sections in the set, as the design
- * states it. It names the plugin once for each group, and it is null for a state that is an error (refused, requires).
- */
-export function sidebarNote(group) {
-  const word = NOTE_STATE[group.state];
-  if (word === undefined) return null;
-  return `${group.name} 플러그인이 ${word} 섹션 ${group.sections.length}개를 못 보여 준다`;
-}
-
 /**
  * The title, text and button of a group's warning, or null when the plugin needs no warning (a plugin that is reloading). The title names
  * the plugin and the text states its state and its section count (docs/spec/plugins.md#missing-plugins). The install button is absent when
@@ -65,23 +51,7 @@ export function missingText(group) {
   let button = null;
   if (group.state === "available" && group.latest !== null) button = { label: `${group.name} 설치`, command: "core.plugins.install", params: { plugin: group.id } };
   if (group.state === "disabled") button = { label: "켜기", command: "core.plugins.enable", params: { plugin: group.id } };
-  if (group.state === "refused" || group.state === "requires") button = { label: "설치됨 보기", command: "core.plugins.browse", params: {} };
   return { title, text, button };
-}
-
-/**
- * The line of a group in the set editor of the settings page, or null when the group has no warning. It shows the title and the text of
- * the warning and its button; the sidebars show the same warning as a notice (sidebar-sections.js).
- */
-export function missingLineNode(document, group, options) {
-  const line = missingText(group);
-  if (line === null) return null;
-  const button = line.button ? { label: line.button.label, command: line.button.command, params: line.button.params } : null;
-  if (options?.sidebar) {
-    const note = sidebarNote(group);
-    return note === null ? null : parts.missingLine(document, { plugin: group.id, title: "", text: note, button }, options);
-  }
-  return parts.missingLine(document, { plugin: group.id, title: line.title, text: line.text, button }, options);
 }
 
 /** The chip of a missing section in the set editor: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */

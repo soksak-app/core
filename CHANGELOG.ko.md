@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1706: mygo workbench package의 내부 test가 다시 컴파일돼요. 선언된 설정 page의 중복 test를 지웠고, `Refuse`는 format과 값을 받아요.
+- F1703: sidebar의 missing plugin 경고는 card sidebar의 상태줄에, 그 카드에 focus가 없는 동안 toast로, 그리고 알림함에 보여요. sidebar와 set card는 그 경고 줄을 그리지 않아요.
 - F1700: 세 host에서 settings chip의 close control을 누르면 settings tab이 닫히고, soksak logo를 누르면 project home이 나와요. tab이 닫힌 뒤 status `core.settings-tab`은 null이에요.
 - F1704: window check의 start state는 layout probe의 sidebar set을 갖고, set이 불러오지 않은 plugin의 section을 가리키면 실패해요. 그래서 어떤 check도 missing plugin 경고와 함께 시작하지 않아요.
 - F1705: plane view의 held draw는 draw를 준비할 때 host가 준 카드 순서로 paint해요. 그래서 draw의 commit 중에 grid가 바뀌어도 presentation이 `order gave 3 cards for the 2 cards of the grid`로 실패하지 않아요.

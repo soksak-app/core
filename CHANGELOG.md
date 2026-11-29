@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1706: The internal tests of the mygo workbench package compile again: the duplicate tests of the declared settings pages are removed and `Refuse` takes its format and value.
+- F1703: The warning of a missing plugin of a sidebar shows on the status line of a card sidebar, as a toast while that card does not have the focus, and in the notice center, and no sidebar and no set card draws a line for it.
 - F1700: A press on the close control of the settings chip closes the settings tab and a press on the soksak logo shows the project home on the three hosts, and the status `core.settings-tab` is null after the tab closes.
 - F1704: The start state of a window check holds the sidebar sets of the layout probe and fails when a set names a section of a plugin that is not loaded, so no check starts with the warning of a missing plugin.
 - F1705: A held draw of the plane view paints the card order that the host gave when the draw was prepared, so a grid that changes during the commit of the draw no longer fails the presentation with `order gave 3 cards for the 2 cards of the grid`.

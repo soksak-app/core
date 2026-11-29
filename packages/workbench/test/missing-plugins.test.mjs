@@ -1,6 +1,6 @@
 // The missing plugins of a set (docs/spec/plugins.md#missing-plugins): a section whose plugin is not loaded is kept in the set, its chip
-// is dashed and struck through, a set line and a sidebar show one warning line per plugin with the button of its state, and a tab of a
-// tab layout keeps its place in the set order, dimmed and struck through, and never shows the word Not loaded.
+// is dashed and struck through, the warning of each plugin names its state with the button of that state, and a tab of a tab layout
+// keeps its place in the set order, dimmed and struck through, and never shows the word Not loaded.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { JSDOM } from "jsdom";
@@ -15,7 +15,7 @@ const { registry } = await import("../exposure.js");
 const { readFileSync } = await import("node:fs");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
 const { registerPlugin, registerSection } = await import("../registry.js");
-const { missingGroups, missingText, missingLineNode } = await import("../missing-plugins.js");
+const { missingGroups, missingText } = await import("../missing-plugins.js");
 const { drawSet } = await import("../sidebar-sections.js");
 
 registerPlugin({ id: "probe", name: "Probe", mark: "p", svg: "<path/>", ink: null, background: null, drop: null, surface: () => null });
@@ -43,8 +43,7 @@ test("missingText gives the title, the text and the button of each state, and no
     title: "Gone(gone)", text: "플러그인이 꺼져 있어 섹션 2개를 못 보여 준다.",
     button: { label: "켜기", command: "core.plugins.enable", params: { plugin: "gone" } } });
   for (const state of ["refused", "requires"]) assert.deepEqual(missingText(group(state)), {
-    title: "Gone(gone)", text: "플러그인을 불러오지 못해 섹션 2개를 못 보여 준다.",
-    button: { label: "설치됨 보기", command: "core.plugins.browse", params: {} } });
+    title: "Gone(gone)", text: "플러그인을 불러오지 못해 섹션 2개를 못 보여 준다.", button: null });
   assert.equal(missingText(group("reload")), null);
 });
 
@@ -68,47 +67,8 @@ test("the status line of a window sidebar without a warning shows its side and i
   const container = sidebar();
   const footer = document.createElement("footer");
   drawSet(container, "left", { id: "ok", title: "Ok", layout: "list", sections: ["probe.tree"] }, { ...context, side: "left", plugin: "probe", statusText: "왼쪽 창 사이드바 · probe" }, footer);
-  assert.equal(footer.querySelector('[data-expose="core.sidebar.missing"]'), null);
+  assert.equal(footer.querySelector(".notice-line"), null);
   assert.equal(footer.textContent, "왼쪽 창 사이드바 · probe");
-});
-
-// The warning line is the missing note of the design (.miss-note): the warn icon, the text and the small secondary Button of the component
-// set, in the warning color; a sidebar draws the side form, with the icon column beside the text and the button under the text
-// (docs/spec/plugins.md#missing-plugins).
-test("missingLineNode draws the missing note of the design with the warn icon and the small Button", () => {
-  const group = { id: "gone", name: "Gone", sections: ["gone.a"], state: "disabled", latest: "1.2.0" };
-  const node = missingLineNode(document, group);
-  assert.equal(node.className, "missing-line missing-line--warn");
-  assert.equal(node.dataset.expose, "core.sidebar.missing");
-  assert.equal(node.dataset.plugin, "gone");
-  const [mark, text, button] = node.children;
-  assert.equal(mark.className, "missing-line__icon");
-  assert.ok(mark.querySelector("svg"), "the note has no warn icon");
-  assert.equal(text.textContent, "Gone(gone) 플러그인이 꺼져 있어 섹션 1개를 못 보여 준다.");
-  assert.equal(text.className, "missing-line__text");
-  assert.deepEqual([button.className, button.dataset.variant, button.textContent, button.dataset.expose], ["set-btn set-btn--sm", "secondary", "켜기", "core.sidebar.missing"]);
-  const side = missingLineNode(document, group, { sidebar: true });
-  assert.equal(side.className, "missing-line missing-line--warn missing-line--sidebar");
-  assert.deepEqual([...side.children].map((child) => child.className), ["missing-line__icon", "missing-line__text", "set-btn set-btn--sm"]);
-  const sheet = readFileSync(new URL("../app.css", import.meta.url), "utf8");
-  const rule = (selector) => sheet.match(new RegExp(`\\n${selector.replaceAll(".", "\\.")} \\{([^}]*)\\}`))?.[1] ?? "";
-  const holds = (selector, declarations) => {
-    for (const declaration of declarations) assert.ok(rule(selector).includes(`${declaration};`), `${selector} has no ${declaration}`);
-  };
-  holds(".missing-line", ["display: flex", "flex-wrap: wrap", "align-items: center", "column-gap: var(--miss-gap)", "row-gap: var(--miss-gap)",
-    "font-size: var(--miss-text)", "color: var(--warn)"]);
-  holds(".missing-line__icon", ["display: inline-flex", "flex: none", "width: var(--miss-icon)", "height: var(--miss-icon)"]);
-  holds(".missing-line--sidebar", ["display: grid", "grid-template-columns: var(--sidebar-miss-col) minmax(0, 1fr)", "align-items: start",
-    "line-height: var(--sidebar-miss-lh)", "margin: 0 0 var(--space-2)"]);
-  holds(".missing-line--sidebar > .set-btn", ["grid-column: 2", "justify-self: start"]);
-});
-
-// A sidebar draws the side form of the note for each missing plugin (docs/spec/plugins.md#missing-plugins).
-test("a sidebar draws the side form of the missing note", () => {
-  const container = sidebar();
-  drawSet(container, "left", { id: "mixed", title: "Mixed", layout: "list", sections: ["gone.a", "probe.tree"] }, context);
-  const note = container.querySelector('[data-expose="core.sidebar.missing"][data-plugin="gone"]');
-  assert.equal(note?.className, "missing-line missing-line--warn missing-line--sidebar");
 });
 
 test("a chip of a missing section is dashed, struck through and titled with the plugin, and no node shows the word Not loaded", async () => {

@@ -849,7 +849,7 @@ export function setNewButton({ scope = "common" }) {
  * of tabs or list, the used-by line when a link uses the set, and the section chips with the missing form; then the button
  * core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete, which runs core.settings-tab.confirm {kind: "set", id, answer: "ask"}.
  */
-export function setRow({ set, usedBy, editing = false, confirming = false, warnings = [], scope = "common" }) {
+export function setRow({ set, usedBy, editing = false, confirming = false, scope = "common" }) {
   const row = element("div", editing ? "set-set set-set--on" : "set-set");
   row.dataset.set = set.id;
   row.dataset.expose = "core.settings-tab.set-card";
@@ -864,7 +864,7 @@ export function setRow({ set, usedBy, editing = false, confirming = false, warni
   for (const section of set.sections) {
     chips.append(chip({ text: section.label, key: section.id, missing: section.missing }));
   }
-  body.append(chips, ...warnings);
+  body.append(chips);
   const actions = element("div", "set-set__actions");
   if (confirming) {
     actions.append(setConfirm({ set, uses: usedBy }));
@@ -896,11 +896,11 @@ export function setConfirm({ set, uses }) {
  * and the button core.settings-tab.create below them. usedBy(id) gives the names of the sides and plugin windows that use the set, and remainingOf(set)
  * gives the registered sections that the set does not contain.
  */
-export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, warningsOf = () => [], scope = "common", emptyLine = null }) {
+export function setList({ sets, editingId = null, confirmingId = null, usedBy, remainingOf, scope = "common", emptyLine = null }) {
   const list = element("div", "sets");
   if (sets.length === 0 && emptyLine !== null) list.append(caption(emptyLine));
   for (const set of sets) {
-    list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, warnings: warningsOf(set), scope }));
+    list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, scope }));
     if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
   }
   list.append(setNewButton({ scope }));

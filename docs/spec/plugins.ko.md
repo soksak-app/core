@@ -461,7 +461,7 @@ plugin 저장소의 catalog 검사(`sok-check events`)는 `runtime.log.<level>(`
 | `requires` | <plugin> 플러그인에 필요한 <category> 플러그인이 없습니다. | 없음. 설정 탭이 그 category의 plugin을 설치하거나 켜며, 시작 때 오류 표시가 그 오류를 보였다 |
 
   이유는 `installed.json`이 플러그인을 끈 상태로 나열하면 `disabled`, 켠 상태로 나열하고 창이 그 entry나 manifest를 거부했으면 `refused`, `installed.json`이 플러그인을 켠 상태로 나열하는데 창의 불러오고 켜진 plugin 중 그 plugin이 요구하는 category의 plugin이 없으면 `requires`([plugin categories](#plugin-categories)), 그 밖에 켠 상태로 나열하면 `reload`, 나열하지 않으면 `missing`, host가 없으면 `host`, [plugin 상태](installation.ko.md#애플리케이션-안의-plugin-작업)를 읽지 못하면 `unread`다. 워크벤치는 첫 스페이스를 열기 전에 plugin 상태를 읽는다. 카드는 `plugins-changed` event마다 이유를 다시 정한다.
-- 그런 플러그인을 가리키는 사이드바 연결은 유지하며 아무 내용도 고르지 않는다. 플러그인(첫 `.` 앞의 id)을 불러오지 않은 세트 섹션은 세트에 유지하되 보이지 않으며 어떤 layout도 그 surface를 쥐지 않는다. 세트 편집과 사이드바는 [없는 플러그인](#없는-플러그인)대로 보인다.
+- 그런 플러그인을 가리키는 사이드바 연결은 유지하며 아무 내용도 고르지 않는다. 플러그인(첫 `.` 앞의 id)을 불러오지 않은 세트 섹션은 세트에 유지하되 보이지 않으며 어떤 layout도 그 surface를 쥐지 않는다. 세트 편집과 알림 경로는 [없는 플러그인](#없는-플러그인)대로 보인다.
 - 그런 플러그인의 `plugins.<plugin id>` 아래 프로젝트 데이터는 바꾸지 않고 유지한다.
 - 그런 플러그인을 가리키는 `environment.json` 항목은 유지한다. 그 `settings`는 검사하지도 적용하지도 않고, 그 `workspace` 탭은 placeholder 카드로 열린다. 그래서 환경이 가리키는 플러그인을 끄거나 제거해도 애플리케이션은 시작한다.
 
@@ -472,12 +472,10 @@ plugin 저장소의 catalog 검사(`sok-check events`)는 `runtime.log.<level>(`
 플러그인을 불러오지 않은 섹션, 사이드바 연결, 탭은 그릴 수 없다. Workbench는 그 플러그인과 불러오는 방법을 밝히고, `불러오지 않음`이라는 말은 보이지 않는다. 그 말은 원인도 고치는 방법도 알려 주지 않기 때문이다. `<name>`은 registry의 catalog가 그 플러그인에 주는 이름이며, catalog에 없으면 id다.
 
 - 세트 편집의 칩은 흐린 점선 테두리와 취소선을 긋은 이름을 보이고, 툴팁은 `<name>(<id>) 플러그인 필요`다.
-- 없는 플러그인의 경고는 `{kind: "sidebar", sidebar, card, plugin}` source를 가진 `warning` notice이며, 세트가 그 플러그인의 섹션을 몇 개 가지든 플러그인마다 하나다. 제목은 `<name>(<id>)`이고, 글은 플러그인이 없거나 설치 가능할 때 `플러그인이 없어 섹션 <n>개를 못 보여 준다.`, 꺼져 있을 때 `플러그인이 꺼져 있어 섹션 <n>개를 못 보여 준다.`다. 불러오지 못했거나 요구하는 플러그인은 경고가 아니라 오류다(아래 오류 항목). 동작은 상태의 버튼이다. catalog에 그 플러그인이 있으면 `<name> 설치`는 `core.plugins.install {plugin}`을, 꺼져 있으면 `켜기`는 `core.plugins.enable {plugin}`을, 불러오지 못했거나 다른 플러그인을 요구하면 `설치됨 보기`는 `core.plugins.browse`를 실행한다. 사이드바 맨 위, 섹션 위의 줄은 없거나 설치 가능한 플러그인에 `<name> 플러그인이 없어 섹션 <n>개를 못 보여 준다`, 꺼져 있는 플러그인에 `<name> 플러그인이 꺼져 있어 섹션 <n>개를 못 보여 준다`를 글로 쓰고, 설치 또는 켜기 버튼과 함께 한 줄로 한 번 보인다. 사이드바에서 경고를 보이는 곳은 이 줄뿐이다. 경고는 토스트와 상태줄 알림이 아니다([sidebar notice](notifications.ko.md#sidebar-notice)). 알림 센터는 항목을 유지하고 종은 그 항목을 보인다. 플러그인이 불러와지거나 사이드바가 그 섹션을 그리지 않게 되면 줄이 철회된다. 설정의 세트 편집기는 같은 제목과 글을 element `core.sidebar.missing`의 줄로 보인다.
-- 불러오지 못했거나 요구하는 플러그인은 `sidebar <sidebar> plugin <id>` 자리의 오류로 보인다. 글은 `플러그인을 불러오지 못해 섹션 <n>개를 못 보여 준다.`이며, 사이드바는 그 줄을 그리지 않고, 플러그인 상태가 바뀌면 오류를 철회한다([오류 표시](exposure.ko.md#오류)).
-- 사이드바는 그릴 수 있는 섹션만 그린다. 탭 배치에서는 없는 섹션의 탭이 세트 순서의 자리를 지키며, 흐리게 하고 섹션 id에 취소선을 긋는다.
-- 빠진 플러그인의 섹션을 가진 사이드바는 빠진 플러그인마다 경고 줄 하나를 맨 위, 섹션 위에 보이며, 그 플러그인 상태에 맞는 설치 또는 사용 버튼을 가진다. 줄의 글은 플러그인이 없거나 사용 가능(available)할 때 `<name> 플러그인이 없어 섹션 <n>개를 못 보여 준다`이고, 꺼져 있을 때 `<name> 플러그인이 꺼져 있어 섹션 <n>개를 못 보여 준다`이다. 섹션은 그 줄들 아래에서 시작한다.
-- 경고 줄은 사이드바에서나 세트 카드에서나 설정 디자인의 missing note(`.miss-note`)이며 경고 색이다. warn icon, 세트 카드에서는 글 `<title> <text>`이고 사이드바에서는 sidebar note인 글, 상태에 맞는 작은 secondary Button으로 이루어진다. 세트 카드는 이를 감싸는 한 줄로 그리며, 글 크기는 `miss-text`, icon 크기는 `miss-icon`, icon, 글, 버튼 사이 간격은 `miss-gap`이다. 사이드바는 너비 `sidebar-miss-col`의 icon 열을 글 옆에, 버튼을 글 아래에 두고, icon 열과 글 사이, 글과 버튼 사이에 간격 `miss-gap`을 두며, note 아래 여백 `space-2`를 둔다. 사이드바의 글은 크기 `miss-text`, 줄 높이 `sidebar-miss-lh`다.
-- 플러그인이 불러와지면 다른 입력 없이 그 섹션이 그려지고 그 플러그인의 경고 줄이 사라진다.
+- 없는 플러그인의 경고는 `{kind: "sidebar", sidebar, card, plugin}` source를 가진 `warning` notice이며, 세트가 그 플러그인의 섹션을 몇 개 가지든 플러그인마다 하나다. 제목은 `<name>(<id>)`이고, 글은 플러그인이 없거나 설치 가능할 때 `플러그인이 없어 섹션 <n>개를 못 보여 준다.`, 꺼져 있을 때 `플러그인이 꺼져 있어 섹션 <n>개를 못 보여 준다.`다. 동작은 상태의 버튼이다. catalog에 그 플러그인이 있으면 `<name> 설치`는 `core.plugins.install {plugin}`을, 꺼져 있으면 `켜기`는 `core.plugins.enable {plugin}`을 실행한다. 경고는 알림 경로가 sidebar notice를 보이는 곳에만 보인다([sidebar notice](notifications.ko.md#sidebar-notice)). card sidebar의 상태줄, 그 카드에 focus가 없는 동안의 토스트, 그리고 항목을 유지하는 알림 센터다. 사이드바와 설정의 세트 카드는 경고 줄을 그리지 않는다. 플러그인이 불러와지거나 사이드바가 그 섹션을 그리지 않게 되면 notice가 철회된다.
+- 사이드바는 그릴 수 있는 섹션만 맨 위부터 그린다. 탭 배치에서는 없는 섹션의 탭이 세트 순서의 자리를 지키며, 흐리게 하고 섹션 id에 취소선을 긋는다.
+- 불러오지 못했거나 요구하는 플러그인은 경고가 아니라 오류다. 하나의 오류 경로가 `sidebar <sidebar> plugin <id>` 자리에 글 `플러그인을 불러오지 못해 섹션 <n>개를 못 보여 준다.`를 보이고, 플러그인 상태가 바뀌면 오류를 철회한다([오류 표시](exposure.ko.md#오류)).
+- 플러그인이 불러와지면 다른 입력 없이 그 섹션이 그려지고 그 경고가 끝난다.
 
 ## 스테이징 배치
 

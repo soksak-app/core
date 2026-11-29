@@ -80,9 +80,6 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 		chips = append(chips, b.add(SettingsControl{Key: text("empty:" + set.ID), Label: "섹션 없음", kind: controlCaption, helpText: true}))
 	}
 	lines := [][]*SettingsControl{head, chips}
-	for _, note := range s.missingNotes(b, set) {
-		lines = append(lines, []*SettingsControl{note})
-	}
 	// The actions (.set-set__actions): core.settings-tab.edit, which reads done while the set is edited, and core.settings-tab.delete; the confirmation of a removal stands in their place.
 	var actions []*SettingsControl
 	switch {
@@ -224,28 +221,6 @@ func (s *Shell) sectionAdder(b *settingsBuilder, set StoredSet, scope string) *S
 	// The select takes no press once the set holds every registered section (docs/spec/settings.md).
 	return b.add(SettingsControl{Name: "core.settings-tab.add", Key: text("add:" + set.ID), Label: "섹션 추가…", Options: options, Groups: groups,
 		Disabled: len(options) == 0, Command: settingCommand("core.settings.sets.row", map[string]any{"id": set.ID, "action": "add", "scope": scope}), kind: controlSelect, param: "section", labels: labels, hints: hints})
-}
-
-// missingNotes returns the missing note of each plugin whose sections the set holds and cannot draw, under the element core.sidebar.missing
-// of the plugin, with the command of its button (docs/spec/plugins.md#missing-plugins).
-func (s *Shell) missingNotes(b *settingsBuilder, set StoredSet) []*SettingsControl {
-	var frame SidebarFrame
-	for _, id := range set.Sections {
-		if !s.sectionLoaded(id) {
-			// silent: a section id is `<plugin id>.<name>` (docs/spec/plugins.md#sections); an id without a dot is shown as its own plugin in the missing line.
-			plugin, _, _ := strings.Cut(id, ".")
-			frame.Missing = append(frame.Missing, MissingSection{ID: id, Plugin: plugin})
-		}
-	}
-	var notes []*SettingsControl
-	for _, line := range MissingLines(frame, s.missingPluginLine) {
-		note := SettingsControl{Name: "core.sidebar.missing", Key: text(line.Plugin), Label: missingLabel(line), kind: controlMissing, missing: &line}
-		if line.Action != nil {
-			note.Command = settingCommand(line.Action.Command, line.Action.Params)
-		}
-		notes = append(notes, b.add(note))
-	}
-	return notes
 }
 
 // emptyNameLine is the line under the name field of a set while its text is blank; the web Text draws the same line

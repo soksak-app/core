@@ -2,7 +2,6 @@
 // warning line and chip of a missing plugin, and the edge button of a hidden side (docs/spec/external-sidebars.md). Each object of these
 // modules is drawn here once, and the modules compose these components. A command is bound by the module that owns the object.
 import { designIcon } from "./icons.js";
-import { button as componentButton } from "./settings-components.js";
 
 /** Creates an element with a class and a text, in the document that owns the sidebar. */
 function element(tag, className = "", text = null, doc = document) {
@@ -10,30 +9,6 @@ function element(tag, className = "", text = null, doc = document) {
   if (className) el.className = className;
   if (text !== null) el.textContent = text;
   return el;
-}
-
-/**
- * The warning line of a missing plugin, the .miss-note of the settings design: the warn icon, its title and text, and the small
- * secondary Button of the component set when the warning has one. A set card draws it as one wrapping line; the sidebar form
- * (sidebar: true) stands the icon column beside the text and the button under the text (settings-36 11, .miss-note.sb).
- */
-export function missingLine(doc, { plugin, title, text, button }, { sidebar = false } = {}) {
-  const node = element("div", "missing-line missing-line--warn", null, doc);
-  if (sidebar) node.classList.add("missing-line--sidebar");
-  const glyph = element("span", "missing-line__icon", null, doc);
-  glyph.setAttribute("aria-hidden", "true");
-  glyph.innerHTML = designIcon("badge-warn");
-  node.append(glyph);
-  node.setAttribute("role", "status");
-  node.dataset.expose = "core.sidebar.missing";
-  node.dataset.plugin = plugin;
-  const label = element("span", "missing-line__text", [title, text].filter(Boolean).join(" "), doc);
-  node.title = label.textContent;
-  node.append(label);
-  if (button) {
-    node.append(componentButton({ label: button.label, size: "sm", command: button.command, params: button.params, expose: "core.sidebar.missing" }));
-  }
-  return node;
 }
 
 /** The chip of a missing section: dashed and struck through, with the tooltip `<name>(<id>) plugin required`. */

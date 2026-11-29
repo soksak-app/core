@@ -180,8 +180,6 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 	switch control.kind {
 	case controlButton:
 		s.drawButton(c, control, pane)
-	case controlMissing:
-		drawMissingNote(c, s.binder, control.Name, control.item(), control.item()+":missing", control.Label, *control.missing, s.missingLook(), false)
 	case controlSwatch:
 		s.drawSwatch(c, control, pane)
 	case controlSwitch:
@@ -1300,18 +1298,6 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 		look.Height, look.PadX, look.Text = pane.buttonSmH, pane.btnSmPad, s.settingsText("set-text-sm")
 	}
 	return look
-}
-
-// missingLook is the look of the missing note of the design at the settings of the window: the warning color of the theme, the miss-*
-// lengths of the card form, the sidebar-miss-* lengths and the margin space-2 of the side form, the warn icon, and the small secondary
-// Button (docs/spec/plugins.md#missing-plugins).
-func (s *Shell) missingLook() MissingLook {
-	metric := func(name string) float32 {
-		return float32(s.options.Declared.ChromeNumber(name, "px"))
-	}
-	return MissingLook{Warn: s.palette.Warn, Text: metric("miss-text"), Gap: metric("miss-gap"), Icon: metric("miss-icon"),
-		SideText: metric("miss-text"), SideLine: float32(s.options.Declared.ChromeNumber("sidebar-miss-lh", "")), SideCol: metric("sidebar-miss-col"),
-		SideMargin: metric("space-2"), Glyph: s.designIcon("badge-warn"), Button: s.buttonLook("secondary", false, true, s.readSettingsPane())}
 }
 
 // drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap space-2 and the margin

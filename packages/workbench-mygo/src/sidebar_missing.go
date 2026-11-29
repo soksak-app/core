@@ -2,8 +2,6 @@ package workbench
 
 import (
 	"fmt"
-	"math"
-	"strings"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -40,14 +38,10 @@ type MissingLine struct {
 	Count  int
 	Title  string
 	Text   string
-	// Note is the sidebar note of the line: the plugin name, the state word and the count, as the design states it (settings-36 11,
-	// missingNote). It is empty for a state that is an error (refused, requires), which the error path shows instead.
-	Note   string
+	// Error is true for a state that is an error (refused, requires), which the error path shows in place of a warning notice.
+	Error  bool
 	Action *MissingAction
 }
-
-// missingWords are the state words of the sidebar note: an absent or available plugin is missing, a disabled plugin is turned off, each with the word of docs/spec/plugins.md#missing-plugins.
-var missingWords = map[string]string{"": "없어", "available": "없어", "disabled": "꺼져 있어"}
 
 // MissingLines returns one warning for each plugin of the missing sections of the frame, in the order of their first section, with the number of
 // its sections. plugin returns the state of a plugin id; nil reports every plugin as absent from the catalog and the installed plugins. A plugin
@@ -105,9 +99,6 @@ func missingWarning(id string, state PluginLine, count int) MissingLine {
 		title = fmt.Sprintf("%s(%s)", state.Name, id)
 	}
 	line := MissingLine{Plugin: id, Count: count, Title: title}
-	if word, ok := missingWords[state.State]; ok {
-		line.Note = fmt.Sprintf("%s 플러그인이 %s 섹션 %d개를 못 보여 준다", state.Name, word, count)
-	}
 	params := map[string]any{"plugin": id}
 	switch state.State {
 	case "":
@@ -120,7 +111,7 @@ func missingWarning(id string, state PluginLine, count int) MissingLine {
 		line.Action = &MissingAction{Label: "켜기", Command: "core.plugins.enable", Params: params}
 	case "refused", "requires":
 		line.Text = fmt.Sprintf("플러그인을 불러오지 못해 섹션 %d개를 못 보여 준다.", count)
-		line.Action = &MissingAction{Label: "설치됨 보기", Command: "core.plugins.browse", Params: map[string]any{}}
+		line.Error = true
 	default:
 		panic(fmt.Sprintf("missing line of plugin %s in state %q, which has no line", id, state.State))
 	}
@@ -138,18 +129,10 @@ type missingNotices struct {
 	errors map[string]map[string]bool
 }
 
-// missingOriginPrefix is the prefix of the origin of a missing-plugin warning. Such a warning is a record of the notice center only: its
-// sidebar shows it as its line at the top, so it takes no toast and no status line notice (docs/spec/notifications.md#sidebar-notice).
-const missingOriginPrefix = "missing-plugin:"
-
-// missingOrigin is the origin of the warning of a plugin in a sidebar (docs/spec/notifications.md#sidebar-notice).
+// missingOrigin is the origin of the warning of a plugin in a sidebar, so a redraw of the same plugin keeps one notice
+// (docs/spec/notifications.md#sidebar-notice).
 func missingOrigin(sidebar, plugin string) string {
-	return missingOriginPrefix + sidebar + ":" + plugin
-}
-
-// isMissingOrigin tells whether an origin belongs to a missing-plugin warning.
-func isMissingOrigin(origin string) bool {
-	return strings.HasPrefix(origin, missingOriginPrefix)
+	return "missing-plugin:" + sidebar + ":" + plugin
 }
 
 // ButtonLook is the look of a Button of the component set (.set-btn) in one variant and size: the edge, the fill and the label color, the
@@ -161,59 +144,6 @@ type ButtonLook struct {
 	Weight                                        float32
 }
 
-// MissingLook is the look of the missing note of the design (.miss-note): the warning color, the text size of the card form, the gap
-// between its icon, its text and its button, the size of the warn icon, the text size, the line height, the icon column and the margin
-// under the note of the side form, the warn icon and the small secondary Button.
-type MissingLook struct {
-	Warn                                                     ui.Color
-	Text, Gap, Icon, SideText, SideLine, SideCol, SideMargin float32
-	Glyph                                                    *ui.SVG
-	Button                                                   ButtonLook
-}
-
-// missingLabel is the text of the note of a line in a set card: the title and the text of the warning.
-func missingLabel(line MissingLine) string {
-	return line.Title + " " + line.Text
-}
-
-// missingNoteHeight is the height of the side form of the note of a line, its sidebar note, in a sidebar of width, without its margin: the row of the icon
-// and the text, and the row of the button.
-func missingNoteHeight(c *ui.Context, line MissingLine, look MissingLook, width float32) float32 {
-	// A text element takes the whole points of its line height, as a line box of WebKit does, so the measure takes the same line.
-	lineHeight := float32(math.Floor(float64(look.SideText*look.SideLine)+1e-3)) / look.SideText
-	font := ui.Font{Family: c.Theme().Font, Size: look.SideText, Lang: c.Locale(), LineHeight: lineHeight}
-	_, text := ui.ShapeRichTextWith([]ui.Span{{Text: line.Note}}, font, ui.TextShape{Direction: c.Direction(), Width: max(1, width-look.SideCol-look.Gap)}).Size()
-	height := max(look.Icon, text)
-	if line.Action != nil {
-		height += look.Gap + look.Button.Height
-	}
-	return height
-}
-
-// drawMissingLines draws the warning of each missing plugin of the frame as one line at the top of the sidebar, above its sections
-// (docs/spec/plugins.md#missing-plugins).
-func drawMissingLines(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics) {
-	for _, line := range frame.MissingLines {
-		// A line without a note is an error state, which the error path shows; the sidebar draws no line for it.
-		if line.Note == "" {
-			continue
-		}
-		missingLine(c, binder, frame, line, metrics)
-	}
-}
-
-// missingRoom is the room that the warning lines of the frame take at the top of a sidebar of width: each note and its margin.
-func missingRoom(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
-	var room float32
-	for _, line := range frame.MissingLines {
-		if line.Note == "" {
-			continue
-		}
-		room += missingNoteHeight(c, line, metrics.Missing, width) + metrics.Missing.SideMargin
-	}
-	return room
-}
-
 // reconcile shows the warning of each line of the sidebar and withdraws the notice of each origin of the sidebar that has no line now. The
 // card of a window sidebar is empty.
 func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {
@@ -221,7 +151,7 @@ func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {
 	errors := map[string]bool{}
 	for _, line := range lines {
 		// A refused or a requires plugin is an error: the one error path shows its text, and no warning notice stands for it.
-		if line.Note == "" {
+		if line.Error {
 			where := "sidebar " + sidebar + " plugin " + line.Plugin
 			errors[where] = true
 			m.store.Show(where, line.Text, "")

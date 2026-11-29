@@ -84,8 +84,6 @@ const (
 	controlBadge
 	// controlStatus is a row of a Status: the badge of its state, its label over its path, and its action (docs/spec/settings.md#declarations).
 	controlStatus
-	// controlMissing is the missing note of a plugin whose sections a set holds and cannot draw.
-	controlMissing
 )
 
 // ControlCommand is the command of a control, without the value that the control adds.
@@ -179,8 +177,6 @@ type SettingsControl struct {
 	accountKind bool
 	// browseSort marks the select sort of Browse, which is drawn at the width of the design (docs/spec/settings.md#browse).
 	browseSort bool
-	// missing is the warning of a missing plugin that a controlMissing draws as the missing note (docs/spec/plugins.md#missing-plugins).
-	missing *MissingLine
 }
 
 // accountRow is the content of a row of the group Accounts: the identifier and the kind value of the account, its login badge, its

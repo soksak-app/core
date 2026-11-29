@@ -455,6 +455,26 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1703",
+    expected: "The warning of a missing plugin of a sidebar is a sidebar notice of the notification path, and no sidebar and no set card draws a line for it.",
+    implementation: [
+      { file: "packages/workbench/notices.js", symbol: "    if (wantsToast(kind, source)) slotFor(notice, \"toast\", toastMs(kind));" },
+      { file: "packages/workbench/sidebar-sections.js", symbol: "function reconcileMissing(sidebar, context, groups) {" },
+      { file: "packages/workbench-mygo/src/notice_center_draw.go", symbol: "toast.source.Kind == \"sidebar\" && toast.source.Sidebar == sidebar {" },
+      { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func (m *missingNotices) reconcile(sidebar, card string, lines []MissingLine) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a window sidebar draws no line for its missing plugin and draws its sections from its top" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and as a toast while its card does not have the focus" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin shows on its status line and is no toast while its card has the focus" },
+      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections withdraws it from the status line" },
+      { file: "packages/workbench/test/missing-set-line.test.mjs", id: "a set line with a section of a plugin that is not loaded shows a dashed chip and no warning line" },
+      { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginOfAWindowSidebarIsANoticeAndNoLine" },
+      { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestTheMissingPluginOfACardSidebarShowsOnItsStatusLineAndAsAToast" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1705",
     expected: "A held draw of the plane view paints the card order that the host gave when the draw was prepared.",
     implementation: [
@@ -2551,28 +2571,6 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/settings_button_weight_test.go", id: "TestTheLabelOfASettingsButtonHasTheDeclaredWeight" },
     ],
     expected: "The label of a settings button reads its weight from the declared metric set-btn-weight in web.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1323",
-    implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "Gap: metric(\"miss-gap\")" },
-    ],
-    tests: [
-      { file: "packages/workbench-mygo/tests/sidebar_missing_note_test.go", id: "TestTheButtonOfASidebarNoteStandsUnderItsText" },
-    ],
-    expected: "The sidebar missing note draws its text after the icon column and the gap, and its button under the text, as the design gives.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1318",
-    implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "func (s *Shell) missingLook() MissingLook {" },
-    ],
-    tests: [
-      { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryChromeNameThatASourceReadsIsDeclared" },
-    ],
-    expected: "Every chrome name that the missing-note look of the settings reads through its closure is declared.",
     levels: ["unit"],
   },
   {
@@ -5284,16 +5282,15 @@ const FEATURE_LINKS = [
   {
     id: "F1306",
     implementation: [
-      { file: "packages/workbench/missing-plugins.js", symbol: "export function sidebarNote(group) {" },
       { file: "packages/workbench-mygo/src/sidebar_missing.go", symbol: "func MissingLines(frame SidebarFrame, plugin func(id string) PluginLine) []MissingLine {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/src/sidebar_missing_error_test.go", id: "TestARefusedPluginOfASidebarIsAnErrorOfItsSidebarPlace" },
-      { file: "packages/workbench-mygo/tests/sidebar_missing_states_test.go", id: "TestTheSidebarNoteOfAPluginStatesItsState" },
+      { file: "packages/workbench-mygo/tests/sidebar_missing_states_test.go", id: "TestTheWarningOfAPluginStatesItsState" },
       { file: "packages/workbench/test/sidebar-missing-error.test.mjs", id: "a refused plugin of a sidebar section is an error of its sidebar place, and no warning entry stands for it" },
       { file: "packages/workbench/test/sidebar-missing-error.test.mjs", id: "a requires plugin of a sidebar section is an error of its sidebar place, and no warning entry stands for it" },
     ],
-    expected: "A refused or requires plugin of a sidebar section is an error of its sidebar place and writes its text to the application log, and the note words of an absent, available or disabled plugin are the design words.",
+    expected: "A refused or requires plugin of a sidebar section is an error of its sidebar place and writes its text to the application log, and the warning of an absent, available or disabled plugin names its state.",
     levels: ["unit"],
   },
   {
@@ -21735,13 +21732,10 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a window sidebar's missing plugin is an entry of the center whose source is the sidebar, and no toast" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a card sidebar's missing plugin is no toast while its card does not have the focus, and its line stands at the top" },
-      { file: "packages/workbench/test/sidebar-missing-notice.test.mjs", id: "a redraw of the same missing plugin keeps one notice, and a set that stops drawing its sections removes its line" },
-      { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginOfAWindowSidebarIsALineAndARecord" },
       { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestTheMissingPluginNoticeIsWithdrawnWhenThePluginReloads" },
       { file: "packages/workbench-mygo/tests/sidebar_missing_notice_test.go", id: "TestACardSidebarNoticeHasNoToastWhileItsCardHasTheFocus" },
     ],
-    expected: "The missing plugin warning of a card or window sidebar is a record of the notice center whose source is the sidebar, shown as one line at the top of the sidebar (F1231-3) and as no toast; it is merged by origin and withdrawn when the plugin loads or the sidebar stops drawing its sections.",
+    expected: "The missing plugin warning of a card or window sidebar is an entry of the notice center whose source is the sidebar; it is merged by origin and withdrawn when the plugin loads or the sidebar stops drawing its sections.",
     levels: ["unit"],
   },
   {
@@ -22987,7 +22981,9 @@ const MOVED_COMPLETIONS = new Set(["F1135", "F6", "F596","F239-170", "F239-197",
 // F1213-1 and F1213-3, which wrote its declaration, surface, seat, clip, background and seat height, have no implementation left.
 // F1290-14-4b removes the section divider, fold, size and actions, so F372, F373, F1127 and F1170, which wrote them, have no
 // implementation left.
-const REMOVED_COMPLETIONS = new Set(["F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
+// F1703 removes the warning line of a missing plugin from the sidebars and the set cards, so F1318 and F1323, which drew its look, have no
+// implementation left.
+const REMOVED_COMPLETIONS = new Set(["F1318", "F1323", "F372", "F373", "F1127", "F1170","F1128-1", "F1128-2", "F1128-3", "F1128-6", "F1128-7", "F1128-8", "F1200", "F1204", "F1206", "F1213-1", "F1213-3", "F1207", "F239-189", "F239-47-40-3", "F239-123", "F239-234", "F239-75", "F750", "F698", "F239-136",
   "F239-143", "F239-144", "F239-146", "F239-148", "F239-149", "F239-178", "F239-245", "F239-259", "F610", "F239-242", "F239-194", "F747", "F749", "F160.26", "F239-98", "F239-98-1", "F239-98-1-1", "F239-98-2", "F239-98-3", "F239-98-4", "F239-47-17",
   "F239-153", "F239-221-2", "F239-233", "F442", "F701", "F652", "F652-1", "F652-2", "F668", "F343", "F430", "F437", "F35", "F594", "F755",
   "F239-47-19", "F239-134", "F239-158", "F239-175", "F239-47-10", "F239-47-12", "F239-47-13", "F239-47-14", "F212.12-1-15-5", "F212.9-3-1", "F212.9a-1", "F239-107-1", "F239-220", "F239-40", "F239-43",

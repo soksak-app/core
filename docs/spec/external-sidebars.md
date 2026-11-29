@@ -72,7 +72,7 @@ A side that is hidden and has a choice shows a button while the pointer is over 
 
 The head and the edge carry no order control. The order of the sides changes only in the settings tab, and the placement follows the order as the placement rules above state.
 
-A drawn window sidebar has no status line. The unclosed notices of its sidebar show in the notice center only ([sidebar notices](notifications.md#sidebar-notice)), and a missing plugin's warning is the line at the top of the sidebar ([missing plugins](plugins.md#missing-plugins)).
+A drawn window sidebar has no status line. The unclosed notices of its sidebar show in the notice center only ([sidebar notices](notifications.md#sidebar-notice)), a missing plugin's warning too ([missing plugins](plugins.md#missing-plugins)).
 
 ## Override context and rail border
 

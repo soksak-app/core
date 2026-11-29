@@ -6814,11 +6814,6 @@
         "many": true
       },
       {
-        "name": "core.sidebar.missing",
-        "description": "The line of a plugin whose sections a set or a sidebar holds and cannot draw, with its text and the button of its state (install, enable, or open the installed plugins); the item is the plugin id.",
-        "many": true
-      },
-      {
         "name": "core.settings-tab.fix",
         "description": "The fix button under a group whose rule across fields is not met, bound to core.settings.change."
       },

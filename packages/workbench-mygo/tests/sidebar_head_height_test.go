@@ -31,16 +31,10 @@ func TestTheWindowSidebarHeadIsTheHeightOfACardHead(t *testing.T) {
 	if failed != nil {
 		t.Fatal(failed)
 	}
-	// Bounds are relative to the box that the sidebar draws in. The set sits below the head and its space, and below the missing note of
-	// gone.section with its margin space-2, which the sidebar draws above its sections (docs/spec/plugins.md#missing-plugins).
-	note := element(t, tt, "core.sidebar.missing", "left:gone").Bounds
-	margin := float32(declared.ChromeNumber("space-2", "px"))
-	if note.Y != headH {
-		t.Fatalf("the missing note of the window sidebar starts %v below its top, want the card head height %v", note.Y, headH)
-	}
-	set := element(t, tt, "core.sidebar", "left").Bounds
-	if want := note.Y + note.H + margin; set.Y != want {
-		t.Fatalf("the set of the window sidebar starts %v below its top, want %v", set.Y, want)
+	// Bounds are relative to the box that the sidebar draws in. The set starts right below the head; the missing plugin of the set,
+	// gone.section, is a notice and takes no room in the sidebar (docs/spec/plugins.md#missing-plugins).
+	if set := element(t, tt, "core.sidebar", "left").Bounds; set.Y != headH {
+		t.Fatalf("the set of the window sidebar starts %v below its top, want the card head height %v", set.Y, headH)
 	}
 }
 

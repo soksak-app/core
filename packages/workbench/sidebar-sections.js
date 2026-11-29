@@ -6,8 +6,7 @@
 import { bind } from "./commands.js";
 import { clearSlotSurface, setSlotSurface } from "./compositor.js";
 import { icon } from "./icons.js";
-import { missingGroups, missingLineNode, missingText, pluginRowsNow } from "./missing-plugins.js";
-import { MISSING_ORIGIN_PREFIX } from "./notices.js";
+import { missingGroups, missingText, pluginRowsNow } from "./missing-plugins.js";
 import { cardNoticeLine } from "./notice-view.js";
 import { hideError, showError } from "./shown-errors.js";
 import { hasSection, section } from "./registry.js";
@@ -243,13 +242,9 @@ export function drawSet(container, sidebar, set, context, footer = null) {
     container.dataset.layout = set.layout;
     container.dataset.expose = "core.sidebar";
     delete container.dataset.html;
-    // There is no set title line. The warning lines of the missing plugins stand at the top, above the sections, with their actions
-    // (docs/spec/plugins.md#missing-plugins); the sections start below them.
+    // There is no set title line, and the warning of a missing plugin is a notice of the notification path (reconcileMissing), so the
+    // sections start at the top (docs/spec/plugins.md#missing-plugins).
     container.replaceChildren();
-    for (const group of missing) {
-      const line = missingLineNode(document, group, { sidebar: true });
-      if (line !== null) container.append(line);
-    }
     let strip = null;
     if (set.layout === "tabs") {
       strip = parts.setTabStrip();
@@ -350,7 +345,7 @@ export function restoreSidebarChoices(saved) {
 }
 
 /** The origin of the notice of a plugin that a sidebar cannot show: one shown notice per sidebar and plugin. */
-const missingOrigin = (sidebar, plugin) => `${MISSING_ORIGIN_PREFIX}${sidebar}:${plugin}`;
+const missingOrigin = (sidebar, plugin) => `missing-plugin:${sidebar}:${plugin}`;
 /** The origins that each sidebar shows, so that a warning which no longer applies is withdrawn. */
 const missingOrigins = new Map();
 // The error places of the missing plugins of each sidebar that a refused or requires state shows (reconcileMissing).

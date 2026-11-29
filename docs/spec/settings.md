@@ -648,7 +648,7 @@ The page lists the sets. Each set row shows:
 - The name, or `(이름 없음)` when the name is empty.
 - The layout badge `탭` or `목록` (neutral).
 - The line `· 쓰는 곳: <list>` when a link uses the set. The list names the sides (`왼쪽`) and the plugin windows (`<plugin name> 창 <side>`). The line is absent when no link uses the set.
-- The section chips. A chip shows the section name. A section of a plugin that is not loaded shows its chip with a dashed border in the muted tone and its name struck through, with the tooltip `<name>(<id>) 플러그인 필요` ([missing plugins](plugins.md#missing-plugins)). The set line shows, under the chips, one warning line for each such plugin ([missing plugins](plugins.md#missing-plugins)). A set without sections shows `섹션 없음`.
+- The section chips. A chip shows the section name. A section of a plugin that is not loaded shows its chip with a dashed border in the muted tone and its name struck through, with the tooltip `<name>(<id>) 플러그인 필요` ([missing plugins](plugins.md#missing-plugins)). A set without sections shows `섹션 없음`.
 - The button `편집` (secondary, sm), which runs `core.settings-tab.edit {set}`, and the button `삭제` (ghost, sm).
 
 While a set is edited its row shows the button `완료` (primary, sm) in place of `편집`. `완료` runs `core.settings-tab.edit {set: null}`.

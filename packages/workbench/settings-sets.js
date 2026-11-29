@@ -2,7 +2,7 @@
 // (docs/spec/settings.md#stored-sets-and-links). The components of the set draw the page; this module gives them the state, the sections
 // and the warnings of each set. Every change runs a declared core command of the sets, and the scope of a change is the scope the tab shows.
 import { pluginUnits } from "./environment.js";
-import { missingGroups, missingLineNode, pluginRowsNow } from "./missing-plugins.js";
+import { missingGroups, pluginRowsNow } from "./missing-plugins.js";
 import { hasSection, section, sectionNames } from "./registry.js";
 import { chip } from "./settings-controls.js";
 import { setList, setRow } from "./settings-components.js";
@@ -58,18 +58,13 @@ function remainingOf(view) {
   return remaining;
 }
 
-/** The warning line of each plugin of the set that cannot be loaded, from the view of the set (docs/spec/plugins.md#missing-plugins). */
-function warningsOf(view) {
-  return missingGroups(view.sections.map((item) => item.id), pluginRowsNow()).map((item) => missingLineNode(document, item)).filter((node) => node !== null);
-}
-
 /** The row of one set of the list, drawn again alone when its set changes (docs/spec/settings.md#stored-sets-and-links). */
 export function setRowOf(set) {
   const view = viewOf(set);
   return setRow({
     set: view, usedBy: usesOf(set.id), editing: state.editing === set.id,
     confirming: state.confirm !== null && state.confirm.kind === "set" && state.confirm.id === set.id,
-    warnings: warningsOf(view), scope: writeScope(),
+    scope: writeScope(),
   });
 }
 
@@ -84,7 +79,7 @@ export function setsList() {
   const confirming = state.confirm !== null && state.confirm.kind === "set" ? state.confirm.id : null;
   const list = setList({
     sets: views, editingId: state.editing, confirmingId: confirming, usedBy: usesOf,
-    remainingOf, warningsOf, scope: writeScope(),
+    remainingOf, scope: writeScope(),
     emptyLine: "세트가 없다. 새 세트를 만들어 사이드바에 보여 줄 섹션을 고른다.",
   });
   if (state.scope === "common" && isOverridden("sets")) {

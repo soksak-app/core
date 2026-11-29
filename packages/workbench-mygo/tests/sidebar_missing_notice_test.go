@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -37,7 +38,7 @@ func newSidebarsWithPlugin(t *testing.T, state *string, notices *workbench.Shown
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: notices}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Declared: declared, Registry: fixture.registry, Binder: binder,
 		Environment: []byte(sidebarsEnvironment), Installed: []byte(sidebarsInstalled), Notices: notices,
 		Plugin:  func(string) workbench.PluginLine { return workbench.PluginLine{Name: "gone", State: *state} },
 		Changed: func() { fixture.changes++ }, Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})
@@ -47,15 +48,16 @@ func newSidebarsWithPlugin(t *testing.T, state *string, notices *workbench.Shown
 	return fixture
 }
 
-// The missing plugin of a window sidebar is one line at the top of the sidebar, and its warning notice is a record of the notice center
-// only: it is no toast and no status line notice (docs/spec/plugins.md#missing-plugins, docs/spec/notifications.md#sidebar-notice).
-func TestTheMissingPluginOfAWindowSidebarIsALineAndARecord(t *testing.T) {
+// The missing plugin of a window sidebar is a sidebar notice of the notice center and no toast, and the sidebar draws no line for it
+// (docs/spec/plugins.md#missing-plugins, docs/spec/notifications.md#sidebar-notice).
+func TestTheMissingPluginOfAWindowSidebarIsANoticeAndNoLine(t *testing.T) {
 	state := ""
 	f := newSidebarsWithPlugin(t, &state, workbench.NewShownErrors(func(string) {}))
 	tt := drawLeftSidebar(t, f)
-	element(t, tt, "core.sidebar.missing", "left:gone")
-	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
-		t.Fatalf("the sidebar shows %q", tt.Texts())
+	for _, text := range tt.Texts() {
+		if strings.Contains(text, "못 보여 준다") {
+			t.Fatalf("the sidebar draws the warning line %q", text)
+		}
 	}
 	entries := f.notices.EntryStatuses()
 	if len(entries) != 1 || entries[0]["title"] != "gone" || entries[0]["kind"] != "warning" {

@@ -45,7 +45,7 @@ func newSidebars(t *testing.T, environment, installed string) *sidebarsFixture {
 	}
 	fixture := &sidebarsFixture{registry: workbench.NewRegistry(declared), notices: workbench.NewShownErrors(func(string) {})}
 	binder := workbench.NewBinder(fixture.registry, func(command string, err error) { t.Errorf("%s: %v", command, err) })
-	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: fixture.registry, Binder: binder,
+	fixture.sidebars, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Declared: declared, Registry: fixture.registry, Binder: binder,
 		Environment: []byte(environment), Installed: []byte(installed), Notices: fixture.notices, Changed: func() { fixture.changes++ },
 		Seat: func(_ *ui.Context, seat workbench.SidebarSeat) { fixture.seats = append(fixture.seats, seat) }})
 	if err != nil {
@@ -145,7 +145,7 @@ func TestALinkToASetThatIsGoneIsRefused(t *testing.T) {
 	registry := workbench.NewRegistry(declared)
 	environment := `{"sidebars":{"sets":[],"links":[{"place":"left","plugin":null,"set":"set-gone"}]}}`
 	// The sidebars need the notice store of the missing-plugin warnings (docs/spec/notifications.md#sidebar-notice).
-	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Missing: missingLookOf(t, declared), Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
+	_, err = workbench.NewSidebars(workbench.SidebarsOptions{Look: func() (float32, float32) { return 1, 10 }, HeadText: func() (float32, float32) { return 11, 11.5 }, HeadColors: func() (ui.Color, ui.Color) { return ui.Color{}, ui.Color{} }, SectionCap: func() (float32, ui.Color) { return 10.5, ui.Color{} }, TabText: func() ui.Color { return ui.Color{} }, Order: func() (ui.Color, float32) { return ui.Color{}, 10 }, Declared: declared, Registry: registry, Binder: workbench.NewBinder(registry, nil),
 		Environment: []byte(environment), Installed: []byte(`{"plugins":[]}`), Notices: workbench.NewShownErrors(func(string) {})})
 	if err == nil || !strings.Contains(err.Error(), "environment.json: a left link requires a known set") {
 		t.Fatalf("the error is %v", err)
@@ -303,24 +303,25 @@ func TestAWindowSidebarNamesTheSectionsThatItCannotDraw(t *testing.T) {
 }
 
 // The line of a plugin that is not loaded names it and gives the remedy of its state: the install button only when the catalog lists it,
-// the enable button when it is disabled, and the installed-plugins button when the window refused it (docs/spec/plugins.md#missing-plugins).
+// and the enable button when it is disabled; a refused or a requires plugin is an error with no button (docs/spec/plugins.md#missing-plugins).
 func TestTheMissingLineNamesThePluginAndItsRemedy(t *testing.T) {
 	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
 	frame := f.frame(t, "left", workbench.FocusedSurface{})
 	cases := []struct {
 		name, state, text, label, command string
+		error                             bool
 	}{
-		{"고", "available", "플러그인이 없어 섹션 1개를 못 보여 준다.", "고 설치", "core.plugins.install"},
-		{"gone", "", "플러그인이 없어 섹션 1개를 못 보여 준다.", "", ""},
-		{"고", "disabled", "플러그인이 꺼져 있어 섹션 1개를 못 보여 준다.", "켜기", "core.plugins.enable"},
-		{"고", "refused", "플러그인을 불러오지 못해 섹션 1개를 못 보여 준다.", "설치됨 보기", "core.plugins.browse"},
-		{"고", "requires", "플러그인을 불러오지 못해 섹션 1개를 못 보여 준다.", "설치됨 보기", "core.plugins.browse"},
+		{"고", "available", "플러그인이 없어 섹션 1개를 못 보여 준다.", "고 설치", "core.plugins.install", false},
+		{"gone", "", "플러그인이 없어 섹션 1개를 못 보여 준다.", "", "", false},
+		{"고", "disabled", "플러그인이 꺼져 있어 섹션 1개를 못 보여 준다.", "켜기", "core.plugins.enable", false},
+		{"고", "refused", "플러그인을 불러오지 못해 섹션 1개를 못 보여 준다.", "", "", true},
+		{"고", "requires", "플러그인을 불러오지 못해 섹션 1개를 못 보여 준다.", "", "", true},
 	}
 	for _, c := range cases {
 		lines := workbench.MissingLines(frame, func(id string) workbench.PluginLine {
 			return workbench.PluginLine{Name: c.name, State: c.state}
 		})
-		if len(lines) != 1 || lines[0].Plugin != "gone" || lines[0].Count != 1 || lines[0].Text != c.text {
+		if len(lines) != 1 || lines[0].Plugin != "gone" || lines[0].Count != 1 || lines[0].Text != c.text || lines[0].Error != c.error {
 			t.Fatalf("the state %q gives the line %+v, want the text %q", c.state, lines, c.text)
 		}
 		if c.label == "" {
@@ -332,7 +333,7 @@ func TestTheMissingLineNamesThePluginAndItsRemedy(t *testing.T) {
 		if lines[0].Action == nil || lines[0].Action.Label != c.label || lines[0].Action.Command != c.command {
 			t.Fatalf("the state %q has the button %+v, want %s %s", c.state, lines[0].Action, c.label, c.command)
 		}
-		if c.command != "core.plugins.browse" && lines[0].Action.Params["plugin"] != "gone" {
+		if lines[0].Action.Params["plugin"] != "gone" {
 			t.Fatalf("the button %s runs with %+v, want the plugin gone", c.command, lines[0].Action.Params)
 		}
 	}
@@ -366,28 +367,6 @@ func TestTheMissingLineEndsWhenThePluginLoads(t *testing.T) {
 	}
 	if lines := workbench.MissingLines(frame, nil); len(lines) != 0 {
 		t.Fatalf("the loaded plugins leave the lines %+v", lines)
-	}
-}
-
-// Drawing a sidebar whose set holds a section of a plugin that is not loaded draws the line of that plugin with the element
-// core.sidebar.missing of the plugin, above the sections (docs/spec/plugins.md#missing-plugins).
-func TestDrawingASidebarShowsTheLineOfAMissingPlugin(t *testing.T) {
-	f := newSidebars(t, sidebarsEnvironment, sidebarsInstalled)
-	var failed error
-	tt := ui.NewTester(func(c *ui.Context) {
-		f.sidebars.Begin()
-		frame, err := f.sidebars.Frame("left", "spc-1", workbench.FocusedSurface{})
-		if err != nil {
-			failed = err
-			return
-		}
-		f.sidebars.Draw(c, frame, layout.Rect{X: 10, Y: 20, W: 190, H: 480})
-	}, 320, 520)
-	if failed != nil {
-		t.Fatal(failed)
-	}
-	if !tt.HasText("gone 플러그인이 없어 섹션 1개를 못 보여 준다") {
-		t.Fatalf("the sidebar shows %q", tt.Texts())
 	}
 }
 

@@ -72,7 +72,7 @@ SOKSAK 로고는 모든 화면에서 제목줄의 첫 element `core.chrome.proje
 
 머리와 가장자리에는 순서 컨트롤이 없다. 변의 순서는 설정 탭에서만 바꾸며, 배치는 위의 배치 규칙을 따른다.
 
-그려진 각 창 사이드바는 상태줄이 없다. 그 sidebar의 닫히지 않은 notice는 알림 센터에만 보이며([sidebar notice](notifications.ko.md#sidebar-notice)), 없는 플러그인의 경고는 사이드바 맨 위 줄이다([없는 플러그인](plugins.ko.md#없는-플러그인)).
+그려진 각 창 사이드바는 상태줄이 없다. 그 sidebar의 닫히지 않은 notice는 알림 센터에만 보인다([sidebar notice](notifications.ko.md#sidebar-notice)). 없는 플러그인의 경고도 같다([없는 플러그인](plugins.ko.md#없는-플러그인)).
 
 ## 오버라이드 컨텍스트와 레일 보더
 
