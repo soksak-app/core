@@ -21,6 +21,16 @@ const saveName = `${pluginId}.save`;
 const wire = selectPageWire("plane-close-modified-session");
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
 wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+// The save commands of the surface answer in the order of the saves: a save that succeeds, a refusal, a refusal with another text, then successes.
+wire.declareReply("exposureForward", [
+  { result: { result: null } },
+  { result: { error: { code: -32000, message: "write refused" } } },
+  { result: { error: { code: -32000, message: "first write refused" } } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+]);
 const drained = () => new Promise((resolve) => setImmediate(resolve));
 
 test(behaviorName, { timeout: 5000 }, async (t) => {
@@ -136,6 +146,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -153,6 +164,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -175,12 +187,12 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
     try {
       reports.reportModified(dirty, true);
       await ask(dirty);
+      // The hide of this pick stays unanswered until the retry releases it, so the picker show of the retry queues behind it.
+      wire.holdNext("overlayHide");
       plane.pickItem(0);
       await drained();
       await flushEvents();
-      const failed = decision(dirty);
-      wire.release();
-      await failed;
+      await decision(dirty);
       assert.equal(has(dirty), true, "the failed attempt must retain the same dirty tab for retry");
       assert.equal(reports.tabModified(dirty), true);
       const failure = `저장하지 못했습니다 · ${saveName}: first write refused`;
@@ -189,8 +201,20 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
       draw();
       assert.ok((await loggedLines()).some((line) => line.includes(failure)), "the failed attempt must remain observable in the error log");
 
+      wire.holdNext("exposureForward");
       await ask(dirty);
+      const forwards = () => wire.calls.filter(({ name }) => name === "exposureForward").length;
+      const sentBefore = forwards();
       plane.pickItem(0);
+      await drained();
+      await flushEvents();
+      assert.equal(forwards(), sentBefore, "the retry save must not leave before the picker show that precedes it");
+      wire.release("overlayHide");
+      await drained();
+      await flushEvents();
+      const names = wire.calls.map(({ name }) => name);
+      assert.ok(names.lastIndexOf("overlayShow") < names.lastIndexOf("exposureForward"), "the picker show must precede the retry save");
+      wire.release("exposureForward");
       await drained();
       await flushEvents();
       assert.deepEqual(saves(), [dirty, dirty], "retry must run save again for the same dirty tab");
@@ -226,6 +250,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -247,6 +272,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   reports.reportModified(id, true);
   let allowed = plane.settleModifiedTabsToClose();
   assert.equal(plane.pickerState().open, true);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -258,6 +284,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   allowed = plane.settleModifiedTabsToClose();
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
