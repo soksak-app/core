@@ -111,7 +111,7 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    The tab strip occupies the whole center of the bar, so the strip does not receive presses and only the tabs inside it do.
    Otherwise no draggable area would remain. */
 .chrome-bar__drag{position:absolute;inset:0;z-index:0}
-.chrome-bar .tabs,.chrome-bar__acts{position:relative;z-index:1}
+.chrome-bar .brand,.chrome-bar .tabs,.chrome-bar .settings-chip,.chrome-bar__acts{position:relative;z-index:1}
 .chrome-bar .tabs{pointer-events:none}
 .chrome-bar .tabs > *{pointer-events:auto}
 /* This text does not receive presses. A press reaches the drag area below. */

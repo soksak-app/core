@@ -134,3 +134,12 @@ test("the sidebar orders of a plugin are validated as orders, with the default o
     /Invalid setting demo\.card\.order/,
   );
 });
+
+test("the status core.settings-tab is null again when the tab closes, and the next open shows the tab again", async () => {
+  await run("core.settings.open");
+  assert.notEqual(await statusOf("core.settings-tab"), null, "the open tab has no status");
+  await run("core.settings.close");
+  assert.equal(await statusOf("core.settings-tab"), null, "the closed tab still reports its status");
+  await run("core.settings.open");
+  assert.notEqual(await statusOf("core.settings-tab"), null, "the reopened tab has no status");
+});

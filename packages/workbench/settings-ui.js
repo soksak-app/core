@@ -275,8 +275,8 @@ function draw() {
 
 /** Reads the state of the tab for the status core.settings-tab (docs/spec/settings.md#status). */
 function statusOf() {
-  // null while the window has no settings tab (docs/spec/settings.md#status).
-  if (root === null) return null;
+  // null while the window has no settings tab (docs/spec/settings.md#status): before the first mount and after the tab closes.
+  if (root === null || !open) return null;
   const mounted = true;
   const search = state.find.trim() !== "";
   const controls = mounted ? [...root.querySelectorAll("[data-expose]")].map(controlOf(root)) : [];

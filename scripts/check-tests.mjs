@@ -443,6 +443,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1700",
+    expected: "A press on an element of the title bar runs its command, and the status of the settings tab is null while the window has no settings tab.",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: ".chrome-bar .brand,.chrome-bar .tabs,.chrome-bar .settings-chip,.chrome-bar__acts{position:relative;z-index:1}" },
+      { file: "packages/workbench/settings-ui.js", symbol: "if (root === null || !open) return null;" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/chrome-bar-press-layer.test.mjs", id: "each element of the title bar other than the drag area stands above the drag area" },
+      { file: "packages/workbench/test/settings-tab.test.mjs", id: "the status core.settings-tab is null again when the tab closes, and the next open shows the tab again" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1698",
     expected: "The project home draws the soksak logo of the title bar in the brand text colour of the mode, with no other mark or name beside it.",
     implementation: [
