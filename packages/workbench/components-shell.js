@@ -54,6 +54,9 @@ export function pickerGroup(heading, doc) {
 
 /** One item of a picker: its icon, its name and its mark. The item is a button that its layer marks with a command. */
 export function pickerItem(item, heading, doc) {
+  // An item draws its icon and its mark as given: a missing value is refused here, so the text undefined never reaches the icon slot.
+  if (typeof item.svg !== "string") throw new Error(`picker item "${item.key}" has no svg: pass an icon string, empty when the item has none`);
+  if (typeof item.mark !== "string") throw new Error(`picker item "${item.key}" has no mark: pass a mark string, empty when the item has none`);
   const b = element("button", "picker__item", null, doc);
   // default: an item without its own element name is a picker item.
   b.dataset.expose = item.expose ?? "core.picker.item";

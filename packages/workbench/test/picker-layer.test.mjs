@@ -95,3 +95,13 @@ test("a picker without a question draws no head", () => {
   assert.equal(el.querySelector(".picker__head"), null, "the picker without a question draws a head");
   assert.deepEqual(pickerItems(el), [{ key: "t1", name: "터미널", active: false, group: null }]);
 });
+
+// A picker item draws its icon and its mark as given. An item that passes no svg or mark throws and names the item, so no text undefined reaches the icon slot.
+test("a picker item without svg or mark is refused and named", () => {
+  const { document } = new JSDOM("<div id=picker></div>").window;
+  const el = document.getElementById("picker");
+  assert.throws(() => fillPicker(el, "질문", [{ heading: null, items: [{ key: "discard", name: "저장하지 않고 닫기", mark: "" }] }], () => {}),
+    /picker item "discard" has no svg/);
+  assert.throws(() => fillPicker(el, "질문", [{ heading: null, items: [{ key: "keep", name: "닫지 않기", svg: "" }] }], () => {}),
+    /picker item "keep" has no mark/);
+});
