@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1742: mygo element `core.sidebar.head`가 page처럼 창 사이드바의 head row이고, 순서 배지는 그 첫 항목이에요.
 - F1739: host가 folder grant 요청의 답을 그 표면의 창에 전달해요. 전에는 protocol 위반으로 보고 sidecar를 끝냈어요.
 - F1727, F1732, F1733, F1735: wailsv3, tauriv2, mygo에서 `e2e/commands.test.mjs` 18개가 모두 통과해요.
 - F1736: page-wire README와 recording runtime이 runtime이 적용하는 규칙대로, 기록한 케이스마다 시작 케이스 하나를 쓴다고 적어요.

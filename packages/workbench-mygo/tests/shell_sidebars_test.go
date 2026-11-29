@@ -22,7 +22,7 @@ func TestAProjectShowsTheFixedSidebarsOfTheEnvironment(t *testing.T) {
 	}
 	element(t, f.tester, "core.sidebar.section.name", "left/fieldprobe.bookmarks")
 	// The head of a window sidebar shows its place in sidebarOrder, and its label names the side.
-	if head := element(t, f.tester, "core.sidebar.head", "right"); len(head.Text) != 1 || head.Text < "1" || head.Text > "4" {
+	if head := orderBadge(t, f.tester, "right"); len(head.Text) != 1 || head.Text < "1" || head.Text > "4" {
 		t.Fatalf("the head of the right sidebar shows %q, want its place", head.Text)
 	}
 	if status := element(t, f.tester, "core.sidebar.head", "right"); status.Label != "오른쪽 창 사이드바" {

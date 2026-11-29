@@ -36,6 +36,11 @@ func TestTheWindowSidebarHeadIsTheHeightOfACardHead(t *testing.T) {
 	if set := element(t, tt, "core.sidebar", "left").Bounds; set.Y != headH {
 		t.Fatalf("the set of the window sidebar starts %v below its top, want the card head height %v", set.Y, headH)
 	}
+	// The element core.sidebar.head is the head row, which a check compares with the head of the card beside it
+	// (packages/workbench/exposure.json).
+	if head := element(t, tt, "core.sidebar.head", "left").Bounds; head.Y != 0 || head.H != headH || head.W != 190 {
+		t.Fatalf("the element core.sidebar.head is %+v, want the head row 190 wide and %v high at the top", head, headH)
+	}
 }
 
 // The items of the head of a window sidebar are the design gap apart: the order badge, the set name and the layout word follow each
@@ -60,7 +65,7 @@ func TestTheWindowSidebarHeadItemsAreTheDesignGapApart(t *testing.T) {
 	if failed != nil {
 		t.Fatal(failed)
 	}
-	number := element(t, tt, "core.sidebar.head", "left").Bounds
+	number := orderBadge(t, tt, "left").Bounds
 	name, ok := tt.Find("탐색기")
 	if !ok {
 		t.Fatal("the set name of the left head is not drawn")

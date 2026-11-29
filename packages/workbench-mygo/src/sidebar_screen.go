@@ -507,9 +507,10 @@ func drawSidebarHead(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 			badge = "탭"
 		}
 	}
-	// The element core.sidebar.head holds only the place as its text, so the name and the badge stand beside it in the band.
-	setHeader(c, metrics, func() {
-		headNumber(c, binder, frame, metrics, theme.Text)
+	// The element core.sidebar.head is the head row: the place, the name and the badge stand in it, as in the page (sidebarHead of
+	// packages/workbench/components-card.js).
+	setHeader(c, binder, frame, metrics, func() {
+		headNumber(c, frame, metrics, theme.Text)
 		headTitle(c, name, metrics, metrics.HeadNameColor)
 		if badge != "" {
 			headBadge(c, badge, metrics, metrics.HeadDescColor)

@@ -40,14 +40,25 @@ func footRow(t *testing.T) float32 {
 	return float32(foot)
 }
 
+// orderBadge returns the order badge of the head of the window sidebar side: the first element of its head row, the element
+// core.sidebar.head (docs/spec/external-sidebars.md#sidebar-head-and-edge).
+func orderBadge(t *testing.T, tt *ui.Tester, side string) ui.ElementNode {
+	t.Helper()
+	head := element(t, tt, "core.sidebar.head", side)
+	if len(head.Children) == 0 {
+		t.Fatalf("the head of the %s sidebar holds no element", side)
+	}
+	return head.Children[0]
+}
+
 // The head of each drawn window sidebar shows the position of its side in sidebarOrder, counted from 1.
 func TestTheHeadOfAWindowSidebarShowsItsPlacementNumber(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
 	f.run("core.settings.set", map[string]any{"patch": map[string]any{"sidebarOrder": []string{"right", "bottom", "left", "top"}}, "scope": "common"})
-	if text := element(t, f.tester, "core.sidebar.head", "left").Text; text != "3" {
+	if text := orderBadge(t, f.tester, "left").Text; text != "3" {
 		t.Fatalf("the head of the left sidebar shows %q, want its place 3", text)
 	}
-	if text := element(t, f.tester, "core.sidebar.head", "right").Text; text != "1" {
+	if text := orderBadge(t, f.tester, "right").Text; text != "1" {
 		t.Fatalf("the head of the right sidebar shows %q, want its place 1", text)
 	}
 }
@@ -58,7 +69,7 @@ func TestTheHeadNumberIsDrawnInTheTextColor(t *testing.T) {
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	fg := themeToken(t, "midnight", "dark", "fg")
-	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	box := orderBadge(t, f.tester, "left").Bounds
 	near := func(a, b color.RGBA) bool {
 		d := func(x, y uint8) bool { return int(x)-int(y) < 24 && int(y)-int(x) < 24 }
 		return d(a.R, b.R) && d(a.G, b.G) && d(a.B, b.B)
@@ -113,7 +124,7 @@ func TestTheHeadNumberBoxIsFilledWithTheAccentSoftToken(t *testing.T) {
 	soft, alpha := softTokenOf(t, "midnight", "dark", "acc-soft")
 	mix := func(under, over uint8) uint8 { return uint8(float64(under)*(1-alpha) + float64(over)*alpha + 0.5) }
 	want := color.RGBA{mix(card.R, soft.R), mix(card.G, soft.G), mix(card.B, soft.B), 255}
-	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	box := orderBadge(t, f.tester, "left").Bounds
 	if at := f.pixelOf(box.X+1, box.Y+box.H/2); !closeTo(at, want, 6) {
 		t.Fatalf("the box of the head number is %v, want the accent-soft token over the card %v", at, want)
 	}
@@ -133,7 +144,7 @@ func TestTheHeadNumberBoxHasTheDeclaredHeightAndRadius(t *testing.T) {
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
 	f.settle()
 	card := themeToken(t, "midnight", "dark", "card")
-	box := element(t, f.tester, "core.sidebar.head", "left").Bounds
+	box := orderBadge(t, f.tester, "left").Bounds
 	if box.H != float32(minimum) {
 		t.Fatalf("the box of the head number is %v points high, want the declared %v", box.H, minimum)
 	}

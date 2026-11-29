@@ -238,18 +238,19 @@ func statusText(c *ui.Context, text string, metrics SidebarMetrics, color ui.Col
 	ui.Text(c, text).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).Grow(1).FontSize(metrics.StatusText).TextColor(color)
 }
 
-// setHeader draws the head row of a window sidebar, the design .sb-h, and the space below it.
-func setHeader(c *ui.Context, metrics SidebarMetrics, children func()) {
+// setHeader draws the head row of a window sidebar, the design .sb-h, as the element core.sidebar.head of the sidebar.
+func setHeader(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, children func()) {
 	// A window sidebar is a card, so the row is the head of a card, head-h high, and the set that follows starts below it. It draws no line
 	// below it, as the design .sb-h has no border (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-	ui.Row(c).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, 0, metrics.CardHeadPad).
+	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).Role(ui.RoleStatus).Label(frame.Label).FillWidth().Height(metrics.HeadH).AlignItems(ui.Center).Gap(metrics.SidebarHeadGap).Padding(0, metrics.CardHeadPad, 0, metrics.CardHeadPad).
 		Children(children)
 }
 
 // headNumber draws the place of a sidebar in the set of the window, counted from 1, as the order badge of the design: the text in color
 // on the accent-soft box of the declared minimum size, padding and radius (docs/spec/external-sidebars.md#sidebar-head-and-edge).
-func headNumber(c *ui.Context, binder *Binder, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
-	ui.Row(binder.Name(c, "core.sidebar.head", frame.Sidebar)).AlignItems(ui.Center).Role(ui.RoleStatus).Label(frame.Label).
+func headNumber(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, color ui.Color) {
+	// The badge is a group in the element tree, which holds the place as its text; the head row is the one status of the head.
+	ui.Row(c).AlignItems(ui.Center).Role(ui.RoleGroup).
 		Background(metrics.OrderBg).Radius(metrics.OrderRadius).MinWidth(metrics.OrderMin).Height(metrics.OrderMin).Padding(0, metrics.OrderPad).Children(func() {
 		ui.Text(c, strconv.Itoa(frame.Number)).SingleLine().FontSize(metrics.OrderText).FontWeight(metrics.OrderWeight).Font(metrics.OrderFont).TextColor(color)
 	})

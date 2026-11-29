@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1742: The mygo element `core.sidebar.head` is the head row of a window sidebar, as in the page; the order badge is its first item.
 - F1739: The host delivers the reply of a folder grant request to the window of its surface; it ended the sidecar with a protocol violation before.
 - F1727, F1732, F1733, F1735: `e2e/commands.test.mjs` passes 18 of 18 on wailsv3, tauriv2 and mygo.
 - F1736: The page-wire README and the recording runtime state one start case per recorded case, the rule that the runtime applies.
