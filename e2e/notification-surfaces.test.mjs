@@ -9,13 +9,15 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { START_PLUGIN, fresh } from "./fixture.mjs";
+import { readStillCapture } from "./still-capture.mjs";
 
 const TOAST_FORMS = ["card", "line", "deck"];
 const CENTER_FORMS = ["popover", "drawer"];
 
-/** Takes a still of the window and returns its path, which the check reports so that the captures can be compared. */
+/** Takes a still of the window and returns its path, which the check reports so that the captures can be compared. The session tracks
+ * the folder of the still, so the folder is a recording of the check (e2e/still-capture.mjs). */
 async function still(s, t, name) {
-  const { path } = await s.request("diagnostics.capture.still", {});
+  const { path } = await readStillCapture(s, t);
   t.diagnostic(`${name}: still ${path}`);
   return path;
 }
