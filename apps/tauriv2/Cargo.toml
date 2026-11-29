@@ -37,5 +37,11 @@ name = "view_theme_reload_test"
 harness = false
 required-features = ["host-test"]
 
+# The reload record runs the same way: the main page reload runs in a real window, so this target runs on the main thread of its process.
+[[test]]
+name = "view_reload_record_test"
+harness = false
+required-features = ["host-test"]
+
 [lints]
 workspace = true

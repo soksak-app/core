@@ -2522,9 +2522,6 @@ mod records_test;
 mod page_start_record_test;
 
 #[cfg(test)]
-#[path = "view_call_record_test.rs"]
-mod view_call_record_test;
-
 #[cfg(test)]
 #[path = "debug_follow_notices_test.rs"]
 mod debug_follow_notices_test;
