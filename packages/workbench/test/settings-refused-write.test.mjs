@@ -28,6 +28,9 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 test('a setting write that the host refuses restores the stored value in the store', async () => {
   const wire = selectPageWire('settings-refused-write');
+  // The stored memorySaver is on, and the host refuses the write of its change: the write answers the error of the host.
+  wire.seedWorkspace({ settings: { format: 1, memorySaver: true } });
+  wire.declareSettingsReply({ error: "the configuration directory is read-only" });
   const { connectSettings, set: change, value } = await import('../settings.js?test=refused-write');
   const { orderedCallsAnswered } = await import('../host.js');
   await connectSettings(new HostWorkspaceStore(host));

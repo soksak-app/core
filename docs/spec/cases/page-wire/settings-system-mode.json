@@ -96,30 +96,30 @@
     "theme-3": {
       "type": "object",
       "example": {
-        "scheme": "dark",
+        "scheme": "light",
         "tokens": {
-          "--bg": "#0e0f15",
-          "--card": "#171923",
-          "--fg": "#ececef",
-          "--muted": "#888a96",
-          "--edge": "#33364d",
-          "--rule": "#232534",
-          "--rail": "#7b82ff",
+          "--bg": "#ffffff",
+          "--card": "#f6f7f8",
+          "--fg": "#1a1b23",
+          "--muted": "#636574",
+          "--edge": "#c4c6cf",
+          "--rule": "#e0e0e6",
+          "--rail": "#4a50d0",
           "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364d",
-          "--bg0": "#0b0b0f",
-          "--bg1": "#12141c",
-          "--bg2": "#171923",
-          "--line": "#232534",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
+          "--focus": "#c06a1f",
+          "--no": "#c62828",
+          "--fail": "#c62c93",
+          "--ok": "#17784c",
+          "--warn": "#9e5000",
+          "--bg4": "#ebebf0",
+          "--line2": "#c4c6cf",
+          "--bg0": "#dddee4",
+          "--bg1": "#fefefe",
+          "--bg2": "#f6f7f8",
+          "--line": "#e0e0e6",
+          "--fg2": "#494c5a",
+          "--fg3": "#636574",
+          "--acc-soft": "#4a50d02b",
           "--r": "10px",
           "--half-gap": "6px",
           "--bw": "1px",
@@ -342,57 +342,43 @@
     {
       "reply": {
         "result": {
+          "projects": [],
           "common": {
             "mode": "system"
           },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-aaaaaa",
-              "title": "project",
-              "root": "/work/project",
-              "identity": "id",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "focusedId": "main",
-                    "named": 0,
-                    "windowSidebars": {},
-                    "sidebars": {},
-                    "leader": "main",
-                    "lastCard": 1,
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaa1",
-                              "plugin": "fixture",
-                              "title": "fixture",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaa1"
-                        }
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
+          "pluginData": {}
         }
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-3"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -406,7 +392,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": "$theme-3"
+        "payload": "$theme-4"
       }
     },
     {
@@ -438,7 +424,7 @@
     {
       "call": {
         "name": "setTheme",
-        "payload": "$theme-4"
+        "payload": "$theme-5"
       }
     },
     {
@@ -457,56 +443,11 @@
     {
       "reply": {
         "result": {
+          "projects": [],
           "common": {
             "mode": "dark"
           },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-aaaaaa",
-              "title": "project",
-              "root": "/work/project",
-              "identity": "id",
-              "color": "#fff",
-              "named": 2,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "focusedId": "main",
-                    "named": 0,
-                    "windowSidebars": {},
-                    "sidebars": {},
-                    "leader": "main",
-                    "lastCard": 1,
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaa1",
-                              "plugin": "fixture",
-                              "title": "fixture",
-                              "origin": {
-                                "directory": null
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaa1"
-                        }
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
+          "pluginData": {}
         }
       }
     },

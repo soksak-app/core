@@ -121,7 +121,7 @@ test("a background session opens only for a tab without a mounted surface and en
     return wire.calls.filter(({ name, payload }) => name === "log" && payload?.action === "batch")
       .flatMap(({ payload }) => payload.events).filter(({ level }) => level === "warn" || level === "error");
   };
-  const layoutOf = (id) => ({ id, title: "session", root: "/work/session", color: "#fff", named: 1, activeSpaceId: "spc-aaaaaa",
+  const layoutOf = (id) => ({ id, title: "session", root: "/work/session", identity: "id", color: "#fff", named: 1, activeSpaceId: "spc-aaaaaa",
     spaces: [{ id: "spc-aaaaaa", title: "SPACE1", layout: STORED_LAYOUT }], settings: {} });
   // The start of the document is the first event that leaves the log; its flush anchors the clock of the page with the host, so the later
   // calls of the page follow it in a fixed order.
@@ -134,6 +134,21 @@ test("a background session opens only for a tab without a mounted surface and en
     await settled();
     assert.equal(projects.initialProjectContextReady(), false, "the project context was committed before the activation");
     assert.deepEqual(wire.calls.filter(({ name }) => name === "sidecarSend"), [], "the preview opened a background session before the project context was committed");
+    // The window receives the project of its address with its stored layout, and the folder of the project opens as the stored identity.
+    wire.seedWorkspace({ settings: { format: 1, "diagnostics.log": { lifecycle: "info" } }, projects: { format: 4, projects: [layoutOf("prj-session")] }, open: [], geometry: { x: 1, y: 2, width: 300, height: 200 } });
+    wire.declareReply("projectFolder", { result: { root: "/work/session", identity: "id" } });
+    wire.declareReply("projectOpen", { result: { local: true, staged: true } });
+    wire.declareReply("workspace:tabSessions", { result: [] });
+    wire.declareReply("surfaceFocus", { result: null });
+    // A log batch of the page is answered with no result, as the host stores the events of the page.
+    wire.declareReply("log:batch", { result: null });
+    wire.declareReply("projectShown", { result: null });
+    wire.declareReply("windowReady", { result: null });
+    wire.declareReply("sidecarListen", { result: null });
+    wire.declareReply("waitPresented", { result: "$presented-ms" });
+    wire.declareReply("sidecarSend", { result: null });
+    // The first tab state read answers an empty store, and the read of the failed initialisation is refused by the host.
+    wire.declareReply("workspace:tabState", [{ result: null }, { error: "tab-state store open failed" }]);
     const store = new HostWorkspaceStore(host);
     await connectSettings(store);
     await projects.initialise(store, () => false);

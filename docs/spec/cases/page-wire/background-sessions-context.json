@@ -286,559 +286,50 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "dc09e030-8f8a-4c49-a27b-7c3f65d7d4c7",
+      "source": "page"
+    },
+    "root-prj-session": {
+      "type": "string",
+      "example": "/work/session",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "tab-bbbbbb",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-aaaaaa",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "p85a285a5-db35-4d03-ba96-357297cffc3f.2",
+      "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-65f1c495",
   "steps": [
     {
       "call": {
-        "name": "notificationState"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "authorization": "$authorization",
-          "error": null
-        }
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.start",
-              "fields": {
-                "started_at": "<measured>",
-                "url": "http://localhost/?project=prj-session"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.log": {
-              "lifecycle": "info"
-            }
-          },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-session",
-              "title": "session",
-              "root": "/work/session",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaaa",
-                              "plugin": "fixture-session",
-                              "title": "shown",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            },
-                            {
-                              "id": "tab-bbbbbb",
-                              "plugin": "fixture-session",
-                              "title": "hidden",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaaa"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1,
-                    "focusedId": "main",
-                    "windowSidebars": {},
-                    "named": 0,
-                    "sidebars": {}
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$menu-language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.log": {
-              "lifecycle": "info"
-            }
-          },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-session",
-              "title": "session",
-              "root": "/work/session",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaaa",
-                              "plugin": "fixture-session",
-                              "title": "shown",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            },
-                            {
-                              "id": "tab-bbbbbb",
-                              "plugin": "fixture-session",
-                              "title": "hidden",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaaa"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1,
-                    "focusedId": "main",
-                    "windowSidebars": {},
-                    "named": 0,
-                    "sidebars": {}
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/session"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/session",
-          "identity": "id"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectOpen",
-        "payload": {
-          "id": "prj-session",
-          "root": "/work/session",
-          "separate": true,
-          "geometry": null
-        },
-        "cids": [
-          "$cid-1"
-        ]
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "local": true,
-          "staged": true
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.log": {
-              "lifecycle": "info"
-            }
-          },
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-session",
-              "title": "session",
-              "root": "/work/session",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-aaaaaa",
-              "spaces": [
-                {
-                  "id": "spc-aaaaaa",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-aaaaaa",
-                              "plugin": "fixture-session",
-                              "title": "shown",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            },
-                            {
-                              "id": "tab-bbbbbb",
-                              "plugin": "fixture-session",
-                              "title": "hidden",
-                              "origin": {
-                                "directory": "/work/session"
-                              },
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-aaaaaa"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1,
-                    "focusedId": "main",
-                    "windowSidebars": {},
-                    "named": 0,
-                    "sidebars": {}
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectShown",
-        "payload": {
-          "project": {
-            "id": "prj-session",
-            "root": "/work/session",
-            "title": "session"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarListen",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "id": "tab-bbbbbb",
-          "on": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "waitPresented"
-      }
-    },
-    {
-      "reply": {
-        "result": "$presented-ms"
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.background.session",
-              "fields": {
-                "tab": "tab-bbbbbb",
-                "plugin": "fixture-session",
-                "sidecar": "@scope/fixture-sidecar",
-                "action": "open",
-                "surface": "absent"
-              }
-            },
-            {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.background.session",
-              "fields": {
-                "tab": "tab-cccccc",
-                "plugin": "fixture-session",
-                "sidecar": "@scope/fixture-sidecar",
-                "action": "owned",
-                "surface": "absent"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-session",
-          "patch": {
-            "lastOpened": "<measured>"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "sidecarSend",
-        "payload": {
-          "sidecar": "@scope/fixture-sidecar",
-          "surface": "tab-bbbbbb",
-          "body": {
-            "directory": "/work/session",
-            "program": "claude",
-            "args": [
-              "--verbose"
-            ],
-            "operation": "open"
-          },
-          "cids": []
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -848,9 +339,9 @@
               }
             },
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -875,13 +366,13 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.background.session",
               "fields": {
-                "tab": "tab-aaaaaa",
+                "tab": "$generated-5",
                 "plugin": "fixture-session",
                 "sidecar": "@scope/fixture-sidecar",
                 "action": "skip",
@@ -904,9 +395,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-7",
-              "mono_ns": "$mono-ns-7",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -946,13 +437,13 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-8",
-              "mono_ns": "$mono-ns-8",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.background.session",
               "fields": {
-                "tab": "tab-bbbbbb",
+                "tab": "$generated-3",
                 "plugin": "fixture-session",
                 "sidecar": "@scope/fixture-sidecar",
                 "action": "stop",
@@ -975,9 +466,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-9",
-              "mono_ns": "$mono-ns-9",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -1024,12 +515,11 @@
               "lifecycle": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-session",
               "title": "session",
-              "root": "/work/session",
+              "root": "$root-prj-session",
               "identity": "id",
               "color": "#fff",
               "named": 1,
@@ -1049,7 +539,7 @@
                               "plugin": "fixture-session",
                               "title": "shown",
                               "origin": {
-                                "directory": "/work/session"
+                                "directory": "$root-prj-session"
                               },
                               "role": null
                             },
@@ -1058,9 +548,27 @@
                               "plugin": "fixture-session",
                               "title": "hidden",
                               "origin": {
-                                "directory": "/work/session"
+                                "directory": "$root-prj-session"
                               },
-                              "role": null
+                              "role": null,
+                              "params": {
+                                "program": "claude",
+                                "args": [
+                                  "--verbose"
+                                ]
+                              }
+                            },
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-session",
+                              "title": "member",
+                              "origin": {
+                                "directory": "$root-prj-session"
+                              },
+                              "role": null,
+                              "params": {
+                                "session": "owned-1"
+                              }
                             }
                           ],
                           "activeId": "tab-aaaaaa"
@@ -1076,9 +584,17 @@
                   }
                 }
               ],
-              "settings": {}
+              "settings": {},
+              "lastOpened": 1795916153055
             }
           ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": "$tab-bytes",
+            "width": 300,
+            "height": 200
+          },
           "open": []
         }
       }
@@ -1103,9 +619,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-10",
-              "mono_ns": "$mono-ns-10",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -1143,9 +659,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-11",
-              "mono_ns": "$mono-ns-11",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {

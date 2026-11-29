@@ -92,6 +92,11 @@
       "type": "integer",
       "example": 5000000789,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
     }
   },
   "start": "start-8475f4a4",
@@ -324,7 +329,7 @@
     },
     {
       "reply": {
-        "result": "$bytes"
+        "result": "$tab-bytes"
       }
     },
     {
@@ -334,8 +339,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$flush-ts-us-b1e2",
-              "mono_ns": "$flush-mono-ns-b1e2",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
@@ -346,8 +351,8 @@
               }
             },
             {
-              "ts_us": "$flush-ts-us-b1e3",
-              "mono_ns": "$flush-mono-ns-b1e3",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",

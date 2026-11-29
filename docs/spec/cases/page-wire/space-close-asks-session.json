@@ -1386,6 +1386,16 @@
       "type": "number",
       "example": 2,
       "source": "host"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "24f327c9-0c41-4381-a457-bb574967bf89",
+      "source": "page"
     }
   },
   "start": "start-b1cb61de",
@@ -1559,13 +1569,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/one"
+        "payload": "$root-prj-one"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/one",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -1575,7 +1585,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "/work/one",
+          "root": "$root-prj-one",
           "separate": true,
           "geometry": null
         },
@@ -1587,7 +1597,8 @@
     {
       "reply": {
         "result": {
-          "local": true
+          "local": true,
+          "staged": true
         }
       }
     },
@@ -1731,13 +1742,16 @@
                 "$generated-1"
               ]
             }
-          ]
+          ],
+          "pluginData": {},
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          },
+          "open": []
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -1746,7 +1760,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "/work/one",
+            "root": "$root-prj-one",
             "title": "one"
           }
         }
@@ -1830,12 +1844,12 @@
             {
               "surface": "tab-bbbbbb",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             },
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             }
           ]
         }
@@ -1902,7 +1916,10 @@
                             "id": "tab-cccccc",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-cccccc"
@@ -1931,7 +1948,10 @@
                             "id": "tab-dddddd",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-dddddd"
@@ -2013,7 +2033,10 @@
                             "id": "tab-dddddd",
                             "plugin": "fixture-space-close",
                             "title": "document",
-                            "role": null
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
                           }
                         ],
                         "activeId": "tab-dddddd"
@@ -2097,7 +2120,7 @@
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "/work/one"
+              "root": "$root-prj-one"
             }
           ]
         }

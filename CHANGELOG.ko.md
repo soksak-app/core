@@ -27,6 +27,13 @@
 - F1631: page-wire case `space-close-asks-session`을 테스트에서 `startPage`의 start member와 함께 다시 기록한다. 테스트는 프로젝트의 workspace를 시드하고, 레이아웃 복사는 저장 형식이 요구하는 `leader`와 `lastCard`를 유지한다.
 - F1638: 거부된 tab 저장은 작업 이름과 cause를 tab 오류 한도 안에서 보이고, 전체 cause는 애플리케이션 로그에 쓰므로 저장 catch가 긴 cause에서 더 이상 throw하지 않는다.
 - F1635: page-wire reader는 log clock step을 재생에서만 거부하므로, 기록이 그 step을 가진 case를 대체할 수 있다.
+- F1634: `markStart`가 요구하는 start member를 가진 page-wire case 여덟 개를 테스트에서 다시 기록한다: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state`, `view-events-settings`.
+- F1648: page-wire 사례 `background-sessions-context`를 테스트에서 다시 기록한다. 테스트는 프로젝트 폴더, tab session, 창과 sidecar 응답, 실패한 초기화의 tab state 응답 순서를 선언하고, 저장된 프로젝트에 identity와 info 로그 정책을 시드한다. 단언은 바꾸지 않는다.
+- F1646: page-wire 기록은 원본 case가 settings 쓰기에 거부가 아닌 결과를 답하면 공통 settings 쓰기를 저장하여 다음 스냅샷이 그 쓰기를 보이게 한다. case `settings-debug-switch-policy`와 `settings-log-policy`는 빈 workspace를 시드하는 테스트에서 다시 기록한다.
+- F1640: page-wire case `settings-core-values`를 테스트에서 다시 기록한다. 테스트가 읽는 두 저장 스냅샷(잘못된 gap과 빈 settings)을 declareNextSnapshotReply로 선언한다.
+- F1639: page-wire case `settings-refused-write`와 `settings-switch-order`를 테스트에서 다시 기록한다. refused-write 테스트는 저장된 memorySaver를 시드하고 호스트의 거부를 선언하며, switch-order 테스트는 holdNext로 settings 쓰기를 보류한다.
+- F1637: settings 테스트의 page-wire case 여섯 개를 테스트에서 다시 기록한다: `settings-performance-flag`, `settings-external-performance`, `settings-absent-plugin`, `settings-refused-project-file`, `settings-actor`, `settings-change-read`. 테스트는 기록이 시작할 때 읽는 저장된 settings를 시드한다.
+- F1631: page-wire case `space-close-asks-session`을 테스트에서 `startPage`의 start member와 함께 다시 기록한다. 테스트는 프로젝트의 workspace를 시드하고, 레이아웃 복사는 저장 형식이 요구하는 `leader`와 `lastCard`를 유지한다.
 - F1616: page-wire case `settings-agents-summary`를 agents summary 검사의 흐름으로 다시 기록한 자체 case로 둔다. `setup-parts-settings`는 `setupInstall`을 호출하는 `settings-setup`용으로 남기고, agents summary 검사는 그 호출을 하지 않으므로 이 case를 쓰지 않는다. summary 검사는 `settings-agents-summary`를 선택한다.
 - F1289-2-4: tab-state readiness 테스트의 page-wire case는 page가 첫 host 호출 전에 보내는 시작 `setTheme`과 `appearance` 호출을 기록한다.
 - F1609: `startOwnedSessions`는 복원된 session의 각 owner가 listener를 등록한 뒤 끝나므로, 복원된 session의 notice가 owner에 도달한다. `owned-sessions-program` 검사는 두 번째 session의 listen이 보내지기 전에 첫 notice를 전달해 main에서 실패했고, 이 변경 후 통과한다.

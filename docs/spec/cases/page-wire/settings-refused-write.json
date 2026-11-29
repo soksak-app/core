@@ -307,8 +307,8 @@
           "common": {
             "memorySaver": true
           },
-          "pluginData": {},
-          "projects": []
+          "projects": [],
+          "pluginData": {}
         }
       }
     },
