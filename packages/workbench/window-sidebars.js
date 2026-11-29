@@ -192,6 +192,24 @@ export function windowSidebarsArranged(grid, arranged) {
   });
 }
 
+/** Closes each window sidebar of the plane that leaves(card) selects; a sidebar that cannot leave yet waits until another selected
+ * window sidebar has left. Returns whether a sidebar left. */
+function removeWindowSidebars(grid, leaves) {
+  const leaving = () => grid.cards.filter(card => windowSidebar(card.id) && leaves(card));
+  let removed = false;
+  for (let left = leaving(); left.length; left = leaving()) {
+    const closed = left.find(card => {
+      grid.setFixed(card.id, false);
+      if (grid.close(card.id)) return true;
+      grid.setFixed(card.id, true);
+      return false;
+    });
+    if (!closed) throw new Error(`cannot remove window sidebars ${left.map(card => card.id).join(", ")}`);
+    removed = true;
+  }
+  return removed;
+}
+
 /**
  * Arranges the window sidebars in the order (docs/spec/external-sidebars.md#fixed-placement-and-persistence). order lists the four sides,
  * sides are the sides that have a choice, and shown(side) is the switch of a side. When the window sidebars of the plane already stand
@@ -207,21 +225,16 @@ export function windowSidebarsArranged(grid, arranged) {
 export function arrangeWindowSidebars(grid, order, sides, records, initialWidth, shown) {
   const arranged = arrangedSides(order, sides, shown);
   reconcileWindowSidebars(records, [...arranged, ...grid.cards.filter(card => windowSidebar(card.id)).map(card => card.id)].map(id => ({ id })), initialWidth);
+  // A plane without a size, such as one adopted while the settings tab or the project home is in front, holds no insertion and no
+  // width to keep: the sidebars of sides that the arrangement leaves out leave it, and the arranged sides wait for the next
+  // arrangement after the plane has a size.
+  if (!(grid.width > 0 && grid.height > 0)) return removeWindowSidebars(grid, card => !arranged.includes(card.id));
   const token = planeToken(grid);
   const seen = dockedPlanes.get(grid);
   keepWindowSidebarWidths(grid.cards, records);
   // A dock that this plane state already refused is not attempted again, so a plane that holds no size for a sidebar keeps answering.
   if (windowSidebarsArranged(grid, arranged) || (seen?.token === token && JSON.stringify(seen.refused) === JSON.stringify(arranged))) return false;
-  // A sidebar that cannot leave yet waits until another window sidebar has left.
-  for (let left = grid.cards.filter(card => windowSidebar(card.id)); left.length; left = grid.cards.filter(card => windowSidebar(card.id))) {
-    const closed = left.find(card => {
-      grid.setFixed(card.id, false);
-      if (grid.close(card.id)) return true;
-      grid.setFixed(card.id, true);
-      return false;
-    });
-    if (!closed) throw new Error(`cannot remove window sidebars ${left.map(card => card.id).join(", ")}`);
-  }
+  removeWindowSidebars(grid, () => true);
   const unplaceable = [];
   for (const side of [...arranged].reverse()) {
     const axis = windowAxis(side);

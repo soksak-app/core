@@ -40,4 +40,13 @@ test("a plane adopted while hidden places its window sidebars once it is shown",
   plane.setGap(settings.halfGap());
   plane.settle();
   assert.ok(plane.currentGrid().card("left"), "the shown plane did not place the left window sidebar");
+  // A layout that holds the left sidebar, adopted while the plane is hidden, draws without an error and places the sidebar when shown.
+  const kept = plane.capture();
+  shown = false;
+  plane.adopt(kept, "spc-bbbbbb");
+  plane.settle();
+  shown = true;
+  plane.setGap(settings.halfGap());
+  plane.settle();
+  assert.ok(plane.currentGrid().card("left"), "the shown plane did not place the left window sidebar of the adopted layout");
 });

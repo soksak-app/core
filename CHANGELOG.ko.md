@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1728: 크기 없는 plane은 선택이 없는 side의 window sidebar를 남겨 draw를 실패시키지 않고 제거해요.
 - F1726: settings tab이나 project home이 앞에 있을 때 adopt한 plane이 보이게 되면 window sidebar를 배치해요.
 - F1725: status `core.settings-tab`의 각 control이 그룹의 주 버튼인지 알려줘요.
 - F1720: web workbench의 status `core.settings-tab`이 mygo workbench처럼 control의 command를 params와 함께 줘요.

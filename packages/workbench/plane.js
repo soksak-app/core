@@ -1330,15 +1330,15 @@ function drawCardSidebars(el, card, rect) {
   return spaceFoldText(presentation);
 }
 
+/* Whether the last settle found the grid without a size, so that its window sidebars wait for the size of the shown plane. */
+let unsized = false;
+
 /**
  * Arranges the window sidebars of the four sides in the order of sidebarOrder (arrangeWindowSidebars of window-sidebars.js).
  *
  * It uses `insertAt` and not `splitToward`. A split inherits the row range of the split card and occupies only one row,
  * but a sidebar must reach along its side as far as the order lets it.
  */
-/* Whether the last settle found the grid without a size, so that its window sidebars wait for the size of the shown plane. */
-let unsized = false;
-
 function settle() {
   if (!grid) return;
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
@@ -1346,12 +1346,11 @@ function settle() {
   closePicker("settled");
   // The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
   // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
-  // sidebars wait until the view gives the grid the size of the shown plane (onChange with the reason resize).
+  // arrangement only removes the sidebars of sides without a choice, and the others wait until the view gives the grid the size of
+  // the shown plane (onChange with the reason resize).
   unsized = !(grid.width > 0 && grid.height > 0);
-  if (!unsized) {
-    arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
-      windowSidebars, value("sidebarWidth"), side => value(side));
-  }
+  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
+    windowSidebars, value("sidebarWidth"), side => value(side));
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it

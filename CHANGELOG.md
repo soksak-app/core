@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1728: A plane without a size removes the window sidebars of sides without a choice instead of keeping them for a draw that fails.
 - F1726: A plane adopted while the settings tab or the project home is in front places its window sidebars once it is shown.
 - F1725: Each control of the status `core.settings-tab` says whether it is the primary button of its group.
 - F1720: The status `core.settings-tab` of the web workbench gives the command of a control with its params, as the mygo workbench does.

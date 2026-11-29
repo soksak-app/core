@@ -63,3 +63,20 @@ test("a window sidebar whose saved size leaves no room docks at the largest size
   assert.equal(tight.card("top"), undefined, "the dock left a sidebar where no size holds");
   assert.equal(arrangeWindowSidebars(tight, ORDER, ["top"], {}, 190, () => true), false, "a quiet settle attempted the refused arrangement");
 });
+
+// A plane without a size, adopted while the settings tab or the project home is in front, holds no window sidebar of a side that the
+// arrangement leaves out and inserts none until it has a size; the arrangement then places the sides that wait
+// (docs/spec/external-sidebars.md#fixed-placement-and-persistence).
+test("a grid without a size removes the window sidebars that the arrangement leaves out and places the others once it has a size", () => {
+  const sized = new Soksak({ root: { card: "content" } }, { width: 1000, height: 800 });
+  const records = {};
+  assert.equal(arrangeWindowSidebars(sized, ORDER, ["left"], records, 190, () => true), true);
+  const grid = new Soksak(sized.toJSON());
+  assert.ok(grid.card("left"), "the layout of the test holds no left sidebar");
+  assert.equal(arrangeWindowSidebars(grid, ORDER, ["right"], records, 190, () => true), true, "the unsized grid kept the left sidebar");
+  assert.equal(grid.card("left"), undefined, "the unsized grid kept the window sidebar of a side that the arrangement leaves out");
+  assert.equal(grid.card("right"), undefined, "the unsized grid placed a window sidebar");
+  grid.resize(1000, 800);
+  assert.equal(arrangeWindowSidebars(grid, ORDER, ["right"], records, 190, () => true), true);
+  assert.ok(grid.card("right"), "the sized grid did not place the right sidebar");
+});
