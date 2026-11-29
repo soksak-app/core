@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1669-1: 알림 surface 검사가 `readStillCapture`로 still을 찍어서 session이 그 폴더를 추적한다.
+- F1661-2: 찾아보기 window 검사가 30개보다 적은 plugin의 catalog에서 더 보기 버튼이 없음을 요구한다.
 - F1290-11-3: mygo shell이 각 toast를 overlay에서 한 번만 그리고, `drawWork`는 더 이상 toast를 두 번째로 그리지 않는다.
 - F1217-18-16-3: mygo bar 시험이 F1217-18-16-1이 그리는 대로 space tab 행을 --bg1과 --line 선으로 기대한다.
 - F1434-2: Go host가 menu quit의 event type을 main thread 단계에서 읽어서 wailsv3 Quit item의 quit이 더 이상 application을 SIGABRT로 끝내지 않는다.

@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1669-1: The notification surface check takes its stills through `readStillCapture`, so the session tracks their folders.
+- F1661-2: The browse window check requires that the more button is absent for a catalog of fewer than 30 plugins.
 - F1290-11-3: The mygo shell draws each toast once, in its overlay; `drawWork` no longer draws the toasts a second time.
 - F1217-18-16-3: The mygo bar tests expect the space tab row in --bg1 with the --line rule, as F1217-18-16-1 draws it.
 - F1434-2: The Go hosts read the event type of a menu quit in a step of the main thread, so a quit from the Quit item of wailsv3 no longer ends the application with SIGABRT.
