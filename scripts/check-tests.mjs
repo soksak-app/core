@@ -319,6 +319,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1638",
+    implementation: [{file: "packages/workbench/plane.js", symbol: "function reportSaveError("}],
+    tests: [{file: "packages/workbench/test/plane-save-refusal.test.mjs", id: "a save refused with a cause longer than the tab error limit shows the operation and the cause, and nothing is unhandled"}],
+    expected: "A refused tab save shows its operation and the cause within the tab error limit, and the full cause goes to the application log.",
+    levels: ["unit"],
+  },
+  {
     id: "F1585",
     implementation: [{file: "packages/workbench/tab-reports.js", symbol: "function notify()"}],
     tests: [{file: "packages/workbench/test/debug-timeline-ui-overlay-toast.test.mjs", id: "an error toast that arrives while the debug view is shown is in the last overlay copy that the page sends"}],

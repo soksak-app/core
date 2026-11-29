@@ -2489,6 +2489,29 @@ export function closeCard(id) {
 }
 
 /**
+ * Shows the refusal of the save command `save` of the tab tabId. The shown text names the operation and keeps the cause up to the
+ * tab error limit, which cuts the cause by characters with an ellipsis; the full cause goes to the application log (docs/spec/plugins.md#tab-reports).
+ */
+function reportSaveError(tabId, save, error) {
+  // default: a thrown value that is not an Error has no message, so its String form is the cause.
+  const cause = String(error?.message ?? error).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+  report(`${save} failed on tab ${tabId}: ${cause}`);
+  const prefix = `저장하지 못했습니다 · ${save}: `;
+  const limit = 1024;
+  let shown = `${prefix}${cause}`;
+  if (shown.length > limit) {
+    const ellipsis = "…";
+    let kept = "";
+    for (const character of cause) {
+      if (prefix.length + kept.length + character.length + ellipsis.length > limit) break;
+      kept += character;
+    }
+    shown = `${prefix}${kept}${ellipsis}`;
+  }
+  reportError(tabId, shown);
+}
+
+/**
  * Asks whether to save, discard or keep the modified tab t of the card cardId (docs/spec/plugins.md#tab-reports).
  * then runs after the tab has closed.
  */
@@ -2507,7 +2530,7 @@ function askBeforeClose(cardId, t, then) {
       try {
         await registry.run(save, {}, t.id);
       } catch (error) {
-        reportError(t.id, `저장하지 못했습니다 · ${save}: ${error.message}`);
+        reportSaveError(t.id, save, error);
         settle();
         return;
       }
@@ -2571,7 +2594,7 @@ function askModified(cardId, t, words) {
         try {
           await registry.run(save, {}, t.id);
         } catch (error) {
-          reportError(t.id, `저장하지 못했습니다 · ${save}: ${error.message}`);
+          reportSaveError(t.id, save, error);
           settle();
           return resolve(false);
         }
