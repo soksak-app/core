@@ -144,7 +144,8 @@ func (s *Shell) drawLogo(c *ui.Context) {
 	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
 }
 
-// drawLogoAt draws the brand logo at height DIPs, keeping its declared proportions.
+// drawLogoAt draws the brand logo at height DIPs, keeping its declared proportions, in the brand text colour of the mode; the title bar
+// and the project home draw it alike (docs/spec/projects.md#project-home).
 func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 	box := s.options.Declared.ChromeValue("brand-logo-box")
 	var left, top, wide, high float32
@@ -156,18 +157,7 @@ func (s *Shell) drawLogoAt(c *ui.Context, height float32) {
 	if s.settings.Scheme() == "light" {
 		mode = "brand-text-light"
 	}
-	s.drawLogoIn(c, height, s.options.Declared.ChromeValue(mode))
-}
-
-// drawLogoIn draws the brand logo at height in the color text. The window chrome takes the brand text color of the theme; the project
-// home takes the accent, as the brand mark of the design launcher does (settings-36 11.html, .ln-brand .ico).
-func (s *Shell) drawLogoIn(c *ui.Context, height float32, text string) {
-	box := s.options.Declared.ChromeValue("brand-logo-box")
-	var left, top, wide, high float32
-	if _, err := fmt.Sscanf(box, "%g %g %g %g", &left, &top, &wide, &high); err != nil {
-		s.fail(fmt.Errorf("the chrome value brand-logo-box %q: %w", box, err))
-		return
-	}
+	text := s.options.Declared.ChromeValue(mode)
 	ui.Image(c, s.declaredIcon(box, "", strings.ReplaceAll(s.options.Declared.Icons["brand-logo"], "currentColor", text))).Size(height*wide/high, height)
 }
 

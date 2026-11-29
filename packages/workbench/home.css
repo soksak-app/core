@@ -11,9 +11,9 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 /* The launcher column: centred, at most 660 points wide, with a 12 point gap between its parts. */
 .home__panel{display:flex;flex-direction:column;gap:var(--space-3);width:min(var(--home-w),var(--fill));min-width:0}
 .home__brand{display:flex;align-items:center;gap:var(--home-brand-gap);margin-bottom:var(--home-brand-below);color:var(--fg)}
-.home__logo{display:grid;color:var(--rail)}
-.home__logo svg{width:var(--home-brand-mark);height:var(--home-brand-mark)}
-.home__name{font-family:var(--ui-mono-font);font-size:var(--home-brand-text);font-weight:700;letter-spacing:var(--letter-spacing)}
+/* The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home). */
+.home__logo{display:block;height:var(--home-brand-mark);width:auto;color:var(--brand-text-dark)}
+:root[data-mode=light] .home__logo{color:var(--brand-text-light)}
 .home__question{color:var(--muted);font-size:var(--set-text)}
 .home__search{position:relative;display:block}
 .home__search-icon{position:absolute;left:var(--home-search-icon-x);top:var(--home-search-icon-y);color:var(--muted)}

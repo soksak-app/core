@@ -130,7 +130,7 @@ type metrics struct {
 	homeRowPadY, homeRowMinH                                                                                               float32
 	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY       float32
 	homeSearchKeyTop, homeSearchKeyEnd                                                                                     float32
-	homeBrandGap, homeBrandBelow, homeBrandMark, homeBrandText, homeNameGap, homeNameText, setText, setTextHelp, setTextXs float32
+	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeNameText, setText, setTextHelp, setTextXs float32
 	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                    float32
 	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                     float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
@@ -304,7 +304,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-brand-gap", &m.homeBrandGap)
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
-	read("home-brand-text", &m.homeBrandText)
 	read("home-name-gap", &m.homeNameGap)
 	read("home-name-text", &m.homeNameText)
 	read("set-text", &m.setText)

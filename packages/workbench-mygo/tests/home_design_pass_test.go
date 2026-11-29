@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // The project home draws the values of the design launcher (settings-36 11.html, renderLauncher and the .ln rules): the column on
-// bg1, the list border and the row lines in rule, the selected row in acc-soft, the notes in fg2, the logo in the accent, and the
-// open badge as the Badge of the acc tone. Each value is read from the pixels of the window, which the palette of the theme gives.
+// bg1, the list border and the row lines in rule, the selected row in acc-soft, the notes in fg2, the soksak logo in the brand text
+// colour, and the open badge as the Badge of the acc tone. Each value is read from the pixels of the window, which the palette of the theme gives.
 
 // findNode returns the first node of the tree that the match accepts, searching the children of every node.
 func findNode(nodes []ui.ElementNode, match func(ui.ElementNode) bool) (ui.ElementNode, bool) {
@@ -136,14 +137,19 @@ func TestTheProjectHomeDrawsTheLauncherValuesOfTheDesign(t *testing.T) {
 	if p, want := f.pixelOf(upperRow.Bounds.X+4, upperRow.Bounds.Y+upperRow.Bounds.H/2), tinted(palette.Card, palette.AccSoft); !sameAs(p, want) {
 		t.Errorf("the selected row is %v, want acc-soft over card %v", p, want)
 	}
-	// The logo of the home is the accent, not the warning color.
+	// The logo of the home is the soksak logo of the title bar, whose wordmark takes the brand text colour of the dark mode
+	// (docs/spec/projects.md#project-home), and has no pixel of the warning color.
 	// The chrome of the window draws its own logo above the home, so the home logo is the lowest node labelled soksak.
 	logo, ok := lowestLabelled(tree, "soksak")
 	if !ok {
 		t.Fatal("the home has no logo")
 	}
-	if got := countNear(f, logo, palette.Rail); got == 0 {
-		t.Errorf("the logo has no pixel of the accent %v", palette.Rail)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := searchDesignColor(t, declared.ChromeValue("brand-text-dark")); countNear(f, logo, text) == 0 {
+		t.Errorf("the logo has no pixel of the brand text colour %v", text)
 	}
 	if got := countNear(f, logo, palette.Focus); got != 0 {
 		t.Errorf("the logo has %d pixels of the warning color %v", got, palette.Focus)

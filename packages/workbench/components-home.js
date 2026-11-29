@@ -1,6 +1,7 @@
 // The components of the project home (docs/spec/projects.md#project-home). Each object of the home is drawn here once, and home.js
 // composes these components. A component carries its element name and runs its declared command through the shared binder (commands.js).
 import { mark } from "./commands.js";
+import { drawBrandLogo } from "./components-shell.js";
 import { homeIcon } from "./icons.js";
 import { badge } from "./settings-components.js";
 
@@ -28,13 +29,14 @@ export function homeScreen({ brand, search, actions, list, hint }) {
   return main;
 }
 
-/** The brand line: the logo mark, the name and the question of the launcher. */
+/** The brand line: the soksak logo of the title bar, its icon tile and its wordmark, and the question of the launcher. */
 export function homeBrand() {
   const brand = element("div", "home__brand");
-  const logo = element("span", "home__logo");
+  const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  logo.setAttribute("class", "home__logo");
   logo.setAttribute("aria-hidden", "true");
-  logo.innerHTML = homeIcon("logo");
-  brand.append(logo, element("span", "home__name", "SOKSAK"), element("span", "home__question", "어디서 시작할까?"));
+  drawBrandLogo(logo);
+  brand.append(logo, element("span", "home__question", "어디서 시작할까?"));
   return brand;
 }
 

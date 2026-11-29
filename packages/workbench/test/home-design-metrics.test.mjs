@@ -10,7 +10,7 @@ const css = readFileSync(new URL("../home.css", import.meta.url), "utf8");
 // Metric name and the design value it carries. The reused metrics are the existing ones that carry the same value.
 const DESIGN = {
   "home-pad-top": "48px", "home-pad-x": "24px", "home-pad-bottom": "28px",
-  "home-brand-gap": "10px", "home-brand-below": "6px", "home-brand-mark": "22px", "home-brand-text": "14px",
+  "home-brand-gap": "10px", "home-brand-below": "6px", "home-brand-mark": "22px",
   "home-search-h": "46px", "home-search-pad-start": "40px", "home-search-pad-end": "70px", "home-search-r": "10px", "home-search-text": "15px",
   "home-search-icon-x": "14px", "home-search-icon-y": "14px", "home-search-key-top": "14px", "home-search-key-end": "12px",
   "home-acts-gap": "6px", "home-acts-h": "32px", "home-list-r": "10px",

@@ -1,5 +1,5 @@
-// The project home draws the values of the design launcher (settings-36 11.html, renderLauncher and the .ln rules): the brand
-// mark in the accent, the column on the bg1 background, the list and the row lines in the rule token, the selected row in
+// The project home draws the values of the design launcher (settings-36 11.html, renderLauncher and the .ln rules), with the soksak
+// logo in place of the mark of the design (docs/spec/projects.md#project-home): the column on the bg1 background, the list and the row lines in the rule token, the selected row in
 // the acc-soft tint, the hover of an unselected row in bg4, the notes in fg2, and the open badge as the shared Badge.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -17,7 +17,8 @@ function ruleOf(selector) {
 }
 
 const cases = [
-  ["the brand mark takes the accent of the design (.ln-brand .ico), not the warning", ".home__logo", "color:var(--rail)"],
+  ["the logo takes the brand text colour of the dark mode, as the title bar logo does", ".home__logo", "color:var(--brand-text-dark)"],
+  ["the logo takes the brand text colour of the light mode, as the title bar logo does", ":root[data-mode=light] .home__logo", "color:var(--brand-text-light)"],
   ["the launcher column is on bg1 of the design (.ln background)", "#home", "background:var(--bg1)"],
   ["the list border is the rule line of the design (.ln-list)", ".home__list", "border:var(--bw) solid var(--rule)"],
   ["the row separator is the rule line of the design (.ln-row+.ln-row)", ".home-row", "border-top:var(--bw) solid var(--rule)"],
@@ -37,4 +38,11 @@ test("the open badge is the shared Badge component in the acc tone, not a text s
   assert.match(components, /import \{[^}]*\bbadge\b[^}]*\} from "\.\/settings-components\.js"/, "components-home.js imports the shared badge");
   assert.match(components, /badge\("열림", "acc"\)/, "the open badge is badge(열림, acc)");
   assert.doesNotMatch(css, /\.home-row__badge/, "home.css has no text style of the open badge");
+});
+
+test("the home brand draws the soksak logo of the title bar and no mark or name of the design", () => {
+  assert.match(components, /import \{[^}]*\bdrawBrandLogo\b[^}]*\} from "\.\/components-shell\.js"/, "components-home.js imports drawBrandLogo");
+  assert.match(components, /drawBrandLogo\(logo\)/, "the home brand draws the brand logo");
+  assert.doesNotMatch(components, /homeIcon\("logo"\)|"SOKSAK"/, "the home brand draws the design mark or the name SOKSAK");
+  assert.doesNotMatch(css, /\.home__name/, "home.css styles a name beside the logo");
 });

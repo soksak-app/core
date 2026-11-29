@@ -15,10 +15,10 @@ import (
 func (s *Shell) drawHomeStart(c *ui.Context) {
 	m := s.metrics
 	ui.Row(c).Gap(m.homeBrandGap).Margin(0, 0, m.homeBrandBelow, 0).AlignItems(ui.Center).Children(func() {
+		// The logo is the soksak logo of the title bar in the brand text colour of the mode (docs/spec/projects.md#project-home).
 		ui.Box(c).Shrink(0).Role(ui.RoleImage).Label("soksak").Children(func() {
-			s.drawLogoIn(c, m.homeBrandMark, hexOf(s.palette.Rail))
+			s.drawLogoAt(c, m.homeBrandMark)
 		})
-		ui.Text(c, "SOKSAK").Font(debugMonoFont).Bold().LineHeight(m.lineHeight).FontSize(m.homeBrandText).TextColor(s.palette.Fg)
 		ui.Text(c, "어디서 시작할까?").LineHeight(m.lineHeight).FontSize(m.setText).TextColor(s.palette.Muted)
 	})
 }

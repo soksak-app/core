@@ -747,12 +747,21 @@ func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 	}
 }
 
-// The project home brand shows the SOKSAK wordmark beside its logo, as the design's brand does (settings-36 11.html, .ln-brand: the
-// wordmark is SOKSAK in mono 700 14px, the start question line of the design follows it).
-func TestTheHomeBrandShowsTheSoksakWordmark(t *testing.T) {
+// The project home brand is the soksak logo of the title bar, its icon tile and its wordmark, with no name beside it
+// (docs/spec/projects.md#project-home).
+func TestTheHomeBrandIsTheSoksakLogoWithNoNameBesideIt(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
-	if _, ok := f.tester.Find("SOKSAK"); !ok {
-		t.Fatalf("the home brand shows no SOKSAK wordmark; the texts are %q", f.tester.Texts())
+	if _, ok := f.tester.Find("SOKSAK"); ok {
+		t.Fatalf("the home brand shows the name SOKSAK beside the logo; the texts are %q", f.tester.Texts())
+	}
+	bar := f.box("core.chrome.bar", "")
+	logo, ok := homeLogo(f, bar.Y+bar.H)
+	if !ok {
+		t.Fatalf("the home shows no logo below the title bar %+v", bar)
+	}
+	// The brand logo box is 323 by 80, the icon tile and the wordmark.
+	if want := logo.Bounds.H * 323 / 80; logo.Bounds.W < want-.5 || logo.Bounds.W > want+.5 {
+		t.Fatalf("the home logo is %v wide at %v high, want the brand logo %v wide", logo.Bounds.W, logo.Bounds.H, want)
 	}
 }
 
