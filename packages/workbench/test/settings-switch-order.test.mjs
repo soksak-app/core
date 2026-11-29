@@ -24,6 +24,8 @@ test("a switch reaches the drawing before the settings write, and answers after 
     wire.markStart();
     await orderedCallsAnswered();
     onSettingsChange(() => order.push(`draw left ${value("left")}`));
+    // The host holds the reply of the settings write until the test releases it.
+    wire.holdNext("workspace:settings");
     let answered = false;
     const pending = change({ left: false }, "common", "core.settings.set").then(() => { answered = true; });
     assert.deepEqual(order, ["draw left false"], "the change reached the drawing after the write started");
