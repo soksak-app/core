@@ -218,6 +218,46 @@
       "type": "integer",
       "example": 5000000789,
       "source": "page"
+    },
+    "tab-bytes": {
+      "type": "number",
+      "example": 2,
+      "source": "host"
+    },
+    "generated-1": {
+      "type": "string",
+      "example": "tab-cccccc",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "56c37f33-6ff3-4854-b8a7-5195fc4d8959",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "tab-eeeeee",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "tab-gggggg",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-iiiiii",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "tab-mmmmmm",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "tab-oooooo",
+      "source": "page"
     }
   },
   "steps": [
@@ -254,7 +294,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -264,34 +304,11 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 1,
-          "surface": "tab-cccccc",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-cccccc"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
       }
     },
     {
@@ -325,7 +342,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -335,11 +352,34 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "$generated-1",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "$generated-1"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
       }
     },
     {
@@ -360,15 +400,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 6
+                "count": "<measured>"
               }
             }
           ]
@@ -387,21 +427,21 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -438,7 +478,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -448,8 +488,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -457,15 +497,26 @@
     },
     {
       "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "exposureForward",
         "payload": {
           "id": 2,
-          "surface": "tab-eeeeee",
+          "surface": "$generated-3",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "tab-eeeeee"
+            "surface": "$generated-3"
           }
         }
       }
@@ -483,8 +534,24 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
       }
     },
     {
@@ -499,15 +566,14 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "error",
+              "event": "workbench.record.error",
               "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 3
+                "where": "tab error tab-eeeeee",
+                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
               }
             }
           ]
@@ -539,7 +605,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -549,8 +615,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -558,23 +624,8 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
-              "start": "$page-identity",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "tab error tab-eeeeee",
-                "text": "저장하지 못했습니다 · fixture-close-modified.save: write refused"
-              }
-            }
-          ]
-        }
+        "name": "overlayHide",
+        "payload": "picker"
       }
     },
     {
@@ -587,12 +638,12 @@
         "name": "exposureForward",
         "payload": {
           "id": 3,
-          "surface": "tab-gggggg",
+          "surface": "$generated-4",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "tab-gggggg"
+            "surface": "$generated-4"
           }
         }
       }
@@ -610,43 +661,32 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-7",
-              "mono_ns": "$mono-ns-7",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-8",
-              "mono_ns": "$mono-ns-8",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -665,21 +705,21 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-9",
-              "mono_ns": "$mono-ns-9",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-10",
-              "mono_ns": "$mono-ns-10",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -716,7 +756,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -726,34 +766,11 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 4,
-          "surface": "tab-gggggg",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-gggggg"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
       }
     },
     {
@@ -774,15 +791,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-11",
-              "mono_ns": "$mono-ns-11",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -814,7 +831,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -824,8 +841,106 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
+          "w": 1,
+          "h": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "$generated-4",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "$generated-4"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(0, 0, 0)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
@@ -836,12 +951,12 @@
         "name": "exposureForward",
         "payload": {
           "id": 5,
-          "surface": "tab-iiiiii",
+          "surface": "$generated-5",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "tab-iiiiii"
+            "surface": "$generated-5"
           }
         }
       }
@@ -872,137 +987,27 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-12",
-              "mono_ns": "$mono-ns-12",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-13",
-              "mono_ns": "$mono-ns-13",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 6,
-          "surface": "tab-mmmmmm",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-mmmmmm"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
-        "name": "overlayShow",
-        "payload": {
-          "id": "picker",
-          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
-          "rect": {
-            "x": 2,
-            "y": 2,
-            "w": 0,
-            "h": 0
-          },
-          "mode": "menu",
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          },
-          "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
-          "css": ".card { --bw: 1px; --divider: 1px; }",
-          "border": "rgb(0, 0, 0)",
-          "radius": 0
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 2,
-          "y": 2,
-          "w": 1,
-          "h": 1
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-14",
-              "mono_ns": "$mono-ns-14",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": 1
-              }
-            },
-            {
-              "ts_us": "$ts-us-15",
-              "mono_ns": "$mono-ns-15",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]
@@ -1021,9 +1026,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-16",
-              "mono_ns": "$mono-ns-16",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
@@ -1042,29 +1047,6 @@
     },
     {
       "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 7,
-          "surface": "tab-oooooo",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-oooooo"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "overlayShow",
         "payload": {
           "id": "picker",
@@ -1083,7 +1065,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -1093,11 +1075,34 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 6,
+          "surface": "$generated-6",
+          "method": "command.run",
+          "params": {
+            "name": "fixture-close-modified.save",
+            "params": {},
+            "surface": "$generated-6"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        },
+        "held": true
       }
     },
     {
@@ -1118,27 +1123,27 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-17",
-              "mono_ns": "$mono-ns-17",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-18",
-              "mono_ns": "$mono-ns-18",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]
@@ -1157,15 +1162,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-19",
-              "mono_ns": "$mono-ns-19",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
