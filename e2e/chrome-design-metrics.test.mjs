@@ -143,12 +143,10 @@ for (const app of Object.values(APPS)) {
       const token = MIDNIGHT[mode];
       await s.run("core.settings.theme", { name: "midnight", mode });
       await s.presented();
-      const { refreshRate } = await s.get("host.window");
-      const gap = 1000 / refreshRate;
-      const recording = await s.record({ frames: 1 });
+      // The recording plans its still at its own start, so the time passed to stop must be read before the recording starts: a stop
+      // time read after the start is later than the only planned still, and stop refuses it (docs/spec/diagnostics.md).
       const start = (await s.presented()).displayed;
-      let displayed = start;
-      while (displayed - start < gap) displayed = (await s.presented()).displayed;
+      const recording = await s.record({ frames: 1 });
       const stopped = await recording.stop({ after: start });
       requireNoLostStills(recording.judge(), `the ${mode} recording`);
       const files = frames(stopped.frames);

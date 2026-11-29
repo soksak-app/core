@@ -6,6 +6,7 @@
 ## 2026-11-29
 - F1668: mygo 설정 탭의 섹션 그리기 테스트는 제목과 설명을 그 섹션의 묶음 안에서 읽고 설명을 줄마다 비교한다. 이전 테스트는 첫 섹션과 같은 글을 가진 페이지 머리를 읽어서 코드를 엉뚱한 노드로 판정했다.
 - F1669: notification surface 검사는 거부된 `core.notices.close`를 `core.toasts`가 notice를 더 나열하지 않을 때만 받아들인다. 그래서 timer로 toast가 끝난 notice는 검사를 실패시키지 않고, 여전히 나열된 notice는 검사를 실패시킨다.
+- F1217-18-16: 크롬 디자인 검사 `e2e/chrome-design-metrics.test.mjs`는 각 녹화의 stop 시각을 녹화가 시작하기 전에 읽는다. 녹화는 자기 시작 시점에 still 하나만 계획하므로, 시작 뒤에 읽은 stop 시각은 그 still보다 늦었고, stop은 `the recording ended at <t> ms, before the requested time <after> ms`로 거부했다.
 - F1663: 설정 명세의 컨트롤 색 규칙에 `err` 톤을 넣었다. 컴포넌트 표가 이미 디자인의 `.t-err` 톤으로 적은 내용과 맞춘 것이다. `err` 톤은 디자인의 `err` 값과 같은 `no` 토큰으로 그린다. 플러그인이 쓰는 톤 목록은 네 개로 유지한다. 플러그인 상태 배지의 mygo 테스트가 그렇게 기대하기 때문이다.
 - F1664: mygo host는 보이는 notice가 없는 id의 `core.notices.close`를 web host와 같은 문구 `notice <id> is not shown`으로 거부한다. e2e 테스트 `notification-surfaces.test.mjs`는 각 toast를 한 번만 닫는다. cleanup은 `core.toasts`가 여전히 나열할 때만 닫으므로, body가 이미 한 닫기를 되풀이하지 않는다.
 - F1654: 선택된 객체 payload의 유지되는 page 변수가 page가 보낸 객체를 담고 `$name` 참조를 담지 않는다. 그래서 다시 녹화한 `settings-set-name`과 `settings-refused-control` 사례가 객체 예시를 담고 녹화 없이 재생이 통과한다.
