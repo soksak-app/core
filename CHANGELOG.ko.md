@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1676: close boundary 시험의 mutant 실행은 page-wire case를 기록하지 않고 replay하며, `plane-close-modified-session`은 page에서 다시 기록되었다.
 - F1675: feature link는 kit 0.0.20 release, `checklistText`를 읽는 완료 항목 호출, 옮겨진 문장을 가진 release checklist를 가리킨다.
 - F1674: core는 kit release 0.0.20을 pin한다.
 - F1673: fsnotify fork는 tag `v1.10.1-soksak.1`로 replace되고, mygo host는 `workbench-mygo`를 `v0.0.0`으로 require하고 그 폴더로 replace하므로, core의 Go module은 commit을 지정하지 않는다.

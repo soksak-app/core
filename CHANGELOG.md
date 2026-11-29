@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1676: The mutant runs of the close boundary test replay the page-wire case instead of recording it, and `plane-close-modified-session` is recorded again from the page.
 - F1675: The feature links name the kit 0.0.20 release, the completed-item call that reads `checklistText`, and the release checklist that holds the moved sentence.
 - F1674: Core pins the kit release 0.0.20.
 - F1673: The fsnotify fork is replaced at its tag `v1.10.1-soksak.1`, and the mygo host requires `workbench-mygo` at `v0.0.0` with a replacement by its folder, so no Go module of core names a commit.

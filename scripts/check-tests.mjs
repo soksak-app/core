@@ -333,6 +333,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1676",
+    implementation: [{file: "packages/workbench/test/plane-close-modified.test.mjs", symbol: "delete environment.PAGE_WIRE_RECORD;"}],
+    tests: [{file: "packages/workbench/test/plane-close-modified.test.mjs", id: "close boundary owner assertions detect missing guards and blocked save recovery"}],
+    expected: "The mutant runs of the close boundary test replay the page-wire case, so a recording of the file records the page and not a mutant.",
+    levels: ["unit"],
+  },
+  {
     id: "F1670",
     implementation: [{file: "packages/workbench/test/runtime/page-wire.js", symbol: "replies[\"workspace:tabSessions\"] = () =>"}],
     tests: [{file: "packages/workbench/test/page-wire-known-replies.test.mjs", id: "a recording answers tabSessions and tabSession from the tab sessions that its own puts wrote, as workspace.go lists them"}],

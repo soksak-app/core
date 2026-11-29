@@ -327,6 +327,10 @@ test("close boundary owner assertions detect missing guards and blocked save rec
   // This is an independent test runner. Inheriting the outer worker context makes Node skip its tests.
   const environment = { ...process.env };
   delete environment.NODE_TEST_CONTEXT;
+  // The copy reads the cases of the repository through the linked runtime, so a run of a mutant replays the case and never records it:
+  // a recording of a mutant would write the steps of the defect into the case that the outer run recorded.
+  delete environment.PAGE_WIRE_RECORD;
+  delete environment.PAGE_WIRE_RECORD_LIST;
   const run = () => spawnSync(process.execPath, ["--test", "--test-reporter=tap",
     `--test-name-pattern=^${behaviorName}$`, join(copy, "test", "plane-close-modified.test.mjs")],
   { cwd: copy, env: environment, encoding: "utf8", timeout: 10000 });
