@@ -7,6 +7,15 @@ import { frameLayout } from "./frame-text.js";
 import { trace } from "./performance.js";
 
 /**
+ * Whether the window draws its plane: a plane exists and neither the project home nor the settings tab stands in front of it. The
+ * settings tab in front hides the work screen and its surfaces (docs/spec/settings.md#opening-and-closing), so no surface is drawn to
+ * verify.
+ */
+export function planeDrawn({ grid, home, settingsFront }) {
+  return Boolean(grid) && !home && !settingsFront;
+}
+
+/**
  * Returns the rows that core.verify holds for the current state. rows() runs the verification of the drawn plane and is
  * called only when drawn is true; without a drawn plane nothing is verified and the rows are empty. failure is the error
  * of the last layout that failed (pageLayout.failure()), and its row is added in both cases.

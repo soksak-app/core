@@ -140,7 +140,7 @@ DOM 입력을 쓰는 그림 영역은 포인터 이벤트를 앵커로 보내고
 
 합성 검증은 닫힌 상태로 실패한다. manifest 검증은 선언하지 않았거나 빠졌거나 중복되거나 입력이 충돌하는 영역과 오버레이를 거절한다. 페이지 컨트롤러는 붙이기 전에 선언과 정확히 같은 요소 집합을 요구한다. 호스트는 마지막 완전한 유효 합성을 유지하거나 해당 네이티브 영역을 숨긴다. 부분 요청을 적용하거나, 영역을 `SurfaceHost` 밖으로 옮기거나, 빠진 선언을 추론하거나, 호환 경로로 대체하거나, 좌표 정밀도를 줄이거나, 원인을 모르는 틈을 색으로 덮지 않는다.
 
-검증 상태의 검사가 현재 상태에서 잴 것이 없으면 통과가 아니다. `core.verify`는 그 검사와 이유를 `skipped`에 적고, 행으로도 실패로도 세지 않는다. 검사가 재는 대상을 가질 수 없는 host는 그 검사를 항상 skipped로 적는다.
+검증 상태의 검사가 현재 상태에서 잴 것이 없으면 통과가 아니다. `core.verify`는 그 검사와 이유를 `skipped`에 적고, 행으로도 실패로도 세지 않는다. 검사가 재는 대상을 가질 수 없는 host는 그 검사를 항상 skipped로 적는다. workbench는 창이 plane을 그리는 동안에만 plane을 검증한다. 창에 plane이 없거나, project home이나 settings tab이 plane 앞에 있으면([설정](settings.ko.md#열기와-닫기)) `core.verify`에는 plane의 행이 없다.
 
 `V7a`는 compositor의 마지막 commit을 그려진 판과 비교한다. commit의 모든 표면에 그려진 slot이 있고 그려진 모든 slot이 배치되었거나 배치 답이 미룬 표면으로 commit에 있으며, 각 표면의 흐림이 그 slot의 흐림이고, 선언된 각 사각형의 x, y, 너비, 높이가 그려진 slot의 것과 각각 반 point 미만 차이 난다. 너비나 높이가 0인 invisible 선언은 보이는 영역이 없으므로([native surfaces](native-surfaces.ko.md)) 비교할 자리가 없다. 그 선언도 slot과 흐림에는 센다. Composition을 아직 선언하지 않아 배치가 미룬 view는 선언이 도착해 page가 다시 배치할 때까지 자리가 빈다([native surfaces](native-surfaces.ko.md#view-표면), placement). 그래서 그 view의 그려진 slot은 미룬 표면으로 commit에 있고 비교할 자리가 없다. 이 행은 미룬 표면을 각각 밝힌다.
 

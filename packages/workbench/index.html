@@ -82,7 +82,7 @@ import shortcutFile from "./shortcuts.json" with { type: "json" };
 import { shortcutConditions, shortcutContext } from "./shortcut-conditions.js";
 import { shortcutDispatcher } from "./shortcut-dispatch.js";
 /* Wiring of the error display and the layout queue. This document passes the document, the host, the plane and the compositor. */
-import { createPageLayout, reportUncaught, verificationRows } from "./page-layout.js";
+import { createPageLayout, planeDrawn, reportUncaught, verificationRows } from "./page-layout.js";
 
 /* Application interface. When it is absent, an implementation that does nothing is used. */
 import { chrome, log, onDocumentState, recordPageReload, onImageDetachEnded, onMemoryPressure, onMenuCommand, retainSidecarSessions, surfaces as host, watchReduceMotion } from "./host.js";
@@ -179,7 +179,7 @@ onRun((going) => {
 
 function check() {
   // Without a plane nothing is verified. The rows still replace the earlier rows, so a failure that was ended is not kept.
-  const drawn = Boolean(currentGrid()) && !projects.inHome();
+  const drawn = planeDrawn({ grid: currentGrid(), home: projects.inHome(), settingsFront: settingsTabFront() });
   const rows = verificationRows({
     drawn,
     rows: () => {
