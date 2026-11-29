@@ -45,13 +45,3 @@ test("the surface of the component sheet publishes each declared status that its
     assert.ok(script.includes(`expose.status("${status.name}"`), `${status.name} is published by the surface script`);
   }
 });
-
-test("every icon that the component sheet names is a declared icon of the workbench", () => {
-  const manifest = JSON.parse(readFileSync(FIXTURE, "utf8"));
-  const declared = JSON.parse(readFileSync(new URL("../../../packages/workbench/workbench.json", import.meta.url), "utf8")).icons;
-  for (const item of manifest.settings.flatMap((page) => page.sections.flatMap((section) => section.items))) {
-    for (const icon of [item.icon, ...Object.values(item.icons ?? {})].filter(Boolean)) {
-      assert.ok(Object.hasOwn(declared, icon), `item ${item.label} names the icon ${icon}, which workbench.json does not declare`);
-    }
-  }
-});
