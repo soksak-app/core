@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
-import { auditDeclaredContractCases, auditWorkbenchCases, auditCompletedFeatureLinks, auditFeatureKeys, auditFeatureLinkKeys, auditGeneratedOutputTracking,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
+import { auditDeclaredContractCases, auditWorkbenchCases, auditCompletedFeatureLinks, auditFeatureKeys, auditFeatureLinkKeys, auditGeneratedOutputTracking,auditTestModuleGuards,auditFixedTemporaryPaths, auditJoinedFailures, auditExecutableLanguageCoverage, auditFailureMatrix, auditFeatureLinks, auditGoFailurePropagation, auditInventory, auditJsFailurePropagation, auditNativeFailurePropagation, auditOwnership, inventorySummary, auditRustFailurePropagation, discoverInventory, packageIndex, repositoryFiles, auditRequirementCoverage, readRequirementScope, requirementSummary } from "../check-tests.mjs";
 
 const files = repositoryFiles();
 
@@ -334,6 +334,25 @@ test("the generated Tauri schemas of apps/tauriv2/gen are not tracked or unignor
     "apps/tauriv2/gen/schemas/desktop-schema.json: generated output of tauri_build is tracked or not ignored; the folder is build output",
   ]);
   assert.deepEqual(auditGeneratedOutputTracking(files), []);
+});
+
+test("a Rust module that loads a test file is declared under cfg(test) in the shipped sources", { timeout: 1000 }, () => {
+  const source = (text, path = "packages/fixture/rust/src/lib.rs") => [{ path, text }];
+  assert.deepEqual(auditTestModuleGuards(source('#[path = "a_test.rs"]\nmod a_tests;\n')), [
+    "packages/fixture/rust/src/lib.rs:2: mod a_tests loads a_test.rs without cfg(test)",
+  ]);
+  assert.deepEqual(auditTestModuleGuards(source('#[cfg(test)]\n#[path = "a_test.rs"]\nmod a_tests;\n')), []);
+  assert.deepEqual(auditTestModuleGuards(source('#[cfg(all(test, feature = "diagnostics"))]\n#[path = "a_test.rs"]\nmod a_tests;\n')), []);
+  assert.deepEqual(auditTestModuleGuards(source('#[cfg(feature = "diagnostics")]\n#[path = "a_test.rs"]\nmod a_tests;\n')), [
+    "packages/fixture/rust/src/lib.rs:3: mod a_tests loads a_test.rs without cfg(test)",
+  ]);
+  assert.deepEqual(auditTestModuleGuards(source('#[cfg(not(test))]\n#[path = "a_test.rs"]\nmod a_tests;\n')), [
+    "packages/fixture/rust/src/lib.rs:3: mod a_tests loads a_test.rs without cfg(test)",
+  ]);
+  assert.deepEqual(auditTestModuleGuards(source("mod debug_test;\nmod stall_watch;\n")), [
+    "packages/fixture/rust/src/lib.rs:1: mod debug_test loads debug_test.rs without cfg(test)",
+  ]);
+  assert.deepEqual(auditTestModuleGuards(source('mod x;\n#[path = "a_test.rs"]\nmod a;\n', "packages/fixture/rust/tests/a.rs")), []);
 });
 
 test("every feature link key names an item of the checklist", { timeout: 1000 }, () => {
