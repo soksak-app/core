@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
+import { createPageClock } from "./runtime/page-clock.js";
 import { recordsOf } from "./support/records.mjs";
 import { connectSettingsWithAppearance } from "./support/settings-connect.mjs";
 
@@ -36,7 +37,13 @@ test("the debug copy shares the foreground toast of the window and forwards its 
   const { idle: keyboardIdle } = await import("../keyboard.js");
   const { flushEvents } = await import("../page-log.js");
   const { onAnswer } = await import("../card.js");
-  const { onToastChange } = await import("../tab-reports.js");
+  const { onToastChange, pageClock } = await import("../tab-reports.js");
+  // The drawn bar of a toast carries its remaining time, which the case compares. The store reads the page clock of the test, so the
+  // run time of the test moves no remaining time; the dismissal still runs on the timer of the page (test/runtime/page-clock.js).
+  const clock = createPageClock();
+  const realNow = pageClock.now;
+  pageClock.now = clock.now;
+  t.after(() => { pageClock.now = realNow; });
   const { updateContent } = await import("../overlay-content.js");
   const debug = await import("../debug-ui.js");
 
