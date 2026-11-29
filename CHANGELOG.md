@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1757: The settings check judges the installed list and the plugin page of the current specification.
 - F1756: mygo focuses the card that `workspace.focus` names in a new space, an empty card too.
 - F1754: A control of the mygo settings tab shows and writes the scope of the tab; the scope rule states the window chrome rule apart from the tab.
 - F1755: The projects check links the right window sidebar before it sizes it, and the settings check requires the order of the installed list.

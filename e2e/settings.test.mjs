@@ -131,15 +131,19 @@ for (const app of Object.values(APPS)) {
     const { plugins: installed } = JSON.parse(readFileSync(join(s.app.configDir, "plugins", "installed.json"), "utf8"));
     const { plugins: pluginList, updates } = await s.get("core.plugins");
     const pluginRows = Object.fromEntries(pluginList.map((row) => [row.id, row]));
-    const group = (id) => (["refused", "requires", "reload"].includes(pluginRows[id].state) ? 0 : updates.some((row) => row.id === id) ? 1 : 2);
+    // A row has a problem with a missing dependency, the state requires or the state refused (docs/spec/settings.md#installed).
+    const problem = (row) => row.state === "requires" || row.state === "refused" || (row.needs ?? []).length > 0;
+    const group = (id) => (problem(pluginRows[id]) ? 0 : updates.some((row) => row.id === id) ? 1 : 2);
     assert.deepEqual(list.listed, Object.keys(installed).filter((id) => installed[id].enabled)
-      .sort((a, b) => group(a) - group(b) || pluginRows[a].name.localeCompare(pluginRows[b].name)));
+      .sort((a, b) => group(a) - group(b) || pluginRows[a].name.localeCompare(pluginRows[b].name)),
+    `the order of 설치됨 is not the order of the specification; the rows are ${JSON.stringify(pluginList.map(({ id, name, state, needs }) => ({ id, name, state, needs })))}`);
     assert.equal(list.query, "");
     const rows = list.controls.filter((c) => c.name === "core.settings-tab.plugin-row");
-    assert.deepEqual(rows.map((c) => c.command?.params?.plugin), list.listed);
-    // A row shows only the plugin name. The description and the install actions are on the plugin page of the settings tab (docs/spec/settings.md).
-    const names = Object.fromEntries((await s.get("core.plugins")).plugins.map((row) => [row.id, row.name]));
-    assert.deepEqual(rows.map((c) => c.label), list.listed.map((id) => names[id]));
+    // Each listed plugin has one row, the element core.settings-tab.plugin-row, which runs no command and shows the name of its plugin
+    // with its badges and its meta line (docs/spec/settings.md#installed); listed names the plugin of each row in order.
+    assert.deepEqual(rows.map((c) => c.command), list.listed.map(() => null));
+    assert.deepEqual(rows.map((c, i) => c.label.includes(pluginRows[list.listed[i]].name)), list.listed.map(() => true),
+      `the rows do not show the names of their plugins: ${JSON.stringify(rows.map((c) => c.label))}`);
     // The search ignores case: the term matches the id of the second probe and no other id, name or description.
     await s.run("core.settings-tab.search", { query: SECOND.toUpperCase() });
     await s.until("core.settings-tab", (tab) => tab.query === SECOND.toUpperCase() && tab.listed.join() === SECOND,
@@ -153,7 +157,10 @@ for (const app of Object.values(APPS)) {
     const page = await s.until("core.settings-tab", (tab) => tab.plugin === plugin, `the ${plugin} page did not open`);
     assert.deepEqual(page.listed, [], "the page still shows the plugin list");
     // There is one row per setting that the manifest declares, in the declaration order. The default values of the plugin settings are registered in that order.
-    const declared = Object.keys((await s.get("core.settings")).values).filter((key) => key.startsWith(`${plugin}.`));
+    // The order keys <plugin>.win.order and <plugin>.card.order belong to the sidebar groups of the page, which show them as order
+    // lists, not as rows (docs/spec/settings.md#values).
+    const orders = [`${plugin}.win.order`, `${plugin}.card.order`];
+    const declared = Object.keys((await s.get("core.settings")).values).filter((key) => key.startsWith(`${plugin}.`) && !orders.includes(key));
     assert.deepEqual(page.rows.map((row) => row.key), declared, `${plugin} rows: ${JSON.stringify(page.rows)}`);
     const shadeKey = `${plugin}.shade`;
     assert.deepEqual(page.rows.find((row) => row.key === shadeKey), {
@@ -164,10 +171,10 @@ for (const app of Object.values(APPS)) {
       assert.equal((await control(s, "core.settings-tab.link", `link:card-${side}:${plugin}`)).value, "off",
         `the missing card-${side} link did not display off`);
     }
-    // A choice is a select box regardless of the number of values (Controls in docs/spec/settings.md).
-    const shade = await control(s, "core.settings-tab.set", shadeKey);
-    assert.deepEqual(shade.options, ["plain", "strong"]);
-    await press(s, "core.settings-tab.set", shadeKey, "strong");
+    // The item declares the component Segmented: one choice per value, in the declared order (docs/spec/settings.md#controls).
+    const choices = (await s.get("core.settings-tab")).controls.filter((c) => c.name === "core.settings-tab.choice" && c.key === shadeKey);
+    assert.deepEqual(choices.map((c) => c.command?.params?.value), ["plain", "strong"], `the choices of ${shadeKey}: ${JSON.stringify(choices)}`);
+    await press(s, "core.settings-tab.choice", shadeKey, "strong");
     await s.until("core.settings", (value) => value.values[shadeKey] === "strong" && !value.saving,
       `the plugin page did not change ${shadeKey}`);
     await s.run("core.settings-tab.back");
