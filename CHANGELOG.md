@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1655: The sok validators of Go and Rust accept the `grants` member of plugin.json and refuse its invalid forms with the texts of plugin-api, so a plugin with a folder grant is no longer refused as an unknown field. The tests `TestGrantNamingDependencyAndGlobalFolderIsAccepted` and `TestGrantRefusalsNameTheReason` (Go) and the tests of `manifest_grants_test.rs` (Rust) check it.
+- F1657: plugin-api refuses a settings item prop that its component does not take (`iconOnly`, `command`, `key`, `source`, `default`) and a `validate` member that is not an object with a non-empty pattern and message, with the text the Go and Rust readers give. Eighteen refusal cases and three accepted cases of `docs/spec/cases/manifest-validation.json` cover them, and the 457 cases pass in plugin-api, Go and Rust.
 - F1651: The comment in `capture_directory_checker_test.m` names the chmod mode of the fixture directory instead of the folder permissions, which the kit term list rejects.
 - F1650: The fixture registry imports the GitHub releases stub from the kit module `@soksak/kit/github-stub` and keeps no copy of it. The test `the GitHub stub answers the releases of a repository with the packed files of the registry folder` imports it from the kit as well.
 - F1645: A refused tab save in the mygo host shows its operation and a cause within the tab error limit, and the full cause follows in the log line, so the shown text never exceeds the limit.

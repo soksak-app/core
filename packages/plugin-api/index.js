@@ -491,6 +491,12 @@ const PROP_COMPONENTS = Object.freeze({
   tone: ["Badge"], variant: ["Button"], size: ["Button"], icon: ["Button"], disabled: ["Button"],
   commands: ["Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "SetList", "AccountList", "SetupStatus"],
   rowControls: ["Order"], note: ["Order"], shortcuts: ["Order"],
+  // The fields a component takes (docs/spec/settings.md#controls and the item shape); the Go and Rust readers apply the same lists.
+  iconOnly: ["Button", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetupStatus"],
+  command: ["Toggle", "Search", "Chip", "Folder", "Button", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetupStatus"],
+  key: ["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetupStatus"],
+  default: ["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Order", "Theme", "Folder", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "SetupStatus"],
+  source: ["Toggle", "Badge", "Chip", "Status", "PluginHead", "PluginRow", "InstalledList", "BrowseHead", "BrowseRow", "LookPreview", "SetList", "AccountList", "SetupStatus"],
 });
 /* The data components that name their commands by commands (docs/spec/settings.md#controls). */
 const COMMANDS_COMPONENTS = PROP_COMPONENTS.commands;
@@ -551,6 +557,11 @@ function checkSettingItem(where, item, core, declared) {
   if (item.description !== undefined &&
       (typeof item.description !== "string" || item.description.length < 1 || item.description.length > SETTING_DESCRIPTION_MAX)) {
     throw new Error(`${where}: description must be 1 to ${SETTING_DESCRIPTION_MAX} characters`);
+  }
+  // A validate member is an object with a non-empty pattern and a non-empty message (docs/spec/settings.md#controls).
+  if (item.validate !== undefined && !(isObject(item.validate) && typeof item.validate.pattern === "string" && item.validate.pattern.length > 0 &&
+      typeof item.validate.message === "string" && item.validate.message.length > 0)) {
+    throw new Error(`${where}: validate must be an object with a pattern and a message`);
   }
   if (item.key !== undefined && item.source !== undefined) throw new Error(`${where}: an item sets key or source, not both`);
   if (item.key !== undefined && (typeof item.key !== "string" || !SETTING.test(item.key))) {
