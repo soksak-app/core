@@ -13,7 +13,7 @@ import { requireNoLostStills } from "@soksak/window-check/stills.mjs";
 import { pixelAt, readFrame } from "./benchmark/cases/frame-pixels.mjs";
 import { fresh, startTab } from "./fixture.mjs";
 import { tabElementIndex } from "./input-probe.mjs";
-import { mkdtempSync, realpathSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -96,6 +96,12 @@ for (const app of Object.values(APPS)) {
     const firstProject = (await s.get("core.project")).id;
     const secondRoot = realpathSync(mkdtempSync(join(tmpdir(), "chrome-check-")));
     const second = await s.run("core.project.open", { root: secondRoot, color: "#7db4ff" });
+    // The project leaves the registry and its folder is removed when the check ends, also when an assertion fails: the application
+    // logs an error for a project that it still lists while its folder is gone, so the cleanup comes before the error audit.
+    s.cleanups.push(async () => {
+      if ((await s.get("core.projects")).some((project) => project.id === second.id)) await s.run("core.project.close", { id: second.id });
+      rmSync(secondRoot, { recursive: true, force: true });
+    });
     await s.run("core.project.activate", { id: firstProject });
     const chips = await s.get("core.projects");
     const chip = await s.rect("core.project-tab", chips.findIndex((project) => project.id === firstProject));

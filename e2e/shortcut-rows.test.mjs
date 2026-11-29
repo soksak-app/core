@@ -6,9 +6,12 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, untilEventLine } from "@soksak/window-check/event-log.mjs";
+import { EVERY_LEVEL } from "@soksak/window-check/log-policy.mjs";
 import { fresh, reading } from "./fixture.mjs";
 
 const REGISTRY_COMMAND = "workbench.command";
+// The command records are below error, which the default log policy does not store, so each test declares the policy that stores them
+// and reads them (docs/spec/logging.md#policy).
 
 // Waits until the command is written to the event log after offsets, and counts its records (docs/spec/logging.md#entrances).
 async function commandRuns(s, offsets, name) {
@@ -22,7 +25,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: cmd+o and cmd+Backspace run their shortcut rows on the project home`, { timeout: 120000 }, async (t) => {
     console.info(`START ${app.name}: cmd shortcut rows`);
     const s = await open(t, app);
-    await fresh(s);
+    await fresh(s, { log: EVERY_LEVEL, reads: [REGISTRY_COMMAND] });
     await s.run("core.projects.browse");
     await s.until("core.home", (home) => home.rows.length > 0, "the project home shows no row");
 
@@ -46,7 +49,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: cmd+shift+o runs no shortcut row on the project home`, { timeout: 120000 }, async (t) => {
     console.info(`START ${app.name}: cmd+shift+o runs no row`);
     const s = await open(t, app);
-    await fresh(s);
+    await fresh(s, { log: EVERY_LEVEL, reads: [REGISTRY_COMMAND] });
     await s.run("core.projects.browse");
     await s.until("core.home", (home) => home.rows.length > 0, "the project home shows no row");
 
