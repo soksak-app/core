@@ -347,6 +347,8 @@ function controlOf() {
       key,
       disabled: disabledOf(el, key),
       label: isSelect ? "" : el.textContent.trim(),
+      // The primary button of its group, such as 모두 설치, has the variant primary (docs/spec/settings.md#status).
+      primary: el.dataset.variant === "primary",
       // The command of the control with its params, so a reader of the status knows the setting and the scope that it writes.
       command,
       value: "value" in el && (el.tagName !== "BUTTON" || isSelect) && el.type !== "checkbox" ? String(el.value) : null,

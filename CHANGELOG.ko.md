@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1725: status `core.settings-tab`의 각 control이 그룹의 주 버튼인지 알려줘요.
 - F1720: web workbench의 status `core.settings-tab`이 mygo workbench처럼 control의 command를 params와 함께 줘요.
 - F1723: settings tab이나 project home이 앞에 있을 때 설정이 바뀌어도 plane 크기가 유지되므로, window sidebar가 제자리에 있어요.
 - F1719: workbench가 grant를 `viewSidecarSend`에 넘기므로, folder grant를 지정한 view send가 모든 host에서 grant된 folder를 읽어요.

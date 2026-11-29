@@ -331,6 +331,16 @@ test("the status of the tab reports the command of a control with its name and p
   assert.deepEqual(found.command, { name: "core.settings-tab.scope", params: { scope: "project" } });
 });
 
+// A control of the status says whether it is the primary button of its group (docs/spec/settings.md#status).
+test("the status of the tab reports the primary button of a group as primary and every other control as not primary", async () => {
+  const group = document.createElement("div");
+  group.append(sc.button({ label: "모두 설치", variant: "primary", command: "core.settings.open", expose: "core.settings-tab.reopen" }),
+    sc.button({ label: "되돌리기", variant: "ghost", command: "core.settings.open", expose: "core.settings-tab.undo" }));
+  place(group);
+  const { controls } = await ctx.status("core.settings-tab");
+  assert.deepEqual(["모두 설치", "되돌리기"].map((label) => controls.find((item) => item.label === label)?.primary), [true, false]);
+});
+
 test("the status of the tab reports Select with its value and its option values", async () => {
   place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"], ["system", "시스템 따름"]], now: "light" }));
   const found = (await ctx.status("core.settings-tab")).controls.find((item) => item.key === "mode" && item.options !== null);
