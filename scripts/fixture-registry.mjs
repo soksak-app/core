@@ -14,11 +14,12 @@
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { constants, accessSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { startGithubStub } from "@soksak/kit/github-stub";
 
 import { releasePlatform } from "./platform/platform.js";
 import { combineFailures, runCommand } from "./test-command.mjs";
@@ -258,48 +259,6 @@ function isExecutableFile(path) {
 /** Runs `sok registry build` of the folder under signal and timeoutMs and resolves with its JSON result. */
 export async function registryBuild(binary, folder, { signal, timeoutMs, env } = {}) {
   return JSON.parse(await runStep(`registry build ${folder}`, binary, ["registry", "build", folder], { signal, timeoutMs, env }));
-}
-
-/**
- * Starts the local GitHub API that a registry build reads download counts from through SOK_GITHUB_API (docs/spec/registry.md#build).
- * Page 1 of the releases of any repository answers one release whose assets are the .tgz files of folder/releases, each with a
- * download count of 1; later pages are empty. The counts are test data, not GitHub counts. close() ends the server and its connections.
- */
-export function startGithubStub(folder) {
-  const server = createHttpServer((request, response) => {
-    const url = new URL(request.url, "http://127.0.0.1");
-    if (request.method !== "GET" || !/^\/repos\/[^/]+\/[^/]+\/releases$/.test(url.pathname)) {
-      response.writeHead(404).end();
-      return;
-    }
-    if (url.searchParams.get("page") !== "1") {
-      response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
-      return;
-    }
-    let names;
-    try {
-      names = readdirSync(join(folder, "releases")).filter((name) => name.endsWith(".tgz")).sort();
-    } catch (error) {
-      response.writeHead(500).end(String(error.message));
-      return;
-    }
-    const assets = names.map((name) => ({ name, download_count: 1 }));
-    response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify([{ assets }]));
-  });
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      server.off("error", reject);
-      const { port } = server.address();
-      resolve({
-        address: `http://127.0.0.1:${port}`,
-        close: () => new Promise((done, fail) => {
-          server.closeAllConnections();
-          server.close((error) => (error ? fail(error) : done()));
-        }),
-      });
-    });
-  });
 }
 
 /**

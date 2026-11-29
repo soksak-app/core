@@ -342,7 +342,7 @@ const FEATURE_LINKS = [
   {
     id: "F1553",
     expected: "The fixture registry build reads the download counts of its packed releases from the local stub of SOK_GITHUB_API, and its fixture plugins declare the https repository form.",
-    implementation: [{ file: "scripts/fixture-registry.mjs", symbol: "export function startGithubStub(" }],
+    implementation: [{ file: "scripts/fixture-registry.mjs", symbol: "export async function buildFixtureRegistry(" }],
     tests: [{ file: "scripts/test/fixture-registry.test.mjs", id: "the GitHub stub answers the releases of a repository with the packed files of the registry folder" }],
     levels: ["unit"],
   },

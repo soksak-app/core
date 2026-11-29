@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1651: `capture_directory_checker_test.m`의 주석은 kit 용어 목록이 거부하는 folder permissions 대신 fixture directory의 chmod mode를 가리킨다.
+- F1650: fixture registry는 GitHub release stub을 kit 모듈 `@soksak/kit/github-stub`에서 가져오며 사본을 두지 않는다. 시험 `the GitHub stub answers the releases of a repository with the packed files of the registry folder`도 이를 kit에서 가져온다.
 - F1641: Go sok 복사본과 `packages/soksak/dist` 출력이 원본과 일치한다. 복사본에는 키 `set-cat-disabled-opacity`, `set-cat-count-size`, `set-cat-on-border-mix`, `set-browse-sort-w`가 있고, `dist/soksak.js`에는 `src/soksak.ts`의 주석이 있다. `scripts/check-generated-copies.mjs`(`make check-generated-copies`)는 추적되는 복사본이 원본과 다르면 실패한다.
 - F1627: Go 백그라운드 ticket 오류가 Rust ticket과 같이 surface 이름을 담는다. F1626-1: scope 대조의 Go 시험 네 개가 이름으로 통과한다.
 - F1629: settings.test.mjs의 디버그 스위치 테스트는 새 창의 저장된 workspace에서 시작하며, 파일의 앞선 테스트가 저장된 workspace에 남긴 trace 상태를 읽지 않는다.
