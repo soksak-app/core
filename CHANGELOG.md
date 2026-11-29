@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1250-4-9-1: The mygo shortcut text tests call `ShortcutText(table, name)` and expect no hint for an empty key, so the test package of `packages/workbench-mygo/tests` compiles again.
 - F1492-1: The fixture view calls the host through `runtime.native.call`, and the Go hosts send the refusal of a view host call as `{id, error}`, the reply form of a call, so the view receives the refusal on every host.
 - F1661-1: The exposure declares the segments of 만든 이, 거르기 and 배치 many, so a check reads each segment by its index, and a test holds every Segmented name to that.
 - F1628: The window check of the Rust main page reload fails without the host.view.reloaded record of each live view and passes with it.

@@ -29,7 +29,7 @@ func TestTheShortcutHintIsTheMacOSKeyTextOfTheEntryWithTheName(t *testing.T) {
 		"comma":                        ",",
 	}
 	for name, want := range cases {
-		got, err := workbench.ShortcutText(name, table)
+		got, err := workbench.ShortcutText(table, name)
 		if err != nil {
 			t.Fatalf("ShortcutText(%s) failed: %v", name, err)
 		}
@@ -40,7 +40,7 @@ func TestTheShortcutHintIsTheMacOSKeyTextOfTheEntryWithTheName(t *testing.T) {
 }
 
 // A name with no key, with several keys, with an unknown modifier or with a key that has no key text is an error that names the
-// command.
+// command. A name whose key is empty has no hint and no error (docs/spec/settings.md#controls).
 func TestAShortcutHintThatHasNoSingleKeyIsAnErrorNamingTheCommand(t *testing.T) {
 	table := []workbench.Shortcut{
 		{Key: "cmd+a", Command: "two.keys"},
@@ -54,15 +54,17 @@ func TestAShortcutHintThatHasNoSingleKeyIsAnErrorNamingTheCommand(t *testing.T) 
 		"two.keys":         "the shortcut two.keys has 2 keys",
 		"unknown.modifier": "the modifier fn",
 		"unknown.key":      "the key F13",
-		"empty.key":        "the shortcut empty.key has the key",
 	}
 	for name, fragment := range cases {
-		_, err := workbench.ShortcutText(name, table)
+		_, err := workbench.ShortcutText(table, name)
 		if err == nil {
 			t.Fatalf("ShortcutText(%s) returned no error", name)
 		}
 		if !strings.Contains(err.Error(), fragment) || !strings.Contains(err.Error(), name) {
 			t.Errorf("ShortcutText(%s) error %q does not name the command and %q", name, err, fragment)
 		}
+	}
+	if got, err := workbench.ShortcutText(table, "empty.key"); err != nil || got != "" {
+		t.Fatalf("ShortcutText(empty.key) = %q, %v; want no hint and no error", got, err)
 	}
 }
