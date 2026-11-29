@@ -2510,6 +2510,7 @@ fn check_setting_component(
                 if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
                     return Err(at("placeholder must be a text"));
                 }
+                return Ok(());
             }
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address" | "secret")) {
@@ -2687,6 +2688,11 @@ fn check_setting_component(
                     .ok_or_else(|| at("iconOnly must be a boolean"))?;
                 if icon_only && !item.contains_key("icon") {
                     return Err(at("an icon-only button needs an icon"));
+                }
+                if let Some(disabled) = item.get("disabled") {
+                    if !disabled.is_boolean() {
+                        return Err(at("disabled must be a boolean"));
+                    }
                 }
             }
         }

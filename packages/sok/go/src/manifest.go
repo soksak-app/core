@@ -2280,6 +2280,7 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			if text, isText := placeholder.(string); !isText || text == "" {
 				return at("placeholder must be a text")
 			}
+			return nil
 		}
 		kind, isText := item["kind"].(string)
 		if !isText || (kind != "text" && kind != "address" && kind != "secret") {
@@ -2441,6 +2442,11 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 			if _, hasIcon := item["icon"]; iconOnly && !hasIcon {
 				return at("an icon-only button needs an icon")
+			}
+			if d, has := item["disabled"]; has {
+				if _, isBool := d.(bool); !isBool {
+					return at("disabled must be a boolean")
+				}
 			}
 		}
 	case "Badge":
