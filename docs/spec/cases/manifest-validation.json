@@ -7537,7 +7537,7 @@
               "a"
             ]
           }
-        }
+        ]
       },
       "accepted": false,
       "error": "plugin probe: plugin.json settings: the flat form is removed; declare settings as an array of pages (docs/spec/settings.md#declarations)",

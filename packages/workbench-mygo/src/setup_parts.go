@@ -260,3 +260,14 @@ func countSetupWarnings(parts []SetupPart) int {
 	}
 	return warn
 }
+
+// countSetupWarnings is the number of setup parts that are not ok, the count of the summary of the agent group.
+func countSetupWarnings(parts []SetupPart) int {
+	warn := 0
+	for _, part := range parts {
+		if part.State != "ok" {
+			warn++
+		}
+	}
+	return warn
+}

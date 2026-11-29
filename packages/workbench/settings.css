@@ -675,6 +675,11 @@
   margin-left: calc(0px - var(--bw));
 }
 
+/* The cards share one line when the gap is 0 (docs/spec/settings.md#look): root carries the seam, set on every change. */
+:root[data-seam="line"] .set-preview__card + .set-preview__card {
+  margin-left: calc(0px - var(--bw));
+}
+
 .set-preview__head {
   display: flex;
   align-items: center;

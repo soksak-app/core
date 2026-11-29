@@ -1327,6 +1327,10 @@
 - F1217-9-1-1: The host contract defines the plugin folder count case for the Wails and Tauri hosts, which declare it in their tests.
 - F1263: The git clone of the import form runs with `--progress`, so the form receives the progress lines of git in both hosts.
 - F1263: The git clone of the import form runs with `--progress`, so the progress lines of git are delivered to the form in both hosts.
+## 2026-11-27
+
+- F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
+- F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
 - F1250-1: The declaration components take the review props: the Badge tones, the Button variant and size, the stepper Number, the editable Slider value, the Search shortcut and the Chip remove.
 - F1235: The test names of the e2e tests are English, and the feature links name them.
 - F1253: The remaining step of the benchmark precondition item is the CI benchmark step.
@@ -1406,6 +1410,7 @@
 - F1245-1: Name the reason of the three status read defaults of sok.rs, quoting the spec of sok.status.read.
 - F1217-9: The registry index format 3 carries maker, categories and updated, and plugin.json requires maker; the index build and the pages follow.
 - F1241: The shortcut table check reads a code comparison of a letter key, such as `event.code === "KeyB"`, as the key of that letter.
+- F1241: The shortcut table check reads a code comparison of a letter key, such as event.code === "KeyB", as the key of that letter.
 - F1217-17-5: The agent group summary names the check icon of settings-36 for the state where every setup part is ok.
 - F1217-17: The settings tab is compared page by page with the settings-36 design, and its look preview missing from both hosts is recorded as a defect.
 - F1236-2: The Wails host returns the errors of the JSON encodings of the notification identifier and of the view sidecar message instead of discarding them.
@@ -1433,6 +1438,9 @@
 - F1330-4-2c: A plugin row whose status gives a null needs list shows no `필요` badge, and a row that lists one id shows exactly its badge; the tests pass on the base.
 - F1330-4-3: A declared Segmented or Select draws its warning line `warn` under its control while its value equals `warnIf`, on both hosts; the three manifest validators check warnIf and warn.
 - F1338: The section component draws the card of a plugin page's side group and the workspace sidebar group inside its box (`.set-box`), as the design's sideGridC does on web; the Section rule and the section frame and side group tests state it. mygo already draws the list inside its box.
+
+## 2026-11-27
+
 - F1217-17-5: The agent page head shows the badge 전역 전용 in place of the scope control, as the settings specification states.
 
 ## 2026-11-26

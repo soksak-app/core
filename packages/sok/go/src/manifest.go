@@ -1945,6 +1945,22 @@ func settingUnknown(where, place string, object map[string]any, allowed ...strin
 	return nil
 }
 
+// settingText reports whether the value is a string of from low to high UTF-16 code units.
+func settingText(value any, low, high int) bool {
+	s, ok := value.(string)
+	return ok && utf16Length(s) >= low && utf16Length(s) <= high
+}
+
+// settingUnknown reports the first field of the object that the allowed fields do not name.
+func settingUnknown(where, place string, object map[string]any, allowed ...string) error {
+	for _, key := range sortedKeys(object) {
+		if !slices.Contains(allowed, key) {
+			return settingError(where, place, "unknown field "+key)
+		}
+	}
+	return nil
+}
+
 // isSettingAddress reports whether the value is an empty string or an http or https address of at most 2048 characters.
 func isSettingAddress(value any) bool {
 	if value == nil || value == "" {

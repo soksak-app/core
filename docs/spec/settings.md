@@ -195,6 +195,12 @@ Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가�
 | --- | --- | --- | --- | --- |
 | `프로젝트 폴더` | Folder | any folder | `~/Projects` | global only |
 
+Group `프로젝트 폴더`, description `새 프로젝트와 Git 저장소 가져오기가 시작하는 폴더. 모든 프로젝트에 적용된다.`
+
+| Label | Control | Choices | Default | Scope |
+| --- | --- | --- | --- | --- |
+| `프로젝트 폴더` | Folder | any folder | `~/Projects` | common only |
+
 Group `위치`, description `프로젝트 탭이 놓이는 위치. 바꾸면 카드 배치도 함께 바뀐다.`
 
 | Label | Control | Choices | Default | Scope |

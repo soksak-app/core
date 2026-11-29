@@ -509,6 +509,49 @@ function checkRowControls(where, rowControls) {
     const select = isObject(entry) && Object.keys(entry).length === 2 && entry.select === "sidebar-sets" && typeof entry.prefix === "string";
     if (entry !== "toggle" && !select) throw new Error(`${where}: rowControls entry must be toggle or a select of sidebar-sets with a prefix`);
   }
+  for (const page of settings) checkSettingPage(where, page);
+}
+
+/* The first item of each key of the settings pages, in the order of the declaration. */
+function settingItemsByKey(settings) {
+  const items = new Map();
+  for (const page of Array.isArray(settings) ? settings : []) {
+    for (const section of page.sections ?? []) {
+      for (const item of section.items ?? []) {
+        if (item.key !== undefined && !items.has(item.key)) items.set(item.key, item);
+      }
+    }
+  }
+  return items;
+}
+
+/* The value form of a keyed item, in the declaration form that checkSettingValue reads; null for a component with no stored value. */
+function settingDeclarationOf(item) {
+  const label = { label: item.label, description: item.description };
+  if (item.category !== undefined) return { type: "plugin", category: item.category, ...label };
+  if (item.component === "Toggle") return { type: "boolean", default: item.default, ...label };
+  if (item.component === "Segmented" || item.component === "Select") {
+    return { type: "enum", default: item.default, values: item.values.map((value) => value.value), ...label };
+  }
+  if (item.component === "Number" || item.component === "Slider") {
+    return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
+  }
+  if (item.component === "Order") return { type: "order", default: item.default, values: [...ORDER_SIDES], ...label };
+  if (item.component === "Text") {
+    return item.kind === "address" ? { type: "address", default: item.default, ...label }
+      : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
+  }
+  return null;
+}
+
+/* The declarations of the keyed settings of one plugin, by local key. */
+function localDeclarations(settings) {
+  const declarations = {};
+  for (const [key, item] of settingItemsByKey(settings)) {
+    const declaration = settingDeclarationOf(item);
+    if (declaration !== null) declarations[key] = declaration;
+  }
+  return declarations;
 }
 /* The sides of an Order item, each once (docs/spec/settings.md#controls). */
 const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
