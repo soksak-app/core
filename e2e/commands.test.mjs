@@ -160,6 +160,8 @@ for (const app of Object.values(APPS)) {
     await fresh(s);
     const initialWindow = await s.get("host.window");
     const initialSettings = await s.get("core.settings");
+    // core.project is null while the project home is shown, so the project that the projects icon leaves is read first.
+    const shownProject = (await s.get("core.project")).id;
     // A chrome switch writes the scope that the applied value comes from (docs/spec/settings.md#scope-of-a-control):
     // the common scope for a key that the project does not override. So the restore writes the initial common value
     // back to the common scope, and the initial project value back to the project scope or removes the project value.
@@ -293,7 +295,7 @@ for (const app of Object.values(APPS)) {
       projects.effect = projects.after !== "workspace";
       outcomes.push(projects);
       if (projects.effect) {
-        await s.run("core.home.open", { project: (await s.get("core.project")).id });
+        await s.run("core.home.open", { project: shownProject });
         await s.until("core.screen", (value) => value.screen === "workspace", `workspace did not return at ${width}`);
         await s.presented();
       }
