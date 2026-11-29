@@ -121,6 +121,16 @@ impl ViewLifecycle {
         }
     }
 
+    /// Whether the view of surface is alive: tracked and not yet ended.
+    pub fn is_live(&self, surface: &str) -> bool {
+        self.lock().live.contains(surface)
+    }
+
+    /// The committed URL of the live view of surface, or None when that view committed no document.
+    pub fn committed_url(&self, surface: &str) -> Option<String> {
+        self.lock().committed.get(surface).cloned()
+    }
+
     /// Clears the restart failures and the restart stop of surface, so its view is created again as a new view. The record of the view
     /// stays, because the view is created from it (core.tab.reload).
     pub fn reset(&self, surface: &str) {
@@ -177,6 +187,13 @@ pub fn view_killed_event(
         fields["url"] = json!(url);
     }
     fields
+}
+
+/// The fields of `host.view.reloaded`: the surface and the plugin of the view, and the committed URL of its document, an empty text when
+/// the view committed none (docs/spec/host-contract.md, view.reload.records-each-reloaded-view).
+pub fn view_reloaded_event(surface: &str, plugin: &str, url: Option<&str>) -> serde_json::Value {
+    // default: a view that committed no document has an empty url, which the record of the Go host writes as well.
+    json!({"surface": surface, "plugin": plugin, "url": url.unwrap_or("")})
 }
 
 /// The reason of the view of surface that stopped its restarts. The log line and the view-stopped event carry it. The view of a dialog

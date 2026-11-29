@@ -463,6 +463,7 @@ pub fn reload_surface_documents_for_test(window: &Window) -> Result<(), String> 
 /// must not attach a new native image.
 pub(crate) fn reload_surface_documents(window: &Window) -> Result<(), String> {
     let data = window_data(window)?;
+    record_view_reloads(&data);
     let owner = native_owner(window)?;
     let platform = platform::current()?;
     let window = window.clone();
@@ -2521,6 +2522,10 @@ mod records_test;
 mod page_start_record_test;
 
 #[cfg(test)]
+#[path = "view_call_record_test.rs"]
+mod view_call_record_test;
+
+#[cfg(test)]
 #[path = "debug_follow_notices_test.rs"]
 mod debug_follow_notices_test;
 
@@ -2539,6 +2544,34 @@ mod ends_test;
 #[cfg(test)]
 #[path = "../tests/project_data_order/project_data_order_test.rs"]
 mod project_data_order_test;
+
+/// Writes `host.view.reloaded` with the surface, the plugin and the committed URL for each live view of the window, before the reload
+/// ends the views, so the log names each view that the reload ended (docs/spec/host-contract.md, view.reload.records-each-reloaded-view).
+pub(crate) fn record_view_reloads(data: &WindowData) {
+    let surfaces: Vec<String> = data
+        .surface_hosts
+        .lock()
+        // default: a lock that a panicking thread poisoned still holds the surface registrations, which are only read; the panic hook records the panic.
+        .unwrap_or_else(PoisonError::into_inner)
+        .keys()
+        .cloned()
+        .collect();
+    let lifecycle = data.documents.lifecycle();
+    for surface in surfaces {
+        if !lifecycle.is_live(&surface) {
+            continue;
+        }
+        let Some(spec) = lifecycle.spec(&surface) else {
+            continue;
+        };
+        let url = lifecycle.committed_url(&surface);
+        crate::event_record::emit_host(
+            crate::event_log::Level::Info,
+            "host.view.reloaded",
+            crate::view_lifecycle::view_reloaded_event(&surface, &spec.plugin, url.as_deref()),
+        );
+    }
+}
 
 /// Writes `host.page.started` with the cause of the start of the page of the window and the number of views that the start ends with
 /// the caller `documents-reloaded`, so a query names why the views of a window ended. The cause is the host operation that started the

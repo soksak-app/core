@@ -152,7 +152,7 @@ Items:
 | `page.start.snapshot-without-common-settings-fails-the-background` | A workspace snapshot without common settings gives no window background. | all |
 | `sidecars.view-send.background-ticket-names-the-surface` | A background ticket of an issued view source is refused with an error that names the surface and viewSidecarSend. | all |
 | `sidecars.window-send.main-and-surface-callers-are-admitted` | The refusal of a window sidecar send admits a caller of the main webview, of a surface webview and of a plugin page address. | all |
-| `view.reload.records-each-reloaded-view` | Each reloaded view writes one `host.view.reloaded` record with its surface. | wailsv3, mygo only: the Rust reload writes no host.view.reloaded record and names view-reloaded as the caller of host.view.killed; parity defect F1628 |
+| `view.reload.records-each-reloaded-view` | Each reloaded view writes one `host.view.reloaded` record with its surface. | all |
 | `documents.capture.without-window-is-an-error` | A document capture call without a window is refused with the error `host call has no window`. | wailsv3, mygo only: the Go Host refuses a call with no attached window; the Rust bindings take the window from the webview that the framework passes, so a call without a window cannot occur in them |
 | `host.frontend-port.set-background-takes-a-color` | The Frontend port has the operation SetBackground, which takes the background color and returns an error. | all |
 | `host.appearance.change-reaches-each-listener-once` | Each appearance change is delivered to each listener once, in the order of the changes, and a listener added later hears only the changes after it. | all |

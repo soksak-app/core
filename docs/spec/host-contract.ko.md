@@ -152,7 +152,7 @@ fn invalid_json_closes_connection() {
 | `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | all |
 | `sidecars.view-send.background-ticket-names-the-surface` | 발급된 view source의 background ticket은 surface와 viewSidecarSend를 이름으로 든 오류로 거부된다. | all |
 | `sidecars.window-send.main-and-surface-callers-are-admitted` | window sidecar send의 거부 판정은 main webview, surface webview, plugin page 주소의 호출자를 허용한다. | all |
-| `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | wailsv3, mygo only: Rust 재로드는 host.view.reloaded 기록을 쓰지 않고 host.view.killed의 caller로 view-reloaded를 기록한다. parity defect F1628 |
+| `view.reload.records-each-reloaded-view` | reload된 view마다 surface를 담은 `host.view.reloaded` record가 하나씩 기록된다. | all |
 | `documents.capture.without-window-is-an-error` | 창이 없는 document capture 호출은 `host call has no window` 오류로 거부된다. | wailsv3, mygo only: Go Host는 연결된 창이 없는 호출을 거부한다. Rust 바인딩은 프레임워크가 넘긴 webview에서 창을 얻으므로 창 없이 도달하는 호출이 없다 |
 | `host.frontend-port.set-background-takes-a-color` | Frontend port는 배경 색을 받고 오류를 돌려주는 SetBackground 연산을 가진다. | all |
 | `host.appearance.change-reaches-each-listener-once` | appearance 변경은 각 listener에 한 번씩 변경 순서대로 전달되며, 나중에 추가된 listener는 그 뒤의 변경만 듣는다. | all |
