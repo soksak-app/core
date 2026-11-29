@@ -30,7 +30,7 @@ await settings.connectSettings({
 });
 // The page start ends here, as startPage marks it: the case names its start case, and the file finishes the case at its end.
 startWire.markStart();
-after(() => startWire.finish());
+after(async () => await startWire.finish());
 const { registry } = await import("../exposure.js");
 registry.declare("core", JSON.parse(readFileSync(new URL("../exposure.json", import.meta.url), "utf8")).exposes);
 const { installCoreExposure } = await import("../core-exposure.js");

@@ -20,7 +20,7 @@ func listNode(nodes []ui.ElementNode, label string) (ui.ElementNode, bool) {
 	return ui.ElementNode{}, false
 }
 
-// TestTheRemovalConfirmationAnswerIsInsetAsTheDesignLauncher checks that the answer 빼기 of the removal confirmation sits 8 points from the
+// TestTheRemovalConfirmationAnswerIsInsetAsTheDesignLauncher checks that the remove answer of the removal confirmation sits 8 points from the
 // right edge of the row, plus the 1 point border of the list (settings-36 11.html, .ln-row.conf keeps the right padding 8px of .ln-row).
 func TestTheRemovalConfirmationAnswerIsInsetAsTheDesignLauncher(t *testing.T) {
 	f, alpha, _ := twoProjects(t)
