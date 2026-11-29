@@ -52,6 +52,8 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   globalThis.addEventListener = dom.window.addEventListener.bind(dom.window);
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;
+  globalThis.ErrorEvent = dom.window.ErrorEvent;
+  globalThis.dispatchEvent = dom.window.dispatchEvent.bind(dom.window);
 
   const memory = { common: {}, projects: [], refusals: 0 };
   // A start with a connected store is a real page start: the page reads the appearance of the system and then applies the theme and the
