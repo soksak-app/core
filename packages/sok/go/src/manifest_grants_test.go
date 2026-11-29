@@ -26,6 +26,7 @@ func grantsManifest(grants any) map[string]any {
 }
 
 // A plugin without grants is accepted, and so is a grant that names a dependency and a global folder setting.
+// contract: manifest.grant.names-a-dependency-and-a-global-folder
 func TestGrantNamingDependencyAndGlobalFolderIsAccepted(t *testing.T) {
 	if err := ValidateManifest(grantsManifest(nil)); err != nil {
 		t.Fatalf("a plugin without grants is refused: %v", err)
@@ -38,6 +39,7 @@ func TestGrantNamingDependencyAndGlobalFolderIsAccepted(t *testing.T) {
 
 // A grants member that is malformed or names an unknown member, a sidecar that is not a dependency, a setting that is not a
 // global folder, or a repeated pair is refused with the reason that plugin-api gives.
+// contract: manifest.grant.refusals-name-the-reason
 func TestGrantRefusalsNameTheReason(t *testing.T) {
 	grant := map[string]any{"sidecar": "@scope/probe-files", "setting": "assets"}
 	cases := map[string]struct {
@@ -61,6 +63,7 @@ func TestGrantRefusalsNameTheReason(t *testing.T) {
 
 // A manifest with a grant error and a settings item error reports the grant error first, as plugin-api does: plugin-api checks the
 // grants before the items of the settings declaration.
+// contract: manifest.grant.error-comes-before-a-settings-item-error
 func TestGrantErrorComesBeforeASettingsItemError(t *testing.T) {
 	manifest := grantsManifest([]any{map[string]any{"sidecar": "@scope/other", "setting": "assets"}})
 	section := manifest["settings"].([]any)[0].(map[string]any)["sections"].([]any)[0].(map[string]any)

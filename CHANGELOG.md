@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1687: The grant tests of the manifest validators declare three contract cases of the host contract.
 - F1686: The run tests that read the process table of macOS live under `scripts/test/platform/darwin/system/` and skip by no platform check.
 - F1685: The DOM reference script of `packages/soksak` runs as the entry module through `import.meta.main`, so a run through a linked folder writes the reference.
 - F1684: The import check of the fixture registry test names the GitHub stub of the kit.

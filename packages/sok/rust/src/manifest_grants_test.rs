@@ -40,6 +40,7 @@ fn grants_manifest(grants: Option<Value>) -> Value {
 }
 
 // A plugin without grants is accepted, and so is a grant that names a dependency and a global folder setting.
+// contract: manifest.grant.names-a-dependency-and-a-global-folder
 #[test]
 fn a_grant_naming_a_dependency_and_a_global_folder_is_accepted() {
     let plain = validate_manifest(&grants_manifest(None));
@@ -54,6 +55,7 @@ fn a_grant_naming_a_dependency_and_a_global_folder_is_accepted() {
 
 // A grants member that is malformed or names an unknown member, a sidecar that is not a dependency, a setting that is not a
 // global folder, or a repeated pair is refused with the reason that plugin-api gives.
+// contract: manifest.grant.refusals-name-the-reason
 #[test]
 fn grant_refusals_name_the_reason() {
     let grant = json!({"sidecar": "@scope/probe-files", "setting": "assets"});
@@ -85,6 +87,7 @@ fn grant_refusals_name_the_reason() {
 
 // A manifest with a grant error and a settings item error reports the grant error first, as plugin-api does: plugin-api checks the
 // grants before the items of the settings declaration.
+// contract: manifest.grant.error-comes-before-a-settings-item-error
 #[test]
 fn a_grant_error_comes_before_a_settings_item_error() {
     let grant = json!({"sidecar": "@scope/other", "setting": "assets"});

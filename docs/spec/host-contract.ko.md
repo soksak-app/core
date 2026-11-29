@@ -147,6 +147,9 @@ fn invalid_json_closes_connection() {
 | `manifest.section.takes-min-below-max-and-in-range` | 알려진 key를 가리키는 `minBelowMax`와 `inRange` rule을 가진 section은 받아들여진다. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | consumer가 없거나 plugin id가 아니거나 default, 알 수 없는 field, scope가 있는 secret text item은 그 이유를 이름으로 든 오류로 거부된다. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | consumer가 있는 secret text item은 manifest 검증기가 받아들인다. | all |
+| `manifest.grant.names-a-dependency-and-a-global-folder` | `grants`가 없는 plugin은 받아들여지고, `sidecar`가 plugin의 dependency이고 `setting`이 plugin의 global folder setting인 grant도 받아들여진다. | all |
+| `manifest.grant.refusals-name-the-reason` | 배열이 아닌 `grants` member, object가 아니거나 알 수 없는 field를 가진 grant, dependency가 아닌 sidecar, global folder setting이 아닌 setting, 반복된 sidecar와 setting 쌍은 각각 plugin-api가 주는 오류로 거부된다. | all |
+| `manifest.grant.error-comes-before-a-settings-item-error` | grant 오류와 settings item 오류를 함께 가진 manifest는 grant 오류로 거부된다. plugin-api가 settings의 item보다 grants를 먼저 검사하기 때문이다. | all |
 | `page-wire.notice.is-acknowledged-by-its-channel` | page wire channel은 notice 줄마다 `ack`와 notice 이름을 담은 줄로 답한다. | mygo only: notice 채널은 mygo page-wire 시험만 실행하는 자식 프로세스의 stdin과 stdout 프로토콜이다. wailsv3 소스에는 그런 채널이 없다 |
 | `host.menu-quit.without-event-type-names-only-the-menu` | event type이 없는 menu quit은 source `menu`만 보고하고 event type은 보고하지 않는다. | all |
 | `page.start.snapshot-without-common-settings-fails-the-background` | common settings가 없는 workspace snapshot은 window 배경을 주지 않는다. | all |

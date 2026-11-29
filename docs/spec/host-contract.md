@@ -147,6 +147,9 @@ Items:
 | `manifest.section.takes-min-below-max-and-in-range` | A section with the rules `minBelowMax` and `inRange` that name known keys is accepted. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | A secret text item with no consumer, a consumer that is not a plugin id, a default, a field that is unknown or a scope is refused with the reason that names it. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | A secret text item with a consumer is accepted by the manifest validator. | all |
+| `manifest.grant.names-a-dependency-and-a-global-folder` | A plugin without `grants` is accepted, and so is a grant whose `sidecar` is a dependency of the plugin and whose `setting` is a global folder setting of the plugin. | all |
+| `manifest.grant.refusals-name-the-reason` | A `grants` member that is not an array, a grant that is not an object or names an unknown field, a sidecar that is not a dependency, a setting that is not a global folder setting, and a repeated sidecar and setting pair are each refused with the error that plugin-api gives. | all |
+| `manifest.grant.error-comes-before-a-settings-item-error` | A manifest with a grant error and a settings item error is refused with the grant error, because plugin-api checks the grants before the items of the settings. | all |
 | `page-wire.notice.is-acknowledged-by-its-channel` | The page wire channel answers each notice line with the line `ack` and the notice name. | mygo only: the notice channel is a child-process stdin and stdout protocol that only the mygo page-wire test runs; the wailsv3 sources have no such channel |
 | `host.menu-quit.without-event-type-names-only-the-menu` | A menu quit without an event type reports the source `menu` and no event type. | all |
 | `page.start.snapshot-without-common-settings-fails-the-background` | A workspace snapshot without common settings gives no window background. | all |
