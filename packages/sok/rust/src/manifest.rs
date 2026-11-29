@@ -2021,10 +2021,10 @@ fn check_setting_page(where_: &str, raw: &Value, declared: &[&str]) -> Result<()
             &format!("description must be 1 to {SETTING_DESCRIPTION_MAX} characters"),
         ));
     }
-    if let Some(scope) = page.get("scope") {
-        if scope.as_str() != Some("global") {
-            return Err(setting_error(where_, &place, r#"scope must be "global""#));
-        }
+    if let Some(scope) = page.get("scope")
+        && scope.as_str() != Some("global")
+    {
+        return Err(setting_error(where_, &place, r#"scope must be "global""#));
     }
     let sections = page
         .get("sections")
@@ -2099,14 +2099,14 @@ fn check_setting_section(
             &format!("label must be 1 to {SETTING_LABEL_MAX} characters"),
         ));
     }
-    if let Some(described) = section.get("description") {
-        if !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX) {
-            return Err(setting_error(
-                where_,
-                &place,
-                &format!("description must be 1 to {SETTING_DESCRIPTION_MAX} characters"),
-            ));
-        }
+    if let Some(described) = section.get("description")
+        && !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX)
+    {
+        return Err(setting_error(
+            where_,
+            &place,
+            &format!("description must be 1 to {SETTING_DESCRIPTION_MAX} characters"),
+        ));
     }
     if let Some(rules) = section.get("rules") {
         check_setting_rules(where_, &place, rules)?;
@@ -2175,14 +2175,14 @@ fn check_setting_item(
             &format!("label must be 1 to {SETTING_LABEL_MAX} characters"),
         ));
     }
-    if let Some(described) = item.get("description") {
-        if !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX) {
-            return Err(setting_error(
-                where_,
-                &place,
-                &format!("description must be 1 to {SETTING_DESCRIPTION_MAX} characters"),
-            ));
-        }
+    if let Some(described) = item.get("description")
+        && !setting_text(Some(described), 1, SETTING_DESCRIPTION_MAX)
+    {
+        return Err(setting_error(
+            where_,
+            &place,
+            &format!("description must be 1 to {SETTING_DESCRIPTION_MAX} characters"),
+        ));
     }
     let has_key = item.contains_key("key");
     let has_source = item.contains_key("source");
@@ -2193,19 +2193,19 @@ fn check_setting_item(
             "an item sets key or source, not both",
         ));
     }
-    if let Some(key) = item.get("key") {
-        if !key.as_str().is_some_and(is_setting_name) {
-            return Err(setting_error(
-                where_,
-                &place,
-                &format!("invalid setting name {}", js_value_text(key)),
-            ));
-        }
+    if let Some(key) = item.get("key")
+        && !key.as_str().is_some_and(is_setting_name)
+    {
+        return Err(setting_error(
+            where_,
+            &place,
+            &format!("invalid setting name {}", js_value_text(key)),
+        ));
     }
-    if let Some(source) = item.get("source") {
-        if source.as_str().is_none_or(str::is_empty) {
-            return Err(setting_error(where_, &place, "source must be a name"));
-        }
+    if let Some(source) = item.get("source")
+        && source.as_str().is_none_or(str::is_empty)
+    {
+        return Err(setting_error(where_, &place, "source must be a name"));
     }
     if SETTING_DATA_COMPONENTS.contains(&component) && !has_source {
         return Err(setting_error(
@@ -2365,10 +2365,10 @@ fn check_setting_component(
             if item.contains_key("source") && is_absent(item, "command") {
                 return Err(at("component Toggle with a source needs a command"));
             }
-            if let Some(default) = item.get("default") {
-                if !default.is_boolean() {
-                    return Err(at("default must be a boolean"));
-                }
+            if let Some(default) = item.get("default")
+                && !default.is_boolean()
+            {
+                return Err(at("default must be a boolean"));
             }
         }
         "Segmented" | "Select" => {
@@ -2488,10 +2488,10 @@ fn check_setting_component(
             }
         }
         "Text" => {
-            if let Some(placeholder) = item.get("placeholder") {
-                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
-                    return Err(at("placeholder must be a text"));
-                }
+            if let Some(placeholder) = item.get("placeholder")
+                && !placeholder.as_str().is_some_and(|text| !text.is_empty())
+            {
+                return Err(at("placeholder must be a text"));
             }
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address" | "secret")) {
@@ -2571,33 +2571,33 @@ fn check_setting_component(
             if is_absent(item, "command") {
                 return Err(at("component Search needs a command"));
             }
-            if let Some(placeholder) = item.get("placeholder") {
-                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
-                    return Err(at("placeholder must be a text"));
-                }
+            if let Some(placeholder) = item.get("placeholder")
+                && !placeholder.as_str().is_some_and(|text| !text.is_empty())
+            {
+                return Err(at("placeholder must be a text"));
             }
-            if let Some(shortcut) = item.get("shortcut") {
-                if !shortcut.as_str().is_some_and(|name| !name.is_empty()) {
-                    return Err(at("shortcut must be a name"));
-                }
+            if let Some(shortcut) = item.get("shortcut")
+                && !shortcut.as_str().is_some_and(|name| !name.is_empty())
+            {
+                return Err(at("shortcut must be a name"));
             }
         }
         "Chip" => {
             if is_absent(item, "values") && is_absent(item, "source") {
                 return Err(at("component Chip needs values or a source"));
             }
-            if let Some(values) = item.get("values") {
-                if !values.as_array().is_some_and(|list| !list.is_empty()) {
-                    return Err(at("values must be a non-empty list"));
-                }
+            if let Some(values) = item.get("values")
+                && !values.as_array().is_some_and(|list| !list.is_empty())
+            {
+                return Err(at("values must be a non-empty list"));
             }
             if is_absent(item, "command") {
                 return Err(at("component Chip needs a command"));
             }
-            if let Some(remove) = item.get("remove") {
-                if !remove.is_boolean() {
-                    return Err(at("remove must be a boolean"));
-                }
+            if let Some(remove) = item.get("remove")
+                && !remove.is_boolean()
+            {
+                return Err(at("remove must be a boolean"));
             }
         }
         "Order" => {
@@ -2627,10 +2627,10 @@ fn check_setting_component(
             }
         }
         "Button" => {
-            if let Some(disabled) = item.get("disabled") {
-                if !disabled.is_boolean() {
-                    return Err(at("disabled must be a boolean"));
-                }
+            if let Some(disabled) = item.get("disabled")
+                && !disabled.is_boolean()
+            {
+                return Err(at("disabled must be a boolean"));
             }
             let disabled = item
                 .get("disabled")
@@ -2640,23 +2640,23 @@ fn check_setting_component(
             if !disabled && is_absent(item, "command") {
                 return Err(at("component Button needs a command"));
             }
-            if let Some(variant) = item.get("variant") {
-                if !matches!(
+            if let Some(variant) = item.get("variant")
+                && !matches!(
                     variant.as_str(),
                     Some("primary" | "secondary" | "ghost" | "danger")
-                ) {
-                    return Err(at("variant must be primary, secondary, ghost or danger"));
-                }
+                )
+            {
+                return Err(at("variant must be primary, secondary, ghost or danger"));
             }
-            if let Some(size) = item.get("size") {
-                if !matches!(size.as_str(), Some("md" | "sm")) {
-                    return Err(at("size must be md or sm"));
-                }
+            if let Some(size) = item.get("size")
+                && !matches!(size.as_str(), Some("md" | "sm"))
+            {
+                return Err(at("size must be md or sm"));
             }
-            if let Some(icon) = item.get("icon") {
-                if !icon.as_str().is_some_and(|name| !name.is_empty()) {
-                    return Err(at("icon must be a name"));
-                }
+            if let Some(icon) = item.get("icon")
+                && !icon.as_str().is_some_and(|name| !name.is_empty())
+            {
+                return Err(at("icon must be a name"));
             }
             if let Some(raw) = item.get("iconOnly") {
                 let icon_only = raw
@@ -2668,10 +2668,10 @@ fn check_setting_component(
             }
         }
         "Badge" => {
-            if let Some(tone) = item.get("tone") {
-                if !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral")) {
-                    return Err(at("tone must be ok, warn, acc or neutral"));
-                }
+            if let Some(tone) = item.get("tone")
+                && !matches!(tone.as_str(), Some("ok" | "warn" | "acc" | "neutral"))
+            {
+                return Err(at("tone must be ok, warn, acc or neutral"));
             }
         }
         _ => {}
@@ -3097,10 +3097,10 @@ pub fn validate_core_references(value: &Value) -> Result<(), String> {
                 let place = format!("page {page_id}, section {section_id}, item {index}");
                 match item.get("component").and_then(Value::as_str) {
                     Some("Button") => {
-                        if let Some(icon) = item.get("icon").and_then(Value::as_str) {
-                            if !icons.contains_key(icon) {
-                                return Err(icon_error(&place, icon));
-                            }
+                        if let Some(icon) = item.get("icon").and_then(Value::as_str)
+                            && !icons.contains_key(icon)
+                        {
+                            return Err(icon_error(&place, icon));
                         }
                     }
                     Some("Segmented") => {
@@ -3113,16 +3113,16 @@ pub fn validate_core_references(value: &Value) -> Result<(), String> {
                         }
                     }
                     Some("Search") => {
-                        if let Some(shortcut) = item.get("shortcut").and_then(Value::as_str) {
-                            if !commands.contains(&shortcut) {
-                                return Err(setting_error(
-                                    &where_,
-                                    &place,
-                                    &format!(
-                                        "shortcut {shortcut} is not the command of an entry of shortcuts.json"
-                                    ),
-                                ));
-                            }
+                        if let Some(shortcut) = item.get("shortcut").and_then(Value::as_str)
+                            && !commands.contains(&shortcut)
+                        {
+                            return Err(setting_error(
+                                &where_,
+                                &place,
+                                &format!(
+                                    "shortcut {shortcut} is not the command of an entry of shortcuts.json"
+                                ),
+                            ));
                         }
                     }
                     _ => {}

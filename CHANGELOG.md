@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1708: The nested `if` statements of the sok manifest reader are single `if let` chains, so clippy passes on the sok crate.
 - F1707: Two test comments name a button by its element and role in place of its Korean label, so every comment of the sources is English.
 - F1702: Every page-wire case passes the Go and Rust producers: recorded snapshots carry `open`, start cases with window calls have `window: true`, which a composed case takes, and workspace changes hold the stored form of their files.
 - F1706: The internal tests of the mygo workbench package compile again: the duplicate tests of the declared settings pages are removed and `Refuse` takes its format and value.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1708: sok manifest reader의 중첩된 `if` 문이 `if let` chain 하나가 되어, clippy가 sok crate에서 통과해요.
 - F1707: 두 test 주석이 버튼을 한국어 label 대신 element와 역할로 가리켜요. 그래서 source의 모든 주석이 영어예요.
 - F1702: 모든 page-wire case가 Go와 Rust producer를 통과해요. 녹화된 snapshot은 `open`을 담고, window 호출이 있는 start case는 `window: true`를 가지며 합성된 case가 그것을 이어받고, workspace change는 파일의 저장 형식을 가져요.
 - F1706: mygo workbench package의 내부 test가 다시 컴파일돼요. 선언된 설정 page의 중복 test를 지웠고, `Refuse`는 format과 값을 받아요.
