@@ -28,6 +28,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 const heldWorker = "@scope/sidecar-worker"
@@ -93,7 +94,7 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 		path := filepath.Join(dir, "releases", "probe-"+version+".tgz")
 		sum := packHeldRelease(t, path, map[string]string{
 			"package.json": `{"name": "@scope/plugin-probe", "version": "` + version + `", "engines": {"soksak": "^` + sok.CoreVersion + `"}, "files": ["plugin.json", "ui"]}`,
-			"plugin.json": `{"id": "probe", "name": "Probe", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
+			"plugin.json": `{"id": "probe", "name": "Probe", "maker": "soksak fixtures", "description": "Sample.", "contributes": {"lib.point": [{"range": "^1.0.0", "module": "ui/b.js"}]},
 				"dependencies": {"` + heldWorker + `": "` + ranges[version] + `"}}`,
 			"ui/b.js": "b " + version,
 		})
@@ -113,10 +114,11 @@ func writeHeldRegistry(t *testing.T, dir, socket, pidPath string, versions ...st
 	}
 	support.WriteInstalled(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "@scope/plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
-		"sidecars/scope-sidecar-worker.json": `{"name": "` + heldWorker + `", "repository": "https://example.invalid/worker", "versions": [` + strings.Join(sidecars, ",") + `]}`,
+			"license": "MIT", "repository": "https://github.com/fixture/probe", "versions": [` + strings.Join(entries, ",") + `]}`,
+		"sidecars/scope-sidecar-worker.json": `{"name": "` + heldWorker + `", "repository": "https://github.com/fixture/worker", "versions": [` + strings.Join(sidecars, ",") + `]}`,
 		"revoked.json":                       `{"plugins": [], "sidecars": []}`,
 	})
+	soksupport.ServeGitHubReleases(t, dir)
 	var stdout, stderr bytes.Buffer
 	if code := sok.Run([]string{"registry", "build", dir}, &stdout, &stderr, sok.Options{Identifier: "com.soksak.test", CoreVersion: sok.CoreVersion}); code != 0 {
 		t.Fatalf("registry build: code %d stderr %s", code, stderr.String())

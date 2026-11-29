@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1709: The fixture registries of the Go host plugin tests name GitHub repositories, serve their releases list locally and give the plugin a maker, so the registry build accepts them.
 - F1708: The nested `if` statements of the sok manifest reader are single `if let` chains, so clippy passes on the sok crate.
 - F1707: Two test comments name a button by its element and role in place of its Korean label, so every comment of the sources is English.
 - F1702: Every page-wire case passes the Go and Rust producers: recorded snapshots carry `open`, start cases with window calls have `window: true`, which a composed case takes, and workspace changes hold the stored form of their files.

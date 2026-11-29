@@ -15,6 +15,7 @@ import (
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // WriteInstalled writes the content for each path into the configuration folder.
@@ -95,11 +96,12 @@ func PluginRegistry(t *testing.T) (index, release string) {
 	release, sum := packFixture(t, releases)
 	WriteInstalled(t, registry, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [{"version": "` + version + `",
+			"license": "MIT", "repository": "https://github.com/fixture/probe", "versions": [{"version": "` + version + `",
 			"release": {"url": "file://` + release + `", "sha256": "` + sum + `"},
 			"engines": {"soksak": ">=0.0.1 <1.0.0"}, "sidecars": {}}]}`,
 		"revoked.json": `{"plugins": [], "sidecars": []}`,
 	})
+	soksupport.ServeGitHubReleases(t, registry)
 	sokJSON(t, "registry", "build", registry)
 	return filepath.Join(registry, "index.json"), release
 }

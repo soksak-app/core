@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1709: Go host plugin test의 fixture registry가 GitHub 저장소를 가리키고, releases 목록을 로컬에서 내주고, plugin에 maker를 줘요. 그래서 registry build가 받아들여요.
 - F1708: sok manifest reader의 중첩된 `if` 문이 `if let` chain 하나가 되어, clippy가 sok crate에서 통과해요.
 - F1707: 두 test 주석이 버튼을 한국어 label 대신 element와 역할로 가리켜요. 그래서 source의 모든 주석이 영어예요.
 - F1702: 모든 page-wire case가 Go와 Rust producer를 통과해요. 녹화된 snapshot은 `open`을 담고, window 호출이 있는 start case는 `window: true`를 가지며 합성된 case가 그것을 이어받고, workspace change는 파일의 저장 형식을 가져요.

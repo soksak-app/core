@@ -18,6 +18,7 @@ import (
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // startRelease is one version of the probe plugin in a registry: its engines range and its plugin.json text.
@@ -90,9 +91,10 @@ func writeStartRegistry(t *testing.T, dir string, releases ...startRelease) stri
 	}
 	support.WriteInstalled(t, dir, map[string]string{
 		"plugins/probe.json": `{"id": "probe", "package": "plugin-probe", "name": "Probe", "description": "검사용 plugin.",
-			"license": "MIT", "repository": "https://example.invalid/probe", "versions": [` + strings.Join(versions, ",") + `]}`,
+			"license": "MIT", "repository": "https://github.com/fixture/probe", "versions": [` + strings.Join(versions, ",") + `]}`,
 		"revoked.json": `{"plugins": [], "sidecars": []}`,
 	})
+	soksupport.ServeGitHubReleases(t, dir)
 	var stdout, stderr bytes.Buffer
 	if code := sok.Run([]string{"registry", "build", dir}, &stdout, &stderr, sok.Options{Identifier: "com.soksak.test", CoreVersion: sok.CoreVersion}); code != 0 {
 		t.Fatalf("registry build: code %d stderr %s", code, stderr.String())
