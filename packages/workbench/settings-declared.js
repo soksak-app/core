@@ -31,16 +31,11 @@ const labelsOf = (item) => Object.fromEntries(optionsOf(item));
 /** The names of the sides of an Order item (docs/spec/settings.md#dependency-and-validation-rules). */
 
 /**
- * The sources of the data components: a table from a source name to the function that reads its current value. A host status or a
- * host-computed value registers its reader here; an item whose source has no reader refuses its page.
+ * The followed sources of the data components, by status name. A source is a status of core or of a plugin, read through the one path
+ * that every status reader uses (registry.observe): the first read starts to follow the status, and each later value redraws the tab.
+ * A source that no surface publishes yet has the value null and draws no entry.
  */
-const sources = new Map();
-
-/** Registers the reader of a source. A second reader of the same source is a fault of the caller. */
-export function registerSource(name, read) {
-  if (sources.has(name)) throw new Error(`settings source ${name} already has a reader`);
-  sources.set(name, read);
-}
+const followed = new Map();
 
 /**
  * The last value of each status that the shown plugin page reads, by status name: the statuses that the plugin declares, which its
@@ -364,6 +359,17 @@ function itemRows(item) {
   });
   el.dataset.component = item.component;
   return [el];
+}
+
+/** The row of the stored setting `local` of a plugin, drawn from the first item of its settings pages that declares the key. */
+export function pluginItemRow(plugin, pages, local) {
+  for (const page of pages) {
+    for (const section of page.sections) {
+      const found = section.items.find((item) => item.key === local);
+      if (found) return itemRow(found, plugin);
+    }
+  }
+  throw new Error(`plugin ${plugin} declares no settings item of the key ${local}`);
 }
 
 /** The sections of a declared page, each a group of its rows. An item that its component refuses refuses the whole page, and the error

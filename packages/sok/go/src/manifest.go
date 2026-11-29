@@ -2307,6 +2307,11 @@ func checkSettingComponent(where, place, component string, item map[string]any) 
 			}
 			return nil
 		}
+		if placeholder, has := item["placeholder"]; has {
+			if text, isString := placeholder.(string); !isString || text == "" {
+				return at("placeholder must be a text")
+			}
+		}
 		if kind == "address" {
 			if _, has := item["maxLength"]; has {
 				return at("unknown field maxLength")

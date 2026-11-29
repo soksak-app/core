@@ -80,11 +80,11 @@ test("a page of every component of the set draws each item with its component", 
     { component: "Number", key: "size", label: "글자 크기", min: 10, max: 20, unit: "px" },
     { component: "Slider", key: "gap", label: "통로", min: 0, max: 32, step: 1, unit: "px" },
     { component: "Search", label: "설정 검색", command: "core.settings-tab.find" },
-    { component: "Badge", label: "상태", source: "probe.badges" },
+    { component: "Badge", label: "상태", source: "core.probe.badges" },
     { component: "Chip", label: "칩", values: [{ value: "dom", label: "DOM" }], command: "core.settings.open" },
     { component: "Order", key: "sidebarOrder", label: "순서" },
     { component: "Theme", key: "theme", label: "테마" },
-    { component: "Status", label: "연동", source: "probe.status", commands: ["core.setup.check"] },
+    { component: "Status", label: "연동", source: "core.probe.status", commands: ["core.setup.check"] },
   ];
   const [section] = sheet.declaredPage({ id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items }] });
   const rows = [...section.querySelectorAll(":scope > .set-box > .set-row")];
@@ -105,8 +105,13 @@ test("a page of every component of the set draws each item with its component", 
   assert.ok(part(11, ".th-grid .th"), "Theme");
   assert.equal(part(12, ".set-status__row .set-badge").textContent, "다름");
   assert.equal(part(12, ".set-status__row button").dataset.command, "core.setup.check");
-  const missing = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
-  assert.throws(() => sheet.declaredPage(missing), { message: "settings page sheet, section all, item 0: settings source probe.none has no reader" });
+  const unpublished = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "probe.none" }] }] };
+  const [empty] = sheet.declaredPage(unpublished);
+  assert.equal(empty.querySelectorAll(".set-badge").length, 0, "a source that no surface publishes draws an entry");
+  const text = { id: "sheet", label: "시트", sections: [{ id: "all", label: "전부", items: [{ component: "Badge", label: "상태", source: "core.probe.text" }] }] };
+  sheet.declaredPage(text);
+  await new Promise((resolve) => window.setTimeout(resolve, 0));
+  assert.throws(() => sheet.declaredPage(text), { message: 'settings page sheet, section all, item 0: settings source core.probe.text is "text", which is not a list' });
 });
 
 // A choice whose shown value equals its warnIf draws the warning line of its warn text under the control, and no other value draws it

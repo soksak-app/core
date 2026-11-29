@@ -1305,6 +1305,12 @@
 - F1268: Store `native.observe.removed` for each local monitor removal, paired with its registration by count.
 - F1217-17-10: The account group description is declared once in workbench.json and read by both workbenches.
 - F1266: The mygo host reports the plugin folder count as `folders` and reads the state again on `plugins-folders-changed`.
+- F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
+- F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
+- F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
+- F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
+- F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
+- F1259-2: The component sheet fixture declares one settings page with each form component once.
 - F1267: The host and test sources cite the folder rules at the heading of the installation spec that holds them.
 - F1236-5: The mygo snapshot and presentation failure tests expect the sidebar plugin that the layout fixture installs.
 - F1262: The clone of the import form writes host.clone.start, host.clone.line and host.clone.end to the event log through the gated writer.

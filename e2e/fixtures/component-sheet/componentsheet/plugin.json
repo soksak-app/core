@@ -1,0 +1,304 @@
+{
+  "id": "componentsheet",
+  "name": "Component sheet",
+  "description": "Fixture: one settings page with each form component of the settings declaration once, for the component comparison.",
+  "exposes": {
+    "status": [
+      {
+        "name": "componentsheet.badges",
+        "description": "The state badges of the sheet.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tone": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      {
+        "name": "componentsheet.status",
+        "description": "The integration rows of the sheet.",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "commands": [
+      {
+        "name": "componentsheet.act",
+        "description": "The action of the sheet buttons. It does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {}
+        },
+        "result": {
+          "type": "object"
+        }
+      },
+      {
+        "name": "componentsheet.search",
+        "description": "The search of the sheet. It does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "object"
+        }
+      },
+      {
+        "name": "componentsheet.chip",
+        "description": "The chip of the sheet. It does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "object"
+        }
+      },
+      {
+        "name": "componentsheet.status.fix",
+        "description": "The fix of the integration row of the sheet. It does nothing.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          }
+        },
+        "result": {
+          "type": "object"
+        }
+      }
+    ],
+    "element": []
+  },
+  "settings": [
+    {
+      "id": "component-sheet",
+      "label": "컴포넌트 시트",
+      "description": "폼 컴포넌트 한 벌. 각 컴포넌트가 한 번씩 나온다.",
+      "sections": [
+        {
+          "id": "components",
+          "label": "폼 컴포넌트",
+          "description": "디자인의 폼 컴포넌트 표와 같은 순서다.",
+          "items": [
+            {
+              "component": "Button",
+              "label": "모두 설치",
+              "variant": "primary",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "다시 확인",
+              "variant": "secondary",
+              "icon": "refresh",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "취소",
+              "variant": "ghost",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "삭제",
+              "variant": "danger",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "비활성",
+              "variant": "secondary",
+              "command": "componentsheet.act",
+              "disabled": true
+            },
+            {
+              "component": "Button",
+              "label": "아이콘 버튼",
+              "variant": "secondary",
+              "icon": "gear",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Button",
+              "label": "작게",
+              "variant": "secondary",
+              "size": "sm",
+              "command": "componentsheet.act"
+            },
+            {
+              "component": "Toggle",
+              "key": "toggle",
+              "label": "예시 토글",
+              "default": true
+            },
+            {
+              "component": "Segmented",
+              "key": "mode",
+              "label": "대화 모드",
+              "values": [
+                {
+                  "value": "turn",
+                  "label": "순차"
+                },
+                {
+                  "value": "parallel",
+                  "label": "동시"
+                }
+              ],
+              "default": "turn"
+            },
+            {
+              "component": "Select",
+              "key": "open",
+              "label": "열기 방식",
+              "values": [
+                {
+                  "value": "window",
+                  "label": "별도 창"
+                },
+                {
+                  "value": "tab",
+                  "label": "현재 창의 새 탭"
+                },
+                {
+                  "value": "replace",
+                  "label": "현재 창 교체"
+                },
+                {
+                  "value": "off",
+                  "label": "사용 안 함"
+                }
+              ],
+              "default": "window"
+            },
+            {
+              "component": "Text",
+              "key": "home",
+              "kind": "address",
+              "label": "홈 주소",
+              "placeholder": "https://",
+              "default": ""
+            },
+            {
+              "component": "Number",
+              "key": "close",
+              "label": "닫힐 때까지",
+              "min": 1,
+              "max": 60,
+              "unit": "초",
+              "default": 13
+            },
+            {
+              "component": "Slider",
+              "key": "gutter",
+              "label": "통로",
+              "min": 0,
+              "max": 32,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "component": "Search",
+              "label": "설정 검색",
+              "placeholder": "설정 검색",
+              "command": "componentsheet.search"
+            },
+            {
+              "component": "Badge",
+              "label": "상태 배지",
+              "source": "componentsheet.badges"
+            },
+            {
+              "component": "Chip",
+              "label": "DOM 칩",
+              "values": [
+                {
+                  "value": "dom",
+                  "label": "DOM"
+                },
+                {
+                  "value": "network",
+                  "label": "네트워크"
+                }
+              ],
+              "command": "componentsheet.chip"
+            },
+            {
+              "component": "Order",
+              "key": "order",
+              "label": "사이드 순서",
+              "default": [
+                "left",
+                "right",
+                "top",
+                "bottom"
+              ]
+            },
+            {
+              "component": "Theme",
+              "key": "theme",
+              "label": "테마",
+              "default": "midnight"
+            },
+            {
+              "component": "Status",
+              "label": "MCP 등록",
+              "source": "componentsheet.status",
+              "commands": [
+                "componentsheet.status.fix"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "surface": {
+    "composition": {
+      "kind": "view",
+      "page": "ui/page.html"
+    }
+  },
+  "mark": "C",
+  "icon": "<rect x=\"3\" y=\"3\" width=\"10\" height=\"10\" rx=\"2\"/>"
+}

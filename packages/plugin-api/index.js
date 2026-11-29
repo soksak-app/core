@@ -653,6 +653,9 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
     throw new Error(`${where}: default must be a theme name`);
   }
+  if (item.component === "Order" && item.key !== undefined && !isSideOrder(item.default)) {
+    throw new Error(`${where}: default must hold the four sides, each once`);
+  }
   if (item.component === "Number" || item.component === "Slider") {
     if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
       throw new Error(`${where}: component Slider needs an integer step and a unit`);
@@ -854,6 +857,7 @@ function settingDeclarationOf(item) {
   if (item.component === "Number" || item.component === "Slider") {
     return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
   }
+  if (item.component === "Order") return { type: "order", default: item.default, values: [...ORDER_SIDES], ...label };
   if (item.component === "Text") {
     if (item.kind === "secret") return { type: "secret", consumer: item.consumer, ...label };
     return item.kind === "address" ? { type: "address", default: item.default, ...label }

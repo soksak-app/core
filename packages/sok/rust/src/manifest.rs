@@ -1793,6 +1793,19 @@ const SETTING_COMMON_FIELDS: [&str; 6] = [
     "scope",
 ];
 
+/// The sides of an Order item, in the order of its value form (docs/spec/settings.md#controls).
+const ORDER_SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+
+/// Whether the value is a list that holds each side of ORDER_SIDES once (isSideOrder of the reader).
+fn is_side_order(value: Option<&Value>) -> bool {
+    value.and_then(Value::as_array).is_some_and(|list| {
+        list.len() == ORDER_SIDES.len()
+            && ORDER_SIDES
+                .iter()
+                .all(|side| list.iter().any(|entry| entry.as_str() == Some(side)))
+    })
+}
+
 /// The fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 /// The components whose source is a status of core; a plugin page does not hold them.
 const SETTING_CORE_STATUS_COMPONENTS: [&str; 8] = [
@@ -2487,6 +2500,11 @@ fn check_setting_component(
                 ));
             }
         }
+        "Order" => {
+            if item.contains_key("key") && !is_side_order(item.get("default")) {
+                return Err(at("default must hold the four sides, each once"));
+            }
+        }
         "Text" => {
             if let Some(placeholder) = item.get("placeholder") {
                 if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
@@ -2519,6 +2537,11 @@ fn check_setting_component(
                     return Err(at(&format!("secret {key} takes no scope")));
                 }
                 return Ok(());
+            }
+            if let Some(placeholder) = item.get("placeholder") {
+                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
+                    return Err(at("placeholder must be a text"));
+                }
             }
             if kind == Some("address") {
                 if item.contains_key("maxLength") {
