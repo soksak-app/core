@@ -1,12 +1,7 @@
 package workbench
 
 import (
-	"fmt"
 	"slices"
-	"strconv"
-	"strings"
-
-	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // The sidebar list of Workspace (docs/spec/settings.md#pages): one row per side in the order of sidebarOrder. Each row shows its

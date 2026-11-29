@@ -612,16 +612,6 @@ func (s *Shell) pageBuilders() map[string]func(*settingsBuilder) error {
 		"plugin": s.buildPluginTab}
 }
 
-func (b *settingsBuilder) group(name, text string, rows ...settingsRow) {
-	// A row without its own description takes the declared description of its setting, as the web rows do.
-	for i := range rows {
-		if rows[i].description == "" && len(rows[i].controls) > 0 && rows[i].controls[0].Key != nil {
-			rows[i].description = b.descriptions[*rows[i].controls[0].Key]
-		}
-	}
-	b.model.groups = append(b.model.groups, settingsGroup{name: name, text: text, rows: rows})
-}
-
 // row is a row of one control. A setting that the project overrides adds its reset button in the project tab and its mark in
 // the common tab.
 // sideGroup adds a sidebar group, whose rows stand in the order list (docs/spec/settings.md#order-rows).

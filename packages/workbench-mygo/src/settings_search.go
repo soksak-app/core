@@ -262,7 +262,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
 		head = append(head, b.add(SettingsControl{Label: "일치하는 설정이 없다.", kind: controlCaption}))
 	}
-	b.group("", "", settingsRow{controls: head})
+	b.Group("", "", settingsRow{controls: head})
 	if len(keys) == 0 && len(match.installed) == 0 && len(match.catalog) == 0 {
 		return nil
 	}
@@ -294,7 +294,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 				installed = append(installed, s.installedRows(b, entry, status, busy, commands)...)
 			}
 		}
-		b.group("설치된 플러그인", "", installed...)
+		b.Group("설치된 플러그인", "", installed...)
 	}
 	if len(match.catalog) > 0 {
 		names := strings.Join(match.catalog[:min(len(match.catalog), 4)], ", ")
@@ -306,7 +306,7 @@ func (s *Shell) buildSearch(b *settingsBuilder, query string, match settingsMatc
 			b.add(SettingsControl{Label: names, kind: controlCaption}),
 			b.small("browse-find", "core.settings-tab.browse-find", "찾아보기에서 보기", "core.settings-tab.browse", map[string]any{"query": query}),
 		}}
-		b.group("", "", card)
+		b.Group("", "", card)
 	}
 	return nil
 }
@@ -367,7 +367,7 @@ func (s *Shell) drawCoreMatches(b *settingsBuilder, rows declaredRows, matches [
 				rowsByGroup[item.group] = append(rowsByGroup[item.group], item.row)
 			}
 			for _, name := range groupOrder {
-				b.group(rows.pageName(page)+" · "+name, "", rowsByGroup[name]...)
+				b.Group(rows.pageName(page)+" · "+name, "", rowsByGroup[name]...)
 			}
 			b.model.declaredRows = append(b.model.declaredRows, settingsRow{key: match.row.Key, controls: found[0].row.controls})
 		}

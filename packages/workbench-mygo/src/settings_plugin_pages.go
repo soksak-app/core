@@ -948,7 +948,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			for i, id := range ids {
 				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
-			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
+			b.Group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
 		}
 	}
 	// The sidebar choices come from the loaded manifest, so a plugin that is not loaded has no sidebar group.
