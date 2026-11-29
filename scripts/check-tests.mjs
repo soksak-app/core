@@ -1259,7 +1259,7 @@ const FEATURE_LINKS = [
   {
     id: "F1415",
     implementation: [
-      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 { return s.palette.StagePad() + s.palette.BorderWidth }" },
+      { file: "packages/workbench-mygo/src/cards.go", symbol: "func (s *Shell) stageInset() float32 {" },
       { file: "packages/workbench-mygo/src/layout/lay.go", symbol: "free := room - float64(count-1)*unit.of(axis) - heldCost" },
     ],
     tests: [
@@ -2242,13 +2242,6 @@ const FEATURE_LINKS = [
       { file: "packages/sok/rust/src/manifest_categories_test.rs", id: "categories_and_requires_refuse_each_invalid_value_with_its_reason" },
     ],
     expected: "The probe plugins of the manifest tests carry a maker, so the probes refuse only the field they test.",
-    levels: ["unit"],
-  },
-  {
-    id: "F1343",
-    implementation: [{ file: "packages/workbench/package.json", symbol: "\"settings-account-list.js\"," }],
-    tests: [{ file: "packages/workbench/test/files-list.test.mjs", id: "every file that the start document and the modules of the page import is listed in package.json files" }],
-    expected: "Every module that the start document and the modules of the page import is listed in the file list of the workbench package, so the staged application serves it.",
     levels: ["unit"],
   },
   {

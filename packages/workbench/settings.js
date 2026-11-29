@@ -32,7 +32,6 @@ import { chooseLink, resolveSidebar } from "./sidebar-sets.js";
 import { TEXT_STEPS, notifyTextSize } from "./text-size.js";
 import { reportTraceAtStart, setTraceEnabled } from "./performance.js";
 import { setLogPolicy } from "./log-policy.js";
-import { showError } from "./shown-errors.js";
 import { groupLook } from "./group-look.js";
 import { accentForeground } from "./accent-foreground.js";
 import { CHROME } from "./chrome-metrics.js";
@@ -139,14 +138,7 @@ export const CHOICES = {
   toastStyle,
   noticeCenterStyle,
   language: ["auto", ...MENU_LANGUAGES.map((language) => language.id)],
-  ...PARTY_CHOICES,
 };
-
-/* The party look settings that take a number between two bounds in a step: [minimum, maximum, step] (docs/spec/settings.md#values). */
-export const PARTY_RANGES = declaration.settings.partyRanges;
-
-/* The party colors party-1 and party-2 of each mode that the setting party.palette apart gives (docs/spec/settings.md#values). */
-export const PARTY_PALETTES = declaration.settings.partyPalettes;
 
 /* The core settings that take an integer range. The layout values and the shape values do not share keys. */
 const RANGES = { ...LAYOUT_RANGES, ...SHAPE_RANGES };
@@ -248,10 +240,6 @@ function validateValue(key, value) {
   if (range && (!Number.isInteger(value) || value < range[0] || value > range[1])) {
     throw new Error(`Invalid setting ${key}: ${JSON.stringify(value)} is not an integer from ${range[0]} to ${range[1]}`);
   }
-  const stepped = PARTY_RANGES[key];
-  if (stepped && !inSteps(value, stepped)) {
-    throw new Error(`Invalid setting ${key}: ${JSON.stringify(value)} is not a number from ${stepped[0]} to ${stepped[1]} in steps of ${stepped[2]}`);
-  }
   const definition = pluginDefinitions.get(key);
   if (!definition) return;
   if (definition.type === "boolean" && typeof value !== "boolean") {
@@ -288,11 +276,6 @@ function checkPluginChoice(key, value) {
   if (definition?.type === "plugin" && !pluginsOfCategory(definition.category).some((plugin) => plugin.id === value)) {
     throw new Error(`${key}: plugin ${value} is not a ${definition.category} plugin`);
   }
-}
-
-/** Whether value is a number from the minimum to the maximum of range that lies a whole number of steps above the minimum. */
-function inSteps(value, [minimum, maximum, step]) {
-  return typeof value === "number" && value >= minimum && value <= maximum && Number.isInteger((value - minimum) / step);
 }
 
 /** The JavaScript type of the values of a setting, which its declaration decides. */
@@ -584,9 +567,6 @@ function themeOf(name) {
   return found;
 }
 
-/** The text color on an accent, from the chrome values acc-fg-dark, acc-fg-light and acc-fg-threshold of workbench.json. */
-const ACCENT_LOOK = { dark: CHROME["acc-fg-dark"], light: CHROME["acc-fg-light"], threshold: Number(CHROME["acc-fg-threshold"]) };
-
 /** The current token values. A surface and a modal receive the same values. */
 function themeTokens() {
   const theme = themeOf(settings.theme);
@@ -772,7 +752,7 @@ export function install() {
   installTokens(root);
   // A page that the host serves does not inherit the style sheet of this document, so the values are
   // sent separately.
-  sendTheme(pageTheme());
+  host.theme(pageTheme());
   // The language of the application menu. The host recreates the menu only when the effective language changes.
   host.menuLanguage(menuLanguage());
 }
@@ -839,15 +819,6 @@ export function link(place, plugin, choice, scope, actor) {
 /** Returns the set to show at the position. For left and right, the choice of a plugin takes precedence over the general choice. Returns null when there is none. */
 export const linkedSet = (place, plugin) => resolveSidebar(settings.links, settings.sets, place, plugin);
 
-/**
- * The palette of the shown theme and mode, with the party colors party-1 and party-2 of the setting party.palette apart in their place
- * (docs/spec/settings.md#values). A new party and the color menu take their colors from it.
- */
-export function shownPalette() {
-  const palette = themeOf(settings.theme)[settings.mode];
-  return settings["party.palette"] === "apart" ? { ...palette, ...PARTY_PALETTES.apart[settings.mode] } : palette;
-}
-
 /** Returns the current theme name and mode. */
 export const themeName = () => settings.theme;
 
@@ -857,7 +828,7 @@ const GROUP_FILL_FADE = Number(CHROME["group-fill-fade"]);
 /** The colors of a group card whose members stand on level in the current theme, mode and gap (groupLook of group-look.js). */
 export const currentGroupLook = (level) => groupLook(themeOf(settings.theme)[effectiveMode()], level,
   { seam: settings.gap === 0, fade: GROUP_FILL_FADE });
-export const modeName = () => effectiveMode();
+export const modeName = () => settings.mode;
 
 /**
  * Half the distance (px) between two adjacent cards: half the gap setting. The plane sets its gap to twice this value, and the
