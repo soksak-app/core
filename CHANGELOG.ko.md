@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1738, F1741, F1743, F1747–F1750, F1752, F1754–F1758: projects, settings, retained view check가 wailsv3, tauriv2, mygo에서 통과해요.
 - F1758: mygo settings status의 각 segment entry가 자기가 쓰는 값을 실어요. settings check는 선언된 행을 manifest에서 읽어요.
 - F1757: settings check가 지금 specification의 설치됨 목록과 plugin page를 확인해요.
 - F1756: mygo가 새 space에서 `workspace.focus`가 가리키는 card에 focus를 줘요. 빈 card도 마찬가지예요.
