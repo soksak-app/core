@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: page가 window sidebar head의 ×를 pointer가 sidebar 위에 있거나 sidebar에 focus가 있을 때만 그려서, 그 밖에는 mygo처럼 element의 area가 없어요.
 - F1761: mygo fork tag `v0.7.4-244-g4abb83d-soksak.23`이 WebKit처럼 font 목록의 system font가 모든 글자를 맡게 하고, mygo status bar가 `line-height`의 line box로 글자를 그려요. component sheet 크기가 wailsv3, tauriv2, mygo에서 같아요.
 - F1761: settings page가 theme swatch를 swatch의 유일한 drawing인 component set의 Theme으로 그려서, 모든 host에서 이름이 `set-text-xs`의 mono font를 써요.
 - F1230, F1230-2, F1230-2-2, F1694, F1721, F1722, F1724: folder grant, sidebar, window sidebar check가 wailsv3, tauriv2, mygo에서 통과해요.

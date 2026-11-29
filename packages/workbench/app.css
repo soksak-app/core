@@ -761,9 +761,10 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .sidebar-head__fold{display:grid;place-items:center;margin-left:auto;width:var(--fold-button);height:var(--fold-button);padding:0;border:0;border-radius:var(--r-xs);
   background:transparent;color:var(--muted);cursor:pointer}
 .sidebar-head__fold:hover{background:var(--inset);color:var(--fg)}
-/* The × of the head shows while the pointer is over the window sidebar or the sidebar has focus (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
-.sidebar-head__fold{opacity:0}
-.card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold,.sidebar-head__fold:focus-visible{opacity:var(--opaque)}
+/* The × of the head is drawn only while the pointer is over the window sidebar or the sidebar has focus; otherwise it takes no box, so
+   element.rect gives it no area, as the native workbench leaves it absent (docs/spec/external-sidebars.md#sidebar-head-and-edge). */
+.sidebar-head__fold{display:none}
+.card:hover > .sidebar-head > .sidebar-head__fold,.card:focus-within > .sidebar-head > .sidebar-head__fold{display:grid}
 /* The head row of a window sidebar: the position of its side, the name and the layout badge of its set, and the × at the right. */
 .sidebar-head{display:flex;align-items:center;gap:var(--sidebar-head-gap);height:var(--head-h);padding:0 var(--card-head-pad);font-family:var(--sidebar-head-font-stack);font-size:var(--sidebar-head-font-size);font-weight:var(--sidebar-head-weight);color:var(--fg2);white-space:nowrap;overflow:hidden}
 .sidebar-head__order{display:inline-grid;place-items:center;box-sizing:border-box;min-width:var(--order-badge-min);height:var(--order-badge-min);padding:0 var(--order-badge-pad);border-radius:var(--order-badge-radius);background:var(--acc-soft);color:var(--fg);font-family:var(--order-badge-font-stack);font-size:var(--order-badge-font-size);font-weight:var(--order-badge-weight);flex:none}

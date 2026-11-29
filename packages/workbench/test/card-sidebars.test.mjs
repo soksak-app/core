@@ -255,3 +255,14 @@ test("the side names come from the one table of window-sidebars.js", async () =>
   const { sideName } = await import("../card-sidebars.js");
   assert.deepEqual(["left", "right", "top", "bottom"].map(sideName), ["left", "right", "top", "bottom"].map((side) => SIDE_NAMES[side]));
 });
+
+test("the × of a window sidebar head is not drawn while the pointer is off the sidebar and the sidebar has no focus", async () => {
+  // The × is shown only while the pointer is over the sidebar or the sidebar has focus (docs/spec/external-sidebars.md#sidebar-head-and-edge),
+  // so otherwise it takes no box, as the native workbench leaves it absent, and element.rect gives it no area.
+  const { readFile } = await import("node:fs/promises");
+  const { JSDOM } = await import("jsdom");
+  const css = await readFile(new URL("../app.css", import.meta.url), "utf8");
+  const dom = new JSDOM(`<style>${css}</style><div class="card"><div class="sidebar-head"><button class="sidebar-head__fold"></button></div></div>`);
+  const fold = dom.window.document.querySelector(".sidebar-head__fold");
+  assert.equal(dom.window.getComputedStyle(fold).display, "none");
+});

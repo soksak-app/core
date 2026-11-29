@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The page draws the × of a window sidebar head only while the pointer is over the sidebar or the sidebar has focus, so the element has no area otherwise, as on mygo.
 - F1761: The mygo fork tag `v0.7.4-244-g4abb83d-soksak.23` lets a system font of a font list cover every character, as WebKit does, and the mygo status bar draws its texts in the line box of `line-height`; the component sheet sizes agree on wailsv3, tauriv2 and mygo.
 - F1761: The settings pages draw the theme swatches with the Theme of the component set, the one drawing of a swatch, so the name takes the mono font at `set-text-xs` on every host.
 - F1230, F1230-2, F1230-2-2, F1694, F1721, F1722, F1724: The folder grant, sidebar and window sidebar checks pass on wailsv3, tauriv2 and mygo.
