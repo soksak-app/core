@@ -1305,7 +1305,9 @@ export const overlay = native ? {
       pick = null;
       modalDocument = null;
       modalChanged();
-      if (id) tellInTurn("overlayHide", id);
+      // The answer of the hide, so a caller that runs its next command after the hide waits for the hide to be sent and answered.
+      if (id) return tellInTurn("overlayHide", id);
+      return undefined;
     },
 } : {
   show: () => {},
