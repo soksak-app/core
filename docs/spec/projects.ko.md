@@ -71,7 +71,7 @@ Git 가져오기(`core.home.clone {address}`)는 폼을 보이지 않고, 시스
 
 설정한 글꼴과 기본 크기는 두 화면에 적용한다. 기본 크기 13px에서 프로젝트 이름과 컨트롤은 12px, 보조 콘텐츠는 11px, 메타데이터와 상태 문구는 10px을 쓴다. 이 크기들은 기본 크기에 비례해 조정된다. 본문과 컨트롤은 같은 행간과 일반 자간을 쓰며, 섹션 제목은 자간 값 하나를 공유한다. 화면 제목은 별도의 큰 표시 스타일 대신 기본 크기를 쓴다.
 
-제목줄 위쪽 프로젝트 탭은 높이 `project-chip-h`(22 point, 디자인 탭 높이), 가로 여백 `project-chip-pad`(10 point)의 칩이다. 바 탭의 이름은 글꼴 `mono-system`, 크기 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그린다. 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다. 칩의 모서리 반지름은 `bar-tab-radius`(5 point)이고, 공간 탭은 높이 `space-tab-h`를 유지한다. 제목줄 아래의 공간 줄, 즉 공간 탭의 줄은 디자인 `.ptabs` 높이다(settings-36 11.html): 22 point 공간 탭(`space-tab-h`), 그 위아래의 padding `space-tabs-pad-y`(4 point), 줄 아래의 1 point 선이며, 줄은 31 point 높이이고 각 탭은 줄 위에서 4 point 아래에서 시작한다. 줄의 양 끝은 `space-tabs-pad-x`(8 point)로 띄운다. 프로젝트 표지는 [Mark](#mark)에서 설명한다.
+제목줄 위쪽 프로젝트 탭은 높이 `project-chip-h`(24 point, 상단 바의 디자인 칩 `.tchip` 높이), 가로 여백 `project-chip-pad`(10 point)의 칩이다. 바 탭의 이름은 글꼴 `mono-system`, 크기 `bar-tab-at-base`(기본 텍스트 크기에서 11.5 point)로 그린다. 선택되지 않은 바 탭은 채우기가 없고 이름을 `fg3`로 그린다. 칩의 모서리 반지름은 `bar-tab-radius`(5 point)이고, 공간 탭은 높이 `space-tab-h`를 유지한다. 제목줄 아래의 공간 줄, 즉 공간 탭의 줄은 디자인 `.ptabs` 높이다(settings-36 11.html): 22 point 공간 탭(`space-tab-h`), 그 위아래의 padding `space-tabs-pad-y`(4 point), 줄 아래의 1 point 선이며, 줄은 31 point 높이이고 각 탭은 줄 위에서 4 point 아래에서 시작한다. 줄의 양 끝은 `space-tabs-pad-x`(8 point)로 띄운다. 프로젝트 표지는 [Mark](#mark)에서 설명한다.
 
 프로젝트 홈의 컨트롤, 폼, 줄, 키 안내 줄은 작업 화면의 조밀한 간격과 테마에서 얻은 테두리와 모서리를 쓴다. 글꼴, 크기, 테마, 모서리 설정을 바꾸면 두 화면에 같은 정의가 적용된다.
 
