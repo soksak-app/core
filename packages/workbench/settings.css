@@ -10,7 +10,7 @@
   background: var(--bg);
   color: var(--fg);
   font-size: var(--set-text);
-  /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--mono) for code values. */
+  /* The design draws the settings in its sans font (body{font:13px/1.5 var(--sans)}) and keeps var(--ui-mono-font) for code values. */
   font-family: var(--ui-font);
 }
 
@@ -1742,7 +1742,7 @@
 }
 
 .set-cat__n {
-  font-family: var(--mono);
+  font-family: var(--ui-mono-font);
   font-size: var(--set-cat-count-size);
   font-variant-numeric: tabular-nums;
   color: var(--fg3);
