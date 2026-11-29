@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1678: workbench 시험 8개의 page-wire case와 그것이 가리키는 start case 5개가 현재 page에서 기록되었다.
 - F1677: F1635 전에 기록된 view-wire case 42개에서 log clock step이 제거되어 reader가 받아들인다.
 - F1676: close boundary 시험의 mutant 실행은 page-wire case를 기록하지 않고 replay하며, `plane-close-modified-session`은 page에서 다시 기록되었다.
 - F1675: feature link는 kit 0.0.20 release, `checklistText`를 읽는 완료 항목 호출, 옮겨진 문장을 가진 release checklist를 가리킨다.

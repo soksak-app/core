@@ -3,7 +3,7 @@
   "description": "The calls of the test settings-row-component after the start of settings-start, with the trace and log settings that the test sets.",
   "replay": false,
   "reason": "The start reads the appearance, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "start": "start-cfea74c1",
+  "start": "start-07a43890",
   "variables": {
     "theme-2": {
       "type": "object",
@@ -338,7 +338,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pe2296f96-502a-4bd9-b79d-100d22149d29.7",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.7",
       "source": "page"
     },
     "language-8": {
@@ -348,7 +348,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "e2296f96-502a-4bd9-b79d-100d22149d29",
+      "example": "ce350582-9e00-4526-a56b-5282fbac8e08",
       "source": "page"
     },
     "theme-9": {
@@ -401,7 +401,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "pe2296f96-502a-4bd9-b79d-100d22149d29.8",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.8",
       "source": "page"
     },
     "theme-10": {
@@ -454,7 +454,37 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "pe2296f96-502a-4bd9-b79d-100d22149d29.9",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.9",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.1",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.2",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.3",
+      "source": "page"
+    },
+    "generated-8": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.4",
+      "source": "page"
+    },
+    "generated-9": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.5",
+      "source": "page"
+    },
+    "generated-10": {
+      "type": "string",
+      "example": "pce350582-9e00-4526-a56b-5282fbac8e08.6",
       "source": "page"
     }
   },
@@ -496,6 +526,46 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "focusInd": "corner"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-5"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner"
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-3"
       }
@@ -514,6 +584,47 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "font": "mono-jet"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-6"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet"
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -540,6 +651,48 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "dim": true
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-7"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-5"
       }
@@ -558,6 +711,49 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "gap": 13
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-8"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -584,6 +780,50 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "size": 14
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-9"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13,
+            "size": 14
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "setTheme",
         "payload": "$theme-7"
       }
@@ -602,6 +842,51 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "memorySaver": false
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-10"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13,
+            "size": 14,
+            "memorySaver": false
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -660,6 +945,66 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13,
+            "size": 14,
+            "memorySaver": false,
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -778,6 +1123,60 @@
     {
       "reply": {
         "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "fixture.shape": "underline"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-3"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13,
+            "size": 14,
+            "memorySaver": false,
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            },
+            "fixture.shape": "underline"
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -927,6 +1326,61 @@
     },
     {
       "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "settings",
+          "id": null,
+          "patch": {
+            "fixture.family": "Courier"
+          },
+          "remove": []
+        },
+        "cids": [
+          "$generated-4"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "focusInd": "corner",
+            "font": "mono-jet",
+            "dim": true,
+            "gap": 13,
+            "size": 14,
+            "memorySaver": false,
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            },
+            "fixture.shape": "underline",
+            "fixture.family": "Courier"
+          },
+          "projects": [],
+          "pluginData": {}
+        }
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -986,8 +1440,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",
@@ -998,8 +1452,8 @@
               }
             },
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-2",
               "level": "info",
               "event": "workbench.log.gated",

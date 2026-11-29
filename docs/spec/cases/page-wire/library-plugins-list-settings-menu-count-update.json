@@ -10,12 +10,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p1645225a-a733-4147-ab9c-304ec088d651.1",
+      "example": "p11b221c3-ba35-4d28-9e78-805eb1a7dec2.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "1645225a-a733-4147-ab9c-304ec088d651",
+      "example": "11b221c3-ba35-4d28-9e78-805eb1a7dec2",
       "source": "page"
     },
     "tab-bytes": {
@@ -585,19 +585,8 @@
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
               "start": "$generated-2",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "plugin tty held",
-                "text": "plugin tty 0.2.0: sidecar @scope/sidecar-probe 0.1.3 waits for the end of its running service 0.1.2"
-              }
-            },
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-2",
-              "level": "error",
-              "event": "workbench.record.error",
+              "level": "info",
+              "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",

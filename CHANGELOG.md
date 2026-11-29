@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1678: The page-wire cases of eight workbench tests and the five start cases that they name are recorded from the current page.
 - F1677: The log clock steps are removed from the 42 view-wire cases recorded before F1635, so the reader accepts them.
 - F1676: The mutant runs of the close boundary test replay the page-wire case instead of recording it, and `plane-close-modified-session` is recorded again from the page.
 - F1675: The feature links name the kit 0.0.20 release, the completed-item call that reads `checklistText`, and the release checklist that holds the moved sentence.

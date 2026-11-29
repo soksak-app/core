@@ -1,0 +1,21 @@
+{
+  "name": "settings-start-a-start-with-the-default-settings-sends-the-host-theme-and-the-menu-language",
+  "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
+  "replay": true,
+  "start": "start-f43a1273",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    }
+  ]
+}
