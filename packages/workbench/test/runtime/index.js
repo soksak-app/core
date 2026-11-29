@@ -76,6 +76,14 @@ after(async () => {
  * it imports or calls a module that reads host, and finish checks that every step of the case was played. release settles the oldest
  * held reply, and deliverNotice delivers the next notice of the case to the listeners of the page.
  */
+// Every case that a file selected. A refusal that a test passes over is kept by its wire, so the file fails when the check after the
+// file finds it, even when every test of the file passed.
+const selected = [];
+after(() => {
+  const problems = selected.flatMap((wire) => wire.failed());
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+});
+
 export function selectPageWire(name) {
   const wire = openPageWire(name);
   selected.push(wire);
