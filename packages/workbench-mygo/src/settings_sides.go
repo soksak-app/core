@@ -143,10 +143,12 @@ func (s *Shell) sideRows(b *settingsBuilder, list sideList, sets []StoredSet, li
 func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
 	up := b.small(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "위로", "core.settings.change",
 		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
+	up.Key, up.elementItem = text(key), fmt.Sprintf("order:%s:%d:up", key, index)
 	up.Icon, up.iconOnly = "settings-up", true
 	up.Disabled = index == 0
 	down := b.small(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "아래로", "core.settings.change",
 		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
+	down.Key, down.elementItem = text(key), fmt.Sprintf("order:%s:%d:down", key, index)
 	down.Icon, down.iconOnly = "settings-down", true
 	down.Disabled = index == len(order)-1
 	return []*SettingsControl{up, down}

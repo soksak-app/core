@@ -102,6 +102,9 @@ type OptionGroup struct {
 type SettingsControl struct {
 	// small is the size sm of a button, 24 points high (docs/spec/settings.md#controls).
 	small bool
+	// elementItem is the item of the drawn element when it differs from the key of the status: the order buttons share the key of their
+	// order, as the page reports it, and each element is addressed by its row and its direction (docs/spec/settings.md#status).
+	elementItem string
 	// pluginItem says that the item is a plugin of the group Plugins with settings (docs/spec/settings.md#menu).
 	pluginItem bool
 	// menuGroup is the label of the group of the menu that holds the item, and menuIcon the declared design icon at its start

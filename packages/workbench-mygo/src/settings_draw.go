@@ -306,6 +306,9 @@ func (w *settingsTab) keepReveal() {
 
 // item is the key of a control among those of its name.
 func (c *SettingsControl) item() string {
+	if c.elementItem != "" {
+		return c.elementItem
+	}
 	if c.Key == nil {
 		return ""
 	}

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1746: The mygo order buttons report the key of their order in the settings status, as the page reports it.
 - F1745: The element names of the settings tab that name lists are declared with `many`, so a request addresses each element by its index.
 - F1743: Each layout segment of the mygo set editor is a control of the settings status with the command of its layout.
 - F1744: The folder grant check expects the refusal of a path outside the project in the error display.

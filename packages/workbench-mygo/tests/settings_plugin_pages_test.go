@@ -458,11 +458,12 @@ func TestThePluginWindowSidebarsKeepTheirOwnOrderWithoutSwitches(t *testing.T) {
 	orders := 0
 	for i := range status.Controls {
 		control := &status.Controls[i]
-		if control.Key != nil && strings.HasPrefix(*control.Key, "order:acme.win.order:") {
+		// The order buttons report the key of their order, ↑ then ↓ of each row in the order of the rows.
+		if control.Name == "core.settings-tab.order" && control.Key != nil && *control.Key == "acme.win.order" {
+			if orders == 1 {
+				down = i
+			}
 			orders++
-		}
-		if control.Key != nil && *control.Key == "order:acme.win.order:0:down" {
-			down = i
 		}
 	}
 	if orders != 8 {

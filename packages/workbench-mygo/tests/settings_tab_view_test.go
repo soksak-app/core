@@ -283,6 +283,26 @@ func TestEachLayoutSegmentOfTheSetEditorIsAControlOfTheStatus(t *testing.T) {
 	}
 }
 
+// The key of an order button in the status is the key of its order, as the page reports it (docs/spec/settings.md#status); the buttons
+// are told apart by the order that each one sets.
+func TestTheOrderButtonsReportTheKeyOfTheirOrder(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
+	buttons := 0
+	for _, control := range f.modal().Controls {
+		if control.Name != "core.settings-tab.order" {
+			continue
+		}
+		buttons++
+		if control.Key == nil || *control.Key != "sidebarOrder" {
+			t.Fatalf("the order button %q reports the key %v, want sidebarOrder", control.Label, control.Key)
+		}
+	}
+	if buttons != 8 {
+		t.Fatalf("the workspace page has %d order buttons, want 8", buttons)
+	}
+}
+
 func TestATitleIsSavedWhenTheFieldSubmits(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
@@ -1335,14 +1355,24 @@ func TestTheSidebarListIsOneGroupOfFourRowsInTheOrderOfSidebarOrder(t *testing.T
 	if got := shown.keys("core.settings-tab.link"); !slices.Equal(got, []string{"link:left:", "link:right:", "link:top:", "link:bottom:"}) {
 		t.Fatalf("the set selects are %q", got)
 	}
-	disabled := func(name, key string) bool {
+	// The order buttons report the key sidebarOrder, ↑ then ↓ of each row, so the button of a row and a direction is the one at its place.
+	disabled := func(name, item string) bool {
 		t.Helper()
+		var row int
+		var direction string
+		if _, err := fmt.Sscanf(strings.ReplaceAll(item, ":", " "), "order sidebarOrder %d %s", &row, &direction); err != nil {
+			t.Fatalf("the item %s is not an order button: %v", item, err)
+		}
+		want := 2 * row
+		if direction == "down" {
+			want++
+		}
 		for _, control := range shown.Controls {
-			if control.Name == name && control.Key != nil && *control.Key == key {
+			if control.Name == name && control.Key != nil && *control.Key == "sidebarOrder" && control.Index == want {
 				return control.Disabled
 			}
 		}
-		t.Fatalf("no control %s %s", name, key)
+		t.Fatalf("no control %s %s", name, item)
 		return false
 	}
 	if !disabled("core.settings-tab.order", "order:sidebarOrder:0:up") || disabled("core.settings-tab.order", "order:sidebarOrder:0:down") {
