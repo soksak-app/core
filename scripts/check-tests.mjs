@@ -312,6 +312,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1658",
+    implementation: [{ file: "scripts/check-tests.mjs", symbol: "export function auditTestModuleGuards(" }],
+    tests: [{ file: "scripts/test/check-tests.test.mjs", id: "a Rust module that loads a test file is declared under cfg(test) in the shipped sources" }],
+    expected: "A Rust module of a source tree that loads a test file without a cfg(test) guard is reported with its file and line.",
+    levels: ["unit"],
+  },
+  {
     id: "F1655",
     implementation: [{file: "packages/sok/go/src/manifest.go", symbol: "func checkGrants("}, {file: "packages/sok/rust/src/manifest.rs", symbol: "fn check_grants("}],
     tests: [{file: "packages/sok/go/src/manifest_grants_test.go", id: "TestGrantRefusalsNameTheReason"}, {file: "packages/sok/rust/src/manifest_grants_test.rs", id: "grant_refusals_name_the_reason"}],
@@ -22839,9 +22846,37 @@ export function auditGeneratedOutputTracking(paths, roots = ["apps/tauriv2/gen/"
     .map((path) => `${path}: generated output of tauri_build is tracked or not ignored; the folder is build output`);
 }
 
-// Red stub: reports no module of the sources, so the fixture cases of the test file fail until the rule is implemented.
+// A Rust module of a source tree that loads a test file, by its path attribute or by its name as <name>.rs, is declared under a
+// cfg(test) guard, so the test code does not compile into the shipped library. The guard is the predicate test, or all(...) with
+// test at its top level; another predicate, such as feature = "diagnostics" or not(test), is no test-only guard.
 export function auditTestModuleGuards(sources) {
-  return [];
+  const findings = [];
+  for (const { path, text } of sources) {
+    if (!/(^|\/)src\/.*\.rs$/.test(path)) continue;
+    const lines = text.split("\n");
+    lines.forEach((line, index) => {
+      const declaration = line.match(/^\s*(?:pub\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;/);
+      if (!declaration) return;
+      const attributes = [];
+      for (let above = index - 1; above >= 0 && /^\s*(#\[|\/\/)/.test(lines[above]); above -= 1) {
+        if (lines[above].trim().startsWith("#[")) attributes.push(lines[above]);
+      }
+      const pathAttribute = attributes.map((attribute) => attribute.match(/#\[path\s*=\s*"([^"]+)"\]/)).find(Boolean);
+      const file = pathAttribute ? pathAttribute[1] : `${declaration[1]}.rs`;
+      if (!file.endsWith("_test.rs")) return;
+      if (attributes.some(isTestOnlyCfg)) return;
+      findings.push(`${path}:${index + 1}: mod ${declaration[1]} loads ${file} without cfg(test)`);
+    });
+  }
+  return findings;
+}
+
+function isTestOnlyCfg(attribute) {
+  const cfg = attribute.match(/#\[cfg\((.*)\)\]/);
+  if (!cfg) return false;
+  const predicate = cfg[1].replace(/"[^"]*"/g, '""').trim();
+  if (predicate === "test") return true;
+  return /^all\(/.test(predicate) && /(^|[(,\s])test\s*[,)]/.test(predicate) && !/not\(\s*test\b/.test(predicate);
 }
 
 export function auditCompletedFeatureLinks(features, checklistSource = readFileSync(`${ROOT}docs/features.md`, "utf8")) {
@@ -23092,6 +23127,7 @@ export { MATRIX, repositoryFiles };
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const { errors, warnings, uncoveredImplementations, uncoveredTests, featureErrors, featureLinks, requirementCoverage, trackCount, implementationCount, testCount } = auditInventory(repositoryFiles());
   errors.push(...auditGeneratedOutputTracking(repositoryFiles()));
+  errors.push(...auditTestModuleGuards(repositoryFiles().filter((path) => /(^|\/)src\/.*\.rs$/.test(path)).map((path) => ({ path, text: readFileSync(`${ROOT}${path}`, "utf8") }))));
   const adapterManifestFile = `${ROOT}scripts/language-test-cases.json`;
   try {
     const adapterManifest = JSON.parse(readFileSync(adapterManifestFile, "utf8"));
