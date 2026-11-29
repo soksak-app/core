@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1689: The Rust reload record test pairs with the Go test file of the same name.
 - F1688: A unit test of the Rust host library checks the `host.view.reloaded` records of a window reload for every Rust host.
 - F1687: The grant tests of the manifest validators declare three contract cases of the host contract.
 - F1686: The run tests that read the process table of macOS live under `scripts/test/platform/darwin/system/` and skip by no platform check.

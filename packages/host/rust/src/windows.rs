@@ -2522,8 +2522,8 @@ mod records_test;
 mod page_start_record_test;
 
 #[cfg(test)]
-#[path = "view_reload_record_test.rs"]
-mod view_reload_record_test;
+#[path = "view_call_record_test.rs"]
+mod view_call_record_test;
 
 #[cfg(test)]
 #[cfg(test)]
