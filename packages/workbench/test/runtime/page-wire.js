@@ -243,7 +243,7 @@ export function declareRecordedReply(key, reply) {
 
 /** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
 export function declareRecordedReply(key, reply) {
-  declaredReplies.set(key, structuredClone(reply));
+  declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : structuredClone(reply));
 }
 
 function knownReplies() {
