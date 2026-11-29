@@ -1,8 +1,7 @@
 // The entry of the host call probe. Its view answers probehost.secret-get, probehost.secret-set and
-// probehost.secret-delete by calling the host commands secret_get, secret_set and secret_delete directly from the page,
-// which a plugin page may not do: the Tauri host refuses the call on its side (served_to_surface in
-// packages/host/tauriv2/src/bindings.rs), and the command answers the text of that refusal, or the value when the host
-// serves the call.
+// probehost.secret-delete by sending the host calls secret_get, secret_set and secret_delete directly from the page,
+// which a plugin page may not do: each host refuses the call on its side, and the command answers the text of that
+// refusal, or the value when the host serves the call.
 import { createExpose } from "@soksak/plugin-api";
 import { createViewBridge, createViewReporter } from "@soksak/plugin-api/view";
 
@@ -21,30 +20,19 @@ const expose = createExpose({
   report: (text) => bridge.runtime.error("probehost exposure", text),
   onRequest: (answer) => bridge.runtime.native.on("exposure-request", answer),
 }, () => window.sokSurface.declarations);
-await bridge.commands.register("probehost.secret-get", async ({ plugin, key }) => {
+// The call is sent as the view call runtime.native.call through the calls of the bridge, not through runtime.native, whose gate
+// refuses the name in the page before the host sees it: the refusal that the command answers is the one of the host.
+const hostCall = async (name, payload) => {
   try {
-    const value = await window.__TAURI_INTERNALS__.invoke("secret_get", { plugin, key });
+    const value = await bridge.calls.request("runtime.native.call", { name, payload });
     return { refused: null, value: value ?? null };
   } catch (error) {
-    return { refused: String(error), value: null };
+    return { refused: error?.message ?? String(error), value: null };
   }
-});
-await bridge.commands.register("probehost.secret-set", async ({ plugin, key, value }) => {
-  try {
-    await window.__TAURI_INTERNALS__.invoke("secret_set", { plugin, key, value });
-    return { refused: null, value: null };
-  } catch (error) {
-    return { refused: String(error), value: null };
-  }
-});
-await bridge.commands.register("probehost.secret-delete", async ({ plugin, key }) => {
-  try {
-    await window.__TAURI_INTERNALS__.invoke("secret_delete", { plugin, key });
-    return { refused: null, value: null };
-  } catch (error) {
-    return { refused: String(error), value: null };
-  }
-});
+};
+await bridge.commands.register("probehost.secret-get", ({ plugin, key }) => hostCall("secret_get", { plugin, key }));
+await bridge.commands.register("probehost.secret-set", ({ plugin, key, value }) => hostCall("secret_set", { plugin, key, value }));
+await bridge.commands.register("probehost.secret-delete", ({ plugin, key }) => hostCall("secret_delete", { plugin, key }));
 ready = true;
 for (const listener of readyListeners) listener(ready);
 await expose.status("probehost.ready", () => ready, (listener) => {

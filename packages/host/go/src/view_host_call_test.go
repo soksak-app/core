@@ -1,6 +1,7 @@
 package host
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 	"unsafe"
@@ -42,6 +43,21 @@ func TestAViewRefusesEachSecretHostCallOnTheHostSide(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "host call "+name+" is not served to plugins") {
 			t.Fatalf("a view call of the host call %s answered %v; want the refusal host call %s is not served to plugins", name, err, name)
 		}
+	}
+}
+
+// The refusal reaches the view as the reply of its call: the calls of the page take a reply only as {id, result} or {id, error}
+// (packages/plugin-api/calls.js), the form that ViewReplyMessage gives the replies of the main page.
+// contract: settings.secret.host-calls
+func TestTheRefusalOfAViewHostCallIsTheReplyOfTheCall(t *testing.T) {
+	want, err := ViewReplyMessage(ViewReplyRequest{Page: "main", ID: 8, Error: &ViewReplyError{Code: -32000, Message: "host call secretGet is not served to plugins"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := viewCallRefusal(8, "host call secretGet is not served to plugins")
+	delete(got, "sok")
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("the refusal of view call 8 is %v; want the reply of the call %v", got, want)
 	}
 }
 

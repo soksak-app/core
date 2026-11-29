@@ -443,6 +443,23 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1492",
+    expected: "The Tauri and gpuikit hosts refuse secret_set and secret_delete from a view webview, as they refuse secret_get.",
+    implementation: [{ file: "packages/host/tauriv2/src/bindings.rs", symbol: "fn secret_set(" }],
+    tests: [
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "secret_set_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
+      { file: "packages/host/gpuikit/tests/bindings/bindings_test.rs", id: "secret_delete_is_refused_to_a_view_webview_with_the_text_of_the_exposure_check" },
+    ],
+    levels: ["unit"],
+  },
+  {
+    id: "F1492-1",
+    expected: "The Go hosts send the refusal of a view host call as the reply {id, error} of the call, so the view receives the refusal.",
+    implementation: [{ file: "packages/host/go/src/documents.go", symbol: "func viewCallRefusal(" }],
+    tests: [{ file: "packages/host/go/src/view_host_call_test.go", id: "TestTheRefusalOfAViewHostCallIsTheReplyOfTheCall" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1661-1",
     expected: "The exposure declares every element name that a Segmented draws many, since each segment carries the name of its call.",
     implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function segmented({" }],

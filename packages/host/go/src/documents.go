@@ -2147,11 +2147,16 @@ func (s *Surfaces) refuseViewNativeCall(surface string, generation uint64, paylo
 		return nil
 	}
 	message := fmt.Sprintf("host call %s is not served to plugins", params.Name)
-	reply := map[string]any{"sok": 1, "reply": id, "error": map[string]any{"code": -32000, "message": message}}
-	if err := s.postViewGeneration(surface, generation, reply); err != nil {
+	if err := s.postViewGeneration(surface, generation, viewCallRefusal(id, message)); err != nil {
 		return errors.Join(errors.New(message), fmt.Errorf("%s: reply of view call %d: %w", surface, id, err))
 	}
 	return errors.New(message)
+}
+
+// viewCallRefusal is the error reply of the view call id with code -32000 and message, in the form {id, error} that the calls of the
+// page take as the reply of a call; postViewGeneration adds the field sok.
+func viewCallRefusal(id uint64, message string) map[string]any {
+	return map[string]any{"id": id, "error": map[string]any{"code": -32000, "message": message}}
 }
 
 func (s *Surfaces) viewMessageFrom(surface, plugin string, generation uint64, value string) (bool, error) {

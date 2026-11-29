@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1492-1: The fixture view calls the host through `runtime.native.call`, and the Go hosts send the refusal of a view host call as `{id, error}`, the reply form of a call, so the view receives the refusal on every host.
 - F1661-1: The exposure declares the segments of 만든 이, 거르기 and 배치 many, so a check reads each segment by its index, and a test holds every Segmented name to that.
 - F1628: The window check of the Rust main page reload fails without the host.view.reloaded record of each live view and passes with it.
 - F1691-1: The completed rows of the sidebar sets editor are F1217-17-30 to F1217-17-32, since F1217-17-14 to F1217-17-16 are retired.

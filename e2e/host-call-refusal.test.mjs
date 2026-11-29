@@ -29,6 +29,8 @@ for (const app of Object.values(APPS)) {
     await s.until(READY, (value) => value === true, "the probe view did not register its commands", { surface: tab });
 
     s.step("call the host command secret_get from the view");
+    // The Go hosts write the refusal to the application log through the error display path.
+    s.expectError(/host view channel: host call secret_get is not served to plugins/);
     const result = await s.run(COMMAND, { plugin: PROBE, key: "secret" }, tab);
     assert.equal(result.refused, REFUSAL, "the host did not refuse the call of secret_get from the plugin view");
     assert.equal(result.value, null, "the plugin view received a value of the keychain");
@@ -57,6 +59,7 @@ for (const app of Object.values(APPS)) {
       await s.until(READY, (value) => value === true, "the probe view did not register its commands", { surface: tab });
 
       s.step(`call the host command ${name} from the view`);
+      s.expectError(new RegExp(`host view channel: host call ${name} is not served to plugins`));
       const result = await s.run(command, { plugin: PROBE, key: "secret", ...params }, tab);
       assert.equal(result.refused, `host call ${name} is not served to plugins`, `the host did not refuse the call of ${name} from the plugin view`);
       assert.equal(result.value, null, `the plugin view received a value from ${name}`);
