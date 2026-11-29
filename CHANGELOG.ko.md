@@ -1082,6 +1082,7 @@
 - F1290-11: mygo 제목 줄의 도구는 components_chrome.go의 컴포넌트로 그리고, 이름과 명령은 그대로 둔다.
 - F1290-11: 상태 줄은 mygo와 웹 workbench의 bar 컴포넌트로 그리고, 항목은 노출 이름과 명령을 그대로 둔다.
 - F1289-2-7: 설정 탭 테스트는 세 시작 케이스(settings-start-dark, settings-start-light, settings-start-stored-common) 중 하나에서 시작하고 그 뒤에 자기 호출을 재생한다. 기록은 start 멤버가 없는 케이스를 덮어쓰지 않는다.
+- F1289-2-7-1: PAGE_WIRE_RECORD로 하는 기록은 변수가 이름 붙인 케이스 하나에만 쓰며, 다른 케이스는 케이스 파일 이름을 밝힌 오류로 거부한다.
 - F1289-2-4: page는 외형 응답, 설정 스냅샷, 성능과 로그 정책, 그 다음 host 테마와 메뉴 언어 순서로 시작한다. 저장된 모드 system은 시스템 외형을 따르며, page-wire 케이스가 그 순서의 호출을 기록한다.
 - F1290-23: 프로젝트 행의 이름은 측정값 home-row-name에서 온 13 point, 굵기 600이다.
 - F1290-23: 프로젝트 홈 브랜드는 22 point 로고 옆에 SOKSAK 상표와 그 뒤의 어디서 시작할까? 줄을 보이며, 측정값 home-brand-gap, home-brand-logo, home-brand-name, home-brand-tag에서 온다.
