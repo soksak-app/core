@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1695: The native callback test expects the 44 base callbacks that the ABI declares.
 - F1692: The add button of the web space tab row keeps the padding of the add button.
 - F1693: A keyboard move that waits for the release of a press gives the keyboard to the workbench when its surface closed meanwhile, and records no error.
 - F1665: The stage holds the gap around the plane on each side, its border included, and the web space tab row is as high as its padding, a tab and its rule, as the design draws them.

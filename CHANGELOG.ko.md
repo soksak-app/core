@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1695: native callback 시험이 ABI가 선언한 기본 callback 44개를 기대한다.
 - F1692: web space tab 행의 추가 버튼이 추가 버튼의 padding을 유지한다.
 - F1693: press의 release를 기다리는 키보드 이동은 그사이 자기 surface가 닫혔으면 키보드를 워크벤치에 주고 오류를 기록하지 않는다.
 - F1665: stage가 자기 테두리를 포함해 평면의 각 변에 간격 전체를 두고, web space tab 행이 design처럼 padding, tab 하나와 그 rule의 높이다.
