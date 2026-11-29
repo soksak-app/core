@@ -162,6 +162,18 @@
   "steps": [
     {
       "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
         "name": "workspace",
         "payload": {
           "kind": "snapshot"
@@ -195,6 +207,17 @@
       "call": {
         "name": "setTheme",
         "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
       }
     },
     {
