@@ -267,3 +267,36 @@ func TestTheReplaceModeOpensAProjectInPlaceOfTheShownProject(t *testing.T) {
 		t.Fatal("the replaced project left the registry")
 	}
 }
+
+// The card that workspace.focus names is focused in a new space, an empty card too, so the window has a focused card after the project
+// opens (docs/spec/plugins.md#environmentjson).
+func TestTheFocusCardOfTheEnvironmentIsFocusedInANewSpace(t *testing.T) {
+	env := string(environment(t))
+	declared := `"tabs":[{"plugin":"boxprobe","title":"www 문서"}]`
+	compact, err := json.Marshal(json.RawMessage(env))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The environment makes boxprobe an empty card and names it as the focus card.
+	focused := strings.Replace(strings.Replace(string(compact), declared, `"tabs":[]`, 1), `"focus":"textprobe"`, `"focus":"boxprobe"`, 1)
+	if !strings.Contains(focused, `"focus":"boxprobe"`) {
+		t.Fatalf("the test environment names no focus card textprobe: %s", compact)
+	}
+	f := newShell(t, &storedHost{common: map[string]any{"projectOpening": "tabs"}, environment: []byte(focused)})
+	f.openFolder("/work/alpha")
+	grid := status[struct {
+		Cards []struct {
+			ID      string `json:"id"`
+			Focused bool   `json:"focused"`
+		} `json:"cards"`
+	}](t, f, "core.grid")
+	for _, card := range grid.Cards {
+		if card.Focused {
+			if card.ID != "boxprobe" {
+				t.Fatalf("the focused card is %s, want the focus card boxprobe of the environment", card.ID)
+			}
+			return
+		}
+	}
+	t.Fatalf("no card of the new space is focused: %+v", grid.Cards)
+}

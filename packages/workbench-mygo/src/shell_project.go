@@ -606,7 +606,8 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	}
 	s.showPlane(plane)
 	s.fullscreen = ""
-	// A new space stores no focus and focuses its first card; a stored null keeps the focus clear (docs/spec/groups.md#focus), and so
+	// A new space stores no focus and focuses the card that workspace.focus of the environment names (docs/spec/plugins.md#environmentjson);
+	// a stored group card focuses the first card with a tab; a stored null keeps the focus clear (docs/spec/groups.md#focus), and so
 	// does the stored focus of a card that left the layout, because the workbench chooses no card for the ring
 	// (docs/spec/projects.md#persistence).
 	focused, err := storedFocus(stored.FocusedID)
@@ -616,7 +617,14 @@ func (s *Shell) loadSpace(project *projectRecord) error {
 	switch {
 	case focused == nil:
 		s.focusCard("")
-	case *focused == "" || plane.IsGroup(*focused):
+	case *focused == "":
+		// A layout whose grid is not the grid of the environment has no focus card of it, and focuses its first card with a tab.
+		if _, known := plane.Card(s.focus); known && !plane.IsGroup(s.focus) {
+			s.focusCard(s.focus)
+		} else {
+			s.focusCard(s.firstCard())
+		}
+	case plane.IsGroup(*focused):
 		s.focusCard(s.firstCard())
 	default:
 		if _, known := plane.Card(*focused); known {
@@ -657,23 +665,17 @@ func (s *Shell) arrangeWindowSidebars() (bool, error) {
 	return changed, err
 }
 
-// firstCard returns the card that takes the focus when a space shows: the first card with a tab of the plugin that the environment
-// names, or the first card with a tab.
+// firstCard returns the first content card with a tab, which takes the focus of a stored group card and of a layout without the
+// focus card of the environment.
 func (s *Shell) firstCard() string {
-	first := ""
 	for _, card := range s.contentCards() {
 		data, err := layout.DecodeCardData(card.Data)
 		if err != nil || data == nil || len(data.TabList()) == 0 {
 			continue
 		}
-		if first == "" {
-			first = card.ID
-		}
-		if data.ActiveTab() != nil && data.ActiveTab().Plugin == s.focus {
-			return card.ID
-		}
+		return card.ID
 	}
-	return first
+	return ""
 }
 
 // keep writes the plane into the active space and stores the spaces of the project.
