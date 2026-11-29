@@ -199,6 +199,13 @@ export function createWire(name, kase, shape) {
     failures.push(text);
     return new Error(text);
   };
+  // The first refusal of a replay stops the reader: the refusal is kept once, and every later replayed call gets that same refusal, so a
+  // page that keeps asking after a refusal gets no new failure per call (F1617).
+  let stopped;
+  const refuse = (message) => {
+    stopped = fail(message);
+    return { error: stopped };
+  };
 
   // Replaces each variable with the value the consumer bound for it, or with its example value.
   const substitute = (value) => {
@@ -539,14 +546,15 @@ export function createWire(name, kase, shape) {
         const { held: _held, ...answered } = reply;
         return { reply: liveClock(answered), index: -1 };
       }
+      if (stopped !== undefined) return { error: stopped };
       const index = isLog ? logCalls[logPlayed] : cursor;
       trace(`step ${index}: ${JSON.stringify(sent)}`);
       const step = steps[index];
-      if (!step) return { error: fail(`the ${subject} called ${JSON.stringify(sent)} after the last ${isLog ? "log " : ""}step of the case`) };
-      if (!("call" in step)) return { error: fail(`the ${subject} called ${JSON.stringify(sent)} where the case has ${JSON.stringify(step)}`) };
+      if (!step) return refuse(`the ${subject} called ${JSON.stringify(sent)} after the last ${isLog ? "log " : ""}step of the case`);
+      if (!("call" in step)) return refuse(`the ${subject} called ${JSON.stringify(sent)} where the case has ${JSON.stringify(step)}`);
       const binding = new Map();
       const found = difference("call", onTheWire(step.call), sent, binding);
-      if (found) return { error: fail(`step ${index}: ${found}`) };
+      if (found) return refuse(`step ${index}: ${found}`);
       for (const [variable, value] of binding) bound.set(variable, value);
       if (isLog) logPlayed += 1;
       else {
