@@ -443,6 +443,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1693",
+    expected: "A keyboard move that waits for the release of a press gives the keyboard to the workbench when its surface closed meanwhile.",
+    implementation: [{ file: "native/darwin/src/webview_geometry.m", symbol: "static void runKeyboardMove(NSWindow *window, SPKeyboardMove *move)" }],
+    tests: [{ file: "native/darwin/tests/surface_keyboard_test.m", id: "the move to a surface that closed during the press records no error" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1665",
     expected: "The stage holds the gap around the plane on each side, its border included, and the space tab row takes no height of the project tab row.",
     implementation: [

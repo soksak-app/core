@@ -179,6 +179,27 @@ int main(void) { @autoreleasepool {
     sp_surface_press_released(window);
     check(window.firstResponder == terminalPage, "a release without a waiting move changes nothing");
 
+    // A surface that closes while its move waits for the release leaves the keyboard with the workbench at the release, and the move
+    // records no error: the surface left the window by the order of the workbench, as a move that finds it gone before the wait does.
+    void *closingHost = sp_surface_create(composition);
+    webviewSetFrame(closingHost, 400, 0, 400, 500);
+    webviewSetSurfaceHidden(closingHost, false);
+    check(sp_input_pointer(window, 200, 250, 1, 0, 0, 0) == SP_INPUT_DELIVERED, "a press before the close of a surface is delivered");
+    sp_surface_focus(closingHost);
+    sp_surface_close(closingHost);
+    NSArray<NSDictionary *> *released = capturedEvents(^{
+        check(sp_input_pointer(window, 200, 250, 3, 0, 0, 0) == SP_INPUT_DELIVERED, "the release after the close is delivered");
+    });
+    NSMutableArray<NSString *> *releaseErrors = [NSMutableArray array];
+    for (NSDictionary *event in released) {
+        if ([event[@"name"] isEqual:@"native.record.error"]) [releaseErrors addObject:event[@"fields"][@"text"] ?: @""];
+    }
+    check(releaseErrors.count == 0, [NSString stringWithFormat:@"the move to a surface that closed during the press records no error, "
+        "got %@", releaseErrors].UTF8String);
+    check(window.firstResponder == main, [NSString stringWithFormat:@"the move to a surface that closed during the press leaves the "
+        "keyboard with the workbench (first responder %@)", window.firstResponder].UTF8String);
+    check([window makeFirstResponder:terminalPage], "the page of the surface takes the keyboard back for the next cases");
+
     // A press on the page of a surface that has a region asks the region for the keyboard, and the workbench then asks for the surface.
     // Both moves wait for the release and run in the order they came, so the region holds the keyboard after the release; a later move
     // that replaced the earlier one left the keyboard with the page, where no key reaches the region.

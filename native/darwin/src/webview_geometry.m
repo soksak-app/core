@@ -881,6 +881,12 @@ static void runKeyboardMove(NSWindow *window, SPKeyboardMove *move) {
     BOOL awaitsRegion = move.awaitsRegion;
     if (surface && surface.window == window) {
         giveKeyboardAfterPress(window, ^{
+            // The surface can close while the move waits for the release; the keyboard then stays with the workbench, as for a
+            // surface that left the window before the move.
+            if (surface.window != window) {
+                focusWorkbenchNow(window);
+                return;
+            }
             surfaceHost(surface).awaitsRegion = awaitsRegion;
             giveKeyboardToSurface(surface);
         });
@@ -904,7 +910,7 @@ static void focusSurface(NSView *view, BOOL awaitsRegion) {
     NSCAssert(NSThread.isMainThread, @"the keyboard of a surface belongs to the UI thread");
     NSWindow *window = view.window;
     if (!window) {
-        sp_log_error("surface keyboard", "the surface that takes the keyboard is not in a window");
+        sp_log_error("surface keyboard", "the surface that the host focuses is not in a window");
         return;
     }
     moveKeyboard(window, view, awaitsRegion);
@@ -1223,7 +1229,8 @@ void webviewSetSurfaceHidden(void *handle, bool hidden) {
             // A call that waits for the release of a press was asked for later than this restore.
             if (window && !(leftPressOpen(window) && objc_getAssociatedObject(window, &keyboardPendingKey))) {
                 giveKeyboardAfterPress(window, ^{
-                    if (window.firstResponder != replacement || ![owner isDescendantOf:surface]) return;
+                    // A surface that closed while the return waited for the release takes no keyboard.
+                    if (surface.window != window || window.firstResponder != replacement || ![owner isDescendantOf:surface]) return;
                     // Nothing chose the page that held the keyboard for want of a region, so the return lands again.
                     if (heldLanded) giveKeyboardToSurface(surface);
                     else [window makeFirstResponder:owner];
