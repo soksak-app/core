@@ -1199,6 +1199,7 @@
 - F1217-17-1: The shape group shows only the description that the spec states.
 - F1217-17-1: The mygo focus and rule choices show their values, as the spec states for choices that the page does not label.
 - F1217-17-19: 日本語 (`ja`) is a menu language: the menu of every host has the Japanese column, and the app bundles list ja.
+- F1217-17-21: The scope of a setting that no project overrides is named `global setting` in the spec, the declaration key and the code; the Korean form is 전역 전용.
 - F1217-17-17: The language of the application menu is a global setting: the declaration gives it `"scope": "global"`, and the 동작 page head shows the badge 전역 전용.
 - F1291: The workbench declaration check passes on the settings series: the set label column reads the metric `set-label-w`, the sets list has no literal percentage width, and the runtime-set tokens `--fill-to` and `--dot` are named in the check's page list.
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
