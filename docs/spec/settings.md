@@ -125,6 +125,8 @@ The settings tab draws every page from its declaration and the [component set](#
 
 The settings tab draws its text in the UI font, the chrome metric `ui-font`, and draws code values (addresses, paths and keys) in the mono font, the chrome metric `ui-mono-font`. A section shows its label and its description above a box with a border and rounded corners, which holds the rows of the section with one line between two rows. A row label is in the text color, at weight 550.
 
+The settings tab draws its text in the UI font, the chrome metric `ui-font`, and draws code values (addresses, paths and keys) in the mono font, the chrome metric `ui-mono-font`. A section shows its label and its description above a box with a border and rounded corners, which holds the rows of the section with one line between two rows. A row label is in the text color, at weight 550.
+
 
 The pages follow the menu order. The text in quotation marks is the label shown to the person.
 

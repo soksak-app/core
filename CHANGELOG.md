@@ -1153,6 +1153,8 @@
 - F1250-4: A mygo plugin page draws its back button, its name and its description lines once in the page head, in place of a second name in a group, and the rows 사용, 필요 and 제거 of an installed plugin stand in the box of the design, as the web tab draws them.
 - F1250-4: A mygo declared section is the group of the design: its label in the text color and its description above a bordered box with rounded corners that holds its rows, with one edge line between two rows, on the metrics of the web tab.
 - F1250-4: The mygo settings tab draws its text and its fields in the UI font of the declaration, and a row label is set-text at weight 550 in the text color, as the web tab and the design draw them.
+- F1217-17-8: The mygo host draws the plus icon on the button 설치 of a Browse catalog row.
+- F1250-4: The mygo foot of the settings tab is the .c-foot of the design: 34 points high with and without the toast, with the ok icon and the saving line, and a toast of 26 points with the ghost sm undo button; the pane fills the room above the foot. The chrome metrics set-foot-h, set-toast-h, set-toast-pad-start and set-toast-pad-end hold the lengths.
 - F1250-4: The mygo plugin page draws an Order item as one row per side with ↑ and ↓, and the mygo store keeps it as the type order, refusing a value that does not hold the four sides once each with the text of the web workbench.
 - F1250-4: The mygo plugin page draws the Theme, Chip and Search items: the swatches of the catalog, one chip per value with the × of a removable chip, and a search that runs its command with each typed text and keeps the text.
 - F1250-4: A mygo settings Button draws the variant of the design: secondary has the edge on the card, primary the rail, ghost no edge and muted text, and danger the no color mixed into its edge; a hover lays the inset or the faded no color over the fill.
@@ -1301,6 +1303,12 @@
 - F1268: Store `native.observe.removed` for each local monitor removal, paired with its registration by count.
 - F1217-17-10: The account group description is declared once in workbench.json and read by both workbenches.
 - F1266: The mygo host reports the plugin folder count as `folders` and reads the state again on `plugins-folders-changed`.
+- F1250-2-0d: The Go and Rust readers check the props of Button, Badge, Chip, Search and Toggle as the case table states: Button takes the variants primary, secondary, ghost and danger and the sizes md and sm, and needs a command unless disabled; Badge takes tone err; Chip needs a command and a boolean remove; Search needs a command, a text placeholder and a name shortcut; Toggle with a source needs a command.
+- F1250-2-3: The web and mygo workbenches read plugin settings as pages of sections of items, with the value form of each component; the flat form is refused.
+- F1250-2-0d: The Go and Rust readers apply the settings rules of plugin-api: a category select takes no default, a text needs a valid maxLength, and an address text takes no maxLength.
+- F1250-2-0b: The settings declaration of plugin.json is an array of pages of sections of items, checked by the Go and Rust readers; the flat form is refused by name.
+- F1250-2-2: A background names a setting only when an item of the settings declaration declares its key; the Go and Rust readers collect the keys of every page, section and item.
+- F1259-2: The component sheet fixture declares one settings page with each form component once.
 - F1267: The host and test sources cite the folder rules at the heading of the installation spec that holds them.
 - F1236-5: The mygo snapshot and presentation failure tests expect the sidebar plugin that the layout fixture installs.
 - F1262: The clone of the import form writes host.clone.start, host.clone.line and host.clone.end to the event log through the gated writer.

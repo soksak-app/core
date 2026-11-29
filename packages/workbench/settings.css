@@ -219,6 +219,58 @@
   border-top-style: none;
 }
 
+/* A declared section is the group of the design (.c-grp, .c-grp-t, .c-grp-d) with its rows in the box .c-card, one line between
+   two rows (.c-row) (docs/spec/settings.md#pages). */
+/* Two classes, so the margin of the last group of app.css (.set-group:last-child) does not remove the gap of the design. */
+.set-group.set-group--card {
+  display: block;
+  margin-bottom: var(--set-grp-gap);
+  padding: 0;
+  border-bottom: 0;
+}
+
+.set-group--card > .set-group__name {
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: var(--set-grp-t-gap);
+  margin-left: var(--set-grp-indent);
+  font-size: var(--set-text-sm);
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.set-group--card > .set-caption {
+  margin-top: 0;
+  margin-right: 0;
+  margin-bottom: var(--set-grp-d-gap);
+  margin-left: var(--set-grp-indent);
+  font-size: var(--set-text-help);
+  color: var(--muted);
+}
+
+.set-box {
+  border-width: var(--bw);
+  border-style: solid;
+  border-color: var(--edge);
+  border-radius: var(--set-box-r);
+  background: var(--card);
+}
+
+.set-box > .set-row {
+  padding-top: var(--set-row-pad-y);
+  padding-right: var(--set-row-pad-x);
+  padding-bottom: var(--set-row-pad-y);
+  padding-left: var(--set-row-pad-x);
+  column-gap: var(--set-row-gap);
+  border-top-width: var(--bw);
+  border-top-style: solid;
+  border-top-color: var(--edge);
+}
+
+.set-box > .set-row:first-child {
+  border-top-style: none;
+}
+
 .set-list {
   display: flex;
   flex-direction: column;

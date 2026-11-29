@@ -1153,6 +1153,8 @@
 - F1250-4: mygo plugin 페이지는 group 안의 두 번째 이름 대신 back 버튼, 이름, 설명 줄을 page head에 한 번 그리고, 설치된 plugin의 row 사용, 필요, 제거는 web 탭처럼 디자인의 box 안에 있다.
 - F1250-4: mygo의 선언된 section은 디자인의 group이다. text color의 label과 설명 아래에 모서리가 둥근 테두리 box가 row를 담고, 두 row 사이에 edge 선 하나가 있으며, web 탭의 metric을 쓴다.
 - F1250-4: mygo 설정 탭은 글과 입력칸을 선언의 UI font로 그리고, row label은 web 탭과 디자인처럼 text color의 weight 550 set-text다.
+- F1217-17-8: mygo host가 찾아보기 목록 행의 버튼 설치에 더하기 아이콘을 그린다.
+- F1250-4: mygo 설정 탭의 foot은 디자인의 .c-foot이다. toast가 있든 없든 34 point 높이이고, ok icon과 저장 줄, ghost sm 되돌리기 버튼이 있는 26 point의 toast를 보인다. pane은 foot 위의 자리를 채운다. chrome metric set-foot-h, set-toast-h, set-toast-pad-start, set-toast-pad-end가 길이를 담는다.
 - F1250-4: mygo 플러그인 page는 Order item을 side마다 ↑와 ↓가 있는 row로 그린다. mygo store는 이를 type order로 저장하며, 네 side를 한 번씩 담지 않은 값을 web workbench와 같은 글로 거부한다.
 - F1250-4: mygo 플러그인 page는 Theme, Chip, Search item을 그린다. catalog의 swatch, 값마다 chip 하나와 제거할 수 있는 chip의 ×, 그리고 입력한 글자마다 command를 실행하고 글자를 유지하는 검색칸이다.
 - F1250-4: mygo 설정 Button은 디자인의 variant를 그린다. secondary는 card 위의 edge, primary는 rail, ghost는 edge 없이 muted 글자, danger는 edge에 섞은 no 색이다. hover는 fill 위에 inset 또는 흐린 no 색을 얹는다.
@@ -1301,6 +1303,12 @@
 - F1268: local monitor 제거마다 `native.observe.removed`를 저장하고, 등록과 짝을 제거 수로 맞춘다.
 - F1217-17-10: 계정 그룹 설명을 workbench.json에 한 번 선언하고 두 워크벤치가 읽는다.
 - F1266: mygo 호스트가 plugin folder 수를 `folders`로 보고하고, `plugins-folders-changed`를 받으면 상태를 다시 읽는다.
+- F1250-2-0d: Go와 Rust 리더가 Button, Badge, Chip, Search, Toggle의 props를 case 표대로 검사한다. Button은 variant primary, secondary, ghost, danger와 size md, sm을 받고 disabled가 아니면 command가 필요하며, Badge의 tone에는 err가 있다. Chip은 command와 boolean remove, Search는 command, 텍스트 placeholder, 이름 shortcut이 필요하며, source가 있는 Toggle은 command가 필요하다.
+- F1250-2-3: web과 mygo workbench는 plugin settings를 page, section, item으로 읽고 component마다 값 형태를 정한다. flat form은 거부된다.
+- F1250-2-0d: Go와 Rust 리더가 plugin-api의 설정 규칙을 따른다. category select는 default를 받지 않고, text는 올바른 maxLength가 필요하며, address text는 maxLength를 받지 않는다.
+- F1250-2-0b: plugin.json의 settings 선언은 섹션과 항목의 배열인 페이지 배열이며, Go와 Rust 리더가 검사한다. 평면 형식은 이름을 적어 거부한다.
+- F1250-2-2: background가 설정을 이름 붙이려면 설정 선언의 항목이 그 key를 선언해야 하며, Go와 Rust 리더는 모든 페이지, 섹션, 항목의 key를 모은다.
+- F1259-2: 컴포넌트 시트 픽스처가 폼 컴포넌트마다 한 번씩 담은 settings page 하나를 선언한다.
 - F1267: host와 시험 source가 folder 규칙을 가진 installation spec의 heading을 인용하도록 바꾼다.
 - F1236-5: mygo snapshot 테스트와 presentation 실패 테스트는 layout fixture가 설치한 sidebar plugin을 기대한다.
 - F1262: 가져오기 폼의 복제가 host.clone.start, host.clone.line, host.clone.end 이벤트를 gated writer로 event log에 기록한다.

@@ -41,6 +41,22 @@ func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
 	return theme
 }
 
+// themeRow is the row of the Theme component: one swatch per theme of the catalog, whose press runs core.settings.theme with its name
+// (docs/spec/settings.md#controls). The row is the key of the theme, so the search finds it on its page (docs/spec/settings.md#search).
+func (s *Shell) themeRow(b *settingsBuilder) settingsRow {
+	themeScope := s.controlScope("theme")
+	theme := settingsRow{key: "theme"}
+	for i := range s.settings.Catalog.Themes {
+		item := &s.settings.Catalog.Themes[i]
+		swatch := b.pressedButton("theme:"+item.Name, "core.settings-tab.theme", "", "core.settings.theme",
+			map[string]any{"name": item.Name, "scope": themeScope}, item.Name == s.value("theme"))
+		swatch.kind, swatch.theme, swatch.Label = controlSwatch, item, item.Name
+		theme.controls = append(theme.controls, swatch)
+	}
+	theme.controls = append(theme.controls, s.overrideControls(b, "theme", "전역 테마 사용")...)
+	return theme
+}
+
 // buildLook builds Look: the theme and its mode, the shape values and the display choices.
 func (s *Shell) buildLook(b *settingsBuilder) error {
 	page, ok, err := s.settings.Catalog.declaredPage("look")
