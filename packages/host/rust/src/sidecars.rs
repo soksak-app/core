@@ -2021,9 +2021,15 @@ impl<O: Owner> Sidecars<O> {
 }
 
 /// The body of a request to a sidecar and the correlation identifiers of the inputs it belongs to.
-struct Payload<'a> {
-    body: &'a RawValue,
-    cids: &'a [String],
+pub(crate) struct Payload<'a> {
+    pub(crate) body: &'a RawValue,
+    pub(crate) cids: &'a [String],
+}
+
+/// What admits a request: the authority of the view that sends it, if any, and whether it is a folder grant request.
+struct Admission<'a, 'b> {
+    authority: Option<&'a crate::documents::ViewSidecarAuthority<'b>>,
+    grant: bool,
 }
 
 impl<O: Owner> Sidecars<O> {
@@ -2597,8 +2603,10 @@ impl<O: Owner> Sidecars<O> {
             surface,
             root,
             Payload { body, cids },
-            None,
-            false,
+            Admission {
+                authority: None,
+                grant: false,
+            },
         )
     }
 
@@ -2634,8 +2642,10 @@ impl<O: Owner> Sidecars<O> {
             surface,
             root,
             Payload { body, cids },
-            Some(authority),
-            false,
+            Admission {
+                authority: Some(authority),
+                grant: false,
+            },
         )
     }
 
@@ -2654,8 +2664,10 @@ impl<O: Owner> Sidecars<O> {
             surface,
             authority.root.clone(),
             Payload { body, cids },
-            Some(authority),
-            false,
+            Admission {
+                authority: Some(authority),
+                grant: false,
+            },
         )
     }
 
@@ -2675,8 +2687,10 @@ impl<O: Owner> Sidecars<O> {
             surface,
             folder.to_string(),
             Payload { body, cids },
-            None,
-            true,
+            Admission {
+                authority: None,
+                grant: true,
+            },
         )
     }
 
@@ -2687,8 +2701,7 @@ impl<O: Owner> Sidecars<O> {
         name: &str,
         surface: &str,
         folder: &str,
-        body: &RawValue,
-        cids: &[String],
+        payload: Payload<'_>,
         authority: &crate::documents::ViewSidecarAuthority<'_>,
     ) -> Result<(), String> {
         self.send_with_authority(
@@ -2696,9 +2709,11 @@ impl<O: Owner> Sidecars<O> {
             name,
             surface,
             folder.to_string(),
-            Payload { body, cids },
-            Some(authority),
-            true,
+            payload,
+            Admission {
+                authority: Some(authority),
+                grant: true,
+            },
         )
     }
 
@@ -2709,10 +2724,10 @@ impl<O: Owner> Sidecars<O> {
         surface: &str,
         root: String,
         payload: Payload<'_>,
-        authority: Option<&crate::documents::ViewSidecarAuthority<'_>>,
-        grant: bool,
+        admission: Admission<'_, '_>,
     ) -> Result<(), String> {
         let Payload { body, cids } = payload;
+        let Admission { authority, grant } = admission;
         // The JSON serialization is done outside the mutex.
         let mut line = serde_json::to_vec(&Request {
             surface,

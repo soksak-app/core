@@ -11,6 +11,12 @@ static NEXT: AtomicUsize = AtomicUsize::new(0);
 /// A unique empty folder that is removed when the value is dropped.
 pub struct Folder(PathBuf);
 
+impl Default for Folder {
+    fn default() -> Folder {
+        Folder::new()
+    }
+}
+
 impl Folder {
     /// Creates `h<process>-<n>` in the temporary directory of the system. The name is short because tests place unix sockets
     /// inside the folder, and a socket address holds at most 103 bytes.

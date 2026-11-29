@@ -2,12 +2,8 @@
 //! the update in an application without that state is refused on the calling thread, and no thread panics.
 
 // The test framework of the library names the framework and the menu of the host through these paths.
-mod framework {
-    pub use soksak_host::framework::*;
-}
-mod menu {
-    pub use soksak_host::menu::*;
-}
+mod framework {}
+mod menu {}
 use soksak_host_test_support::test_framework;
 
 // contract: plugins.start-update.refused-without-plugins-state

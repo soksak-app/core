@@ -189,17 +189,6 @@ fn main_window_options() -> WindowOptions {
     }
 }
 
-#[cfg(test)]
-mod main_window_tests {
-    use super::*;
-
-    // contract: page.start.window-background-from-stored-theme
-    #[test]
-    fn the_main_window_is_created_without_a_colour() {
-        assert!(main_window_options().background.is_none());
-    }
-}
-
 /// Opens one window of the host: the GPUI window, its main wry web view and the record of the port.
 fn open_window(
     app: &AppHandle,
@@ -271,4 +260,15 @@ fn open_window(
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
     Ok(Arc::new(Frontend::new(record)))
+}
+
+#[cfg(test)]
+mod main_window_tests {
+    use super::*;
+
+    // contract: page.start.window-background-from-stored-theme
+    #[test]
+    fn the_main_window_is_created_without_a_colour() {
+        assert!(main_window_options().background.is_none());
+    }
 }

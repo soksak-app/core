@@ -2,8 +2,6 @@
 //! `host.endpoint.call` with the performance trace off. The same cases run in the Go host. The page of the window is the page of
 //! an endpoint case (tests/support/endpoint_case.rs).
 
-use soksak_host_test_support::folder;
-
 use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
@@ -12,7 +10,6 @@ use soksak_host_test_support::endpoint_case;
 
 use endpoint_case::{Exchange, exchange, refused_exchange, serve_page};
 
-use soksak_host_test_support::child;
 use soksak_host_test_support::records;
 
 use std::path::Path;

@@ -2,15 +2,11 @@
 //! (docs/spec/exposure.md#methods). The page of the window is the page of an endpoint case (tests/support/endpoint_case.rs): it
 //! answers the three watch requests that the case states, and a `status.unwatch` that reaches it fails the test.
 
-use soksak_host_test_support::folder;
-
 use soksak_host_test_support::platform as endpoint_client;
 
 use endpoint_client::Connection;
 
-use soksak_host_test_support::child;
 use soksak_host_test_support::endpoint_case;
-use soksak_host_test_support::records;
 
 use endpoint_case::{exchange, serve_page};
 

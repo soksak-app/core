@@ -1,9 +1,7 @@
 //! Tests of the window snapshot of the endpoint (docs/spec/exposure.md#window-snapshot): the host adds the window and its own group to
 //! the part of the main page, as the Go host does. The page of the window is the page of an endpoint case (tests/support/endpoint_case.rs).
 
-use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
-use soksak_host_test_support::records;
 
 use soksak_host_test_support::platform as endpoint_client;
 

@@ -26,6 +26,8 @@ mod test_folder;
 
 #[cfg(test)]
 #[path = "../tests/support/framework.rs"]
+// The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.
+#[allow(dead_code)]
 mod test_framework;
 
 // The recorder of the sidecar unit tests; a test source of this crate names it through this module.
@@ -766,6 +768,17 @@ pub fn run_event(app: &AppHandle, event: RunEvent) {
         // (docs/spec/hosts.md#process-lifecycle).
         app.state::<WindowSidecars>().stop();
         exposure::stop(app);
+        if let Some(stop) = app
+            .state::<PluginFolderWatch>()
+            .0
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the stop of the folder watch, which the exit
+            // takes; the panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+        {
+            stop();
+        }
         if let Some(stop) = app
             .state::<LogIndexStop>()
             .0

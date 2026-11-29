@@ -76,7 +76,11 @@ pub fn create_main_window() -> Result<(*mut c_void, *mut c_void), String> {
 }
 
 /// Closes the window of create_main_window on the main thread.
-pub fn close_window(window: *mut c_void) -> Result<(), String> {
+///
+/// # Safety
+///
+/// `window` is a window that create_main_window returned and that is not closed yet.
+pub unsafe fn close_window(window: *mut c_void) -> Result<(), String> {
     objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window) }))
 }
 

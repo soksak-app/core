@@ -4,12 +4,8 @@
 use soksak_host_test_support::folder;
 
 // The test framework of the library names the framework and the menu of the host through these paths.
-mod framework {
-    pub use soksak_host::framework::*;
-}
-mod menu {
-    pub use soksak_host::menu::*;
-}
+mod framework {}
+mod menu {}
 use soksak_host_test_support::test_framework;
 
 use std::path::{Path, PathBuf};

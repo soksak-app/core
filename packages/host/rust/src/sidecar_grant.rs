@@ -48,7 +48,7 @@ pub fn resolve_grant_folder(
     let serde_json::Value::String(text) = value else {
         return Err(format!(
             "plugin {plugin} grant {key}: {} is not an absolute path",
-            json_type_name(&value)
+            json_type_name(value)
         ));
     };
     let path = if let Some(rest) = text.strip_prefix("~/") {

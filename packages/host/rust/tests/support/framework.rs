@@ -185,6 +185,9 @@ impl Framework for Fixture {
 /// The native window handle of [`FixtureFrontend`].
 pub const WINDOW: usize = 0x10;
 
+/// A listener of the window events of a fixture window.
+type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
+
 /// A window of the tests. The test takes each presentation notice that the library asks for, and calls it back when it wants
 /// the state to present. The value of its settled presentation stands for the block; a window without one fails with the
 /// text it holds.
@@ -194,7 +197,7 @@ pub struct FixtureFrontend {
     presentation: std::result::Result<usize, String>,
     native: std::result::Result<usize, String>,
     /// The listeners of the window events that the application registers for the window.
-    listeners: Mutex<Vec<Box<dyn Fn(&WindowEvent) + Send + Sync>>>,
+    listeners: Mutex<Vec<WindowListener>>,
     /// Whether a page receives the events of the window; a window without one refuses each event.
     page: bool,
     /// The window identifier, which is the label of the window.

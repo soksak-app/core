@@ -328,22 +328,19 @@ fn window_submenu(language: &str) -> Result<Menu, String> {
     })
 }
 
+/// A row of the contract table of the menu items.
+type ItemRow = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+);
+
 /// Finds the row of the item (menu, id) in the contract table.
-fn item_row(
-    menu: &str,
-    id: &str,
-) -> Result<
-    (
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-        &'static str,
-    ),
-    String,
-> {
+fn item_row(menu: &str, id: &str) -> Result<ItemRow, String> {
     let row = ITEMS
         .iter()
         .find(|(row_menu, row_id, ..)| *row_menu == menu && *row_id == id)

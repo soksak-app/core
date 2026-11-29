@@ -3,7 +3,6 @@
 //! of its event log (`view_log_command`), and each reply is compared with the reply of the case. A call that the page of the workbench
 //! answers has no producer here, so its case has replay false and its reason. The same cases run in the Go host.
 
-use soksak_host_test_support::folder;
 use soksak_host_test_support::wire_replay;
 
 use std::fs;

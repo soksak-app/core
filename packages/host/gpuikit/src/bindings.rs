@@ -540,7 +540,7 @@ fn dispatch(
         "document_capture" => {
             let request: documents::Request = argument(method, "request", body)?;
             let window = webview.window();
-            json!(documents::capture(&window, &webview, request)?)
+            json!(documents::capture(&window, webview, request)?)
         }
         "view_request" => documents::view_request(webview, argument(method, "request", body)?)?,
         "view_event" => json!(documents::view_event(

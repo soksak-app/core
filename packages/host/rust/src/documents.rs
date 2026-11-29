@@ -4436,8 +4436,10 @@ pub fn view_sidecar_send<O: crate::sidecars::Owner>(
         &request.sidecar,
         &request.surface,
         folder.to_str().ok_or("the real path is not UTF-8")?,
-        &request.body,
-        cids,
+        crate::sidecars::Payload {
+            body: &request.body,
+            cids,
+        },
         &authority,
     )
 }

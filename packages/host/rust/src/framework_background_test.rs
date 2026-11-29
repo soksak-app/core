@@ -10,5 +10,5 @@ fn frontend_port_has_set_background() {
     fn port<F: Frontend + ?Sized>(frontend: &F, background: Option<Color>) -> Result<()> {
         frontend.set_background(background)
     }
-    assert_ne!(port::<dyn Frontend> as usize, 0);
+    assert_ne!(port::<dyn Frontend> as *const () as usize, 0);
 }
