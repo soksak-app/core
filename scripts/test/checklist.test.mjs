@@ -360,3 +360,11 @@ test("auditFigurativeVerbs reports the figurative verbs outside code", () => {
     "docs/a.md:6: figurative verb talks to; state the literal action",
   ]);
 });
+
+test("an ended item that moves to the checklist of a release stays complete", { timeout: 3000 }, (t) => {
+  const result = check(t, "- [ ] G2 — open\n", "- [ ] G2 — 열림\n", "- [ ] G2 — open\n- [o] G1 — done\n", undefined, {
+    "docs/features/v0.0.61/features.md": "# Features of v0.0.61\n\n[한국어](features.ko.md)\n\n- [o] G1 — done\n",
+    "docs/features/v0.0.61/features.ko.md": "# v0.0.61의 기능\n\n[English](features.md)\n\n- [o] G1 — 완료\n",
+  });
+  assert.doesNotMatch(result.stderr, /completed checklist item G1 must remain complete/);
+});

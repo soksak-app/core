@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1672: The 1737 trees that ended before v0.0.61 moved from `docs/features.md` to `docs/features/v0.0.61/features.md`, in both languages, and the checklist readers of core read the open checklist with the release checklists.
 - F1671: The open items that stood below closed items of the checklist stand after the subtree of their topmost closed ancestor, under the nearest open item above it or at the top level, with their text and state unchanged.
 - F1670: A recording answers `tabSessions` and `tabSession` from the tab session puts of the recording, as `workspace.go` stores them, so `settings-controls` records again and replays.
 - F1668: The section drawing test of the mygo settings tab reads the title and the description inside the group of its section, and compares the description per line. The test read the heading of the page, which repeats the text of the first section, so the code was judged against the wrong node.

@@ -5,7 +5,7 @@ import { absolute, markdownLinks } from "./markdown-links.mjs";
 import { tableCells } from "./markdown-table.mjs";
 import { checkCompletedItems, retiredChecklistItems } from "@soksak/kit/checklist";
 import { headingAnchors } from "@soksak/kit/docs";
-import { auditCommittedEvidenceWording, auditFigurativeVerbs, auditHistoricalScopeWording, auditModalParitySnapshotWording, checkChangelogTranslations, checkChecklistTranslations, checkSpecificationIds, conflictMarkerErrors } from "./checklist.mjs";
+import { checklistText, auditCommittedEvidenceWording, auditFigurativeVerbs, auditHistoricalScopeWording, auditModalParitySnapshotWording, checkChangelogTranslations, checkChecklistTranslations, checkSpecificationIds, conflictMarkerErrors } from "./checklist.mjs";
 
 const files = [...new Set(execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
   { encoding: "utf8" }).split("\0"))].filter((file) => file.endsWith(".md") && existsSync(file));
@@ -73,16 +73,13 @@ if (existsSync("CHANGELOG.md") && existsSync("CHANGELOG.ko.md")) {
 const retired = retiredChecklistItems(changelogEnglish, changelogKorean);
 errors.push(...retired.errors);
 errors.push(...conflictMarkerErrors());
-errors.push(...checkChecklistTranslations(...statusFiles.map((file) => readFileSync(file, "utf8"))));
-for (const file of statusFiles) {
-  const source = readFileSync(file, "utf8");
+errors.push(...checkChecklistTranslations(checklistText(false), checklistText(true)));
+for (const [language, file] of statusFiles.entries()) {
+  const source = checklistText(language === 1);
   errors.push(...auditHistoricalScopeWording(source, file));
   errors.push(...auditModalParitySnapshotWording(source, file));
   errors.push(...auditCommittedEvidenceWording(source, file));
-  // The default output limit of execFileSync (1 MiB) is smaller than the checklist, so the size of the committed file is the limit.
-  const size = Number(execFileSync("git", ["cat-file", "-s", `HEAD:${file}`], { encoding: "utf8" }));
-  const previous = execFileSync("git", ["show", `HEAD:${file}`], { encoding: "utf8", maxBuffer: size + 1 });
-  errors.push(...checkCompletedItems(previous, source, file, retired.ids));
+  errors.push(...checkCompletedItems(checklistText(language === 1, ".", "HEAD"), source, file, retired.ids));
 }
 const counts = statusFiles.map((file, language) => {
   const rows = readFileSync(file, "utf8").split("\n").filter((line) => line.startsWith("|"));

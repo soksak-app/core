@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1672: v0.0.61 전에 끝난 tree 1737개가 두 언어 모두 `docs/features.md`에서 `docs/features/v0.0.61/features.md`로 옮겨졌고, core의 checklist reader는 열린 checklist를 release checklist와 함께 읽는다.
 - F1671: checklist의 닫힌 항목 아래에 있던 열린 항목은 글과 상태를 그대로 두고, 가장 위의 닫힌 조상의 subtree 뒤에, 그 위의 가장 가까운 열린 항목 아래나 최상위에 놓인다.
 - F1670: recording이 `workspace.go`가 저장하는 대로 recording의 tab session put으로 `tabSessions`와 `tabSession`에 답하므로 `settings-controls`가 다시 기록되고 재생된다.
 - F1668: mygo 설정 탭의 섹션 그리기 테스트는 제목과 설명을 그 섹션의 묶음 안에서 읽고 설명을 줄마다 비교한다. 이전 테스트는 첫 섹션과 같은 글을 가진 페이지 머리를 읽어서 코드를 엉뚱한 노드로 판정했다.

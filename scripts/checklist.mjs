@@ -1,6 +1,23 @@
 // Compares task ID, depth, and state instead of translated sentences.
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { checklist } from "@soksak/kit/checklist";
+import { checklistFiles } from "@soksak/kit/checklist-release";
+
+/**
+ * The text of the checklist of one language: docs/features.md (or docs/features.ko.md), which holds the items that have not
+ * ended, followed by the checklists of the releases, docs/features/<release>/features.md, which hold the ended trees. With a
+ * revision, the files and texts of that commit.
+ */
+export function checklistText(korean = false, root = ".", revision = null) {
+  if (revision === null) return checklistFiles(root)[korean ? "ko" : "en"].map((file) => readFileSync(join(root, file), "utf8")).join("\n");
+  const git = (args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 30 });
+  const open = korean ? "docs/features.ko.md" : "docs/features.md";
+  const releases = git(["ls-tree", "-r", "--name-only", revision, "--", "docs/features"]).split("\n")
+    .filter((file) => /^docs\/features\/v\d+\.\d+\.\d+\/features(?:\.ko)?\.md$/.test(file) && file.endsWith(".ko.md") === korean).sort();
+  return [open, ...releases].map((file) => git(["show", `${revision}:${file}`])).join("\n");
+}
 
 export function checklistCounts(text, file = "docs/features.md") {
   const errors = [];
