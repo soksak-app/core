@@ -340,11 +340,35 @@ export function createWire(name, kase, shape) {
     if ("call" in step) collectLiterals(step.call[identity], step.call, "");
     if ("notice" in step) collectLiterals(`notice:${step.notice.event}`, step.notice.payload, "");
   }
+  // The page variables that the case uses at each key path, by the same scope and path as the literals. A recording reuses a variable name only
+  // at the path where the case declares it, so a name that the case uses for another path never binds a second value.
+  const declaredVariables = new Map();
+  const collectVariables = (scope, value, path) => {
+    if (typeof value === "string") {
+      const name = value.startsWith("$") ? value.slice(1) : undefined;
+      if (name === undefined || variables[name]?.source !== "page") return;
+      const key = `${scope}\u0000${path}`;
+      if (!declaredVariables.has(key)) declaredVariables.set(key, new Set());
+      declaredVariables.get(key).add(name);
+    } else if (Array.isArray(value)) {
+      for (const item of value) collectVariables(scope, item, path);
+    } else if (isObject(value)) {
+      for (const [key, item] of Object.entries(value)) collectVariables(scope, item, path === "" ? key : `${path}.${key}`);
+    }
+  };
+  for (const step of steps) {
+    if ("call" in step) collectVariables(step.call[identity], step.call, "");
+    if ("notice" in step) collectVariables(`notice:${step.notice.event}`, step.notice.payload, "");
+  }
   const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
   const nameGenerated = (value, scope, path, event) => {
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
-        const name = `generated-${variableOf.size + 1}`;
+        const declaredHere = [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])].find((candidate) => recordedVariables[candidate] === undefined);
+        // A fresh name is one that no variable of the composed case or of this recording uses.
+        let index = variableOf.size + 1;
+        while (variables[`generated-${index}`] !== undefined || recordedVariables[`generated-${index}`] !== undefined) index += 1;
+        const name = declaredHere ?? `generated-${index}`;
         variableOf.set(value, name);
         recordedVariables[name] = { type: "string", example: value, source: "page" };
       }
@@ -465,7 +489,8 @@ export function createWire(name, kase, shape) {
             }
             return old;
           }
-          if (mode !== "call" && isDeepStrictEqual(substitute(old), recordedValue)) return old;
+          // A reply value keeps the variable when it equals the example of the variable, as the comment of keptSteps states.
+          if (mode !== "call" && isDeepStrictEqual(spec.example, recordedValue)) return old;
         }
         const host = mode === "call" ? undefined : hostVariableOf(recordedValue);
         if (host !== undefined) return `$${host}`;
