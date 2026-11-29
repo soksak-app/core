@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1686: macOS process table을 읽는 run 시험은 `scripts/test/platform/darwin/system/` 아래에 있고 platform 검사로 건너뛰지 않는다.
 - F1685: `packages/soksak`의 DOM reference 스크립트가 `import.meta.main`으로 entry module로 실행되어, 링크된 폴더를 거친 실행도 reference를 쓴다.
 - F1684: fixture registry 시험의 import 검사가 kit의 GitHub stub을 가리킨다.
 - F1683: `make create-published-cases`가 공개 view-wire case를 복사하고, 공개 사본은 clock step이 없는 case를 가진다.
