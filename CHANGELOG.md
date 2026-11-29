@@ -1250,6 +1250,11 @@
 - F1217-17-7: The development build badge of Installed shows the installed and the published version as its title in mygo, as the spec states.
 - F1217-17-7: The outdated sidecar row of Installed shows the running and the installed version only, as the spec states, in both hosts.
 - F1217-17-7: The installed page record states the progress of its differences 27–31, the maker check, and the footer owner.
+- F1217-17-2-5: The project scope cases of the sidebar sizes in the e2e test check the disabled common-only slider and that no project value is written; the web test refuses a project file that holds sidebarWidth.
+- F1217-17-2-3: The sidebar size rows are verified in both scopes against the settings spec (ranges 60–800; common and project); the design differences stay as the spec states.
+- F1217-17-2-2: The 프로젝트 폴더 row shows the badge 전역 전용 in the project scope, as the settings spec states.
+- F1217-17-2-4: The sidebar size rows use the design file ranges (minimum 80–400, maximum 200–800, first width 80–800), a slider step of 10, and are common only; a project file that holds one of the three keys fails to load with the common-only error.
+- F1217-17-2-1: The 열기 방식 row labels tabs 현재 창의 새 탭 and stays disabled in the project scope with the badge 전역 전용, as the settings spec states.
 - F1217-17-8: The browse row shows the package of the plugin before its version.
 - F1250-2-0d: The Go and Rust readers check each AccountList command by its position: a command must be one the plugin exposes in exposes.commands, and the refusal names the position and the name.
 - F1250-2-0d: The Go and Rust readers take AccountList with six commands, as the case table states: the count is checked and the message names the six commands.

@@ -369,3 +369,12 @@ func over(base, top ui.Color) ui.Color {
 	opaque.A = base.A
 	return mixed(opaque, base, float32(top.A)/255)
 }
+
+// snapStep returns value at the nearest multiple of step; a step of zero or less takes the nearest integer. The sliders of the
+// settings tab use it on release, so the stored value is a multiple of the step of its row (docs/spec/settings.md#controls).
+func snapStep(value, step float64) float64 {
+	if step <= 0 {
+		return math.Round(value)
+	}
+	return math.Round(value/step) * step
+}
