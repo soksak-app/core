@@ -1793,19 +1793,6 @@ const SETTING_COMMON_FIELDS: [&str; 6] = [
     "scope",
 ];
 
-/// The sides of an Order item, in the order of its value form (docs/spec/settings.md#controls).
-const ORDER_SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
-
-/// Whether the value is a list that holds each side of ORDER_SIDES once (isSideOrder of the reader).
-fn is_side_order(value: Option<&Value>) -> bool {
-    value.and_then(Value::as_array).is_some_and(|list| {
-        list.len() == ORDER_SIDES.len()
-            && ORDER_SIDES
-                .iter()
-                .all(|side| list.iter().any(|entry| entry.as_str() == Some(side)))
-    })
-}
-
 /// The fields that each component takes beyond the common fields (docs/spec/settings.md#controls).
 /// The components whose source is a status of core; a plugin page does not hold them.
 const SETTING_CORE_STATUS_COMPONENTS: [&str; 8] = [
@@ -1853,7 +1840,7 @@ fn setting_component_fields(component: &str) -> Option<&'static [&'static str]> 
 }
 
 /// The components that show a status, so each names its source.
-const SETTING_DATA_COMPONENTS: [&str; 12] = [
+const SETTING_DATA_COMPONENTS: [&str; 11] = [
     "Status",
     "Badge",
     "PluginHead",
@@ -1868,7 +1855,7 @@ const SETTING_DATA_COMPONENTS: [&str; 12] = [
 ];
 
 /// The data components that name their rows by commands (docs/spec/settings.md#controls).
-const SETTING_COMMANDS_COMPONENTS: [&str; 10] = [
+const SETTING_COMMANDS_COMPONENTS: [&str; 9] = [
     "Status",
     "PluginHead",
     "PluginRow",
@@ -2330,13 +2317,6 @@ fn check_setting_item(
                 "component InstalledList needs the six commands install, update, enable, disable, open and browse",
             ));
         }
-        if component == "SetupStatus" && commands.map_or(0, Vec::len) != 3 {
-            return Err(setting_error(
-                where_,
-                &place,
-                "component SetupStatus needs the three commands check, install and change",
-            ));
-        }
         // Each position names a command the plugin exposes; the position carries the role (docs/spec/settings.md#controls).
         if component == "AccountList" || component == "SetupStatus" {
             for (position, name) in commands.into_iter().flatten().enumerate() {
@@ -2507,30 +2487,11 @@ fn check_setting_component(
                 ));
             }
         }
-        "Order" => {
-            if item.contains_key("key") && !is_side_order(item.get("default")) {
-                return Err(at("default must hold the four sides, each once"));
-            }
-        }
-        "Folder" => {
-            if is_absent(item, "command") {
-                return Err(at("component Folder needs a command"));
-            }
-            if !is_text(item.get("command")) {
-                return Err(at("command must be a command name"));
-            }
-            if !is_setting_folder(item.get("default")) {
-                return Err(at(
-                    "default must be an absolute path or a path that starts with ~/",
-                ));
-            }
-        }
         "Text" => {
             if let Some(placeholder) = item.get("placeholder") {
                 if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
                     return Err(at("placeholder must be a text"));
                 }
-                return Ok(());
             }
             let kind = item.get("kind").and_then(Value::as_str);
             if !matches!(kind, Some("text" | "address" | "secret")) {
@@ -2558,11 +2519,6 @@ fn check_setting_component(
                     return Err(at(&format!("secret {key} takes no scope")));
                 }
                 return Ok(());
-            }
-            if let Some(placeholder) = item.get("placeholder") {
-                if !placeholder.as_str().is_some_and(|text| !text.is_empty()) {
-                    return Err(at("placeholder must be a text"));
-                }
             }
             if kind == Some("address") {
                 if item.contains_key("maxLength") {
@@ -2708,16 +2664,6 @@ fn check_setting_component(
                     .ok_or_else(|| at("iconOnly must be a boolean"))?;
                 if icon_only && !item.contains_key("icon") {
                     return Err(at("an icon-only button needs an icon"));
-                }
-            }
-            if let Some(size) = item.get("size") {
-                if !matches!(size.as_str(), Some("md" | "sm")) {
-                    return Err(at("size must be md or sm"));
-                }
-            }
-            if let Some(icon) = item.get("icon") {
-                if !icon.as_str().is_some_and(|name| !name.is_empty()) {
-                    return Err(at("icon must be a name"));
                 }
             }
         }
