@@ -5,6 +5,7 @@
 
 ## 2026-11-29
 - F1634: `markStart`가 요구하는 start member를 가진 page-wire case 여덟 개를 테스트에서 다시 기록한다: `home-removed-project`, `plane-frame-text`, `settings-change-types-start`, `settings-system-mode`, `surface-view-path-label-cache`, `surface-view-path-state-disposed`, `surface-view-path-tab-state`, `view-events-settings`.
+- F1648: page-wire 사례 `background-sessions-context`를 테스트에서 다시 기록한다. 테스트는 프로젝트 폴더, tab session, 창과 sidecar 응답, 실패한 초기화의 tab state 응답 순서를 선언하고, 저장된 프로젝트에 identity와 info 로그 정책을 시드한다. 단언은 바꾸지 않는다.
 - F1646: page-wire 기록은 원본 case가 settings 쓰기에 거부가 아닌 결과를 답하면 공통 settings 쓰기를 저장하여 다음 스냅샷이 그 쓰기를 보이게 한다. case `settings-debug-switch-policy`와 `settings-log-policy`는 빈 workspace를 시드하는 테스트에서 다시 기록한다.
 - F1640: page-wire case `settings-core-values`를 테스트에서 다시 기록한다. 테스트가 읽는 두 저장 스냅샷(잘못된 gap과 빈 settings)을 declareNextSnapshotReply로 선언한다.
 - F1639: page-wire case `settings-refused-write`와 `settings-switch-order`를 테스트에서 다시 기록한다. refused-write 테스트는 저장된 memorySaver를 시드하고 호스트의 거부를 선언하며, switch-order 테스트는 holdNext로 settings 쓰기를 보류한다.
