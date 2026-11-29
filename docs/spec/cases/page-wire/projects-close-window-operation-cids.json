@@ -435,7 +435,8 @@
                     },
                     "name": "one"
                   }
-                }
+                },
+                "parties": []
               }
             ],
             "activeSpaceId": "spc-one",
@@ -874,7 +875,8 @@
                     },
                     "name": "one"
                   }
-                }
+                },
+                "parties": []
               }
             ],
             "activeSpaceId": "spc-one",
