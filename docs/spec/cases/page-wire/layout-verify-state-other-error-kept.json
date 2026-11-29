@@ -198,7 +198,7 @@
               "fields": {
                 "class": "frame",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 10
               }
             }
           ]

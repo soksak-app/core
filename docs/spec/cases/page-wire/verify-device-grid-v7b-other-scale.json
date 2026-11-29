@@ -10,11 +10,6 @@
         "surfaces": []
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -56,7 +51,7 @@
             {
               "id": "probe",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 210,
               "y": 637,
               "w": 1360,

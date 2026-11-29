@@ -127,8 +127,7 @@
           "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        },
-        "surfaces": {}
+        }
       },
       "source": "page"
     },
@@ -318,7 +317,7 @@
       "source": "host"
     }
   },
-  "start": "start-65f1c495",
+  "start": "start-fd800dc3",
   "steps": [
     {
       "call": {

@@ -17,7 +17,7 @@ const PROJECT = {
 const COMMON = { "diagnostics.log": { lifecycle: "info", call: "info" }, projectOpening: "replace" };
 const POLICY = { lifecycle: "info", input: "error", call: "info", io: "error", frame: "error" };
 
-let wire = selectPageWire("projects-close-window-start-projects-replace");
+let wire = selectPageWire("projects-close-window-start");
 
 // The window of the page: its address, its history and the error event that the page reports failures through.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });

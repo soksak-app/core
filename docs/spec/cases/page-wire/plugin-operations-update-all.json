@@ -16,13 +16,8 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "1ffa1d6d-dc3f-4c07-bfab-80445b90e0a2",
+      "example": "b7bdf46e-4d8f-4e67-b958-ca22994d6d08",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -121,9 +116,9 @@
               "core": []
             }
           },
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",
@@ -260,9 +255,9 @@
               "core": []
             }
           },
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",
@@ -392,9 +387,9 @@
               "core": []
             }
           },
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",
@@ -509,7 +504,7 @@
           },
           "folders": 1,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.10.0",
@@ -537,7 +532,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": "<measured>"
+                "count": 2
               }
             }
           ]

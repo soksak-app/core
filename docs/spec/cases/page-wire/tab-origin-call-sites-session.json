@@ -119,7 +119,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]
@@ -146,7 +146,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             },
             {
@@ -195,7 +195,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]

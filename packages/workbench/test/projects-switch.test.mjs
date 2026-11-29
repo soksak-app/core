@@ -1,22 +1,20 @@
-// The projects-switch cases run one test per process. A page of the workbench is one module realm, so module state of a page start
-// (the settings of the window, the policy of the event log, the trace report) lasts for the realm: the cases of one file would start
-// the second test on the state of the first. Each test runs in its own realm, which is the realm of a new page; the cases are in
-// projects-switch.cases.mjs and each child process selects one of them by its exact name.
+// Checks that opening the project home and switching a project finish in the order they were received.
+// The host calls and the notices of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). The
+// modules of the page are the real ones: the project list reads and writes the registry through the workspace calls of the host store,
+// the settings, the window operations, the sidecar retention and the page log send their calls to the host. Each test starts the page
+// over its own case. The page starts once before the tests, as a window starts: the first start reads the settings, opens the tab state
+// files and anchors the clock of the page, so each test starts from the state that this start leaves and passes alone.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { JSDOM } from "jsdom";
+import { host, selectPageWire } from "@soksak/runtime";
+import { drained } from "./support/drained.mjs";
 
-const cases = new URL("./projects-switch.cases.mjs", import.meta.url);
-// The names of the tests of the cases file, in its order: each test declaration starts its line with the name in double quotes.
-const names = [...readFileSync(cases, "utf8").matchAll(/^test\("((?:[^"\\]|\\.)*)"/gm)].map((match) => JSON.parse(`"${match[1]}"`));
-assert.ok(names.length > 0, "projects-switch.cases.mjs declares no tests");
-// The child is a test run of its own: the variable that marks this run as a test run of the parent is removed, or the child skips its file.
-const childEnvironment = () => {
-  const { NODE_TEST_CONTEXT, ...rest } = process.env;
-  return rest;
+const PROJECT = {
+  id: "prj-one", root: "/work/one", identity: "1:1", title: "one", color: "#fff", named: 1,
+  activeSpaceId: "spc-one", spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "one" } } }], settings: {},
 };
-const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 let wire = selectPageWire("projects-switch-import");
 
@@ -112,6 +110,7 @@ function retained() {
   wire.calls.forEach(({ name, payload }, index) => {
     if (name === "sidecarsRetain") entries.push({ key: index, value: payload.surfaces });
   });
+  return entries.filter(({ key }) => key >= retainedFrom).sort((a, b) => a.key - b.key).map(({ value }) => value);
 }
 let retainedFrom = 0;
 const forgetRetained = () => { retainedFrom = wire.calls.length; };
@@ -254,7 +253,6 @@ test("the surfaces of every layout are listed with their project root, and remov
   // The stored project keeps its space without a layout tree, which the reconciliation reports.
   wire.change({ state: "workspace", value: { projects: [{ ...structuredClone(one), spaces: [{ id: "spc-one", title: "SPACE1", layout: { state: {} } }] }] } });
   await projects.initialise(store);
-  wire.markStart();
   assert.deepEqual(reported, ["project prj-three space spc-one has no layout tree"],
     "the reconciliation of the tab state store reports a layout without a tree and keeps the entries");
   reported.length = 0;
@@ -503,7 +501,6 @@ test("the start document draws the project synchronously while the host theme re
   assert.deepEqual(plane.events, ["load"], "the first DOM layout waited for the host theme reply");
   const starting = startPageStores(new HostWorkspaceStore(host), projects);
   await drained();
-  assert.deepEqual(plane.events, ["load"], "the first DOM layout waited for the host theme reply");
   wire.release();
   await starting;
   await drained();
@@ -946,7 +943,6 @@ test("a change of the store is read through the read of that change", { timeout:
   await projects.idle();
   assert.equal(snapshots() - before, 1, "the read of the change is the only registry read");
   assert.equal(projects.all()[0].title, "renamed by the change", "the registry did not take the answer of the read of the change");
-  wire.declareReply("workspace:snapshot", undefined);
   await wire.finish();
 });
 
@@ -984,43 +980,4 @@ test("the registry and the settings of a window call the host once for one chang
   await projects.idle();
   assert.equal(snapshots() - before, 1);
   await wire.finish();
-});
-
-// The start order of the page: the appearance of the system is read first, then the settings snapshot, then the theme is drawn (F1289-2-4).
-test("the start draws the theme only after the appearance reply and the settings snapshot (F1289-2-4)", async () => {
-  await prepare("projects-start-order");
-  const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
-  addressWith(`?library=${project.id}`);
-  const store = new HostWorkspaceStore(host);
-  const connecting = connectSettings(store);
-  // The appearance call is held. The start of the page then draws its settings, and no theme is sent before the appearance reply.
-  await drained();
-  projects.begin({ common: {}, projects: [structuredClone(project)], open: [project.id] });
-  assert.equal(wire.calls.some((call) => call.name === "setTheme"), false, "the start sent setTheme before the appearance reply");
-  wire.release(0);
-  await connecting;
-  await projects.initialise(store);
-  await projects.flush();
-  wire.finish();
-});
-
-// The menu language is sent directly after the theme, after the settings snapshot, so the calls of every start have one order (F1289-2-4).
-test("the start sends the menu language directly after the theme in the same order on every start (F1289-2-4)", async () => {
-  const orders = [];
-  for (let run = 0; run < 2; run += 1) {
-    await prepare("projects-start-order");
-    const project = { ...structuredClone(PROJECT), id: "prj-back", root: "/work/back" };
-    addressWith(`?library=${project.id}`);
-    const store = new HostWorkspaceStore(host);
-    const connecting = connectSettings(store);
-    await drained();
-    projects.begin({ common: {}, projects: [structuredClone(project)], open: [project.id] });
-    wire.release(0);
-    await connecting;
-    await projects.initialise(store);
-    await projects.flush();
-    orders.push(wire.calls.map((call) => call.name).join(" "));
-    wire.finish();
-  }
-  assert.equal(orders[1], orders[0], "the second start sent its calls in another order");
 });

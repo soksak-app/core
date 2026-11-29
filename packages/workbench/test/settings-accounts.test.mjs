@@ -9,7 +9,7 @@ const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
 const wire = selectPageWire("settings-accounts-draw");
 
 const shown = [];
-const ctx = await startSettingsTab(null, { start: "settings-start", 
+const ctx = await startSettingsTab(null, {
   connect: false,
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");

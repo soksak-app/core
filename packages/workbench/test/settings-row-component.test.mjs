@@ -176,8 +176,6 @@ test("a change of the debug switch's diagnostics settings redraws the debug row"
   await ctx.run("core.settings.debug", { on: !on });
   const shown = rows().get("debug").querySelector(".set-toggle");
   assert.equal(shown.getAttribute("aria-checked") === "true", !on, "the debug switch does not show the diagnostics settings it reads");
-  // The state of the page is restored, so the trace that the test turned on does not run after it.
-  await ctx.run("core.settings.debug", { on });
 });
 
 test("a change of a plugin segment redraws its row only", async () => {

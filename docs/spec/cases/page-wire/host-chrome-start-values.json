@@ -39,6 +39,12 @@
         "payload": {
           "settled": true,
           "overlays": [],
+          "titlebar": 40,
+          "declarations": [
+            {
+              "commands": []
+            }
+          ],
           "surfaces": [
             {
               "id": "view",
@@ -79,12 +85,6 @@
               "w": 3,
               "h": 4
             }
-          ],
-          "titlebar": 40,
-          "declarations": [
-            {
-              "commands": []
-            }
           ]
         }
       }
@@ -97,7 +97,7 @@
             {
               "id": "view",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 3,
@@ -106,7 +106,7 @@
             {
               "id": "dom",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 4,
               "w": 3,
@@ -136,11 +136,6 @@
         }
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   }
 }

@@ -92,7 +92,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": []
+          "workbench": "$statuses"
         }
       }
     },

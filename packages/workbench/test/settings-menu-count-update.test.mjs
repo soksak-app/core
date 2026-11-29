@@ -9,7 +9,7 @@ import { appUpdateState, installDb, pluginsStateSequence } from "./support/plugi
 
 const wire = selectPageWire("library-plugins-list-settings-menu-count-update");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
-const ctx = await startSettingsTab(null, { start: "settings-start",  connect: false });
+const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
 // The install and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
 wire.declareReply("pluginsRun:install", installDb);

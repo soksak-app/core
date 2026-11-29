@@ -100,12 +100,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "tab-l4dff5",
+      "example": "tab-6xjfr3",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "5c9ca133-b799-4735-a21f-f2570bab76a3",
+      "example": "a77caa02-44e7-4b2c-94e6-949f73c6db18",
       "source": "page"
     }
   },
@@ -118,7 +118,7 @@
     {
       "reply": {
         "result": {
-          "authorization": "$authorization",
+          "authorization": "notDetermined",
           "error": null
         }
       }
@@ -169,7 +169,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": "<measured>"
+                "count": 1
               }
             },
             {
@@ -181,7 +181,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]
@@ -221,7 +221,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]

@@ -1,7 +1,8 @@
 {
   "name": "settings-absent-plugin",
   "description": "The page applies a snapshot whose common and project settings hold a key of a plugin that is not loaded, reports the trace switch as off, and writes a change of another setting with its own key only: the write names no key of the plugin that is not loaded and no project.",
-  "replay": true,
+  "replay": false,
+  "reason": "The reply of the call workspace with the kind snapshot is the state of the registry, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits), and the calls setTheme, setMenuLanguage and performance apply to the window of the native host, which the producer does not run.",
   "variables": {
     "theme-1": {
       "type": "object",
@@ -167,111 +168,6 @@
     "language-3": {
       "type": "string",
       "example": "ko",
-      "source": "page"
-    },
-    "theme-3": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "4px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "theme-4": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "4.5px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "theme-5": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "4px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
       "source": "page"
     }
   },

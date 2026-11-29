@@ -176,7 +176,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1000,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 100,
                 "seq": 10,
                 "level": "debug",
                 "layer": "host",
@@ -190,7 +190,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 900,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 90,
                 "seq": 9,
                 "level": "warn",
                 "layer": "host",
@@ -204,7 +204,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 800,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 80,
                 "seq": 8,
                 "level": "debug",
                 "layer": "host",
@@ -218,7 +218,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 700,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 70,
                 "seq": 7,
                 "level": "warn",
                 "layer": "host",
@@ -232,7 +232,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 600,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 60,
                 "seq": 6,
                 "level": "debug",
                 "layer": "host",
@@ -246,7 +246,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 500,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 50,
                 "seq": 5,
                 "level": "warn",
                 "layer": "host",
@@ -260,7 +260,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 400,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 40,
                 "seq": 4,
                 "level": "debug",
                 "layer": "host",
@@ -274,7 +274,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "host",
@@ -288,8 +288,8 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": "<measured>",
-                "seq": 2,
+                "ts_us": 20,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.app.event",
@@ -302,7 +302,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "warn",
                 "layer": "host",
@@ -324,19 +324,6 @@
           },
           "rejected": []
         }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -400,7 +387,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 900,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 90,
                 "seq": 9,
                 "level": "warn",
                 "layer": "host",
@@ -414,7 +401,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 700,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 70,
                 "seq": 7,
                 "level": "warn",
                 "layer": "host",
@@ -428,7 +415,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 500,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 50,
                 "seq": 5,
                 "level": "warn",
                 "layer": "host",
@@ -442,7 +429,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "host",
@@ -456,7 +443,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "warn",
                 "layer": "host",
@@ -517,7 +504,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "warn",
                 "layer": "host",
@@ -532,8 +519,8 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": "<measured>",
-                "seq": 2,
+                "ts_us": 20,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.app.event",
@@ -547,7 +534,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "host",
@@ -562,7 +549,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 400,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 40,
                 "seq": 4,
                 "level": "debug",
                 "layer": "host",
@@ -577,7 +564,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 500,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 50,
                 "seq": 5,
                 "level": "warn",
                 "layer": "host",
@@ -592,7 +579,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 600,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 60,
                 "seq": 6,
                 "level": "debug",
                 "layer": "host",
@@ -607,7 +594,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 700,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 70,
                 "seq": 7,
                 "level": "warn",
                 "layer": "host",
@@ -622,7 +609,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 800,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 80,
                 "seq": 8,
                 "level": "debug",
                 "layer": "host",
@@ -637,7 +624,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 900,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 90,
                 "seq": 9,
                 "level": "warn",
                 "layer": "host",
@@ -652,7 +639,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 1000,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 100,
                 "seq": 10,
                 "level": "debug",
                 "layer": "host",
@@ -739,7 +726,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 900,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 90,
                 "seq": 9,
                 "level": "warn",
                 "layer": "host",
@@ -753,7 +740,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 700,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 70,
                 "seq": 7,
                 "level": "warn",
                 "layer": "host",
@@ -767,7 +754,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 500,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 50,
                 "seq": 5,
                 "level": "warn",
                 "layer": "host",
@@ -781,7 +768,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "host",
@@ -795,7 +782,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "warn",
                 "layer": "host",
@@ -833,19 +820,6 @@
           "w": 1024,
           "h": 768
         }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": false
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {

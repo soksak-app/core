@@ -94,7 +94,7 @@
                 "requested": "tab-b",
                 "resolved": "tab-b",
                 "session": "s7",
-                "micros": "<measured>",
+                "micros": "$micros",
                 "ok": true,
                 "code": null
               }

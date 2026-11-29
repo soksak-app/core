@@ -54,7 +54,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.held",
-                "micros": "<measured>",
+                "micros": "$micros-1",
                 "ok": true
               }
             }

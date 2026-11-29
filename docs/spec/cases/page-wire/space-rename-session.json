@@ -189,7 +189,6 @@
       "source": "host"
     }
   },
-  "start": "start-bf52059f",
   "steps": [
     {
       "call": {

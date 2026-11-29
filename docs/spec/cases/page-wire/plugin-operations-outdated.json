@@ -3,13 +3,6 @@
   "description": "The host lists one outdated sidecar.",
   "replay": false,
   "reason": "The outdated sidecars and their replacement come from the running persistent services of the host, which the Go producer does not start.",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
   "steps": [
     {
       "call": {
@@ -23,7 +16,7 @@
             "sidecar": "@fixture/sidecar-service",
             "running": "0.0.3",
             "installed": "0.0.7",
-            "sessions": "$tab-bytes",
+            "sessions": 2,
             "surfaces": [
               "surface-1",
               "surface-2"

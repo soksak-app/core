@@ -105,14 +105,14 @@
     {
       "reply": {
         "result": {
-          "ticket": "$tab-bytes",
+          "ticket": 2,
           "placements": [
             {
               "id": "view-mount-order",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 1,
-              "y": "$tab-bytes",
+              "y": 2,
               "w": 30,
               "h": 40
             }
@@ -155,9 +155,9 @@
           {
             "id": "view-mount-order",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "w": 30,
             "h": 40
           }
@@ -173,11 +173,6 @@
         "tokens": {}
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   }
 }

@@ -281,11 +281,6 @@
         "tokens": {}
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -658,7 +653,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]
@@ -704,7 +699,7 @@
     {
       "reply": {
         "result": {
-          "ticket": "$tab-bytes",
+          "ticket": 2,
           "placements": [
             {
               "id": "$main-surface",
@@ -1210,7 +1205,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]

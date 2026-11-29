@@ -10,7 +10,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 // One window for the file: the exposure registry is shared, so a second window in the same file would declare its entries twice.
 const wire = selectPageWire("setup-parts-missing-error");
-const ctx = await startSettingsTab(null, { start: "settings-start",  connect: false });
+const ctx = await startSettingsTab(null, { connect: false });
 const { installSetupExposure } = await import("../setup-exposure.js");
 installSetupExposure({ showError: () => {}, changed: () => ctx.core.redrawSettings() });
 await openSettingsTab(ctx);

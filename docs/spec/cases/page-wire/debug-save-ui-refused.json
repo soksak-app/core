@@ -265,6 +265,19 @@
     },
     {
       "call": {
+        "name": "debugSaveAll"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "saved": "/d/soksak.tar.gz",
+          "total": 3000
+        }
+      }
+    },
+    {
+      "call": {
         "name": "overlayPlace",
         "payload": {
           "id": "debug",
@@ -316,38 +329,6 @@
     {
       "reply": {
         "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": "$clock-ts-us-5",
-          "mono_ns": "$clock-mono-ns-5"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
       }
     },
     {

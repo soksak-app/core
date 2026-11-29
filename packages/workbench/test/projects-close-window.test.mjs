@@ -7,7 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire } from "@soksak/runtime";
+import { host, selectPageWire, startPage } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 import { loadWindowModules } from "./support/fresh-window.mjs";
 

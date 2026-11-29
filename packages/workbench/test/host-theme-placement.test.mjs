@@ -27,12 +27,12 @@ test("view placement waits for the latest host theme reply", { timeout: 5000 }, 
   globalThis.document = dom.window.document;
   try {
     const { surfaces } = await import("../host.js?theme-placement-order");
-    const first = surfaces.theme({ scheme: "first", tokens: { "--bg": "#111" }, surfaces: {} });
+    const first = surfaces.theme({ scheme: "first", tokens: { "--bg": "#111" } });
     const placing = surfaces.place(viewRecord());
     await settled();
     assert.deepEqual(names(wire), ["setTheme"], "the view placement started before the first theme reply");
 
-    const second = surfaces.theme({ scheme: "second", tokens: { "--bg": "#222" }, surfaces: {} });
+    const second = surfaces.theme({ scheme: "second", tokens: { "--bg": "#222" } });
     wire.release();
     await settled();
     assert.deepEqual(names(wire), ["setTheme", "setTheme"], "placement did not wait for the latest theme reply");
@@ -54,14 +54,14 @@ test("view placement rechecks the theme after its reply continuation", { timeout
     const { surfaces } = await import("../host.js?theme-placement-microtask");
     // The position of the request of the second theme among the host calls: the number of calls that the page had sent when it made the request.
     let requestedAt = -1;
-    const first = surfaces.theme({ scheme: "first", tokens: {}, surfaces: {} });
+    const first = surfaces.theme({ scheme: "first", tokens: {} });
     const placing = surfaces.place(viewRecord());
     await settled();
     assert.deepEqual(names(wire), ["setTheme"]);
 
     const second = first.then(() => {
       requestedAt = wire.calls.length;
-      return surfaces.theme({ scheme: "second", tokens: {}, surfaces: {} });
+      return surfaces.theme({ scheme: "second", tokens: {} });
     });
     wire.release();
     await settled();
@@ -90,7 +90,7 @@ test("a failed theme reply refuses view placement and reports the host error", {
   globalThis.document = dom.window.document;
   try {
     const { surfaces } = await import("../host.js?theme-placement-failure");
-    const theme = surfaces.theme({ scheme: "broken", tokens: { "--bg": "#333" }, surfaces: {} });
+    const theme = surfaces.theme({ scheme: "broken", tokens: { "--bg": "#333" } });
     const placing = surfaces.place(viewRecord());
     const [themeResult, placeResult] = await Promise.allSettled([theme, placing]);
     await settled();
@@ -114,7 +114,7 @@ test("a failed theme reply with no view still uses the host error path", { timeo
   globalThis.document = dom.window.document;
   try {
     const { surfaces } = await import("../host.js?theme-error-without-view");
-    await assert.rejects(surfaces.theme({ scheme: "broken", tokens: {}, surfaces: {} }), /theme setter refused/);
+    await assert.rejects(surfaces.theme({ scheme: "broken", tokens: {} }), /theme setter refused/);
     await settled();
     await surfaces.place({ surfaces: [], grabs: [], settled: true, drawn: false, titlebar: 40 });
     assert.deepEqual(errorLines(wire), ["host setTheme failed: Error: theme setter refused"]);

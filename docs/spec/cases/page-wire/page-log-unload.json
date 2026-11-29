@@ -26,7 +26,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]

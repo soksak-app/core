@@ -3,13 +3,6 @@
   "description": "The page reads the plugin state five times (a state, the same state, another registry, and the same refusal twice) and then reads the outdated sidecars four times.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
   "steps": [
     {
       "call": {
@@ -108,7 +101,7 @@
           },
           "folders": 4,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",
@@ -233,7 +226,7 @@
           },
           "folders": 4,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",
@@ -358,7 +351,7 @@
           },
           "folders": 4,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",

@@ -379,6 +379,5 @@
         "result": null
       }
     }
-  ],
-  "reason": "the producers run without a window, so no producer can move one"
+  ]
 }

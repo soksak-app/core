@@ -38,101 +38,6 @@
       "type": "string",
       "example": "tab-oooooo",
       "source": "page"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "acf3a1dc-dbc1-4751-8dac-9cfffc36cdac",
-      "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "tab-cccccc",
-      "source": "page"
-    },
-    "generated-2": {
-      "type": "string",
-      "example": "267674ae-0a74-4179-91aa-7c42673657a6",
-      "source": "page"
-    },
-    "generated-3": {
-      "type": "string",
-      "example": "tab-eeeeee",
-      "source": "page"
-    },
-    "generated-4": {
-      "type": "string",
-      "example": "tab-gggggg",
-      "source": "page"
-    },
-    "generated-5": {
-      "type": "string",
-      "example": "tab-iiiiii",
-      "source": "page"
-    },
-    "generated-6": {
-      "type": "string",
-      "example": "tab-mmmmmm",
-      "source": "page"
-    },
-    "generated-7": {
-      "type": "string",
-      "example": "tab-oooooo",
-      "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "06daab8c-c1a9-40e4-98c3-550648cc3ed7",
-      "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "tab-cccccc",
-      "source": "page"
-    },
-    "generated-2": {
-      "type": "string",
-      "example": "56c37f33-6ff3-4854-b8a7-5195fc4d8959",
-      "source": "page"
-    },
-    "generated-3": {
-      "type": "string",
-      "example": "tab-eeeeee",
-      "source": "page"
-    },
-    "generated-4": {
-      "type": "string",
-      "example": "tab-gggggg",
-      "source": "page"
-    },
-    "generated-5": {
-      "type": "string",
-      "example": "tab-iiiiii",
-      "source": "page"
-    },
-    "generated-6": {
-      "type": "string",
-      "example": "tab-mmmmmm",
-      "source": "page"
-    },
-    "generated-7": {
-      "type": "string",
-      "example": "tab-oooooo",
-      "source": "page"
     }
   },
   "steps": [
@@ -399,6 +304,33 @@
     },
     {
       "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -443,9 +375,9 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-2",
-              "level": "error",
-              "event": "workbench.record.error",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
@@ -468,8 +400,19 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "error",
+              "event": "workbench.record.error",
+              "fields": {
+                "where": "fixture-close-modified.save failed on tab tab-eeeeee",
+                "text": "write refused"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -507,7 +450,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -522,55 +465,6 @@
           "w": 1,
           "h": 1
         }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "overlayShow",
-        "payload": {
-          "id": "picker",
-          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
-          "rect": {
-            "x": 2,
-            "y": 2,
-            "w": 0,
-            "h": 0
-          },
-          "mode": "menu",
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          },
-          "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
-          "css": ".card { --bw: 1px; --divider: 1px; }",
-          "border": "rgb(0, 0, 0)",
-          "radius": 0
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "error": {
-            "code": -32000,
-            "message": "first write refused"
-          }
-        },
-        "held": true
       }
     },
     {
@@ -662,9 +556,8 @@
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
-                "class": "call",
-                "level": "warn",
-                "count": "<measured>"
+                "where": "fixture-close-modified.save failed on tab tab-gggggg",
+                "text": "first write refused"
               }
             },
             {
@@ -803,33 +696,6 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": "<measured>"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "overlayShow",
         "payload": {
           "id": "picker",
@@ -863,6 +729,33 @@
           "w": 1,
           "h": 1
         }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -881,7 +774,7 @@
         "name": "exposureForward",
         "payload": {
           "id": 4,
-          "surface": "tab-iiiiii",
+          "surface": "$generated-5",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
@@ -906,8 +799,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -965,6 +858,45 @@
     },
     {
       "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -979,7 +911,7 @@
         "name": "exposureForward",
         "payload": {
           "id": 5,
-          "surface": "tab-mmmmmm",
+          "surface": "$generated-5",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
@@ -999,36 +931,13 @@
     },
     {
       "call": {
-        "name": "overlayHide",
-        "payload": "picker"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": "<measured>"
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -1054,8 +963,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "error",
               "event": "workbench.record.error",
@@ -1093,7 +1002,7 @@
             "h": 0
           },
           "className": "picker",
-          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"save\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:2}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
           "css": ".card { --bw: 1px; --divider: 1px; }",
           "border": "rgb(0, 0, 0)",
           "radius": 0
@@ -1112,25 +1021,41 @@
     },
     {
       "call": {
-        "name": "exposureForward",
+        "name": "log",
         "payload": {
-          "id": 6,
-          "surface": "tab-oooooo",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-oooooo"
-          }
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
+        "result": null
       }
     },
     {
@@ -1149,12 +1074,12 @@
         "name": "exposureForward",
         "payload": {
           "id": 6,
-          "surface": "tab-oooooo",
+          "surface": "$generated-6",
           "method": "command.run",
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "tab-oooooo"
+            "surface": "$generated-6"
           }
         }
       }
@@ -1174,20 +1099,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "call",
-                "level": "debug",
-                "count": "<measured>"
-              }
-            },
-            {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",
@@ -1213,8 +1126,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.log.gated",

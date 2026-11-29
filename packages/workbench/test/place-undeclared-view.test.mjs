@@ -40,7 +40,7 @@ async function start(t, ids) {
     pluginRegistered = true;
   }
   seedSourceOrigins({ floor: 1, views: Object.fromEntries(ids.map((id) => [id, 1])) });
-  await surfaces.theme({ scheme: "dark", tokens: {}, surfaces: {} });
+  await surfaces.theme({ scheme: "dark", tokens: {} });
   for (const id of ids) {
     recordOrigin(id, null, "test fixture");
     const slot = document.createElement("div");

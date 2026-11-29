@@ -11,7 +11,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "1ffa1d6d-dc3f-4c07-bfab-80445b90e0a2",
+      "example": "a6fba260-ee6c-432b-b7e6-dd00afb4a3fa",
       "source": "page"
     }
   },
@@ -211,7 +211,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": "<measured>"
+                "count": 1
               }
             }
           ]

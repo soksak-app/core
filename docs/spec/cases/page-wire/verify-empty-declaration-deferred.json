@@ -10,37 +10,6 @@
         "scheme": "light",
         "tokens": {
           "--bg": "#fff"
-        },
-        "surfaces": {}
-      },
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "light",
-        "tokens": {
-          "--bg": "#fff"
-        }
-      },
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "light",
-        "tokens": {
-          "--bg": "#fff"
-        }
-      },
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "light",
-        "tokens": {
-          "--bg": "#fff"
         }
       },
       "source": "page"

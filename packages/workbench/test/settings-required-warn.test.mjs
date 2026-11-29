@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null, { start: "settings-start",  connect: false });
+await startSettingsTab(null, { connect: false });
 const { plugWarn } = await import("../components-plugins.js");
 
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");

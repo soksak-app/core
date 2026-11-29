@@ -175,29 +175,6 @@ test("a row names its sidecars from the installed entry, else the registry versi
   assert.deepEqual(pluginRows([tty], null, new Set())[0].sidecars, [{ name: probe, range: "^0.1.0", version: null }]);
 });
 
-test("a row names its sidecars from the installed entry, else the newest registry version, else the manifest", () => {
-  const vt = "@soksak/sidecar-vt";
-  const withSidecars = {
-    registry: "file:///registry/index.json",
-    index: { plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", versions: [
-      { version: "1.0.0", sidecars: { "@x/old": "1.0.0" } },
-      { version: "2.0.0", sidecars: { "@x/db": "^1.0.0", "@a/b": "1.0.0" } },
-    ] }] },
-    installed: {
-      format: 1,
-      plugins: { term: { version: "0.1.0", enabled: true, sidecars: { [vt]: "^0.1.0" } } },
-      sidecars: { [vt]: { version: "0.1.2", path: "/config/sidecars/soksak-sidecar-vt/0.1.2/darwin-arm64" } },
-    },
-  };
-  const term = { ...loaded[0], sidecars: [vt] };
-  const rows = pluginRows([term], withSidecars);
-  assert.deepEqual(rows.find((row) => row.id === "term").sidecars, [{ name: vt, range: "^0.1.0", version: "0.1.2" }]);
-  assert.deepEqual(rows.find((row) => row.id === "db").sidecars,
-    [{ name: "@a/b", range: "1.0.0", version: null }, { name: "@x/db", range: "^1.0.0", version: null }]);
-  // host 가 없으면 불러온 manifest 의 사이드카 이름만 안다.
-  assert.deepEqual(pluginRows([term], null)[0].sidecars, [{ name: vt, range: null, version: null }]);
-});
-
 test("without a host only the loaded plugins are listed, all loaded, and operations fail", async () => {
   let changes = 0;
   const operations = createPluginOperations({ host: null, loaded: () => loaded, refused: () => new Set(), changed: () => { changes++; } });

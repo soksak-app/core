@@ -51,7 +51,7 @@ test("a drawn slot of a view that its placement deferred is in the commit as def
   const wire = selectPageWire("verify-empty-declaration-deferred");
   // A view whose composition is not declared is not placed, so the placement defers it, and a placement that holds a view waits for
   // the theme of the host.
-  await page.surfaces.theme({ scheme: "light", tokens: { "--bg": "#fff" }, surfaces: {} });
+  await page.surfaces.theme({ scheme: "light", tokens: { "--bg": "#fff" } });
   const row = await v7a(wire, { w: 10, h: 10 }, { composition: { kind: "view", page: "ui/page.html" } });
   assert.equal(row.ok, true, row.note);
   assert.match(row.note, /미룬 표면 1 \[probe\]/);

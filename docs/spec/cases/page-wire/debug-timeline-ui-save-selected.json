@@ -112,7 +112,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": []
+          "workbench": "$statuses"
         }
       }
     },
@@ -186,7 +186,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "workbench",
@@ -202,8 +202,8 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": "<measured>",
-                "seq": 2,
+                "ts_us": 20,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -217,7 +217,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "info",
                 "layer": "host",
@@ -242,19 +242,6 @@
           },
           "rejected": []
         }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -318,7 +305,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "workbench",
@@ -352,19 +339,14 @@
     },
     {
       "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
+        "result": null
       }
     },
     {
       "call": {
         "name": "debugSaveText",
         "payload": {
-          "name": "soksak-timeline-20261128T162603Z.txt",
+          "name": "$save-name",
           "text": "1970-01-01T00:00:00.000020Z debug host host.window.created window=w1\n1970-01-01T00:00:00.000030Z warn workbench workbench.call.slow name=\"windows.list\"\n"
         }
       }

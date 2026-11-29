@@ -198,7 +198,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 8
               }
             },
             {
@@ -210,7 +210,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": "<measured>"
+                "count": 2
               }
             }
           ]

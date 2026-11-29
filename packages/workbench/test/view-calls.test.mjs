@@ -961,8 +961,6 @@ test("runtime.settings.read returns the settings of the plugin and runtime.setti
 
 test("a view event that the host refuses is reported on the window with its text, and the view keeps its subscription", { timeout: 5000 }, async () => {
   const h = await mountView("push-refused");
-  // The refusal of the view event is the declared reply of its call, which a recording answers with (the case holds it as its reply step).
-  wire.declareReply("viewEvent", { error: "the host refused the view event" });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.settings.read", params: null } });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "runtime.settings.on", params: null } });
   await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 3, command: "runtime.settings.on", params: null } });

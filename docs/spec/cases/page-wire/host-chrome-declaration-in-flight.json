@@ -81,7 +81,7 @@
             {
               "id": "view-ready-barrier",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 3,
@@ -109,11 +109,6 @@
         "tokens": {}
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   }
 }

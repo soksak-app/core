@@ -1,7 +1,7 @@
 {
   "name": "home-removed-project",
   "replay": false,
-  "reason": "The case calls notificationState and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "reason": "The case calls notificationState, setTheme, setMenuLanguage and projectFolder, which only the native host with a window answers (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
     "authorization": {
       "type": "string",
@@ -94,8 +94,7 @@
         "scheme": "dark",
         "tokens": {
           "--bg": "#111"
-        },
-        "surfaces": {}
+        }
       },
       "source": "page"
     },
@@ -110,8 +109,7 @@
         "scheme": "dark",
         "tokens": {
           "--bg": "#111"
-        },
-        "surfaces": {}
+        }
       },
       "source": "page"
     },
@@ -154,7 +152,7 @@
   "writer": {
     "policy": true
   },
-  "start": "start-4884bcef",
+  "start": "start-17ce3050",
   "steps": [
     {
       "call": {

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { selectPageWire } from "./index.js";
 
-const wire = selectPageWire("page-wire-refusal-control");
+const wire = selectPageWire("accounts-refused");
 
 test("a refusal that the test passes over is reported by the file", async () => {
   await wire.finish();

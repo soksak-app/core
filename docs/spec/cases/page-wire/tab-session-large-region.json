@@ -14,7 +14,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "038469b2-7092-496e-9f23-da459f1a8972",
+      "example": "a359118f-44a2-4a4c-997a-d559b9e5737f",
       "source": "page"
     }
   },
@@ -124,7 +124,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 3
               }
             },
             {
@@ -136,7 +136,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "warn",
-                "count": "<measured>"
+                "count": 3
               }
             }
           ]

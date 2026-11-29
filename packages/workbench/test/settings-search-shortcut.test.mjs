@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null, { start: "settings-search-shortcut-run" });
+await startSettingsTab(null);
 const { declaredPage } = await import("../settings-declared.js");
 const page = (item) => ({ id: "probe", label: "시험", description: "", sections: [{ id: "s", label: "S", items: [item] }] });
 const field = (item) => declaredPage(page(item))[0].querySelector(".set-search-c");

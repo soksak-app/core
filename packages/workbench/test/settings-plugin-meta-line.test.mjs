@@ -7,6 +7,16 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 
 const css = readFileSync(new URL("../settings.css", import.meta.url), "utf8");
 
+test("the meta line of a plugin row is one line in the mono font, the fg3 token and the ellipsis of the design", () => {
+  const rule = css.match(/(?:^|\})\s*\.set-plugin-meta\s*\{([^}]*)\}/m)?.[1];
+  assert.ok(rule, "settings.css has no rule .set-plugin-meta");
+  assert.match(rule, /font-family:\s*var\(--ui-mono-font\)\s*;/, "the meta line is not in the mono font");
+  assert.match(rule, /font-size:\s*var\(--set-text-xs\)\s*;/, "the meta line is not 11 points");
+  assert.match(rule, /color:\s*var\(--fg3\)\s*;/, "the meta line is not in the fg3 token");
+  assert.match(rule, /white-space:\s*nowrap\s*;/, "the meta line can wrap");
+  assert.match(rule, /text-overflow:\s*ellipsis\s*;/, "the meta line has no ellipsis");
+});
+
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const manifest = (id, name, description, categories) => ({ id, name, description, maker: "soksak fixtures", mark: name[0], icon: "<path/>", surface: SURFACE, categories });
 
@@ -38,14 +48,4 @@ test("the head of a plugin row holds the name line, then the meta line `category
   assert.equal(meta?.className, "set-plugin-meta", "the meta line is not the line under the name");
   // default: the fixture has no installed.json record, so no version is known and the version part is left out (docs/spec/settings.md#plugins).
   assert.equal(meta.textContent, "터미널 · alpha", "the meta line is not the category and the package or key");
-});
-
-test("the meta line of a plugin row is one line in the mono font, the fg3 token and the ellipsis of the design", () => {
-  const rule = css.match(/(?:^|\})\s*\.set-plugin-meta\s*\{([^}]*)\}/m)?.[1];
-  assert.ok(rule, "settings.css has no rule .set-plugin-meta");
-  assert.match(rule, /font-family:\s*var\(--ui-mono-font\)\s*;/, "the meta line is not in the mono font");
-  assert.match(rule, /font-size:\s*var\(--set-text-xs\)\s*;/, "the meta line is not 11 points");
-  assert.match(rule, /color:\s*var\(--fg3\)\s*;/, "the meta line is not in the fg3 token");
-  assert.match(rule, /white-space:\s*nowrap\s*;/, "the meta line can wrap");
-  assert.match(rule, /text-overflow:\s*ellipsis\s*;/, "the meta line has no ellipsis");
 });

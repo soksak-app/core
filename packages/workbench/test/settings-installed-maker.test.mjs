@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startSettingsTab } from "./support/settings-tab-window.mjs";
 
-await startSettingsTab(null, { start: "settings-start",  connect: false });
+await startSettingsTab(null, { connect: false });
 const { pluginRow } = await import("../settings-plugins.js");
 // The commands of the declared InstalledList item of workbench.json, by position: install, update, enable, disable and open.
 const ROW_COMMANDS = ["core.plugins.install", "core.plugins.update", "core.plugins.enable", "core.plugins.disable", "core.settings-tab.plugin"];

@@ -138,11 +138,6 @@
       "type": "integer",
       "example": 1,
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -241,7 +236,7 @@
           "size": {
             "width": 1000,
             "height": 600,
-            "scale": "$tab-bytes"
+            "scale": 2
           }
         }
       }
@@ -309,7 +304,7 @@
           "size": {
             "width": 900,
             "height": 500,
-            "scale": "$tab-bytes"
+            "scale": 2
           }
         }
       }
@@ -505,7 +500,7 @@
       "reply": {
         "result": {
           "from": 120,
-          "count": "$tab-bytes",
+          "count": 2,
           "rows": [
             "$ ls",
             "README.md"

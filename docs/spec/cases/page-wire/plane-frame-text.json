@@ -51,8 +51,7 @@
           "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
           "--size": "13px"
-        },
-        "surfaces": {}
+        }
       },
       "source": "page"
     },
@@ -166,7 +165,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p3939cc92-88bc-4af7-a560-3c7acd80c90d.1",
+      "example": "pbff7ab22-f8f0-4fa7-99d7-13c455e86eb2.1",
       "source": "page"
     },
     "theme-3": {
@@ -214,12 +213,12 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "p3939cc92-88bc-4af7-a560-3c7acd80c90d.2",
+      "example": "pbff7ab22-f8f0-4fa7-99d7-13c455e86eb2.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "3939cc92-88bc-4af7-a560-3c7acd80c90d",
+      "example": "bff7ab22-f8f0-4fa7-99d7-13c455e86eb2",
       "source": "page"
     },
     "language-1": {
@@ -286,7 +285,7 @@
       "source": "page"
     }
   },
-  "start": "start-0f187752",
+  "start": "start-ee932249",
   "steps": [
     {
       "call": {

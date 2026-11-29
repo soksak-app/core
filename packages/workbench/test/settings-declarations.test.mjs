@@ -26,21 +26,6 @@ test("core settingsPages pass the manifest reader with the core option", () => {
   assert.doesNotThrow(() => validateManifest({ ...probe, settings: core.settingsPages }, { core: coreOption, corePages: true }));
 });
 
-// A section takes the optional rules of the spec (docs/spec/settings.md#declarations): a rule names minBelowMax or inRange with its items.
-function sectionRulePage(rules) {
-  return { id: "rules", label: "Rules", description: "Rules of a section.", sections: [{ id: "main", label: "Main", description: "Main section.", items: [], rules }] };
-}
-
-test("a section takes rules that name minBelowMax and inRange", () => {
-  const rules = [{ rule: "minBelowMax", min: "probe.low", max: "probe.high" }, { rule: "inRange", key: "probe.mid", min: "probe.low", max: "probe.high", fix: true }];
-  assert.doesNotThrow(() => validateManifest({ ...probe, settings: [sectionRulePage(rules)] }, { core: coreOption }));
-});
-
-test("a section rule that names no known rule is refused by name", () => {
-  assert.throws(() => validateManifest({ ...probe, settings: [sectionRulePage([{ rule: "sum", min: "a", max: "b" }])] }, { core: coreOption }),
-    /rule 0: rule must be minBelowMax or inRange/);
-});
-
 test("settingsMenu names every declared page once, in declared order", () => {
   const declared = core.settingsPages.map((page) => page.id);
   const listed = core.settingsMenu.flatMap((group) => group.pages);

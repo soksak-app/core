@@ -9,7 +9,7 @@ import { appUpdateState, installDb, pluginsStateSequence, sidecarsOutdated } fro
 // The case is selected before the settings modules are imported, because the plugin state reads the host when it is imported.
 const wire = selectPageWire("library-plugins-list-settings-plugins-state");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
-const ctx = await startSettingsTab(null, { start: "settings-start",  connect: false });
+const ctx = await startSettingsTab(null, { connect: false });
 const { pluginOperations, appUpdate } = await import("../installed-plugins.js");
 // The install, the plugin state and the update state of the plugin page are declared by the catalog module (support/plugin-catalog.mjs).
 wire.declareReply("pluginsRun:install", installDb);

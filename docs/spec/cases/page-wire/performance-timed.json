@@ -78,7 +78,7 @@
               "event": "workbench.trace.command",
               "fields": {
                 "name": "core.ok",
-                "us": "<measured>",
+                "us": "$us-1",
                 "ok": true
               }
             }
@@ -105,7 +105,7 @@
               "event": "workbench.trace.command",
               "fields": {
                 "name": "core.fail",
-                "us": "<measured>",
+                "us": "$us-2",
                 "ok": false,
                 "error": "boom"
               }

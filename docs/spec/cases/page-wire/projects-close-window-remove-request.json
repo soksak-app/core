@@ -18,44 +18,13 @@
       "type": "string",
       "example": "/work/one",
       "source": "page"
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     }
   },
   "start": "start-fdbbe583",
   "steps": [
     {
       "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
+        "name": "log",
         "payload": {
           "action": "batch",
           "events": [
@@ -72,147 +41,6 @@
             }
           ]
         }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {"call": {"name": "setTheme", "payload": {"scheme": "dark", "tokens": {"--bg": "#101117", "--card": "#191b24", "--fg": "#ececf5", "--muted": "#8f92a4", "--edge": "#2b2e3d", "--rule": "#22242f", "--rail": "#7279ff", "--focus": "#ffb36b", "--no": "#ff7c7c", "--fail": "#ff7cd3", "--ok": "#4cc38a", "--warn": "#f0a33a", "--r": "10px", "--half-gap": "6px", "--bw": "1px", "--font": "ui-monospace,SFMono-Regular,Menlo,monospace", "--size": "13px"}}}},
-    {"reply": {"result": null}},
-    {"call": {"name": "setMenuLanguage", "payload": "ko"}},
-    {"reply": {"result": null}},
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "info",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
       }
     },
     {
@@ -263,8 +91,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": 1791000000000456,
-              "mono_ns": 5000000789,
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$generated-1",
               "level": "info",
               "event": "workbench.project.operation",
@@ -424,8 +252,7 @@
                     },
                     "name": "one"
                   }
-                },
-                "parties": []
+                }
               }
             ],
             "activeSpaceId": "spc-one",

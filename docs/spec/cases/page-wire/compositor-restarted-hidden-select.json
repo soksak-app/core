@@ -3,13 +3,6 @@
   "description": "After a restart, the page publishes a surface of a hidden card, and when the card is shown the page publishes the same surface visible; the host answers each syncSurfaces call with the placement that it applied and each presentSurfaces call with the same placement.",
   "replay": false,
   "reason": "syncSurfaces and presentSurfaces place native surfaces in a window, and the Go producer runs only log and workspace calls without a window.",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
   "steps": [
     {
       "call": {
@@ -133,12 +126,12 @@
     {
       "reply": {
         "result": {
-          "ticket": "$tab-bytes",
+          "ticket": 2,
           "placements": [
             {
               "id": "hidden-surface",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 100,
@@ -183,7 +176,7 @@
           {
             "id": "hidden-surface",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 0,
             "y": 0,
             "w": 100,

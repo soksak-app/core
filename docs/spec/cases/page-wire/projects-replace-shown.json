@@ -239,7 +239,6 @@
       "source": "host"
     }
   },
-  "start": "start-68aa5870",
   "steps": [
     {
       "call": {

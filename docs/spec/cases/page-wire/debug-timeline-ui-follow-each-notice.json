@@ -97,7 +97,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": []
+          "workbench": "$statuses"
         }
       }
     },
@@ -171,7 +171,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 300,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 30,
                 "seq": 3,
                 "level": "warn",
                 "layer": "workbench",
@@ -187,8 +187,8 @@
               "file": "logs/host-a.jsonl",
               "offset": 200,
               "event": {
-                "ts_us": "<measured>",
-                "seq": 2,
+                "ts_us": 20,
+                "seq": "$tab-bytes",
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -202,7 +202,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 100,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 10,
                 "seq": 1,
                 "level": "info",
                 "layer": "host",
@@ -227,19 +227,6 @@
           },
           "rejected": []
         }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": true
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
@@ -315,7 +302,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 400,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 40,
                 "seq": 4,
                 "level": "info",
                 "layer": "host",
@@ -399,7 +386,7 @@
               "file": "logs/host-a.jsonl",
               "offset": 500,
               "event": {
-                "ts_us": "<measured>",
+                "ts_us": 50,
                 "seq": 5,
                 "level": "info",
                 "layer": "host",
@@ -448,19 +435,6 @@
           "w": 1024,
           "h": 768
         }
-      }
-    },
-    {
-      "call": {
-        "name": "debugFollow",
-        "payload": {
-          "following": false
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {

@@ -1,4 +1,3 @@
-import { selectPageWire } from "@soksak/runtime";
 // core.settings.theme writes the theme and its shape values to the common scope when the request names no scope, also while a
 // project is selected, as core.settings.theme of exposure.json declares; a request with scope project writes them to the project.
 import assert from "node:assert/strict";

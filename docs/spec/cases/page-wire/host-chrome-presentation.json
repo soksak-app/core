@@ -118,9 +118,9 @@
             {
               "id": "shown",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 1,
-              "y": "$tab-bytes",
+              "y": 2,
               "w": 3,
               "h": 4
             },
@@ -179,9 +179,9 @@
           {
             "id": "shown",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "w": 3,
             "h": 4
           },
@@ -304,14 +304,14 @@
     {
       "reply": {
         "result": {
-          "ticket": "$tab-bytes",
+          "ticket": 2,
           "placements": [
             {
               "id": "shown",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 1,
-              "y": "$tab-bytes",
+              "y": 2,
               "w": 3,
               "h": 4
             },
@@ -370,9 +370,9 @@
           {
             "id": "shown",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "w": 3,
             "h": 4
           },
@@ -436,9 +436,9 @@
             {
               "id": "shown",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 1,
-              "y": "$tab-bytes",
+              "y": 2,
               "w": 3,
               "h": 4
             },
@@ -545,9 +545,9 @@
             {
               "id": "shown",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 1,
-              "y": "$tab-bytes",
+              "y": 2,
               "w": 3,
               "h": 4
             },
@@ -606,9 +606,9 @@
           {
             "id": "shown",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "w": 3,
             "h": 4
           },
@@ -632,11 +632,6 @@
         "tokens": {}
       },
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   }
 }

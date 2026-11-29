@@ -3,7 +3,7 @@
   "description": "The page reads the settings snapshot, reports the trace off and writes the default log policy; a switch change sends the theme and the menu language and then writes the settings, and the host answers the write after the page drew the change; the page reads the snapshot again once the write is answered.",
   "replay": false,
   "reason": "The calls setTheme and setMenuLanguage apply to the window of the native host, and the reply of the call workspace with the kind snapshot is the state of the registry and the ids of the open windows, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits).",
-  "start": "start-6e8f6fb6",
+  "start": "start-119acc85",
   "steps": [
     {
       "call": {
@@ -154,7 +154,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p3e8032b1-4f41-46e1-beb3-13b8abff96da.1",
+      "example": "pd6c8ced0-bea8-4a73-aa0c-323bd3d43471.1",
       "source": "page"
     },
     "language-1": {

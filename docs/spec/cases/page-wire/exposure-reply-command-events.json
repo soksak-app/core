@@ -81,7 +81,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.broken",
-                "micros": "<measured>",
+                "micros": "$micros-2",
                 "ok": false,
                 "error": "-32000: broken on purpose"
               }
@@ -140,7 +140,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.fine",
-                "micros": "<measured>",
+                "micros": "$micros-1",
                 "ok": true
               }
             }

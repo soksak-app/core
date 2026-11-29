@@ -113,11 +113,6 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "6f680968-3a69-458a-9e6d-c6bd8e156670",
-      "source": "page"
     }
   },
   "steps": [
@@ -152,7 +147,7 @@
       "call": {
         "name": "debugRecord",
         "payload": {
-          "workbench": []
+          "workbench": "$statuses"
         }
       }
     },
@@ -223,64 +218,13 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "clock"
-        }
+        "name": "overlayUpdate",
+        "payload": "$update-3"
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayPlace",
-        "payload": "$place-toast-1"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "overlayPlace",
-        "payload": {
-          "id": "debug",
-          "rect": {
-            "x": 0,
-            "y": 0,
-            "w": 1024,
-            "h": 768
-          },
-          "card": {
-            "x": 0,
-            "y": 0,
-            "w": 0,
-            "h": 0
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "x": 0,
-          "y": 0,
-          "w": 1024,
-          "h": 768
-        }
+        "result": null
       }
     },
     {

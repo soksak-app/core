@@ -3,13 +3,7 @@
   "description": "The page publishes one DOM surface of a plugin in a hidden card, then after the card is shown, after its slot has zero width and after its slot has zero height, and the host answers each syncSurfaces call with the placement that it applied and each presentSurfaces call with the same placement.",
   "replay": false,
   "reason": "syncSurfaces and presentSurfaces place native surfaces in a window, and the Go producer runs only log and workspace calls without a window.",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
+  "variables": {},
   "steps": [
     {
       "call": {
@@ -133,12 +127,12 @@
     {
       "reply": {
         "result": {
-          "ticket": "$tab-bytes",
+          "ticket": 2,
           "placements": [
             {
               "id": "hidden-surface",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 100,
@@ -183,7 +177,7 @@
           {
             "id": "hidden-surface",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 0,
             "y": 0,
             "w": 100,
@@ -319,7 +313,7 @@
             {
               "id": "hidden-surface",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 100,
@@ -364,7 +358,7 @@
           {
             "id": "hidden-surface",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 0,
             "y": 0,
             "w": 100,
@@ -500,7 +494,7 @@
             {
               "id": "hidden-surface",
               "visible": true,
-              "scale": "$tab-bytes",
+              "scale": 2,
               "x": 0,
               "y": 0,
               "w": 100,
@@ -545,7 +539,7 @@
           {
             "id": "hidden-surface",
             "visible": true,
-            "scale": "$tab-bytes",
+            "scale": 2,
             "x": 0,
             "y": 0,
             "w": 100,

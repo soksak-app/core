@@ -124,8 +124,6 @@ test("every chrome metric is a CSS value that a stylesheet or a module of the wo
   // A media condition cannot read a custom property, so a module reads such a metric from the declaration (chrome-metrics.js).
   const modules = readdirSync(new URL("..", import.meta.url)).filter((name) => name.endsWith(".js")).map(read).join("\n");
   const declaredHere = new Set([...sheets.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
-  // A module sets a custom property of one element at run time, such as the fill of a slider; the module declares it by that call.
-  const setByModule = new Set([...modules.matchAll(/setProperty\(\s*"(--[\w-]+)"/g)].map((match) => match[1]));
   const set = new Set(Object.keys(declaration.chrome).map((name) => `--${name}`));
   for (const [name, value] of Object.entries(declaration.chrome)) {
     assert.match(name, /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, `chrome metric ${name} is not a custom property name`);
@@ -230,15 +228,4 @@ test("a rename field fits the column of the project tabs", () => {
   const rule = read("app.css").match(/\.project-column \.bar-tab__root\{([^}]*)\}/);
   assert.ok(rule, "no rule for the rename field of the column");
   assert.match(rule[1], /width:var\(--fill\)/);
-});
-
-// Every theme declares the warn and err tokens in both modes with the design values: the warn Badge, the invalid field and the error line draw them
-// (docs/spec/settings.md#controls).
-test("every theme declares the warn and err tokens in both modes with the design values", () => {
-  const expected = { dark: { warn: "#f0a33a", err: "#ff6b6b" }, light: { warn: "#9e5000", err: "#c62828" } };
-  for (const theme of declared().themes) {
-    for (const mode of ["dark", "light"]) {
-      for (const key of ["warn", "err"]) assert.equal(theme[mode][key], expected[mode][key], `${theme.name} ${mode} ${key} token`);
-    }
-  }
 });

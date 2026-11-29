@@ -816,18 +816,13 @@ export const surfaces = native ? {
       return answered;
     },
 
-    // The theme and the menu language are the settings of the window, sent when the settings are applied. They are not ordered
-    // with the modal calls, so they go out at once: the start sends them directly after the settings snapshot, in that order (F1289-2-4).
     theme(values) {
-      themeReply = tell("setTheme", values);
-      // A refused theme is written to the application log as the other refused host calls are, and the rejection still reaches the
-      // placement that waits for this reply.
-      themeReply.catch((why) => reportRecord("error", `host setTheme failed: ${why}`));
+      themeReply = tellInTurn("setTheme", values);
       return themeReply;
     },
 
     /** The language of the application menu. The host ignores a repeated send of the same language. */
-    menuLanguage: (language) => tell("setMenuLanguage", language),
+    menuLanguage: (language) => tellInTurn("setMenuLanguage", language),
 
     place(record) {
       return orderedSurfacePlacement(async () => {
@@ -1309,9 +1304,7 @@ export const overlay = native ? {
       pick = null;
       modalDocument = null;
       modalChanged();
-      // The answer of the hide, so a caller that runs its next command after the hide waits for the hide to be sent and answered.
-      if (id) return tellInTurn("overlayHide", id);
-      return undefined;
+      if (id) tellInTurn("overlayHide", id);
     },
 } : {
   show: () => {},

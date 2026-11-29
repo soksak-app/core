@@ -15,12 +15,9 @@ const linear = (channel) => {
   return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 };
 
-/** The text color on the accent #rrggbb, from the look {dark, light, threshold}. */
-export function accentForeground(accent, look) {
+/** The text color on the accent #rrggbb. */
+export function accentForeground(accent) {
   if (!/^#[0-9a-f]{6}$/i.test(accent)) throw new Error(`accent ${accent} is not a #rrggbb color`);
-  if (!look || !/^#[0-9a-f]{6}$/i.test(look.dark) || !/^#[0-9a-f]{6}$/i.test(look.light) || !Number.isFinite(look.threshold)) {
-    throw new Error("the accent foreground look needs dark and light #rrggbb colors and a numeric threshold");
-  }
   const [r, g, b] = [1, 3, 5].map((at) => linear(parseInt(accent.slice(at, at + 2), 16)));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > threshold ? CHROME["acc-fg-on-light"] : CHROME["acc-fg-on-dark"];
 }

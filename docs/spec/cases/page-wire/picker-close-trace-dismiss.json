@@ -97,11 +97,6 @@
     "clock-mono-ns-5": {
       "type": "integer",
       "example": 5000000789
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -181,8 +176,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -203,16 +198,13 @@
       "call": {
         "name": "surfaceFocus",
         "payload": {
-          "action": "clock"
+          "surface": null
         }
       }
     },
     {
       "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
+        "result": null
       }
     },
     {
@@ -255,7 +247,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": "<measured>"
+                "count": 3
               }
             }
           ]

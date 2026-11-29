@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
-import { host, selectPageWire, startPage } from "@soksak/runtime";
+import { host, selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 
 const PROJECT = {
@@ -36,6 +36,7 @@ dom.window.addEventListener("error", (event) => reported.push(event.message));
 const projects = await import("../projects.js");
 const { orderedCallsAnswered } = await import("../host.js");
 const { HostWorkspaceStore } = await import("../host-store.js");
+const { connectSettings } = await import("../settings.js");
 const { flushEvents, recordWorkbenchStart } = await import("../page-log.js");
 
 // A plane that holds the layout it loads.
@@ -56,7 +57,7 @@ projects.onSwitch({
 projects.begin(structuredClone(SNAPSHOT));
 await orderedCallsAnswered();
 const store = new HostWorkspaceStore(host);
-await startPage(wire, store, projects);
+await connectSettings(store);
 recordWorkbenchStart(location, performance.timeOrigin);
 await flushEvents();
 await projects.initialise(store);

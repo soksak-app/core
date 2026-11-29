@@ -117,7 +117,7 @@
               "event": "workbench.command",
               "fields": {
                 "name": "core.fixture.wait",
-                "micros": "<measured>",
+                "micros": "$micros-1",
                 "ok": true
               }
             }

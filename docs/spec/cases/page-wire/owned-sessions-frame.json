@@ -103,11 +103,6 @@
       "type": "integer",
       "example": 1,
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "filter": [
@@ -196,7 +191,7 @@
           "size": {
             "width": 1000,
             "height": 600,
-            "scale": "$tab-bytes"
+            "scale": 2
           }
         },
         "held": true
@@ -263,7 +258,7 @@
           "size": {
             "width": 800,
             "height": 500,
-            "scale": "$tab-bytes"
+            "scale": 2
           }
         }
       }

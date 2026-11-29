@@ -3,13 +3,6 @@
   "description": "The page reads the plugin state with an installed plugin that the window refused.",
   "replay": false,
   "reason": "pluginsState and the plugin operations read and change the installed plugins of the configuration directory and its registry, which the Go producer builds no state for (docs/spec/cases/page-wire/README.md#limits).",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
   "steps": [
     {
       "call": {
@@ -106,9 +99,9 @@
               "core": []
             }
           },
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
-            "format": "$tab-bytes",
+            "format": 2,
             "plugins": {
               "tty": {
                 "version": "0.1.0",

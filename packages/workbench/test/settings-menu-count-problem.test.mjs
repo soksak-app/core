@@ -9,7 +9,7 @@ import { selectPageWire } from "@soksak/runtime";
 const wire = selectPageWire("library-plugins-dependency");
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 // The loaded plugin db requires lone, which the state lists as available and not installed: a missing dependency.
-const ctx = await startSettingsTab(null, { start: "settings-start", 
+const ctx = await startSettingsTab(null, {
   connect: false,
   setup: async () => {
     const { installEnvironment } = await import("../environment.js");

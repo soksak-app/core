@@ -3,13 +3,6 @@
   "description": "The page reads the plugin state and the outdated sidecars once after it subscribes, and after the notice plugins-changed reads both again; the state holds the plugin a at the first read and the plugins a and b at the second.",
   "replay": false,
   "reason": "The case delivers the plugins-changed notice of the host, and the Go producer runs no window and refuses a notice (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    }
-  },
   "steps": [
     {
       "call": {
@@ -60,7 +53,7 @@
         "result": {
           "registry": null,
           "index": null,
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
             "plugins": {
               "a": {
