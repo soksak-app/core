@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1743: Each layout segment of the mygo set editor is a control of the settings status with the command of its layout.
+- F1744: The folder grant check expects the refusal of a path outside the project in the error display.
 - F1742: The mygo element `core.sidebar.head` is the head row of a window sidebar, as in the page; the order badge is its first item.
 - F1739: The host delivers the reply of a folder grant request to the window of its surface; it ended the sidecar with a protocol violation before.
 - F1727, F1732, F1733, F1735: `e2e/commands.test.mjs` passes 18 of 18 on wailsv3, tauriv2 and mygo.

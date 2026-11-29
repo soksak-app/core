@@ -261,6 +261,28 @@ func TestTheKeysOfAnOpenSelectBoxChooseItsItem(t *testing.T) {
 	}
 }
 
+// Each segment of the layout of the edited set is a control of the status with the command of its layout, as each segment of the page is
+// an element (docs/spec/settings.md#status); a check runs the segment of the layout that it wants.
+func TestEachLayoutSegmentOfTheSetEditorIsAControlOfTheStatus(t *testing.T) {
+	f := opened(t)
+	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
+	f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
+	var layouts []string
+	for _, control := range f.modal().Controls {
+		if control.Name != "core.settings-tab.layout" {
+			continue
+		}
+		if control.Command == nil || control.Command.Name != "core.settings.sets.update" || control.Command.Params["id"] != "set-1" {
+			t.Fatalf("the layout control %+v does not run core.settings.sets.update of set-1", control)
+		}
+		layout, _ := control.Command.Params["layout"].(string)
+		layouts = append(layouts, layout)
+	}
+	if strings.Join(layouts, ",") != "list,tabs" {
+		t.Fatalf("the layout controls of the status set the layouts %q, want list and tabs", layouts)
+	}
+}
+
 func TestATitleIsSavedWhenTheFieldSubmits(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
@@ -1850,26 +1872,6 @@ func TestAFailedSettingWriteRestoresTheValueAndShowsItsErrorOnce(t *testing.T) {
 	}
 	if shown := f.shownErrors(); len(shown) != 1 || !strings.Contains(shown[0], "the configuration directory is read-only") {
 		t.Fatalf("the shell showed %q, not one error with the host text", shown)
-	}
-}
-
-// The layout segments of a set are the controls core.settings-tab.layout of the set, and each runs core.settings.sets.update
-// (docs/spec/settings.md#pages).
-func TestTheSetLayoutSegmentsAreNamedLayoutControls(t *testing.T) {
-	f := opened(t)
-	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
-	f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
-	found := 0
-	for _, control := range f.modal().Controls {
-		if control.Name == "core.settings-tab.layout" && control.Key != nil && *control.Key == "layout:set-1" {
-			found++
-			if control.Command == nil || control.Command.Name != "core.settings.sets.update" {
-				t.Fatalf("the layout segment runs %+v", control.Command)
-			}
-		}
-	}
-	if found != 1 {
-		t.Fatalf("found %d layout controls of set-1, want one control with the two segments", found)
 	}
 }
 
