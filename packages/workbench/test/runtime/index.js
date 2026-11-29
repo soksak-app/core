@@ -28,7 +28,13 @@ export let windows = null;
  * Starts the page stores (startPageStores) and marks the end of the page start on the wire, so a recording splits the start from the own
  * steps of the case. Resolves with the promise of the project initialisation that startPageStores returns.
  */
-export async function startPage(wire, storage, projects, options) {
+export function startPage(wire, storage, projects, options) {
+  const start = startPageStores_(wire, storage, projects, options);
+  registerStart(start.then(() => {}, () => {}));
+  return start;
+}
+
+async function startPageStores_(wire, storage, projects, options) {
   // The page start imports @soksak/runtime, which is this module: it loads once this module has finished evaluating, so it is imported here.
   const { startPageStores } = await import("@soksak/workbench/page-start.js");
   const initialising = await startPageStores(storage, projects, options);
@@ -44,7 +50,22 @@ export function pageWireOpen() {
 // Every case that a file selected. A refusal that a test passes over is kept by its wire, so the file fails when the check after the
 // file finds it, even when every test of the file passed.
 const selected = [];
+// The starts that a file registers at its top level (registerStart). The after hook waits for them, so a start that is still pending when the
+// tests end finishes before its cases are closed.
+const pendingStarts = [];
+export function registerStart(start) {
+  pendingStarts.push(start);
+}
+// The finishes of the starts that a file opens outside a test (registerFinish). They run before the recordings of the file close, so a page
+// call that a finish flushes is still sent through an open case.
+const pendingFinishes = [];
+export function registerFinish(finish) {
+  pendingFinishes.push(finish);
+}
+
 after(async () => {
+  await Promise.all(pendingStarts);
+  for (const finish of pendingFinishes) await finish();
   await closeOpenRecordings();
   const problems = selected.flatMap((wire) => wire.failed());
   if (problems.length > 0) throw new Error(problems.join("\n"));
