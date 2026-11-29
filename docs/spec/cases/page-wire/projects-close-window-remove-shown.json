@@ -4,63 +4,14 @@
   "replay": false,
   "reason": "The steps send the theme of the window and the window calls of a project (windowReady, projectFolder, projectOpen, projectShown, windowState and the calls that close the window and release or answer the removal of a project), which reach only a window, and the notices of the window reach only the listeners of a window; the Go producer runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs). The registry of the host lists the project after its remove call, as the stored registry of the test did; the Go producer does not build that state.",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-one",
-            "root": "/work/one",
-            "identity": "1:1",
-            "title": "one",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-one",
-            "spaces": [
-              {
-                "id": "spc-one",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    },
-                    "name": "one"
-                  }
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "cid-remove": {
+    "generated-3": {
       "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.3",
+      "example": "p50107695-48db-4101-935e-671cfec1251a.2",
       "source": "page"
     },
-    "ts-us-remove": {
-      "type": "integer",
-      "example": 1791000000000471,
-      "source": "page"
-    },
-    "mono-ns-remove": {
-      "type": "integer",
-      "example": 5000000801,
-      "source": "page"
-    },
-    "page-identity": {
+    "generated-2": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "example": "50107695-48db-4101-935e-671cfec1251a",
       "source": "page"
     },
     "cid": {
@@ -115,6 +66,7 @@
       "source": "host"
     }
   },
+  "start": "start-0bf4755b",
   "steps": [
     {
       "call": {
@@ -330,7 +282,7 @@
               "mono_ns": "$mono-ns-remove",
               "start": "$page-identity",
               "level": "info",
-              "event": "workbench.project.operation",
+              "event": "workbench.start",
               "fields": {
                 "action": "open",
                 "project": "prj-one"
@@ -340,36 +292,6 @@
               ]
             }
           ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "projectShown",
-        "payload": {
-          "project": {
-            "id": "prj-one",
-            "root": "/work/one",
-            "title": "one"
-          }
         }
       }
     },
@@ -442,7 +364,7 @@
         "name": "projectRelease",
         "payload": "prj-one",
         "cids": [
-          "$cid-remove"
+          "$generated-3"
         ]
       }
     },
@@ -504,7 +426,16 @@
     },
     {
       "reply": {
-        "result": "$snapshot-empty"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -517,7 +448,16 @@
     },
     {
       "reply": {
-        "result": "$snapshot-empty"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [],
+          "pluginData": {}
+        }
       }
     },
     {

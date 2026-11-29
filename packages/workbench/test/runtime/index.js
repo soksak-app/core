@@ -26,17 +26,19 @@ export let windows = null;
 
 /**
  * Starts the page stores (startPageStores) and marks the end of the page start on the wire, so a recording splits the start from the own
- * steps of the case. Resolves with the promise of the project initialisation that startPageStores returns.
+ * steps of the case. Resolves with the promise of the project initialisation that startPageStores returns. pageStart is the
+ * startPageStores of the page modules that start: a test that starts a new window passes the copy that it loaded for the window, and the
+ * default is the installed page start.
  */
-export function startPage(wire, storage, projects, options) {
-  const start = startPageStores_(wire, storage, projects, options);
+export function startPage(wire, storage, projects, options, { startPageStores: pageStart } = {}) {
+  const start = startPageStores_(wire, storage, projects, options, pageStart);
   registerStart(start.then(() => {}, () => {}));
   return start;
 }
 
-async function startPageStores_(wire, storage, projects, options) {
+async function startPageStores_(wire, storage, projects, options, pageStart) {
   // The page start imports @soksak/runtime, which is this module: it loads once this module has finished evaluating, so it is imported here.
-  const { startPageStores } = await import("@soksak/workbench/page-start.js");
+  const startPageStores = pageStart ?? (await import("@soksak/workbench/page-start.js")).startPageStores;
   const initialising = await startPageStores(storage, projects, options);
   wire.markStart();
   return initialising;

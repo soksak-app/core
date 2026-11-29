@@ -4,73 +4,19 @@
   "replay": false,
   "reason": "The steps send the theme of the window and the window calls of a project (windowReady, projectFolder, projectOpen, projectShown, windowState and the calls that close the window and release or answer the removal of a project), which reach only a window, and the notices of the window reach only the listeners of a window; the Go producer runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-one",
-            "root": "/work/one",
-            "identity": "1:1",
-            "title": "one",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-one",
-            "spaces": [
-              {
-                "id": "spc-one",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    },
-                    "name": "one"
-                  }
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "cid": {
+    "generated-1": {
       "type": "string",
-      "example": "p903f9fc6-0f43-4f6f-a8a3-889329b698ff.6",
+      "example": "6e82a8bd-4781-4844-bce5-68c572b702f7",
       "source": "page"
     },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000018827,
-      "source": "page"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5018371643,
-      "source": "page"
-    },
-    "page-identity-2": {
+    "generated-2": {
       "type": "string",
-      "example": "4fe1932d-4eae-40ae-aca0-4c1fc994d6f4",
+      "example": "p6e82a8bd-4781-4844-bce5-68c572b702f7.1",
       "source": "page"
     },
-    "cid-2": {
+    "root-prj-one": {
       "type": "string",
-      "example": "p4fe1932d-4eae-40ae-aca0-4c1fc994d6f4.6",
-      "source": "page"
-    },
-    "opened-at": {
-      "type": "integer",
-      "example": 1794617904508,
+      "example": "/work/one",
       "source": "page"
     },
     "appearance": {
@@ -81,6 +27,7 @@
       "source": "host"
     }
   },
+  "start": "start-fdbbe583",
   "steps": [
     {
       "call": {
@@ -110,7 +57,20 @@
       "call": {
         "name": "workspace",
         "payload": {
-          "kind": "snapshot"
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.start",
+              "fields": {
+                "started_at": "<measured>",
+                "url": "http://soksak.test/index.html"
+              }
+            }
+          ]
         }
       }
     },
@@ -263,13 +223,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/one"
+        "payload": "$root-prj-one"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/one",
+          "root": "/work/a",
           "identity": "1:1"
         }
       }
@@ -279,19 +239,20 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "/work/one",
+          "root": "$root-prj-one",
           "separate": true,
           "geometry": null
         },
         "cids": [
-          "$cid"
+          "$generated-2"
         ]
       }
     },
     {
       "reply": {
         "result": {
-          "local": true
+          "local": true,
+          "staged": true
         }
       }
     },
@@ -334,7 +295,41 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {}
+        }
       }
     },
     {
@@ -343,7 +338,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "/work/one",
+            "root": "$root-prj-one",
             "title": "one"
           }
         }
@@ -464,7 +459,41 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {}
+        }
       }
     },
     {
