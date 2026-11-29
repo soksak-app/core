@@ -90,9 +90,6 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
     const storage = new HostWorkspaceStore(startWire);
     await startPage(startWire, storage, await import("../../projects.js"), {});
   }
-  // The end of the page start is marked on the wire, as startPage marks it, so a recording splits the start calls from the own calls of the
-  // case. The start case itself has no own calls and is not marked.
-  if (startWire && wireCase !== "settings-start") startWire.markStart();
   const { registry } = await import("../../exposure.js");
   registry.declare("core", JSON.parse(readFileSync(new URL("../../exposure.json", import.meta.url), "utf8")).exposes);
   const core = await import("../../core-exposure.js");
