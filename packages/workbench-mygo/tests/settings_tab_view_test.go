@@ -307,10 +307,10 @@ func TestATitleIsSavedWhenTheFieldSubmits(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
 	f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
-	// The saved title is the label of the row control set-title:set-1, which changes only when the field submits.
+	// The saved title is the label of the card of set-1, which changes only when the field submits.
 	savedTitle := func() string {
 		for _, control := range f.modal().Controls {
-			if control.Name == "core.settings-tab.set-title" && control.Key != nil && *control.Key == "set-title:set-1" {
+			if control.Name == "core.settings-tab.set-card" && control.Key != nil && *control.Key == "set-1" {
 				return control.Label
 			}
 		}
@@ -601,7 +601,7 @@ func TestTheSidebarsSectionCreatesEditsAndDeletesSets(t *testing.T) {
 	f.click("core.settings-tab.delete", "delete:set-2")
 	f.run("core.settings-tab.confirm", map[string]any{"kind": "set", "id": "set-2", "answer": "yes"})
 	f.settle()
-	if got := f.modal().labels("core.settings-tab.set-title"); len(got) != 1 {
+	if got := f.modal().labels("core.settings-tab.set-card"); len(got) != 1 {
 		t.Fatalf("the sets after the deletion are %q", got)
 	}
 }
@@ -613,7 +613,7 @@ func TestTheSectionAddAddsTheNamedSectionAndRefusesARepeat(t *testing.T) {
 	f.click("core.settings-tab.create", "")
 	f.run("core.settings.sets.row", map[string]any{"id": "set-2", "action": "add", "section": "acme.git"})
 	// The chip of the row and the chip of the editor (docs/spec/settings.md#pages).
-	if got := f.modal().labelsWithKeyPrefix("core.settings-tab.chip", "chip:set-2:"); !slices.Equal(got, []string{"변경", "변경"}) {
+	if got := f.modal().labelsWithKeyPrefix("core.settings-tab.value-chip", "chip:set-2:"); !slices.Equal(got, []string{"변경", "변경"}) {
 		t.Fatalf("the chips of the set after adding 변경 are %q", got)
 	}
 	var refused *workbench.Refusal
@@ -1444,8 +1444,11 @@ func TestTheLookAndBehaviorPagesDrawEachFormWithItsOneControl(t *testing.T) {
 					found = append(found, control.Name)
 				}
 			}
-			// A segment is its box and one choice entry per value; every other form is one entry (docs/spec/settings.md#controls).
-			ok := len(found) == 1 && found[0] == form.name
+			// A segment is its box and one choice entry per value; every other form is one entry followed by the parts of its component: the
+			// value text of a Select, the value field of a Slider, and the box and the value field of a Number (docs/spec/settings.md#controls).
+			parts := map[string][]string{"select": {"core.settings-tab.select-value"}, "slider": {"core.settings-tab.number-value"},
+				"stepper": {"core.settings-tab.stepper", "core.settings-tab.number-value"}}
+			ok := slices.Equal(found, append([]string{form.name}, parts[form.kind]...))
 			if form.kind == "segment" {
 				ok = len(found) >= 3 && found[0] == "core.settings-tab.segmented"
 				for _, name := range found[1:] {
@@ -1711,7 +1714,8 @@ func TestNotificationSettingsEditAndPersistToastDismissal(t *testing.T) {
 	}
 	controls := map[string]string{}
 	for _, control := range f.modal().Controls {
-		if control.Key == nil || (*control.Key != dismiss && *control.Key != seconds) {
+		// The box of the Number holds its buttons and its field and runs no command itself (docs/spec/settings.md#controls).
+		if control.Key == nil || (*control.Key != dismiss && *control.Key != seconds) || control.Name == "core.settings-tab.stepper" {
 			continue
 		}
 		if control.Command == nil || control.Command.Name != "core.settings.change" || control.Command.Params["scope"] != "common" {

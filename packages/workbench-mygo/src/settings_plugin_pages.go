@@ -216,6 +216,8 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 		category = s.settings.Catalog.CategoryLabel(loaded.Categories[0])
 	}
 	content := settingsRow{name: row.Name, description: pluginMeta(row, category), plugin: row.ID}
+	// The row is the element core.settings-tab.plugin-row of the plugin (docs/spec/settings.md#installed).
+	b.element("core.settings-tab.plugin-row", "", row.Name)
 	if row.Installed != nil && !row.Installed.Enabled {
 		content.controls = append(content.controls, pluginBadge(b, "꺼짐", "neutral"))
 	}
@@ -289,9 +291,14 @@ func (s *Shell) pluginHeadRows(b *settingsBuilder, commands []string) ([]setting
 	search := b.add(SettingsControl{Name: "core.settings-tab.search", Key: text("plugin-search"), Value: text(w.query), Command: settingCommand(searchCommand, nil),
 		kind: controlText, param: "query", searchable: true, Label: "설치된 플러그인 찾기"})
 	var chips []*SettingsControl
+	// The filters are the segments of one Segmented of the toolbar (docs/spec/settings.md#installed).
+	filters := b.element("core.settings-tab.segmented", "filter", "")
 	for _, item := range [][2]string{{"all", "전체"}, {"active", "사용 중"}, {"disabled", "꺼짐"}, {"updates", "업데이트"}, {"problems", "문제"}} {
 		chips = append(chips, b.pressedButton("filter:"+item[0], "core.settings-tab.filter", fmt.Sprintf("%s %d", item[1], counts[item[0]]),
 			filterCommand, map[string]any{"filter": item[0]}, w.filter == item[0]))
+	}
+	for _, chip := range chips {
+		filters.Label += chip.Label
 	}
 	// The toolbar holds the search, the filter and the button core.settings-tab.plugins.update-all that installedTopRows makes while an update exists.
 	tool := settingsRow{name: "거르기", tool: true, controls: append([]*SettingsControl{search}, chips...)}
@@ -567,6 +574,8 @@ func (s *Shell) browseHeadRows(b *settingsBuilder, commands []string) []settings
 	catalog, matched, _ := s.browseMatches()
 	search := b.add(SettingsControl{Name: "core.settings-tab.browse-search", Key: text("browse-query"), Value: text(w.browse.query),
 		Command: settingCommand(browse, nil), kind: controlText, param: "query", searchable: true, Label: "이름, 기능, 만든 이로 찾기"})
+	// The makers are the segments of one Segmented, whose box reads their texts (docs/spec/settings.md#browse).
+	b.element("core.settings-tab.segmented", "browse-maker", "모두공식커뮤니티")
 	makers := b.add(SettingsControl{Name: "core.settings-tab.browse-maker", Key: text("browse-maker"), Value: text(w.browse.maker), Options: settingsBrowseMakers,
 		Command: settingCommand(browse, nil), kind: choiceKind(len(settingsBrowseMakers)), param: "maker",
 		labels: map[string]string{"all": "모두", "official": "공식", "community": "커뮤니티"}})
@@ -946,7 +955,7 @@ func (s *Shell) buildPluginTab(b *settingsBuilder) error {
 			names := s.sectionNames(ids)
 			chips := make([]*SettingsControl, len(ids))
 			for i, id := range ids {
-				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
+				chips[i] = b.add(SettingsControl{Name: "core.settings-tab.value-chip", Key: text("section:" + id), Label: names[i], kind: controlChip})
 			}
 			b.group("섹션", "이 플러그인이 사이드바에 제공하는 섹션.", settingsRow{controls: chips})
 		}

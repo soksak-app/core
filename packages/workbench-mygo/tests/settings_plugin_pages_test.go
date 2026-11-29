@@ -504,7 +504,7 @@ func TestThePluginPageShowsItsSectionsAsReadOnlyChips(t *testing.T) {
 	f.click("core.settings-tab.plugin", "plugin:acme")
 	var labels, keys []string
 	for _, control := range f.modal().Controls {
-		if control.Name == "core.settings-tab.chip" && control.Key != nil && strings.HasPrefix(*control.Key, "section:") {
+		if control.Name == "core.settings-tab.value-chip" && control.Key != nil && strings.HasPrefix(*control.Key, "section:") {
 			labels = append(labels, control.Label)
 			keys = append(keys, *control.Key)
 			if control.Command != nil {

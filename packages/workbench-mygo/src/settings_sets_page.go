@@ -68,8 +68,10 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	}
 	// The body (.set-set__body): the head line with the name, the neutral layout badge and the users, the line of the chips, which have
 	// no × in the list, and one warning line per missing plugin.
+	// The row is the element core.settings-tab.set-card of the set (docs/spec/settings.md#set-editor).
+	b.element("core.settings-tab.set-card", set.ID, name)
 	head := []*SettingsControl{
-		b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("set-title:" + set.ID), Label: name, kind: controlCaption, strong: true}),
+		b.add(SettingsControl{Key: text("set-title:" + set.ID), Label: name, kind: controlCaption, strong: true}),
 		b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text("badge:layout:" + set.ID), Label: layout, kind: controlBadge, tone: "neutral"}),
 	}
 	if users := s.setUsers(set.ID, links); len(users) > 0 {
@@ -148,7 +150,7 @@ func (s *Shell) pluginNameOf(id string) string {
 func (s *Shell) sectionChips(b *settingsBuilder, set StoredSet, scope string, removable bool) []*SettingsControl {
 	var controls []*SettingsControl
 	for index, id := range set.Sections {
-		chip := SettingsControl{Name: "core.settings-tab.chip", Key: text(fmt.Sprintf("chip:%s:%d", set.ID, index)), Label: s.sectionNames([]string{id})[0], kind: controlChip}
+		chip := SettingsControl{Name: "core.settings-tab.value-chip", Key: text(fmt.Sprintf("chip:%s:%d", set.ID, index)), Label: s.sectionNames([]string{id})[0], kind: controlChip}
 		if !s.sectionLoaded(id) {
 			// silent: a section id is `<plugin id>.<name>` (docs/spec/plugins.md#sections); an id without a dot is shown as its own plugin in the missing line.
 			plugin, _, _ := strings.Cut(id, ".")
@@ -183,6 +185,8 @@ func (s *Shell) setEditorBody(b *settingsBuilder, set StoredSet, scope string) [
 	title := b.add(SettingsControl{Name: "core.settings-tab.set-title", Key: text("title:" + set.ID), Value: text(set.Title), Command: settingCommand("core.settings.sets.update", update),
 		kind: controlText, param: "title", maxLength: setTitleMax, validate: emptyNameLine})
 	labels := map[string]string{"list": "목록", "tabs": "탭"}
+	// The box of the Segmented of the layout holds its two segments (docs/spec/settings.md#set-editor).
+	b.element("core.settings-tab.segmented", "layout:"+set.ID, "목록탭")
 	// Each segment of the layout is a control of the status with the command of its layout, as each segment of the page is an element
 	// (docs/spec/settings.md#status); the drawn Segmented is not a status entry, as choose draws a choice.
 	for _, value := range []string{"list", "tabs"} {

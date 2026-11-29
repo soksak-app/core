@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1748: mygo settings status가 tab에 노출된 element를 모두 element 이름과 함께 나열하고, section chip을 `core.settings-tab.value-chip`으로 불러요.
+- F1749: projects check가 common scope에서 덮어쓴 설정의 common 값을 요구해요.
 - F1747: projects check가 `projectOpening`과 `sidebarWidth`를 workspace page에서 읽고, project scope가 전역 설정을 비활성으로 두는지 확인해요.
 - F1746: mygo 순서 버튼이 page처럼 settings status에 자기 순서의 key를 내요.
 - F1745: 목록을 가리키는 settings tab element 이름을 `many`로 선언해서, 요청이 index로 각 element를 가리켜요.

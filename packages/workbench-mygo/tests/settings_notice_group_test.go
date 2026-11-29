@@ -15,13 +15,14 @@ type notificationControl struct {
 	Disabled bool     `json:"disabled"`
 }
 
-// notificationControls reads the controls of the shown settings tab by key.
+// notificationControls reads the controls of the shown settings tab by key: the first control of each key, which the parts of its component
+// follow in the status (docs/spec/settings.md#controls).
 func notificationControls(f *shellFixture) map[string]*notificationControl {
 	f.t.Helper()
 	controls := map[string]*notificationControl{}
 	list := notificationControlList(f)
 	for i := range list {
-		if key := list[i].Key; key != nil {
+		if key := list[i].Key; key != nil && controls[*key] == nil {
 			controls[*key] = &list[i]
 		}
 	}

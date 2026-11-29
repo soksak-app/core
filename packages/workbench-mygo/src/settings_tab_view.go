@@ -84,6 +84,9 @@ const (
 	controlBadge
 	// controlStatus is a row of a Status: the badge of its state, its label over its path, and its action (docs/spec/settings.md#declarations).
 	controlStatus
+	// controlElement is an element of the status that no row draws as a control: a box or a field that a component draws around or
+	// inside its control, such as the pane, a set card, a plugin row or the box of a Segmented (docs/spec/settings.md#status).
+	controlElement
 )
 
 // ControlCommand is the command of a control, without the value that the control adds.
@@ -268,6 +271,7 @@ type settingsModel struct {
 	close        *SettingsControl
 	find         *SettingsControl
 	nav, scopes  []*SettingsControl
+	scopeBox     *SettingsControl // the box of the Segmented of the scopes in the status, labeled with the texts of its segments
 	headBadge    *SettingsControl // the Global only badge of a page with no setting that a project can override, in place of the scopes
 	sources      []string         // the statuses that the data items of the page read, which the tab follows while it shows the page
 	pluginHead   *pluginHead      // the head of the page of a plugin: its back button, its name and its description lines
@@ -386,6 +390,16 @@ func (b *settingsBuilder) add(control SettingsControl) *SettingsControl {
 }
 
 func text(value string) *string { return &value }
+
+// element adds to the status an element that a component draws without a control of its own, with its key, or no key when key is empty,
+// and its label (docs/spec/settings.md#status).
+func (b *settingsBuilder) element(name, key, label string) *SettingsControl {
+	control := SettingsControl{Name: name, Label: label, kind: controlElement}
+	if key != "" {
+		control.Key = text(key)
+	}
+	return b.add(control)
+}
 
 func settingCommand(name string, params map[string]any) *ControlCommand {
 	if params == nil {
@@ -512,10 +526,13 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	}
 	model.find = b.add(SettingsControl{Name: "core.settings-tab.find", Key: text("find"), Value: text(w.find), Command: settingCommand("core.settings-tab.find", nil),
 		kind: controlText, param: "query", searchable: true, Label: "설정 찾기", kbd: findHint})
+	// The pane below the head scrolls and holds the controls of the page (docs/spec/settings.md#pages).
+	b.element("core.settings-tab.pane", "", "")
 	scopes := [][2]string{{"common", "전역"}}
 	if store.Project() != "" {
 		scopes = append(scopes, [2]string{"project", ""})
 	}
+	model.scopeBox = b.element("core.settings-tab.segmented", "scope", "")
 	for _, scope := range scopes {
 		model.scopes = append(model.scopes, b.pressedButton("pick:scope:"+scope[0], "core.settings-tab.scope", scope[1], "core.settings-tab.scope",
 			map[string]any{"scope": scope[0]}, scope[0] == w.scope))
@@ -555,15 +572,23 @@ func (s *Shell) settingsBuild() (*settingsModel, error) {
 	default:
 		s.setProjectScopeLabel(model)
 	}
+	// The box of the scopes reads the texts of its segments, as the page reads the text of the box (docs/spec/settings.md#status).
+	if model.scopeBox != nil {
+		var label strings.Builder
+		for _, scope := range model.scopes {
+			label.WriteString(scope.Label)
+		}
+		model.scopeBox.Label = label.String()
+	}
 	return model, nil
 }
 
 // dropScopes removes the scope segment of the page head.
 func (s *Shell) dropScopes(model *settingsModel) {
-	model.scopes = nil
+	model.scopes, model.scopeBox = nil, nil
 	kept := model.controls[:0]
 	for _, control := range model.controls {
-		if control.Name != "core.settings-tab.scope" {
+		if control.Name != "core.settings-tab.scope" && (control.Name != "core.settings-tab.segmented" || control.Key == nil || *control.Key != "scope") {
 			kept = append(kept, control)
 		}
 	}
@@ -1183,7 +1208,7 @@ func (s *Shell) settingsStatus() (any, error) {
 		Listed:   settingsList(model.listed),
 		Actions:  settingsList(model.actions),
 		Rows:     settingsList(rows),
-		Controls: settingsList(model.controls),
+		Controls: namedControls(model.controls),
 		Scroll:   float64(w.scroll.Y),
 		Errors:   settingsErrors(s.errors),
 		Results:  model.results,
@@ -1213,6 +1238,45 @@ func settingsErrors(shown *ShownErrors) []settingsErrorStatus {
 		list = append(list, settingsErrorStatus{Key: line.Where, Text: line.Text})
 	}
 	return list
+}
+
+// namedControls are the controls of the status: the controls with an element name, as the page lists its exposed elements. A caption or a
+// line that a row draws without a name is no element of the status (docs/spec/settings.md#status).
+//
+// A component draws parts of its control as elements of their own, and each part follows its control in the status with the key, the
+// state and the value of the control: the box core.settings-tab.stepper and the field core.settings-tab.number-value of a Number, the field
+// core.settings-tab.number-value of a Slider, and the text core.settings-tab.select-value of a Select (docs/spec/settings.md#controls).
+func namedControls(controls []*SettingsControl) []*SettingsControl {
+	named := []*SettingsControl{}
+	counts := map[string]int{}
+	part := func(of *SettingsControl, name, label string, command bool) {
+		control := &SettingsControl{Name: name, Index: counts[name], Key: of.Key, Label: label, Disabled: of.Disabled, kind: controlElement}
+		if command {
+			control.Command, control.Value = of.Command, of.Value
+		}
+		counts[name]++
+		named = append(named, control)
+	}
+	for _, control := range controls {
+		if control.Name == "" {
+			continue
+		}
+		named = append(named, control)
+		switch control.kind {
+		case controlStepper:
+			part(control, "core.settings-tab.stepper", "", false)
+			part(control, "core.settings-tab.number-value", "", true)
+		case controlSlider:
+			part(control, "core.settings-tab.number-value", "", true)
+		case controlSelect:
+			shown := ""
+			if control.Value != nil {
+				shown = control.labels[*control.Value]
+			}
+			part(control, "core.settings-tab.select-value", shown, false)
+		}
+	}
+	return named
 }
 
 // settingsList returns the list, or an empty list for a nil one, so the status reports a list and not null.

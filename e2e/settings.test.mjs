@@ -114,11 +114,13 @@ for (const app of Object.values(APPS)) {
     const workspace = (await controls(s)).map((c) => c.key ?? "");
     assert.deepEqual(workspace.filter((key) => pluginKeys.includes(key)), [], "작업 공간 shows plugin settings");
 
-    // Sets: only the set list and a new set are here.
+    // Sets: only the set list and a new set are here, with the scope Segmented of the page head. Each set is a card with its section chips
+    // and its buttons (docs/spec/settings.md#set-editor).
     await section(s, "sets");
     const sets = (await controls(s)).filter((c) => !MENU_NAMES.includes(c.name)).map((c) => c.name);
     assert.deepEqual([...new Set(sets)].sort(),
-      ["core.settings-tab.create", "core.settings-tab.delete", "core.settings-tab.edit"]);
+      ["core.settings-tab.create", "core.settings-tab.delete", "core.settings-tab.edit", "core.settings-tab.segmented",
+        "core.settings-tab.set-card", "core.settings-tab.value-chip"]);
 
     // Plugins: a search field and a list. The search term filters the list, a row opens a page, and the list returns.
     await section(s, "installed");

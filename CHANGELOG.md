@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1748: The mygo settings status lists every exposed element of the tab with its element name, and names the section chips `core.settings-tab.value-chip`.
+- F1749: The projects check requires the common value of an overridden setting in the common scope.
 - F1747: The projects check reads `projectOpening` and `sidebarWidth` on the page workspace and requires that the project scope disables the global setting.
 - F1746: The mygo order buttons report the key of their order in the settings status, as the page reports it.
 - F1745: The element names of the settings tab that name lists are declared with `many`, so a request addresses each element by its index.

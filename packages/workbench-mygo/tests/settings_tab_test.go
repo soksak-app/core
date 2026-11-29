@@ -261,7 +261,7 @@ func TestTheSetsPageShowsSectionChipsWithOneRemoveAndAnAddSelect(t *testing.T) {
 	f.run("core.settings.open", nil)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
 	f.run("core.settings-tab.edit", map[string]any{"set": "set-1"})
-	chips := f.controlsNamed("core.settings-tab.chip")
+	chips := f.controlsNamed("core.settings-tab.value-chip")
 	if len(chips) == 0 {
 		t.Fatal("the edited set shows no section chip")
 	}

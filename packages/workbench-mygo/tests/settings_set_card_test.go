@@ -10,6 +10,17 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
+// setName returns the drawn name of the set id: the text leaf of its card that holds the name, which the card reports as its label.
+func setName(f *shellFixture, id string) ui.ElementNode {
+	f.t.Helper()
+	card := exposedNodeOf(f, "core.settings-tab.set-card", id)
+	name, ok := nodeLabeled(card.Children, card.Label)
+	if !ok {
+		f.t.Fatalf("the card of %s holds no text %q", id, card.Label)
+	}
+	return name
+}
+
 // TestASetRowIsDrawnAsACardWithItsActionsInASecondColumn checks the set row of Sidebar sets as the card of the design's .set-row: the
 // name starts inside the card at the padding of 12 points after the border of 1 point, and the button core.settings-tab.delete ends inside the card at the same
 // padding, so the actions stand in a second column of the row (docs/spec/settings.md#sidebar-sets).
@@ -18,7 +29,7 @@ func TestASetRowIsDrawnAsACardWithItsActionsInASecondColumn(t *testing.T) {
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
 	f.click("core.settings-tab.create", "")
 	card := exposedNodeOf(f, "core.settings-tab.set-card", "set-2")
-	title := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	title := setName(f, "set-2")
 	remove := exposedNodeOf(f, "core.settings-tab.delete", "delete:set-2")
 	const inset = 13 // the border of 1 point and the padding of 12 points
 	if title.Bounds.X != card.Bounds.X+inset {
@@ -71,7 +82,7 @@ func TestASetCardHasItsHeadOnOneLineAndChipsWithoutRemoval(t *testing.T) {
 	if badge.X < name.X+name.W || badge.Y > name.Y+name.H || badge.Y+badge.H < name.Y {
 		t.Errorf("the layout badge %+v does not follow the name %+v on its line", badge, name)
 	}
-	if len(f.controlsNamed("core.settings-tab.chip")) == 0 {
+	if len(f.controlsNamed("core.settings-tab.value-chip")) == 0 {
 		t.Fatal("the set list shows no section chip")
 	}
 	if removals := f.controlsNamed("core.settings-tab.row-act"); len(removals) != 0 {
@@ -115,7 +126,7 @@ func TestASetCardSpacesItsLinesAsTheDesign(t *testing.T) {
 		t.Fatal("the set card holds no layout badge 목록")
 	}
 	name, badge := nameNode.Bounds, badgeNode.Bounds
-	chips := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.chip")
+	chips := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.value-chip")
 	if len(chips) == 0 {
 		t.Fatal("the set list shows no section chip")
 	}
@@ -161,7 +172,7 @@ func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
 		return float32(values["size"].(float64) * at / base)
 	}
 	lineOf := func(size float32) float32 { return float32(math.Floor(float64(size)*leading + 1e-3)) }
-	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	name := setName(f, "set-2")
 	if want := lineOf(fontSize("set-text")); name.Bounds.H != want {
 		t.Errorf("the name of the set is %v high, its line height at the text size of the tab is %v", name.Bounds.H, want)
 	}
@@ -173,7 +184,7 @@ func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
 	f.click("core.settings-tab.create", "")
-	name := exposedNodeOf(f, "core.settings-tab.set-title", "set-title:set-2")
+	name := setName(f, "set-2")
 	declared, err := workbench.Declared()
 	if err != nil {
 		t.Fatal(err)
