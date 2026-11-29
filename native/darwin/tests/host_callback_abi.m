@@ -80,10 +80,13 @@ int sp_test_callback_run(void) {
     free(kind);
     if (!valid) return 2;
     sp_host_callback_document_queried(token, text);
+    sp_host_callback_document_boxed(token, text);
+    sp_host_callback_document_captured(token, text);
     sp_host_callback_document_event(token, text);
     sp_host_callback_memory_pressure(text, identifier);
     sp_host_callback_dock_new_window();
     sp_host_callback_mouse_buttons_changed(token, identifier);
+    sp_host_callback_appearance_changed(true);
     sp_host_diagnostic_callback_native_input_source_adopted(token, text);
     sp_host_diagnostic_callback_window_objects_counted(token, -83, -83, -83, true);
     sp_host_diagnostic_callback_page_objects_counted(token, -83, -83, text);

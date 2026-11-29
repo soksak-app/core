@@ -207,7 +207,8 @@ func TestNativeCallbacksPreserveTheDeclaredABI(t *testing.T) {
 		"NativeResponderChanged", "NativeCursorChanged", "NativeSheetChanged", "NativeDialogRequested", "NativeDialogAnswered",
 		"NativeFullscreenDone", "SurfacePressed", "SurfacePoint", "InputDelivered", "InputActivated",
 		"DocumentChanged", "DocumentMessage", "ViewMessage", "ViewEnded", "ViewResponsiveness", "DocumentStream", "CoreRootServe",
-		"DocumentQueried", "DocumentEvent", "MemoryPressure", "DockNewWindow", "MouseButtonsChanged", "NativeInputSourceAdopted",
+		"DocumentQueried", "DocumentBoxed", "DocumentCaptured", "DocumentEvent", "MemoryPressure", "DockNewWindow", "MouseButtonsChanged",
+		"AppearanceChanged", "NativeInputSourceAdopted",
 		"WindowObjectsCounted", "PageObjectsCounted", "DeliveredNotifications", "InputReferenceReply", "ProcessExitAnswered",
 		"CaptureAnswered",
 	}
