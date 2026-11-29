@@ -36,7 +36,7 @@ func (s *Shell) drawProjectRow(c *ui.Context, width, height float32) {
 		for _, project := range s.projects {
 			s.drawBarTab(c, s.projectTab(c, project))
 		}
-		s.drawBarAdd(c, s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil))
+		s.drawBarAdd(c, s.binder.Press(c, "core.project-tab.add", "core.projects.browse", "", nil), true)
 	})
 }
 

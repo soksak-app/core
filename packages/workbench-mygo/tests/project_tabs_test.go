@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // fixtureHeight is the height of the window of the fixture.
@@ -136,5 +137,22 @@ func TestTheFocusShowsTheCloseButtonOfTheColumn(t *testing.T) {
 	f.settle()
 	if f.pixelOf(x, y) == before {
 		t.Fatal("the focus did not show the close button")
+	}
+}
+
+// The add button of the project tabs in the chrome row is a .bar-tab of the chip height project-chip-h, as the project tabs beside it, and
+// the add button of the space tabs has the space tab height space-tab-h (packages/workbench/app.css, .bar-tab and .tabs--space .bar-tab).
+func TestTheAddButtonOfTheProjectTabsHasTheChipHeight(t *testing.T) {
+	f, first, _ := twoProjects(t)
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	chip, space := float32(declared.ChromeNumber("project-chip-h", "px")), float32(declared.ChromeNumber("space-tab-h", "px"))
+	if add, tab := f.box("core.project-tab.add", ""), f.box("core.project-tab", first); add.H != chip || tab.H != chip {
+		t.Fatalf("the add button of the project tabs is at %+v beside the tab %+v, want the chip height %v", add, tab, chip)
+	}
+	if spaceAdd := f.box("core.space-tab.add", ""); spaceAdd.H != space {
+		t.Fatalf("the add button of the space tabs is %v high, want %v", spaceAdd.H, space)
 	}
 }
