@@ -19,6 +19,8 @@ const saveName = `${pluginId}.save`;
 
 // The case is selected before the modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("plane-close-modified-session");
+// The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
+wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
 const drained = () => new Promise((resolve) => setImmediate(resolve));
 
 test(behaviorName, { timeout: 5000 }, async (t) => {
