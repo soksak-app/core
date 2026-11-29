@@ -22,6 +22,19 @@ const ids = (grid) => panes(grid).map((c) => c.id).sort();
 /** The plugin of the tabs that the checks add: the second layout probe, apart from the layout probe of the start tabs. */
 const ADDED = "layoutprobe2";
 
+/**
+ * Splits the card of the start tab `surface`, the one content card of the start layout, with a tab of the start plugin in a new card
+ * on its right, and returns the grid after the split.
+ */
+async function splitStart(s, surface) {
+  const grid = await s.get("core.grid");
+  const card = holder(grid, surface);
+  const plugin = card.tabs.find((t) => t.tab === surface).plugin;
+  const { tab } = await s.run("core.card.split", { card: card.id, side: "right", plugin });
+  s.cleanup(() => s.run("core.tab.close", { tab }));
+  return s.until("core.grid", (now) => panes(now).filter((c) => c.tabs.length > 0).length >= 2, "the split did not make a second card");
+}
+
 /** The card of the start tab `surface` and the other card of the start layout that holds tabs, as card ids. */
 function startCards(grid, surface) {
   const own = holder(grid, surface)?.id;
@@ -33,7 +46,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: card, tab, and menu commands change the grid`, async (t) => {
     const s = await open(t, app);
     const { surface } = await fresh(s);
-    const start = await s.get("core.grid");
+    const start = await splitStart(s, surface);
     const { own, other } = startCards(start, surface);
     const first = cardOf(start, own);
     const second = cardOf(start, other);
@@ -131,11 +144,11 @@ for (const app of Object.values(APPS)) {
 
     const mode = (await s.get("core.settings")).values.mode;
     const other = mode === "dark" ? "light" : "dark";
-    // The mode is a choice of segments: each segment names core.settings.change with the value it sets (Controls in docs/spec/settings.md).
     const { controls } = await s.get("core.settings-tab");
-    const pick = controls.find((c) => c.name === "core.settings-tab.choice" && c.key === "mode" && c.command?.params?.value === other);
+    const pick = controls.find((c) => c.name === "core.settings-tab.choice" && c.key === "mode" && c.options?.includes(other));
     assert.ok(pick?.command, `the mode choice must offer ${other} with its command`);
-    await s.run(pick.command.name, pick.command.params);
+    // The mode is a Select, whose input is the value parameter of its command (docs/spec/settings.md#controls).
+    await s.run(pick.command.name, { ...pick.command.params, value: other });
     await s.until("core.settings", (value) => value.values.mode === other && !value.saving, "the control command did not change the mode");
 
     await s.run("core.settings.close");
@@ -359,7 +372,7 @@ for (const app of Object.values(APPS)) {
         widths.push(rect.width);
       }
     };
-    const start = await s.get("core.grid");
+    const start = await splitStart(s, surface);
     const { other } = startCards(start, surface);
     const shown = cardOf(start, other);
     await s.run("core.boundary.move", { axis: "x", line: 2, position: start.lines.x[2] - 60 });
