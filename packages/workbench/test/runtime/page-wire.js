@@ -541,7 +541,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     const sent = wire.onTheWire({ name: callName, payload, cids: options?.cids });
     calls.push(sent);
     const outcome = wire.match(sent);
-    if (outcome.error) return Promise.reject(outcome.error);
+    // A refusal settles on a later turn of the event loop, so a page that asks again after each refusal cannot starve the timers of the test.
+    if (outcome.error) return new Promise((resolve, reject) => setImmediate(reject, outcome.error));
     const { reply, index } = outcome;
     const settle = (resolve, reject) => ("error" in reply ? reject(new Error(reply.error)) : resolve(wire.substitute(reply.result)));
     if (reply.held) return new Promise((resolve, reject) => wire.hold(index, callName, () => settle(resolve, reject)));
