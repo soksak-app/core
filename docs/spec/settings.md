@@ -535,6 +535,19 @@ The frame of the tab is drawn by components that are not items of a declaration:
 | KeyLine | a line of keys that wraps; each key is in a key box and its label follows it; it is the shortcut line of the workspace sidebar group ([order rows](#order-rows)) |
 | OrderRow | an Order card as one row of a search result, drawn again for a change of its key ([search](#search)) |
 
+### Frame components
+
+The frame of the tab is drawn by components that are not items of a declaration: a declaration that names one of them as an item component is refused as a component outside the set. Each one draws a part of the frame of the tab, and no page draws that part by hand.
+
+| Component | Draws |
+| --- | --- |
+| Menu | the menu: its search field and its groups ([menu](#menu)) |
+| MenuItem | one item of the menu with its icon, its label, and its badge, count or dot at the end; the selected item is marked |
+| PageHead | the page head: the back link of a plugin page, the title, the description, the scope control and the folder caption ([page head](#page-head)) |
+| Foot | the line of saving and the undo toast ([saving and undo](#saving-and-undo)) |
+| MainColumn | the page head, the pane and the foot |
+| Pane | the page or the search result; it returns to the top when its scroll key changes |
+
 ### Special components
 
 A special component draws the status of its `source` and runs the commands of its rows. The page Installed is the declared page `installed` of `workbench.json`, drawn in both hosts from its section and its PluginHead and InstalledList items, each of which runs the commands of its item. A held operation runs the command of its action (install, update or enable) of the InstalledList item, and the plugin rows of the search and the controls of a plugin page run the commands of that item as well. The page Browse is the declared page `browse`, drawn in both hosts from its section and its BrowseHead and BrowseRow items, each of which runs the commands of its item. Each name below is a status or a command of `exposure.json`, and the core declaration check verifies it:

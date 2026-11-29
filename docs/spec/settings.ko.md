@@ -544,6 +544,19 @@ plugin item의 데이터 컴포넌트는 plugin 페이지가 보이는 동안, p
 | KeyLine | 줄바꿈하는 키 줄. 각 키는 key box에 들고 그 뒤에 label이 온다. 작업 공간 사이드바 묶음의 단축키 줄이다([순서 행](#순서-행)) |
 | OrderRow | 찾기 결과의 행 하나로 둔 Order 카드. 키가 바뀌면 다시 그린다([검색](#검색)) |
 
+### 프레임 컴포넌트
+
+탭의 프레임은 선언의 항목이 아닌 컴포넌트가 그린다. 선언이 이 가운데 하나를 항목 컴포넌트로 적으면 컴포넌트 집합 밖의 컴포넌트로 거부한다. 각 컴포넌트는 탭 프레임의 한 부분을 그리며, 어떤 페이지도 그 부분을 직접 그리지 않는다.
+
+| 컴포넌트 | 그리는 것 |
+| --- | --- |
+| Menu | 메뉴: 검색 필드와 그룹([메뉴](#메뉴)) |
+| MenuItem | 메뉴의 항목 하나: 아이콘, 이름, 끝의 배지, 개수 또는 점. 선택한 항목은 표시된다 |
+| PageHead | 페이지 머리: 플러그인 페이지의 뒤로 링크, 제목, 설명, 범위 컨트롤과 폴더 캡션([페이지 머리](#페이지-머리)) |
+| Foot | 저장 줄과 되돌리기 토스트([저장과 되돌리기](#저장과-되돌리기)) |
+| MainColumn | 페이지 머리, 패널과 foot |
+| Pane | 페이지 또는 검색 결과. scroll key가 바뀌면 위로 돌아간다 |
+
 ### 특별 컴포넌트
 
 특별 컴포넌트는 `source`의 상태를 그리고 행의 명령을 실행한다. 설치됨 페이지는 `workbench.json`의 선언 페이지 `installed`이며, 두 host가 그 section과 PluginHead, InstalledList item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 보류된 작업은 InstalledList item에서 자기 action(install, update, enable)의 명령을 실행하고, 검색의 플러그인 행과 플러그인 페이지의 control도 그 item의 명령을 실행한다. 찾아보기 페이지는 선언 페이지 `browse`이며, 두 host가 그 section과 BrowseHead, BrowseRow item으로 그리고, 각 item은 자기 item의 명령을 실행한다. 아래 각 이름은 `exposure.json`의 상태 또는 명령이며, 핵심 선언 검사가 이를 확인한다:
