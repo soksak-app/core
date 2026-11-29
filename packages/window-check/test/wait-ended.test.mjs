@@ -52,3 +52,15 @@ test("a check that failed in its own code names no wait", { timeout: 5000 }, asy
   await session.checkEnded(end);
   assert.deepEqual(diagnostics, []);
 });
+
+test("a check that the test runner ended while a session of another window waited names that wait", { timeout: 5000 }, async (t) => {
+  const { session } = await waitingSession(t, { responder: null });
+  const other = session.on(session.window);
+  const seen = Promise.withResolvers();
+  void other.until("host.window", () => { seen.resolve(); return false; }, "the other window did not show its card").catch(() => {});
+  await seen.promise;
+  const { diagnostics, t: end } = ended("testTimeoutFailure", "test timed out after 120000ms");
+  await session.checkEnded(end);
+  assert.deepEqual(diagnostics, ['tauriv2: the check ended at its limit while it waited for host.window: the other window did not show ' +
+    'its card; the last value was {"responder":null}']);
+});

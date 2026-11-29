@@ -722,6 +722,8 @@ export class Session {
     other.stalls = this.stalls;
     other.unanswered = this.unanswered;
     other.started = this.started;
+    // The waits of every window of the check are named when the test runner ends it at its limit (checkEnded).
+    other.waits = this.waits;
     other.window = window;
     return other;
   }
