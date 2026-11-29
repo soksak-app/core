@@ -1241,18 +1241,22 @@ export const overlay = native ? {
       const style = getComputedStyle(el);
       modalFrame = overlayFrame(el, rect);
       // tellInTurn writes the failure to the application log; a refusal of a modal that was replaced or closed changes nothing.
-      tellInTurn("overlayShow", {
+      const answered = tellInTurn("overlayShow", {
         id: shown,
         title: name,
         rect: modalFrame,
         ...(() => { const drawn = drawing(el); sentDrawing = JSON.stringify(drawn); return drawn; })(),
         radius: el.dataset.nativeModal === "dialog" ? 0 : parseFloat(style.borderTopLeftRadius),
-      }).then(undefined, (reason) => {
+      });
+      answered.then(undefined, (reason) => {
         if (showing !== show) return;
         this.hide();
         // default: hide() closed the modal, so an owner without a layer of its own to close passes no refused.
         refused?.(reason);
       });
+      // The show settles when the host answers it, which can follow the calls queued before it. The owner waits for it
+      // before it sends a request that must follow the modal (plane.js pickItem).
+      return answered.then(() => true, () => false);
     },
 
     /**
