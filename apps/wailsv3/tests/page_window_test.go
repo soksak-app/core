@@ -342,8 +342,19 @@ func startWindowedChildIn(t *testing.T, workspace *pagewire.Workspace) (io.Write
 		t.Fatal(err)
 	}
 	writeWorkspace(t, configDir, workspace)
+	// The host of the child keeps its socket folder in the temporary folder (SocketDirectory), so the child takes a temporary folder of
+	// its own. Its cleanup is registered before the cleanup that ends the child, so it removes the folder after the child ended.
+	temporary, err := os.MkdirTemp("", "child-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(temporary); err != nil {
+			t.Errorf("the temporary folder of the child: %v", err)
+		}
+	})
 	child := exec.Command(bundledWindowedChild(t), "--config-dir", configDir)
-	child.Env = append(os.Environ(), windowedChildHelper+"=1", windowedChildFrontend+"="+frontend, "HOME="+home)
+	child.Env = append(os.Environ(), windowedChildHelper+"=1", windowedChildFrontend+"="+frontend, "HOME="+home, "TMPDIR="+temporary)
 	child.Stderr = os.Stderr
 	input, err := child.StdinPipe()
 	if err != nil {
