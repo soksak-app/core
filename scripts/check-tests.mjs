@@ -443,6 +443,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1701",
+    expected: "A button of the home action row centres its icon and its label vertically, and the primary button is filled with the accent.",
+    implementation: [
+      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}" },
+      { file: "packages/workbench/home.css", symbol: ".home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/home-button-look.test.mjs", id: "a button of the home action row centres its icon and its label vertically" },
+      { file: "packages/workbench/test/home-button-look.test.mjs", id: "the primary button of the home action row is filled with the accent and draws its label in acc-fg" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1700",
     expected: "A press on an element of the title bar runs its command, and the status of the settings tab is null while the window has no settings tab.",
     implementation: [

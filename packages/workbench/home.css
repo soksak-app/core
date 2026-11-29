@@ -21,7 +21,9 @@ body[data-screen=home] #chromeActs .act[title="우측 사이드바 위치"]{disp
 .home__search input{width:var(--fill);max-width:var(--fill);height:var(--home-search-h);padding:0 var(--home-search-pad-end) 0 var(--home-search-pad-start);border-radius:var(--home-search-r);font-size:var(--home-search-text)}
 .home__search-key{position:absolute;top:var(--home-search-key-top);right:var(--home-search-key-end);color:var(--muted);font-size:var(--set-text-kbd)}
 .home__actions{display:flex;gap:var(--home-acts-gap);flex-wrap:wrap}
-.home__actions .ui-button{height:var(--home-acts-h)}
+.home__actions .ui-button{display:inline-flex;align-items:center;gap:var(--home-acts-gap);height:var(--home-acts-h)}
+.home__actions .ui-button svg{width:var(--act-icon);height:var(--act-icon);flex:0 0 auto}
+.home__actions .ui-button.primary{border-color:var(--rail);background:var(--rail);color:var(--acc-fg)}
 .home__list{display:flex;flex-direction:column;border:var(--bw) solid var(--rule);border-radius:var(--home-list-r);background:var(--card);overflow:hidden}
 .home-group__title{margin:0;padding:var(--home-group-pad-top) var(--home-group-pad-x) var(--home-group-pad-bottom);color:var(--muted);font-size:var(--set-text-xs);font-weight:var(--home-group-weight)}
 /* A project row: letter square, name and path, the space count and the day, and the buttons that show on hover or selection. */
