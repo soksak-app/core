@@ -319,6 +319,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1668",
+    implementation: [{file: "packages/workbench-mygo/src/components_settings.go", symbol: "box.Role(ui.RoleGroup).Label(group.name + \" 카드\")"}],
+    tests: [{file: "packages/workbench-mygo/tests/settings_section_test.go", id: "TestTheSectionDescriptionIsElevenPointFiveHighAndSitsBetweenTitleAndCard"}],
+    expected: "The section drawing tests read the title and the description inside the group of their section, so the heading of the page is not read.",
+    levels: ["unit"],
+  },
+  {
     id: "F1663",
     implementation: [{file: "docs/spec/settings.md", symbol: "`err` from `no`"}, {file: "packages/workbench-mygo/src/components_settings.go", symbol: "label, tone = \"오류\", \"err\""}],
     tests: [{file: "packages/workbench-mygo/src/setup_state_tone_test.go", id: "TestTheStateBadgeToneOfASetupPart"}],

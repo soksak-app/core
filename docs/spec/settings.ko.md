@@ -75,6 +75,8 @@
 
 페이지의 묶음마다 `id`가 있다. `id`는 그 페이지 안에서 유일하고 `workbench.json`의 행 선언에 적는다. `id`는 `core.settings-tab.nav {page, group}`에서 묶음을 가리키고, 묶음 이름은 제목일 뿐이다.
 
+제목이 있는 묶음은 제목을 `set-text-sm`(12 point), 굵기 650으로 그린다. 그 아래 설명은 `set-text-help`(11.5 point)이며 `set-grp-d-w`(600 point) 폭에서 줄이 바뀐다. 설명은 제목 아래 `set-grp-t-gap`(2 point)에서 시작해서 행의 카드 위 `set-grp-d-gap`(8 point)에서 끝난다. 카드는 디자인의 선 테두리, 카드 바탕과 반지름을 가진다. 페이지의 묶음은 `set-grp-gap`(22 point) 간격으로 선다.
+
 `stepper` 형태의 행은 선언된 `step`을 가질 수 있다. `step`은 각 버튼이 바꾸는 값으로 양의 정수다. `step`이 없는 행은 1씩 바꾸고, 1보다 작은 `step`은 행 이름과 함께 거부한다.
 
 ### 컨트롤의 범위

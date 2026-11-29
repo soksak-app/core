@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1668: The section drawing test of the mygo settings tab reads the title and the description inside the group of its section, and compares the description per line. The test read the heading of the page, which repeats the text of the first section, so the code was judged against the wrong node.
 - F1663: The settings spec color rule lists `err` among the badge tones, as the design's `.t-err` tone and the component table already do. The `err` tone draws from `no`, the token of the design's `err` value. The plugin-facing tone lists keep four tones, as the mygo test of plugin status badges expects.
 - F1664: The mygo host refuses a `core.notices.close` of an id that no shown notice has with the text `notice <id> is not shown`, the text of the web host. The e2e test `notification-surfaces.test.mjs` closes each toast once: its cleanup closes the toast only while `core.toasts` lists it, so no cleanup repeats a close that the body made.
 - F1659: The project tab of the top bar is 24 points high, the design chip `.tchip`, instead of 22 points. The `project-chip-h` declaration of the five copies of `workbench.json` and the spec `docs/spec/projects.md` state 24.

@@ -74,6 +74,8 @@ Every control is usable from the keyboard, shows its focus and has a disabled st
 
 Each group of a page has an `id`, unique within its page, in the rows declaration of `workbench.json`. The `id` names the group for `core.settings-tab.nav {page, group}`; the group name is only its title.
 
+A group with a title draws the title at `set-text-sm` (12 points) in weight 650, and its description below it at `set-text-help` (11.5 points), which wraps at `set-grp-d-w` (600 points). The description starts `set-grp-t-gap` (2 points) under the title and ends `set-grp-d-gap` (8 points) above the card of the rows. The card has a line edge, the card fill and the radius of the design. The groups of a page stand `set-grp-gap` (22 points) apart.
+
 A row of the form `stepper` may declare `step`, a positive integer that is the change of each of its buttons. A row without `step` changes by 1, and a `step` below 1 is refused with the row name.
 
 ### Scope of a control
