@@ -80,7 +80,7 @@ A row of the form `stepper` may declare `step`, a positive integer that is the c
 
 ### Scope of a control
 
-Every control of a setting follows one rule, in the tab and in the window chrome alike. The control shows the applied value of its setting and the scope that the value comes from, and it writes to that scope. A setting that the selected project overrides takes its value from the project scope; every other setting takes its value from the common scope.
+A control of a setting in the window chrome shows the applied value of its setting and the scope that the value comes from, and it writes to that scope: a setting that the selected project overrides takes its value from the project scope, and every other setting takes its value from the common scope. A control of the settings tab shows and writes the scope of the tab:
 
 - In the project scope a row whose setting the project overrides shows the badge `<project> 값` (acc) and the reset control ↺, titled `<label> 전역 값으로 되돌리기`. The reset control runs `core.settings.reset {keys, scope}` with the one key of its row, which removes the project value. The control shows the project value.
 - In the project scope a row whose setting the project does not override shows the value of the common scope. A change of that row adds a project value.
@@ -88,7 +88,7 @@ Every control of a setting follows one rule, in the tab and in the window chrome
 - In the common scope a row whose setting the selected project overrides shows the common value and the chip `<project>: <value>` (warn badge) at the row's end. The chip runs `core.settings-tab.scope {scope: "project"}`, which opens the project scope. The chip has the element name `core.settings-tab.applied` and the key `applied:<setting>`.
 - In the common scope every control writes the common value. The common scope never adds a project value and never removes one.
 - A link control follows `links` and offers the sets of the scope of `links`. The set list, its buttons and the set editor follow `sets`. The theme swatches follow `theme`. An order row follows its key. The chip of `links` stands after the link controls, the chip of `sets` after the set list, the chip of `theme` in the swatch grid and the chip of an order on its first row.
-- The chrome switches of the window follow the same rule: a side switch and the fold control of a window sidebar follow their side ([window tools](external-sidebars.md#window-tools)), and the mode of the window follows `mode`.
+- The chrome switches of the window follow the rule of the window chrome above: a side switch and the fold control of a window sidebar follow their side ([window tools](external-sidebars.md#window-tools)), and the mode of the window follows `mode`.
 
 ## Saving and undo
 

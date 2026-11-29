@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1754: mygo settings tab의 control이 tab의 scope를 보여주고 그 scope에 써요. scope 규칙은 window chrome 규칙을 tab과 따로 적어요.
+- F1755: projects check가 오른쪽 창 사이드바를 연결한 뒤 크기를 바꾸고, settings check가 설치됨 목록의 순서를 확인해요.
 - F1752: mygo `섹션 추가…` select가 settings status에 prompt의 빈 값을 첫 option으로 내요.
 - F1750: projects check가 project home에 scope segment가 없는지 확인해요.
 - F1751: limit에서 끝난 check가 check의 모든 window의 기다림을 마지막 값과 함께 보고해요.

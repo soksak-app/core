@@ -711,13 +711,13 @@ func settingOf(key string) string {
 	return key
 }
 
-// controlScope is the scope that a control of the key shows and writes: the project scope in the project tab, and in the common
-// tab the scope that the applied value of its setting comes from (docs/spec/settings.md#scope-of-a-control).
-func (s *Shell) controlScope(key string) string {
+// controlScope is the scope that a control of the settings tab shows and writes: the scope of the tab. The common tab shows the common
+// value of a setting that the project overrides, with the chip of the project value (docs/spec/settings.md#scope-of-a-control).
+func (s *Shell) controlScope(string) string {
 	if s.settingsTab.scope == "project" {
 		return "project"
 	}
-	return s.settings.Source(settingOf(key))
+	return "common"
 }
 
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {

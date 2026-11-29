@@ -7750,12 +7750,12 @@ const FEATURE_LINKS = [
     id: "F720",
     implementation: [
       { file: "packages/workbench-mygo/src/settings_store.go", symbol: "func (s *SettingsStore) Source(key string) string {" },
-      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) controlScope(key string) string {" },
+      { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) controlScope(string) string {" },
       { file: "packages/workbench/settings.js", symbol: "export const sourceScope = (key) =>" },
       { file: "packages/workbench/settings.js", symbol: "export const sourceScope = (key) =>" },
     ],
     tests: [
-      { file: "packages/workbench-mygo/tests/settings_scope_test.go", id: "TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom" },
+      { file: "packages/workbench-mygo/tests/settings_scope_test.go", id: "TestAChromeControlWritesTheScopeOfItsValueAndATabControlTheScopeOfTheTab" },
       { file: "packages/workbench/test/settings-control-scope.test.mjs", id: "the common scope shows the common value with the project chip, and writes the common scope" },
       { file: "packages/workbench/test/settings-control-scope.test.mjs", id: "the project scope marks an override with its badge and a reset control, and the reset removes the project value" },
     ],

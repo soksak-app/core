@@ -33,7 +33,7 @@ func (f *shellFixture) modalControl(name, key string) (on *bool, scope any, foun
 
 // Every control of a setting shows the applied value and the scope that the value comes from, and writes to that scope; only the
 // project tab adds or removes a project value (docs/spec/settings.md#scope-of-a-control).
-func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *testing.T) {
+func TestAChromeControlWritesTheScopeOfItsValueAndATabControlTheScopeOfTheTab(t *testing.T) {
 	f := openedShell(t)
 	// The project overrides no side, so the chrome switch of the left side changes the common value.
 	f.click("core.chrome.left", "")
@@ -70,9 +70,10 @@ func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *te
 	f.click("core.chrome.settings", "")
 	// The sides are on the page Workspace and the mode on the page Look (docs/spec/settings.md#pages).
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
-	// The common tab shows the project value of the top side with its mark, and a press writes the project scope.
+	// The common tab shows the common value of the top side with the chip of the project value, and a press writes the common scope
+	// (docs/spec/settings.md#scope-of-a-control).
 	on, scope, found := f.modalControl("core.settings-tab.side", "top")
-	if !found || on == nil || !*on || scope != "project" {
+	if !found || on == nil || *on || scope != "common" {
 		t.Fatalf("the top switch of the common tab: found %v on %v scope %v", found, on, scope)
 	}
 	if !f.has("core.settings-tab.applied", "applied:top") || !f.tester.HasText("alpha: 켬") {
@@ -87,16 +88,17 @@ func TestAControlChangesTheValueThatItShowsInTheScopeThatTheValueComesFrom(t *te
 		t.Fatal("the common tab marks a common value")
 	}
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
-	if _, scope, _ := f.modalControl("core.settings-tab.choice", "mode"); scope != "project" {
+	if _, scope, _ := f.modalControl("core.settings-tab.choice", "mode"); scope != "common" {
 		t.Fatalf("the mode of the common tab writes %v", scope)
 	}
 	f.run("core.settings-tab.nav", map[string]any{"page": "workspace"})
 	f.click("core.settings-tab.side", "top")
 	status = f.settingsStatus()
-	if status.Values["top"] != false || status.Common["top"] != false || !slices.Contains(status.Overridden, "top") {
+	// The press turns the common value on and keeps the project value, which the window applies.
+	if status.Values["top"] != true || status.Common["top"] != true || !slices.Contains(status.Overridden, "top") {
 		t.Fatalf("the top switch of the common tab: applied %v common %v overridden %v", status.Values["top"], status.Common["top"], status.Overridden)
 	}
-	if on, _, _ := f.modalControl("core.settings-tab.side", "top"); on == nil || *on {
+	if on, _, _ := f.modalControl("core.settings-tab.side", "top"); on == nil || !*on {
 		t.Fatalf("the top switch of the common tab shows %v after its press", on)
 	}
 	// The project tab marks nothing and keeps the button that removes the project value.
