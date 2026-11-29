@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: check-components check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: check-components check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -256,6 +256,10 @@ check-tests:
 # Checks that each settings module draws its visible elements through a component of the component set (F1290, docs/spec/settings.md#controls).
 check-components:
 	@node scripts/check-components.mjs
+
+# Checks that each generated copy tracked in the repository (the Go sok JSON copies and packages/soksak/dist) is byte-identical to the output of its source.
+check-generated-copies:
+	@node scripts/check-generated-copies.mjs
 
 # Mechanically checks that the public API surfaces of the two hosts (call names, connections, endpoint methods) are the same (docs/spec/host-parity.md).
 check-hosts-same:
@@ -593,7 +597,7 @@ copy-gpuikit = pnpm -F @soksak/gpuikit exec sok-copy-frontend frontend $(1)
 # The Go sok module embeds the workbench declaration, the shortcut declaration and the plugin category case file, and go:embed reads only
 # files inside the module, so the module holds copies of packages/workbench/workbench.json and shortcuts.json and of
 # docs/spec/cases/plugin-categories.json. The copies are generated before each build and test of the
-# Go sok module and are not tracked (.gitignore). Rust sok includes the sources directly.
+# Go sok module and are tracked: check-generated-copies fails when a tracked copy differs from its source. Rust sok includes the sources directly.
 copy-sok-json:
 	@cp packages/workbench/workbench.json packages/workbench/shortcuts.json docs/spec/cases/plugin-categories.json packages/sok/go/src/
 

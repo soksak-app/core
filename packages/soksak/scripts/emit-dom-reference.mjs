@@ -6,10 +6,20 @@
  * into the declaration file, so a consumer that compiles without the DOM lib
  * reads `HTMLElement` in the public types and fails. The core runs and
  * typechecks with no DOM; only the view needs one.
+ *
+ * The root check of the generated copies calls `emitDomReference` on the
+ * output of its own compile, so both the build and the check apply one rule.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
-const file = new URL('../dist/dom.d.ts', import.meta.url);
-const line = '/// <reference lib="dom" />';
-const text = readFileSync(file, 'utf8');
-if (!text.startsWith(line)) writeFileSync(file, `${line}\n${text}`);
+/** Prepends the DOM reference to the declaration file at `file` when the file lacks it. */
+export function emitDomReference(file) {
+  const line = '/// <reference lib="dom" />';
+  const text = readFileSync(file, 'utf8');
+  if (!text.startsWith(line)) writeFileSync(file, `${line}\n${text}`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  emitDomReference(fileURLToPath(new URL('../dist/dom.d.ts', import.meta.url)));
+}

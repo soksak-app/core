@@ -54,8 +54,9 @@ const MATRIX = [
     "scripts/check-app-tests.mjs",
     "scripts/check-e2e-host-parity.mjs",
     "scripts/check-exposure.mjs",
+    "scripts/check-generated-copies.mjs",
     "scripts/check-hosts-same.mjs",
-  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
+  ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/e2e-host-parity.test.mjs", "scripts/test/main-page-apps.test.mjs", "scripts/test/check-hosts-same.test.mjs", "scripts/test/check-generated-copies.test.mjs", "scripts/test/check-exposure.test.mjs", "scripts/test/workbench-copies.test.mjs", "scripts/test/page-wire-producer-parity.test.mjs", "scripts/test/page-wire-finish-awaited.test.mjs", "scripts/test/host-calls-runtime-parity.test.mjs"], { sharedTests: true }),
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
   lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
@@ -343,6 +344,17 @@ const FEATURE_LINKS = [
     expected: "The fixture registry build reads the download counts of its packed releases from the local stub of SOK_GITHUB_API, and its fixture plugins declare the https repository form.",
     implementation: [{ file: "scripts/fixture-registry.mjs", symbol: "export function startGithubStub(" }],
     tests: [{ file: "scripts/test/fixture-registry.test.mjs", id: "the GitHub stub answers the releases of a repository with the packed files of the registry folder" }],
+    levels: ["unit"],
+  },
+  {
+    id: "F1641",
+    expected: "Each tracked generated copy of the Go sok module and of packages/soksak/dist is byte-identical to the output of its source.",
+    implementation: [{ file: "scripts/check-generated-copies.mjs", symbol: "export function generatedCopyFindings(" }],
+    tests: [
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy that differs from its source is reported with both paths" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "a copy with the same bytes as its source has no finding" },
+      { file: "scripts/test/check-generated-copies.test.mjs", id: "a missing copy is reported with its source" },
+    ],
     levels: ["unit"],
   },
   {
