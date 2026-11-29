@@ -116,7 +116,7 @@ The result shows the heading `“<query>” 찾기`. The line under the heading 
 - A query without a match shows `일치하는 설정이 없다.`
 - A search does not match the content of the set list or of the installed list.
 - A search shows no selected menu item. Clearing the query returns to the last page.
-- The search field of a Search item with `shortcut` shows the `key` of the `shortcuts.json` entry that the `shortcut` names, in ⌘ form, as its hint. While that entry has an empty `key`, the field shows no hint, and a Search without `shortcut` shows no hint.
+- The search field of a Search item with `shortcut` shows as its hint the key of the one `shortcuts.json` entry whose `command` is the `shortcut` name, in macOS key text: the modifiers in the order ⌃⌥⇧⌘, then the key, such as `⌘F`. A name with no key, or with several different keys, and a key without key text are errors that name the command. A Search without `shortcut` shows no hint.
 - The search runs over the loaded data at each input event. It uses no timer.
 
 ## Pages

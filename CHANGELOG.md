@@ -1198,6 +1198,7 @@
 - F1217-18-6: A project tab of the top bar is a chip of the declared height and padding, 24 points high with 10 points of side padding.
 - F1250-2-6: The settings specification states the Search shortcut: `shortcut` names the shortcuts.json entry that runs core.settings-tab.find.focus with the params {item}, and the search field shows the entry's key in ⌘ form, or no hint while the key is empty.
 - F1250-4-10: Closed as a duplicate of F1250-4-9, which already lowers the declared Search and draws its hint.
+- F1250-4-9: The key text of a Search shortcut is the macOS key text of the one shortcuts.json entry it names, and zero or several keys are an error naming the command.
 - F1250-4-10: A declared Search lowers to the search field with its command, placeholder and shortcut, and a Search field on another component is refused by name.
 - F1217-17-23-3: The plugin-api, Go and Rust readers check the rowControls and note props of the Order component: rowControls is a list of "toggle" and of select entries with the sidebar-sets source and a text prefix, and note is focus.
 - F1290-3: The component check fails on each visible element that a settings module draws outside the component set, and names its file and line.

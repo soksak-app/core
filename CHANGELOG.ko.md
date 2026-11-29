@@ -1198,6 +1198,7 @@
 - F1217-18-6: 제목줄의 프로젝트 탭이 선언된 24 point 높이와 10 point 가로 여백의 칩이 된다.
 - F1250-2-6: 설정 명세가 Search의 단축키를 정한다. `shortcut`은 core.settings-tab.find.focus를 매개변수 {item}과 함께 실행하는 shortcuts.json 항목을 이름으로 준다. 검색칸은 그 항목의 key를 ⌘ 형식으로 보이며, key가 비어 있는 동안에는 힌트가 없다.
 - F1250-4-10: F1250-4-9의 중복으로 종료한다. F1250-4-9가 선언 Search를 이미 낮추고 힌트를 그린다.
+- F1250-4-9: Search 단축키의 키 글자는 이름을 준 shortcuts.json 항목 하나의 macOS 키 글자이며, 키가 없거나 둘 이상이면 명령 이름을 밝히는 오류다.
 - F1250-4-10: 선언된 Search는 명령, placeholder, shortcut을 가진 검색칸으로 낮추고, 다른 컴포넌트의 검색칸 속성은 이름을 밝혀 거부한다.
 - F1217-17-23-3: plugin-api, Go, Rust 리더가 Order 컴포넌트의 rowControls와 note 속성을 검사한다. rowControls는 "toggle"과 sidebar-sets 원천, 글 prefix를 가진 select 항목의 목록이고, note는 focus다.
 - F1290-3: 컴포넌트 검사가 설정 모듈이 컴포넌트 집합 밖에서 그리는 보이는 요소마다 실패하고 파일과 줄을 적는다.
