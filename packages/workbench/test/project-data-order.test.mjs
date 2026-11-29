@@ -22,6 +22,15 @@ const COMMON = { "diagnostics.log": { lifecycle: "info", call: "info" } };
 const snapshotOf = () => ({ common: structuredClone(COMMON), projects: structuredClone(projectsSnapshot), open: [] });
 
 const wire = selectPageWire("project-data-order-session");
+// A recording answers from the stored workspace of the two projects and from the declared replies of the native calls, in the order of the
+// tests: the first publication and the fourth fail, the second read of the tab state fails, the second open is a remote one, and the fifth
+// open fails.
+wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 4, projects: projectsSnapshot }, open: [] });
+const failedPublication = { error: "native project publication failed" };
+wire.declareReply("projectShown", [failedPublication, { result: null }, { result: null }, failedPublication]);
+wire.declareReply("workspace:tabState", [{ result: null }, { error: "tab-state store open failed" }]);
+const opened = { result: { local: true, staged: true } };
+wire.declareReply("projectOpen", [opened, { result: { local: false, staged: false } }, opened, opened, { error: "native project open failed" }]);
 
 // The window of the page: its address, its history and the error event that the page reports failures through.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
@@ -154,6 +163,10 @@ test("a failed settings selection does not publish or replace the previous proje
   const previous = projects.active().id;
   const next = previous === "prj-alpha" ? "prj-beta" : "prj-alpha";
   const before = wire.calls.length;
+  // The host refuses the settings file of the next project, which the next snapshot reports on that project.
+  const refused = snapshotOf();
+  refused.projects = refused.projects.map((project) => (project.id === next ? { ...project, settingsError: "settings project selection failed" } : project));
+  wire.declareNextSnapshotReply(refused);
   await assert.rejects(projects.activate(next), /settings project selection failed/);
   assert.equal(projects.active()?.id, previous, "a failed settings selection changed the active project");
   assert.equal(settingProject(), previous, "a failed settings selection was not rolled back");

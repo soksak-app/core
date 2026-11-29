@@ -440,8 +440,8 @@ export function createWire(name, kase, shape) {
   const recordedReplies = [];
   // The index of the first recorded reply that a release may mark: a release and a recorded notice end the replies that a test can hold.
   let holdable = 0;
-  // The reply key (the call name, with its discriminator) whose next recorded reply the test holds, declared by holdNext.
-  let holding;
+  // The reply keys (the call name, with its discriminator) whose next recorded replies the test holds, one entry for each holdNext.
+  const holding = [];
   let refused = false;
 
   return {
@@ -584,9 +584,10 @@ export function createWire(name, kase, shape) {
         recorded.push({ call: recordedCallStep }, replyStep);
         recordedReplies.push({ name: sent[identity], reply: replyStep.reply, pageStart: shape.pageStartCalls?.includes(sent[identity]) === true });
         // A reply that the test declared with holdNext is held as in a replay, so the page waits for the release as it does in the replay.
-        if (holding === replyKey(sent)) {
+        const held = holding.indexOf(replyKey(sent));
+        if (held >= 0) {
           replyStep.reply.held = true;
-          holding = undefined;
+          holding.splice(held, 1);
           return { reply: liveClock({ ...reply, held: true }), index: -1 };
         }
         const { held: _held, ...answered } = reply;
@@ -650,7 +651,7 @@ export function createWire(name, kase, shape) {
      * A recording marks that reply held before the test starts the action that makes the call; a replay ignores the declaration.
      */
     holdNext(key) {
-      if (recording) holding = key;
+      if (recording) holding.push(key);
     },
     /**
      * Settles a held entry. Without `key` it is the oldest; a number is the index of the step of the case (the call step of a reply, the

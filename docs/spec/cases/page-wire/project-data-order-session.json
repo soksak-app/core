@@ -4,378 +4,48 @@
   "replay": false,
   "reason": "The page start sends the theme of the window and the project calls of the window (setTheme, windowReady, projectFolder, projectOpen, projectShown, projectRelease, windowState), and the activation notice reaches only the listeners of a window, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-alpha",
-            "root": "/work/alpha",
-            "identity": "alpha",
-            "title": "alpha",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-alpha",
-            "spaces": [
-              {
-                "id": "spc-alpha",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    }
-                  }
-                }
-              }
-            ],
-            "plugins": {
-              "probe": {
-                "label": {
-                  "format": 1,
-                  "value": "alpha data"
-                }
-              }
-            },
-            "settings": {}
-          },
-          {
-            "id": "prj-beta",
-            "root": "/work/beta",
-            "identity": "beta",
-            "title": "beta",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-beta",
-            "spaces": [
-              {
-                "id": "spc-beta",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    }
-                  }
-                }
-              }
-            ],
-            "plugins": {
-              "probe": {
-                "label": {
-                  "format": 1,
-                  "value": "beta data"
-                }
-              }
-            },
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "snapshot-refused": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-alpha",
-            "root": "/work/alpha",
-            "identity": "alpha",
-            "title": "alpha",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-alpha",
-            "spaces": [
-              {
-                "id": "spc-alpha",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    }
-                  }
-                }
-              }
-            ],
-            "plugins": {
-              "probe": {
-                "label": {
-                  "format": 1,
-                  "value": "alpha data"
-                }
-              }
-            },
-            "settings": {},
-            "settingsError": "settings project selection failed"
-          },
-          {
-            "id": "prj-beta",
-            "root": "/work/beta",
-            "identity": "beta",
-            "title": "beta",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-beta",
-            "spaces": [
-              {
-                "id": "spc-beta",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    }
-                  }
-                }
-              }
-            ],
-            "plugins": {
-              "probe": {
-                "label": {
-                  "format": 1,
-                  "value": "beta data"
-                }
-              }
-            },
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#000"
-        }
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "page-identity": {
-      "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "anchor-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "anchor-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "start-ts-us": {
-      "type": "integer",
-      "example": 1791000000000461,
-      "source": "page"
-    },
-    "start-mono-ns": {
-      "type": "integer",
-      "example": 5000000801,
-      "source": "page"
-    },
-    "started-at": {
-      "type": "number",
-      "example": 1791500000000.5,
-      "source": "page"
-    },
-    "opened-at-5": {
-      "type": "integer",
-      "example": 1791000000123,
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.2",
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000472,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5000000802,
-      "source": "page"
-    },
-    "cid-5": {
-      "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.5",
-      "source": "page"
-    },
-    "ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000475,
-      "source": "page"
-    },
-    "mono-ns-5": {
-      "type": "integer",
-      "example": 5000000805,
-      "source": "page"
-    },
     "cid-6": {
       "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.6",
-      "source": "page"
-    },
-    "ts-us-6": {
-      "type": "integer",
-      "example": 1791000000000476,
-      "source": "page"
-    },
-    "mono-ns-6": {
-      "type": "integer",
-      "example": 5000000806,
-      "source": "page"
-    },
-    "cid-7": {
-      "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.7",
-      "source": "page"
-    },
-    "ts-us-7": {
-      "type": "integer",
-      "example": 1791000000000477,
-      "source": "page"
-    },
-    "mono-ns-7": {
-      "type": "integer",
-      "example": 5000000807,
-      "source": "page"
-    },
-    "cid-8": {
-      "type": "string",
-      "example": "p0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e.8",
-      "source": "page"
-    },
-    "ts-us-8": {
-      "type": "integer",
-      "example": 1791000000000478,
-      "source": "page"
-    },
-    "mono-ns-8": {
-      "type": "integer",
-      "example": 5000000808,
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#0e0f15",
-          "--card": "#171923",
-          "--fg": "#ececef",
-          "--muted": "#888a96",
-          "--edge": "#33364d",
-          "--rule": "#232534",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364d",
-          "--bg0": "#0b0b0f",
-          "--bg1": "#12141c",
-          "--bg2": "#171923",
-          "--line": "#232534",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "language-1": {
-      "type": "string",
-      "example": "ko",
-      "source": "page"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "0753d8d8-1ced-4ae7-b381-b6d608b7a247",
+      "example": "p02cd27af-6d61-49c2-b891-f070e1009f3d.4",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.1",
+      "example": "p02cd27af-6d61-49c2-b891-f070e1009f3d.1",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.2",
+      "example": "p02cd27af-6d61-49c2-b891-f070e1009f3d.2",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.3",
+      "example": "p02cd27af-6d61-49c2-b891-f070e1009f3d.3",
       "source": "page"
     },
     "generated-6": {
       "type": "string",
-      "example": "p0753d8d8-1ced-4ae7-b381-b6d608b7a247.5",
+      "example": "p02cd27af-6d61-49c2-b891-f070e1009f3d.5",
+      "source": "page"
+    },
+    "root-prj-alpha": {
+      "type": "string",
+      "example": "/work/alpha",
+      "source": "page"
+    },
+    "root-prj-beta": {
+      "type": "string",
+      "example": "/work/beta",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "02cd27af-6d61-49c2-b891-f070e1009f3d",
       "source": "page"
     }
   },
+  "start": "start-1e5a9d58",
   "steps": [
     {
       "call": {
@@ -394,11 +64,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -429,7 +98,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -459,185 +128,7 @@
               "settings": {}
             }
           ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "info",
-            "input": "error",
-            "call": "info",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-1",
-              "level": "info",
-              "event": "workbench.start",
-              "fields": {
-                "started_at": "<measured>",
-                "url": "http://soksak.test/index.html"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {
-            "diagnostics.log": {
-              "lifecycle": "info",
-              "call": "info"
-            }
-          },
           "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "plugins": {
-                "probe": {
-                  "label": {
-                    "format": 1,
-                    "value": "alpha data"
-                  }
-                }
-              },
-              "settings": {}
-            },
-            {
-              "id": "prj-beta",
-              "root": "/work/beta",
-              "identity": "beta",
-              "title": "beta",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-beta",
-              "spaces": [
-                {
-                  "id": "spc-beta",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "plugins": {
-                "probe": {
-                  "label": {
-                    "format": 1,
-                    "value": "beta data"
-                  }
-                }
-              },
-              "settings": {}
-            }
-          ],
           "open": []
         }
       }
@@ -684,13 +175,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/alpha"
+        "payload": "$root-prj-alpha"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "identity": "alpha"
         }
       }
@@ -700,7 +191,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-alpha",
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "separate": true,
           "geometry": null
         },
@@ -726,7 +217,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-5",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -763,11 +254,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -798,7 +288,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -828,6 +318,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -838,7 +329,7 @@
         "payload": {
           "project": {
             "id": "prj-alpha",
-            "root": "/work/alpha",
+            "root": "$root-prj-alpha",
             "title": "alpha"
           }
         }
@@ -866,11 +357,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -901,7 +391,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -931,6 +421,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -963,11 +454,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -998,7 +488,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1028,6 +518,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1059,11 +550,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1094,7 +584,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1124,6 +614,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1158,11 +649,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1193,7 +683,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1223,6 +713,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1240,13 +731,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/beta"
+        "payload": "$root-prj-beta"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/beta",
+          "root": "$root-prj-beta",
           "identity": "beta"
         }
       }
@@ -1256,7 +747,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-beta",
-          "root": "/work/beta",
+          "root": "$root-prj-beta",
           "separate": true,
           "geometry": null
         },
@@ -1282,7 +773,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-5",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -1319,11 +810,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1354,7 +844,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1384,6 +874,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1405,11 +896,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1440,7 +930,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1470,6 +960,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1480,7 +971,7 @@
         "payload": {
           "project": {
             "id": "prj-alpha",
-            "root": "/work/alpha",
+            "root": "$root-prj-alpha",
             "title": "alpha"
           }
         }
@@ -1562,11 +1053,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1597,7 +1087,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1624,9 +1114,11 @@
                   }
                 }
               },
-              "settings": {}
+              "settings": {},
+              "lastOpened": 1795936162400
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1648,11 +1140,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1683,7 +1174,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1710,9 +1201,11 @@
                   }
                 }
               },
-              "settings": {}
+              "settings": {},
+              "lastOpened": 1795936162400
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1723,7 +1216,7 @@
         "payload": {
           "project": {
             "id": "prj-beta",
-            "root": "/work/beta",
+            "root": "$root-prj-beta",
             "title": "beta"
           }
         }
@@ -1768,13 +1261,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/alpha"
+        "payload": "$root-prj-alpha"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "identity": "alpha"
         }
       }
@@ -1784,7 +1277,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-alpha",
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "separate": true,
           "geometry": null
         },
@@ -1810,7 +1303,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-5",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -1840,36 +1333,6 @@
     },
     {
       "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "projectShown",
-        "payload": {
-          "project": {
-            "id": "prj-alpha",
-            "root": "/work/alpha",
-            "title": "alpha"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "error": "native project publication failed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
         "result": {
           "common": {
             "diagnostics.log": {
@@ -1877,11 +1340,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1912,7 +1374,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -1939,9 +1401,115 @@
                   }
                 }
               },
-              "settings": {}
+              "settings": {},
+              "lastOpened": 1795936162400
             }
           ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "prj-alpha",
+            "root": "$root-prj-alpha",
+            "title": "alpha"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "error": "native project publication failed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "$root-prj-alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "plugins": {
+                "probe": {
+                  "label": {
+                    "format": 1,
+                    "value": "alpha data"
+                  }
+                }
+              },
+              "settings": {}
+            },
+            {
+              "id": "prj-beta",
+              "root": "$root-prj-beta",
+              "identity": "beta",
+              "title": "beta",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-beta",
+              "spaces": [
+                {
+                  "id": "spc-beta",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "plugins": {
+                "probe": {
+                  "label": {
+                    "format": 1,
+                    "value": "beta data"
+                  }
+                }
+              },
+              "settings": {},
+              "lastOpened": 1795936162400
+            }
+          ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1960,13 +1528,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/alpha"
+        "payload": "$root-prj-alpha"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "identity": "alpha"
         }
       }
@@ -1976,7 +1544,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-alpha",
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "separate": true,
           "geometry": null
         },
@@ -2000,9 +1568,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
-              "start": "$page-identity",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-5",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -2039,11 +1607,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2075,7 +1642,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -2126,11 +1693,10 @@
               "call": "info"
             }
           },
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2161,7 +1727,7 @@
             },
             {
               "id": "prj-beta",
-              "root": "/work/beta",
+              "root": "$root-prj-beta",
               "identity": "beta",
               "title": "beta",
               "color": "#fff",
@@ -2188,9 +1754,11 @@
                   }
                 }
               },
-              "settings": {}
+              "settings": {},
+              "lastOpened": 1795936162400
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2209,13 +1777,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/alpha"
+        "payload": "$root-prj-alpha"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "identity": "alpha"
         }
       }
@@ -2225,7 +1793,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-alpha",
-          "root": "/work/alpha",
+          "root": "$root-prj-alpha",
           "separate": true,
           "geometry": null
         },
@@ -2248,7 +1816,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-5",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {

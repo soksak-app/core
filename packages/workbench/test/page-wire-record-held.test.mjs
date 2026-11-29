@@ -43,6 +43,21 @@ test("a release marks the reply that the test holds, not a reply answered before
   }
 });
 
+test("each holdNext of a key holds one later reply of that key, so two writes in a row both wait for their releases", () => {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = CASE;
+  try {
+    const wire = createWire(CASE, { name: CASE, description: "A recording of two held replies of one key.", replay: true, steps: [] }, SHAPE_WITH_REPLY);
+    wire.holdNext("workspace:snapshot");
+    wire.holdNext("workspace:snapshot");
+    const held = [1, 2, 3].map(() => wire.match(wire.onTheWire({ name: "workspace", payload: { kind: "snapshot" } })).reply.held ?? false);
+    assert.deepEqual(held, [true, true, false], "the two declared replies wait, the third is answered");
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+  }
+});
+
 // A notice that names a workspace is written with the change of the stored workspace before the notice (docs/spec/cases/page-wire/README.md).
 const NOTICE_CASE = "notice-change";
 const NOTICE_WORKSPACE = { settings: { format: 1, gap: 9 } };

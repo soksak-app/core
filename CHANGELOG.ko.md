@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1680: workbench 시험 5개가 저장 workspace, 거절, 보류를 선언하고, `holdNext` 하나가 reply 하나를 보류하고, 기록기가 `projectFolder`와 `projectShown`에 답하고, 그 page-wire case가 start case와 함께 기록된다.
 - F1679: 주석 3개가 한국어 label을 영어로 가리키고, settings tab 시험이 page-wire finish를 await한다.
 - F1678: workbench 시험 8개의 page-wire case와 그것이 가리키는 start case 5개가 현재 page에서 기록되었다.
 - F1677: F1635 전에 기록된 view-wire case 42개에서 log clock step이 제거되어 reader가 받아들인다.

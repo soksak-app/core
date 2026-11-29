@@ -269,6 +269,14 @@ function knownReplies() {
   replies.windowState = () => ({ result: storedWorkspace === null || storedWorkspace.geometry === undefined ? null : structuredClone(storedWorkspace.geometry) });
   replies.projectRemoveAsk = () => ({ result: true });
   replies.projectRelease = () => ({ result: null });
+  // A folder check of a seeded project answers its root and identity, as the host reads them from the folder; a folder that no seeded
+  // project names has no known reply, so the test declares it.
+  replies.projectFolder = (sent) => {
+    const project = storedWorkspace?.projects.find((item) => item.root === sent.payload);
+    return project === undefined ? undefined : { result: { root: project.root, identity: project.identity } };
+  };
+  // A publication of the shown project answers null, as the host answers it.
+  replies.projectShown = () => ({ result: null });
   // A removal of a project takes it out of the seeded workspace; a removal of an unknown project answers null, as workspace.go does.
   replies["workspace:remove"] = (sent) => {
     if (storedWorkspace === null) return { result: true };
@@ -708,6 +716,16 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
       for (const [key, value] of Object.entries({ geometry, open, settingsError })) if (value !== undefined) storedWorkspace[key] = structuredClone(value);
       // Each seeded project root is a seeded value: the page receives the root, and a recording writes it as root-<id>.
       for (const project of storedWorkspace.projects) wire.seedVariable(`root-${project.id}`, { type: "string", example: project.root });
+    },
+    /**
+     * Changes the stored workspace of a recording, as a write of another program to the stored files does: `update` receives the seeded
+     * snapshot and changes it in place, and the later snapshots and patches of the recording answer from it. A replay plays the replies of
+     * the case, so it ignores the change.
+     */
+    writeStoredWorkspace(update) {
+      if (!recording) return;
+      if (storedWorkspace === null) throw wire.fail("writeStoredWorkspace requires a seeded workspace");
+      update(storedWorkspace);
     },
     /** Declares the stored snapshot that the next snapshot call of a recording answers, such as the snapshot after the host refused a file. */
     declareNextSnapshotReply(snapshot) {

@@ -16,6 +16,16 @@ const project = { id: "prj-alpha", root: "/work/alpha" };
 const VALUES = JSON.parse(readFileSync(new URL("../../../docs/spec/cases/project-data/values.json", import.meta.url), "utf8"));
 
 const wire = selectPageWire("project-data-writes-session");
+// A recording answers from the stored project, and the store refuses the one patch that a test declares before its write.
+wire.seedWorkspace({ projects: { format: 4, projects: structuredClone(stored) }, open: [] });
+// Every patch of this file waits for its release: a test declares the hold of each patch before the write that sends it.
+const holdPatch = () => wire.holdNext("workspace:patch");
+const refuseNextPatch = () => { holdPatch(); wire.declareReply("workspace:patch", [{ error: "the disk is full" }]); };
+/** Stores the JSON text `text` as the key point of the plugin ordered, as a write of another program to the store does. */
+const storePoint = (text) => wire.writeStoredWorkspace((workspace) => {
+  const [stored] = workspace.projects;
+  stored.plugins = { ...stored.plugins, ordered: { point: { format: 1, value: JSON.parse(text) } } };
+});
 
 // The window of the page: its address, its history and the error event that the page reports failures through.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
@@ -60,6 +70,8 @@ async function registryChanged() {
 // contract: project-data.write.keeps-the-keys-before-it
 test("two writes in a row keep both keys, and the store takes them in order", { timeout: 5000 }, async () => {
   const start = patchCalls().length;
+  holdPatch();
+  holdPatch();
   const first = data().set("first", "one");
   const second = data().set("second", "two");
   await drained();
@@ -77,6 +89,7 @@ test("two writes in a row keep both keys, and the store takes them in order", { 
 test("a read of the store that a write outran keeps the write", { timeout: 5000 }, async () => {
   const heard = [];
   const stop = onDataChange((_project, _plugin, key) => heard.push(key));
+  holdPatch();
   const third = data().set("third", "three");
   await drained();
   await registryChanged();
@@ -90,6 +103,7 @@ test("a read of the store that a write outran keeps the write", { timeout: 5000 
 
 // contract: project-data.write.refusal-answers-the-view
 test("a write that the store refuses answers the view and leaves the project as it was", { timeout: 5000 }, async () => {
+  refuseNextPatch();
   const refused = data().set("first", "lost");
   await drained();
   assert.equal(data().get("first"), "lost");
@@ -99,7 +113,9 @@ test("a write that the store refuses answers the view and leaves the project as 
 });
 
 test("a refused write under a later write stays in the record of that later write", { timeout: 5000 }, async () => {
+  refuseNextPatch();
   const refused = data().set("first", "kept");
+  holdPatch();
   const later = data().set("second", "later");
   await drained();
   wire.release();
@@ -115,6 +131,7 @@ test("a refused write under a later write stays in the record of that later writ
 test("two replaces from one read keep the first, and the second answers false and writes nothing", { timeout: 5000 }, async () => {
   const start = patchCalls().length;
   const base = data().get("third");
+  holdPatch();
   const first = data().replace("third", base, "first change");
   const second = data().replace("third", base, "second change");
   // A refused replace settles at its call, so it is the first of the race; a replace that waits for the store is not settled yet.
@@ -135,7 +152,9 @@ test("a replace compares JSON values, whatever the form of their text", { timeou
   const ordered = viewDataOf(project, "ordered");
   for (const { stored: text, base, same } of VALUES) {
     // The host holds the JSON value of the text as the key point (the snapshot of the case), and the page reads it.
+    storePoint(text);
     await registryChanged();
+    if (same) holdPatch();
     const replaced = ordered.replace("point", JSON.parse(base), { next: 1 });
     if (same) {
       await drained();
@@ -149,7 +168,9 @@ test("a replace compares JSON values, whatever the form of their text", { timeou
 test("the value that a read answered is a base that a replace accepts", { timeout: 5000 }, async () => {
   const ordered = viewDataOf(project, "ordered");
   for (const { stored: text } of VALUES) {
+    storePoint(text);
     await registryChanged();
+    holdPatch();
     const replaced = ordered.replace("point", JSON.parse(JSON.stringify(ordered.get("point"))), { next: 1 });
     await drained();
     wire.release();
@@ -160,6 +181,7 @@ test("the value that a read answered is a base that a replace accepts", { timeou
 // contract: project-data.replace.refusal-answers-the-view
 test("a replace that the store refuses answers the view and leaves the value", { timeout: 5000 }, async () => {
   const before = data().get("third");
+  refuseNextPatch();
   const refused = data().replace("third", before, "lost");
   await drained();
   wire.release();

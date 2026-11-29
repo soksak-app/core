@@ -4,251 +4,19 @@
   "replay": false,
   "reason": "The page start sends the theme of the window and reports the window ready (setTheme, windowReady), and the held replies of the patches are settled by the test, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {},
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-alpha",
-            "root": "/work/alpha",
-            "identity": "alpha",
-            "title": "alpha",
-            "color": "#fff",
-            "named": 1,
-            "activeSpaceId": "spc-alpha",
-            "spaces": [
-              {
-                "id": "spc-alpha",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main"
-                    }
-                  }
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      }
-    },
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#000"
-        }
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#0e0f15",
-          "--card": "#171923",
-          "--fg": "#ececef",
-          "--muted": "#888a96",
-          "--edge": "#33364d",
-          "--rule": "#232534",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364d",
-          "--bg0": "#0b0b0f",
-          "--bg1": "#12141c",
-          "--bg2": "#171923",
-          "--line": "#232534",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
-    },
     "tab-bytes": {
       "type": "number",
       "example": 2,
       "source": "host"
+    },
+    "root-prj-alpha": {
+      "type": "string",
+      "example": "/work/alpha",
+      "source": "page"
     }
   },
+  "start": "start-75e96d4b",
   "steps": [
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": "$appearance"
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": "$snapshot"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
     {
       "call": {
         "name": "workspace",
@@ -353,11 +121,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -386,11 +153,16 @@
                   "second": {
                     "format": 1,
                     "value": "two"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "three"
                   }
                 }
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -407,11 +179,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -440,11 +211,16 @@
                   "second": {
                     "format": 1,
                     "value": "two"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "three"
                   }
                 }
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -598,11 +374,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -649,6 +424,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -665,11 +441,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -716,6 +491,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -778,11 +554,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -836,6 +611,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -852,11 +628,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -910,6 +685,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -972,11 +748,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1022,6 +797,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1038,11 +814,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1088,6 +863,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1150,11 +926,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1200,6 +975,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1216,11 +992,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1266,6 +1041,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1328,11 +1104,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1378,6 +1153,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1394,11 +1170,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1444,6 +1219,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1506,11 +1282,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1556,6 +1331,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1572,11 +1348,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1622,6 +1397,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1684,11 +1460,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1734,6 +1509,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1750,11 +1526,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1800,6 +1575,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1862,11 +1638,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1912,6 +1687,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -1928,11 +1704,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -1978,6 +1753,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2040,11 +1816,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2090,6 +1865,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2106,11 +1882,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2156,6 +1931,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2218,11 +1994,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2271,6 +2046,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2287,11 +2063,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2340,6 +2115,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2402,11 +2178,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2455,6 +2230,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2471,11 +2247,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2524,6 +2299,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2545,11 +2321,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2595,6 +2370,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2611,11 +2387,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2661,6 +2436,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2682,11 +2458,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2732,6 +2507,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2748,11 +2524,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2798,6 +2573,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2819,11 +2595,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2869,6 +2644,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2885,11 +2661,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -2935,6 +2710,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -2956,11 +2732,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3006,6 +2781,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3022,11 +2798,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3072,6 +2847,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3093,11 +2869,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3143,6 +2918,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3159,11 +2935,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3209,6 +2984,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3230,11 +3006,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3280,6 +3055,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3296,11 +3072,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3346,6 +3121,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3367,11 +3143,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3418,6 +3193,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3434,11 +3210,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3485,6 +3260,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3547,11 +3323,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3605,6 +3380,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3621,11 +3397,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3679,6 +3454,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3741,11 +3517,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3791,6 +3566,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3807,11 +3583,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3857,6 +3632,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3919,11 +3695,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -3969,6 +3744,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -3985,11 +3761,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4035,6 +3810,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4097,11 +3873,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4147,6 +3922,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4163,11 +3939,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4213,6 +3988,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4275,11 +4051,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4325,6 +4100,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4341,11 +4117,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4391,6 +4166,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4453,11 +4229,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4503,6 +4278,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4519,11 +4295,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4569,6 +4344,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4631,11 +4407,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4681,6 +4456,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4697,11 +4473,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4747,6 +4522,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4809,11 +4585,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4859,6 +4634,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4875,11 +4651,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -4925,6 +4700,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -4987,11 +4763,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5040,6 +4815,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5056,11 +4832,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5109,190 +4884,7 @@
               }
             }
           ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "patch",
-          "id": "prj-alpha",
-          "patch": {
-            "plugins": {
-              "probe": {
-                "first": {
-                  "format": 1,
-                  "value": "kept"
-                },
-                "second": {
-                  "format": 1,
-                  "value": "later"
-                },
-                "third": {
-                  "format": 1,
-                  "value": "first change"
-                }
-              },
-              "ordered": {
-                "point": {
-                  "format": 1,
-                  "value": {
-                    "next": 1
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": true,
-        "held": true
-      }
-    },
-    {
-      "notice": {
-        "event": "workspace-changed"
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
           "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": [
-                        1,
-                        "$tab-bytes"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-alpha",
-              "root": "/work/alpha",
-              "identity": "alpha",
-              "title": "alpha",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-alpha",
-              "spaces": [
-                {
-                  "id": "spc-alpha",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main"
-                      }
-                    }
-                  }
-                }
-              ],
-              "settings": {},
-              "plugins": {
-                "probe": {
-                  "first": {
-                    "format": 1,
-                    "value": "kept"
-                  },
-                  "second": {
-                    "format": 1,
-                    "value": "later"
-                  },
-                  "third": {
-                    "format": 1,
-                    "value": "first change"
-                  }
-                },
-                "ordered": {
-                  "point": {
-                    "format": 1,
-                    "value": {
-                      "x": [
-                        1,
-                        "$tab-bytes"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          ],
           "open": []
         }
       }
@@ -5355,11 +4947,194 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": [
+                        1,
+                        "$tab-bytes"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "$root-prj-alpha",
+              "identity": "alpha",
+              "title": "alpha",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-alpha",
+              "spaces": [
+                {
+                  "id": "spc-alpha",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      }
+                    }
+                  }
+                }
+              ],
+              "settings": {},
+              "plugins": {
+                "probe": {
+                  "first": {
+                    "format": 1,
+                    "value": "kept"
+                  },
+                  "second": {
+                    "format": 1,
+                    "value": "later"
+                  },
+                  "third": {
+                    "format": 1,
+                    "value": "first change"
+                  }
+                },
+                "ordered": {
+                  "point": {
+                    "format": 1,
+                    "value": {
+                      "x": [
+                        1,
+                        "$tab-bytes"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-alpha",
+          "patch": {
+            "plugins": {
+              "probe": {
+                "first": {
+                  "format": 1,
+                  "value": "kept"
+                },
+                "second": {
+                  "format": 1,
+                  "value": "later"
+                },
+                "third": {
+                  "format": 1,
+                  "value": "first change"
+                }
+              },
+              "ordered": {
+                "point": {
+                  "format": 1,
+                  "value": {
+                    "next": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true,
+        "held": true
+      }
+    },
+    {
+      "notice": {
+        "event": "workspace-changed"
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5405,6 +5180,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5421,11 +5197,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5471,6 +5246,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5533,11 +5309,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5583,6 +5358,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5599,11 +5375,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5649,6 +5424,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5711,11 +5487,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5761,6 +5536,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5777,11 +5553,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5827,6 +5602,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5889,11 +5665,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -5939,6 +5714,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -5955,11 +5731,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -6005,6 +5780,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -6067,11 +5843,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -6117,6 +5892,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -6133,11 +5909,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -6183,6 +5958,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -6245,11 +6021,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -6295,6 +6070,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -6311,11 +6087,10 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-alpha",
-              "root": "/work/alpha",
+              "root": "$root-prj-alpha",
               "identity": "alpha",
               "title": "alpha",
               "color": "#fff",
@@ -6361,6 +6136,7 @@
               }
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }

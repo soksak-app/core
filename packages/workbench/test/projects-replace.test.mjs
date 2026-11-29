@@ -65,6 +65,9 @@ await wire.finish();
  */
 async function start(name, { project = null } = {}) {
   wire = selectPageWire(name);
+  // A recording answers from the stored workspace of the two projects, and the host opens each project in this window.
+  wire.seedWorkspace({ settings: { format: 1, ...COMMON }, projects: { format: 4, projects: [PROJECT, OTHER] }, open: [] });
+  wire.declareReply("projectOpen", { result: { local: true } });
   history.replaceState(null, "", project === null ? location.pathname : `${location.pathname}?project=${project}`);
   order.length = 0;
   asks.length = 0;

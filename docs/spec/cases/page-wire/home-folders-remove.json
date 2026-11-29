@@ -4,108 +4,28 @@
   "replay": false,
   "reason": "The case calls windowReady, projectFolder, projectRemoveAsk, projectRelease and sidecarsRetain, which only the native host with windows answers (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "remove-cid": {
-      "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234.1",
-      "source": "page"
-    },
-    "page-identity": {
-      "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000470,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000810,
-      "source": "page"
-    },
     "folder-identity": {
       "type": "string",
       "example": "id"
     },
-    "notice-at": {
-      "type": "string",
-      "example": "2026-11-27T17:22:45.921+09:00",
-      "source": "page"
-    },
-    "notices-size": {
-      "type": "integer",
-      "example": 212
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000100
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000100
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#0e0f15",
-          "--card": "#171923",
-          "--fg": "#ececef",
-          "--muted": "#888a96",
-          "--edge": "#33364d",
-          "--rule": "#232534",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364d",
-          "--bg0": "#0b0b0f",
-          "--bg1": "#12141c",
-          "--bg2": "#171923",
-          "--line": "#232534",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "language-1": {
-      "type": "string",
-      "example": "ko",
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p4bb8b802-ad82-4804-92a1-e6c9c83a8e57.1",
-      "source": "page"
-    },
-    "notice-at-1": {
-      "type": "string",
-      "example": "2026-11-28T23:42:12.535+09:00",
+      "example": "p20e96d1b-84f4-498f-bad8-b09fefa43db9.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "4bb8b802-ad82-4804-92a1-e6c9c83a8e57",
+      "example": "20e96d1b-84f4-498f-bad8-b09fefa43db9",
+      "source": "page"
+    },
+    "root-prj-a": {
+      "type": "string",
+      "example": "/work/missing",
+      "source": "page"
+    },
+    "root-prj-b": {
+      "type": "string",
+      "example": "/work/here",
       "source": "page"
     }
   },
@@ -115,323 +35,33 @@
   "filter": [
     "notificationState"
   ],
+  "start": "start-c34d6da4",
   "steps": [
     {
       "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
+        "name": "projectFolder",
+        "payload": "$root-prj-a"
       }
     },
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-a",
-              "title": "test",
-              "root": "/work/missing",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "s",
-              "spaces": [
-                {
-                  "id": "s",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-a",
-                              "plugin": "fixture-library",
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-a"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-b",
-              "title": "here",
-              "root": "/work/here",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "s",
-              "spaces": [
-                {
-                  "id": "s",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-b",
-                              "plugin": "fixture-library",
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-b"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
+          "root": "/work/a",
+          "identity": "1:1"
         }
-      }
-    },
-    {
-      "call": {
-        "name": "appearance"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "mode": "light"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "setTheme",
-        "payload": "$theme-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "performance",
-        "payload": {
-          "action": "off"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "policy",
-          "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "snapshot"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "common": {},
-          "pluginData": {},
-          "projects": [
-            {
-              "id": "prj-a",
-              "title": "test",
-              "root": "/work/missing",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "s",
-              "spaces": [
-                {
-                  "id": "s",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-a",
-                              "plugin": "fixture-library",
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-a"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1
-                  }
-                }
-              ],
-              "settings": {}
-            },
-            {
-              "id": "prj-b",
-              "title": "here",
-              "root": "/work/here",
-              "identity": "id",
-              "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "s",
-              "spaces": [
-                {
-                  "id": "s",
-                  "title": "SPACE1",
-                  "layout": {
-                    "state": {
-                      "root": {
-                        "card": "main",
-                        "data": {
-                          "tabs": [
-                            {
-                              "id": "tab-b",
-                              "plugin": "fixture-library",
-                              "role": null
-                            }
-                          ],
-                          "activeId": "tab-b"
-                        }
-                      }
-                    },
-                    "leader": "main",
-                    "lastCard": 1
-                  }
-                }
-              ],
-              "settings": {}
-            }
-          ],
-          "open": []
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabState"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "notices"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "tabSessions"
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": []
-      }
-    },
-    {
-      "call": {
-        "name": "windowReady"
-      }
-    },
-    {
-      "reply": {
-        "result": null
       }
     },
     {
       "call": {
         "name": "projectFolder",
-        "payload": "/work/missing"
-      }
-    },
-    {
-      "reply": {
-        "error": "project directory does not exist: /work/missing"
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/here"
+        "payload": "$root-prj-b"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/here",
-          "identity": "id"
+          "root": "/work/a",
+          "identity": "1:1"
         }
       }
     },
@@ -447,34 +77,6 @@
     {
       "reply": {
         "result": true
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "noticesPut",
-          "notices": [
-            {
-              "id": "notice-1",
-              "kind": "error",
-              "title": "폴더가 없습니다.",
-              "text": "",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": false
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": 212
       }
     },
     {
@@ -502,7 +104,7 @@
     },
     {
       "reply": {
-        "result": null
+        "result": true
       }
     },
     {
@@ -517,13 +119,12 @@
       "reply": {
         "result": {
           "common": {},
-          "pluginData": {},
           "projects": [
             {
               "id": "prj-b",
               "title": "here",
-              "root": "/work/here",
-              "identity": "id",
+              "root": "$root-prj-b",
+              "identity": "$folder-identity",
               "color": "#fff",
               "named": 1,
               "activeSpaceId": "s",
@@ -555,6 +156,7 @@
               "settings": {}
             }
           ],
+          "pluginData": {},
           "open": []
         }
       }
@@ -567,7 +169,7 @@
             {
               "surface": "tab-b",
               "plugin": "fixture-library",
-              "root": "/work/here"
+              "root": "$root-prj-b"
             }
           ]
         }
@@ -582,69 +184,15 @@
     },
     {
       "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-2",
-              "level": "error",
-              "event": "workbench.record.error",
-              "fields": {
-                "where": "home project /work/missing",
-                "text": "폴더가 없습니다."
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "workspace",
-        "payload": {
-          "kind": "noticesPut",
-          "notices": [
-            {
-              "id": "notice-1",
-              "kind": "error",
-              "title": "폴더가 없습니다.",
-              "text": "",
-              "source": {
-                "kind": "core"
-              },
-              "actions": [],
-              "at": "$notice-at-1",
-              "count": 1,
-              "read": true
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": 212
-      }
-    },
-    {
-      "call": {
         "name": "projectFolder",
-        "payload": "/work/here"
+        "payload": "$root-prj-b"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/here",
-          "identity": "id"
+          "root": "/work/a",
+          "identity": "1:1"
         }
       }
     },
@@ -663,7 +211,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -675,7 +223,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

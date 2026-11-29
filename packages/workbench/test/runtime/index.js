@@ -91,6 +91,7 @@ export function selectPageWire(name) {
     declareReply: wire.declareReply,
     declareSettingsReply: wire.declareSettingsReply,
     declareNextSnapshotReply: wire.declareNextSnapshotReply,
+    writeStoredWorkspace: wire.writeStoredWorkspace,
     calls: wire.calls,
     unsubscribed: wire.unsubscribed,
     markStart: wire.markStart,
