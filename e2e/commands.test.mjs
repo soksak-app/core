@@ -382,8 +382,9 @@ for (const app of Object.values(APPS)) {
     assert.ok(afterMove.includes(moved.w) && !afterMove.includes(shown.w),
       `core.boundary.move returned before the card was drawn at ${moved.w}: ${afterMove}`);
 
-    await s.run("core.grid.size", { card: "right", axis: "x", size: cardOf(await s.get("core.grid"), "right").w + 40 });
-    const sized = cardOf(await s.get("core.grid"), "right");
+    // The size command takes the card that the split of the start card added.
+    await s.run("core.grid.size", { card: other, axis: "x", size: cardOf(await s.get("core.grid"), other).w + 40 });
+    const sized = cardOf(await s.get("core.grid"), other);
     const afterSize = await drawnWidths();
     assert.ok(afterSize.includes(sized.w),
       `core.grid.size returned before the card was drawn at ${sized.w}: ${afterSize}`);
