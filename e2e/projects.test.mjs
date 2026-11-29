@@ -256,11 +256,11 @@ for (const app of Object.values(APPS)) {
     await press(child, "core.settings-tab.nav", "nav:look");
     await child.until("core.settings-tab", (tab) => tab.scope === "project", "Look did not retain the selected project tab");
     await pressScope(child, "common");
-    // In the Global tab a setting that the project overrides shows the project value with its project mark (core.settings-tab.applied) and writes the
-    // project scope; every other setting shows and writes the common value (docs/spec/settings.md#scope-of-a-control).
-    const projectMode = await control(child, "core.settings-tab.choice", "mode");
-    assert.deepEqual({ value: projectMode.value, scope: projectMode.command.params.scope }, { value: "light", scope: "project" },
-      "the Global tab mode control must show and write the project value of mode");
+    // In the Global tab a setting that the project overrides shows and writes the common value, with the chip of the project value
+    // (core.settings-tab.applied) at the end of its row (docs/spec/settings.md#scope-of-a-control).
+    const commonMode = await control(child, "core.settings-tab.choice", "mode");
+    assert.deepEqual({ value: commonMode.value, scope: commonMode.command.params.scope }, { value: "dark", scope: "common" },
+      "the Global tab mode control must show and write the common value of mode");
     await control(child, "core.settings-tab.applied", "applied:mode", () => true,
       "the Global tab did not mark the project value of mode");
     // The page 작업 공간 holds the global settings projectOpening and sidebarWidth.
