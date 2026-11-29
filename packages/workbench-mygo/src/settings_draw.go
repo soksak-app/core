@@ -360,7 +360,9 @@ func stepperTargets(value, step, lo, hi float64) (down, up float64) {
 // err is not a tone (docs/spec/settings.md#controls) and an unknown tone is a defect of the builder.
 func (s *Shell) badgeColor(tone string) ui.Color {
 	switch tone {
-	case "ok", "acc":
+	case "ok":
+		return s.palette.Ok
+	case "acc":
 		return s.palette.Rail
 	case "warn":
 		return s.palette.Focus
