@@ -41,6 +41,32 @@ async function startSettingsTabPage(t, { setup = () => {}, connect = true, proje
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
   const dom = new JSDOM(readFileSync(new URL("../../index.html", import.meta.url), "utf8"), { url });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
+  // The page runs its timers as a browser page does: its timers end with the page. The global timers hold the handles that the window
+  // has armed, and closing the window clears them and restores the timers of the test process. jsdom itself schedules with the global
+  // timers, so the wrappers call the timers of Node.
+  const nodeTimers = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout, setInterval: globalThis.setInterval, clearInterval: globalThis.clearInterval };
+  const live = new Set();
+  globalThis.setTimeout = (callback, ms, ...args) => {
+    const handle = nodeTimers.setTimeout(() => { live.delete(handle); callback(...args); }, ms);
+    live.add(handle);
+    return handle;
+  };
+  globalThis.clearTimeout = (handle) => { live.delete(handle); nodeTimers.clearTimeout(handle); };
+  globalThis.setInterval = (callback, ms, ...args) => {
+    const handle = nodeTimers.setInterval(() => callback(...args), ms);
+    live.add(handle);
+    return handle;
+  };
+  globalThis.clearInterval = (handle) => { live.delete(handle); nodeTimers.clearInterval(handle); };
+  const close = () => {
+    dom.window.close();
+    for (const handle of live) {
+      nodeTimers.clearTimeout(handle);
+      nodeTimers.clearInterval(handle);
+    }
+    live.clear();
+    Object.assign(globalThis, nodeTimers);
+  };
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   // jsdom has no layout, so it has no scrollIntoView; the scroll of a picker is drawn in a window check, and this stub only lets the picker open.

@@ -1083,6 +1083,7 @@
 - F1290-11: The status bar is drawn by the bar components of the mygo and web workbenches, and its items keep their exposed names and commands.
 - F1289-2-7: The settings tab tests start from one of three start cases (settings-start-dark, settings-start-light, settings-start-stored-common) and play their own calls after it. A recording refuses to overwrite a case that has no start member.
 - F1289-2-7-1: A recording with PAGE_WIRE_RECORD writes only the case that the variable names, and it refuses any other case with an error that names the case file.
+- F1289-2-7-2: A settings test window closes with its test file, and its page timers are closed with it; the debug-switch test restores the switch it turns on.
 - F1289-2-4: The page starts its theme in one order: the appearance reply, the settings snapshot, the performance and log policy, then the host theme and the menu language, sent directly after it. The stored mode system follows the appearance of the system, and the page-wire cases record the calls of that order.
 - F1290-23: The project row name is 13 points at weight 600, from the declared metric home-row-name.
 - F1290-23: The project home brand shows the SOKSAK wordmark beside a 22-point logo and the line 어디서 시작할까? after it, from the declared metrics home-brand-gap, home-brand-logo, home-brand-name and home-brand-tag.
