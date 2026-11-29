@@ -326,29 +326,6 @@
     },
     {
       "call": {
-        "name": "exposureForward",
-        "payload": {
-          "id": 1,
-          "surface": "tab-cccccc",
-          "method": "command.run",
-          "params": {
-            "name": "fixture-close-modified.save",
-            "params": {},
-            "surface": "tab-cccccc"
-          }
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "result": null
-        },
-        "held": true
-      }
-    },
-    {
-      "call": {
         "name": "overlayHide",
         "payload": "picker"
       }
@@ -806,8 +783,8 @@
     {
       "reply": {
         "result": {
-          "x": 2,
-          "y": 2,
+          "x": "$tab-bytes",
+          "y": "$tab-bytes",
           "w": 1,
           "h": 1
         }
