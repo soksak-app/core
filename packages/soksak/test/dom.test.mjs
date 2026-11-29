@@ -2398,6 +2398,34 @@ test("a press on a divider that no gesture holds, whose number a held draw renum
   view.destroy();
 });
 
+test("a drag that renumbers two held dividers files each under its new key, though one takes the key the other leaves", () => {
+  const { window, host, grid, view } = mount();
+  // The seam of the top row is line 1 at 480 px, and the bottom row has seams on line 2 at 504 px and line 3 at 840 px. A drag of
+  // line 1 onto line 2 joins the two, so the held divider of line 3 becomes line 2 and takes the key that the divider of line 2
+  // leaves.
+  grid.replace({ root: { cut: "y", kids: [
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.4, node: { card: "a" } }, { share: 0.6, node: { card: "b" } }] } },
+    { share: 0.5, node: { cut: "x", kids: [{ share: 0.42, node: { card: "c" } }, { share: 0.28, node: { card: "d" } }, { share: 0.3, node: { card: "e" } }] } },
+  ] } });
+  view.render();
+  const top = host.querySelector('.sp-divider[data-axis="x"][data-line="1"]');
+  const second = host.querySelector('.sp-divider[data-axis="x"][data-line="2"]');
+  const third = host.querySelector('.sp-divider[data-axis="x"][data-line="3"]');
+  const far = grid.boundaryPos("x", 3);
+  pointer(window, third, "pointerdown", 1, far, 450);
+  pointer(window, second, "pointerdown", 2, grid.boundaryPos("x", 2), 450);
+  pointer(window, top, "pointerdown", 3, grid.boundaryPos("x", 1), 150);
+  pointer(window, top, "pointermove", 3, grid.boundaryPos("x", 2) - 3, 150);
+  assert.equal(grid.lines("x").length, 4, "the drag joined the two seams");
+  assert.equal(third.isConnected, true, "the divider of the far seam stays");
+  assert.equal(third.dataset.line, "2", "and carries the line its seam now has");
+  assert.equal(third.dataset.dragging, "true", "and the finger still holds it");
+  pointer(window, third, "pointermove", 1, far + 40, 450);
+  assert.ok(Math.abs(grid.boundaryPos("x", 2) - (far + 40)) < 1e-6, "the finger drives the far seam");
+  for (const [id, el] of [[1, third], [2, second], [3, top]]) pointer(window, el, "pointerup", id, 0, 0);
+  view.destroy();
+});
+
 test("a mouse drag on a divider that a change removed drives no boundary", () => {
   const changes = [];
   const { window, host, grid, view } = mount({ onChange: (reason) => changes.push(reason) });

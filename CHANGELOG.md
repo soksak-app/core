@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1690-7: A test of the layout view catches the breaks refile-order, across-start and refile-taken.
 - F1690-6: Tests of the layout view catch the breaks press-line-of and stands-renumbered.
 - F1690-4: The layout geometry keeps no code for slots of zero width or lines that no card reads, which no plane of the grid has, and the three breaks of that code are gone.
 - F1690-3: Tests of the layout library catch the breaks inside-out and stands-inside.
