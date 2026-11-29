@@ -218,6 +218,20 @@ func orderButtons(b *settingsBuilder, key string, order []any, index int, scope 
 	return []*SettingsControl{up, down}
 }
 
+// orderButtons are the buttons ↑ and ↓ of the row at index of the order of key, which run core.settings.change with the whole new order;
+// the ↑ of the first row and the ↓ of the last row are disabled.
+func orderButtons(b *settingsBuilder, key string, order []any, index int, scope string) []*SettingsControl {
+	up := b.button(fmt.Sprintf("order:%s:%d:up", key, index), "core.settings-tab.order", "↑", "core.settings.change",
+		map[string]any{"key": key, "value": swapped(order, index, index-1), "scope": scope})
+	up.title = "위로"
+	up.Disabled = index == 0
+	down := b.button(fmt.Sprintf("order:%s:%d:down", key, index), "core.settings-tab.order", "↓", "core.settings.change",
+		map[string]any{"key": key, "value": swapped(order, index, index+1), "scope": scope})
+	down.title = "아래로"
+	down.Disabled = index == len(order)-1
+	return []*SettingsControl{up, down}
+}
+
 // swapped is the order with the entries at a and b exchanged, which the order buttons write. The button of the first row (up) and of
 // the last row (down) is disabled and never runs, so its value is the order unchanged, which keeps the index in range.
 func swapped(list []any, a, b int) []any {
