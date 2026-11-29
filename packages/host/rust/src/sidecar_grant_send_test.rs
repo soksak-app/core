@@ -122,3 +122,75 @@ fn grant_request_to_an_undeclared_grant_sidecar_is_refused() {
         "sidecar fixture-grant: does not serve folder grant requests"
     );
 }
+
+/// An owner of a window that is named by its key, for a surface that another window owns.
+#[derive(Clone)]
+struct KeyedOwner(&'static str);
+
+impl Owner for KeyedOwner {
+    fn key(&self) -> String {
+        self.0.into()
+    }
+
+    fn root(&self) -> Result<String, String> {
+        Ok("/project".into())
+    }
+
+    fn deliver(&self, _message: Message) {}
+
+    fn deliver_failure(&self, _failure: Failure) {}
+}
+
+// contract: sidecars.requests.refuses-grant-folder
+#[test]
+fn grant_request_for_a_surface_of_another_window_is_refused() {
+    let folder = crate::test_folder::Folder::new();
+    let declaration = SidecarDeclaration {
+        name: "fixture-grant".into(),
+        folder: folder.path().to_path_buf(),
+        data: r#"{"executable":"grant","displayName":"soksak://sidecar/probe","protocol":1,"grant":true}"#
+            .as_bytes()
+            .to_vec(),
+        error: None,
+        version: "0.0.1".into(),
+        dependents: Vec::new(),
+    };
+    let sidecars =
+        Sidecars::<KeyedOwner>::new(&[declaration], folder.path().to_path_buf()).unwrap();
+    let (sender, receiver) = sync_channel(4);
+    {
+        let mut state = sidecars.core.state.lock().unwrap();
+        state.running.insert(
+            "fixture-grant".into(),
+            Process {
+                child: None,
+                exit: None,
+                outbox: sender,
+                writing: Arc::new(LineWrite::default()),
+                persistent: None,
+                plugins: Vec::new(),
+                surfaces: HashSet::new(),
+                closed_surfaces: HashSet::new(),
+                read_ended: None,
+                terminated: Default::default(),
+            },
+        );
+        state.owners.insert("tab-1".into(), KeyedOwner("window-b"));
+    }
+    let body = RawValue::from_string(r#"{"operation":"list"}"#.into()).unwrap();
+    let error = sidecars
+        .send_grant_at_root(
+            &KeyedOwner("window-a"),
+            "fixture-grant",
+            "tab-1",
+            &folder.path().display().to_string(),
+            &body,
+            &[],
+        )
+        .unwrap_err();
+    assert_eq!(error, "surface tab-1 belongs to another window");
+    assert!(
+        matches!(receiver.try_recv(), Err(TryRecvError::Empty)),
+        "a refused grant request reached the sidecar"
+    );
+}
