@@ -3,6 +3,1108 @@
   "description": "The page starts at the library, reads the registry with one project of three spaces, opens the project, shows the question about the modified tab of the active space twice, keeps the tab on the first answer, discards its changes on the second, and writes the layout of the project after each removal of a space.",
   "replay": false,
   "reason": "The page start sends the theme of the window, and the project open sends the folder, the open and the shown project of the window, and the question about a modified tab shows a native modal, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": [
+    {
+      "call": {
+        "name": "notificationState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "authorization": "notDetermined",
+          "error": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbbb",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-bbbbbb"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-cccccc"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-cccccc",
+                  "title": "SPACE3",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-dddddd",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-dddddd"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "performance",
+        "payload": {
+          "action": "off"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "info",
+            "input": "error",
+            "call": "info",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setTheme",
+        "payload": "$theme-1"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "setMenuLanguage",
+        "payload": "ko"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbbb",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-bbbbbb"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-cccccc"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-cccccc",
+                  "title": "SPACE3",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-dddddd",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-dddddd"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/one"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/one",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "prj-one",
+          "root": "/work/one",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-1"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "pluginData": {},
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "/work/one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-bbbbbb",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-bbbbbb"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-bbbbbb",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-cccccc",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-cccccc"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                },
+                {
+                  "id": "spc-cccccc",
+                  "title": "SPACE3",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-dddddd",
+                              "plugin": "fixture-space-close",
+                              "title": "document",
+                              "role": null
+                            }
+                          ],
+                          "activeId": "tab-dddddd"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "open": []
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "clock"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "ts_us": 1791000000000456,
+          "mono_ns": 5000000789
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.clock",
+              "fields": {
+                "trip_us": 0,
+                "resolution_us": 1
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.project.operation",
+              "fields": {
+                "action": "open",
+                "project": "prj-one"
+              },
+              "cids": [
+                "$generated-1"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "prj-one",
+            "root": "/work/one",
+            "title": "one"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(255, 255, 255)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 1,
+          "h": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsRetain",
+        "payload": {
+          "surfaces": [
+            {
+              "surface": "tab-bbbbbb",
+              "plugin": "fixture-space-close",
+              "root": "/work/one"
+            },
+            {
+              "surface": "tab-dddddd",
+              "plugin": "fixture-space-close",
+              "root": "/work/one"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "closed": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "spaces": [
+              {
+                "id": "spc-aaaaaa",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbbb",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ],
+                        "activeId": "tab-bbbbbb"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "spc-bbbbbb",
+                "title": "SPACE2",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-cccccc",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null
+                          }
+                        ],
+                        "activeId": "tab-cccccc"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "spc-cccccc",
+                "title": "SPACE3",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-dddddd",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null
+                          }
+                        ],
+                        "activeId": "tab-dddddd"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "spc-aaaaaa",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "spaces": [
+              {
+                "id": "spc-aaaaaa",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-bbbbbb",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ],
+                        "activeId": "tab-bbbbbb"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              },
+              {
+                "id": "spc-cccccc",
+                "title": "SPACE3",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-dddddd",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null
+                          }
+                        ],
+                        "activeId": "tab-dddddd"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "spc-aaaaaa",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "overlayShow",
+        "payload": {
+          "id": "picker",
+          "title": "● f document 탭에 저장하지 않은 변경이 있습니다",
+          "rect": {
+            "x": 2,
+            "y": 2,
+            "w": 0,
+            "h": 0
+          },
+          "mode": "menu",
+          "card": {
+            "x": 0,
+            "y": 0,
+            "w": 0,
+            "h": 0
+          },
+          "className": "picker",
+          "html": "<div class=\"picker__head\">● f document 탭에 저장하지 않은 변경이 있습니다</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"discard\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">저장하지 않고 닫기</span><small></small></button><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"keep\" data-active=\"false\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:1}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\">undefined</svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">닫지 않기</span><small></small></button>",
+          "css": ".card { --bw: 1px; --divider: 1px; }",
+          "border": "rgb(255, 255, 255)",
+          "radius": 0
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 2,
+          "y": 2,
+          "w": 1,
+          "h": 1
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "overlayHide",
+        "payload": "picker"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "sidecarsRetain",
+        "payload": {
+          "surfaces": [
+            {
+              "surface": "tab-dddddd",
+              "plugin": "fixture-space-close",
+              "root": "/work/one"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "closed": 0
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "prj-one",
+          "patch": {
+            "spaces": [
+              {
+                "id": "spc-cccccc",
+                "title": "SPACE3",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-dddddd",
+                            "plugin": "fixture-space-close",
+                            "title": "document",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ],
+                        "activeId": "tab-dddddd"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "spc-cccccc",
+            "named": 2
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": 7
+              }
+            },
+            {
+              "ts_us": 1791000000000456,
+              "mono_ns": 5000000789,
+              "start": "$generated-2",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
   "variables": {
     "theme": {
       "type": "object",

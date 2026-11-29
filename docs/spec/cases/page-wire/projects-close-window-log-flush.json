@@ -246,8 +246,18 @@
     }
   },
   "steps": [
-    {"call": {"name": "appearance"}},
-    {"reply": {"result": {"mode": "light"}}},
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "mode": "light"
+        }
+      }
+    },
     {
       "call": {
         "name": "appearance"
