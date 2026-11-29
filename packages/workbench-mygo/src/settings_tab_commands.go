@@ -58,6 +58,8 @@ func (s *Shell) registerSettingsTabCommands() {
 		if value.More {
 			w.browse.limit += settingsBrowseFirst
 		}
+		// The command opens the page Browse from any page, with no chosen plugin and no find text (docs/spec/settings.md#browse).
+		w.page, w.chosen, w.find = "browse", "", ""
 		return nil
 	})
 	windowAct(s, "core.settings-tab.undo", func(windowParam) error {
