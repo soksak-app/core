@@ -215,3 +215,22 @@ test("a card inserted at an edge of the plane takes its size from every kid in p
   assert.equal(grid.insertAt("x", 0, { id: "rail", size: 200 }), "rail");
   assert.deepEqual(["rail", "a", "b"].map((id) => Number(grid.rect(id).w.toFixed(6))), [200, 240, 560]);
 });
+
+test("a plane whose cards stand at zero width inside the gaps still takes an insert", () => {
+  // Cards made in a plane narrower than the gap and widened later stand inside the gaps at zero width. They have no area to
+  // lose, so they refuse no insert; the insert gives the new card a width.
+  const grid = new Soksak(undefined, { width: 103, height: 45, gap: 40, minWidth: 0, minHeight: 1, snap: "off" });
+  grid.splitToward("card", "right");
+  grid.resize(1789, 359);
+  grid.splitToward("card-1", "left");
+  grid.splitToward("card-2", "right");
+  assert.equal(grid.setSize("card-3", "x", 902), true);
+  grid.splitToward("card-3", "bottom");
+  grid.splitToward("card", "right");
+  assert.equal(grid.move("card-4", "card-5", "right"), true);
+  const flat = [...grid.rects()].filter(([, r]) => r.w === 0).map(([id]) => id);
+  assert.deepEqual(flat, ["card", "card-5", "card-2", "card-1"], "four cards stand inside the gaps");
+  const rail = grid.insertAt("x", 1, { size: 136 });
+  assert.equal(rail, "card-6", "the insert is taken");
+  assert.ok(grid.rect(rail).w > 0, `the inserted card has a width, not ${grid.rect(rail).w}`);
+});

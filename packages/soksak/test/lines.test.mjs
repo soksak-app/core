@@ -471,3 +471,19 @@ test("the heads above a card or a box come from its last layout, and an id that 
   assert.equal(grid.headsAbove("c2"), 0, "a card that no box surrounds has no heads above it");
   assert.throws(() => grid.headsAbove("none"), /soksak: "none" is no card or box of the grid/);
 });
+
+test("a divider whose insets cover its stretch is drawn with no length, never a negative one", () => {
+  // In a plane smaller than two gaps the cards on the two sides of a stretch inset as far as the stretch is long, and the
+  // rounding of the two insets can put the far end before the near one. The CSSOM discards a negative length.
+  const grid = new Soksak(undefined, { width: 119, height: 65, gap: 24, minWidth: 1, minHeight: 0, snap: "merge", snapDistance: 7 });
+  grid.split("card", "y");
+  grid.moveBoundary("y", 1, 38);
+  grid.split("card", "x");
+  grid.split("card", "y");
+  assert.equal(grid.move("card-2", "card-3", "top"), true);
+  grid.splitToward("card-2", "left");
+  const stretch = grid.dividers().find((d) => d.key === "x:1:1");
+  assert.ok(stretch, "the stretch x:1:1 is drawn");
+  for (const d of grid.dividers()) assert.ok(d.w >= 0 && d.h >= 0, `${d.key} is ${d.w}x${d.h}`);
+  assert.equal(stretch.h, 0, "the covered stretch has no length");
+});
