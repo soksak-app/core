@@ -2073,6 +2073,10 @@ export function setGap(half) {
     return [plane.clientWidth, plane.clientHeight];
   });
   alignPlane(plane);
+  // A hidden plane, such as while the settings tab or the project home is in front, measures 0 by 0. That size gives every card no
+  // area and refuses every window sidebar, so the grid keeps its size, and the observer of the layout view gives it the size of the
+  // shown plane (hostResized of packages/soksak/src/dom.ts).
+  if (width <= 0 || height <= 0) return;
   grid.resize(width, height);
 }
 
