@@ -178,7 +178,7 @@ test("a project home render keeps the controls of unchanged project rows in the 
   assert.ok(controls.every((control) => control.isConnected), "a row control of the first render is no longer in the document");
 });
 
-test("the declared cmd+o command focuses the project home search field and rejects a shown workspace", { timeout: 5000 }, async () => {
+test("the declared cmd+o command focuses the project home search field, cmd+Backspace in the field runs core.home.confirm, and cmd+o rejects a shown workspace", { timeout: 5000 }, async () => {
   const shortcut = JSON.parse(readFileSync(new URL("../shortcuts.json", import.meta.url), "utf8")).shortcuts
     .find((row) => row.key === "cmd+o" && row.owner === "workbench");
   assert.equal(shortcut?.command, "core.home.search.focus", "the workbench cmd+o row does not name the project home search focus");
@@ -192,6 +192,12 @@ test("the declared cmd+o command focuses the project home search field and rejec
   home.render();
   await registry.run(shortcut.command, {});
   assert.equal(document.activeElement.dataset.expose, "core.home.search");
+  // Cmd+Backspace in the focused search field runs the declared command core.home.confirm {answer: ask} of its shortcut row, which asks
+  // the removal of the selected row, as the design's launcher input does; the field keeps its text.
+  document.activeElement.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Backspace", metaKey: true, bubbles: true, cancelable: true }));
+  await registry.commandsEnded();
+  assert.equal(home.state().confirming, "a", "cmd+Backspace in the search field does not ask the removal of the selected row");
+  await registry.run("core.home.confirm", { answer: "no" });
   // The window starts with a project in its address, so the workspace is shown and the project home is not.
   dom.reconfigure({ url: "http://localhost/?project=a" });
   begin({ common: {}, projects: [{ id: "a", title: "alpha", root: "/work/a", color: "#fff", named: 1, activeSpaceId: "a-s", spaces: [{ id: "a-s", title: "SPACE1", layout: fresh() }], settings: {} }], open: [] });
@@ -237,16 +243,6 @@ test("the search field shows the shortcut of its focus command after the field",
   const { root } = mount([project("a", "alpha")]);
   await settled();
   assert.equal(root.querySelector(".home__search .home__search-key")?.textContent, "⌘O", "the search field shows no caption ⌘O");
-});
-
-test("cmd+Backspace in the focused search field asks the removal of the selected row, as the design's launcher input does", async () => {
-  const { root, home } = mount([project("a", "alpha"), project("b", "bravo")]);
-  await settled();
-  home.render();
-  const input = root.querySelector(".home__search input");
-  input.focus();
-  input.dispatchEvent(new dom.window.KeyboardEvent("keydown", { key: "Backspace", metaKey: true, bubbles: true, cancelable: true }));
-  assert.equal(home.state().confirming, "a", "cmd+Backspace in the search field does not ask the removal of the selected row");
 });
 
 test("the project home has the import button, which focuses the search field where the address is typed", async () => {

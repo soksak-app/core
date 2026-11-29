@@ -46,13 +46,14 @@ export function createHome(root) {
     brand: parts.homeBrand(), search: parts.homeSearch(), actions: actionsRow, list, hint: parts.homeHint(),
   }));
   const search = root.querySelector('[data-expose="core.home.search"]');
-  // Cmd+Backspace in the search field asks the removal of the selected row, as the design's launcher input does; the field keeps its text
-  // (docs/spec/projects.md#project-home). The event stops here, so the window shortcut does not ask it again.
+  // Cmd+Backspace in the search field runs the declared command of its shortcut row, core.home.confirm {answer: ask}, which asks the removal
+  // of the selected row, as the design's launcher input does; the field keeps its text (docs/spec/projects.md#project-home). The event
+  // stops here, so the window shortcut does not run the command again.
   search.addEventListener('keydown', (event) => {
     if (event.key !== 'Backspace' || !event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();
-    actions.confirm(undefined, 'ask');
+    run('core.home.confirm', { answer: 'ask' });
   });
   const errors = errorToasts(root.ownerDocument);
   // Keeps the rows of the last render, so that a row which did not change stays in the document.

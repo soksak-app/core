@@ -305,34 +305,6 @@
     },
     {
       "call": {
-        "name": "projectFolder",
-        "payload": "/work/b"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/a",
-          "identity": "1:1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/a"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/a",
-          "identity": "1:1"
-        }
-      }
-    },
-    {
-      "call": {
         "name": "log",
         "payload": {
           "action": "batch",
@@ -496,7 +468,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 5
+                "count": 3
               }
             },
             {
@@ -508,7 +480,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 6
+                "count": 4
               }
             },
             {
@@ -520,7 +492,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 1
+                "count": 3
               }
             },
             {

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1303-2-3: The search field of the web project home runs `core.home.confirm {answer: ask}` through the registry for cmd+Backspace, and the shortcut row window check passes on the three hosts.
 - F1669-1: The notification surface check takes its stills through `readStillCapture`, so the session tracks their folders.
 - F1661-2: The browse window check requires that the more button is absent for a catalog of fewer than 30 plugins.
 - F1290-11-3: The mygo shell draws each toast once, in its overlay; `drawWork` no longer draws the toasts a second time.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1303-2-3: web project home의 검색 field가 cmd+Backspace에 registry로 `core.home.confirm {answer: ask}`를 실행하고, 단축키 행 window 검사가 세 host에서 통과한다.
 - F1669-1: 알림 surface 검사가 `readStillCapture`로 still을 찍어서 session이 그 폴더를 추적한다.
 - F1661-2: 찾아보기 window 검사가 30개보다 적은 plugin의 catalog에서 더 보기 버튼이 없음을 요구한다.
 - F1290-11-3: mygo shell이 각 toast를 overlay에서 한 번만 그리고, `drawWork`는 더 이상 toast를 두 번째로 그리지 않는다.

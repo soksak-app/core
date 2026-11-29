@@ -34,12 +34,15 @@ for (const app of Object.values(APPS)) {
     assert.ok(await commandRuns(s, focused, "core.home.search.focus") >= 1, `${app.name}: cmd+o did not run core.home.search.focus`);
 
     await s.press("ArrowDown");
-    await s.until("core.home", (home) => home.rows.some((row) => row.selected), "no row of the project home is selected");
+    // core.home names the selected project by its id, and rows are the project ids in the order shown.
+    await s.until("core.home", (home) => home.selected !== null && home.rows.includes(home.selected), "no row of the project home is selected");
     const asked = currentEventOffsets(s.app.configDir);
     await s.press("Backspace", { modifiers: ["command"] });
     assert.ok(await commandRuns(s, asked, "core.home.confirm") >= 1, `${app.name}: cmd+Backspace did not run core.home.confirm`);
-    await s.until("core.home", (home) => home.rows.some((row) => row.selected && row.confirming),
-      `${app.name}: cmd+Backspace did not ask for the selected row`);
+    // A row in its confirm state draws its cancel and remove buttons, the element core.home.confirm.
+    await s.presented();
+    const confirm = await s.rect("core.home.confirm", 0);
+    assert.ok(confirm.width > 0 && confirm.height > 0, `${app.name}: cmd+Backspace did not ask for the selected row`);
   });
 }
 
@@ -50,8 +53,11 @@ for (const app of Object.values(APPS)) {
     console.info(`START ${app.name}: cmd+shift+o runs no row`);
     const s = await open(t, app);
     await fresh(s, { log: EVERY_LEVEL, reads: [REGISTRY_COMMAND] });
+    const opened = currentEventOffsets(s.app.configDir);
     await s.run("core.projects.browse");
     await s.until("core.home", (home) => home.rows.length > 0, "the project home shows no row");
+    // The record of core.projects.browse can be written after its reply, so the offsets of the presses are read after that record.
+    await commandRuns(s, opened, "core.projects.browse");
 
     const from = currentEventOffsets(s.app.configDir);
     await s.press("o", { modifiers: ["command", "shift"] });
