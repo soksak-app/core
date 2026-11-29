@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { after } from "node:test";
 import { JSDOM } from "jsdom";
 import { pageMemorySaver } from "./memory-saver.mjs";
-import { selectPageWire, startPage } from "@soksak/runtime";
+import { registerFinish, registerStart, selectPageWire, startPage } from "@soksak/runtime";
 import { HostWorkspaceStore } from "../../host-store.js";
 
 /**
@@ -35,7 +35,7 @@ function caseSlug(name) {
  * setup may return {common, projects}, the stored snapshot of the window.
  * Returns {registry, core, settings, memory, run, status, control}.
  */
-export async function startSettingsTab(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = null } = {}) {
+async function startSettingsTabPage(t, { setup = () => {}, connect = true, project = null, refuse = null, wireCase = null } = {}) {
   const caseName = wireCase ?? settingsStartCase(t);
   // The address names the project of the window, as the window of a project does.
   const url = project === null ? "http://localhost/" : `http://localhost/?project=${encodeURIComponent(project)}`;
@@ -71,7 +71,7 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
     if (startWire) await startWire.finish();
   };
   if (t) t.after(finishTab);
-  else after(finishTab);
+  else registerFinish(finishTab);
   const settings = await import("../../settings.js");
   // setup may return the stored snapshot {common, projects} that the store holds at the start.
   Object.assign(memory, (await setup(settings)) ?? {});
@@ -107,6 +107,16 @@ export async function startSettingsTab(t, { setup = () => {}, connect = true, pr
   /** The control of the tab with the element name, optionally with its key or its index among the matches. */
   const control = (name, index = 0) => document.querySelectorAll(`[data-expose="${name}"]`)[index] ?? null;
   return { registry, core, settings, memory, run, status, control, document };
+}
+
+/**
+ * Starts the settings tab of a test. The start is registered with the runtime at the call, before its first await, so the file-level after hook
+ * of the runtime awaits it before the page-wire cases of the file finish (test/runtime/index.js).
+ */
+export function startSettingsTab(t, options) {
+  const start = startSettingsTabPage(t, options);
+  registerStart(start.then(() => {}, () => {}));
+  return start;
 }
 
 /** Opens the settings tab and mounts its content into the container of the window. */
