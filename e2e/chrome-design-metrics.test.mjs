@@ -2,8 +2,9 @@
 // sizes are the rects of the declared elements: the title bar row is 38 points (.tb), a card header is 28 points (.card-h), the top-bar
 // project chip is 24 points (.tchip), and a space tab is 22 points (.ptab). The colours are pixels of a frame that the window delivers,
 // at each element's rect, compared with the design tokens of the midnight theme in dark and light mode (themeVars in the design file):
-// the title bar background (--bg2), the active chip (.tchip.on, --bg4), the space tab row (--bg1), the active space tab (.ptab.on,
-// --acc-soft over --bg1) and an inactive space tab (.ptab, no fill). The card header font is not read here.
+// the title bar background (--bg2), the active chip (its project colour over --bg2, the tint of the selected project tab), the space
+// tab row (--bg1), the active space tab (.ptab.on, --acc-soft over --bg1) and an inactive space tab (.ptab, no fill). The card header
+// font is not read here.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -29,6 +30,9 @@ const MIDNIGHT = {
 };
 // The space of the active tab is --acc-soft, the accent at 17 percent over the background of the row.
 const ACCENT_SOFT_ALPHA = 0.17;
+// The selected project tab is its project colour at --project-tab-mix, 24 percent, over the title bar (app.css
+// .bar-tab[data-tinted=true], workbench.json).
+const PROJECT_TAB_MIX = 0.24;
 // The colour difference that a rendered pixel may differ from the design value, per channel.
 const COLOUR_TOLERANCE = 4;
 // The name of a card tab is drawn in glyph pixels. A pixel matches --fg2 within this difference per channel, and the name needs at least
@@ -63,9 +67,9 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** The rgb channels of the accent at ACCENT_SOFT_ALPHA over the background, which is the design's color-mix of --acc-soft. */
-function accentSoft(accent, background) {
-  return accent.map((value, index) => Math.round(value * ACCENT_SOFT_ALPHA + background[index] * (1 - ACCENT_SOFT_ALPHA)));
+/** The rgb channels of colour at alpha over the background, the design's color-mix of colour with transparent. */
+function over(colour, alpha, background) {
+  return colour.map((value, index) => Math.round(value * alpha + background[index] * (1 - alpha)));
 }
 
 /** Fails with a message when the rgb channels of the pixel at point differ from the expected ones by more than the tolerance. */
@@ -104,6 +108,7 @@ for (const app of Object.values(APPS)) {
     });
     await s.run("core.project.activate", { id: firstProject });
     const chips = await s.get("core.projects");
+    const projectColour = hexToRgb(chips.find((project) => project.id === firstProject).color);
     const chip = await s.rect("core.project-tab", chips.findIndex((project) => project.id === firstProject));
     const inactiveChip = await s.rect("core.project-tab", chips.findIndex((project) => project.id === second.id));
     assert.equal(chip.height, PROJECT_CHIP_HEIGHT, `${app.name}: the top-bar project chip is ${chip.height} points high, want ${PROJECT_CHIP_HEIGHT}`);
@@ -143,15 +148,16 @@ for (const app of Object.values(APPS)) {
       const token = MIDNIGHT[mode];
       await s.run("core.settings.theme", { name: "midnight", mode });
       await s.presented();
-      // The recording plans its still at its own start, so the time passed to stop must be read before the recording starts: a stop
-      // time read after the start is later than the only planned still, and stop refuses it (docs/spec/diagnostics.md).
+      // displayed is the display time of the refresh that shows the theme, which is up to one refresh after the reply, so a still
+      // planned at the start of the recording can precede it. The recording plans a still each refresh, stop ends it once a still
+      // requested at or after displayed has completed, and the last still shows the theme (docs/spec/endpoint.md).
       const start = (await s.presented()).displayed;
-      const recording = await s.record({ frames: 1 });
+      const recording = await s.record();
       const stopped = await recording.stop({ after: start });
       requireNoLostStills(recording.judge(), `the ${mode} recording`);
       const files = frames(stopped.frames);
       assert.ok(files.length >= 1, `${app.name}: the ${mode} recording holds no frame`);
-      const frame = readFrame(files[0]);
+      const frame = readFrame(files.at(-1));
 
       const bg1 = hslToRgb(token.bg1);
       const bg2 = hslToRgb(token.bg2);
@@ -159,12 +165,12 @@ for (const app of Object.values(APPS)) {
       const accent = hexToRgb(token.acc);
       // The title bar background, a point in its bottom strip clear of the text and the controls.
       assertColour(frame, { x: bar.x + 2, y: bar.y + bar.height - 4 }, bg2, `${app.name}: the ${mode} title bar background`);
-      // The active project chip is --bg4, and its padding is clear of the text.
+      // The active project chip is its project colour over the title bar, and its padding is clear of the text.
       // The inactive project chip has no fill over the title bar, which is --bg2.
       assertColour(frame, inside(inactiveChip), bg2, `${app.name}: the ${mode} inactive project chip fill`);
-      assertColour(frame, inside(chip), bg4, `${app.name}: the ${mode} active project chip fill`);
+      assertColour(frame, inside(chip), over(projectColour, PROJECT_TAB_MIX, bg2), `${app.name}: the ${mode} active project chip fill`);
       // The active space tab is --acc-soft over the row, and the inactive one has no fill over the row background --bg1.
-      assertColour(frame, inside(activeTab), accentSoft(accent, bg1), `${app.name}: the ${mode} active space tab fill`);
+      assertColour(frame, inside(activeTab), over(accent, ACCENT_SOFT_ALPHA, bg1), `${app.name}: the ${mode} active space tab fill`);
       assertColour(frame, inside(inactiveTab), bg1, `${app.name}: the ${mode} inactive space tab fill`);
       // The inactive card tab draws its name in --fg2: at least GLYPH_MIN_PIXELS pixels of its rect match that token.
       const fg2 = hslToRgb(token.fg2);
