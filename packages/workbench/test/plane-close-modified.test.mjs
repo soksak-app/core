@@ -21,6 +21,16 @@ const saveName = `${pluginId}.save`;
 const wire = selectPageWire("plane-close-modified-session");
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
 wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+// The save commands of the surface answer in the order of the saves: a save that succeeds, a refusal, a refusal with another text, then successes.
+wire.declareReply("exposureForward", [
+  { result: { result: null } },
+  { result: { error: { code: -32000, message: "write refused" } } },
+  { result: { error: { code: -32000, message: "first write refused" } } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+  { result: { result: null } },
+]);
 const drained = () => new Promise((resolve) => setImmediate(resolve));
 
 test(behaviorName, { timeout: 5000 }, async (t) => {
@@ -136,6 +146,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -153,6 +164,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -175,6 +187,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
     try {
       reports.reportModified(dirty, true);
       await ask(dirty);
+      wire.holdNext("exposureForward");
       plane.pickItem(0);
       await drained();
       await flushEvents();
@@ -189,6 +202,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
       draw();
       assert.ok((await loggedLines()).some((line) => line.includes(failure)), "the failed attempt must remain observable in the error log");
 
+      wire.holdNext("exposureForward");
       await ask(dirty);
       plane.pickItem(0);
       await drained();
@@ -226,6 +240,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   await ask(id);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -247,6 +262,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   reports.reportModified(id, true);
   let allowed = plane.settleModifiedTabsToClose();
   assert.equal(plane.pickerState().open, true);
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
@@ -258,6 +274,7 @@ test(behaviorName, { timeout: 5000 }, async (t) => {
   id = fresh();
   reports.reportModified(id, true);
   allowed = plane.settleModifiedTabsToClose();
+  wire.holdNext("exposureForward");
   plane.pickItem(0);
   await drained();
   await flushEvents();
