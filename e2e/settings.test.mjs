@@ -21,7 +21,7 @@ const controls = async (s) => (await s.get("core.settings-tab")).controls;
 
 /** The menu elements of the settings tab, which are not controls of a page. */
 const MENU_NAMES = ["core.settings-tab.nav", "core.settings-tab.scope", "core.settings-tab.close", "core.settings-tab.pane",
-  "core.settings-tab.find", "core.settings-tab.plugin-item", "core.settings-tab.badge", "core.settings-tab.chip"];
+  "core.settings-tab.find", "core.settings-tab.plugin-item", "core.settings-tab.dot", "core.settings-tab.badge", "core.settings-tab.chip"];
 
 /** Waits until the control is found by name and key. */
 async function control(s, name, key) {
@@ -167,7 +167,7 @@ for (const app of Object.values(APPS)) {
     await s.until("core.settings-tab", (tab) => tab.plugin === null && tab.listed.join() === list.listed.join(), "목록 did not return to the list");
   });
 
-  test(`${app.name}: the settings plugin page has no plugin operation and the Manage plugins control shows the installed plugins`, { timeout: 60000 }, async (t) => {
+  test(`${app.name}: the settings plugin page runs only its use switch as a plugin operation and the Manage plugins control shows the installed plugins`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
     const { plugin } = await fresh(s);
     await keepCommonSettings(s);
@@ -178,8 +178,12 @@ for (const app of Object.values(APPS)) {
     await section(s, "installed");
     await press(s, "core.settings-tab.plugin", `plugin:${plugin}`);
     const page = await s.until("core.settings-tab", (tab) => tab.plugin === plugin, `the ${plugin} page did not open`);
-    assert.deepEqual(page.controls.filter((c) => c.command?.name.startsWith("core.plugins.")), [],
-      "the settings plugin page still runs plugin operations");
+    // The row 사용 of an installed plugin holds its switch, which disables the enabled plugin; the page runs no other plugin operation
+    // (Plugin page in docs/spec/settings.md).
+    assert.deepEqual(page.controls.filter((c) => c.command?.name.startsWith("core.plugins."))
+      .map((c) => ({ name: c.name, command: c.command.name, plugin: c.command.params?.plugin })),
+    [{ name: "core.settings-tab.plugins.switch", command: "core.plugins.disable", plugin }],
+    "the settings plugin page runs a plugin operation other than its use switch");
     await s.run("core.settings-tab.back");
     await s.until("core.settings-tab", (tab) => tab.plugin === null, "the back link did not return to the list");
     await s.run("core.plugins.browse");
@@ -213,9 +217,14 @@ for (const app of Object.values(APPS)) {
 
     // The section select adds the chosen registered section and appends it to the set (docs/spec/settings.md#stored-sets-and-links).
     const addControl = (await s.get("core.settings-tab")).controls.find((c) => c.name === "core.settings-tab.add");
-    const registered = addControl.groups.flatMap((g) => g.values);
+    // The status lists the option values of the select; the first option is the 섹션 추가… prompt, and the registered sections follow,
+    // grouped by plugin in plugin order (docs/spec/settings.md#status).
+    assert.equal(addControl.options[0], "", "the first option of the select is not its prompt");
+    const registered = addControl.options.slice(1);
     assert.equal(registered.length, 5, "the layout probe and the plain view probe declare five sections");
-    assert.deepEqual(addControl.groups.map((g) => g.label), ["Layout probe", "Plain view probe"]);
+    const pluginOf = (section) => section.slice(0, section.indexOf("."));
+    assert.deepEqual([...new Set(registered.map(pluginOf))], ["layoutprobe", "probeplain"],
+      `the sections are not grouped by plugin in plugin order: ${registered.join(", ")}`);
     const three = registered.slice(0, 3);
     for (const [index, section] of three.entries()) {
       await pressWhere(s, "core.settings-tab.add", () => true, section, "section");
@@ -254,14 +263,19 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: layout value settings change the inset sidebar widths`, { timeout: 60000 }, async (t) => {
     const s = await open(t, app);
     await fresh(s);
+    await keepCommonSettings(s);
     await cardSidebar(s, { sections: CARD_SECTIONS });
     await s.run("core.settings.set", { patch: { sidebarWidth: 150, sidebarMinWidth: 140 }, scope: "common" });
     const grid = await s.until("core.grid", (value) => value.cards.some((card) => card.sidebars?.left?.size === 150),
       "an internal card sidebar did not open at sidebarWidth");
     const card = grid.cards.find((item) => item.sidebars?.left);
     await assert.rejects(s.run("core.card.sidebar.size", { card: card.id, side: "left", size: 130 }), /140 to 480/);
-    await assert.rejects(s.run("core.settings.set", { patch: { sidebarMinWidth: 200 }, scope: "common" }),
-      /sidebarMinWidth .*sidebarWidth .*sidebarMaxWidth/);
+    // A value outside its own range is refused, and a relation between valid values is stored, which the group shows by its rule line
+    // (Layout values in docs/spec/settings.md).
+    await assert.rejects(s.run("core.settings.set", { patch: { sidebarMinWidth: 50 }, scope: "common" }), /sidebarMinWidth/);
+    await s.run("core.settings.set", { patch: { sidebarMinWidth: 200 }, scope: "common" });
+    await s.until("core.settings", (value) => !value.saving && value.values.sidebarMinWidth === 200,
+      "a minimum width above sidebarWidth was not stored");
   });
 
   test(`${app.name}: an invalid stored set or link is rejected when it is changed and when it is loaded`, { timeout: 60000 }, async (t) => {
@@ -351,8 +365,9 @@ for (const app of Object.values(APPS)) {
     await assert.rejects(s.run("core.settings.set", { patch: { cardSidebar: "inset" }, scope: "common" }), /Unknown setting: cardSidebar/);
     await s.run("core.settings.open");
     s.cleanup(() => s.run("core.settings.close"));
-    await section(s, "general");
-    assert.deepEqual((await controls(s)).filter((c) => c.key === "cardSidebar"), [], "일반 shows a card sidebar position");
+    // The sidebar choices are on the page 작업 공간 (docs/spec/settings.md#menu), which shows no card sidebar position.
+    await section(s, "workspace");
+    assert.deepEqual((await controls(s)).filter((c) => c.key === "cardSidebar"), [], "작업 공간 shows a card sidebar position");
   });
 
   test(`${app.name}: performance tracing records enabled card focus and stops while disabled`, { timeout: 30000 }, async (t) => {
