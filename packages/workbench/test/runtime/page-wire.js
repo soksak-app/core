@@ -227,8 +227,6 @@ function substituteExamples(value, variables) {
 // for the calls of the recording. The seed is the first snapshot of the recording; each patch that the recording answers changes it, so a
 // later snapshot holds the patch. Both are empty until the recording that a test opens, and only a recording reads them.
 let storedWorkspace = null;
-// The geometry of the window that the test seeds (seedGeometry); null when the test seeds none.
-let seededGeometry = null;
 const declaredReplies = new Map();
 // The snapshots that the next snapshot calls of a recording answer, in the order of the calls (declareNextSnapshotReply).
 const declaredSnapshots = [];
@@ -237,11 +235,6 @@ const declaredSnapshots = [];
  * Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). An array declares
  * a sequence: the calls with the key take its replies in order, and the calls after its last reply are answered by the host.
  */
-export function declareRecordedReply(key, reply) {
-  declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : structuredClone(reply));
-}
-
-/** Declares the reply of each call of a recording whose reply key is `key` (the name, or the name with its discriminator). */
 export function declareRecordedReply(key, reply) {
   declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : structuredClone(reply));
 }

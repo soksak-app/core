@@ -1,8 +1,7 @@
 // The sections of a set whose plugin is not loaded, and the texts, lines and chips that show them (docs/spec/plugins.md#missing-plugins).
 // The plugin states come from the plugin operations of this window; installed-plugins.js registers the provider at load, so a module
 // that draws a set does not load the host.
-import { designIcon } from "./icons.js";
-import { button } from "./settings-components.js";
+import { mark } from "./commands.js";
 import { hasSection } from "./registry.js";
 import * as parts from "./components-sidebar.js";
 
@@ -54,14 +53,6 @@ export function sidebarNote(group) {
 }
 
 /**
- * The sidebar text of a group's warning: the plugin name and the count of its missing sections in the set, as the design states it
- * (settings-36 11, missingNote). It names the plugin once for each group.
- */
-export function sidebarNote(group) {
-  return `${group.name} 플러그인이 없어 섹션 ${group.sections.length}개를 못 보여 준다`;
-}
-
-/**
  * The title, text and button of a group's warning, or null when the plugin needs no warning (a plugin that is reloading). The title names
  * the plugin and the text states its state and its section count (docs/spec/plugins.md#missing-plugins). The install button is absent when
  * the catalog does not list the plugin (latest is null).
@@ -79,9 +70,8 @@ export function missingText(group) {
 }
 
 /**
- * The warning line of a group, the missing note of the settings design, or null when the group has no warning: the warn icon, the title
- * and the text of the warning, and the small secondary Button of its state. A set card draws the card form, and a sidebar the side form
- * (side: true) (docs/spec/plugins.md#missing-plugins).
+ * The line of a group in the set editor of the settings page, or null when the group has no warning. It shows the title and the text of
+ * the warning and its button; the sidebars show the same warning as a notice (sidebar-sections.js).
  */
 export function missingLineNode(document, group, options) {
   const line = missingText(group);

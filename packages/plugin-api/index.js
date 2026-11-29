@@ -509,49 +509,6 @@ function checkRowControls(where, rowControls) {
     const select = isObject(entry) && Object.keys(entry).length === 2 && entry.select === "sidebar-sets" && typeof entry.prefix === "string";
     if (entry !== "toggle" && !select) throw new Error(`${where}: rowControls entry must be toggle or a select of sidebar-sets with a prefix`);
   }
-  for (const page of settings) checkSettingPage(where, page);
-}
-
-/* The first item of each key of the settings pages, in the order of the declaration. */
-function settingItemsByKey(settings) {
-  const items = new Map();
-  for (const page of Array.isArray(settings) ? settings : []) {
-    for (const section of page.sections ?? []) {
-      for (const item of section.items ?? []) {
-        if (item.key !== undefined && !items.has(item.key)) items.set(item.key, item);
-      }
-    }
-  }
-  return items;
-}
-
-/* The value form of a keyed item, in the declaration form that checkSettingValue reads; null for a component with no stored value. */
-function settingDeclarationOf(item) {
-  const label = { label: item.label, description: item.description };
-  if (item.category !== undefined) return { type: "plugin", category: item.category, ...label };
-  if (item.component === "Toggle") return { type: "boolean", default: item.default, ...label };
-  if (item.component === "Segmented" || item.component === "Select") {
-    return { type: "enum", default: item.default, values: item.values.map((value) => value.value), ...label };
-  }
-  if (item.component === "Number" || item.component === "Slider") {
-    return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
-  }
-  if (item.component === "Order") return { type: "order", default: item.default, values: [...ORDER_SIDES], ...label };
-  if (item.component === "Text") {
-    return item.kind === "address" ? { type: "address", default: item.default, ...label }
-      : { type: "string", default: item.default, maxLength: item.maxLength, ...label };
-  }
-  return null;
-}
-
-/* The declarations of the keyed settings of one plugin, by local key. */
-function localDeclarations(settings) {
-  const declarations = {};
-  for (const [key, item] of settingItemsByKey(settings)) {
-    const declaration = settingDeclarationOf(item);
-    if (declaration !== null) declarations[key] = declaration;
-  }
-  return declarations;
 }
 /* The sides of an Order item, each once (docs/spec/settings.md#controls). */
 const ORDER_SIDES = Object.freeze(["left", "right", "top", "bottom"]);
@@ -696,9 +653,6 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "Theme" && item.key !== undefined && !themed && !isText(item.default)) {
     throw new Error(`${where}: default must be a theme name`);
   }
-  if (item.component === "Order" && item.key !== undefined && !isSideOrder(item.default)) {
-    throw new Error(`${where}: default must hold the four sides, each once`);
-  }
   if (item.component === "Number" || item.component === "Slider") {
     if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
       throw new Error(`${where}: component Slider needs an integer step and a unit`);
@@ -763,9 +717,6 @@ function checkSettingItem(where, item, core, declared) {
   if (item.component === "InstalledList" && item.commands.length !== INSTALLED_LIST_COMMANDS) {
     throw new Error(`${where}: component InstalledList needs the six commands install, update, enable, disable, open and browse`);
   }
-  if (item.component === "SetupStatus" && item.commands.length !== SETUP_STATUS_COMMANDS) {
-    throw new Error(`${where}: component SetupStatus needs the three commands check, install and change`);
-  }
   // Each position names a command the plugin exposes (or the core option declares for a core item); the positions carry the roles.
   if (item.component === "AccountList" || item.component === "SetupStatus") {
     item.commands.forEach((name, index) => {
@@ -824,7 +775,6 @@ function checkSettingPage(where, page, core, declared, corePages) {
     only(sectionWhere, section, ["id", "label", "description", "items", "rules"]);
     if (typeof section.id !== "string" || !SETTING_ID.test(section.id)) throw new Error(`${sectionWhere}: id must be a lowercase name`);
     if (!Array.isArray(section.items)) throw new Error(`${sectionWhere}: items must be an array`);
-    if (section.rules !== undefined) checkSettingRules(sectionWhere, section.rules);
     section.items.forEach((item, index) => checkSettingItem(`${sectionWhere}, item ${index}`, item, core, declared));
     checkSectionRules(sectionWhere, section);
   }
@@ -904,7 +854,6 @@ function settingDeclarationOf(item) {
   if (item.component === "Number" || item.component === "Slider") {
     return { type: "integer", default: item.default, minimum: item.min, maximum: item.max, ...label };
   }
-  if (item.component === "Order") return { type: "order", default: item.default, values: [...ORDER_SIDES], ...label };
   if (item.component === "Text") {
     if (item.kind === "secret") return { type: "secret", consumer: item.consumer, ...label };
     return item.kind === "address" ? { type: "address", default: item.default, ...label }
@@ -1897,7 +1846,7 @@ export function validateSidebars(sidebars, where, loaded = null) {
     if (general && link.plugin !== null) throw new Error(`${where}: a general window link requires plugin null`);
     if (!general && link.plugin === null) throw new Error(`${where}: a ${link.place} link names a plugin`);
     const kept = loaded !== null && link.plugin !== null && !loaded.has(link.plugin);
-    if (!kept && !setIds.has(link.set)) throw new Error(`${where}: a ${link.place} link requires a known set: ${link.set}`);
+    if (!kept && !setIds.has(link.set)) throw new Error(`${where}: a ${link.place} link requires a known set`);
     // default: a link without plugin is a general sidebar link and is written as general in the overlap check key.
     const key = `${link.place} ${link.plugin ?? "general"}`;
     if (seen.has(key)) throw new Error(`${where}: link ${key} appears twice`);

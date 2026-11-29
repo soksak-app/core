@@ -1,4 +1,3 @@
-import { selectPageWire } from "@soksak/runtime";
 // core.settings.change takes a value of the declared type of its setting, or the string of a control, which it converts to that type
 // (Values in docs/spec/settings.md). The type comes from the declaration of the setting, so a value of another type is refused by the
 // check of the setting instead of being turned into a string.
