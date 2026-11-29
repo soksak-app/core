@@ -8,7 +8,10 @@ import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { fresh, settingsShown } from "./fixture.mjs";
 
-const CONTROLS = ["core.settings-tab.browse-category", "core.settings-tab.browse-maker", "core.settings-tab.browse-sort", "core.settings-tab.browse-more"];
+const CATEGORY = "core.settings-tab.browse-category";
+// The chips 전체 and the ten plugin categories of docs/spec/settings.md#browse.
+const CATEGORY_CHIPS = 11;
+const CONTROLS = ["core.settings-tab.browse-maker", "core.settings-tab.browse-sort", "core.settings-tab.browse-more"];
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: the browse page draws its chips, maker segment, sort and more button, and takes each declared value`, { timeout: 120000 }, async (t) => {
@@ -22,6 +25,11 @@ for (const app of Object.values(APPS)) {
     for (const name of CONTROLS) {
       const rect = await s.rect(name);
       assert.ok(rect.width > 0 && rect.height > 0, `${app.name}: ${name} is not drawn with a size`);
+    }
+    // The chip element names the chips 전체 and the ten categories: several elements share it, so each chip is read by its index.
+    for (let index = 0; index < CATEGORY_CHIPS; index++) {
+      const rect = await s.rect(CATEGORY, index);
+      assert.ok(rect.width > 0 && rect.height > 0, `${app.name}: chip ${index} of ${CATEGORY} is not drawn with a size`);
     }
     await s.run("core.settings-tab.browse", { maker: "community", category: "web", sort: "name" });
     await s.run("core.settings-tab.browse", { maker: "all", category: "all", sort: "updated" });

@@ -6871,7 +6871,8 @@
       },
       {
         "name": "core.settings-tab.browse-category",
-        "description": "The chips 전체 and the ten plugin categories of the page 찾아보기, each with its count, bound to core.settings-tab.browse."
+        "description": "The chips 전체 and the ten plugin categories of the page 찾아보기, each with its count, bound to core.settings-tab.browse.",
+        "many": true
       },
       {
         "name": "core.settings-tab.browse-sort",
