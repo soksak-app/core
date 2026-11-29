@@ -648,6 +648,17 @@
     },
     {
       "call": {
+        "name": "setMenuLanguage",
+        "payload": "$language"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "log",
         "payload": {
           "action": "batch",

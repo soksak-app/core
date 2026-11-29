@@ -715,6 +715,11 @@
         "light",
         "system"
       ],
+      "mode": [
+        "dark",
+        "light",
+        "system"
+      ],
       "viewProcess": [
         "plugin",
         "view"
