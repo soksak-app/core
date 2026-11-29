@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1691-1: The completed rows of the sidebar sets editor are F1217-17-30 to F1217-17-32, since F1217-17-14 to F1217-17-16 are retired.
 - F1691: The checklist of release 0.0.61 states F1170, F1127, F372, F372-1, F373, F373-1 and F1239-8 as origin/main does, so no moved item changes its state.
 - F1690-5: The breaks range-here, split-fits and fits-min name the current code of the layout again, and the suite catches each of them.
 - F1690-8: A test of the layout view catches the break nearest-line.
@@ -1145,8 +1146,8 @@
 - F1305: An account whose last status run failed shows the text of the failure as the error of its row, and the status of core.accounts carries the error of each account until a status run reads its state.
 - F1301: core.accounts.remove runs the logout program of the account in its home before it removes the record and the home; a failed logout keeps both and shows its error.
 - F1300: The owned-session sentence of the plugin specification states that a surface of any plugin opens a session of a plugin that declares sessions, as the workbench checks.
-- F1217-17-16: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
-- F1217-17-15: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
+- F1217-17-32: The mygo host shows the plugin id of each section option of the select 섹션 추가… as its hint, as the web host does.
+- F1217-17-31: The mygo host draws the declared plus icon before the label of the button 새 세트, as the web host does.
 - F1217-17-4: The language row of the 동작 page is a select of 자동 (시스템), 한국어, English and 日本語 in the mygo host too; the mygo row named the automatic choice 자동.
 - F1217-17-2: The mygo host draws the row 열기 방식 in the project scope disabled, and labels its second value 현재 창의 새 탭 as the spec states.
 - F1217-17-22-3: The settings chip group paints the surface token bg4 and the border token line2 while the settings tab is in front; the themes of workbench.json declare both tokens.

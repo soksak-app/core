@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1691-1: F1217-17-14부터 F1217-17-16이 폐기되었으므로 사이드바 세트 편집기의 완료 행은 F1217-17-30부터 F1217-17-32이다.
 - F1691: release 0.0.61의 checklist가 F1170, F1127, F372, F372-1, F373, F373-1, F1239-8을 origin/main과 같게 적어서, 옮긴 항목의 상태가 바뀌지 않는다.
 - F1690-5: break range-here, split-fits, fits-min이 다시 layout의 현재 code를 가리키고, 시험이 셋을 모두 잡는다.
 - F1690-8: layout view의 시험이 break nearest-line을 잡는다.
@@ -1145,8 +1146,8 @@
 - F1305: 마지막 status 실행이 실패한 계정은 그 실패의 text를 행의 error로 보이며, core.accounts 상태는 상태를 읽는 status 실행 전까지 계정마다 error를 담는다.
 - F1301: core.accounts.remove는 record와 home을 지우기 전에 계정의 logout 프로그램을 home에서 실행한다. 실패한 logout은 둘 다 남기고 오류를 보인다.
 - F1300: 플러그인 명세의 소유 세션 문장은 어느 플러그인의 표면이든 sessions를 선언한 플러그인의 세션을 연다고 말하며, 이는 워크벤치의 검사와 같다.
-- F1217-17-16: mygo host가 섹션 추가… select의 각 항목에 플러그인 id를 힌트로 보인다. 웹 host와 같다.
-- F1217-17-15: mygo host가 버튼 새 세트에 선언된 더하기 아이콘을 글자 앞에 그린다. 웹 host와 같다.
+- F1217-17-32: mygo host가 섹션 추가… select의 각 항목에 플러그인 id를 힌트로 보인다. 웹 host와 같다.
+- F1217-17-31: mygo host가 버튼 새 세트에 선언된 더하기 아이콘을 글자 앞에 그린다. 웹 host와 같다.
 - F1217-17-4: 동작 페이지의 언어 행은 mygo host에서도 자동 (시스템), 한국어, English, 日本語의 select다. mygo 행의 자동 선택 이름은 자동이었다.
 - F1217-17-2: mygo host가 project 범위에서 열기 방식 행을 비활성으로 그리고, 두 번째 값을 명세대로 현재 창의 새 탭으로 표시한다.
 - F1217-17-22-3: 설정 탭이 앞일 때 설정 칩 그룹은 표면 토큰 bg4와 테두리 토큰 line2를 칠한다. workbench.json의 테마가 두 토큰을 선언한다.
