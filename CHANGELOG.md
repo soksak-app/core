@@ -1052,6 +1052,8 @@
 - F1303-2-1: The condition map of the web page keys the cmd+Backspace row by its current when text, so the page starts again with the table as merged by F1242.
 - F1303-2-2: The web condition map has an entry for each when text of a workbench row, and no other key, so a renamed row fails the check at once.
 - F1335: The web project home takes a query as a git address only in the forms that `docs/spec/projects.md#project-folder` names: https://, http://, ssh://, git@, or a .git suffix. A git:// or user@host: query no longer shows a clone row.
+- F1290-24-2: The select of plain_controls.go draws through the settings components of the component set (components_settings.go).
+- F1290-24-1: The frame and the cancel mark of a settings search field draw through components of the component set (components_settings.go).
 - F1304-3: The project home specifies its three actions as the commands core.home.add (system save dialog), core.home.open-folder (system folder dialog), and core.home.import (focuses the search field), plus core.home.clone and core.home.open-path, and no longer names the form commands.
 - F1306: The sidebar note of a missing plugin names its state in the design words, and a refused or requires plugin is an error that the one error path shows.
 - F1290-14-5: The selected sidebar tab of the web and mygo hosts takes the design look of the selected segment: the chip background, the foreground colour, weight 600 and an inset accent ring.

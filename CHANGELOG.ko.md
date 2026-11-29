@@ -1052,6 +1052,8 @@
 - F1303-2-1: 웹 페이지의 조건 맵은 cmd+Backspace 행을 현재 when 문구로 키로 삼는다. F1242가 표에 맞춘 뒤 페이지가 다시 시작한다.
 - F1303-2-2: 웹 조건 맵은 workbench 행의 when 문구마다 항목을 가지며 다른 키는 없다. 이름이 바뀐 행은 페이지가 아니라 검사에서 실패한다.
 - F1335: 웹 프로젝트 홈은 질의를 `docs/spec/projects.md#project-folder`가 정한 형식에서만 git 주소로 받는다: https://, http://, ssh://, git@ 또는 .git 접미사. git:// 나 user@host: 질의는 더 이상 복제 행을 보이지 않는다.
+- F1290-24-2: plain_controls.go의 select를 컴포넌트 집합의 설정 컴포넌트로 그린다(components_settings.go).
+- F1290-24-1: 설정 검색 필드의 틀과 취소 표시를 컴포넌트 집합의 컴포넌트로 그린다(components_settings.go).
 - F1304-3: 프로젝트 홈 명세는 세 동작을 core.home.add(시스템 저장 대화상자), core.home.open-folder(시스템 폴더 대화상자), core.home.import(검색 칸에 포커스)와 core.home.clone, core.home.open-path 명령으로 적고, 폼 명령을 더 이상 적지 않는다.
 - F1306: 없는 플러그인의 사이드바 글이 상태를 디자인 말로 쓰고, 불러오지 못했거나 요구하는 플러그인은 한 오류 경로가 보이는 오류가 된다.
 - F1290-14-5: 웹과 mygo host의 선택된 사이드바 탭이 디자인 선택 세그먼트의 모양을 가진다: 칩 배경, 글자색, 굵기 600과 안쪽 강조 테두리.
