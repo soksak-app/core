@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1671: The open items that stood below closed items of the checklist stand after the subtree of their topmost closed ancestor, under the nearest open item above it or at the top level, with their text and state unchanged.
 - F1670: A recording answers `tabSessions` and `tabSession` from the tab session puts of the recording, as `workspace.go` stores them, so `settings-controls` records again and replays.
 - F1668: The section drawing test of the mygo settings tab reads the title and the description inside the group of its section, and compares the description per line. The test read the heading of the page, which repeats the text of the first section, so the code was judged against the wrong node.
 - F1669: The notification surface check accepts a refused `core.notices.close` only when `core.toasts` no longer lists the notice, so a toast that ended by its timer does not fail the check, and a notice still listed fails it.
