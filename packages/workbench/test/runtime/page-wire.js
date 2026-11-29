@@ -529,9 +529,33 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     // The host variables that the steps use are declared with the shape's example, so the case names the value that the host chooses.
     const hosted = Object.fromEntries(Object.entries(SHAPE.hostVariables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
     const used = { ...generated, ...hosted };
-    const variables = Object.keys(used).length === 0 ? {} : { variables: { ...(own.variables ?? {}), ...used } };
+    // The case keeps the variables of its earlier recording that the steps still use; a variable of this run replaces the earlier one of its name.
+    // The variables of the earlier recording that the steps still use keep their names; each takes the value that its steps hold in this run.
+    const kept = Object.fromEntries(Object.entries(own.variables ?? {}).filter(([variable]) => stepText.includes(`"$${variable}"`))
+      .map(([variable, spec]) => [variable, wire.keptValues[variable] === undefined ? spec : { ...spec, example: wire.keptValues[variable] }]));
+    const merged = { ...kept, ...used };
+    for (const [variable, example] of Object.entries(wire.keptValues)) if (merged[variable] !== undefined) merged[variable] = { ...merged[variable], example };
+    // The start case declares its own variables, and the case replays both sets by name: a variable of this case that has the name of a start
+    // variable with another value is renamed, so one name never binds two values.
+    const startFile = start === undefined ? undefined : new URL(`${start}.json`, directory);
+    const startText = start === undefined ? undefined : (pendingStarts.get(start) ?? (existsSync(startFile) ? readFileSync(startFile, "utf8") : undefined));
+    const startVariables = startText === undefined ? {} : (JSON.parse(startText).variables ?? {});
+    const taken = new Set([...Object.keys(merged), ...Object.keys(startVariables)]);
+    let writtenSteps = steps;
+    for (const name of Object.keys(merged)) {
+      if (startVariables[name] === undefined || isDeepStrictEqual(startVariables[name].example, merged[name].example)) continue;
+      let index = 1;
+      while (taken.has(`${name.replace(/-\d+$/, "")}-${index}`)) index += 1;
+      const fresh = `${name.replace(/-\d+$/, "")}-${index}`;
+      taken.add(fresh);
+      writtenSteps = JSON.parse(JSON.stringify(writtenSteps).replaceAll(`"$${name}"`, `"$${fresh}"`));
+      merged[fresh] = merged[name];
+      delete merged[name];
+    }
+    // A file without variables keeps none; a file with variables writes its member, so an earlier variable that the steps no longer use is removed.
+    const variables = Object.keys(merged).length === 0 && own.variables === undefined ? {} : { variables: merged };
     // The replay flag and the reason of the case stay as they are; the members keep the order of the committed cases.
-    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps, ...variables };
+    const written = { name, description: kase.description, replay: own.replay, ...(own.reason === undefined ? {} : { reason: own.reason }), ...(start === undefined ? {} : { start }), steps: writtenSteps, ...variables };
     const text = existsSync(caseFile) ? readFileSync(caseFile, "utf8") : "";
     pendingCase = text === "" ? `${JSON.stringify(written, null, 2)}\n` : rewriteCase(text, written);
   };
