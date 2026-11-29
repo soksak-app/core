@@ -2522,6 +2522,7 @@
 - F869: A record that a view writes through `runtime.log` carries the surface of the view.
 - F867-11: The window of a view in the view test host has the address of its page in the plugin (`page`).
 - F867-10: The host page-wire producers read the change and close steps of the page-wire cases, overlay.html maps the new modules of the SDK, and each default of the view test host states its reason.
+- F869-5: The GPUI host reaches ready: the soksak scheme answers the start document of the owner of its address, a task posted on the main thread runs before `post` returns, and the app scheme and the staged frontend (`StagedFrontend` of the adapter) read a page file by its page path with or without the leading separator. Validation: the service and page file tests of `packages/host/gpuikit` failed on the unchanged adapter and pass; a debug bundle reports `ready:true` and shows the project library.
 - F867-9: The view test host refuses a read of the project data with the declared fault `command.runtime.data.get`.
 - F867-8: The view test host runs plugin pages as the app does: window globals per view, changes after open, served plugin files, observed timers, refused log batches, contributed modules and held replies.
 - F867-7: The view test host runs the real page module of a plugin: `load(url)` imports it into the view, which builds its own bridge through the handler `sok-view`; `sidecarMessage` delivers a sidecar message through the route of the view, and `request` runs a command of the page.
