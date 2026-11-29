@@ -1042,6 +1042,8 @@
 - F1290-13-1-5: 알림 패널은 literal 길이나 비율을 그리지 않는다. 제거 버튼의 표시 불투명도와 진행 막대 너비는 선언 chrome metric(`notice-remove-shown-opacity`, `notice-prog-width`)이고, unread metric `notice-entry-pad`는 지웠다.
 - F1305-2: 계정 행은 실패한 status 실행의 error를 오류 표시 경로의 inline 형태로 그리며 toast는 없고, 애플리케이션 log는 나타날 때 `error: account:<plugin>:<id>: account <name>: <program> <reason>`을 한 번 기록한다.
 - F1290-13-1-6: 알림 센터는 패널, 머리 버튼, 지우기 컨트롤, 항목 행을 컴포넌트로 그리며 page가 모양을 직접 정하지 않는다.
+- F1250-4-9: Search 단축키의 키 글자는 이름을 준 shortcuts.json 항목 하나의 macOS 키 글자이며, 키가 없거나 둘 이상이면 명령 이름을 밝히는 오류다.
+- F1250-4-10: 선언된 Search는 명령, placeholder, shortcut을 가진 검색칸으로 낮추고, 다른 컴포넌트의 검색칸 속성은 이름을 밝혀 거부한다.
 - F1217-17-25-6: mygo host는 web host처럼 설정 page의 section 사이를 `set-grp-gap`(22 point)만큼 띄운다. mygo 전용 metric `set-group-gap`(20 point)은 지웠다.
 - F1259-3-1: accent 위 글자색은 선언한 chrome 값 `acc-fg-on-light`와 `acc-fg-on-dark`이고, web host와 mygo host가 읽는다. mygo 함수는 이 색을 literal로 가져서 mygo literal 검사에 실패했다.
 - F1259-4-3: 프로젝트 표지와 plugin 아이콘은 두 host에서 하나의 Mark 컴포넌트이며, metric `mark`, `mark-r`, `mark-saturation`, `mark-lightness`, 새 글자 색 `mark-fg`, `set-text-sm`을 쓴다. 이제 mygo의 Installed 행은 Mark로 시작하고, mygo 글자는 모든 theme에서 흰색이며 모든 크기에서 12 point를 유지하고, 빈 이름은 `?` 대신 글자를 그리지 않는다. 이름 `set-plugin-icon*`과 `home-row-mark*`는 지웠다.
