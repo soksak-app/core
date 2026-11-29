@@ -1,4 +1,4 @@
-// The controls of Browse are the design of settings-36 11.html: the search and the select 정렬 on one line with an 8px gap, the select at
+// The controls of Browse are the design of settings-36 11.html: the search and the select sort on one line with an 8px gap, the select at
 // 150px, the sub line with a 12px gap, and the category chips with the design's background, the on-state accent, the text color and the
 // mono count (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";

@@ -177,7 +177,7 @@ type SettingsControl struct {
 	// accountKind says that the control is the kind select of the new account, drawn at the declared width of the select
 	// (docs/spec/settings.md#plugin-page).
 	accountKind bool
-	// browseSort marks the select 정렬 of Browse, which is drawn at the width of the design (docs/spec/settings.md#browse).
+	// browseSort marks the select sort of Browse, which is drawn at the width of the design (docs/spec/settings.md#browse).
 	browseSort bool
 	// missing is the warning of a missing plugin that a controlMissing draws as the missing note (docs/spec/plugins.md#missing-plugins).
 	missing *MissingLine

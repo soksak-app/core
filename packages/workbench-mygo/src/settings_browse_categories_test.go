@@ -121,7 +121,7 @@ func TestCategoryOrderIsTheDeclaredOrderOfCategoryLabels(t *testing.T) {
 }
 
 // TestBrowseCountLineShowsTheRowsThatTheFilterKeeps checks that the count line of Browse, while a filter applies, shows the rows that the
-// filter keeps, not the rows of the first page: 35 rows match the query and the page shows 30, so the line reads 35개 / 35 as the design
+// filter keeps, not the rows of the first page: 35 rows match the query and the page shows 30, so the count line reads matched / total as the design
 // draws it (docs/spec/settings.md#browse).
 func TestBrowseCountLineShowsTheRowsThatTheFilterKeeps(t *testing.T) {
 	_, s := browseShell(t, 35, func(map[string]any) {})
@@ -147,8 +147,8 @@ func TestBrowseCountLineShowsTheRowsThatTheFilterKeeps(t *testing.T) {
 	t.Fatalf("the count line of Browse is %q among %q, want %q", "", lines, want)
 }
 
-// TestBrowseSortLabelsNameEveryChoice checks that the select 정렬 of Browse has a label for each choice, so the default choice installs
-// shows its text 설치 많은 순 as the design draws it (docs/spec/settings.md#browse).
+// TestBrowseSortLabelsNameEveryChoice checks that the select sort of Browse has a label for each choice, so the default choice installs
+// shows its "most installed" text as the design draws it (docs/spec/settings.md#browse).
 func TestBrowseSortLabelsNameEveryChoice(t *testing.T) {
 	model := browseModel(t, 3, func(map[string]any) {})
 	var sort *SettingsControl
@@ -172,7 +172,7 @@ func TestBrowseSortLabelsNameEveryChoice(t *testing.T) {
 	}
 }
 
-// TestBrowseSortSelectTakesTheDesignWidth checks that the select 정렬 of Browse is drawn at the fixed width of the design, the token
+// TestBrowseSortSelectTakesTheDesignWidth checks that the select sort of Browse is drawn at the fixed width of the design, the token
 // set-browse-sort-w, so its control carries the browse sort width (docs/spec/settings.md#browse).
 func TestBrowseSortSelectTakesTheDesignWidth(t *testing.T) {
 	model := browseModel(t, 3, func(map[string]any) {})

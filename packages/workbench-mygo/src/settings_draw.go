@@ -77,7 +77,7 @@ type settingsPane struct {
 	orderSelectW float32
 	// accountKindW is the width of the kind select of the new account (.set-account__kind), the token set-account-kind-w.
 	accountKindW float32
-	// browseSortW is the width of the select 정렬 of Browse, the token set-browse-sort-w of the design.
+	// browseSortW is the width of the select sort of Browse, the token set-browse-sort-w of the design.
 	browseSortW float32
 	// chipCountSize is the font size of the count of a category chip, the token set-cat-count-size.
 	chipCountSize float32

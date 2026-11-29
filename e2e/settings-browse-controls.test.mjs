@@ -1,4 +1,4 @@
-// Checks that the mygo 찾아보기 page of the settings tab draws the controls of the web page: the chips of the plugin categories with
+// Checks that the mygo Browse page of the settings tab draws the controls of the web page: the chips of the plugin categories with
 // their counts, the maker segment, the sort select and the more button (docs/spec/settings.md#browse). Each control is read through
 // its exposed element, and each declared value of core.settings-tab.browse runs on the page. The visual comparison with the design
 // is not made here; it is a separate review.

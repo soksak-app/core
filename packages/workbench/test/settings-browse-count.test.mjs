@@ -1,5 +1,5 @@
-// The count line of Browse shows the catalog rows that the filter keeps, as the design draws it: `<matched>개 / <N>` while a filter applies,
-// and `<N>개` without one (docs/spec/settings.md#browse).
+// The count line of Browse shows the catalog rows that the filter keeps, as the design draws it: `<matched> / <N>` while a filter applies,
+// and `<N>` without one (docs/spec/settings.md#browse).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { browseCountLine } from "../settings-plugins.js";
