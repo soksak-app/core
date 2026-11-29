@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1730: web host에서 settings tab의 Select가 mygo shell처럼 선택지들의 command를 status에 보고해요.
 - F1729: F1227, F1217-11을 하위 항목과 함께 완료로 바꾸고, F1289는 하위 항목 F1624를 기다리는 waiting으로 바꾸고, 진행하는 작업이 없는 release scope 행 12개를 waiting으로 바꿨어요.
 - F1729: release scope 밖의 F1289 미만 active 행 127개를 waiting으로 바꿨어요. 이번 release의 어떤 작업도 그 행들을 진행하지 않기 때문이에요.
 - F1728: 크기 없는 plane은 선택이 없는 side의 window sidebar를 남겨 draw를 실패시키지 않고 제거해요.

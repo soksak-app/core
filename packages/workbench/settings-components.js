@@ -331,6 +331,11 @@ export function select({ key, options, now, label = null, disabled = false, comm
   box.dataset.set = key;
   box.value = String(now);
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
+  // The box runs no command itself: each option runs the command with its value. The status reports the command of the options with
+  // the params that every option shares, as the mygo shell does (docs/spec/settings.md#status), so the box keeps them apart from
+  // data-command, which a delegated press would run.
+  box.dataset.selectCommand = command;
+  box.dataset.selectParams = JSON.stringify(params ?? { key, scope });
   box.setAttribute("aria-haspopup", "listbox");
   box.setAttribute("aria-expanded", "false");
   if (label !== null) box.setAttribute("aria-label", label);

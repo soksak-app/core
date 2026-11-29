@@ -336,9 +336,10 @@ function controlOf() {
     // default: the first element with a name has the index 0.
     const index = counts.get(name) ?? 0;
     counts.set(name, index + 1);
-    const command = commandOf(el);
     // A select is the native box of a page or the Select of the component set, which lists its option values in data-options.
     const isSelect = el.tagName === "SELECT" || el.classList.contains("set-select");
+    // The Select of the component set reports the command of its options with their shared params; a reader adds the value.
+    const command = el.dataset.selectCommand === undefined ? commandOf(el) : { name: el.dataset.selectCommand, params: JSON.parse(el.dataset.selectParams) };
     // default: an element without a row key or a set key has no key.
     const key = el.dataset.key ?? el.dataset.set ?? null;
     return {
