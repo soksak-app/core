@@ -1336,14 +1336,22 @@ function drawCardSidebars(el, card, rect) {
  * It uses `insertAt` and not `splitToward`. A split inherits the row range of the split card and occupies only one row,
  * but a sidebar must reach along its side as far as the order lets it.
  */
+/* Whether the last settle found the grid without a size, so that its window sidebars wait for the size of the shown plane. */
+let unsized = false;
+
 function settle() {
   if (!grid) return;
   // A change of the layout ends the preview of a drag: the release runs its command from the layout that it finds then.
   previewed = null;
   closePicker("settled");
   // The sides that have a choice hold a sidebar while their switch is on, arranged in the order (docs/spec/external-sidebars.md).
-  arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
-    windowSidebars, value("sidebarWidth"), side => value(side));
+  // A plane that has had no size, adopted while the settings tab or the project home is in front, has no room for a sidebar, so the
+  // sidebars wait until the view gives the grid the size of the shown plane (onChange with the reason resize).
+  unsized = !(grid.width > 0 && grid.height > 0);
+  if (!unsized) {
+    arrangeWindowSidebars(grid, value("sidebarOrder"), windowSidebarCards(pluginUnits(), value("links"), focusedPlugin()).map(item => item.id),
+      windowSidebars, value("sidebarWidth"), side => value(side));
+  }
   // The window sidebars change the tree through the layout library, so the heads follow its boxes again.
   tree.reframe();
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
@@ -1983,6 +1991,12 @@ function build(kept) {
     // The render of the plane consists of what the view draws and what this document draws. onChange fires right after the
     // view draws, so the rest is drawn here and the receiver is called afterward.
     onChange: (reason) => {
+      // The first size of a plane that was adopted while hidden places the window sidebars that waited for it; the settle runs after
+      // this draw, which it draws again.
+      if (reason === "resize" && unsized && grid.width > 0 && grid.height > 0) {
+        unsized = false;
+        queueMicrotask(settle);
+      }
       // The view creates the grab area of a boundary line. The name is attached here.
       for (const divider of plane.querySelectorAll(".sp-divider:not([data-expose])")) {
         divider.dataset.expose = "core.divider";
