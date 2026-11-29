@@ -7,7 +7,7 @@ import test from "node:test";
 
 import { APPS, keepCommonSettings, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, traceRows } from "@soksak/window-check/event-log.mjs";
-import { cardSidebar, fresh, settingsShown } from "./fixture.mjs";
+import { LAYOUT_PROBE_MANIFEST, cardSidebar, fresh, settingsShown } from "./fixture.mjs";
 
 /** The second layout probe: a plugin without settings, sections or sidebar defaults beside the start plugin. */
 const SECOND = "layoutprobe2";
@@ -156,11 +156,12 @@ for (const app of Object.values(APPS)) {
     await press(s, "core.settings-tab.plugin", `plugin:${plugin}`);
     const page = await s.until("core.settings-tab", (tab) => tab.plugin === plugin, `the ${plugin} page did not open`);
     assert.deepEqual(page.listed, [], "the page still shows the plugin list");
-    // There is one row per setting that the manifest declares, in the declaration order. The default values of the plugin settings are registered in that order.
-    // The order keys <plugin>.win.order and <plugin>.card.order belong to the sidebar groups of the page, which show them as order
-    // lists, not as rows (docs/spec/settings.md#values).
-    const orders = [`${plugin}.win.order`, `${plugin}.card.order`];
-    const declared = Object.keys((await s.get("core.settings")).values).filter((key) => key.startsWith(`${plugin}.`) && !orders.includes(key));
+    // There is one row per item key that the manifest declares, in the declaration order; the order keys <plugin>.win.order and
+    // <plugin>.card.order are the order lists of the sidebar groups of the page, not rows (docs/spec/settings.md#values).
+    const manifest = JSON.parse(readFileSync(LAYOUT_PROBE_MANIFEST, "utf8"));
+    assert.equal(manifest.id, plugin, "the page of the check is not the page of the layout probe");
+    const declared = manifest.settings
+      .flatMap((page) => page.sections.flatMap((group) => group.items.filter((item) => item.key !== undefined).map((item) => `${plugin}.${item.key}`)));
     assert.deepEqual(page.rows.map((row) => row.key), declared, `${plugin} rows: ${JSON.stringify(page.rows)}`);
     const shadeKey = `${plugin}.shade`;
     assert.deepEqual(page.rows.find((row) => row.key === shadeKey), {

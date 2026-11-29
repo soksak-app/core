@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1758: mygo settings status의 각 segment entry가 자기가 쓰는 값을 실어요. settings check는 선언된 행을 manifest에서 읽어요.
 - F1757: settings check가 지금 specification의 설치됨 목록과 plugin page를 확인해요.
 - F1756: mygo가 새 space에서 `workspace.focus`가 가리키는 card에 focus를 줘요. 빈 card도 마찬가지예요.
 - F1754: mygo settings tab의 control이 tab의 scope를 보여주고 그 scope에 써요. scope 규칙은 window chrome 규칙을 tab과 따로 적어요.

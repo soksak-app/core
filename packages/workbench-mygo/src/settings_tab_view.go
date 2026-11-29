@@ -766,11 +766,19 @@ func (s *Shell) choose(b *settingsBuilder, key string, options [][2]string, now 
 		}
 		// The labels of the box are the labels the undo toast names a value with (undoValueText reads the first control of the key).
 		b.add(SettingsControl{Name: "core.settings-tab.segmented", Key: text(key), Label: box.String(), kind: controlSegment, labels: labels})
-		// Each segment is one choice entry of the status, with its label, its on state and the command of its setting; the drawn
-		// segments are not status entries (docs/spec/settings.md#controls).
+		// Each segment is one choice entry of the status, with its label, its on state and the command of its setting with the value
+		// that the segment writes, as the page reports it; the drawn segments are not status entries (docs/spec/settings.md#controls).
 		for _, value := range values {
 			on := value == now
-			b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Label: labels[value], Value: text(value), On: &on, Command: command, Disabled: disabled, kind: kind, param: param})
+			params := make(map[string]any, len(command.Params)+1)
+			for name, given := range command.Params {
+				params[name] = given
+			}
+			if param != "" {
+				params[param] = value
+			}
+			segment := &ControlCommand{Name: command.Name, Params: params}
+			b.add(SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Label: labels[value], Value: text(value), On: &on, Command: segment, Disabled: disabled, kind: kind, param: param})
 		}
 		return &SettingsControl{Name: "core.settings-tab.choice", Key: text(key), Value: text(now), Command: command, Options: values, Disabled: disabled, kind: kind, param: param, labels: labels}, nil
 	}

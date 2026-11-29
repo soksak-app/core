@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1758: Each segment entry of the mygo settings status carries the value that it writes, and the settings check reads the declared rows from the manifest.
 - F1757: The settings check judges the installed list and the plugin page of the current specification.
 - F1756: mygo focuses the card that `workspace.focus` names in a new space, an empty card too.
 - F1754: A control of the mygo settings tab shows and writes the scope of the tab; the scope rule states the window chrome rule apart from the tab.

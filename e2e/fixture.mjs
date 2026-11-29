@@ -47,7 +47,7 @@ export async function paintProbeDocument(s, surface, colour) {
 }
 
 /** The manifest of the layout probe (e2e/fixtures/layout-probe/layoutprobe/plugin.json). */
-const LAYOUT_PROBE_MANIFEST = fileURLToPath(new URL("fixtures/layout-probe/layoutprobe/plugin.json", import.meta.url));
+export const LAYOUT_PROBE_MANIFEST = fileURLToPath(new URL("fixtures/layout-probe/layoutprobe/plugin.json", import.meta.url));
 
 /**
  * The sections of the set `list` that the layout probe declares: the default sections of the card sidebar of a check, which stores

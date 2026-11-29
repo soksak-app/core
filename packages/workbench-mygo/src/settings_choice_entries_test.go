@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// Each segment of a Segmented is one choice entry of the status, with its label, its on state and the command of its setting, and
+// Each segment of a Segmented is one choice entry of the status, with its label, its on state and the command of its setting with its value, and
 // it lists no options (docs/spec/settings.md#controls). The setting focusInd is the two-value Segmented of the look page, border and corner.
 func TestEachSegmentIsOneChoiceEntryOfItsSetting(t *testing.T) {
 	store, err := NewSettingsStore(nil, nil)
@@ -40,6 +40,10 @@ func TestEachSegmentIsOneChoiceEntryOfItsSetting(t *testing.T) {
 		}
 		if entry.Command == nil || entry.Command.Name != "core.settings.change" {
 			t.Fatalf("the choice entry %q of focusInd has command %+v, want core.settings.change", entry.Label, entry.Command)
+		}
+		// The command of a segment carries the value that the segment writes, as the page reports it.
+		if got := entry.Command.Params["value"]; got != want[index] {
+			t.Fatalf("the command of the choice entry %q of focusInd writes the value %v, want %q", entry.Label, got, want[index])
 		}
 	}
 	if on != 1 {
