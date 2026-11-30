@@ -5,7 +5,7 @@ import test from "node:test";
 import { open, startPage } from "./support/debug-timeline.mjs";
 
 test("an error toast that arrives while the debug view is shown is in the last overlay copy that the page sends", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-rejected-file", {
+  const { ui, wire, close } = await open("debug-timeline-ui-overlay-toast", {
     replies: {
       logQuery: [
         startPage({ rejected: ["logs/files-old.jsonl: schema 2 is not 3"] }),
