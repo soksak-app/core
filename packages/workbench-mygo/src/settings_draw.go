@@ -44,6 +44,9 @@ type settingsPane struct {
 	setCardNameGap, setCardLineGap float32
 	// toolSearchW and toolMargin are the width of the search and the margin under the toolbar of the page nav:installed.
 	toolSearchW, toolMargin float32
+	// browseGap, browseTop, browsePadY, browsePadX and browseR are the gap, the space above, the padding and the radius of the browse card
+	// of the page nav:installed (.set-browse-card).
+	browseGap, browseTop, browsePadY, browsePadX, browseR float32
 	// segPad, segSide, segLabelGap, segR and segOnMix are the padding and the gap of a Segmented, the padding of a segment at each side of
 	// its label, the gap before its label, its corner and the rail share of the ring of the chosen segment (.set-segmented).
 	segPad, segSide, segLabelGap, segR, segOnMix                                         float32
@@ -132,6 +135,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		shadowY: metric("set-card-shadow-y"), shadowBlur: metric("set-card-shadow-blur"), shadowAlpha: metric("set-card-shadow-alpha"),
 		setCardNameGap: metric("set-card-name-gap"), setCardLineGap: metric("set-card-line-gap"),
 		toolSearchW: metric("set-tool-search-w"), toolMargin: metric("space-3"),
+		browseGap: metric("set-browse-card-gap"), browseTop: metric("set-browse-card-mt"), browsePadY: metric("set-browse-card-pad-y"),
+		browsePadX: metric("set-browse-card-pad-x"), browseR: metric("set-browse-card-r"),
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		indent: metric("space-3"),
 		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),

@@ -345,8 +345,12 @@ func (s *Shell) installedListRows(b *settingsBuilder, commands []string) ([]sett
 			missing++
 		}
 	}
-	browse := settingsRow{description: fmt.Sprintf("카탈로그 %d개 중 %d개를 더 설치할 수 있다. 설치 전에 필요한 플러그인을 확인한다.", catalog, missing),
-		controls: []*SettingsControl{b.pressedButton("nav:browse", "core.settings-tab.nav", "찾아보기", commands[5], map[string]any{"page": "browse"}, false)}}
+	// The browse card below the rows: its title, its text and the primary button 찾아보기 with the search icon (docs/spec/settings.md#installed).
+	open := b.button("nav:browse", "core.settings-tab.nav", "찾아보기", commands[5], map[string]any{"page": "browse"})
+	open.Primary, open.Icon = true, "search"
+	browse := settingsRow{browse: true, name: "플러그인 찾아보기",
+		description: fmt.Sprintf("카탈로그 %d개 중 %d개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.", catalog, missing),
+		controls:    []*SettingsControl{open}}
 	return append(rows, browse), nil
 }
 

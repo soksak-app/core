@@ -78,3 +78,27 @@ func TestThePageInstalledIsDrawnFromItsDeclaration(t *testing.T) {
 		t.Fatalf("the declared page Installed is %+v", groups)
 	}
 }
+
+// The card below the rows of Installed is the browse card of the specification: titled 플러그인 찾아보기, with the text that names the
+// catalog count, the plugins left to install, the filters and the check before an install, and the primary button 찾아보기 with the
+// search icon (docs/spec/settings.md#installed).
+func TestTheBrowseCardOfInstalledIsTheSpecifiedCard(t *testing.T) {
+	groups := installedModel(t, func(map[string]any) {})
+	var card *settingsRow
+	for _, group := range groups {
+		for i := range group.rows {
+			if group.rows[i].browse {
+				card = &group.rows[i]
+			}
+		}
+	}
+	if card == nil {
+		t.Fatal("the page Installed draws no browse card")
+	}
+	if card.name != "플러그인 찾아보기" || card.description != "카탈로그 0개 중 0개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다." {
+		t.Fatalf("the browse card is titled %q and says %q", card.name, card.description)
+	}
+	if len(card.controls) != 1 || card.controls[0].Label != "찾아보기" || !card.controls[0].Primary || card.controls[0].Icon != "search" {
+		t.Fatalf("the browse card has the controls %+v; want the primary button 찾아보기 with the search icon", card.controls)
+	}
+}

@@ -25,6 +25,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		s.drawToolbar(c, row, pane)
 		return
 	}
+	if row.browse {
+		s.drawBrowseCard(c, row, pane)
+		return
+	}
 	if row.status {
 		s.drawStatusList(c, row, pane)
 		return
@@ -1303,6 +1307,24 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 // drawToolbar draws a toolbar row, the head of the page nav:installed in the settings design: one wrapping line with the gap space-2 and the margin
 // space-3 under it. A search is set-tool-search-w wide, the pressed buttons that follow one another are the choices of one Segmented,
 // and the room that is left stands before the other buttons, so they end at the end of the line.
+// drawBrowseCard draws the browse card of Installed as the web .set-browse-card: one line of the title and its text on the left and the
+// button on the right, set-browse-card-gap apart, in a dashed box of the line2 token with the radius set-browse-card-r, the padding
+// set-browse-card-pad-y and set-browse-card-pad-x, and the space set-browse-card-mt above it (docs/spec/settings.md#installed).
+func (s *Shell) drawBrowseCard(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(pane.browseGap).Margin(pane.browseTop, 0, 0, 0).
+		Padding(pane.browsePadY, pane.browsePadX, pane.browsePadY, pane.browsePadX).
+		Border(s.palette.BorderWidth, s.palette.Line2).BorderStyle(ui.BorderDashed).Radius(pane.browseR).Children(func() {
+		// .set-browse-card__text: the bold title of set-text and the caption, the .set-caption of the muted token at text-caption.
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+			ui.Text(c, row.name).Wrap().LineHeight(pane.lineHeight).FontSize(s.settingsText("set-text")).FontWeight(700).TextColor(s.palette.Fg)
+			ui.Text(c, row.description).Wrap().LineHeight(pane.lineHeight).FontSize(s.textCaption()).TextColor(s.palette.Muted)
+		})
+		for _, control := range row.controls {
+			s.drawControl(c, control, pane)
+		}
+	})
+}
+
 func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Row(c).FillWidth().Wrap().Gap(pane.columnGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
 		controls := row.controls

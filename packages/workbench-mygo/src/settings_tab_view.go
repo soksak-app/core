@@ -233,6 +233,9 @@ type settingsRow struct {
 	lines         [][]*SettingsControl
 	// status says that the row is a Status, whose controls are its rows in the list of the design's .integ-list under the label.
 	status bool
+	// browse says that the row is the browse card of the page nav:installed: its title, its text and its button in a dashed box
+	// (docs/spec/settings.md#installed).
+	browse bool
 	// tool says that the row is the toolbar of the page nav:installed: the search, the filter and the buttons in one wrapping line (docs/spec/settings.md#plugins).
 	tool bool
 	// warn is the warning line under the controls of a choice whose value equals its warnIf (docs/spec/settings.md#declarations).
