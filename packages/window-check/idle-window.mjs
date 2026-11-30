@@ -64,13 +64,15 @@ export function alignClocks(link, { before, after }) {
  * The judgement of an idle span from `from` to `to` (nanoseconds on the host event clock): the refreshes that the display delivered
  * in the span and the records written in it, other than the records that an exclusion names. events are the events of the event logs
  * (readEvents of event-log.mjs), each with its mono_ns; exclusions are `{name, matches(event)}`, each a record that the check itself
- * causes. Returns `{refreshes, work, excluded}`: the number of refreshes, the records of work counted by `<layer> <event>` (with the
- * callback of a step), and the records that each exclusion took. An event without a canonical mono_ns is an error that names it.
+ * causes. Returns `{refreshes, work, excluded, records}`: the number of refreshes, the records of work counted by `<layer> <event>`
+ * (with the callback of a step), the records that each exclusion took, and each record of work in order with its nanoseconds after
+ * `from` and its fields, so a failure names the work that it counts. An event without a canonical mono_ns is an error that names it.
  */
 export function idleSpan({ refreshes, events, from, to, exclusions = [] }) {
   if (from >= to) throw new Error(`the idle span from ${from} ns to ${to} ns is empty`);
   const delivered = refreshes.filter(({ ns }) => ns > from && ns <= to).length;
   const work = {};
+  const records = [];
   const excluded = Object.fromEntries(exclusions.map(({ name }) => [name, 0]));
   for (const event of events) {
     if (!Number.isSafeInteger(event.mono_ns) || event.mono_ns <= 0) {
@@ -86,6 +88,7 @@ export function idleSpan({ refreshes, events, from, to, exclusions = [] }) {
     const callback = event.event === "host.frame.step" ? ` ${event.fields?.callback}` : "";
     const key = `${event.layer} ${event.event}${callback}`;
     work[key] = (work[key] ?? 0) + 1;
+    records.push({ afterNs: Number(at - from), record: key, fields: event.fields ?? {} });
   }
-  return { refreshes: delivered, work, excluded };
+  return { refreshes: delivered, work, excluded, records };
 }

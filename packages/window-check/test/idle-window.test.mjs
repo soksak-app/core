@@ -66,12 +66,17 @@ test("an idle span counts the refreshes and the records inside it and leaves out
     refreshes: 6,
     work: { "host host.frame.step deliver": 2, "host host.frame.record": 1 },
     excluded: { "the recording": 1 },
+    records: [
+      { afterNs: 10, record: "host host.frame.step deliver", fields: { callback: "deliver" } },
+      { afterNs: 20, record: "host host.frame.step deliver", fields: { callback: "deliver" } },
+      { afterNs: Number(to - from), record: "host host.frame.record", fields: {} },
+    ],
   });
 });
 
 test("an idle span of no record has no work", { timeout: 1000 }, () => {
   const { refreshes } = alignClocks(trace(4), { before: START, after: START + 4n * PERIOD });
-  assert.deepEqual(idleSpan({ refreshes, events: [], from: START, to: START + 3n * PERIOD }), { refreshes: 3, work: {}, excluded: {} });
+  assert.deepEqual(idleSpan({ refreshes, events: [], from: START, to: START + 3n * PERIOD }), { refreshes: 3, work: {}, excluded: {}, records: [] });
 });
 
 test("an empty span or a record without mono_ns is an error", { timeout: 1000 }, () => {

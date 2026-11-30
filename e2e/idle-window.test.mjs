@@ -58,6 +58,9 @@ for (const app of Object.values(APPS)) {
       `start to the end of the measurement, work ${JSON.stringify(span.work)}, excluded ${JSON.stringify(span.excluded)}`);
     assert.ok(span.refreshes >= IDLE_REFRESHES,
       `the display delivered ${span.refreshes} refreshes in the span, fewer than the ${IDLE_REFRESHES} the check judges`);
+    for (const { afterNs, record, fields } of span.records) {
+      t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
+    }
     assert.deepEqual(span.work, {}, `${app.name} wrote records in an idle span of ${span.refreshes} refreshes`);
   });
 }
