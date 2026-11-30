@@ -9030,7 +9030,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/measure-app-usage.test.mjs", id: "a window without a main page has no page process row and is no error" },
       { file: "scripts/test/measure-app-usage.test.mjs", id: "every window must be visible except the covered first window of S9" },
       { file: "scripts/test/footprints.test.mjs", id: "footprints settle when two readings 5 seconds apart differ by less than 1,024 KB and the reading is 3 seconds after the last frame" },
-      { file: "scripts/test/footprints.test.mjs", id: "a footprint reading is the footprint and the peak of the output of footprint -p PID -f bytes, and a failure names the process" },
+      { file: "scripts/test/platform/darwin/system/measure-app-usage.test.mjs", id: "the process table gives the cpu seconds of this process, its footprint and its peak" },
       { file: "scripts/test/measure-app-usage.test.mjs", id: "the idle wait reads the cursor idle timeout of every tab whose plugin exposes its cursor status and then the frames" },
       { file: "scripts/test/measure-app-usage.test.mjs", id: "the frames of every window must not change for 3 seconds, and the readings are 3 seconds apart" },
       { file: "scripts/test/measure-app-usage.test.mjs", id: "the gesture figures are the 90th percentile of the mouseMoved: steps with the hitTest: step right before each" },
@@ -21063,9 +21063,9 @@ const FEATURE_LINKS = [
   },
   {
     id: "F212.14-5-4",
-    implementation: [{ file: "packages/window-check/view-process-footprint.mjs", symbol: "export function parsePhysicalFootprint(" }],
-    tests: [{ file: "packages/window-check/test/view-process-footprint.test.mjs", id: "physical footprint parser requires one safe positive byte row" }],
-    expected: "The actual OS byte-footprint header yields one positive value for the requested process.",
+    implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "function rusage(pid)" }],
+    tests: [{ file: "packages/window-check/test/processes.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
+    expected: "The process table reads the physical footprint of the requested process from the kernel.",
     levels: ["unit"],
   },
   {

@@ -77,7 +77,7 @@ const processTable = processTables.has(runPlatform()) ? await import(processTabl
 
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and `command`,
- * `executable`, `residentKb` and `cpuSeconds` when `fields` names them (docs/spec/verification.md#process-table).
+ * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes` and `peakFootprintBytes` when `fields` names them (docs/spec/verification.md#process-table).
  */
 export function processes(fields = {}) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("processes", runPlatform());

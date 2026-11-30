@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-55: The process table gives the physical footprint of a process and its lifetime peak through `proc_pid_rusage`, and the checks and measurements that read only a footprint use it instead of the `footprint` tool, whose synchronous start once stopped a check for 341 seconds and failed the later wails checks of the run.
 - F1774-47: A wait for the receipt of a pointer input ends with 1005 when WebKit suspends the web process of its web view, so a wait whose process is suspended after the send no longer stays without an end.
 - F1774-50: The idle window check starts its span five seconds after its preparation at the earliest, after AppKit updated its automatic termination state for the window frame changes of the preparation.
 - F1774-54: `diagnostics.log.flush` stores the records of the main-thread steps that returned before it; the mygo host uses the fork release v0.7.4-244-g4abb83d-soksak.25, whose step recording reports its steps on a flush.

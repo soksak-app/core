@@ -1,8 +1,9 @@
-// The footprint readings of the measurement targets: the phys_footprint and the phys_footprint_peak of a process that
-// `footprint -p PID -f bytes` prints, and the settle rule of G3 (docs/spec/hosts.md): a footprint is read after two consecutive
+// The footprint readings of the measurement targets: the physical footprint of a process and its lifetime peak, which the process
+// table reads from the kernel (docs/spec/verification.md#process-table), and the settle rule of G3 (docs/spec/hosts.md): a footprint is read after two consecutive
 // readings of every process 5 seconds apart differ by less than 1,024 KB, and at least 3 seconds after the last frame of every window
 // whose host.window counts its frames. `make measure-app-usage` and `make measure-host-allocations` read their footprints through this module.
-import { delay, execute, instant, remainingMs } from "./measure-tools.mjs";
+import { processes } from "../packages/window-check/platform/platform.mjs";
+import { delay, instant, remainingMs } from "./measure-tools.mjs";
 
 /** The settle rule of G3: the interval of two readings, the bytes that they differ by at most, and the time after the last frame. */
 export const SETTLE_RULE = Object.freeze({ intervalMs: 5000, bytes: 1024 * 1024, quietMs: 3000 });
@@ -10,37 +11,15 @@ export const SETTLE_RULE = Object.freeze({ intervalMs: 5000, bytes: 1024 * 1024,
 /** The readings after which footprints that keep changing fail: two minutes, the bound of the idle tab case. */
 const SETTLE_READINGS = 24;
 
-/** Reads the phys_footprint of the output of footprint -f bytes, in bytes. The peak and the summary line are not the footprint. */
-export function parseFootprint(text) {
-  const match = /^\s*phys_footprint: (\d+) B$/m.exec(text);
-  if (!match) throw new Error("footprint output has no phys_footprint line");
-  return Number(match[1]);
-}
-
-/** Reads the lifetime peak of the footprint of the output of footprint -f bytes, in bytes. */
-export function parseFootprintPeak(text) {
-  const match = /^\s*phys_footprint_peak: (\d+) B$/m.exec(text);
-  if (!match) throw new Error("footprint output has no phys_footprint_peak line");
-  return Number(match[1]);
-}
-
 /**
- * The footprint and its lifetime peak of the process pid, in bytes, from the process result {status, stdout, stderr, error} of
- * `footprint -p PID -f bytes`; a failed command or an output without the two lines is an error that names the process.
+ * Reads the footprint and its lifetime peak of the process pid, in bytes, from the process table; a process that is not running, or
+ * whose footprint the system does not give to this user, is an error that names it.
  */
-export function footprintOfResult(pid, result) {
-  if (result.error) throw new Error(`footprint -p ${pid}: ${result.error.message}`);
-  if (result.status !== 0) throw new Error(`footprint -p ${pid} exited with ${result.status}: ${String(result.stderr).trim()}`);
-  try {
-    return { bytes: parseFootprint(result.stdout), peakBytes: parseFootprintPeak(result.stdout) };
-  } catch (error) {
-    throw new Error(`footprint -p ${pid}: ${error.message}`);
-  }
-}
-
-/** Reads the footprint and its lifetime peak of the process pid, in bytes, with `footprint -p PID -f bytes`. */
 export async function readFootprint(pid) {
-  return footprintOfResult(pid, await execute("footprint", ["-p", String(pid), "-f", "bytes"]));
+  const row = processes({ footprintBytes: true, peakFootprintBytes: true }).find((entry) => entry.pid === pid);
+  if (row === undefined) throw new Error(`the footprint of pid ${pid} is not readable: the process is not running`);
+  if (row.footprintBytes === undefined) throw new Error(`the footprint of pid ${pid} is not readable: the system does not give it to this user`);
+  return { bytes: row.footprintBytes, peakBytes: row.peakFootprintBytes };
 }
 
 const sameFrames = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);

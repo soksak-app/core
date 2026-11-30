@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { MAIN_PAGE_APPS, open } from "@soksak/window-check/app.mjs";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
@@ -12,11 +11,14 @@ function resident(pid) {
   return size;
 }
 
-/** Physical footprint (bytes) of the process. Resident memory does not shrink while the allocator holds released pages. */
+/**
+ * Physical footprint (bytes) of the process, read from the process table. Resident memory does not shrink while the allocator holds
+ * released pages.
+ */
 function footprint(pid) {
-  const match = execFileSync("footprint", ["-p", String(pid), "-f", "bytes"], { encoding: "utf8" }).match(/Footprint: (\d+) B/);
-  assert.ok(match, `footprint of ${pid} was not measurable`);
-  return Number(match[1]);
+  const size = processes({ footprintBytes: true }).find((row) => row.pid === pid)?.footprintBytes;
+  assert.ok(Number.isSafeInteger(size), `footprint of ${pid} was not measurable`);
+  return size;
 }
 
 /**

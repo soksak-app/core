@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { measure, parseFootprint, parseOptions } from "../measure-page-memory.mjs";
+import { footprintOf, measure, parseOptions } from "../measure-page-memory.mjs";
 
 test("the measurement records start, idle and reloads and whether the starting page process remains", async () => {
   const entries = [];
@@ -40,9 +40,9 @@ test("a covered window fails the measurement at the reading that finds it, becau
   assert.deepEqual(entries.map(({ phase }) => phase), ["start"]);
 });
 
-test("footprint output and options are read strictly", () => {
-  assert.equal(parseFootprint("soksak [1]: 64-bit\tFootprint: 123456 B (16384 bytes per page)"), 123456);
-  assert.throws(() => parseFootprint("no data"), /footprint reported no byte count/);
+test("the footprint of this process is read and options are read strictly", () => {
+  assert.ok(footprintOf(process.pid) > 0, "this process has a footprint");
+  assert.throws(() => footprintOf(2_000_000_000), new Error("the footprint of pid 2000000000 is not readable"));
   assert.deepEqual(parseOptions(["--sok", "/s", "--config-dir", "/c"]), { idleMinutes: 60, reloads: 20, sok: "/s", configDir: "/c" });
   assert.deepEqual(parseOptions(["--sok", "/s", "--config-dir", "/c", "--idle-minutes", "0", "--reloads", "3"]),
     { idleMinutes: 0, reloads: 3, sok: "/s", configDir: "/c" });

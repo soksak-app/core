@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-55: process table은 `proc_pid_rusage`로 process의 physical footprint와 그 lifetime peak를 주고, footprint만 읽는 check와 측정은 `footprint` 도구 대신 이것을 쓴다. 그 도구의 동기 시작이 한 번 check를 341초 동안 멈추고 run의 뒤 wails check를 실패시켰다.
 - F1774-47: pointer 입력의 receipt 기다림은 WebKit이 그 웹뷰의 웹 프로세스를 suspend하면 1005로 끝나므로, 보낸 뒤 프로세스가 suspend된 기다림이 더는 끝없이 남지 않는다.
 - F1774-50: idle window 검사는 준비 뒤 5초보다 일찍 구간을 시작하지 않으므로, AppKit이 준비의 창 frame 변경에 대한 automatic termination 상태 갱신을 마친 뒤 구간을 시작한다.
 - F1774-54: `diagnostics.log.flush`는 그 전에 돌아온 main thread step의 기록을 저장한다. mygo host는 fork release v0.7.4-244-g4abb83d-soksak.25를 쓰며, 그 step recording은 flush에서 step을 보고한다.

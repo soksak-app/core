@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { processes } from "./platform/platform.mjs";
 
 function requireHostDocuments(host) {
   assert.ok(host && Array.isArray(host.documents), "host.window must expose its document inventory");
@@ -141,32 +141,13 @@ export async function measureProcessGroup(pids, measureFootprint = physicalFootp
   return rows;
 }
 
-/** Returns the physical footprint in bytes reported by macOS for one process. */
+/** Returns the physical footprint in bytes of one process from the process table (docs/spec/verification.md#process-table). */
 export function physicalFootprintBytes(pid) {
   assert.ok(Number.isSafeInteger(pid) && pid > 0, `invalid view process PID ${JSON.stringify(pid)}`);
-  const output = execFileSync("footprint", ["-p", String(pid), "-f", "bytes"], {
-    encoding: "utf8", timeout: 10_000, maxBuffer: 64 * 1024,
-  });
-  return parsePhysicalFootprint(output, pid);
-}
-
-/** Parses the single macOS WebKit byte-footprint header for the requested PID. */
-export function parsePhysicalFootprint(output, pid) {
-  assert.ok(Number.isSafeInteger(pid) && pid > 0, `invalid view process PID ${JSON.stringify(pid)}`);
-  assert.ok(typeof output === "string", `physical footprint output for ${pid} must be text`);
-  const rows = output.split(/\r?\n/u).filter((line) => line.includes("Footprint:"));
-  assert.equal(rows.length, 1,
-    `physical footprint of ${pid} must contain exactly one Footprint row, found ${rows.length}: ${output.trim()}`);
-  const match = /^\s*com\.apple\.WebKit\.WebContent \[(\d+)\]: 64-bit\s+Footprint: (\d+) B \((\d+) bytes per page\)\s*$/u.exec(rows[0]);
-  assert.ok(match, `physical footprint of ${pid} has an invalid macOS WebKit Footprint row: ${rows[0]}`);
-  assert.equal(Number(match[1]), pid, `physical footprint PID ${match[1]} does not match requested PID ${pid}`);
-  const bytes = Number(match[2]);
-  const pageBytes = Number(match[3]);
-  assert.ok(Number.isSafeInteger(bytes) && bytes > 0,
-    `view process ${pid} returned invalid footprint ${match[2]}`);
-  assert.ok(Number.isSafeInteger(pageBytes) && pageBytes > 0,
-    `view process ${pid} returned invalid page size ${match[3]}`);
-  return bytes;
+  const row = processes({ footprintBytes: true }).find((entry) => entry.pid === pid);
+  assert.ok(row !== undefined, `view process ${pid} is not running`);
+  assert.ok(row.footprintBytes !== undefined, `the system gives the footprint of view process ${pid} to no other user`);
+  return row.footprintBytes;
 }
 
 /** Builds reclaim evidence while retaining every process identity from before closure. */

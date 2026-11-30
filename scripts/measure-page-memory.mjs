@@ -1,7 +1,7 @@
 // Measures the memory of the main page process of a running application at start, after idle, and after reload.
 //
 // Reads the host.window state (pageProcess) of the window with the sok of the application bundle and runs host.window.reload, so a release build is also
-// measured. The memory is the physical footprint that the operating system footprint reports. The idle interval is a time that waits for no event, so it is
+// measured. The memory is the physical footprint of the process, which the process table reads from the kernel (docs/spec/verification.md#process-table). The idle interval is a time that waits for no event, so it is
 // set by duration. For each step it prints {phase, elapsedMs, pageProcess, footprint} as one JSON line and makes no judgment. Reload
 // opens the document in a new page process (docs/spec/native-host.md), so the last step also records whether the process of the start still exists
 // (startProcessAlive). A window whose host.window reports pageProcess null has no main page, which is the window of the mygo host, and the
@@ -13,6 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { setTimeout as sleep } from "node:timers/promises";
+import { processes } from "../packages/window-check/platform/platform.mjs";
 import { requireOcclusion } from "./measure-app-usage.mjs";
 
 /**
@@ -39,11 +40,11 @@ export async function measure({ status, reload, footprint, alive, wait, idleMs, 
   await record("reloads", () => ({ startProcessAlive: alive(start.pageProcess) }));
 }
 
-/** The number of bytes in the footprint output. */
-export function parseFootprint(text) {
-  const match = text.match(/Footprint: (\d+) B/);
-  if (!match) throw new Error(`footprint reported no byte count: ${text.slice(0, 200)}`);
-  return Number(match[1]);
+/** The physical footprint of the process pid, in bytes; a process that is not running or whose footprint is not given is an error. */
+export function footprintOf(pid) {
+  const bytes = processes({ footprintBytes: true }).find((row) => row.pid === pid)?.footprintBytes;
+  if (bytes === undefined) throw new Error(`the footprint of pid ${pid} is not readable`);
+  return bytes;
 }
 
 /** The command line options. */
@@ -68,7 +69,7 @@ if (import.meta.main) {
   await measure({
     status: async () => ({ ...JSON.parse(sok("status", "host.window")), window }),
     reload: async () => { sok("host.window.reload"); },
-    footprint: (pid) => parseFootprint(execFileSync("footprint", ["-p", String(pid), "-f", "bytes"], { encoding: "utf8" })),
+    footprint: footprintOf,
     alive: (pid) => {
       try {
         process.kill(pid, 0);

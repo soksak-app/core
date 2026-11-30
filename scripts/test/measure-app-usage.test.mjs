@@ -11,7 +11,6 @@ import { Session } from "@soksak/window-check/app.mjs";
 
 import { readB3Out, writeB3Out } from "../b3-out.mjs";
 import { launchdServicesOfResult } from "@soksak/window-check/stall-sample.mjs";
-import { footprintOfResult } from "../footprints.mjs";
 
 import {
   applicationHost,
@@ -866,26 +865,14 @@ test("the WebKit processes are the rows whose command line names the service, an
   assert.deepEqual(webkitPidsOf("GPU", TABLE.filter(({ command }) => !command.includes("WebKit"))), [], "a table without the service has no row of it");
 });
 
-test("a footprint reading is the footprint and the peak of the recorded output, and a process that is gone is an error that names it", () => {
-  const running = recorded("footprint-running");
-  assert.deepEqual(footprintOfResult(running.pid, running), { bytes: 12027560, peakBytes: 12027560 });
-  const ended = recorded("footprint-ended");
-  assert.throws(() => footprintOfResult(ended.pid, ended), new RegExp(`^Error: footprint -p ${ended.pid} exited with 66: footprint: Unable to find pid for process matching '${ended.pid}'`));
-});
-
 test("a process of no application whose footprint cannot be read ended when the process table at the end does not hold it, and failed when it does", () => {
-  const ended = recorded("footprint-ended");
-  let failure;
-  try {
-    footprintOfResult(ended.pid, ended);
-  } catch (error) {
-    failure = `unattributed webkit networking (pid ${ended.pid}): ${error.message}`;
-  }
-  const unread = new Map([[ended.pid, failure]]);
-  assert.deepEqual(unreadOutcome({ unread, last: CPU_AFTER }), { failures: [], ended: [ended.pid] }, "the table at the end has no such process");
+  // The process 64442 is in the table before the measurement and not in the table after it.
+  const pid = 64442;
+  const failure = `unattributed webkit networking (pid ${pid}): the footprint of pid ${pid} is not readable: the process is not running`;
+  const unread = new Map([[pid, failure]]);
+  assert.deepEqual(unreadOutcome({ unread, last: CPU_AFTER }), { failures: [], ended: [pid] }, "the table at the end has no such process");
   const outcome = unreadOutcome({ unread, last: CPU_BEFORE });
-  assert.equal(outcome.failures.length, 1);
-  assert.match(outcome.failures[0], new RegExp(`unattributed webkit networking \\(pid ${ended.pid}\\): footprint -p ${ended.pid} exited with 66`));
+  assert.deepEqual(outcome.failures, [failure]);
   assert.deepEqual(outcome.ended, [], "the table still holds the process, so it has no footprint although it runs");
 });
 

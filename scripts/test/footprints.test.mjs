@@ -1,44 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { footprintOfResult, parseFootprint, parseFootprintPeak, SETTLE_RULE, settledFootprints, settleStep, settleWaitMs } from "../footprints.mjs";
+import { SETTLE_RULE, settledFootprints, settleStep, settleWaitMs } from "../footprints.mjs";
 
 const MB = 1024 * 1024;
-
-test("reads phys_footprint of footprint, not the summary or the peak", () => {
-  const text = [
-    "=====================",
-    "zsh [31610]: 64-bit    Footprint: 1687936 B (16384 bytes per page)",
-    "=====================",
-    "Auxiliary data:",
-    "    phys_footprint: 1704320 B",
-    "    phys_footprint_peak: 2000000 B",
-    "",
-  ].join("\n");
-  assert.equal(parseFootprint(text), 1704320);
-  assert.throws(() => parseFootprint("Footprint: 1687936 B\n"), /footprint output has no phys_footprint line/);
-});
-
-test("reads phys_footprint_peak of footprint", () => {
-  const text = "    phys_footprint: 1704320 B\n    phys_footprint_peak: 2000000 B\n";
-  assert.equal(parseFootprintPeak(text), 2000000);
-  assert.throws(() => parseFootprintPeak("    phys_footprint: 1704320 B\n"), /footprint output has no phys_footprint_peak line/);
-});
-
-// The recordings of footprint -p PID -f bytes of a running process and of a process that ended (scripts/test/fixtures/measure-app-usage).
-const recorded = (name) => JSON.parse(readFileSync(join(fileURLToPath(new URL("./fixtures/measure-app-usage/", import.meta.url)), `${name}.json`), "utf8"));
-
-test("a footprint reading is the footprint and the peak of the output of footprint -p PID -f bytes, and a failure names the process", () => {
-  const running = recorded("footprint-running");
-  assert.deepEqual(running.command, ["footprint", "-p", String(running.pid), "-f", "bytes"]);
-  assert.deepEqual(footprintOfResult(running.pid, running), { bytes: 12027560, peakBytes: 12027560 });
-  const ended = recorded("footprint-ended");
-  assert.throws(() => footprintOfResult(ended.pid, ended), new RegExp(`footprint -p ${ended.pid} exited with 66: footprint: Unable to find pid for process matching '${ended.pid}'`));
-  assert.throws(() => footprintOfResult(12, { status: 0, stdout: "Footprint: 1 B\n", stderr: "" }), /footprint -p 12: footprint output has no phys_footprint line/);
-});
 
 /** The judgement of the readings of a settle test, each as { footprints, framesBefore, frames } after the first, in order. */
 function judge(list, readings) {

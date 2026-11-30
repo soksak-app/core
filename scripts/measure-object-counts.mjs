@@ -15,6 +15,7 @@ import { spawn, execFile, execFileSync } from "node:child_process";
 import { connect } from "@soksak/client";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { readPolicy } from "@soksak/window-check/log-policy.mjs";
+import { processes } from "@soksak/window-check/platform/platform.mjs";
 import { b3Conditions, writeB3Out } from "./b3-out.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -424,10 +425,9 @@ if (import.meta.main) {
       status: () => step("host.window", async () => ({ ...await run(["status", "host.window", "--window", window]), window })),
       host,
       footprint: (pid) => {
-        const text = execFileSync("footprint", ["-p", String(pid), "-f", "bytes"], { encoding: "utf8" });
-        const match = text.match(/Footprint: (\d+) B/);
-        if (!match) throw new Error(`footprint reported no byte count: ${text.slice(0, 200)}`);
-        return Number(match[1]);
+        const bytes = processes({ footprintBytes: true }).find((row) => row.pid === pid)?.footprintBytes;
+        if (bytes === undefined) throw new Error(`the footprint of pid ${pid} is not readable`);
+        return bytes;
       },
       operate: (name) => {
         if (mark === null) mark = changes.count;
