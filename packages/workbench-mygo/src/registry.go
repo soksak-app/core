@@ -107,6 +107,8 @@ type Registry struct {
 	watcher func(name string, params json.RawMessage) func(value any, err error)
 	// follow returns the answer of one command name that starts now, which waits until the window shows what the command changed.
 	follow func(name string, answer func(value any, err error)) func(value any, err error)
+	// awaitDrawn runs a step once the window drew the frame that is due, at once when none is due (AwaitDrawn).
+	awaitDrawn func(run func())
 }
 
 // NewRegistry returns an empty registry of the names of declared.
@@ -380,6 +382,10 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 			return
 		}
 	}
+	if (method == "element.rect" || method == "element.act") && r.awaitDrawn != nil {
+		r.awaitDrawn(func() { answer(r.dispatch(method, params, changed)) })
+		return
+	}
 	answer(r.dispatch(method, params, changed))
 }
 
@@ -427,6 +433,12 @@ func (r *Registry) watched(name string, params json.RawMessage) func(value any, 
 // command changed (docs/spec/exposure.md#registration).
 func (r *Registry) Follow(follow func(name string, answer func(value any, err error)) func(value any, err error)) {
 	r.follow = follow
+}
+
+// AwaitDrawn installs what runs an element request once the window drew the frame that is due, so the request reads the elements of
+// the state that the statuses report (docs/spec/exposure.md#registration).
+func (r *Registry) AwaitDrawn(drawn func(run func())) {
+	r.awaitDrawn = drawn
 }
 
 // followed is answer of the command name that starts now.

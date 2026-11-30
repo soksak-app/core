@@ -2,6 +2,7 @@ package workbench_test
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -99,5 +100,24 @@ func TestTheInstalledPageDrawsThePluginRowsOfTheDesign(t *testing.T) {
 	}
 	if badge.X < terminal.Bounds.X+padX-0.5 || badge.X+badge.W > lead+0.5 {
 		t.Errorf("the badge 꺼짐 %+v stands outside the lead of its row, which ends at %v: %+v", badge, lead, terminal.Bounds)
+	}
+}
+
+// Every plugin row of Installed holds its switch in the element tree, also a row below the visible part of the pane, so element.rect
+// and element.act find the switch of every listed plugin as the web workbench finds it (docs/spec/exposure.md#user-interface).
+func TestEveryPluginRowOfInstalledExposesItsSwitch(t *testing.T) {
+	ids := []string{}
+	for index := 0; index < 24; index++ {
+		ids = append(ids, fmt.Sprintf("probe%02d", index))
+	}
+	f := categoryShell(t, enabledPlugins(ids...), settingsWithTerminal)
+	f.tester.SetSize(1200, 640)
+	f.tester.Frame()
+	f.clickQuiet("core.chrome.settings", "")
+	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
+	for index, id := range ids {
+		if _, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.plugins.switch", "plugin:"+id); !ok {
+			t.Fatalf("the switch of the row %d of %d, %s, is not in the element tree", index+1, len(ids), id)
+		}
 	}
 }

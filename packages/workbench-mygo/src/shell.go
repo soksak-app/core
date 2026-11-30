@@ -699,6 +699,8 @@ type Shell struct {
 	// frameRequests counts the frames that the shell asked for, so a command reads whether its run asked for one. A part of the
 	// shell may ask from another goroutine.
 	frameRequests atomic.Int64
+	// drawnRequests is the count of frameRequests when the last frame started, so a frame is due while the two differ.
+	drawnRequests atomic.Int64
 	// commands is the number of the last command that started, answering holds the name of each command that runs and has not
 	// answered by its number, and answerWaits what waits for the answers of the commands up to a number (afterCommands).
 	commands  int
@@ -796,6 +798,14 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.registry.Record(s.events.Command)
 	s.registry.RecordSurface(s.recordStatusRead)
 	s.registry.Follow(s.followCommand)
+	// An element request reads the last frame, so it waits for the frame that is due (docs/spec/exposure.md#registration).
+	s.registry.AwaitDrawn(func(run func()) {
+		if s.frameRequests.Load() == s.drawnRequests.Load() {
+			run()
+			return
+		}
+		s.afterPlacement(func(error) { run() })
+	})
 	s.registry.Watch(s.watchLayout)
 	s.errors = NewShownErrors(s.events.Error)
 	s.errors.SetFocusSource(func() string { return s.focused })
@@ -1253,6 +1263,7 @@ func (s *Shell) followSize(width, height float32) {
 
 // View draws the workbench of the window.
 func (s *Shell) View(c *ui.Context) {
+	s.drawnRequests.Store(s.frameRequests.Load())
 	s.frameWindowRead = false
 	s.frameWindow = WindowView{}
 	s.frameWindowFailure = nil

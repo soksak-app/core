@@ -539,3 +539,24 @@ func TestTheListReportsADrawnElementAsRegistered(t *testing.T) {
 		t.Fatalf("core.card is %v and core.home.remove-ask is %v", registered["core.card"], registered["core.home.remove-ask"])
 	}
 }
+
+// An element request answers from the frame that shows the state of the window: while a frame is due, element.rect waits for it, so a
+// request after a status change that asked for a frame finds the elements of that change (docs/spec/exposure.md#registration).
+func TestAnElementRequestAnswersAfterTheFrameThatIsDue(t *testing.T) {
+	f, _ := surfaceShell(t)
+	f.shell.Event("notification-state", []any{map[string]any{"authorization": "denied"}})
+	answered := false
+	f.shell.Registry().Reply("element.rect", json.RawMessage(`{"name":"core.chrome.settings"}`), nil, func(_ any, err error) {
+		if err != nil {
+			t.Errorf("element.rect failed: %v", err)
+		}
+		answered = true
+	})
+	if answered {
+		t.Fatal("element.rect answered from the frame before the due frame")
+	}
+	f.settle()
+	if !answered {
+		t.Fatal("element.rect did not answer after the due frame")
+	}
+}
