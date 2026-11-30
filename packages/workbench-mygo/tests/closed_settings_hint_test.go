@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
@@ -130,5 +132,49 @@ func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
 	border := float32(math.Floor(float64(node.Bounds.X - metric("closed-hint-pad-start") - edge/2)))
 	if pixel, want := f.pixelOf(border, text.Y+text.H/2), themeToken(t, "midnight", "dark", "line2"); !closeTo(pixel, want, 2) {
 		t.Errorf("the border of the box at x %v is %v, not line2 %v", border, pixel, want)
+	}
+}
+
+// The text of the hint and the label of its open button are in the UI font. The open button draws its label in the UI font, as .set-btn declares font-family ui-font: its width is its two borders, its
+// two paddings set-btn-sm-pad, the icon set-menu-icon, the gap set-btn-gap and the label in ui-font at set-text-sm. The hint stands
+// outside the settings tab, whose root sets that font, so a button that took the font of its place drew the label in another font
+// (docs/spec/settings.md#controls).
+func TestTheClosedHintDrawsItsTextAndButtonInTheUIFont(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.close", nil)
+	f.settle()
+	open := exposedNodeOf(f, "core.settings-tab.reopen", "")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("the declaration has no metric %s", name)
+		}
+		return float32(value)
+	}
+	var label float32
+	ui.NewTester(func(c *ui.Context) {
+		label, _ = c.MeasureText(0, ui.Span{Text: "설정 열기", Font: declared.ChromeValue("ui-font"), Size: metric("set-text-sm"),
+			Weight: int(declared.ChromeNumber("set-btn-weight", ""))})
+	}, 400, 300).Frame()
+	want := 2*f.palette().BorderWidth + 2*metric("set-btn-sm-pad") + metric("set-menu-icon") + metric("set-btn-gap") + label
+	if math.Abs(float64(open.Bounds.W-want)) > 0.5 {
+		t.Errorf("the open button is %v wide, want %v with its label in ui-font", open.Bounds.W, want)
+	}
+	// The text of the hint inherits the font of the page, the UI font, as .closed-hint sets no font of its own.
+	var hint float32
+	ui.NewTester(func(c *ui.Context) {
+		hint, _ = c.MeasureText(0, ui.Span{Text: "설정이 닫혀 있다", Font: declared.ChromeValue("ui-font"), Size: metric("set-text-sm"), Weight: 400})
+	}, 400, 300).Frame()
+	text, ok := f.tester.Find("설정이 닫혀 있다")
+	if !ok {
+		t.Fatal("the hint has no text")
+	}
+	if math.Abs(float64(text.W-hint)) > 0.5 {
+		t.Errorf("the text of the hint is %v wide, want %v in ui-font", text.W, hint)
 	}
 }

@@ -364,8 +364,10 @@ func (s *Shell) drawButton(c *ui.Context, control *SettingsControl, pane setting
 		look.Fill = faded(s.palette.Fg, s.metrics.chipSelMix)
 	}
 	ink := paintButton(button, look)
-	// The button holds the text size of its label, so the label that the element tree folds into the button reports the size it is drawn at.
-	button.FontSize(look.Text).FontWeight(int(look.Weight))
+	// The button holds the font and the text size of its label, as .set-btn declares font-family ui-font, so a button outside the settings
+	// tab, such as the open button of the closed hint, draws its label in the UI font, and the label that the element tree folds into the
+	// button reports the size it is drawn at.
+	button.Font(s.settingsFont()).FontSize(look.Text).FontWeight(int(look.Weight))
 	// A button with an icon holds its label in a row, so its text is the name the frame reads and the name of the button is not set twice.
 	if control.Icon == "" {
 		button.Label(control.Label)
@@ -1760,7 +1762,8 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	// status bar, its padding, the border line2, the surface bg2 and its shadow, and its text at set-text-sm in fg2.
 	edge, padY := metric("space-4"), metric("closed-hint-pad-y")
 	box := ui.Box(c).Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
-	box.Row().AlignItems(ui.Center).Gap(metric("space-2")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
+	// The hint sets no font of its own on the page, so its text has the UI font of the page.
+	box.Font(s.settingsFont()).Row().AlignItems(ui.Center).Gap(metric("space-2")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
 		Border(s.palette.BorderWidth, s.palette.Line2).Radius(metric("closed-hint-radius")).Background(s.palette.Bg2).
 		Shadow(0, metric("closed-hint-shadow-y"), metric("closed-hint-shadow-blur"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
 	box.Children(func() {

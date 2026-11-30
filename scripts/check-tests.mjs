@@ -5283,7 +5283,7 @@ const FEATURE_LINKS = [
   {
     id: "F1290-5-1-11",
     implementation: [
-      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.FontSize(look.Text).FontWeight(int(look.Weight))" },
+      { file: "packages/workbench-mygo/src/components_settings.go", symbol: "button.Font(s.settingsFont()).FontSize(look.Text).FontWeight(int(look.Weight))" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/settings_button_text_size_test.go", id: "TestTheSettingsTextsHaveTheDesignSizes" },

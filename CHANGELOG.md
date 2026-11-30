@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo closed settings hint and its open button draw their text in the UI font.
 - F1762: The web look preview stands in its group without the box of the rows, and a web slider narrows to the control column beside a badge.
 - F1766: A page-wire folder check is answered with the root of the asked folder, and a test can declare a reply as a function of the call.
 - F1546-1, F1546-4, F1451: Every workbench test records its page-wire cases again, and the start cases of no test are removed.
