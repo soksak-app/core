@@ -359,11 +359,14 @@ export function select({ key, options, now, label = null, disabled = false, comm
   box.dataset.set = key;
   box.value = String(now);
   box.dataset.options = JSON.stringify(options.map(([value]) => String(value)));
-  // The box runs no command itself: each option runs the command with its value. The status reports the command of the options with
-  // the params that every option shares, as the mygo shell does (docs/spec/settings.md#status), so the box keeps them apart from
-  // data-command, which a delegated press would run.
+  // The box is connected to the command of its options, as the mygo shell binds its trigger (docs/spec/exposure.md#user-interface): a
+  // chosen option sends the event settings-choose with its value to the box, which runs the command with that value. The press of the
+  // box opens the list and runs nothing. The status reports the command with the params that every option shares, as the mygo shell
+  // does (docs/spec/settings.md#status).
+  const shared = params ?? { key, scope };
+  bind(box, command, (e) => ({ ...shared, [valueName]: e.detail }), { event: "settings-choose" });
   box.dataset.selectCommand = command;
-  box.dataset.selectParams = JSON.stringify(params ?? { key, scope });
+  box.dataset.selectParams = JSON.stringify(shared);
   box.setAttribute("aria-haspopup", "listbox");
   box.setAttribute("aria-expanded", "false");
   if (label !== null) box.setAttribute("aria-label", label);
@@ -415,8 +418,7 @@ export function select({ key, options, now, label = null, disabled = false, comm
       // The press keeps the focus on the box, so ↑, ↓, Enter and Escape stay with it.
       item.addEventListener("mousedown", (e) => e.preventDefault());
       item.addEventListener("mousemove", () => highlight([...list.children].indexOf(item)));
-      // default: a command without params takes the item key and scope.
-      mark(item, command, { ...(params ?? { key, scope }), [valueName]: value });
+      item.addEventListener("click", () => box.dispatchEvent(new (view().CustomEvent)("settings-choose", { detail: value })));
       list.append(item);
     }
     wrap.append(list);

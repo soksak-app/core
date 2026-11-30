@@ -159,6 +159,25 @@ test("Enter on the highlighted option of Select runs its command and closes the 
   assert.equal(box.getAttribute("aria-expanded"), "false", "the choice does not close the list");
 });
 
+// The box of Select is connected to the command of its options, as the mygo shell binds its trigger, so the audit of the tab lists no
+// Select (docs/spec/exposure.md#user-interface), and a chosen option runs that command once.
+test("the box of Select is connected to the command of its options and a choice runs it once", async () => {
+  const { audit } = await import("../commands.js");
+  const sel = place(sc.select({ key: "mode", options: [["dark", "어두움"], ["light", "밝음"]], now: "dark", label: "모드" }));
+  assert.deepEqual(audit(tab), [], "the audit lists the box of Select");
+  const box = sel.querySelector("button");
+  const runs = [];
+  const watch = (e) => runs.push(e);
+  box.click();
+  const items = [...sel.querySelector('[role="listbox"]').children];
+  assert.equal(items[1].dataset.command, undefined, "an option keeps a command of its own beside the box");
+  box.addEventListener("settings-choose", watch);
+  items[1].click();
+  await settled();
+  assert.equal(runs.length, 1, "the choice did not reach the box once");
+  assert.equal(shownValue("mode"), "light", "the choice does not run the command of the box");
+});
+
 test("Text of an address shows its error line under the field and runs no command for an invalid value", () => {
   const before = shownValue("home");
   const field = place(sc.text({ key: "home", kind: "address", now: "" }));
