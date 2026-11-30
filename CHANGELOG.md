@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1769: A page-wire recording names a second measured value at a declared place by a new page variable, so the Go producer sends a time.
 - F1768: A page-wire recording keeps the variables of the change steps of a case, so the projects switch cases pass the Go producer again.
 - F1765: A page-wire host variable names only the reply of its call, and a recording writes every other value as recorded.
 - F1570: A test judges that no page-wire case holds a clock request.

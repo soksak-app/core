@@ -22121,6 +22121,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1769",
+    implementation: [{ file: "packages/plugin-api/wire-case.js", symbol: "const variableAt = (scope, path) => {" }],
+    tests: [{ file: "packages/workbench/test/page-wire-record-issued-id.test.mjs", id: "a recording names a second measured value at a path that the case names by a page variable with a new variable of its kind" }],
+    expected: "Each measured value at a path that the case names by a page variable is a page variable of the recording.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

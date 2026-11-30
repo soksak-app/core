@@ -385,6 +385,20 @@ export function createWire(name, kase, shape) {
   const declaredOf = new Map();
   // The first page variable that the case declares at the path and that this recording has not bound yet.
   const freeDeclared = (scope, path) => [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])].find((candidate) => recordedVariables[candidate] === undefined);
+  // The page variable that names a value of this run at a path where the case declares page variables: the first free declared one, or,
+  // when this run already bound each of them, a new variable of the kind of the first declared one (ts-us-2 after ts-us-1), so each value
+  // of the place is a variable whose example a producer sends.
+  // default: a path where the case declares no page variable has no variable.
+  const variableAt = (scope, path) => {
+    const declared = [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])];
+    if (declared.length === 0) return undefined;
+    const free = declared.find((candidate) => recordedVariables[candidate] === undefined);
+    if (free !== undefined) return free;
+    const prefix = declared[0].replace(/-\d+$/, "");
+    let index = 1;
+    while (variables[`${prefix}-${index}`] !== undefined || recordedVariables[`${prefix}-${index}`] !== undefined) index += 1;
+    return `${prefix}-${index}`;
+  };
   const nameGenerated = (value, scope, path, event) => {
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
@@ -405,10 +419,11 @@ export function createWire(name, kase, shape) {
     if ((typeof value === "string" || typeof value === "number") && !isDeclaredLiteral(scope, path, value)) {
       const key = `${scope}\u0000${path}\u0000${typeof value}\u0000${value}`;
       if (!declaredOf.has(key)) {
-        const declaredHere = freeDeclared(scope, path);
+        const declaredHere = variableAt(scope, path);
         if (declaredHere !== undefined) {
+          const spec = variables[declaredHere] ?? variables[[...declaredVariables.get(`${scope}\u0000${path}`)][0]];
           declaredOf.set(key, declaredHere);
-          recordedVariables[declaredHere] = { ...variables[declaredHere], example: value };
+          recordedVariables[declaredHere] = { ...spec, example: value };
         }
       }
       if (declaredOf.has(key)) return `$${declaredOf.get(key)}`;
@@ -419,7 +434,7 @@ export function createWire(name, kase, shape) {
       // A measured field that the case names by a page variable keeps the variable, because a producer replays the case with its example.
       return Object.fromEntries(Object.entries(value).map(([key, item]) => {
         const at = path === "" ? key : `${path}.${key}`;
-        if (isMeasuredField(shape, named, key) && typeof item === "number" && freeDeclared(scope, at) === undefined) return [key, MEASURED];
+        if (isMeasuredField(shape, named, key) && typeof item === "number" && variableAt(scope, at) === undefined) return [key, MEASURED];
         return [key, shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, at, named)];
       }));
     }

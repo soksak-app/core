@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1769: page-wire 기록은 선언된 자리의 두 번째 measured 값을 새 page 변수로 이름 지으므로, Go producer가 시각을 보낸다.
 - F1768: page-wire 기록은 case의 change step 변수를 유지하므로, projects switch case가 다시 Go producer를 통과한다.
 - F1765: page-wire host 변수는 자기 호출의 응답만 이름 짓고, 기록은 그 밖의 값을 기록한 그대로 쓴다.
 - F1570: page-wire case가 clock 요청을 담지 않는지 test가 판정해요.

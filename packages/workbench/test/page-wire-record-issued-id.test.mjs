@@ -119,3 +119,28 @@ test("a recording keeps the page variable that the case declares at a measured f
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("a recording names a second measured value at a path that the case names by a page variable with a new variable of its kind", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-measured-variable-"));
+  const file = join(directory, `${MEASURED_CASE}.json`);
+  writeFileSync(file, `${JSON.stringify({ name: MEASURED_CASE, description: "d", replay: true,
+    variables: { "ts-us-1": { type: "integer", example: 1791000000000456, source: "page" } },
+    steps: [{ call: { name: "probe", payload: { events: [{ ts_us: "$ts-us-1" }, { ts_us: "$ts-us-1" }] } } }, { reply: { result: null } }] }, null, 2)}\n`);
+  const dir = pathToFileURL(`${directory}/`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  try {
+    process.env.PAGE_WIRE_RECORD = MEASURED_CASE;
+    const recording = openPageWire(MEASURED_CASE, dir);
+    recording.declareReply("probe", { result: null });
+    await recording.call("probe", { events: [{ ts_us: 1792000000000001 }, { ts_us: 1792000000000002 }] });
+    await recording.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    // A producer sends the example of each variable, and a measured marker is no value that it can send.
+    assert.deepEqual(written.steps[0].call.payload.events, [{ ts_us: "$ts-us-1" }, { ts_us: "$ts-us-2" }]);
+    assert.deepEqual(written.variables["ts-us-2"], { type: "integer", example: 1792000000000002, source: "page" });
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
