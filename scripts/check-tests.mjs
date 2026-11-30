@@ -22165,6 +22165,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1774-1",
+    expected: "The balance check moves one boundary of each row before it arranges the cards, because a split along a row of equal cards adds one more equal card.",
+    implementation: [{ file: "e2e/balance.test.mjs", symbol: "for (const id of [near, upper[0]]) {" }],
+    tests: [{ file: "e2e/balance.test.mjs", id: "the auto-arrange button gives three over four cards a fair share" }],
+    levels: ["application"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

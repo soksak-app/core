@@ -16,7 +16,8 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     const { surface, plugin } = await fresh(s);
     const first = cardOf(await s.get("core.grid"), surface);
-    // The upper row is divided into 1/2, 1/4 and 1/4, the lower row into four times 1/4, and then one boundary of the lower row is moved to make the division uneven.
+    // A split along a row of equal cards adds one more equal card (docs/spec/groups.md#splitting), so the upper row is three times 1/3
+    // and the lower row four times 1/4, and then one boundary of each row is moved to make the division uneven.
     const split = async (from, side) => (await s.run("core.card.split", { card: from, side, plugin })).card;
     const start = panes(await s.get("core.grid")).length;
     const lower = await split(first, "bottom");
@@ -28,9 +29,11 @@ for (const app of Object.values(APPS)) {
     const last = await split(far, "right");
     const below = [lower, near, far, last];
     await s.until("core.grid", (grid) => panes(grid).length === start + 6, "the six new cards did not appear");
-    const grid = await s.get("core.grid");
-    const line = card(grid, near).c1;
-    await s.run("core.boundary.move", { axis: "x", line, position: grid.lines.x[line] + 60 });
+    for (const id of [near, upper[0]]) {
+      const moved = await s.get("core.grid");
+      const line = card(moved, id).c1;
+      await s.run("core.boundary.move", { axis: "x", line, position: moved.lines.x[line] + 60 });
+    }
     const before = await s.get("core.grid");
     assert.ok(spread(upper.map((id) => card(before, id).w)) > 10, `the upper row started even: ${JSON.stringify(before.cards)}`);
     assert.ok(spread(below.map((id) => card(before, id).w)) > 10, `the lower row started even: ${JSON.stringify(before.cards)}`);

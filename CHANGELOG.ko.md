@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1774-1: balance check는 정렬 전에 두 줄을 모두 고르지 않게 만든다.
 - F1762: mygo는 system font의 두 이름 있는 weight 사이 weight를 weight 축으로 그린다.
 - F1762: mygo에서 Installed 행의 이름과 badge는 이름 줄 가운데에 선다.
 - F1762: web 설정 행의 설명은 디자인의 도움말 caption이다.
