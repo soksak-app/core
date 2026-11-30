@@ -1755,10 +1755,16 @@ func (s *Shell) drawSettingsFoot(c *ui.Context, width, height float32, pane sett
 // drawClosedHint draws the hint at the bottom right of the work screen: the text of the closed settings tab and the button that
 // opens it (docs/spec/settings.md#opening-and-closing). The hint stands above the status bar, so the status line keeps its own content.
 func (s *Shell) drawClosedHint(c *ui.Context) {
-	m := s.metrics
-	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
-	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
-		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg2)
+	metric := func(name string) float32 { return float32(s.options.Declared.ChromeNumber(name, "px")) }
+	// The box is the design's .closed-hint, as .closed-hint of packages/workbench/app.css draws it: space-4 from the right and from the
+	// status bar, its padding, the border line2, the surface bg2 and its shadow, and its text at set-text-sm in fg2.
+	edge, padY := metric("space-4"), metric("closed-hint-pad-y")
+	box := ui.Box(c).Absolute().Right(edge).Bottom(edge + s.statusBarHeight())
+	box.Row().AlignItems(ui.Center).Gap(metric("space-2")).Padding(padY, metric("closed-hint-pad-end"), padY, metric("closed-hint-pad-start")).
+		Border(s.palette.BorderWidth, s.palette.Line2).Radius(metric("closed-hint-radius")).Background(s.palette.Bg2).
+		Shadow(0, metric("closed-hint-shadow-y"), metric("closed-hint-shadow-blur"), 0, ui.RGBA(0, 0, 0, float32(s.options.Declared.ChromeNumber("closed-hint-shadow-alpha", ""))))
+	box.Children(func() {
+		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(metric("set-text-sm")).TextColor(s.palette.Fg2)
 		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
 		// (button({variant: "primary", size: "sm", icon: "settings"})).
 		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,

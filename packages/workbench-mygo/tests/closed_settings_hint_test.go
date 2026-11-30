@@ -1,6 +1,7 @@
 package workbench_test
 
 import (
+	"math"
 	"testing"
 
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
@@ -85,5 +86,49 @@ func TestTheOpenButtonOfTheClosedHintIsTheSmallPrimaryButton(t *testing.T) {
 	text, _ := declared.Metric("set-text-sm")
 	if float64(open.Bounds.H) != high || float64(open.FontSize) != text {
 		t.Fatalf("the open button is %v high with its label at %v, want button-sm-h %v and set-text-sm %v", open.Bounds.H, open.FontSize, high, text)
+	}
+}
+
+// The hint is the box of the design's .closed-hint: its open button ends closed-hint-pad-end and the border inside the box, whose edge
+// stands space-4 from the right of the window, its text is set-text-sm high in its line, and the border line2 of the box stands closed-hint-pad-start before
+// the text (docs/spec/settings.md#opening-and-closing).
+func TestTheClosedHintIsTheBoxOfTheDesign(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.close", nil)
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	metric := func(name string) float32 {
+		value, ok := declared.Metric(name)
+		if !ok {
+			t.Fatalf("the declaration has no metric %s", name)
+		}
+		return float32(value)
+	}
+	// The fixture window draws at scale 1, so the width of its image is the width of the window.
+	right := float32(f.tester.Image().Bounds().Dx())
+	open := exposedNodeOf(f, "core.settings-tab.reopen", "").Bounds
+	edge := f.palette().BorderWidth
+	if want := right - metric("space-4") - edge - metric("closed-hint-pad-end"); math.Abs(float64(open.X+open.W-want)) > 0.5 {
+		t.Errorf("the open button ends at %v, not at %v inside the padding and the border of the box space-4 from the window edge", open.X+open.W, want)
+	}
+	text, ok := f.tester.Find("설정이 닫혀 있다")
+	if !ok {
+		t.Fatalf("the closed hint text is not drawn; texts %q", f.tester.Texts())
+	}
+	if node, ok := nodeLabeled(f.tester.ElementTree(), "설정이 닫혀 있다"); !ok || math.Abs(float64(node.FontSize-metric("set-text-sm"))) > 0.01 {
+		t.Errorf("the text of the hint is at %v, not set-text-sm %v", node.FontSize, metric("set-text-sm"))
+	}
+	// The pixel column of the border before the text, at the start of the box, draws line2.
+	// The box starts at a fraction of a pixel, so the border is the pixel column that holds the most of it: the one at the middle of
+	// the border before the box of the text node.
+	node, _ := nodeLabeled(f.tester.ElementTree(), "설정이 닫혀 있다")
+	border := float32(math.Floor(float64(node.Bounds.X - metric("closed-hint-pad-start") - edge/2)))
+	if pixel, want := f.pixelOf(border, text.Y+text.H/2), themeToken(t, "midnight", "dark", "line2"); !closeTo(pixel, want, 2) {
+		t.Errorf("the border of the box at x %v is %v, not line2 %v", border, pixel, want)
 	}
 }
