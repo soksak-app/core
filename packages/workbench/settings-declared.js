@@ -4,8 +4,8 @@
 import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
-import { button as componentButton } from "./settings-components.js";
-import { badge, editable, row, scopeMarks, toggle as controlToggle } from "./settings-controls.js";
+import { badge, button as componentButton, toggle } from "./settings-components.js";
+import { editable, row, scopeMarks } from "./settings-controls.js";
 import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
@@ -169,7 +169,7 @@ function setupRow(part, { install, change }) {
   if (part.state === "error") showTabError(where, part.error);
   else if (isMissingError(part)) recordTabError(where, `${SETUP_NAMES[part.part]} 없음`);
   else hideTabError(where);
-  const state = badge(text, tone, { iconName: icon });
+  const state = badge({ text, tone, icon });
   const actions = [];
   if (part.part === "path" && typeof part.enabled === "boolean") {
     actions.push(componentButton({ label: part.enabled ? "끄기" : "켜기",
@@ -206,7 +206,7 @@ const COMPONENTS = {
   // A Toggle with a command and no key is the debug switch: it shows the performance trace and runs its declared command, and its row is the key debug
   // (docs/spec/settings.md#pages).
   Toggle: (item, disabled) => (item.command !== undefined
-    ? { control: controlToggle("debug", debugOn(), { command: item.command, params: {}, valueName: "on", label: item.label, expose: "core.settings-tab.debug" }), rowKey: "debug" }
+    ? { control: toggle({ key: "debug", now: debugOn(), command: item.command, params: {}, valueName: "on", label: item.label, expose: "core.settings-tab.debug" }), rowKey: "debug" }
     : { control: set.toggle({ key: item.key, now: shownValue(item.key), label: item.label, disabled, scope: writeScope() }) }),
   Segmented: (item, disabled) => ({
     control: set.segmented({ key: item.key, options: optionsOf(item), now: shownValue(item.key), icons: item.icons, disabled, scope: writeScope() }),
@@ -284,7 +284,7 @@ const COMPONENTS = {
     // default: a source whose status is not loaded yet has no parts.
     const parts = sourceOf(item)?.parts ?? [];
     const warn = parts.filter((part) => part.state !== "ok").length;
-    const summary = warn ? badge(`${parts.length}개 중 ${warn}개가 다름`, "warn", { iconName: "badge-warn" }) : badge("모두 설치됨", "ok");
+    const summary = warn ? badge({ text: `${parts.length}개 중 ${warn}개가 다름`, tone: "warn", icon: "badge-warn" }) : badge({ text: "모두 설치됨", tone: "ok" });
     const rows = parts.map((part) => setupRow(part, { install, change }));
     if (rows.length === 0) rows.push(set.caption("이 컴퓨터에서 설정할 에이전트 항목이 없습니다."));
     const kinds = missingKinds(parts);

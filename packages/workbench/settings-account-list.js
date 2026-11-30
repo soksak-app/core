@@ -3,8 +3,8 @@
 // account row. Its five commands are given by position: 1 add, 2 remove, 3 login, 4 login-cancel, 5 logout.
 import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew } from "./components-plugins.js";
 import { ACCOUNT_ID, ACCOUNT_ID_FORM, ACCOUNT_ID_USED } from "./accounts.js";
-import { button as componentButton, caption, fieldError } from "./settings-components.js";
-import { badge, button, iconButton, row, textField } from "./settings-controls.js";
+import { badge, button as componentButton, caption, fieldError } from "./settings-components.js";
+import { iconButton, row, textField } from "./settings-controls.js";
 import { select } from "./settings-components.js";
 
 const ROLES = ["add", "remove", "login", "loginCancel", "logout"];
@@ -22,7 +22,7 @@ function accountRow({ kinds, account, role, params }) {
   // default: docs/spec/settings.md#plugins, an account whose kind the declaration no longer names shows its kind value.
   const kind = kinds.find((item) => item.value === account.kind)?.label ?? account.kind;
   const login = loginBadge(account);
-  const children = [plugAccountHead([plugAccountName(account.id), plugAccountKind(account.kind, kind), badge(login.text, login.tone, { expose: "core.settings-tab.account-state" })])];
+  const children = [plugAccountHead([plugAccountName(account.id), plugAccountKind(account.kind, kind), badge({ text: login.text, tone: login.tone, expose: "core.settings-tab.account-state" })])];
   if (account.login === true && account.until !== null) children.push(caption(`${account.until}까지`));
   if (account.source !== null) {
     const source = caption(account.source);

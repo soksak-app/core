@@ -4,10 +4,10 @@ import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { pluginAccounts, pluginCategories, pluginUnits } from "./environment.js";
 import { CATEGORY_LABELS, settingDefinitions } from "./settings.js";
 import { ACCOUNTS_DESCRIPTION } from "./settings-rows.js";
-import { accountsList, button as componentButton, caption, chipRow, letterMark, pluginList, section } from "./settings-components.js";
+import { accountsList, badge, button as componentButton, caption, chipRow, entryName, letterMark, pluginList, section, toggle } from "./settings-components.js";
 import { plugAfter, plugBrowseCard, plugBrowseHead, plugBrowseText, plugCaption, plugChip, plugActions, plugHead, plugLab, plugLead, plugMeta, plugWarn, plugName, plugNeed, plugNeeds, plugRemoval, plugRow, plugTool, appUpdateRow, outdatedRow } from "./components-plugins.js";
 import { accounts } from "./accounts-exposure.js";
-import { button, badge, iconButton, row, toggle } from "./settings-controls.js";
+import { iconButton, row } from "./settings-controls.js";
 import { pluginSideSection } from "./settings-sides.js";
 import { declaredItemCommands, declaredPage } from "./settings-declared.js";
 import { state, BROWSE_CATEGORIES } from "./settings-state.js";
@@ -46,13 +46,13 @@ const developmentBuild = (row) => row.installed !== null && row.latest !== null 
 /** The badges of a row in their order (docs/spec/settings.md#plugins). */
 function badgesOf(row) {
   const out = [];
-  if (row.installed && !row.installed.enabled) out.push(badge("꺼짐", "neutral"));
-  if (hasUpdate(row)) out.push(badge(`업데이트 ${row.latest}`, "acc"));
-  if (developmentBuild(row)) out.push(badge("개발 빌드", "warn", { title: `설치 ${row.installed.version} > 배포 ${row.latest}` }));
-  for (const id of row.needs) out.push(badge(`${id} 필요`, "warn"));
-  if (row.state === "requires") out.push(badge("필요한 플러그인 없음", "warn"));
-  if (row.state === "reload") out.push(badge("창을 다시 불러오면 적용", "warn"));
-  if (row.state === "refused") out.push(badge("불러오지 못함", "warn"));
+  if (row.installed && !row.installed.enabled) out.push(badge({ text: "꺼짐" }));
+  if (hasUpdate(row)) out.push(badge({ text: `업데이트 ${row.latest}`, tone: "acc" }));
+  if (developmentBuild(row)) out.push(badge({ text: "개발 빌드", tone: "warn", title: `설치 ${row.installed.version} > 배포 ${row.latest}` }));
+  for (const id of row.needs) out.push(badge({ text: `${id} 필요`, tone: "warn" }));
+  if (row.state === "requires") out.push(badge({ text: "필요한 플러그인 없음", tone: "warn" }));
+  if (row.state === "reload") out.push(badge({ text: "창을 다시 불러오면 적용", tone: "warn" }));
+  if (row.state === "refused") out.push(badge({ text: "불러오지 못함", tone: "warn" }));
   return out;
 }
 
@@ -189,10 +189,8 @@ export function pluginRow(input, commands) {
 
 /** The switch of a plugin: on runs the disable command and off the enable command of the row (docs/spec/settings.md#plugins). */
 function enableSwitch(item, commands) {
-  const el = toggle(`plugin:${item.id}`, item.installed.enabled, {
-    expose: "core.settings-tab.plugins.switch", command: item.installed.enabled ? commands.disable : commands.enable,
-    params: { plugin: item.id }, valueName: "on", disabled: busy(), label: `${item.name} 사용`,
-  });
+  const el = toggle({ key: `plugin:${item.id}`, now: item.installed.enabled, expose: "core.settings-tab.plugins.switch", command: item.installed.enabled ? commands.disable : commands.enable,
+    params: { plugin: item.id }, valueName: "on", disabled: busy(), label: `${item.name} 사용` });
   return el;
 }
 
@@ -230,7 +228,7 @@ function appRows(release, update) {
   if (app.operation?.state === "failed") showTabError("core update", app.operation.error);
   else hideTabError("core update");
   // The core row is a plugin row with the same parts: the lead, the name with its badge, the meta line and the actions (docs/spec/settings.md#plugins).
-  const head = [plugLab([plugName("core"), badge(`업데이트 ${app.available.version}`, "acc")]), plugMeta(`core · v${app.version}`)];
+  const head = [plugLab([plugName("core"), badge({ text: `업데이트 ${app.available.version}`, tone: "acc" })]), plugMeta(`core · v${app.version}`)];
   if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
   const actions = [];
   if (app.available.release !== null) {
@@ -250,7 +248,7 @@ function outdatedRows(replace) {
     // default: docs/spec/settings.md#plugins, a running side that the service did not report shows the label previous version.
     // The sidecar row is a plugin row: its name is the sidecar id, since the outdated status names no package (docs/spec/settings.md#plugins).
     const running = item.running ? `v${item.running}` : "이전 버전";
-    const head = [plugLab([plugName(item.sidecar), badge(`업데이트 ${declared ? item.installed : "선언 없음"}`, "acc")]), plugMeta(`사이드카 · ${item.sidecar} · ${running}`)];
+    const head = [plugLab([plugName(item.sidecar), badge({ text: `업데이트 ${declared ? item.installed : "선언 없음"}`, tone: "acc" })]), plugMeta(`사이드카 · ${item.sidecar} · ${running}`)];
     const action = componentButton({ label: `세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`,
       expose: "core.settings-tab.plugins.replace", command: replace, params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "secondary", size: "sm",
     });
@@ -406,9 +404,7 @@ function browseHead(all, matched, counts, command) {
     key: "browse-maker", label: "만든 이", now: maker, command, expose: "core.settings-tab.browse-maker",
     options: [["all", "모두"], ["official", "공식"], ["community", "커뮤니티"]], params: (value) => ({ maker: value }),
   });
-  const switchEl = toggle("hideInstalled", hide, {
-    expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker, category }, valueName: "hideInstalled", label: "설치한 것 숨기기",
-  });
+  const switchEl = toggle({ key: "hideInstalled", now: hide, expose: "core.settings-tab.browse-hide", command, params: { query: state.browse.query, maker, category }, valueName: "hideInstalled", label: "설치한 것 숨기기" });
   const filtered = query !== "" || hide || maker !== "all" || category !== "all";
   const count = caption(browseCountLine(matched.length, all.length, filtered));
   const top = controlLine([search, order], "set-browse-top");
@@ -443,16 +439,16 @@ function browseMetaOf(item) {
 
 export function browseRow(input, [install, open]) {
   const item = readRow(input);
-  const name = button(item.name, { expose: "core.settings-tab.browse-row", command: open, params: { plugin: item.id }, key: `plugin:${item.id}`, variant: "name" });
+  const name = entryName({ label: item.name, expose: "core.settings-tab.browse-row", command: open, params: { plugin: item.id }, key: `plugin:${item.id}` });
   const head = [name];
-  if (item.maker === "soksak") head.push(badge("공식", "neutral"));
-  for (const id of item.needs) head.push(badge(`${id} 필요`, "warn"));
+  if (item.maker === "soksak") head.push(badge({ text: "공식" }));
+  for (const id of item.needs) head.push(badge({ text: `${id} 필요`, tone: "warn" }));
   if (item.description) head.push(descriptionLine(item.description));
   head.push(caption(browseMetaOf(item)));
   const actions = [];
   if (item.installed === null) actions.push(action(item.id, "install", "설치", install, { plugin: item.id }, "primary", "settings-plus"));
-  else if (item.installed.enabled) actions.push(badge("설치됨", "ok"));
-  else actions.push(badge("설치됨 · 꺼짐", "neutral"));
+  else if (item.installed.enabled) actions.push(badge({ text: "설치됨", tone: "ok" }));
+  else actions.push(badge({ text: "설치됨 · 꺼짐" }));
   return plugRow({ plugin: item.id, children: [plugLead([letterMark(item), plugHead(head)]), plugActions(actions)] });
 }
 
@@ -507,13 +503,13 @@ function previewSection(item, lines) {
   });
   // default: a plugin that the registry index does not list is named by its key, and one without a selected version shows no version.
   const meta = [item.package ?? item.id, item.latest === null ? null : `v${item.latest}`].filter(Boolean).join(" · ");
-  const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge("있음", "ok") : badge("함께 설치됨", "warn"))));
+  const required = plugNeeds(needs.length === 0 ? ["없음"] : needs.map((need) => plugNeed(need.name, need.installed ? badge({ text: "있음", tone: "ok" }) : badge({ text: "함께 설치됨", tone: "warn" }))));
   // default: a registry entry without a category, maker or update date shows a dash (docs/spec/settings.md#plugin-page).
   const categories = (item.categories ?? []).map(categoryLabel).join(", ") || "—";
   const maker = item.maker ? (item.maker === "soksak" ? "soksak (공식)" : item.maker) : "—";
   const after = plugAfter("설치하면 왼쪽 ‘설정이 있는 플러그인’에 들어오고, 이 페이지에 그 설정이 나타난다.");
   return section({ rows: [...lines,
-    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge("공식", "neutral")] : [] }),
+    row({ label: item.name, lead: letterMark(item), meta, control: install, key: "install", badges: item.maker === "soksak" ? [badge({ text: "공식" })] : [] }),
     row({ label: "분류", description: categories, key: "category" }),
     row({ label: "만든 이", description: maker, key: "maker" }),
     // The listing refuses a registry entry without installs (docs/spec/settings.md#browse), so the count is always present.
@@ -533,7 +529,7 @@ export function infoCard(input, unit) {
   const lines = contributionLines(item.id);
   if (item.installed === null) return previewSection(item, lines);
   const controls = [];
-  if (developmentBuild(item)) controls.push(badge("개발 빌드", "warn", { title: `설치 ${item.installed.version} > 배포 ${item.latest}` }));
+  if (developmentBuild(item)) controls.push(badge({ text: "개발 빌드", tone: "warn", title: `설치 ${item.installed.version} > 배포 ${item.latest}` }));
   // The page runs the row commands of the declared InstalledList, as its use row holds the actions of the plugin row.
   const commands = rowCommands(declaredItemCommands("installed", "InstalledList"));
   controls.push(enableSwitch(item, commands));

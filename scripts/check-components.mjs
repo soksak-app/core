@@ -227,6 +227,25 @@ export function auditGenericFactories(modules) {
   return findings;
 }
 
+/**
+ * The components that two component modules export under the same name (F1764). One object has one component, so a second module that
+ * exports a function of the same name draws that object a second time, or wraps the component of the other module; each is a finding at
+ * its line in every module after the first that exports the name. modules holds {file, text} of each workbench .js module.
+ */
+export function auditDuplicateComponents(modules) {
+  const findings = [];
+  const owner = new Map();
+  for (const { file, text } of [...modules].sort((a, b) => a.file.localeCompare(b.file))) {
+    if (!isComponentFile(file)) continue;
+    for (const { name, line, exported } of topLevelFunctions(parse(text, ACORN_OPTIONS))) {
+      if (!exported) continue;
+      if (owner.has(name)) findings.push({ file, line, where: name, what: `exports the component ${name}, which ${owner.get(name)} exports too; one object has one component` });
+      else owner.set(name, file);
+    }
+  }
+  return findings;
+}
+
 /** The mygo draw sources that the check reads: every .go of the mygo workbench except the test files and the component files. */
 export function mygoSources(names) {
   return names.filter((name) => name.endsWith(".go") && !name.endsWith("_test.go") && !MYGO_COMPONENT_FILE.test(name));
@@ -238,8 +257,10 @@ export function auditRepository(root = ROOT) {
   const webFindings = webFiles.flatMap((name) => auditWebModule(`${WEB_DIR}/${name}`, readFileSync(join(root, WEB_DIR, name), "utf8")));
   const mygoFiles = mygoSources(readdirSync(join(root, MYGO_DIR)));
   const mygoFindings = mygoFiles.flatMap((name) => auditMygoFile(`${MYGO_DIR}/${name}`, readFileSync(join(root, MYGO_DIR, name), "utf8")));
+  const webModuleTexts = readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") }));
+  const duplicateFindings = auditDuplicateComponents(webModuleTexts);
   const factoryFindings = auditGenericFactories(readdirSync(join(root, WEB_DIR)).filter((name) => name.endsWith(".js")).map((name) => ({ file: `${WEB_DIR}/${name}`, text: readFileSync(join(root, WEB_DIR, name), "utf8") })));
-  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings] };
+  return { findings: [...webFindings, ...mygoFindings, ...factoryFindings, ...duplicateFindings] };
 }
 
 function main() {

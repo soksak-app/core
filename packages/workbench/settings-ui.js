@@ -12,8 +12,8 @@ import { registry } from "./exposure.js";
 import { commandOf, delegate, mark, run } from "./commands.js";
 import { EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import { ALL_ROWS, CHOICE_KEYS, MENU, ORDER_KEYS, SIDE_KEYS, STORED_KEYS, THEME_KEYS, choicesOf, pageOf, ruledSections, sectionsOf } from "./settings-rows.js";
-import { badge, editable } from "./settings-controls.js";
-import { backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
+import { editable } from "./settings-controls.js";
+import { badge, backLink, foot, mainColumn, menu, menuCount, menuDot, menuGroup, navButton, pageHead, pane, search as searchField, shortcutText } from "./settings-components.js";
 import { state, setScope, projectSelected, projectTitle, projectFolder, shownValue, BROWSE_CATEGORIES } from "./settings-state.js";
 import { headScope, scopeSegment, setupWarnings } from "./settings-pages.js";
 import { setRowOf } from "./settings-sets.js";
@@ -198,7 +198,7 @@ function navItem(page, label, iconName, badgeEl, selected) {
 /** The badge of the menu item of agents: the count of setup parts that are not ok, in warn (docs/spec/settings.md#menu). */
 function agentsBadge() {
   const count = setupWarnings();
-  return count ? badge(String(count), "warn", { title: `${count}개가 다름` }) : null;
+  return count ? badge({ text: String(count), tone: "warn", title: `${count}개가 다름` }) : null;
 }
 
 /** The menu: the search field, the group Settings, the group plugin, and the plugins that declare settings or accounts (docs/spec/settings.md#menu). */
@@ -210,7 +210,7 @@ function menuEl() {
   // The end of an item: the setup count of agents, the state of Installed and the catalog count of Browse; the other pages show none.
   const trailing = {
     agents: () => agentsBadge(),
-    installed: () => (inst.tone ? badge(inst.text, inst.tone, { title: inst.title }) : inst.text === null ? null : menuCount(inst.text)),
+    installed: () => (inst.tone ? badge({ text: inst.text, tone: inst.tone, title: inst.title }) : inst.text === null ? null : menuCount(inst.text)),
     browse: () => menuCount(String(catalog)),
   };
   // The groups and their pages are the declared menu (docs/spec/settings.md#menu).
@@ -224,7 +224,7 @@ function menuEl() {
     groups.push(menuGroup("설정이 있는 플러그인", items.map((row) => navButton({
       label: row.name, iconName: "chevron", expose: "core.settings-tab.plugin-item", command: "core.settings-tab.plugin", params: { plugin: row.id },
       key: `plugin:${row.id}`, selected: !searching && state.page === "plugin" && state.plugin === row.id,
-      trailing: [row.installed.enabled ? menuDot("사용 중", `plugin:${row.id}`) : badge("꺼짐", "neutral")],
+      trailing: [row.installed.enabled ? menuDot("사용 중", `plugin:${row.id}`) : badge({ text: "꺼짐" })],
     }))));
   }
   // The search field is the Search of the design, with the search icon at its start (docs/spec/settings.md#menu).

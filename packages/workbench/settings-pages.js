@@ -2,8 +2,8 @@
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, STORED_KEYS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
-import { badge, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { button as componentButton, number, section, segmented, select as designSelect } from "./settings-components.js";
+import { choice, row, scopeMarks, editable } from "./settings-controls.js";
+import { badge, button as componentButton, number, section, segmented, select as designSelect, slider, toggle } from "./settings-components.js";
 import { folderBox, folderPath, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
@@ -45,8 +45,8 @@ export function settingRow(def) {
   if (form === "choice") control = choice(key, choicesOf(key), shownValue(key), { disabled });
   // A declared Select is the Select of the design, as on a plugin page (docs/spec/settings.md#controls).
   else if (form === "select") control = designSelect({ key, options: choicesOf(key), now: shownValue(key), label, disabled, scope: writeScope() });
-  else if (form === "switch") control = toggle(key, shownValue(key), { disabled, label });
-  else if (form === "slider") control = slider(key, rangeOf(key), shownValue(key), { label, unit, disabled });
+  else if (form === "switch") control = toggle({ key: key, now: shownValue(key), scope: writeScope(), disabled, label });
+  else if (form === "slider") control = slider({ key, now: shownValue(key), min: rangeOf(key)[0], max: rangeOf(key)[1], step: 1, unit, label, disabled, scope: writeScope() });
   else if (form === "stepper") {
     const [min, max] = rangeOf(key);
     control = number({ key, now: shownValue(key), min, max, step, unit, label, disabled, scope: writeScope() });
@@ -66,7 +66,7 @@ export function coreRowFor(def) {
 
 /** The debug switch of the declared row: on when the performance trace is on and every log class is at trace (docs/spec/settings.md#pages). */
 function debugRow(def) {
-  const el = toggle("debug", debugOn(), { command: def.command, params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
+  const el = toggle({ key: "debug", now: debugOn(), command: def.command, params: {}, valueName: "on", label: def.label, expose: "core.settings-tab.debug" });
   return row({ label: def.label, control: el, key: "debug" });
 }
 
@@ -116,9 +116,9 @@ function pageScopeKeys(page) {
  */
 export function headScope(page) {
   // A page declared with scope global shows the badge in place of the control, whatever its keys (docs/spec/settings.md#declarations).
-  if (pageOf(page).scope === "global") return badge("전역 전용", "neutral");
+  if (pageOf(page).scope === "global") return badge({ text: "전역 전용" });
   const overridable = pageScopeKeys(page).filter((key) => !global(key));
-  if (overridable.length === 0) return ALL_ROWS.some((row) => row.page === page) ? badge("전역 전용", "neutral") : null;
+  if (overridable.length === 0) return ALL_ROWS.some((row) => row.page === page) ? badge({ text: "전역 전용" }) : null;
   return projectSelected() ? scopeSegment(overridable) : null;
 }
 

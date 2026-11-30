@@ -3,7 +3,7 @@
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
 import { designIcon } from "./icons.js";
-import { badge as componentBadge, button as componentButton, segmented, select, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
+import { appliedChip, badge, button as componentButton, segmented, select } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -22,44 +22,10 @@ function element(tag, className = "", text = null) {
   return el;
 }
 
-// The objects that the row button draws, none of them a Button of the component set: a menu item, the name of a catalog entry and a chip.
-const ROW_BUTTONS = ["nav", "name", "chip"];
-
-/** Creates a button that runs command with params. key is the target of the control, and expose names the element (docs/spec/exposure.md). */
-export function button(label, { expose, command, params = {}, key = null, on = null, disabled = false, variant, title = null, icon: declared = null }) {
-  if (!ROW_BUTTONS.includes(variant)) throw new Error(`the row button ${label} has the variant ${variant}, not one of ${ROW_BUTTONS.join(", ")}; a Button is the Button of the component set`);
-  const el = element("button", `ui-button set-button set-button--${variant}`, label);
-  el.type = "button";
-  el.dataset.expose = expose;
-  // A declared design icon stands before the label (docs/spec/settings.md#plugins).
-  if (declared !== null) el.insertAdjacentHTML("afterbegin", designIcon(declared));
-  if (key !== null) el.dataset.key = key;
-  if (on !== null) el.dataset.on = String(on);
-  if (title !== null) el.title = title;
-  el.disabled = disabled;
-  mark(el, command, params);
-  return el;
-}
-
 /** An icon-only button of a row: the small ghost icon-only Button of the component set with the design icon of its name, which keeps its
  * title as its name and tip, as the design draws UI.button('', {variant: 'ghost', size: 'sm', icon}) (docs/spec/settings.md#controls). */
 export function iconButton(name, title, { expose, command, params = {}, key = null, disabled = false }) {
   return componentButton({ label: title, variant: "ghost", size: "sm", icon: name, iconOnly: true, disabled, command, params, expose, key });
-}
-
-/** A status badge: the Badge of the component set with the tone and the icon of its name (docs/spec/settings.md#controls). */
-export function badge(text, tone = "neutral", { title = null, expose = "core.settings-tab.badge", key = null, iconName = null } = {}) {
-  return componentBadge({ text, tone, icon: iconName, title, expose, key });
-}
-
-/** A chip, which is a button of a state or a section, and runs its command when it is pressed. */
-export function chip(text, tone, { expose, command = null, params = {}, key = null }) {
-  const el = command ? button(text, { expose, command, params, key, variant: "chip" }) : element("span", "set-chip", text);
-  // default: a chip without a tone is neutral.
-  el.classList.add(`set-chip--${tone ?? "neutral"}`);
-  if (key !== null) el.dataset.key = key;
-  el.dataset.expose = expose;
-  return el;
 }
 
 /**
@@ -102,21 +68,6 @@ export function choice(key, options, now, { command = "core.settings.change", sc
   return segmented({ key, options, now, disabled, command, scope });
 }
 
-/** A switch of an on or off value. */
-export function toggle(key, now, { command = "core.settings.change", params = null, scope = writeScope(), valueName = "value", label = null, disabled = false, expose = "core.settings-tab.set" } = {}) {
-  // Every switch of the tab is the Toggle of the component set, the one switch of the design (docs/spec/settings.md#controls).
-  // default: a switch without a label is named by its key.
-  return componentToggle({ key, now: now === true, label: label ?? key, disabled, command, params, scope, valueName, expose });
-}
-
-/**
- * A slider of an integer range: the Slider of the component set, a range and an editable number box with the unit inside it. Its command
- * runs once, when the drag ends, and on an entry in the box (docs/spec/settings.md#controls, docs/spec/settings.md#performance).
- */
-export function slider(key, [min, max], now, { label, unit = "", step = 1, command = "core.settings.change", scope = writeScope(), disabled = false }) {
-  return componentSlider({ key, now, min, max, step, unit, label, disabled, command, scope });
-}
-
 /** A one-line text field that stores its value on Enter and on blur (docs/spec/settings.md#controls). */
 export function textField(key, { command, params = {}, now = "", maxLength = 40, mono = false, placeholder = null, expose = "core.settings-tab.text", valueName = "value" }) {
   const el = element("input", `text-field${mono ? " text-field--mono" : ""}`);
@@ -145,16 +96,14 @@ export function resetButton(key, label) {
 export function scopeMarks(key, label, valueLabels = null, unit = "") {
   const marks = [];
   if (state.scope === "project") {
-    if (global(key)) marks.push(badge("전역 전용", "neutral"));
+    if (global(key)) marks.push(badge({ text: "전역 전용" }));
     else if (isOverridden(key)) {
-      marks.push(badge(`${projectTitle()} 값`, "acc", { expose: "core.settings-tab.override", key }));
+      marks.push(badge({ text: `${projectTitle()} 값`, tone: "acc", expose: "core.settings-tab.override", key }));
       marks.push(resetButton(key, label));
     }
   } else if (isOverridden(key) && !global(key)) {
     const projectValue = valueText(projectOverride(key), valueLabels, unit);
-    marks.push(chip(`${projectTitle()}: ${projectValue}`, "warn", {
-      expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: `applied:${key}`,
-    }));
+    marks.push(appliedChip({ text: `${projectTitle()}: ${projectValue}`, key: `applied:${key}` }));
   }
   return marks;
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 
-import { auditGenericFactories, auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
+import { auditDuplicateComponents, auditGenericFactories, auditMygoFile, auditRepository, auditWebModule, mygoSources, webModules } from "../check-components.mjs";
 
 test("a web module function that creates an element is a finding at its line, named by its declaration", () => {
   const text = ["export function row() {", "  return element(\"div\", \"row\");", "}", "", "function page() {", "  // element(\"p\") in a comment", "  return element(\"p\");", "}"].join("\n");
@@ -149,4 +149,20 @@ test("the web side list module composes components and creates no element itself
   const file = "packages/workbench/settings-sides.js";
   const findings = auditWebModule(file, readFileSync(new URL(file, root), "utf8"));
   assert.deepEqual(findings.map(({ file: where, line, what }) => `${where}:${line}: ${what}`), []);
+});
+
+// One object has one component: a second component module that exports a function of the same name is a finding (F1764).
+test("two component modules that export the same component are a finding", () => {
+  const modules = [
+    { file: "packages/workbench/settings-components.js", text: "export function chip() {}\nexport function badge() {}\n" },
+    { file: "packages/workbench/settings-controls.js", text: "function local() {}\nexport function chip() {}\n" },
+    { file: "packages/workbench/settings-pages.js", text: "export function badge() {}\n" },
+  ];
+  assert.deepEqual(auditDuplicateComponents(modules), [
+    { file: "packages/workbench/settings-controls.js", line: 2, where: "chip", what: "exports the component chip, which packages/workbench/settings-components.js exports too; one object has one component" },
+  ]);
+});
+
+test("no two component modules of the repository export the same component", () => {
+  assert.deepEqual(auditRepository().findings.filter((finding) => finding.what.startsWith("exports the component")), []);
 });

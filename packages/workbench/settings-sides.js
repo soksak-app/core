@@ -1,8 +1,8 @@
 // The side orders of the settings tab: the workspace order of the window sides and the window and card orders of a plugin. Each order
 // is the declared Order component (docs/spec/settings.md#order-rows); this module gives its rows their marks, controls and note.
 import { SIDE_NAMES } from "./window-sidebars.js";
-import { keyLine, orderRow, section, sideList, shortcutTextOf, button as componentButton } from "./settings-components.js";
-import { badge, chip, toggle, editable } from "./settings-controls.js";
+import { appliedChip, badge, keyLine, orderRow, section, sideList, shortcutTextOf, button as componentButton, toggle } from "./settings-components.js";
+import { editable } from "./settings-controls.js";
 import { select } from "./settings-components.js";
 import { isOverridden, projectTitle, state, writeScope, shownValue, projectSelected } from "./settings-state.js";
 import { overridden, scopedValue } from "./settings.js";
@@ -43,7 +43,7 @@ export function linkSelect(place, plugin, { disabled = false } = {}) {
 
 /** The on/off switch of a side of the workspace (docs/spec/settings.md#order-rows). */
 export function sideSwitch(side) {
-  const sw = toggle(side, shownValue(side), { disabled: !editable(side), expose: "core.settings-tab.side" });
+  const sw = toggle({ key: side, now: shownValue(side), label: side, scope: writeScope(), disabled: !editable(side), expose: "core.settings-tab.side" });
   sw.setAttribute("aria-label", `${SIDE_NAMES[side]} 사이드바 보이기`);
   return sw;
 }
@@ -61,11 +61,9 @@ function rowMarks(order, side, place, plugin, workspace) {
   const marks = [];
   const overriddenRow = [() => isOverridden(order), () => workspace && isOverridden(side), () => linkOverridden(place, plugin)].some((check) => check());
   if (state.scope === "project" && overriddenRow) {
-    marks.push(badge(`${projectTitle()} 값`, "acc", { expose: "core.settings-tab.override", key: side }));
+    marks.push(badge({ text: `${projectTitle()} 값`, tone: "acc", expose: "core.settings-tab.override", key: side }));
   } else if (state.scope === "common" && workspace && isOverridden(side)) {
-    marks.push(chip(`${projectTitle()}: ${scopedValue(side, "project") ? "켬" : "끔"}`, "warn", {
-      expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: `applied:${side}`,
-    }));
+    marks.push(appliedChip({ text: `${projectTitle()}: ${scopedValue(side, "project") ? "켬" : "끔"}`, key: `applied:${side}` }));
   }
   return marks;
 }
@@ -87,7 +85,7 @@ function workspaceCaption(keys) {
 /** The controls of the line after the box of a plugin list: the project badge and the reset of its order (docs/spec/settings.md#order-rows). */
 function orderCaption(key) {
   if (!(state.scope === "project" && projectSelected() && overridden(key))) return [];
-  return [badge(`${projectTitle()} 순서`, "acc", { expose: "core.settings-tab.override", key }), resetButton("지우기", [key])];
+  return [badge({ text: `${projectTitle()} 순서`, tone: "acc", expose: "core.settings-tab.override", key }), resetButton("지우기", [key])];
 }
 
 /** The focus note of a window row (docs/spec/settings.md#order-rows). */

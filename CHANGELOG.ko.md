@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1764: 설정 객체마다 component가 하나이고, 두 component module이 같은 것을 export하면 check-components가 실패해요.
 - F1365: 모든 설정 시작 test가 자기 page-wire case를 재생해요.
 - F1654, F1289: 보관된 객체 변수와 시스템 모양 따르기가 완료됐어요.
 - F1762: 디자인이 Button으로 그리는 web 설정 버튼이 모두 component set의 Button이에요.

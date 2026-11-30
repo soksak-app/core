@@ -263,6 +263,27 @@ export function badge({ text, tone = "neutral", icon = null, title = null, expos
  * Chip: a text, an optional remove button × (`remove`, the command and the params that remove the chip) and the missing form of a
  * section whose plugin is not loaded, which is dashed and struck through with its reason as the title (docs/spec/plugins.md#missing-plugins).
  */
+/** The applied mark of a project override in the common scope: the chip `<project>: <value>`, which opens the project scope when it is
+ * pressed (docs/spec/settings.md#scope-of-a-control). */
+export function appliedChip({ text, key }) {
+  const el = element("button", "ui-button set-button set-button--chip set-chip set-chip--warn", text);
+  el.type = "button";
+  el.dataset.expose = "core.settings-tab.applied";
+  el.dataset.key = key;
+  mark(el, "core.settings-tab.scope", { scope: "project" });
+  return el;
+}
+
+/** The name of a catalog entry, which opens the detail of its plugin when it is pressed (docs/spec/settings.md#plugins). */
+export function entryName({ label, expose, command, params, key }) {
+  const el = element("button", "ui-button set-button set-button--name", label);
+  el.type = "button";
+  el.dataset.expose = expose;
+  el.dataset.key = key;
+  mark(el, command, params);
+  return el;
+}
+
 export function chip({ text, remove = null, missing = null, key = null, expose = "core.settings-tab.value-chip" }) {
   const el = element("span", "set-chip", text);
   el.dataset.expose = expose;

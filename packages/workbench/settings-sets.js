@@ -4,8 +4,7 @@
 import { pluginUnits } from "./environment.js";
 import { missingGroups, pluginRowsNow } from "./missing-plugins.js";
 import { hasSection, section, sectionNames } from "./registry.js";
-import { chip } from "./settings-controls.js";
-import { setList, setRow } from "./settings-components.js";
+import { appliedChip, setList, setRow } from "./settings-components.js";
 import { state, shownValue, writeScope, isOverridden, projectTitle } from "./settings-state.js";
 
 /** The names of the places that use a set: the sides and the plugin windows, in link order (docs/spec/settings.md#stored-sets-and-links). */
@@ -83,7 +82,7 @@ export function setsList() {
     emptyLine: "세트가 없다. 새 세트를 만들어 사이드바에 보여 줄 섹션을 고른다.",
   });
   if (state.scope === "common" && isOverridden("sets")) {
-    list.append(chip(`${projectTitle()}: 세트 ${sets.length}개`, "warn", { expose: "core.settings-tab.applied", command: "core.settings-tab.scope", params: { scope: "project" }, key: "applied:sets" }));
+    list.append(appliedChip({ text: `${projectTitle()}: 세트 ${sets.length}개`, key: "applied:sets" }));
   }
   return list;
 }

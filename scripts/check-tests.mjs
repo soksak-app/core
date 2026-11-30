@@ -22059,6 +22059,33 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1289",
+    implementation: [
+      { file: "packages/workbench-mygo/src/app.go", symbol: "func (a *App) ObserveAppearance() {" },
+      { file: "packages/workbench/settings.js", symbol: "export function systemAppearanceState() {" },
+    ],
+    tests: [{ file: "packages/workbench-mygo/src/app_appearance_test.go", id: "TestAppAppliesEachSystemAppearanceValue" }],
+    expected: "The mode system makes the effective mode follow the system appearance through the status core.appearance.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1365",
+    implementation: [{ file: "packages/workbench/test/support/settings-tab-window.mjs", symbol: "export function settingsStartCase(t) {" }],
+    tests: [{ file: "packages/workbench/test/settings-start-theme.test.mjs", id: "a start with the default settings sends the host theme and the menu language" }],
+    expected: "A settings page test without a named case replays its own case settings-start-<test name>.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1764",
+    implementation: [{ file: "scripts/check-components.mjs", symbol: "export function auditDuplicateComponents(modules) {" }],
+    tests: [
+      { file: "scripts/test/check-components.test.mjs", id: "two component modules that export the same component are a finding" },
+      { file: "scripts/test/check-components.test.mjs", id: "no two component modules of the repository export the same component" },
+    ],
+    expected: "One object of the settings has one component, and no two component modules export the same name.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },
