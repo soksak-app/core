@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-6 to F1774-36: Validation: the window checks of these items pass in the full window check run and in the rerun of its failing files.
 - F1774-42: A closure step of the mygo host names the function of the host that called the framework adapter instead of the adapter, and a closure of a framework goroutine names that goroutine instead of the Go runtime (framework fork soksak.27).
 - F1774-56: A tab that leaves the layouts ends the follow of its activity and program statuses without a `status.unwatch` to its surface, whose close ends the watch, so the close of a tab sends no request that the host ends with 1003.
 - F1774-55: The process table gives the physical footprint of a process and its lifetime peak through `proc_pid_rusage`, and the checks and measurements that read only a footprint use it instead of the `footprint` tool, whose synchronous start once stopped a check for 341 seconds and failed the later wails checks of the run.
