@@ -91,8 +91,11 @@ func (s *Shell) drawHomeNoRows(c *ui.Context) {
 			s.drawHomeGitRow(c, query)
 			return
 		}
-		ui.Text(s.binder.Name(c, "core.home.no-results", ""), fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query)).LineHeight(s.metrics.lineHeight).
-			FontSize(s.textControl()).TextColor(s.homeHintColor())
+		// The note pads its line as the web .home-no-results does: home-empty-pad around set-text in fg2.
+		m := s.metrics
+		ui.Text(s.binder.Name(c, "core.home.no-results", ""), fmt.Sprintf("“%s”와 맞는 프로젝트가 없다.", query)).FillWidth().
+			Padding(m.homeEmptyPadY, m.homeEmptyPadX, m.homeEmptyPadY, m.homeEmptyPadX).LineHeight(m.lineHeight).FontSize(m.setText).
+			TextColor(s.homeHintColor())
 		return
 	}
 	m := s.metrics

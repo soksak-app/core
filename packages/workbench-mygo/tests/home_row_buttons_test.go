@@ -91,3 +91,22 @@ func TestAHomeRowKeepsThePlaceOfItsButtonsWhileTheyAreHidden(t *testing.T) {
 		t.Fatalf("the meta of the rows ends at %v, want the same end in the selected row and the other row", ends)
 	}
 }
+
+// TestTheNoResultsNoteHasTheEmptyPadding checks that the note of an unmatched search, the element core.home.no-results, pads its line by
+// home-empty-pad-y above and below, as the web .home-no-results does.
+func TestTheNoResultsNoteHasTheEmptyPadding(t *testing.T) {
+	f, _, _ := homeOfTwoProjects(t)
+	f.run("core.home.search", map[string]string{"query": "nothing"})
+	f.settle()
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pad, ok := declared.Metric("home-empty-pad-y")
+	if !ok {
+		t.Fatal("the chrome metric home-empty-pad-y is not declared")
+	}
+	if note := f.box("core.home.no-results", ""); float64(note.H) < 2*pad+10 {
+		t.Fatalf("the note is %v high, want its line and home-empty-pad-y %v above and below", note.H, pad)
+	}
+}
