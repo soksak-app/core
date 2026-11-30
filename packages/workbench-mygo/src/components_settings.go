@@ -1279,9 +1279,9 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 	})
 }
 
-// buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail,
-// ghost no edge and the muted text on the page that the pointer turns to the text color, and danger the no color mixed into the edge; a
-// hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
+// buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
+// with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
+// mixed into the edge; a hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
 	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Inset,
@@ -1289,7 +1289,7 @@ func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPan
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {
 	case primary:
-		look.Edge, look.Fill, look.Hover = s.palette.Rail, s.palette.Rail, ui.Color{}
+		look.Edge, look.Fill, look.Ink, look.Hover = s.palette.Rail, s.palette.Rail, s.palette.AccFg, ui.Color{}
 	case variant == "ghost":
 		look.Edge, look.Fill, look.Ink, look.HoverInk = ui.Color{}, ui.Color{}, s.palette.Fg2, s.palette.Fg
 	case variant == "danger":
@@ -1666,10 +1666,10 @@ func (s *Shell) drawClosedHint(c *ui.Context) {
 	box := ui.Box(c).Absolute().Right(s.frameLength(m.spacePad)).Bottom(s.frameLength(m.spacePad) + s.statusBarHeight())
 	box.Row().AlignItems(ui.Center).Gap(s.frameLength(m.chromeGap)).Children(func() {
 		ui.Text(c, "설정이 닫혀 있다").SingleLine().FontSize(s.frameFont(s.textControl())).TextColor(s.palette.Fg2)
-		// The open button is the primary button with the gear of the design (UI.button('Open settings',{variant:'primary', icon:'gear'})).
-		open := s.binder.Press(c, "core.settings-tab.reopen", "core.settings.open", "", nil)
-		open.Height(s.frameLength(m.spaceTabH))
-		s.uiIconButton(c, open, s.settingsGearIcon(), "설정 열기", true)
+		// The open button is the primary Button of the component set at the size sm with the settings icon, as the page draws it
+		// (button({variant: "primary", size: "sm", icon: "settings"})).
+		s.drawButton(c, &SettingsControl{Name: "core.settings-tab.reopen", Label: "설정 열기", Icon: "settings", Primary: true, small: true,
+			Command: &ControlCommand{Name: "core.settings.open"}}, s.readSettingsPane())
 	})
 }
 

@@ -1,6 +1,10 @@
 package workbench_test
 
-import "testing"
+import (
+	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
+)
 
 // After the settings tab closes, the work screen shows the hint that the settings are closed, with the open-settings button, which runs core.settings.open.
 // A window that never opened the tab shows no hint, and the hint hides when the tab opens again (docs/spec/settings.md#opening-and-closing).
@@ -62,5 +66,24 @@ func TestTheClosedHintTextIsTheFg2Token(t *testing.T) {
 	}
 	if drawnFg2 == 0 {
 		t.Fatalf("no pixel of the closed hint text draws fg2 %v", fg2)
+	}
+}
+
+// The open button of the closed hint is the primary Button of the component set at the size sm, as the page draws it (button({variant:
+// "primary", size:"sm", icon:"settings"})): button-sm-h high, with its label at set-text-sm (docs/spec/settings.md#controls).
+func TestTheOpenButtonOfTheClosedHintIsTheSmallPrimaryButton(t *testing.T) {
+	f := projectWithPlugins(t)
+	f.click("core.chrome.settings", "")
+	f.run("core.settings.close", nil)
+	f.settle()
+	open := exposedNodeOf(f, "core.settings-tab.reopen", "")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	high, _ := declared.Metric("button-sm-h")
+	text, _ := declared.Metric("set-text-sm")
+	if float64(open.Bounds.H) != high || float64(open.FontSize) != text {
+		t.Fatalf("the open button is %v high with its label at %v, want button-sm-h %v and set-text-sm %v", open.Bounds.H, open.FontSize, high, text)
 	}
 }

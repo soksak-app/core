@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: mygo 닫힌 안내의 열기 버튼이 작은 primary Button이고, primary Button label이 acc-fg예요.
 - F1762: web ghost button이 디자인처럼 fg2예요.
 - F1762: mygo settings tab이 status bar 위에서 끝나요.
 - F1762: page가 pane보다 길어도 web settings tab의 head와 foot이 크기를 지켜요.
