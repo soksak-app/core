@@ -852,8 +852,8 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	if s.units, err = readSurfaceUnits(installed); err != nil {
 		return nil, err
 	}
-	s.activity = NewActivityFollow(func(name, surface string, fn func(value any)) func() {
-		return s.registry.Observe(name, &surface, true, fn)
+	s.activity = NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
+		return s.registry.ObserveSurface(name, surface, fn)
 	},
 		s.activityStatuses, s.programStatus, s.activityProjects, s.options.Invalidate, s.activityError, s.programError, s.fail,
 		s.publishActivity)

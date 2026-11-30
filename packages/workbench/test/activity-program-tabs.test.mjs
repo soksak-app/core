@@ -27,7 +27,7 @@ test("two tabs of one card that show owned sessions each report their own progra
   made.registered({ surface: "tab-a", kind: "status", name: "probe.program" });
   const projects = windowOf([{ id: "tab-a", plugin: "probe" }, { id: "tab-b", plugin: "probe" }]);
   const activity = createActivity({
-    observe: (name, surface, fn) => made.observe(name, surface, fn, { exact: true }),
+    observe: (name, surface, fn) => made.observeSurface(name, surface, fn),
     statuses: () => [],
     programStatus: (plugin) => (plugin === "probe" ? PROGRAM.name : null),
     projects: () => projects,

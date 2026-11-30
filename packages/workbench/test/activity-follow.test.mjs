@@ -21,10 +21,10 @@ const STATE = { name: "probe.state", description: "The activity of the probe.", 
 /** The window of one project whose one space holds the tabs in one card, in the stored form. */
 const windowOf = (tabs) => [{ id: "p1", spaces: [{ id: "s1", layout: { state: { root: { card: "card-1", data: { tabs } } } } }] }];
 
-test("the activity of a tab follows the watch of its surface, which starts when the surface registers and ends when the tab leaves", { timeout: 5000 }, async () => {
+test("the activity of a tab follows the watch of its surface, which starts when the surface registers and ends with the surface of a tab that leaves", { timeout: 5000 }, async () => {
   const wire = selectPageWire("activity-follow-watches");
-  // The forwarded watch and unwatch of each tab answer null, in the order of the four calls of the case.
-  wire.declareReply("exposureForward", Array.from({ length: 4 }, () => ({ result: { result: null } })));
+  // The forwarded watch of each tab answers null, in the order of the two calls of the case; a tab that leaves sends no call.
+  wire.declareReply("exposureForward", Array.from({ length: 2 }, () => ({ result: { result: null } })));
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("probe", { status: [STATE] });
   made.configure({ surfacePlugin: () => "probe" });
@@ -34,7 +34,7 @@ test("the activity of a tab follows the watch of its surface, which starts when 
   const errors = [];
   const published = [];
   const activity = createActivity({
-    observe: (name, surface, fn) => made.observe(name, surface, fn, { exact: true }),
+    observe: (name, surface, fn) => made.observeSurface(name, surface, fn),
     statuses: (plugin) => (plugin === "probe" ? [STATE.name] : []),
     projects: () => projects,
     changed: () => { changes += 1; },
@@ -63,7 +63,7 @@ test("the activity of a tab follows the watch of its surface, which starts when 
   made.changed({ surface: "tab-a", name: "probe.state", value: null, version: 3 });
   assert.deepEqual(activity.state().tabs, { "tab-b": "attention" });
   assert.deepEqual(errors.at(-1), ["tab-a", null]);
-  // tab-a leaves the layouts, so its watch ends.
+  // tab-a leaves the layouts, so its follow ends; its surface closes, and the close ends the watch of the surface.
   projects = windowOf([{ id: "tab-b", plugin: "probe" }]);
   activity.sync();
   await made.idle();

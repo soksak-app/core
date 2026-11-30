@@ -487,8 +487,11 @@ export function createRegistry({ call = null, report = null } = {}) {
     options.failed(new Error(`${name} on ${surface}: ${error.message}`));
   };
 
-  /** Ends the watch of an observer. When no other observer or external watch remains, the watch of the surface ends too. */
-  function detach(observer) {
+  /**
+   * Ends the watch of an observer. When no other observer or external watch remains, the watch of the surface ends too, unless
+   * releasing is false, which keeps it for the close of the surface to end.
+   */
+  function detach(observer, releasing = true) {
     if (observer.stopPage) {
       const stop = observer.stopPage;
       observer.stopPage = null;
@@ -499,7 +502,7 @@ export function createRegistry({ call = null, report = null } = {}) {
     observer.watch = null;
     if (!watch) return;
     watch.local.delete(observer.listener);
-    if (watch.local.size || watch.external) return;
+    if (watch.local.size || watch.external || !releasing) return;
     const key = watchKey(observer.name, watch.surface);
     if (following.get(key) !== watch) return;
     following.delete(key);
@@ -695,6 +698,29 @@ export function createRegistry({ call = null, report = null } = {}) {
         observers.delete(observer);
         detach(observer);
       };
+    },
+
+    /**
+     * Follows the status name of surface alone, as observe does with exact, and returns {stop, leave}. stop ends the observation and
+     * releases the watch of the surface when no other observer or external watch holds it. leave ends the observation and keeps that
+     * watch, which the close of the surface ends (registered with closed): an observer of a tab that the layouts dropped leaves, because
+     * the surface of that tab closes and a release would be a request to a surface that the host removes.
+     */
+    observeSurface(name, surface, fn) {
+      if (core.registered("status", name)) {
+        const stop = core.follow(name, (value) => fn(value, "core"), surface);
+        return { stop, leave: stop };
+      }
+      const observer = { name, wanted: surface, exact: true, fn, surface: undefined, watch: null, listener: null, pageEntry: null,
+        stopPage: null };
+      observer.listener = (value, from) => fn(value, from);
+      observers.add(observer);
+      reattach(observer);
+      const end = (releasing) => () => {
+        observers.delete(observer);
+        detach(observer, releasing);
+      };
+      return { stop: end(true), leave: end(false) };
     },
 
     /**

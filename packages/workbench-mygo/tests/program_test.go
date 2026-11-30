@@ -69,8 +69,8 @@ func TestTheProgramStateOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 	f.register("tab-a", "status", "programprobe.program")
 	projects := programWindow("tab-a", "programprobe")
 	var shown [][2]string
-	follow := workbench.NewActivityFollow(func(name, surface string, fn func(value any)) func() {
-		return f.registry.Observe(name, &surface, true, fn)
+	follow := workbench.NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
+		return f.registry.ObserveSurface(name, surface, fn)
 	},
 		func(plugin string) []string { return nil },
 		func(plugin string) string {

@@ -142,7 +142,8 @@ export function createProjectActivities() {
  * of them (docs/spec/activity.md#activity-of-a-project).
  *
  *   observe(name, surface, fn)  follows the status name of surface; fn receives each value, null while the surface has not
- *                               registered it, and the function returns the function that ends it
+ *                               registered it, and the function returns {stop, leave}: stop ends it, and leave ends it for a tab
+ *                               that left the layouts, whose surface closes (observeSurface of exposure.js)
  *   statuses(plugin)            the names of the statuses of the plugin that declare activity, in the order of its declaration
  *   projects()                  the projects of the window, each {id, spaces} with the stored layout of each space
  *   changed()                   called after the value of core.activity changed
@@ -153,7 +154,7 @@ export function createProjectActivities() {
  * A project that leaves the window is not published again: the host removes its entry with its release.
  */
 export function createActivity({ observe, statuses, programStatus = () => null, projects, changed, failed, programFailed, publish }) {
-  // The followed tabs by id: the plugin, each followed status by name with its value and the function that ends its watch, and the
+  // The followed tabs by id: the plugin, each followed status by name with its value and the functions that end its watch, and the
   // program status with its watch (null when the plugin declares none).
   const followed = new Map();
   // The tabs whose error is shown, with its text.
@@ -243,17 +244,19 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
         if (want?.plugin === follow.plugin && want.names.join("\n") === [...follow.watches.keys()].join("\n") &&
           want.program === follow.program) continue;
         followed.delete(tab);
-        for (const { stop } of follow.watches.values()) stop();
-        follow.programWatch?.stop();
+        // default: a tab that left the layouts ends with its surface, and a tab that stays releases the watches it no longer follows.
+        const end = want === undefined ? "leave" : "stop";
+        for (const watch of follow.watches.values()) watch.end[end]();
+        follow.programWatch?.end[end]();
       }
       for (const [tab, { plugin, names, program }] of wanted) {
         if (followed.has(tab)) continue;
         const follow = { plugin, watches: new Map(), program, programWatch: null };
         followed.set(tab, follow);
         for (const name of names) {
-          const watch = { value: null, stop: null };
+          const watch = { value: null, end: null };
           follow.watches.set(name, watch);
-          watch.stop = observe(name, tab, (value) => {
+          watch.end = observe(name, tab, (value) => {
             if (followed.get(tab) !== follow) return;
             // A surface that has not registered the status gives null, which gives no activity.
             watch.value = value;
@@ -262,9 +265,9 @@ export function createActivity({ observe, statuses, programStatus = () => null, 
         }
         if (program !== null) {
           // A surface that has not registered the program status gives null, which gives no program state.
-          const watch = { value: null, stop: null };
+          const watch = { value: null, end: null };
           follow.programWatch = watch;
-          watch.stop = observe(program, tab, (value) => {
+          watch.end = observe(program, tab, (value) => {
             if (followed.get(tab) !== follow) return;
             watch.value = value;
             derive();

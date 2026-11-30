@@ -121,7 +121,7 @@ let publishing = Promise.resolve();
 /* The activities of this window, which follow the statuses of the plugins that declare activity on each surface and publish the
    activities of the spaces of each project of the window to the host. */
 const activity = createActivity({
-  observe: (name, surface, fn) => registry.observe(name, surface, fn, { exact: true }),
+  observe: (name, surface, fn) => registry.observeSurface(name, surface, fn),
   // default: a tab of a plugin that is not loaded, and a plugin record without activity, follow no status.
   statuses: (id) => (hasPlugin(id) ? plugin(id).activity ?? [] : []),
   // default: a tab of a plugin that is not loaded, and a plugin without surface.program, has no program status.

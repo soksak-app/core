@@ -455,17 +455,36 @@ func (r *Registry) Deliver(change SurfaceChange) {
 // Observe follows a status that surfaces register: fn receives its value and each change, and nil when no surface holds it. wanted
 // is the surface to follow, and nil for the preferred one; exact follows no other surface than wanted. The returned function ends it.
 func (r *Registry) Observe(name string, wanted *string, exact bool, fn func(value any)) (stop func()) {
+	return r.observe(name, wanted, exact, fn).stop
+}
+
+// ObserveSurface follows the status name of surface alone, as Observe does with exact. stop ends the observation and releases the
+// watch of the surface when no other observer or request holds it. leave ends the observation and keeps that watch, which the close of
+// the surface ends (Registered): an observer of a tab that the layouts dropped leaves, because the surface of that tab closes and a
+// release would be a request to a surface that the host removes.
+func (r *Registry) ObserveSurface(name, surface string, fn func(value any)) (stop, leave func()) {
+	ends := r.observe(name, &surface, true, fn)
+	return ends.stop, ends.leave
+}
+
+// observationEnds are the two ends of an observation (ObserveSurface).
+type observationEnds struct{ stop, leave func() }
+
+func (r *Registry) observe(name string, wanted *string, exact bool, fn func(value any)) observationEnds {
 	observer := &surfaceObserver{name: name, wanted: wanted, exact: exact, fn: fn}
 	r.mu.Lock()
 	r.surfaces.observers = append(r.surfaces.observers, observer)
 	r.mu.Unlock()
 	r.reattach(observer)
-	return func() {
-		r.mu.Lock()
-		r.surfaces.observers = slices.DeleteFunc(r.surfaces.observers, func(other *surfaceObserver) bool { return other == observer })
-		r.mu.Unlock()
-		r.detach(observer)
+	end := func(release bool) func() {
+		return func() {
+			r.mu.Lock()
+			r.surfaces.observers = slices.DeleteFunc(r.surfaces.observers, func(other *surfaceObserver) bool { return other == observer })
+			r.mu.Unlock()
+			r.detachThen(observer, release)
+		}
 	}
+	return observationEnds{stop: end(true), leave: end(false)}
 }
 
 // target returns the surface that an observer follows among the surfaces that registered its status.
@@ -564,7 +583,11 @@ func (r *Registry) reattach(observer *surfaceObserver) {
 }
 
 // detach ends the watch of an observer. When no other observer or request holds the watch, the watch of the surface ends too.
-func (r *Registry) detach(observer *surfaceObserver) {
+func (r *Registry) detach(observer *surfaceObserver) { r.detachThen(observer, true) }
+
+// detachThen ends the watch of an observer as detach does, and keeps the watch of the surface without observers when release is false,
+// for the close of the surface to end it.
+func (r *Registry) detachThen(observer *surfaceObserver, release bool) {
 	watched := observer.watch
 	observer.watch = nil
 	if watched == nil {
@@ -573,7 +596,7 @@ func (r *Registry) detach(observer *surfaceObserver) {
 	r.mu.Lock()
 	watched.local = slices.DeleteFunc(watched.local, func(other *surfaceObserver) bool { return other == observer })
 	key := observeKey(observer.name, watched.surface)
-	ended := len(watched.local) == 0 && !watched.external && r.surfaces.watches[key] == watched
+	ended := release && len(watched.local) == 0 && !watched.external && r.surfaces.watches[key] == watched
 	if ended {
 		delete(r.surfaces.watches, key)
 	}

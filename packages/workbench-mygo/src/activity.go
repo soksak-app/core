@@ -226,10 +226,12 @@ func readActivityStatuses(plugin string, entries []json.RawMessage) ([]string, e
 	return out, nil
 }
 
-// activityWatch is a followed status of a tab: its value and the function that ends its watch.
+// activityWatch is a followed status of a tab: its value, the function that ends its watch, and the function that ends it when the tab
+// left the layouts, which leaves the watch of the surface to the close of that surface (Registry.ObserveSurface).
 type activityWatch struct {
 	value any
 	stop  func()
+	leave func()
 }
 
 // activityTab is a followed tab: its plugin and its followed statuses in the order of their declaration.
@@ -288,9 +290,9 @@ func TabProgram(plugin, status, tab string, value any) (*ProgramState, error) {
 // change of them (docs/spec/activity.md#activity-of-a-project). A project that leaves the window is not published again: the host
 // removes its entry with its release.
 type ActivityFollow struct {
-	// observe follows the status name of surface: fn receives each value, nil while the surface has not registered it, and the returned
-	// function ends it.
-	observe func(name, surface string, fn func(value any)) (stop func())
+	// observe follows the status name of surface: fn receives each value, nil while the surface has not registered it. stop ends it,
+	// and leave ends it for a tab that left the layouts, whose surface closes (Registry.ObserveSurface).
+	observe func(name, surface string, fn func(value any)) (stop, leave func())
 	// statuses are the names of the statuses of a plugin that declare activity, in the order of its declaration.
 	statuses func(plugin string) []string
 	// projects are the projects of the window, each with the stored layout of each space.
@@ -319,7 +321,7 @@ type ActivityFollow struct {
 }
 
 // NewActivityFollow makes the follow of the activities of a window, which reports nothing until its first Sync.
-func NewActivityFollow(observe func(name, surface string, fn func(value any)) func(), statuses func(plugin string) []string,
+func NewActivityFollow(observe func(name, surface string, fn func(value any)) (func(), func()), statuses func(plugin string) []string,
 	programStatus func(plugin string) string, projects func() ([]ActivityProject, error), changed func(), shown func(tab, text string),
 	programShown func(tab, text string), failed func(error), publish func(id string, spaces map[string]ActivitySpaceState)) *ActivityFollow {
 	return &ActivityFollow{observe: observe, statuses: statuses, programStatus: programStatus, projects: projects, changed: changed,
@@ -476,11 +478,17 @@ func (a *ActivityFollow) Sync() {
 			continue
 		}
 		delete(a.followed, tab)
+		end := func(watch *activityWatch) func() {
+			if wanted[tab] == nil {
+				return watch.leave
+			}
+			return watch.stop
+		}
 		for _, watch := range follow.watches {
-			watch.stop()
+			end(watch)()
 		}
 		if follow.programWatch != nil {
-			follow.programWatch.stop()
+			end(follow.programWatch)()
 		}
 	}
 	for tab, want := range wanted {
@@ -492,13 +500,13 @@ func (a *ActivityFollow) Sync() {
 		for _, name := range want.names {
 			watch := &activityWatch{}
 			follow.watches[name] = watch
-			watch.stop = a.observe(name, tab, a.receive(tab, follow, name, watch))
+			watch.stop, watch.leave = a.observe(name, tab, a.receive(tab, follow, name, watch))
 		}
 		if want.program != "" {
 			// A surface that has not registered the program status delivers nil, which gives no program state.
 			watch := &activityWatch{}
 			follow.programWatch = watch
-			watch.stop = a.observe(want.program, tab, a.receive(tab, follow, want.program, watch))
+			watch.stop, watch.leave = a.observe(want.program, tab, a.receive(tab, follow, want.program, watch))
 		}
 	}
 	a.syncing = false

@@ -145,8 +145,8 @@ func TestTheActivityOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 		}
 		published = append(published, id+" "+string(text))
 	}
-	follow := workbench.NewActivityFollow(func(name, surface string, fn func(value any)) func() {
-		return f.registry.Observe(name, &surface, true, fn)
+	follow := workbench.NewActivityFollow(func(name, surface string, fn func(value any)) (func(), func()) {
+		return f.registry.ObserveSurface(name, surface, fn)
 	},
 		func(plugin string) []string {
 			if plugin != "textprobe" {
@@ -207,12 +207,34 @@ func TestTheActivityOfATabFollowsTheWatchOfItsSurface(t *testing.T) {
 	if !slices.Equal(published, []string{running, attention}) {
 		t.Fatalf("the window derives no activity of the project, only of its spaces, and publishes each change once: %q", published)
 	}
-	// tab-a leaves the layouts, so its watch ends and nothing that core.activity reports changes.
+	// tab-a leaves the layouts, so its follow ends and nothing that core.activity reports changes. Its surface closes, and the close
+	// ends the watch of the surface, so the leave sends no request to that surface.
+	forwarded := len(f.forwards)
 	projects = activityWindow("tab-b")
 	follow.Sync()
-	if last := f.last(); last["method"] != "status.unwatch" || last["surface"] != "tab-a" {
-		t.Fatalf("the leave of tab-a forwarded %v", last)
+	if len(f.forwards) != forwarded {
+		t.Fatalf("the leave of tab-a forwarded %v", f.forwards[forwarded:])
 	}
+	// A layout that holds tab-a again before its surface closed follows the watch that the surface still holds, and reads its value.
+	projects = activityWindow("tab-a", "tab-b")
+	follow.Sync()
+	if last := f.last(); len(f.forwards) != forwarded+1 || last["method"] != "status.get" || last["surface"] != "tab-a" {
+		t.Fatalf("the return of tab-a forwarded %v", f.forwards[forwarded:])
+	}
+	// After the close of the surface of tab-a, a layout that holds tab-a starts a new watch of the surface.
+	projects = activityWindow("tab-b")
+	follow.Sync()
+	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: "tab-a", Closed: true}); err != nil {
+		t.Fatal(err)
+	}
+	f.register("tab-a", "status", "textprobe.screen")
+	projects = activityWindow("tab-a", "tab-b")
+	follow.Sync()
+	if last := f.last(); last["method"] != "status.watch" || last["surface"] != "tab-a" {
+		t.Fatalf("the follow of tab-a after its close forwarded %v", last)
+	}
+	projects = activityWindow("tab-b")
+	follow.Sync()
 	if changes != 3 {
 		t.Fatalf("core.activity changed %d times, want 3", changes)
 	}

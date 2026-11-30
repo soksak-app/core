@@ -31,7 +31,7 @@ tab의 activity는 그 plugin의 status 가운데 `activity`를 선언한 것들
 
 activity도 `null`도 아닌 값은 plugin의 오류다. 그 값은 activity를 주지 않고, workbench는 문구 `<plugin> exposes <status> on tab <tab>: activity value <value> is not one of attention, running, failed, idle`을 오류 표시 경로로 창의 오류 banner에 출처 `activity <tab>`로 보인다. `<value>`는 그 값의 JSON 문구다. 문구는 tab의 status 가운데 선언 순서로 처음인 그런 status가 정하고, 오류는 tab의 status들이 다시 올바른 값을 보고하거나 tab이 창을 떠나면 거두어진다.
 
-workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface의 watch로 따른다([전달](exposure.ko.md#전달)). watch는 값의 변화마다 보낸다. workbench는 timer로 값을 읽지 않는다. layout, project, surface의 등록이 바뀔 때 watch를 시작하고 끝내며, watch가 값을 보낼 때마다 activity를 다시 얻는다.
+workbench는 자기 창의 project들의 각 tab의 그런 status를 그 surface의 watch로 따른다([전달](exposure.ko.md#전달)). watch는 값의 변화마다 보낸다. workbench는 timer로 값을 읽지 않는다. layout, project, surface의 등록이 바뀔 때 watch를 시작하고 끝내며, watch가 값을 보낼 때마다 activity를 다시 얻는다. 창의 layout을 떠난 tab은 그 surface에 요청을 보내지 않고 follow를 끝낸다. 그 tab의 surface는 닫히고 닫힘이 surface의 watch를 끝내며, release는 host가 surface를 제거할 때 1003으로 끝내는 요청이 되기 때문이다. 남아 있는 tab의 plugin이 따르던 status를 더 이상 선언하지 않으면 그 status의 watch를 release한다.
 
 ## Card, group card, space의 activity
 
