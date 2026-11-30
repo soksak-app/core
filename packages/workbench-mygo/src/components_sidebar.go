@@ -200,9 +200,9 @@ func setTabs(c *ui.Context, width, room float32, children func()) {
 }
 
 // setTabStrip draws the row of the section tab chips of a tabs set, the design .sb-tabs: the chips wrap at the width, the tab gap apart,
-// and the row is height high.
+// and the row is height high, with the tab margin below it, where the body of the selected section starts.
 func setTabStrip(c *ui.Context, binder *Binder, frame SidebarFrame, width, height float32, metrics SidebarMetrics, children func()) {
-	ui.Row(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, height).Wrap().Gap(metrics.TabGap).AlignItems(ui.Start).
+	ui.Row(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, height).Margin(0, 0, metrics.TabsMb, 0).Wrap().Gap(metrics.TabGap).AlignItems(ui.Start).
 		Role(ui.RoleTabList).Children(children)
 }
 

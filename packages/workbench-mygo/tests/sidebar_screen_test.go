@@ -286,9 +286,12 @@ func seatNode(nodes []ui.ElementNode, id string) (ui.ElementNode, bool) {
 // The seat of a section names the place of its body, which the insets of a set move, so the native view of the section stands on
 // the body that the frame draws.
 func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
-	for _, orientation := range []string{"vertical", "horizontal"} {
+	for _, orientation := range []string{"vertical", "horizontal", "tabs"} {
 		frame := listFrame()
 		frame.Orientation = orientation
+		if orientation == "tabs" {
+			frame.Orientation, frame.Layout, frame.Tab = "vertical", "tabs", "fieldprobe.tree"
+		}
 		frame.SetInsets.Left, frame.SetInsets.Top = 7, 7
 		binder := recorder(t, new([]call), sidebarCommands...)
 		places := map[string][2]float64{}
@@ -299,7 +302,7 @@ func TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet(t *testing.T) {
 				}
 			})
 		}, 240, 400)
-		if len(places) != len(frame.Sections) {
+		if want := len(frame.Sections); len(places) != want && !(frame.Layout == "tabs" && len(places) == 1) {
 			t.Fatalf("%s: the seats %v", orientation, places)
 		}
 		for id, place := range places {
