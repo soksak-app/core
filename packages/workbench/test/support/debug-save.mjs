@@ -5,12 +5,14 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../../exposure.json" with { type: "json" };
+import { declareDebugReplies } from "./debug-document.mjs";
 
 let exposureInstalled = false;
 
 /** Selects the case of the name, opens the debug view over a new document and returns the view, its wire and the ordered-call helpers. */
-export async function openSaveView(name, fixtureEntries) {
+export async function openSaveView(name, fixtureEntries, replies) {
   const wire = selectPageWire(name);
+  declareDebugReplies(wire, replies);
   if (!exposureInstalled) {
     const { installExposure } = await import("../../exposure.js");
     installExposure(exposureFile);

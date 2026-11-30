@@ -9,11 +9,24 @@ import exposureFile from "../../exposure.json" with { type: "json" };
 let exposureInstalled = false;
 
 /**
- * Selects the case of the name, installs the document and opens the debug view over it. close ends the view and waits for the ordered calls of
+ * The replies of the debug calls that a test of the debug view declares unless it gives its own: the logs folder of the test holds no file
+ * (debugFiles) and a record writes the state file logs/state.json (debugRecord). A recording answers each call of the case with them
+ * (docs/spec/cases/page-wire/README.md).
+ */
+export const DEBUG_REPLIES = Object.freeze({ debugFiles: { result: [] }, debugRecord: { result: { path: "logs/state.json" } } });
+
+/** Declares the replies of the debug calls of the wire: DEBUG_REPLIES, then the replies that the test gives by reply key. */
+export function declareDebugReplies(wire, replies = {}) {
+  for (const [key, reply] of Object.entries({ ...DEBUG_REPLIES, ...replies })) wire.declareReply(key, reply);
+}
+
+/**
+ * Selects the case of the name, declares the debug replies of the test (declareDebugReplies), installs the document and opens the debug view over it. close ends the view and waits for the ordered calls of
  * the view and for the batch of the records of the page. The test calls wire.finish after close, which checks that every step of the case was played.
  */
-export async function openDebugView(name, { entries } = {}) {
+export async function openDebugView(name, { entries, replies } = {}) {
   const wire = selectPageWire(name);
+  declareDebugReplies(wire, replies);
   if (!exposureInstalled) {
     const { installExposure } = await import("../../exposure.js");
     installExposure(exposureFile);
