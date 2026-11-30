@@ -361,6 +361,10 @@ export function createWire(name, kase, shape) {
     if ("notice" in step) collectVariables(`notice:${step.notice.event}`, step.notice.payload, "");
   }
   const isDeclaredLiteral = (scope, path, value) => declaredLiterals.get(`${scope}\u0000${path}`)?.has(value) === true;
+  // The declared page variable that each value of a run binds, by scope, path, type and value.
+  const declaredOf = new Map();
+  // The first page variable that the case declares at the path and that this recording has not bound yet.
+  const freeDeclared = (scope, path) => [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])].find((candidate) => recordedVariables[candidate] === undefined);
   const nameGenerated = (value, scope, path, event) => {
     if (typeof value === "string" && !isDeclaredLiteral(scope, path, value) && (GENERATED_ID.test(value) || shape.issuedId?.test(value))) {
       if (!variableOf.has(value)) {
@@ -376,10 +380,28 @@ export function createWire(name, kase, shape) {
       }
       return `$${variableOf.get(value)}`;
     }
+    // A text or a number that the case names by a page variable at this path, such as a place that holds an issued identifier or a measured
+    // time, changes with each run, so the recording keeps the declared variable and binds it to the value of the run.
+    if ((typeof value === "string" || typeof value === "number") && !isDeclaredLiteral(scope, path, value)) {
+      const key = `${scope}\u0000${path}\u0000${typeof value}\u0000${value}`;
+      if (!declaredOf.has(key)) {
+        const declaredHere = freeDeclared(scope, path);
+        if (declaredHere !== undefined) {
+          declaredOf.set(key, declaredHere);
+          recordedVariables[declaredHere] = { ...variables[declaredHere], example: value };
+        }
+      }
+      if (declaredOf.has(key)) return `$${declaredOf.get(key)}`;
+    }
     if (Array.isArray(value)) return value.map((item) => nameGenerated(item, scope, path, event));
     if (isObject(value)) {
       const named = typeof value.event === "string" ? value.event : event;
-      return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, isMeasuredField(shape, named, key) && typeof item === "number" ? MEASURED : shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, path === "" ? key : `${path}.${key}`, named)]));
+      // A measured field that the case names by a page variable keeps the variable, because a producer replays the case with its example.
+      return Object.fromEntries(Object.entries(value).map(([key, item]) => {
+        const at = path === "" ? key : `${path}.${key}`;
+        if (isMeasuredField(shape, named, key) && typeof item === "number" && freeDeclared(scope, at) === undefined) return [key, MEASURED];
+        return [key, shape.timeFields?.[key] !== undefined && typeof item === "string" ? nameTime(key, item) : nameGenerated(item, scope, at, named)];
+      }));
     }
     return value;
   };

@@ -5,46 +5,18 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "ed1d47e3-d2c4-4652-87ef-bd2e5e1bef9a",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000000461,
+      "example": 1796007433891000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5000000801,
+      "example": 272120000,
       "source": "page"
-    },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
     }
   },
   "steps": [

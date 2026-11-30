@@ -1573,6 +1573,28 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1546-2",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const freeDeclared = (scope, path) =>" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-issued-id.test.mjs", id: "a recording keeps the page variable that the case declares at the path of a text" },
+    ],
+    expected: "A recording keeps each page variable that the case declares at a key path and binds it to the value of the run.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1546-3",
+    implementation: [
+      { file: "packages/plugin-api/wire-case.js", symbol: "const freeDeclared = (scope, path) =>" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-issued-id.test.mjs", id: "a recording keeps the page variable that the case declares at a measured field" },
+    ],
+    expected: "A recording keeps each page variable that the case declares at a key path and binds it to the value of the run.",
+    levels: ["unit"],
+  },
+  {
     id: "F1426-3",
     implementation: [
       { file: "packages/workbench/test/runtime/page-wire.js", symbol: "const markStart = () => {" },

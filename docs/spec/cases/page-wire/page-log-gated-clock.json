@@ -5,55 +5,27 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "host-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "host-mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 0,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-0": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-0": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "95c486ff-14c3-40ae-b655-95b68b7afff0",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000000456,
+      "example": 1796007432389000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5000000789,
+      "example": 1137151167,
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1791000001000456,
+      "example": 1796007433389000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 5001000789,
+      "example": 2137151167,
       "source": "page"
     }
   },
@@ -99,7 +71,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

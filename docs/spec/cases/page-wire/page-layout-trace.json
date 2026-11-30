@@ -7,175 +7,45 @@
     "policy": true
   },
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "host"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "host"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 120,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 100,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "98a3424d-24d8-48ed-9442-b2fdeb8c0718",
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 12,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
+      "example": "84ab33ec-13a5-404e-bcd2-173a1d279395",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1790999999997843,
+      "example": 1796007430477000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 4997387789,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1790999999998194,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 4997738581,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000229,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 4999773872,
-      "source": "page"
-    },
-    "ts-us-5": {
-      "type": "integer",
-      "example": 1791000000001687,
-      "source": "page"
-    },
-    "mono-ns-5": {
-      "type": "integer",
-      "example": 5001231331,
-      "source": "page"
-    },
-    "ts-us-6": {
-      "type": "integer",
-      "example": 1791000000002030,
-      "source": "page"
-    },
-    "mono-ns-6": {
-      "type": "integer",
-      "example": 5001574997,
-      "source": "page"
-    },
-    "ts-us-7": {
-      "type": "integer",
-      "example": 1791000000003876,
-      "source": "page"
-    },
-    "mono-ns-7": {
-      "type": "integer",
-      "example": 5003420914,
+      "example": 290488750,
       "source": "page"
     },
     "t-1": {
       "type": "number",
-      "example": 431.200292,
+      "example": 290.061042,
       "source": "page"
     },
     "t-2": {
       "type": "number",
-      "example": 431.837959,
+      "example": 290.549209,
       "source": "page"
     },
     "t-3": {
       "type": "number",
-      "example": 433.866042,
+      "example": 291.716,
       "source": "page"
     },
     "t-4": {
       "type": "number",
-      "example": 435.320292,
+      "example": 295.104709,
       "source": "page"
     },
     "t-5": {
       "type": "number",
-      "example": 435.679917,
+      "example": 295.316375,
       "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
     }
   },
   "steps": [
@@ -259,8 +129,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.layout",
@@ -271,8 +141,8 @@
               }
             },
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.layout",
@@ -298,8 +168,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.layout",
@@ -325,8 +195,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-6",
-              "mono_ns": "$mono-ns-6",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.layout",
@@ -352,8 +222,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-7",
-              "mono_ns": "$mono-ns-7",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",

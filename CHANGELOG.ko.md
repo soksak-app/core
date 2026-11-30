@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1546-2, F1546-3: page-wire 기록이 case가 path에 선언한 page 변수를 유지해서, identifier를 담은 text와 측정 필드가 변수로 남아요.
 - F1546: start 멤버가 있는 page-wire case를 그 test에서 다시 기록하고, 아무 case도 이름 짓지 않는 시작 케이스를 지워요.
 - F1410: settings와 surface view test가 자기 page-wire case 위에서 돌아요.
 - F1624: page-wire 기록이 key 순서만 다른 같은 내용의 저장된 시작 케이스를 그대로 두고, space close case가 그 test에서 기록돼요.

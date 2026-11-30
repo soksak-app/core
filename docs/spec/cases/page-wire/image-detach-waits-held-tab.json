@@ -10,123 +10,23 @@
     },
     "page-identity": {
       "type": "string",
-      "example": "649bc9f8-a78a-4049-b3ca-dfb85c9c804c",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "5fd85ad4-4f58-4927-99cc-0b04bb09bad8",
       "source": "page"
     },
     "failure-where": {
       "type": "string",
-      "example": "surface status main tab-0a1b2c",
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 22,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
+      "example": "surface status main tab-y4m2n4",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1790999999999851,
+      "example": 1796007429545000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 4999396122,
+      "example": 372159208,
       "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1790999999995093,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 4994637789,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000001477,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 5001021664,
-      "source": "page"
-    },
-    "ts-us-5": {
-      "type": "integer",
-      "example": 1791000000001565,
-      "source": "page"
-    },
-    "mono-ns-5": {
-      "type": "integer",
-      "example": 5001109185,
-      "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
     }
   },
   "steps": [
@@ -158,48 +58,18 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "error",
               "event": "workbench.record.error",
               "fields": {
                 "where": "$failure-where",
                 "text": "표면 오류 · image detach sidecar s surface t image v generation 1 request r rejected: staleGeneration"
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "ts_us": 1791000000000456,
-          "mono_ns": 5000000789
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "log",
-        "payload": {
-          "action": "batch",
-          "events": [
-            {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
-              "start": "$page-identity",
-              "level": "info",
-              "event": "workbench.log.gated",
-              "fields": {
-                "class": "input",
-                "level": "debug",
-                "count": 2
               }
             }
           ]
@@ -231,15 +101,42 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
               }
             }
           ]
