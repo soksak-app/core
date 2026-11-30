@@ -304,7 +304,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "d8db8713-a5f7-4e9c-b052-f69ca3f58780",
+      "example": "2656499d-1202-4389-9eef-03c4f8aaac05",
       "source": "page"
     },
     "theme-2": {
@@ -453,22 +453,22 @@
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T10:21:12.410+09:00",
+      "example": "2026-11-30T11:40:12.137+09:00",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pd8db8713-a5f7-4e9c-b052-f69ca3f58780.1",
+      "example": "p2656499d-1202-4389-9eef-03c4f8aaac05.1",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "pd8db8713-a5f7-4e9c-b052-f69ca3f58780.2",
+      "example": "p2656499d-1202-4389-9eef-03c4f8aaac05.2",
       "source": "page"
     },
     "generated-4": {
       "type": "string",
-      "example": "pd8db8713-a5f7-4e9c-b052-f69ca3f58780.3",
+      "example": "p2656499d-1202-4389-9eef-03c4f8aaac05.3",
       "source": "page"
     },
     "notices-bytes": {

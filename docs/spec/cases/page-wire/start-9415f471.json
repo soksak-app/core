@@ -1,5 +1,5 @@
 {
-  "name": "start-39969b8f",
+  "name": "start-9415f471",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -15,26 +15,43 @@
     {
       "reply": {
         "result": {
-          "common": {},
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
           "projects": [
             {
-              "id": "prj-gone",
-              "root": "/work/gone",
+              "id": "prj-one",
+              "root": "$root-prj-one",
               "identity": "1:1",
-              "title": "gone",
+              "title": "one",
               "color": "#fff",
-              "named": 1,
-              "activeSpaceId": "spc-gone",
+              "named": 2,
+              "activeSpaceId": "spc-one",
               "spaces": [
                 {
-                  "id": "spc-gone",
+                  "id": "spc-one",
                   "title": "SPACE1",
                   "layout": {
                     "state": {
                       "root": {
                         "card": "main"
                       },
-                      "name": "gone"
+                      "name": "one"
+                    }
+                  }
+                },
+                {
+                  "id": "spc-two",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "two"
                     }
                   }
                 }
@@ -98,9 +115,9 @@
         "payload": {
           "action": "policy",
           "classes": {
-            "lifecycle": "error",
+            "lifecycle": "info",
             "input": "error",
-            "call": "error",
+            "call": "info",
             "io": "error",
             "frame": "error"
           }
@@ -114,14 +131,87 @@
     },
     {
       "call": {
-        "name": "viewSourceOrigins"
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.start",
+              "fields": {
+                "started_at": "<measured>",
+                "url": "http://soksak.test/index.html"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
       }
     },
     {
       "reply": {
         "result": {
-          "floor": 4,
-          "views": {}
+          "common": {
+            "diagnostics.log": {
+              "lifecycle": "info",
+              "call": "info"
+            }
+          },
+          "projects": [
+            {
+              "id": "prj-one",
+              "root": "$root-prj-one",
+              "identity": "1:1",
+              "title": "one",
+              "color": "#fff",
+              "named": 2,
+              "activeSpaceId": "spc-one",
+              "spaces": [
+                {
+                  "id": "spc-one",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "one"
+                    }
+                  }
+                },
+                {
+                  "id": "spc-two",
+                  "title": "SPACE2",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "two"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
+            }
+          ],
+          "pluginData": {},
+          "open": []
         }
       }
     },
@@ -176,6 +266,16 @@
     }
   ],
   "variables": {
+    "page-identity": {
+      "type": "string",
+      "example": "30508444-fc21-4823-bc5c-9fb75e7719c7",
+      "source": "page"
+    },
+    "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
     "theme-1": {
       "type": "object",
       "example": {

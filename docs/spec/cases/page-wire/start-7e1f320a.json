@@ -1,5 +1,5 @@
 {
-  "name": "start-fd800dc3",
+  "name": "start-7e1f320a",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -132,13 +132,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -296,13 +296,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -470,13 +470,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -673,7 +673,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "dc09e030-8f8a-4c49-a27b-7c3f65d7d4c7",
+      "example": "6629aeb9-4c39-427d-81c5-8a838b0afa73",
       "source": "page"
     },
     "root-prj-session": {
@@ -693,7 +693,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "pdc09e030-8f8a-4c49-a27b-7c3f65d7d4c7.1",
+      "example": "p6629aeb9-4c39-427d-81c5-8a838b0afa73.1",
       "source": "page"
     },
     "generated-4": {

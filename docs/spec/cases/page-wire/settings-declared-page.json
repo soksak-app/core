@@ -75,12 +75,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "5f02beb6-ae16-4623-a4f9-a25e09f307b6",
+      "example": "134f31bb-db66-4a11-8d42-02ca6cc95001",
       "source": "page"
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T09:56:42.342+09:00",
+      "example": "2026-11-30T11:40:16.527+09:00",
       "source": "page"
     },
     "notices-bytes": {

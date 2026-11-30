@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "14fc0ab5-adee-416c-80b8-6f39433dd026",
+      "example": "9aed57b3-ea26-4018-a8fd-915e8b002a5b",
       "source": "page"
     },
     "theme-1": {
@@ -109,7 +109,7 @@
     },
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-29T16:23:32.783+09:00",
+      "example": "1970-01-01T09:00:00.000+09:00",
       "source": "page"
     },
     "language-1": {

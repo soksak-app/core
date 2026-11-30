@@ -10,12 +10,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p20e96d1b-84f4-498f-bad8-b09fefa43db9.1",
+      "example": "pfa4df0b2-7855-4dde-82d8-2cbde41eef7f.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "20e96d1b-84f4-498f-bad8-b09fefa43db9",
+      "example": "fa4df0b2-7855-4dde-82d8-2cbde41eef7f",
       "source": "page"
     },
     "root-prj-a": {
@@ -46,8 +46,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "$root-prj-a",
+          "identity": "$folder-identity"
         }
       }
     },
@@ -60,8 +60,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "$root-prj-b",
+          "identity": "$folder-identity"
         }
       }
     },
@@ -191,8 +191,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "$root-prj-b",
+          "identity": "$folder-identity"
         }
       }
     },

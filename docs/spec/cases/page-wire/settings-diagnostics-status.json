@@ -50,7 +50,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p699bd5f2-4d33-4846-bc3c-ef97b23cf506.1",
+      "example": "p75d4072a-d666-4d41-8edb-b74c4655dedb.1",
       "source": "page"
     },
     "language-2": {
@@ -60,7 +60,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "699bd5f2-4d33-4846-bc3c-ef97b23cf506",
+      "example": "75d4072a-d666-4d41-8edb-b74c4655dedb",
       "source": "page"
     },
     "theme-3": {
@@ -108,7 +108,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "p699bd5f2-4d33-4846-bc3c-ef97b23cf506.2",
+      "example": "p75d4072a-d666-4d41-8edb-b74c4655dedb.2",
       "source": "page"
     },
     "language-3": {

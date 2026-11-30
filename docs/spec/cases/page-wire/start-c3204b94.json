@@ -1,5 +1,5 @@
 {
-  "name": "start-cd584fbf",
+  "name": "start-c3204b94",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -15,17 +15,33 @@
     {
       "reply": {
         "result": {
-          "common": {
-            "diagnostics.performance": true,
-            "diagnostics.log": {
-              "lifecycle": "trace",
-              "input": "trace",
-              "call": "trace",
-              "io": "trace",
-              "frame": "trace"
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-gone",
+              "root": "$root-prj-gone",
+              "identity": "1:1",
+              "title": "gone",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-gone",
+              "spaces": [
+                {
+                  "id": "spc-gone",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main"
+                      },
+                      "name": "gone"
+                    }
+                  }
+                }
+              ],
+              "settings": {}
             }
-          },
-          "projects": [],
+          ],
           "pluginData": {},
           "open": []
         }
@@ -56,7 +72,7 @@
       "call": {
         "name": "performance",
         "payload": {
-          "action": "on"
+          "action": "off"
         }
       }
     },
@@ -75,9 +91,96 @@
       "reply": {
         "result": null
       }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "viewSourceOrigins"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "floor": 4,
+          "views": {}
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabState"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "notices"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "tabSessions"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": []
+      }
+    },
+    {
+      "call": {
+        "name": "windowReady"
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
     }
   ],
   "variables": {
+    "root-prj-gone": {
+      "type": "string",
+      "example": "/work/gone",
+      "source": "page"
+    },
     "theme-1": {
       "type": "object",
       "example": {

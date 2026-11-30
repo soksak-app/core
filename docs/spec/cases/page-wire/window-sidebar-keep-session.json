@@ -4,166 +4,9 @@
   "replay": false,
   "reason": "The calls set the theme and the menu language of the window, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
-        }
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "theme-2": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
-        }
-      },
-      "source": "page"
-    },
-    "language-2": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "theme-3": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
-        }
-      },
-      "source": "page"
-    },
-    "language-3": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "host"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "host"
-    },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "e62a48a7-caea-4be7-8535-32988c960b45",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 6,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000233,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 4999777310,
+      "example": "695029e9-0f00-4913-8524-664dfe3496e1",
       "source": "page"
     }
   },
@@ -188,8 +31,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",

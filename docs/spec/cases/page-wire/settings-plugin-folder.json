@@ -294,17 +294,17 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p25ceffbf-5da7-45f0-a606-b137ba1c852d.1",
+      "example": "p8a5deea3-fd2a-430a-bccf-014679bee328.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p25ceffbf-5da7-45f0-a606-b137ba1c852d.2",
+      "example": "p8a5deea3-fd2a-430a-bccf-014679bee328.2",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "25ceffbf-5da7-45f0-a606-b137ba1c852d",
+      "example": "8a5deea3-fd2a-430a-bccf-014679bee328",
       "source": "page"
     }
   }

@@ -4,37 +4,9 @@
   "replay": false,
   "reason": "The notification state is the state of the notification center of the native host, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000501,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000801,
+      "example": "17ef0198-3e0d-4970-a34b-ad8282f80a7c",
       "source": "page"
     }
   },
@@ -59,15 +31,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

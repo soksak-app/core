@@ -10,12 +10,12 @@
     },
     "cid-1": {
       "type": "string",
-      "example": "p31191ffb-2808-4c42-8b9c-345a26b4feeb.1",
+      "example": "p03ee8af2-6fe2-4ccc-8400-ebbae89f6b1a.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "31191ffb-2808-4c42-8b9c-345a26b4feeb",
+      "example": "03ee8af2-6fe2-4ccc-8400-ebbae89f6b1a",
       "source": "page"
     },
     "tab-bytes": {

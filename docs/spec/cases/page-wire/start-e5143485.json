@@ -1,5 +1,5 @@
 {
-  "name": "start-decb740b",
+  "name": "start-e5143485",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -141,17 +141,17 @@
       },
       "source": "page"
     },
+    "language-1": {
+      "type": "string",
+      "example": "en",
+      "source": "page"
+    },
     "appearance": {
       "type": "object",
       "example": {
         "mode": "light"
       },
       "source": "host"
-    },
-    "language-1": {
-      "type": "string",
-      "example": "ko",
-      "source": "page"
     }
   }
 }

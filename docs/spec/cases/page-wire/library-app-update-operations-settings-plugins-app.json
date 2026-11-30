@@ -4,52 +4,9 @@
   "replay": false,
   "reason": "The stage and apply calls stage and apply an application bundle through the native host and its registry, which the Go producer does not run.",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "op-cid": {
-      "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234.1",
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000491,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000831,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000492,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5000000832,
+      "example": "447f7fe8-f6f1-4b9d-9037-7910e57038d4",
       "source": "page"
     },
     "tab-bytes": {

@@ -6,22 +6,22 @@
   "variables": {
     "cid-open": {
       "type": "string",
-      "example": "p1246e5a0-eca6-46f6-ba96-ecee12589372.2",
+      "example": "pfbc3ce2b-cc5c-4b38-849c-b0316e188084.2",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "1246e5a0-eca6-46f6-ba96-ecee12589372",
+      "example": "fbc3ce2b-cc5c-4b38-849c-b0316e188084",
       "source": "page"
     },
     "cid-3": {
       "type": "string",
-      "example": "p1246e5a0-eca6-46f6-ba96-ecee12589372.3",
+      "example": "pfbc3ce2b-cc5c-4b38-849c-b0316e188084.3",
       "source": "page"
     },
     "cid-4": {
       "type": "string",
-      "example": "p1246e5a0-eca6-46f6-ba96-ecee12589372.4",
+      "example": "pfbc3ce2b-cc5c-4b38-849c-b0316e188084.4",
       "source": "page"
     },
     "root-prj-one": {
@@ -380,7 +380,7 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1795936160397
+              "lastOpened": 1796006404859
             },
             {
               "id": "prj-two",

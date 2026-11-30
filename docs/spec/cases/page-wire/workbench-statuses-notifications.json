@@ -10,7 +10,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "c77f0fa7-dc8d-4cc0-818c-09692b5f2418",
+      "example": "4c725ee4-6532-4d32-acdd-903f11b539be",
       "source": "page"
     }
   },
@@ -43,7 +43,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 4
+                "count": "<measured>"
               }
             }
           ]

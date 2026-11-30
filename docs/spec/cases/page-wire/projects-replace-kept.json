@@ -6,12 +6,12 @@
   "variables": {
     "cid-open": {
       "type": "string",
-      "example": "p1246e5a0-eca6-46f6-ba96-ecee12589372.1",
+      "example": "pfbc3ce2b-cc5c-4b38-849c-b0316e188084.1",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "1246e5a0-eca6-46f6-ba96-ecee12589372",
+      "example": "fbc3ce2b-cc5c-4b38-849c-b0316e188084",
       "source": "page"
     },
     "root-prj-one": {

@@ -6,12 +6,12 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "7fa11587-b78a-4ada-aaac-eafbcadd809b",
+      "example": "30508444-fc21-4823-bc5c-9fb75e7719c7",
       "source": "page"
     },
     "open-cid": {
       "type": "string",
-      "example": "p7fa11587-b78a-4ada-aaac-eafbcadd809b.1",
+      "example": "p30508444-fc21-4823-bc5c-9fb75e7719c7.1",
       "source": "page"
     },
     "root-prj-one": {
@@ -25,7 +25,7 @@
       "source": "host"
     }
   },
-  "start": "start-746ebc90",
+  "start": "start-9415f471",
   "steps": [
     {
       "call": {

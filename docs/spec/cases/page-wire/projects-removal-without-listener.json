@@ -2,7 +2,7 @@
   "name": "projects-removal-without-listener",
   "description": "Recorded page calls, written by PAGE_WIRE_RECORD.",
   "replay": true,
-  "start": "start-39969b8f",
+  "start": "start-c3204b94",
   "steps": [
     {
       "change": {

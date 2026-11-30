@@ -6,137 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "notice-id-1": {
-      "type": "string",
-      "example": "notice-1",
-      "source": "page"
-    },
-    "notice-id-2": {
-      "type": "string",
-      "example": "notice-2",
-      "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 0,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000461,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000801,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000462,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5000000802,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000463,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5000000803,
-      "source": "page"
-    },
-    "flush-ts-us-f1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "flush-mono-ns-f1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "flush-trip-us": {
-      "type": "integer",
-      "example": 0,
-      "source": "page"
-    },
-    "flush-resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "flush-ts-us-f2": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "flush-mono-ns-f2": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "flush-ts-us-f3": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "flush-mono-ns-f3": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "379f5b31-ebcc-4dac-bf6c-03ed42275048",
       "source": "page"
     }
   },
@@ -242,7 +112,7 @@
         "name": "viewReply",
         "payload": {
           "id": 3,
-          "result": "$notice-id-1",
+          "result": "notice-1",
           "page": "$page-identity",
           "generation": 1,
           "surface": "view-unload-reports"
@@ -385,7 +255,7 @@
         "name": "viewReply",
         "payload": {
           "id": 7,
-          "result": "$notice-id-2",
+          "result": "notice-2",
           "page": "$page-identity",
           "generation": 1,
           "surface": "view-close-reports"
@@ -434,27 +304,27 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$flush-ts-us-f2",
-              "mono_ns": "$flush-mono-ns-f2",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 16
+                "count": "<measured>"
               }
             },
             {
-              "ts_us": "$flush-ts-us-f3",
-              "mono_ns": "$flush-mono-ns-f3",
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

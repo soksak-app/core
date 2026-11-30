@@ -1,9 +1,36 @@
 {
-  "name": "start-6e6324df",
+  "name": "start-36050d8b",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
   "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
+          "projects": [],
+          "pluginData": {},
+          "open": []
+        }
+      }
+    },
     {
       "call": {
         "name": "appearance"
@@ -29,19 +56,8 @@
       "call": {
         "name": "performance",
         "payload": {
-          "action": "off"
+          "action": "on"
         }
-      }
-    },
-    {
-      "reply": {
-        "result": null
-      }
-    },
-    {
-      "call": {
-        "name": "setMenuLanguage",
-        "payload": "$language-1"
       }
     },
     {
@@ -55,11 +71,11 @@
         "payload": {
           "action": "policy",
           "classes": {
-            "lifecycle": "error",
-            "input": "error",
-            "call": "error",
-            "io": "error",
-            "frame": "error"
+            "lifecycle": "trace",
+            "input": "trace",
+            "call": "trace",
+            "io": "trace",
+            "frame": "trace"
           }
         }
       }
@@ -112,11 +128,6 @@
           "--size": "13px"
         }
       },
-      "source": "page"
-    },
-    "language-1": {
-      "type": "string",
-      "example": "ko",
       "source": "page"
     },
     "appearance": {

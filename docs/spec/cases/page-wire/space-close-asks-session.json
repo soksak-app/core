@@ -6,7 +6,7 @@
   "variables": {
     "cid": {
       "type": "string",
-      "example": "p5fca35ef-aadf-4b17-870b-3fda016a4c4b.1",
+      "example": "p150ba720-8187-4cae-8bbf-fe4e1a945217.1",
       "source": "page"
     },
     "tab-bytes": {
@@ -21,7 +21,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "5fca35ef-aadf-4b17-870b-3fda016a4c4b",
+      "example": "150ba720-8187-4cae-8bbf-fe4e1a945217",
       "source": "page"
     }
   },
