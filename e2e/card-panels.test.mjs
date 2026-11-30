@@ -5,7 +5,7 @@ import test from "node:test";
 import { APPS, keepCommonSettings, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
 import { checkLinkedPanels } from "./linked-panels.mjs";
-import { panelSurfaceRect, requireCleared, tabSwitchPair } from "./card-panel-checks.mjs";
+import { cardMetrics, panelSurfaceRect, requireCleared, tabSwitchPair } from "./card-panel-checks.mjs";
 import { storedCard } from "./stored-layout.mjs";
 /** The card of the grid that holds the tab surface. */
 const cardOf = (grid, surface) => grid.cards.find((item) => item.tabs?.some((tab) => tab.tab === surface));
@@ -72,7 +72,7 @@ for (const app of Object.values(APPS)) {
     assert.ok(surface?.applied, `no applied native surface for ${JSON.stringify(measured)}`);
     // A card too low for a stored size and the content minimum shows the side smaller (docs/spec/example-model.md), so the surface
     // leaves the shown size.
-    const expected = panelSurfaceRect(grid.plane, measured, { border: 1, head: 32, foot: 22, divider: 6 });
+    const expected = panelSurfaceRect(grid.plane, measured, await cardMetrics(s));
     // A side is shown smaller than its stored size only when the content on its axis is down to the 96-point layout minimum.
     for (const side of ["left", "right", "top"]) {
       const { size, shownSize } = measured.sidebars[side];

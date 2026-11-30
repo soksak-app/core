@@ -22172,6 +22172,19 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1774-3",
+    expected: "core.grid reports minimum {width, height}, the least size of a content card that the layout holds.",
+    implementation: [
+      { file: "packages/workbench/core-exposure.js", symbol: "minimum: { width: grid.minWidth, height: grid.minHeight }" },
+      { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "Minimum: gridMinimum{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/grid-minimum.test.mjs", id: "core.grid reports the least size of a content card" },
+      { file: "packages/workbench-mygo/tests/grid_minimum_test.go", id: "TestCoreGridReportsTheLeastSizeOfAContentCard" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1774-2",
     expected: "A web tab close selects the next tab of its card before it tells the listeners of closed tabs, so a listener draws from a card whose active tab is one of its tabs.",
     implementation: [{ file: "packages/workbench/plane.js", symbol: "async function closeTab(cardId, tabId) {" }],

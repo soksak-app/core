@@ -16,15 +16,23 @@ import (
 
 // gridStatus is the value of the status core.grid.
 type gridStatus struct {
-	Fullscreen *string              `json:"fullscreen"`
-	Width      float64              `json:"width"`
-	Height     float64              `json:"height"`
-	Gap        float64              `json:"gap"`
-	Plane      layout.Rect          `json:"plane"`
-	Lines      map[string][]float64 `json:"lines"`
+	Fullscreen *string `json:"fullscreen"`
+	Width      float64 `json:"width"`
+	Height     float64 `json:"height"`
+	Gap        float64 `json:"gap"`
+	// Minimum is the least size of a content card, which the layout holds (docs/spec/groups.md#minimum-size).
+	Minimum gridMinimum          `json:"minimum"`
+	Plane   layout.Rect          `json:"plane"`
+	Lines   map[string][]float64 `json:"lines"`
 	// Cards holds the content cards and Groups the group cards, each in workbench order (docs/spec/groups.md#status-and-queries).
 	Cards  []gridCardStatus      `json:"cards"`
 	Groups []gridGroupCardStatus `json:"groups"`
+}
+
+// gridMinimum is the least size of a content card in core.grid.
+type gridMinimum struct {
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
 }
 
 // gridCardStatus is a card of core.grid.
@@ -243,7 +251,8 @@ func (s *Shell) gridState() (any, error) {
 	// The plane is the rectangle of the plane in the window: the frame that drew it gave the grid the size of the plane (drawWork).
 	origin := s.planeOrigin()
 	plane := layout.Rect{X: origin.X, Y: origin.Y, W: s.plane.Width(), H: s.plane.Height()}
-	status := gridStatus{Width: s.plane.Width(), Height: s.plane.Height(), Gap: s.plane.Gap(), Plane: plane,
+	status := gridStatus{Width: s.plane.Width(), Height: s.plane.Height(), Gap: s.plane.Gap(),
+		Minimum: gridMinimum{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}, Plane: plane,
 		Lines: map[string][]float64{"x": linePositions(s.plane, "x"), "y": linePositions(s.plane, "y")}, Cards: []gridCardStatus{},
 		Groups: []gridGroupCardStatus{}}
 	if s.fullscreen != "" {

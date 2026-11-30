@@ -355,7 +355,7 @@ function gridState() {
   const lines = (axis) => grid.lines(axis).map((_, k) => grid.boundaryPos(axis, k));
   return {
     fullscreen,
-    width: grid.width, height: grid.height, gap: grid.gap, plane: planeOrigin(),
+    width: grid.width, height: grid.height, gap: grid.gap, minimum: { width: grid.minWidth, height: grid.minHeight }, plane: planeOrigin(),
     lines: { x: lines("x"), y: lines("y") }, cards, groups,
   };
 }

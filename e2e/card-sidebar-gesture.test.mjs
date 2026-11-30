@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, open, recordingSummary } from "@soksak/window-check/app.mjs";
 import { fresh, joinedFailure } from "./fixture.mjs";
+import { cardMetrics } from "./card-panel-checks.mjs";
 
 const sides = ["top", "bottom", "left", "right"];
 const sign = (side) => (side === "top" || side === "left" ? 1 : -1);
@@ -10,17 +11,19 @@ function near(actual, expected, label) {
   assert.ok(Math.abs(actual - expected) <= 1, `${label}: actual ${actual}, expected ${expected}`);
 }
 async function measure(s, id) {
+  const metrics = await cardMetrics(s);
   const grid = await s.get("core.grid");
   const card = grid.cards.find((c) => c.id === id);
   const surface = (await s.surfaces()).find((item) => item.surface === card.active);
   assert.ok(surface?.applied, "active native surface is not presented");
   const bands = Object.fromEntries(
-    sides.map((side) => [side, card.sidebars[side].collapsed ? 6 : card.sidebars[side].size]),
+    sides.map((side) => [side, card.sidebars[side].collapsed ? metrics.divider : card.sidebars[side].size]),
   );
-  near(surface.applied.x, grid.plane.x + card.x + 1 + bands.left, "native left");
-  near(surface.applied.y, grid.plane.y + card.y + 1 + 32 + bands.top, "native top");
-  near(surface.applied.w, card.w - 2 - bands.left - bands.right, "native width");
-  near(surface.applied.h, card.h - 2 - 32 - 22 - bands.top - bands.bottom, "native height");
+  const { border, head, foot } = metrics;
+  near(surface.applied.x, grid.plane.x + card.x + border + bands.left, "native left");
+  near(surface.applied.y, grid.plane.y + card.y + border + head + bands.top, "native top");
+  near(surface.applied.w, card.w - 2 * border - bands.left - bands.right, "native width");
+  near(surface.applied.h, card.h - 2 * border - head - foot - bands.top - bands.bottom, "native height");
   return { grid, card, surface };
 }
 

@@ -3,21 +3,22 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, holdCovered, open, recordingSummary } from "@soksak/window-check/app.mjs";
 import { fresh, joinedFailure } from "./fixture.mjs";
-import { requireContentWidth } from "./card-panel-checks.mjs";
+import { cardMetrics, requireContentWidth } from "./card-panel-checks.mjs";
 import { storedCard } from "./stored-layout.mjs";
 const sides = ["top", "bottom", "left", "right"];
 const near = (a, b, label) => assert.ok(Math.abs(a - b) <= 1, `${label}: actual ${a}, expected ${b}`);
 /**
  * The display of one card computed as the specification (docs/spec/example-model.md) defines: { shown, auto } for each face. The space of an axis is the card size minus
- * 2 for the border, (for height) 54 for the head and foot, 96 for the minimum content, and 6 for the handle of a face collapsed by choice. last is the face that was
- * operated last for each axis.
+ * the two borders, (for height) the head and the foot, the least content size of the axis, and the divider for the handle of a face collapsed by choice, each of metrics
+ * (cardMetrics). last is the face that was operated last for each axis.
  */
-function expectedPresentation(card, choices, last) {
+function expectedPresentation(card, choices, last, metrics) {
+  const { border, head, foot, divider, minimum } = metrics;
   const result = {};
   for (const [axis, pair] of [["width", ["left", "right"]], ["height", ["top", "bottom"]]]) {
     const chosen = pair.filter((side) => choices[side].collapsed);
     const open = pair.filter((side) => !choices[side].collapsed);
-    const room = (axis === "width" ? card.w - 2 : card.h - 2 - 54) - 96 - chosen.length * 6;
+    const room = (axis === "width" ? card.w - 2 * border - minimum.width : card.h - 2 * border - head - foot - minimum.height) - chosen.length * divider;
     const total = open.reduce((sum, side) => sum + choices[side].size, 0);
     const shown = {};
     if (total <= room) for (const side of open) shown[side] = choices[side].size;
@@ -25,7 +26,7 @@ function expectedPresentation(card, choices, last) {
       for (const side of open) shown[side] = choices[side].size * room / total;
     else {
       const first = open.includes(last[axis]) ? last[axis] : open[0];
-      const alone = Math.min(choices[first].size, room - (open.length - 1) * 6);
+      const alone = Math.min(choices[first].size, room - (open.length - 1) * divider);
       if (alone >= 120) shown[first] = alone;
     }
     for (const side of pair) result[side] = { shown: shown[side] ?? null, auto: !choices[side].collapsed && !(side in shown) };
@@ -125,7 +126,8 @@ for (const app of Object.values(APPS))
           `${label}: section modules did not settle`,
         );
         const bands = {};
-        const expectedShown = expectedPresentation(current, choices, last);
+        const metrics = await cardMetrics(s);
+        const expectedShown = expectedPresentation(current, choices, last, metrics);
         let sectionIndex = 0;
         for (const [barIndex, bar] of bars.entries()) {
           const offset = sectionIndex;
@@ -187,10 +189,10 @@ for (const app of Object.values(APPS))
         const surface = (await s.surfaces()).find((item) => item.surface === current.active);
         assert.ok(surface?.applied, "native surface absent");
         const expected = {
-          x: grid.plane.x + current.x + 1 + bands.left,
-          y: grid.plane.y + current.y + 33 + bands.top,
-          w: current.w - 2 - bands.left - bands.right,
-          h: current.h - 56 - bands.top - bands.bottom,
+          x: grid.plane.x + current.x + metrics.border + bands.left,
+          y: grid.plane.y + current.y + metrics.border + metrics.head + bands.top,
+          w: current.w - 2 * metrics.border - bands.left - bands.right,
+          h: current.h - 2 * metrics.border - metrics.head - metrics.foot - bands.top - bands.bottom,
         };
         for (const key of Object.keys(expected)) near(surface.applied[key], expected[key], `${label} native ${key}`);
         assert.ok(surface.applied.w >= 96 && surface.applied.h >= 96, `${label}: content minimum not retained`);

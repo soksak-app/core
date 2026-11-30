@@ -1,6 +1,18 @@
 // Verdicts of the card panel window check. test/card-panel-checks.test.mjs checks that the verdicts reject invalid input.
 import assert from "node:assert/strict";
 
+/**
+ * The metrics of a card in points that place the native surface of its active tab, read from the window: the border of the default
+ * border width, the head and the foot of the first content card as drawn (core.card.header, core.card.status), the divider of a folded
+ * side, and the least size of a content card that core.grid reports (docs/spec/groups.md#minimum-size).
+ */
+export async function cardMetrics(s) {
+  const head = (await s.rect("core.card.header", 0)).height;
+  const foot = (await s.rect("core.card.status", 0)).height;
+  const { minimum } = await s.get("core.grid");
+  return { border: 1, head, foot, divider: 6, minimum };
+}
+
 /** Fails when a panel remains after all panels are turned off. A remaining default panel fails as well. */
 export function requireCleared(sidebars) {
   const left = Object.keys(sidebars);

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1774-3: `core.grid`는 content card의 최소 크기를 알리고, card check는 card 수치를 창에서 읽는다.
 - F1774-2: web tab 닫기는 닫힌 tab의 listener에게 알리기 전에 card의 다음 tab을 고른다.
 - F1774-1: balance check는 정렬 전에 두 줄을 모두 고르지 않게 만든다.
 - F1762: mygo는 system font의 두 이름 있는 weight 사이 weight를 weight 축으로 그린다.
