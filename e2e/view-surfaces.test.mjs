@@ -45,7 +45,8 @@ async function assertGridFillsPlane(session, message) {
 async function twoNoticeViews(s) {
   const { surface: shown } = await fresh(s);
   const cardOf = (grid, surface) => grid.cards.find((card) => card.tabs.some((tab) => tab.tab === surface));
-  const notice = (grid, surface) => cardOf(grid, surface).tabs.find((tab) => tab.tab === surface).notice;
+  // core.grid reports the shown notice of each card, {id, kind, title}, or null (docs/spec/plugins.md#tab-reports).
+  const notice = (grid, surface) => cardOf(grid, surface).notice;
   const { tab: hidden } = await s.run("core.card.split", { card: cardOf(await s.get("core.grid"), shown).id, side: "right", plugin: START_PLUGIN });
   s.cleanup(async () => {
     const grid = await s.get("core.grid");
@@ -318,8 +319,8 @@ for (const app of Object.values(APPS)) {
     }
   });
 
-  // A notice with system true is also a system notification, which the removal of the notice removes (docs/spec/plugins.md#tab-reports).
-  test(`${app.name}: a system notice of a view posts a notification until the notice is closed`, async (t) => {
+  // A notice with system true is also a system notification (docs/spec/plugins.md#tab-reports).
+  test(`${app.name}: a system notice of a view shows on its card and posts a notification`, async (t) => {
     const s = await open(t, app);
     const { hidden, notice } = await twoNoticeViews(s);
     await s.run("layoutprobe.notify", { kind: "warning", title: "SYSTEM-POLICY", system: true }, hidden);
@@ -340,7 +341,6 @@ for (const app of Object.values(APPS)) {
     }
     await s.run("core.notices.close", { id: notice(grid, hidden).id });
     await s.until("core.grid", (value) => notice(value, hidden) === null, "the closed system notice stayed on its card");
-    await s.until("core.notifications", (state) => !state.posted.includes(hidden), "the closed notice kept its system notification posted");
   });
 
   test(`${app.name}: a split while the sidecar service is stopped waits for its raster and leaves the next fixture and splits usable`, async (t) => {

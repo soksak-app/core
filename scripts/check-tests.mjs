@@ -17298,7 +17298,7 @@ const FEATURE_LINKS = [
       { file: "e2e/view-surfaces.test.mjs", symbol: "the notification authorization of this application is not decided" },
     ],
     tests: [
-      { file: "e2e/view-surfaces.test.mjs", id: "a system notice of a view posts a notification until the notice is closed" },
+      { file: "e2e/view-surfaces.test.mjs", id: "a system notice of a view shows on its card and posts a notification" },
     ],
     expected: "The OSC 9 policy check of a bundled application names an undecided authorization and checks that the tab policy posts nothing new.",
     levels: ["application"],
