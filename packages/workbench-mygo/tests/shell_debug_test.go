@@ -39,6 +39,10 @@ type debugHost struct {
 type fixtureElements struct{ f *shellFixture }
 
 func (e fixtureElements) ElementTree() ([]ui.ElementNode, error) {
+	// The element tree of a window refuses a read inside the view function, where the frame is being built (ui.Content.ElementTree).
+	if e.f.inView {
+		return nil, errors.New("ui: the element tree was asked for inside the view function, while the frame builds")
+	}
 	e.f.treeReads++
 	tree := e.f.tester.ElementTree()
 	if e.f.treeEdit != nil {

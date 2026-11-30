@@ -451,6 +451,8 @@ func surfaceShellOn(t testing.TB, document string, stored *surfaceHost) *shellFi
 	}
 	f.shell = shell
 	f.tester = ui.NewTester(func(c *ui.Context) {
+		f.inView = true
+		defer func() { f.inView = false }()
 		before := stored.windowReads
 		shell.View(c)
 		stored.viewWindowReads = append(stored.viewWindowReads, stored.windowReads-before)

@@ -192,7 +192,9 @@ func newTabShellWithState(t *testing.T, stored *storedHost, refused error) *tabS
 	}
 	f.shell = shell
 	f.tester = ui.NewTester(func(c *ui.Context) {
+		f.inView = true
 		shell.View(c)
+		f.inView = false
 		if step := f.building; step != nil {
 			f.building = nil
 			step()

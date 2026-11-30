@@ -798,13 +798,15 @@ func NewShell(options ShellOptions) (*Shell, error) {
 	s.registry.Record(s.events.Command)
 	s.registry.RecordSurface(s.recordStatusRead)
 	s.registry.Follow(s.followCommand)
-	// An element request reads the last frame, so it waits for the frame that is due (docs/spec/exposure.md#registration).
+	// An element request reads the last frame, so it waits for the frame that is due (docs/spec/exposure.md#registration). The
+	// placement of that frame can end inside the view function, where the element tree refuses to be read, so the request runs
+	// in the step after the frame.
 	s.registry.AwaitDrawn(func(run func()) {
 		if s.frameRequests.Load() == s.drawnRequests.Load() {
 			run()
 			return
 		}
-		s.afterPlacement(func(error) { run() })
+		s.afterPlacement(func(error) { s.options.Post(run) })
 	})
 	s.registry.Watch(s.watchLayout)
 	s.errors = NewShownErrors(s.events.Error)

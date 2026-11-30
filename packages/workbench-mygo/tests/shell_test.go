@@ -728,6 +728,9 @@ type shellFixture struct {
 	treeReads int
 	// treeEdit changes the element tree that the shell reads, as a window that drew elsewhere.
 	treeEdit func(tree []ui.ElementNode)
+	// inView tells that the view function builds a frame, where the element tree of a window refuses to be read
+	// (ui.Content.ElementTree).
+	inView bool
 	// ids is the random source of the new identifiers of the shell.
 	ids idSource
 }
@@ -860,7 +863,11 @@ func startedShellOf(t testing.TB, stored *storedHost, declared *workbench.Declar
 		t.Fatal(err)
 	}
 	f.shell = shell
-	f.tester = ui.NewTester(shell.View, int(stored.windowWidth()), 800)
+	f.tester = ui.NewTester(func(c *ui.Context) {
+		f.inView = true
+		defer func() { f.inView = false }()
+		shell.View(c)
+	}, int(stored.windowWidth()), 800)
 	f.tester.SetSystemSymbols(squareSymbols)
 	shell.Start()
 	return f
