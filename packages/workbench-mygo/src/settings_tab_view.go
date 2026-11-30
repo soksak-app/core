@@ -725,7 +725,8 @@ func (s *Shell) controlScope(string) string {
 
 func (b *settingsBuilder) resetButton(key, label string) *SettingsControl {
 	// A reset names the project scope, the only scope that holds an override (docs/spec/settings.md#reset-of-project-values).
-	return b.small("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"})
+	return iconControl(b.button("reset:"+key, "core.settings-tab.reset", label, "core.settings.reset", map[string]any{"keys": []string{key}, "scope": "project"}),
+		"settings-reset")
 }
 
 // setting is the command of a control of the setting key: core.settings.change, or core.settings.link for a link key of the
@@ -1047,9 +1048,15 @@ func (s *Shell) changeAccountDraft(plugin string, change func(draft *accountDraf
 // accountRemove is the close control of an account row: an icon-only ghost button whose label is its accessible name, which names the account
 // (docs/spec/settings.md#plugin-page).
 func accountRemove(b *settingsBuilder, account AccountView, params map[string]any) *SettingsControl {
-	remove := b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.ID+" 계정 제거", "core.accounts.remove", params)
-	remove.iconOnly, remove.Icon, remove.variant = true, "settings-close", "ghost"
-	return remove
+	return iconControl(b.button("account-remove:"+account.ID, "core.settings-tab.account-remove", account.ID+" 계정 제거", "core.accounts.remove", params),
+		"settings-close")
+}
+
+// iconControl makes the button the icon-only button of a row: the small ghost icon-only Button with the design icon, whose label is its
+// name and tip, as the design draws UI.button with an empty label, the ghost variant, the size sm and the icon (docs/spec/settings.md#controls).
+func iconControl(control *SettingsControl, icon string) *SettingsControl {
+	control.iconOnly, control.small, control.variant, control.Icon = true, true, "ghost", icon
+	return control
 }
 
 // buildAccounts adds the group Accounts of a plugin page: the account rows of the plugin and the row of core.settings-tab.account-add.

@@ -248,8 +248,8 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 	if row.Installed != nil {
 		content.controls = append(content.controls, pluginSwitch(b, row, busy, commands))
 	}
-	info := b.button("plugin:"+row.ID, "core.settings-tab.plugin", row.Name+" 정보와 설정", commands.open, map[string]any{"plugin": row.ID})
-	content.controls = append(content.controls, info)
+	content.controls = append(content.controls, iconControl(b.button("plugin:"+row.ID, "core.settings-tab.plugin", row.Name+" 정보와 설정",
+		commands.open, map[string]any{"plugin": row.ID}), "settings-right"))
 	rows := []settingsRow{content}
 	if line := s.pluginOperationLine(row.ID, status.Operation); line != "" {
 		rows = append(rows, settingsRow{description: line})

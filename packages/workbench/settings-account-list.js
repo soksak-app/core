@@ -39,7 +39,7 @@ function accountRow({ kinds, account, role, params }) {
   if (account.running) buttons.push(button("취소", { expose: "core.settings-tab.account-login-cancel", command: role.loginCancel, params: own }));
   else if (account.login === false) buttons.push(componentButton({ label: "로그인", size: "sm", expose: "core.settings-tab.account-login", command: role.login, params: own }));
   else if (account.login === true) buttons.push(button("로그아웃", { expose: "core.settings-tab.account-logout", command: role.logout, params: own }));
-  buttons.push(iconButton("close", `${account.id} 계정 제거`, { expose: "core.settings-tab.account-remove", command: role.remove, params: own }));
+  buttons.push(iconButton("settings-close", `${account.id} 계정 제거`, { expose: "core.settings-tab.account-remove", command: role.remove, params: own }));
   children.push(plugAccountButtons(buttons));
   return plugAccount({ id: account.id, children });
 }

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // A row of Installed shows the refused badge for a refused plugin, and not the requires badge, which the state requires
@@ -125,4 +127,22 @@ func TestTheUseRowMetaEndsWithTheContributionOfThePlugin(t *testing.T) {
 		}
 	}
 	t.Fatalf("the Use row meta line does not end with the contribution probe.list 1 · 제공자 없음, texts %q", f.tester.Texts())
+}
+
+// The info button at the end of a row of Installed is the small ghost icon-only Button with the design icon settings-right: a square of
+// button-sm-h inside the pane, as the page draws it (docs/spec/settings.md#plugins).
+func TestTheInfoButtonOfAnInstalledRowIsTheSmallIconButton(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
+	f.clickQuiet("core.chrome.settings", "")
+	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	side, _ := declared.Metric("button-sm-h")
+	info := f.box("core.settings-tab.plugin", "plugin:card")
+	pane := f.box("core.settings-tab.pane", "")
+	if float64(info.W) != side || float64(info.H) != side || info.X+info.W > pane.X+pane.W {
+		t.Fatalf("the info button is %+v in the pane %+v, want a square of button-sm-h %v inside the pane", info, pane, side)
+	}
 }

@@ -390,19 +390,6 @@
   flex-direction: column;
   gap: var(--space-2);
 }
-.set-button--icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--button-sm-h);
-  height: var(--button-sm-h);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
 .set-button--name {
   padding: 0;
   border: 0;

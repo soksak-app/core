@@ -174,7 +174,7 @@ function pluginActions(row, commands) {
   const ending = heldAction(row.id, commands);
   if (ending) actions.push(ending);
   if (row.installed) actions.push(enableSwitch(row, commands));
-  actions.push(iconButton("chevron-right", `${row.name} 정보와 설정`, { expose: "core.settings-tab.plugin", command: commands.open, params: { plugin: row.id }, key: `plugin:${row.id}` }));
+  actions.push(iconButton("settings-right", `${row.name} 정보와 설정`, { expose: "core.settings-tab.plugin", command: commands.open, params: { plugin: row.id }, key: `plugin:${row.id}` }));
   return plugActions(actions);
 }
 

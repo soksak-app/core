@@ -2,8 +2,8 @@
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
 import { mark } from "./commands.js";
-import { designIcon, icon } from "./icons.js";
-import { badge as componentBadge, segmented, select, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
+import { designIcon } from "./icons.js";
+import { badge as componentBadge, button as componentButton, segmented, select, slider as componentSlider, toggle as componentToggle } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
 import { scopedValue } from "./settings.js";
 
@@ -37,12 +37,10 @@ export function button(label, { expose, command, params = {}, key = null, on = n
   return el;
 }
 
-/** An icon-only button, which keeps its title as its name (docs/spec/settings.md#page-head). */
+/** An icon-only button of a row: the small ghost icon-only Button of the component set with the design icon of its name, which keeps its
+ * title as its name and tip, as the design draws UI.button('', {variant: 'ghost', size: 'sm', icon}) (docs/spec/settings.md#controls). */
 export function iconButton(name, title, { expose, command, params = {}, key = null, disabled = false }) {
-  const el = button("", { expose, command, params, key, disabled, variant: "icon", title });
-  el.setAttribute("aria-label", title);
-  el.insertAdjacentHTML("afterbegin", icon(name));
-  return el;
+  return componentButton({ label: title, variant: "ghost", size: "sm", icon: name, iconOnly: true, disabled, command, params, expose, key });
 }
 
 /** A status badge: the Badge of the component set with the tone and the icon of its name (docs/spec/settings.md#controls). */
@@ -130,7 +128,7 @@ export function textField(key, { command, params = {}, now = "", maxLength = 40,
 
 /** The reset control ↺ of a project override, which removes the project value (docs/spec/settings.md#scope-of-a-control). */
 export function resetButton(key, label) {
-  return iconButton("rotate-cw", `${label} 전역 값으로 되돌리기`, {
+  return iconButton("settings-reset", `${label} 전역 값으로 되돌리기`, {
     expose: "core.settings-tab.reset", command: "core.settings.reset", params: { keys: [key], scope: "project" }, key,
   });
 }

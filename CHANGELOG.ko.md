@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: settings 줄의 icon 버튼이 디자인 icon을 그리는 작은 ghost icon 전용 Button이에요.
 - F1762: mygo palette가 token bg4를 한 이름으로 불러요.
 - F1762: mygo 닫힌 안내의 열기 버튼이 작은 primary Button이고, primary Button label이 acc-fg예요.
 - F1762: web ghost button이 디자인처럼 fg2예요.
