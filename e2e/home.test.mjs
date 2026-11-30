@@ -329,8 +329,8 @@ for (const app of Object.values(APPS)) {
     const tabs = (await other.get("core.grid")).cards.flatMap((card) => card.tabs ?? []).map((tab) => tab.tab);
     rmSync(folder, { recursive: true });
     // This check shows the missing folder in the project home and makes the project unopenable. Both errors are shown on the screen and recorded.
-    s.expectError(new RegExp(`^error home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `));
-    s.expectError(/^error home: project directory does not exist: /);
+    s.expectError(new RegExp(`^error workbench home project ${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `));
+    s.expectError(/^error workbench home: project directory does not exist: /);
 
     await s.run("core.projects.browse");
     const home = await s.until("core.home", (state) => state.folderErrors?.[missing.id] !== undefined,
