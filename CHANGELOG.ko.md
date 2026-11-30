@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-50: idle window 검사는 준비 뒤 5초보다 일찍 구간을 시작하지 않으므로, AppKit이 준비의 창 frame 변경에 대한 automatic termination 상태 갱신을 마친 뒤 구간을 시작한다.
 - F1774-54: `diagnostics.log.flush`는 그 전에 돌아온 main thread step의 기록을 저장한다. mygo host는 fork release v0.7.4-244-g4abb83d-soksak.25를 쓰며, 그 step recording은 flush에서 step을 보고한다.
 - F1774-53: Tauri host는 fork release tao-v0.37.2-soksak.2를 쓴다. 그 event loop proxy의 clone은 run loop source 하나를 공유하므로, 창을 찾는 framework 호출이 더는 main thread를 깨우지 않고 main run loop에 source를 남기지 않는다.
 - F1774-52: native library는 각 document load가 끝날 때 `native.document.load_ended`를 기록하고, idle window 검사는 시작 탭 load 전에 covered drawing을 hold하며 WebKit이 page의 network activity를 놓은 뒤인 마지막 load 끝 3초 뒤에 구간을 시작한다.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-50: The idle window check starts its span five seconds after its preparation at the earliest, after AppKit updated its automatic termination state for the window frame changes of the preparation.
 - F1774-54: `diagnostics.log.flush` stores the records of the main-thread steps that returned before it; the mygo host uses the fork release v0.7.4-244-g4abb83d-soksak.25, whose step recording reports its steps on a flush.
 - F1774-53: The Tauri host uses the fork release tao-v0.37.2-soksak.2, whose event loop proxy clones share one run loop source, so a framework call that looks up a window no longer wakes the main thread and leaves no source in the main run loop.
 - F1774-52: The native library records `native.document.load_ended` at the end of each document load, and the idle window check holds the covered drawing before the start tab loads and starts its span three seconds after the last load ended, after WebKit released the network activity of the page.

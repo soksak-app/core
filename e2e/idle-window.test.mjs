@@ -23,6 +23,13 @@ const IDLE_REFRESHES = 120;
  * last `native.document.load_ended` of the window.
  */
 const NETWORK_ACTIVITY_RELEASE_NS = 3_000_000_000n;
+/**
+ * AppKit updates its automatic termination state (-[NSApplication _updateCanQuitQuietlyAndSafely]) in a timer turn of the main
+ * thread five seconds after a change of the frame of a window that it has not yet answered, and no event tells that the update
+ * ran. The preparation of the check resizes the window and moves it to its check position, so the span starts this long after
+ * the preparation ended.
+ */
+const FRAME_CHANGE_UPDATE_NS = 5_000_000_000n;
 /** The policy of the check stores every class at the level debug, so a record of any work in the span is stored. */
 const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
 /**
@@ -52,18 +59,19 @@ for (const app of Object.values(APPS)) {
     s.cleanup(releaseHold);
     const reads = ["host.frame.step", "host.frame.record", "workbench.tab.session.stored", "native.document.load_ended"];
     const { surface } = await fresh(s, { log: LOG, measure: true, reads });
+    const prepared = await clock(s);
     // The document of the start tab commits its navigation, and core stores the session of the tab one second later
     // (docs/spec/projects.md#persistence); the window is idle only after that store, so the span starts after it.
     await untilEventLine(app.configDir, started, (line) => line.includes("workbench.tab.session.stored") && line.includes(`"tab":"${surface}"`),
       { catalog: recordCatalog(app), records: ["workbench.tab.session.stored"], ended: s.client.ended });
-    // The span starts after WebKit released the network activity of every page of the window that loaded.
+    // The span starts after WebKit released the network activity of every page of the window that loaded, and after AppKit
+    // updated its automatic termination state for the frame changes of the preparation.
     await s.flushLog();
     const loads = readEvents(app.configDir, started).events.filter((event) => event.event === "native.document.load_ended");
-    if (loads.length > 0) {
-      const release = BigInt(Math.max(...loads.map((event) => event.mono_ns))) + NETWORK_ACTIVITY_RELEASE_NS;
-      const now = await clock(s);
-      if (release > now) await sleep(Number((release - now) / 1_000_000n) + 1);
-    }
+    const release = [prepared + FRAME_CHANGE_UPDATE_NS, ...loads.map((event) => BigInt(event.mono_ns) + NETWORK_ACTIVITY_RELEASE_NS)]
+      .reduce((latest, end) => (end > latest ? end : latest));
+    const now = await clock(s);
+    if (release > now) await sleep(Number((release - now) / 1_000_000n) + 1);
     const window = await s.get("host.window");
     if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
       throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);
