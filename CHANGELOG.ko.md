@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1365: 모든 설정 시작 test가 자기 page-wire case를 재생해요.
 - F1654, F1289: 보관된 객체 변수와 시스템 모양 따르기가 완료됐어요.
 - F1762: 디자인이 Button으로 그리는 web 설정 버튼이 모두 component set의 Button이에요.
 - F1762: 닫힌 설정 탭의 힌트가 web과 mygo에서 디자인의 상자를 그려요.

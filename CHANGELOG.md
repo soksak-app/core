@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1365: Every settings start test replays its own page-wire case.
 - F1654, F1289: The kept object variable and the followed system appearance are complete.
 - F1762: Every web settings button that the design draws as a Button is the Button of the component set.
 - F1762: The hint of a closed settings tab draws the box of the design on web and mygo.
