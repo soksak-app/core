@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: mygo는 system font의 두 이름 있는 weight 사이 weight를 weight 축으로 그린다.
 - F1762: mygo에서 Installed 행의 이름과 badge는 이름 줄 가운데에 선다.
 - F1762: web 설정 행의 설명은 디자인의 도움말 caption이다.
 - F1772: workbench는 폰트를 번들하지 않고, 각 host는 font 목록에서 시스템에 설치된 첫 family로 그린다.
