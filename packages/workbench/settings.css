@@ -469,9 +469,13 @@
   flex-direction: column;
 }
 
-.set-editor,
-.set-account,
-.set-setup,
+/* An account row stacks its head, its captions and its buttons (docs/spec/settings.md#plugin-page). */
+.set-account {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .set-browse-card {
   display: flex;
   flex-direction: row;
@@ -739,7 +743,12 @@
   gap: var(--space-2);
 }
 
+/* The control of a setup part stacks its state and its file (docs/spec/settings.md#agents). */
 .set-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--set-caption-gap);
   padding: var(--space-2) 0;
 }
 
