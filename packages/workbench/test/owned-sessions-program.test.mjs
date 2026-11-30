@@ -13,6 +13,11 @@ const OWNER = "tab-aaaaa1";
 const OTHER = "tab-bbbbb1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-program");
+// The restart listing of the sidecar: the sessions that the program state reports refer to.
+wire.declareReply("sidecarSessions", { result: { sessions: [
+  { session: "ses-keep", surface: "tab-aaaaa1", root: "/work/project", creation: "c-keep", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: { program: "claude", role: "manager-lead" } },
+  { session: "ses-other", surface: "tab-bbbbb1", root: "/work/project", creation: "c-other", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: null },
+] } });
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });

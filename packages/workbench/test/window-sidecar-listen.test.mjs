@@ -8,6 +8,9 @@ import { selectPageWire } from "@soksak/runtime";
 // Each test selects its own case before the host module is used. The first case is selected before the import, because the page reads the host
 // when it is imported.
 let wire = selectPageWire("window-sidecar-listen-register");
+// The host holds the registration of the first listener until the test releases it, and applies the removal at once.
+wire.holdNext("sidecarListen");
+wire.declareReply("sidecarListen", [{ result: null }, { result: null }]);
 const { windowSidecar } = await import("../host.js");
 
 // The page starts the sidecarListen call after one turn of its queue, so a turn of the event loop lets the call reach the host.
@@ -45,6 +48,9 @@ test("the first listener of a pair registers the page, on resolves after the hos
 
 test("a registration that the host refuses rejects the listener, which resolves only after the host answered", { timeout: 5000 }, async () => {
   wire = selectPageWire("window-sidecar-listen-refused");
+  // The host holds the refused registration until the test releases it.
+  wire.holdNext("sidecarListen");
+  wire.declareReply("sidecarListen", { error: "sidecar listen refused" });
   const sidecar = windowSidecar("@x/refused");
   const refused = sidecar.on("tab-refused", () => {});
   await turn();
@@ -56,6 +62,7 @@ test("a registration that the host refuses rejects the listener, which resolves 
 
 test("a listener receives the identifiers of the requests that a message answers", { timeout: 10000 }, async () => {
   wire = selectPageWire("window-sidecar-listen-cids");
+  wire.declareReply("sidecarListen", [{ result: null }, { result: null }]);
   const sidecar = windowSidecar("@x/cids");
   const received = [];
   const off = await sidecar.on("tab-cids", (body, cids) => received.push([body, cids]));

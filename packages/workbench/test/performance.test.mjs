@@ -102,6 +102,8 @@ test("an enabled trace relays its events of one turn in one log call, and the li
 
 test("disabling stops new events at once and waits for the events that were accepted", { timeout: 1000 }, async () => {
   const wire = selectPageWire("performance-disable-wait");
+  // The relay of the accepted event is held until the test releases it.
+  wire.holdNext("log:batch");
   await setTraceEnabled(true);
   trace("focus", {});
   // The batch of the accepted event is sent in a microtask; the case holds its reply until the test releases it.
@@ -124,6 +126,10 @@ test("disabling stops new events at once and waits for the events that were acce
 
 test("a failed relay is reported with its event count and a failed switch rejects", async () => {
   const wire = selectPageWire("performance-relay-failure");
+  // The trace switch on is accepted, the switch off is refused, and the first batch fails at the relay before the next one is relayed.
+  wire.declareReply("performance:on", { result: null });
+  wire.declareReply("performance:off", { error: "switch failed" });
+  wire.declareReply("log:batch", [{ error: "relay failed" }, { result: null }]);
   const errors = [];
   // The own writer of this test reports a failed relay to the list of errors, so the report is observed as a value.
   const batcher = createEventBatcher({ call: (request) => host.call("log", request), report: (error) => errors.push(error.message), classify: classOf,

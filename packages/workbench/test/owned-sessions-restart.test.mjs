@@ -17,6 +17,16 @@ const ROOM = "tab-aaaaa3";
 const ROOM_PLUGIN = "fixture-room";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-restart");
+// The sessions that the sidecar keeps after the restart: the owner of ses-gone is absent and ses-orphan belongs to a removed plugin.
+const session = (name, surface, creation, plugin, params = null, program = null) => ({ session: name, surface, root: "/work/project", creation,
+  size: { width: 640, height: 384, scale: 2 }, plugin, program, params });
+wire.declareReply("sidecarSessions", { result: { sessions: [
+  session("ses-keep", "tab-aaaaa1", "c-keep", "fixture-session", { program: "claude", role: "manager-lead" }, "idle"),
+  session("ses-room", "tab-aaaaa3", "c-room", "fixture-session"),
+  session("ses-gone", "tab-zzzzzz", "c-gone", "fixture-session"),
+  session("ses-orphan", "tab-aaaaa1", "c-orphan", "fixture-removed"),
+] } });
+wire.declareReply("sidecarSend", [{ result: { session: "ses-gone", ended: true } }, { result: { session: "ses-orphan", ended: true } }]);
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });

@@ -15,6 +15,8 @@ await importWire.finish();
 
 test("a send after a failed send to the same sidecar is delivered and the failure is reported", { timeout: 5000 }, async () => {
   const wire = selectPageWire("window-sidecar-send-failure");
+  // The host refuses the first send to the sidecar and accepts the second one.
+  wire.declareReply("sidecarSend", [{ error: "gone" }, { result: null }]);
   const sidecar = windowSidecar("@x/side");
   await assert.rejects(sidecar.send("tab-a", { n: 1 }), /gone/);
   await sidecar.send("tab-a", { n: 2 });
@@ -28,6 +30,7 @@ test("a send after a failed send to the same sidecar is delivered and the failur
 
 test("a window sidecar send passes the correlation identifiers of the input it continues to the host call", { timeout: 5000 }, async () => {
   const wire = selectPageWire("window-sidecar-send-cids");
+  wire.declareReply("sidecarSend", { result: null });
   const sidecar = windowSidecar("@x/side");
   await sidecar.send("tab-b", { n: 3 }, ["b1.9"]);
   const sent = wire.calls.filter(({ name }) => name === "sidecarSend");

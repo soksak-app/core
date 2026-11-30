@@ -9,6 +9,8 @@ import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
 const firstWire = selectPageWire("verify-empty-declaration-no-area");
+// The host places the invisible surface with no area, which it reports as invisible at the empty slot.
+firstWire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: false, x: 0, y: 0, w: 0, h: 0 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;
@@ -42,13 +44,19 @@ test("an invisible declaration without an area passes V7a wherever its empty slo
 });
 
 test("a declaration with an area that is one point off its slot fails V7a", { timeout: 5000 }, async () => {
-  const row = await v7a(selectPageWire("verify-empty-declaration-one-point-off"), { w: 10, h: 10 });
+  const wire = selectPageWire("verify-empty-declaration-one-point-off");
+  // The host places the visible surface at the point of its declared area, one point off the slot.
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 2, x: 0, y: 0, w: 10, h: 10 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
+  const row = await v7a(wire, { w: 10, h: 10 });
   assert.equal(row.ok, false);
   assert.match(row.note, /최대 1\.00px/);
 });
 
 test("a drawn slot of a view that its placement deferred is in the commit as deferred and V7a names it", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-empty-declaration-deferred");
+  // The host defers the view, so the commit places no surface.
+  wire.declareReply("setTheme", { result: null });
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   // A view whose composition is not declared is not placed, so the placement defers it, and a placement that holds a view waits for
   // the theme of the host.
   await page.surfaces.theme({ scheme: "light", tokens: { "--bg": "#fff" } });
@@ -59,6 +67,8 @@ test("a drawn slot of a view that its placement deferred is in the commit as def
 
 test("a drawn slot that its commit neither places nor defers fails V7a", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-empty-declaration-not-in-commit");
+  // The commit holds no surface, so the host places none.
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   // The commit is made before the drawing adds the slot, so it holds no surface.
   globalThis.devicePixelRatio = 2;
   page.measure(page.planeEl, rect(0, 0, 400, 300));

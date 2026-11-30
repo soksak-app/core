@@ -12,6 +12,11 @@ installExposure(exposureFile);
 test("a failure of the update at start that pluginsState reports is shown through the error display", { timeout: 5000 }, async () => {
   // The case selects the host of the page before the module below is imported, because the page reads the host when it is imported.
   const wire = selectPageWire("plugin-operations-start-update-failed");
+  // The plugin state that the host reports at the start: the update of the probe plugin failed at start and the host keeps its failure.
+  wire.declareReply("pluginsState", { result: { core: "0.0.46", registry: "file:///registry/index.json", index: { format: 2, plugins: [], sidecars: [], packs: [],
+    revoked: { plugins: [], sidecars: [], core: [] } }, folders: 1, installed: { format: 3, plugins: { probe: { version: "0.0.1", path: "plugins/probe/0.0.1",
+    enabled: true, sidecars: {} } }, sidecars: {} }, firstRun: false, starter: null, startUpdate: [{ where: "plugin update probe", text: "section browser.dom status is removed" }] } });
+  wire.declareReply("sidecarsOutdated", { result: [] });
   const dom = new JSDOM("<!doctype html><body></body>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   globalThis.window = dom.window;

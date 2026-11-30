@@ -7,6 +7,11 @@ import { openVerifyPlane } from "./support/verify-plane.mjs";
 
 // The host module reads the wire when it is imported, so the case of the test is selected before the page opens.
 const wire = selectPageWire("verify-fullscreen-hidden-retained");
+// The host retains the native frame of the hidden surface at its last place, then shows the surface at the frame that it retained.
+wire.declareReply("syncSurfaces", [
+  { result: { ticket: 1, placements: [{ id: "probe", visible: false, x: 10, y: 10, w: 80, h: 80 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+  { result: { ticket: 2, placements: [{ id: "probe", visible: true, scale: 1, x: 10, y: 10, w: 80, h: 80 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+]);
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;

@@ -9,6 +9,9 @@ import { pageMemorySaver } from "./support/memory-saver.mjs";
 
 test("core.tab.reload restarts the view of its tab through the host and the failed surface runs it", { timeout: 5000 }, async (t) => {
   const wire = selectPageWire("tab-reload-command");
+  // The notification authorization of the host at the page start, and the host restart of the view, which the host accepts.
+  wire.declareReply("notificationState", { result: { authorization: "denied", error: null } });
+  wire.declareReply("viewReload", { result: null });
   const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/" });
   dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
   globalThis.window = dom.window;

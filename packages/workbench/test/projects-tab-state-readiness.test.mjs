@@ -10,6 +10,8 @@ import { memoryPlacement } from "../memory-placement.js";
 const failure = new Error("tab-state startup fixture failed");
 const EMPTY = { common: {}, projects: [], open: [] };
 let wire = selectPageWire("projects-tab-state-readiness-failed");
+// The tab-state read of the failed startup is refused by the host with the failure of the test.
+wire.declareReply("workspace:tabState", { error: "tab-state startup fixture failed" });
 
 // The window of the page: its address, its history and the error event that the page reports failures through.
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://soksak.test/index.html" });
@@ -54,6 +56,11 @@ test("a failed tab-state open rejects drawn placement waiters while the existing
 
 test("a successful tab-state open resolves the placement readiness result", async () => {
   wire = selectPageWire("projects-tab-state-readiness-opened");
+  // The host has no tab state, no notice and no tab session to restore, and the window is ready.
+  wire.declareReply("workspace:tabState", { result: null });
+  wire.declareReply("workspace:notices", { result: null });
+  wire.declareReply("workspace:tabSessions", { result: [] });
+  wire.declareReply("windowReady", { result: null });
   successfulProjects.begin(structuredClone(EMPTY));
   await orderedCallsAnswered();
   const store = new HostWorkspaceStore(host);

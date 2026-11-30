@@ -13,6 +13,9 @@ const lines = (wire) => wire.calls.map(({ payload }) => payload.line);
 
 test("a line is not sent before the previous line has been delivered", async () => {
   const wire = selectPageWire("transcript-order");
+  // The host holds the answer of the first line until the test releases it.
+  wire.holdNext("log:transcript");
+  wire.declareReply("log:transcript", [{ result: null }, { result: null }]);
   const transcript = createTranscript(sender());
   transcript.set(true);
   transcript.record("overlayUpdate", { id: "settings" }, Promise.resolve(null));
@@ -32,6 +35,9 @@ test("a line is not sent before the previous line has been delivered", async () 
 
 test("lines follow the order in which answers arrive", async () => {
   const wire = selectPageWire("transcript-answer-order");
+  // The host holds the answer of the first sent line until the test releases it.
+  wire.holdNext("log:transcript");
+  wire.declareReply("log:transcript", [{ result: null }, { result: null }]);
   const transcript = createTranscript(sender());
   transcript.set(true);
   let answerFirst;
@@ -49,6 +55,8 @@ test("lines follow the order in which answers arrive", async () => {
 
 test("a failed send does not stop later lines", async () => {
   const wire = selectPageWire("transcript-failed-send");
+  // The host refuses the first line and accepts the second one.
+  wire.declareReply("log:transcript", [{ error: "closed" }, { result: null }]);
   const reported = [];
   const transcript = createTranscript(sender(), (error) => reported.push(error.message));
   transcript.set(true);
@@ -78,6 +86,7 @@ test("nothing is recorded while recording is off or for failed calls", async () 
 
 test("the sender passes the whole line of a call to the host call log with the action transcript and the start of the workbench", async () => {
   const wire = selectPageWire("transcript-whole-line");
+  wire.declareReply("log:transcript", { result: null });
   const transcript = createTranscript(transcriptSender(host.call, START));
   transcript.set(true);
   // The payload holds ": " inside a value and is longer than the record bound of 8192 bytes.

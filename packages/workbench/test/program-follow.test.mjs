@@ -52,6 +52,8 @@ test("tabProgram gives the state, the pid and the app of an object with the memb
 
 test("the program state of a tab follows the watch of its surface, which starts when the tab shows and ends when the tab leaves", { timeout: 5000 }, async () => {
   const wire = selectPageWire("program-follow-watches");
+  // The host accepts each watch and unwatch of the two surfaces, in the order that the tabs show and leave.
+  wire.declareReply("exposureForward", [{ result: { result: null } }, { result: { result: null } }, { result: { result: null } }, { result: { result: null } }]);
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("probe", { status: [PROGRAM] });
   made.configure({ surfacePlugin: () => "probe" });

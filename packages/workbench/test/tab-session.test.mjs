@@ -39,6 +39,11 @@ const at = (index, ...urls) => ({ index, entries: urls.map((url) => ({ url, titl
 
 test("a session stored before a restart is passed to the first attach after it and to the attach after a restore", async () => {
   const wire = selectPageWire("tab-session-restart");
+  // The sessions of the regions at the three reads of the test, the writes of the tab, and the stored session that the restart reads.
+  const stored = (session) => ({ result: { format: 1, regions: { page: { session } } } });
+  wire.declareReply("documentInteractionState", [{ result: "AAAA" }, { result: "" }, { result: "BBBB" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ result: "$bytes" }, { result: "$bytes" }]);
+  wire.declareReply("workspace:tabSession", [stored("AAAA"), { result: null }, stored("BBBB")]);
   const first = start();
   first.regions.attached("tab-a", "page");
   first.regions.attached("tab-a", "side");
@@ -63,6 +68,8 @@ test("a session stored before a restart is passed to the first attach after it a
 
 test("a restore states whether its stored session holds a session history before a region of the tab attaches", async () => {
   const wire = selectPageWire("tab-session-restored-history");
+  // The first read of the tab session finds the stored session of the page region, and the second read finds none.
+  wire.declareReply("workspace:tabSession", [{ result: { format: 1, regions: { page: { session: "AAAA" } } } }, { result: null }]);
   const { regions } = start();
   // A view attaches its regions after its mount ends, so the end of the restore reads the stored session, not the attaches.
   regions.restore("tab-a");
@@ -75,6 +82,8 @@ test("a restore states whether its stored session holds a session history before
 
 test("a session that the store refuses to read is logged and the region attaches without it", async () => {
   const wire = selectPageWire("tab-session-read-refused");
+  // The host refuses the read of the stored session because its format is not the current one.
+  wire.declareReply("workspace:tabSession", { error: "tab-sessions/tab-a.json: tab session format 2 is not 1" });
   const { regions } = start();
   assert.deepEqual(await regions.attachRequest("tab-a", "page"), { document: "page" });
   // The record leaves in the batch of the page log, which the flush waits for.
@@ -100,6 +109,9 @@ test("navigation commits of a tab are coalesced to one write per second; a title
 
   // The shell: navigations queue no write, and the window save of a quit writes every tab with attached regions.
   const wire = selectPageWire("tab-session-coalesce");
+  // The sessions of the two tabs at each of the two captures, and the write that each capture sends.
+  wire.declareReply("documentInteractionState", [{ result: "S-tab-a" }, { result: "S-tab-b" }, { result: "S-tab-a" }, { result: "S-tab-b" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ result: "$bytes" }, { result: "$bytes" }, { result: "$bytes" }, { result: "$bytes" }]);
   const { regions, sessions } = start();
   regions.attached("tab-a", "page");
   regions.attached("tab-b", "page");
@@ -144,6 +156,10 @@ test("each read of the sessions of a tab records its cause", async () => {
 
 test("a region session over 1 MiB decoded is dropped with a warn event and the others are stored", async () => {
   const wire = selectPageWire("tab-session-large-region");
+  // The page region of tab-a is over the limit, and the side region is the small session of the test.
+  const LARGE = { result: "A".repeat(Math.ceil(SESSION_LIMIT / 3) * 4) };
+  wire.declareReply("documentInteractionState", [LARGE, { result: "AAAA" }, LARGE, LARGE]);
+  wire.declareReply("workspace:tabSessionPut", [{ result: "$bytes" }, { result: null }]);
   const { regions, sessions } = start();
   const large = "A".repeat(Math.ceil(SESSION_LIMIT / 3) * 4);
   assert.equal(decodedBytes(large), SESSION_LIMIT + 2);
@@ -165,6 +181,10 @@ test("a region session over 1 MiB decoded is dropped with a warn event and the o
 
 test("closing a tab removes its file after the layout write, and the reconcile removes the files of tabs in no layout", async () => {
   const wire = selectPageWire("tab-session-remove");
+  // The sessions of the three tabs with their writes, then the tab sessions that the store lists after the removal of tab-a.
+  wire.declareReply("documentInteractionState", [{ result: "AAAA" }, { result: "AAAA" }, { result: "AAAA" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ result: "$bytes" }, { result: "$bytes" }, { result: "$bytes" }, { result: null }, { result: null }]);
+  wire.declareReply("workspace:tabSessions", { result: ["tab-b", "tab-c"] });
   const { regions, sessions } = start();
   for (const tab of ["tab-a", "tab-b", "tab-c"]) {
     regions.attached(tab, "page");
@@ -191,6 +211,9 @@ test("closing a tab removes its file after the layout write, and the reconcile r
 
 test("a failed coalesced write is shown through the error display", async () => {
   const wire = selectPageWire("tab-session-write-failed");
+  // The host refuses the write of the session because the disk is full.
+  wire.declareReply("documentInteractionState", [{ result: "AAAA" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ error: "disk full" }]);
   const failures = [];
   const { regions, sessions } = start(failures);
   regions.attached("tab-a", "page");
@@ -206,6 +229,9 @@ test("a failed coalesced write is shown through the error display", async () => 
 // failed write.
 test("a succeeding write withdraws the error of the failed session write of its tab", async () => {
   const wire = selectPageWire("tab-session-write-recovered");
+  // The first write is refused because the disk is full, and the second write of the same tab is accepted.
+  wire.declareReply("documentInteractionState", [{ result: "AAAA" }, { result: "AAAA" }]);
+  wire.declareReply("workspace:tabSessionPut", [{ error: "disk full" }, { result: "$bytes" }]);
   const failures = [];
   const stored = [];
   const { regions, sessions } = start(failures, stored);

@@ -46,6 +46,8 @@ test("a line without a place has the place workbench, an observation is the even
 
 test("a relay that fails is reported on the console with the number of records, and the next record is still relayed", async () => {
   wire = selectPageWire("page-log-relay-failure");
+  // The first batch fails at a host whose connection ended, and the next batch is relayed.
+  wire.declareReply("log:batch", [{ error: "host closed" }, { result: null }]);
   const errors = [];
   const original = console.error;
   console.error = (...args) => errors.push(args.join(" "));
@@ -103,6 +105,8 @@ test("captureConsole records what the page writes to its console and keeps the c
 
 test("a failed relay is reported on the original console and does not become a console event again", async () => {
   wire = selectPageWire("page-log-failed-relay-console");
+  // The first batch fails at a host whose connection ended, and the next batch is relayed.
+  wire.declareReply("log:batch", [{ error: "host closed" }, { result: null }]);
   const reported = [];
   const target = { error: (...a) => reported.push(a.join(" ")), warn() {}, info() {}, log() {}, debug() {} };
   const original = console.error;
@@ -125,6 +129,13 @@ test("a failed relay is reported on the original console and does not become a c
 
 test("every host call is the event workbench.call with its name, arguments, duration and outcome, except the calls of the log itself and the queries of the debug timeline", async () => {
   wire = selectPageWire("page-log-host-call-events");
+  // The replies of the calls that the test makes through the host transport, as the case holds them.
+  wire.declareReply("good", { result: null });
+  wire.declareReply("bad", { error: "refused" });
+  wire.declareReply("logQuery", { result: null });
+  wire.declareReply("overlayUpdate", { result: null });
+  wire.declareReply("overlayPlace", { result: { x: 0, y: 0, w: 0, h: 0 } });
+  wire.declareReply("big", { result: null });
   const { settlingCalls } = await import("../host-calls.js");
   // The transport of the calls is the host of the page. A flush after each call sends the events of that call in their own batch.
   const wrapped = settlingCalls((name, payload, options) => host.call(name, payload, options));

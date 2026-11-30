@@ -14,6 +14,11 @@ const TIMEOUT = "the current image raster did not present within 10s; pending ta
 
 // The case is selected before the first module that imports host.js is imported, because host.js reads the host when it is imported.
 const wire = selectPageWire("presentation-failure-lines-timeout");
+// The host answers the composition, the theme and the placement of the surface, and the image raster of the view does not present in time.
+wire.declareReply("compositionDeclare", { result: null });
+wire.declareReply("setTheme", { result: null });
+wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "tab-1", x: 0, y: 0, w: 10, h: 10, visible: true }], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+wire.declareReply("presentSurfaces", { error: "the current image raster did not present within 10s; pending tab-1/view generation 2 raster 1 sequence 0 presented 0/0 surface visible" });
 
 test("one presentation timeout writes one workbench error line", async () => {
   const dom = new JSDOM('<div id="plane"></div><div id="slot"></div><div id="applicationError"></div>');

@@ -8,6 +8,8 @@ import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
 const firstWire = selectPageWire("verify-ahead-v7c-named");
+// The host places the probe surface at the rectangle of the card, and the host answers the preparation with the placement.
+firstWire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 6, y: 40, w: 400, h: 240 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;
@@ -62,6 +64,7 @@ test("a failed V7c names the surface and both of its rectangles", { timeout: 500
 
 test("V7c compares the predicted card surfaces and does not count a section surface that the drawing added", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7c-section");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 0, y: 34, w: 400, h: 240 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   // A section surface is measured after the drawing (docs/spec/native-surfaces.md#section-seats), so the prediction never holds it.
   const row = await verifyAhead(wire, '<div class="set__body slot" data-native-surface="view" data-native-surface-id="spc-aaaaaa/left/probe.tree"></div>');
   assert.equal(row.ok, true, row.note);
@@ -69,6 +72,7 @@ test("V7c compares the predicted card surfaces and does not count a section surf
 
 test("a failed V7c names the drawn card surface that the prediction missed", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7c-missed");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 0, y: 34, w: 400, h: 240 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   const row = await verifyAhead(wire, '<article class="card" data-card-id="two"><div class="chrome"></div><div class="status"></div><div class="slot" data-native-surface data-native-surface-id="tab-late"></div></article>');
   assert.equal(row.ok, false);
   assert.match(row.note, /누락 1 \[tab-late\]/);
@@ -76,6 +80,7 @@ test("a failed V7c names the drawn card surface that the prediction missed", { t
 
 test("a failed V7b names the surface and its declared and applied rectangles", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7b-named");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 2, x: 16, y: 51.5, w: 380, h: 200 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   // At 2 device pixels per point the host fits the declared rectangle inward to 10,45.5 380×199.5, so the applied height of 200
   // is off by half a point.
   globalThis.devicePixelRatio = 2;
@@ -94,6 +99,7 @@ test("a failed V7b names the surface and its declared and applied rectangles", {
 
 test("V7b compares the applied rectangle with the declared rectangle fitted inward to the device pixels", { timeout: 5000 }, async () => {
   const wire = selectPageWire("verify-ahead-v7b-fitted");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, scale: 1, x: 209, y: 39, w: 2323, h: 580 }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
   // A display of one device pixel per point cannot show half a point: the host fits a declared height of 580.5 to 580.
   globalThis.devicePixelRatio = 1;
   page.measure(page.planeEl, rect(6, 6, 2400, 700));

@@ -7,6 +7,7 @@ import { selectPageWire } from "@soksak/runtime";
 test("a page that applies a plugin change asks the host to reload it with the operation of the change", async () => {
   // The case selects the host of the page before the host module is imported, because the page reads the host when it is imported.
   const wire = selectPageWire("page-reload-request");
+  wire.declareReply("pageReload", { result: null });
   const { requestPageReload } = await import("../host.js");
   assert.equal(await requestPageReload("plugins-changed"), null);
   await wire.finish();

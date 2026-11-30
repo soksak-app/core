@@ -11,6 +11,22 @@ const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-open");
+// The sidecar replies of the case, one per sidecarSend call in the order of the calls. The open reply echoes the creation identifier that
+// the page generates for the call, which the recording binds to the page variable creation-1.
+wire.declareReply("sidecarSessions", { result: { sessions: [] } });
+wire.declareReply("viewSidecarSend", { result: { session: "ses-1", size: { width: 900, height: 500, scale: 2 } } });
+wire.declareReply("sidecarSend", [
+  { result: { session: "ses-1", creation: "$creation-1" } },
+  { result: { session: "ses-1", size: { width: 1000, height: 600, scale: 2 } } },
+  { result: { session: "ses-1" } },
+  { result: { session: "ses-1" } },
+  { result: { session: "ses-1" } },
+  { result: { from: 40, rows: ["$ ls", "README.md"], cursor: { row: 1, column: 0 } } },
+  { result: { rows: ["$ ls"], cursor: { row: 0, column: 4 } } },
+  { result: { from: -1, rows: ["$ ls"], cursor: { row: 0, column: 4 } } },
+  { result: { from: 120, count: 2, rows: ["$ ls", "README.md"] } },
+  { result: { session: "ses-1", ended: true } },
+]);
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });

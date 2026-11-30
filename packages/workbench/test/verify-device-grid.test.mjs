@@ -9,7 +9,13 @@ import { selectPageWire } from "@soksak/runtime";
 import { openVerifyPlane, rect } from "./support/verify-plane.mjs";
 
 // The host module reads the wire when it is imported, so the case of the first test is selected before the page opens.
-const firstWire = selectPageWire("verify-device-grid-v7c-thirds");
+// Selects the case of the name and declares the placement that the host answers the preparation of its one surface with.
+function placedWire(name, placement) {
+  const wire = selectPageWire(name);
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "probe", visible: true, ...placement }], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
+  return wire;
+}
+const firstWire = placedWire("verify-device-grid-v7c-thirds", { scale: 3, x: 210, y: 470.3333333333333, w: 760, h: 259.6666666666667 });
 const page = await openVerifyPlane();
 after(() => page.close());
 const { compositor, verify } = page;
@@ -50,7 +56,7 @@ test("V7c accepts a surface drawn on 1/64 of a point that covers the device pixe
 });
 
 test("V7b accepts the applied rectangle of a prediction on thirds of a point", { timeout: 5000 }, async () => {
-  const { v7b } = await verifyThirds(selectPageWire("verify-device-grid-v7b-thirds"));
+  const { v7b } = await verifyThirds(placedWire("verify-device-grid-v7b-thirds", { scale: 3, x: 210, y: 470.3333333333333, w: 760, h: 259.6666666666667 }));
   assert.equal(v7b.ok, true, v7b.note);
 });
 
@@ -60,14 +66,14 @@ const TALL = { card: { x: 0, y: 0, w: 1600, h: 1100 }, inset: { left: 203, top: 
 test("V7b compares the applied rectangle with its declared one in whole device pixels", { timeout: 5000 }, async () => {
   // The host fits the declared rectangle of the tauriv2 run in window coordinates, 83 points below the plane, and answers it in plane
   // coordinates: the same device pixels, whose height reads 413.0000000000001 instead of 413 after the subtraction.
-  const wire = selectPageWire("verify-device-grid-v7b-remainder");
+  const wire = placedWire("verify-device-grid-v7b-remainder", { scale: 3, x: 210, y: 636.6666666666666, w: 1360, h: 413.0000000000001 });
   const { v7b } = await verifyThirds(wire, TALL);
   assert.notEqual(compositor.seated().surfaces[0].applied.h, 413, "the applied height carries the remainder of the window coordinates");
   assert.equal(v7b.ok, true, v7b.note);
 });
 
 test("V7b names an applied rectangle one device pixel off its declared one", { timeout: 5000 }, async () => {
-  const { v7b } = await verifyThirds(selectPageWire("verify-device-grid-v7b-one-pixel"), TALL);
+  const { v7b } = await verifyThirds(placedWire("verify-device-grid-v7b-one-pixel", { scale: 3, x: 210, y: 637, w: 1360, h: 412.6666666666667 }), TALL);
   assert.equal(v7b.ok, false);
   assert.match(v7b.note, /차이 0\.33px/);
 });
@@ -75,7 +81,7 @@ test("V7b names an applied rectangle one device pixel off its declared one", { t
 test("V7b judges an applied rectangle on the grid of the scale that seated it and names a seat of another display", { timeout: 5000 }, async () => {
   // The host seated the declared rectangle on the device pixels of a display of scale 2, and the window now shows the page at 3:
   // on its own grid the seat is exact, and it is off the grid of the display that shows it until the next placement.
-  const { v7b } = await verifyThirds(selectPageWire("verify-device-grid-v7b-other-scale"), TALL);
+  const { v7b } = await verifyThirds(placedWire("verify-device-grid-v7b-other-scale", { scale: 2, x: 210, y: 637, w: 1360, h: 412.5 }), TALL);
   assert.equal(v7b.ok, false);
   assert.match(v7b.note, /차이 0\.00px/);
   assert.match(v7b.note, /다른 scale 에 놓인 표면 1 \(probe seated at 2, display 3\)/);
@@ -91,7 +97,7 @@ test("V7b refuses a seated surface without the scale that seated it", { timeout:
 });
 
 test("V7c names a surface drawn one device pixel lower than its prediction", { timeout: 5000 }, async () => {
-  const { v7c } = await verifyThirds(selectPageWire("verify-device-grid-v7c-lower"), { card: { ...CARD, y: 354 } });
+  const { v7c } = await verifyThirds(placedWire("verify-device-grid-v7c-lower", { scale: 3, x: 210, y: 470, w: 760, h: 259.6666666666667 }), { card: { ...CARD, y: 354 } });
   assert.equal(v7c.ok, false);
   assert.match(v7c.note, /probe drawn 203,387\.33 760×259\.66 declared 203,387 760×259\.67/);
 });
@@ -100,11 +106,11 @@ test("V7c judges a prediction on the grid that its layout was made on when the d
   // The tauriv2 run: the plane laid the card out at 202,0 762×342.5 on the device pixels of scale 2 and drew its surface at that
   // prediction, and the window showed the page at 3 before the check. On the grid of scale 3 the bottom edge 319.5 lies between two
   // device pixels, so the inward fit and the paint of the same rectangle part by a device pixel, though nothing moved.
-  const { v7c } = await verifyThirds(selectPageWire("verify-device-grid-v7c-before-display"),
+  const { v7c } = await verifyThirds(placedWire("verify-device-grid-v7c-before-display", { scale: 3, x: 210, y: 116, w: 760, h: 286.3333333333333 }),
     { card: { x: 202, y: 0, w: 762, h: 342.5 }, grid: 2, slot: rect(210, 116, 760, 286.5) });
   assert.equal(v7c.ok, true, v7c.note);
 });
 
 test("V7c refuses a predicted surface without the grid that its layout was made on", { timeout: 5000 }, async () => {
-  await assert.rejects(verifyThirds(selectPageWire("verify-device-grid-v7c-no-grid"), { grid: null }), /verify: predicted surface probe has no grid scale/);
+  await assert.rejects(verifyThirds(placedWire("verify-device-grid-v7c-no-grid", { scale: 3, x: 210, y: 470.3333333333333, w: 760, h: 259.6666666666667 }), { grid: null }), /verify: predicted surface probe has no grid scale/);
 });

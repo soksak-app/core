@@ -11,6 +11,15 @@ const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-restored-held");
+// The restart listing of the sidecar: the held session is deferred and not started, so the page starts it.
+wire.declareReply("sidecarSessions", { result: { sessions: [{ session: "ses-held", surface: "tab-aaaaa1", root: "/work/project", creation: "c-held",
+  size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: { name: "agent" }, deferred: true, started: false }] } });
+wire.declareReply("sidecarSend", { result: { session: "ses-held" } });
+// The stored workspace that the page starts from: one project whose space holds the restored tab of its owner.
+wire.declareReply("workspace:snapshot", { result: { common: {}, pluginData: {}, open: [], projects: [{ id: "prj-aaaaaa", title: "project", root: "/work/project",
+  identity: "id", color: "#fff", named: 2, activeSpaceId: "spc-aaaaaa", settings: {}, spaces: [{ id: "spc-aaaaaa", title: "SPACE1", layout: { focusedId: "main",
+  named: 0, windowSidebars: {}, sidebars: {}, leader: "main", lastCard: 1, state: { root: { card: "main", data: { tabs: [{ id: "tab-aaaaa1", plugin: "fixture-session",
+  title: "fixture-session", params: {}, origin: { directory: null }, role: null }], activeId: "tab-aaaaa1" } } } } }] }] } });
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
