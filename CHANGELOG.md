@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-53: The Tauri host uses the fork release tao-v0.37.2-soksak.2, whose event loop proxy clones share one run loop source, so a framework call that looks up a window no longer wakes the main thread and leaves no source in the main run loop.
 - F1774-52: The native library records `native.document.load_ended` at the end of each document load, and the idle window check holds the covered drawing before the start tab loads and starts its span three seconds after the last load ended, after WebKit released the network activity of the page.
 - F1774-51: The preparation of a window check waits until every window reports a ready page before it reads the settings, so a check that runs at once after the start of the application no longer fails on a page that is not ready.
 - F1774-41: The display link of a still recording runs on its own thread, the stall watch counts the main-thread turns of a recording apart from the other turns, and `diagnostics.log.flush` stores the pending summaries of counted native sources, so the idle window check excludes the wakes of its recording.

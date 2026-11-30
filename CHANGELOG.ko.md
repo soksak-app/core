@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-53: Tauri host는 fork release tao-v0.37.2-soksak.2를 쓴다. 그 event loop proxy의 clone은 run loop source 하나를 공유하므로, 창을 찾는 framework 호출이 더는 main thread를 깨우지 않고 main run loop에 source를 남기지 않는다.
 - F1774-52: native library는 각 document load가 끝날 때 `native.document.load_ended`를 기록하고, idle window 검사는 시작 탭 load 전에 covered drawing을 hold하며 WebKit이 page의 network activity를 놓은 뒤인 마지막 load 끝 3초 뒤에 구간을 시작한다.
 - F1774-51: window check의 준비는 모든 window가 ready page를 보고할 때까지 기다린 뒤 settings를 읽으므로, application 시작 직후 실행되는 check가 ready가 아닌 page에서 더는 실패하지 않는다.
 - F1774-41: still recording의 display link는 자기 thread에서 돌고, stall watch는 recording의 main thread turn을 다른 turn과 따로 세며, `diagnostics.log.flush`는 native counted source의 대기 중인 요약을 저장하므로 idle window 검사는 자기 recording의 wake를 뺀다.

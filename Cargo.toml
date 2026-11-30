@@ -42,14 +42,17 @@ strip = true
 strip = false
 # tao 0.37.2 calls activateIgnoringOtherApps(false) at launch when an application does not ignore other applications,
 # and that call activates the application when no other application is active, so a background relaunch can come to
-# the front (docs/spec/hosts.md#launch-activation). The fork release tao-v0.37.2-soksak.1, built on tag tao-v0.37.2, makes no
-# call in that case and leaves the activation to Launch Services. The override is removed when a tao release on crates.io
-# carries the change.
+# the front (docs/spec/hosts.md#launch-activation). A clone of the event loop proxy of tao 0.37.2 adds a run loop source of
+# its own to the main run loop and wakes the main thread, and the end of the clone leaves its source in the run loop, so the
+# proxy clone of every framework call that looks up a window turns the main run loop once. The fork release
+# tao-v0.37.2-soksak.2, built on tag tao-v0.37.2, makes no activation call in the first case and leaves it to Launch Services,
+# and the clones of a proxy share its source, which the end of the last clone removes. The override is removed when a tao
+# release on crates.io carries the changes.
 # wry 0.57.0 calls NSApplication activate (activateIgnoringOtherApps: before macOS 14) at the creation of every webview, and
 # macOS grants that activation when no other application is active, so a background Tauri host that opens a window or a view
 # can come to the front (docs/spec/hosts.md#launch-activation). The fork release wry-v0.57.0-soksak.1, built on tag
 # wry-v0.57.0, makes no activation call at the creation and leaves the activation to the show of the window. The override is
 # removed when a wry release on crates.io carries the change.
 [patch.crates-io]
-tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.37.2-soksak.1" }
+tao = { git = "https://github.com/min-0-max/tao", tag = "tao-v0.37.2-soksak.2" }
 wry = { git = "https://github.com/min-0-max/wry", tag = "wry-v0.57.0-soksak.1" }
