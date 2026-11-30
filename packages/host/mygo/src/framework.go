@@ -48,11 +48,13 @@ func (*Framework) DisplayName() string { return "mygo" }
 // MainPage is false: the workbench draws in native UI.
 func (*Framework) MainPage() bool { return false }
 
-// Step runs task as one step of the main thread and returns when it returned.
-func (*Framework) Step(task func()) { mygo.RunOnMain(task) }
+// Step runs task as one step of the main thread and returns when it returned. The recorded step names the function of the host that
+// called Step, not this adapter (mygo.RunOnMainFor).
+func (*Framework) Step(task func()) { mygo.RunOnMainFor(task) }
 
-// Post runs task as a later step of the main thread. The application is ready when the host posts, and WhenReady then queues task.
-func (*Framework) Post(task func()) { mygo.App.WhenReady(task) }
+// Post runs task as a later step of the main thread. The application is ready when the host posts, and WhenReadyFor then queues task;
+// the recorded step names the function of the host that called Post.
+func (*Framework) Post(task func()) { mygo.App.WhenReadyFor(task) }
 
 // Quit ends the application.
 func (*Framework) Quit() { mygo.App.Quit() }

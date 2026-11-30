@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-42: mygo host의 closure step은 adapter 대신 framework adapter를 호출한 host의 함수를 이름으로 쓰고, framework goroutine의 closure는 Go runtime 대신 그 goroutine을 이름으로 쓴다(framework fork soksak.27).
 - F1774-56: layout을 떠난 tab은 그 surface에 `status.unwatch`를 보내지 않고 activity와 program status의 follow를 끝낸다. surface의 닫힘이 watch를 끝내므로, tab을 닫을 때 host가 1003으로 끝내는 요청을 보내지 않는다.
 - F1774-55: process table은 `proc_pid_rusage`로 process의 physical footprint와 그 lifetime peak를 주고, footprint만 읽는 check와 측정은 `footprint` 도구 대신 이것을 쓴다. 그 도구의 동기 시작이 한 번 check를 341초 동안 멈추고 run의 뒤 wails check를 실패시켰다.
 - F1774-47: pointer 입력의 receipt 기다림은 WebKit이 그 웹뷰의 웹 프로세스를 suspend하면 1005로 끝나므로, 보낸 뒤 프로세스가 suspend된 기다림이 더는 끝없이 남지 않는다.

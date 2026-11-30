@@ -13,8 +13,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 
@@ -148,6 +151,47 @@ func TestTheStartWithoutAWorkbenchFails(t *testing.T) {
 	err := adapter.Run(nil, host.Options{}, nil)
 	if !errors.Is(err, adapter.ErrNoWorkbench) || err.Error() != "no workbench is installed" {
 		t.Fatalf("the start without a workbench returned %v", err)
+	}
+}
+
+// stepOfTheHost runs a task through the adapter, as a part of the host does.
+func stepOfTheHost(framework *adapter.Framework) { framework.Step(func() {}) }
+
+// postOfTheHost posts a task through the adapter, as a part of the host does.
+func postOfTheHost(framework *adapter.Framework, done chan struct{}) {
+	framework.Post(func() { close(done) })
+}
+
+// functionName is the name that a stack frame gives the function fn.
+func functionName(fn any) string { return runtime.FuncForPC(reflect.ValueOf(fn).Pointer()).Name() }
+
+// The step of a task that the host runs or posts through the adapter is named after the function of the host that called the adapter,
+// not after the adapter, so a recorded step names its source.
+func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
+	framework := adapter.NewFramework(&support.SceneWorkbench{})
+	var mu sync.Mutex
+	senders := []string{}
+	flush, stop := framework.RecordSteps(func(step host.StepRecord) {
+		if step.Kind == "closure" {
+			mu.Lock()
+			senders = append(senders, step.Callback)
+			mu.Unlock()
+		}
+	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
+	defer stop()
+	stepOfTheHost(framework)
+	done := make(chan struct{})
+	postOfTheHost(framework, done)
+	<-done
+	// The main thread records a closure after it returned and runs the closures in order, so both records exist once a later one ran.
+	framework.Step(func() {})
+	flush()
+	mu.Lock()
+	defer mu.Unlock()
+	for _, want := range []string{functionName(stepOfTheHost), functionName(postOfTheHost)} {
+		if !slices.Contains(senders, want) {
+			t.Errorf("no closure step names %s: %q", want, senders)
+		}
 	}
 }
 
