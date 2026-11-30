@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-01
+- F1774-48: window snapshot은 창이 보여 주지 않는 surface의 item을 나열하지 않으므로, 비활성 view tab이 있는 창도 응답한다.
+
 ## 2026-11-30
 - F1774-46: WebKit이 웹 프로세스를 suspend한 page로 가는 press, release, scroll은 suspend를 이유로 즉시 거부된다. e2e/input-person은 시작 상태에서 시작한다.
 - F1774-45: test mark는 process가 그보다 먼저 저장한 모든 native record 뒤에 온다.

@@ -106,6 +106,7 @@ func asJSON(t *testing.T, value any) any {
 func TestAWindowSnapshotHoldsTheLayoutThePluginsTheMainGroupTheSurfaceGroupsAndTheUnregisteredEntries(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.plugins["tab-d"] = "textprobe"
+	f.plugins["tab-e"] = "textprobe"
 	layout := map[string]any{"space": "spc-a", "focused": "main", "root": map[string]any{"card": "main", "size": 1,
 		"frame": map[string]any{"x": 0, "y": 0, "width": 800, "height": 600}, "tabs": []any{}}}
 	plugins := []workbench.PluginDescription{{Plugin: "textprobe", Name: "Probe", Description: "Probe.",
@@ -115,12 +116,15 @@ func TestAWindowSnapshotHoldsTheLayoutThePluginsTheMainGroupTheSurfaceGroupsAndT
 		{Surface: "tab-b", Plugin: "textprobe", Kind: "tab", State: "loaded", Visible: false},
 		{Surface: "tab-c", Plugin: "boxprobe", Kind: "tab", State: "unloaded", Visible: false},
 		{Surface: "tab-d", Plugin: "textprobe", Kind: "tab", State: "loaded", Visible: false},
+		{Surface: "tab-e", Plugin: "textprobe", Kind: "tab", State: "loaded", Visible: false},
 	}
 	f.registry.SnapshotPartsOf(func() (workbench.SnapshotParts, error) {
 		return workbench.SnapshotParts{Layout: layout, Plugins: plugins, Surfaces: surfaces}, nil
 	})
 	// The open dialog holds the surface documents behind it; the elements of the main document stand in front of it here.
 	f.frames["tab-a"] = [2]float64{100, 50}
+	// The view of the inactive tab tab-e keeps its frame and its document, which answers items, but the window draws none of them.
+	f.frames["tab-e"] = [2]float64{300, 50}
 	f.behind = true
 	f.registry.Status("core.layout", func() any { return 3 })
 	f.registry.Status("core.grid", func() any { return make(chan int) })
@@ -139,7 +143,7 @@ func TestAWindowSnapshotHoldsTheLayoutThePluginsTheMainGroupTheSurfaceGroupsAndT
 		})
 	}, 400, 300)
 	f.registry.Elements(drawnElements{tester})
-	for _, surface := range []string{"tab-a", "tab-b"} {
+	for _, surface := range []string{"tab-a", "tab-b", "tab-e"} {
 		f.register(surface, "status", "textprobe.screen")
 		f.register(surface, "element", "textprobe.view")
 	}
@@ -221,6 +225,10 @@ func TestAWindowSnapshotHoldsTheLayoutThePluginsTheMainGroupTheSurfaceGroupsAndT
 			"status": []any{}, "commands": []any{}, "element": []any{}},
 		map[string]any{"owner": "surface", "surface": "tab-d", "plugin": "textprobe", "kind": "tab", "state": "loaded", "visible": false,
 			"status": []any{}, "commands": []any{}, "element": []any{}},
+		// A surface that the window does not show has no item.
+		map[string]any{"owner": "surface", "surface": "tab-e", "plugin": "textprobe", "kind": "tab", "state": "loaded", "visible": false,
+			"status": []any{map[string]any{"name": "textprobe.screen", "value": []any{"x"}}}, "commands": []any{},
+			"element": []any{map[string]any{"name": "textprobe.view", "items": []any{}}}},
 	}
 	if !reflect.DeepEqual(groups[1:], wantSurfaces) {
 		t.Fatalf("the surface groups are %v, want %v", groups[1:], wantSurfaces)
@@ -232,8 +240,8 @@ func TestAWindowSnapshotHoldsTheLayoutThePluginsTheMainGroupTheSurfaceGroupsAndT
 	if got, want := snapshotNames(result), listedNames(f.relay); !reflect.DeepEqual(got, want) {
 		t.Fatalf("the snapshot holds the entries %v, exposure.list %v", got, want)
 	}
-	if forwards := len(f.forwards); forwards != 2 {
-		t.Fatalf("the snapshot forwarded %d requests, want one to tab-a and one to tab-b: %v", forwards, f.forwards)
+	if forwards := len(f.forwards); forwards != 3 {
+		t.Fatalf("the snapshot forwarded %d requests, want one to tab-a, one to tab-b and one to tab-e: %v", forwards, f.forwards)
 	}
 
 	// With surface, the groups hold only the group of that surface.

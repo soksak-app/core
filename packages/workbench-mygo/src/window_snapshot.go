@@ -278,7 +278,7 @@ func (r *Registry) surfaceGroups(origin uint64, surfaces []SnapshotSurface, grou
 			done(nil, err)
 			return
 		default:
-			if err := r.placePart(surface.Surface, result, group); err != nil {
+			if err := r.placePart(surface.Surface, surface.Visible, result, group); err != nil {
 				done(nil, err)
 				return
 			}
@@ -296,8 +296,9 @@ type surfacePart struct {
 
 // placePart puts the part of a surface into its group, with the rectangles of its items in window coordinates and inert: the view
 // answers in its own document coordinates, so the applied frame of the view is added, as for element.rect, and only the workbench
-// knows the open dialog.
-func (r *Registry) placePart(surface string, result any, group snapshotGroup) error {
+// knows the open dialog. A surface that the window does not show, such as the view of an inactive tab, draws none of its elements, so
+// its element entries have no item.
+func (r *Registry) placePart(surface string, visible bool, result any, group snapshotGroup) error {
 	raw, ok := result.(json.RawMessage)
 	if !ok {
 		return Refuse(Failed, "surface %s answered no snapshot part", surface)
@@ -306,11 +307,6 @@ func (r *Registry) placePart(surface string, result any, group snapshotGroup) er
 	if err := json.Unmarshal(raw, &part); err != nil || part.Status == nil || part.Commands == nil || part.Element == nil {
 		return Refuse(Failed, "surface %s answered a snapshot part without status, commands and element", surface)
 	}
-	x, y, placed := r.surfaces.links.Frame(surface)
-	if !placed {
-		return Refuse(Failed, "surface %s has no valid applied frame", surface)
-	}
-	inert := r.surfaces.links.BehindDialog(surface)
 	status, err := snapshotRows(surface, part.Status)
 	if err != nil {
 		return err
@@ -323,6 +319,18 @@ func (r *Registry) placePart(surface string, result any, group snapshotGroup) er
 	if err != nil {
 		return err
 	}
+	group["status"], group["commands"], group["element"] = status, commands, element
+	if !visible {
+		for _, entry := range element {
+			entry["items"] = []any{}
+		}
+		return nil
+	}
+	x, y, placed := r.surfaces.links.Frame(surface)
+	if !placed {
+		return Refuse(Failed, "surface %s has no valid applied frame", surface)
+	}
+	inert := r.surfaces.links.BehindDialog(surface)
 	for _, entry := range element {
 		items, ok := entry["items"].([]any)
 		if !ok {
@@ -342,7 +350,6 @@ func (r *Registry) placePart(surface string, result any, group snapshotGroup) er
 			rect["x"], rect["y"], item["inert"] = left+x, top+y, inert
 		}
 	}
-	group["status"], group["commands"], group["element"] = status, commands, element
 	return nil
 }
 

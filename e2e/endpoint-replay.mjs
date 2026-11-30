@@ -118,7 +118,7 @@ function match(expected, actual, variables, bound, path, problems) {
     const keys = Object.keys(expected).sort();
     const actualKeys = Object.keys(actual).sort();
     if (!isDeepStrictEqual(keys, actualKeys)) {
-      problems.push(`${path}: keys ${JSON.stringify(actualKeys)} are not ${JSON.stringify(keys)}`);
+      problems.push(`${path}: keys ${JSON.stringify(actualKeys)} are not ${JSON.stringify(keys)}: ${JSON.stringify(actual)}`);
       return;
     }
     for (const key of keys) match(expected[key], actual[key], variables, bound, `${path}.${key}`, problems);

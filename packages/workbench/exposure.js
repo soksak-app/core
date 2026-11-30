@@ -413,16 +413,19 @@ export function createRegistry({ call = null, report = null } = {}) {
         groups.push({ ...group, error: EXPOSURE_ERRORS.gone, status: [], commands: [], element: [] });
         continue;
       }
-      groups.push({ ...group, ...placedPart(surface, part) });
+      groups.push({ ...group, ...placedPart(surface, part, visible) });
     }
     return { layout, plugins, groups, unregistered };
   }
 
   /**
    * The group of a surface document with the rectangles of its items in window coordinates and inert: a view answers in its own document
-   * coordinates, so the applied frame of the view is added, as for element.rect; only this document knows the open dialog.
+   * coordinates, so the applied frame of the view is added, as for element.rect; only this document knows the open dialog. A surface
+   * that the window does not show, such as the retained view of an inactive tab, draws none of its elements and has no placement, so
+   * its element entries have no item.
    */
-  function placedPart(surface, { status, commands, element }) {
+  function placedPart(surface, { status, commands, element }, visible) {
+    if (!visible) return { status, commands, element: element.map((entry) => ({ ...entry, items: [] })) };
     let frame = { x: 0, y: 0 };
     if (viewSurfaces.has(surface)) {
       frame = options.surfaceFrame(surface);

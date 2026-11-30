@@ -1045,9 +1045,20 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
       },
     },
     { result: { error: { code: 1003, message: "surface tab-b ended" } } },
+    // A retained view keeps its document and its layout, so it answers items, but the window draws none of them.
+    {
+      result: {
+        result: {
+          status: [{ name: "probe.lines", description: "Lines.", schema: { type: "array" }, value: ["y"] }],
+          commands: [],
+          element: [{ name: "probe.lines", description: "Output.", items: [{ index: 0, role: null, text: "y", rect: { x: 12, y: 24, width: 80, height: 30 }, disabled: false, command: null, params: null }] }],
+        },
+      },
+    },
     { result: { result: { status: [], commands: [], element: [] } } },
   ]);
   const unmark = markViewSurface("tab-a");
+  const unmarkRetained = markViewSurface("tab-e");
   const layout = { space: "spc-a", focused: "main", root: { card: "main", size: 1, frame: { x: 0, y: 0, width: 800, height: 600 }, tabs: [] } };
   const plugins = [{ plugin: "probe", name: "Probe", description: "Probe.", surface: { params: null, opens: [] } }];
   const surfaces = [
@@ -1055,6 +1066,7 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
     { surface: "tab-b", plugin: "probe", kind: "tab", state: "loaded", visible: false },
     { surface: "tab-c", plugin: "probe", kind: "tab", state: "unloaded", visible: false },
     { surface: "tab-d", plugin: "probe", kind: "tab", state: "loaded", visible: false },
+    { surface: "tab-e", plugin: "probe", kind: "tab", state: "loaded", visible: false },
   ];
   // The open dialog holds the surface documents behind it; the elements of the main document are not behind it.
   made.configure({ surfacePlugin: () => "probe", snapshotParts: () => ({ layout, plugins, surfaces }),
@@ -1067,7 +1079,7 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
   made.element("core.fixture.button");
   made.element("core.fixture.row");
   made.element("core.fixture.missing");
-  for (const surface of ["tab-a", "tab-b"]) {
+  for (const surface of ["tab-a", "tab-b", "tab-e"]) {
     made.registered({ surface, kind: "status", name: "probe.lines" });
     made.registered({ surface, kind: "element", name: "probe.lines" });
   }
@@ -1100,6 +1112,10 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
         status: [], commands: [], element: [] },
       { owner: "surface", surface: "tab-c", plugin: "probe", kind: "tab", state: "unloaded", visible: false, status: [], commands: [], element: [] },
       { owner: "surface", surface: "tab-d", plugin: "probe", kind: "tab", state: "loaded", visible: false, status: [], commands: [], element: [] },
+      // A surface that the window does not show, such as the retained view of an inactive tab, has no placement and no item.
+      { owner: "surface", surface: "tab-e", plugin: "probe", kind: "tab", state: "loaded", visible: false,
+        status: [{ name: "probe.lines", description: "Lines.", schema: { type: "array" }, value: ["y"] }], commands: [],
+        element: [{ name: "probe.lines", description: "Output.", items: [] }] },
     ]);
     assert.deepEqual(result.unregistered, [
       { kind: "status", name: "core.surface.document" }, { kind: "command", name: "probe.send" }, { kind: "element", name: "core.fixture.missing" },
@@ -1122,6 +1138,7 @@ test("a window snapshot holds the layout, the plugins, the group of the main doc
       else delete element.getBoundingClientRect;
     }
     unmark();
+    unmarkRetained();
   }
   await wire.finish();
 });

@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-01
+- F1774-48: The window snapshot lists no item of a surface that the window does not show, so a window with an inactive view tab answers it.
+
 ## 2026-11-30
 - F1774-46: A press, a release or a scroll to a page whose web process WebKit suspended is refused at once with the suspension; e2e/input-person starts from the start state.
 - F1774-45: A test mark follows every native record that the process stored before it.

@@ -1,6 +1,6 @@
 {
   "name": "exposure-registry-snapshot",
-  "description": "The page forwards exposure.snapshot of a window snapshot to each surface that registered entries, one after another, and a surface whose document ended answers 1003.",
+  "description": "The page forwards exposure.snapshot of a window snapshot to each surface that registered entries, one after another, a surface whose document ended answers 1003, and a surface that the window does not show answers items that the snapshot leaves out.",
   "replay": false,
   "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "steps": [
@@ -86,6 +86,61 @@
         "name": "exposureForward",
         "payload": {
           "id": 3,
+          "origin": 7,
+          "surface": "tab-e",
+          "method": "exposure.snapshot",
+          "params": {}
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": {
+            "status": [
+              {
+                "name": "probe.lines",
+                "description": "Lines.",
+                "schema": {
+                  "type": "array"
+                },
+                "value": [
+                  "y"
+                ]
+              }
+            ],
+            "commands": [],
+            "element": [
+              {
+                "name": "probe.lines",
+                "description": "Output.",
+                "items": [
+                  {
+                    "index": 0,
+                    "role": null,
+                    "text": "y",
+                    "rect": {
+                      "x": 12,
+                      "y": 24,
+                      "width": 80,
+                      "height": 30
+                    },
+                    "disabled": false,
+                    "command": null,
+                    "params": null
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
           "origin": 8,
           "surface": "tab-a",
           "method": "exposure.snapshot",
