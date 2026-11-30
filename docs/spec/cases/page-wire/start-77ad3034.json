@@ -1,5 +1,5 @@
 {
-  "name": "start-6077a5d4",
+  "name": "start-77ad3034",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -67,13 +67,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
           },
-          "open": [],
           "settingsError": "/work/refused/.soksak/settings.json: settings.json: format must be 1"
         }
       }
@@ -167,7 +167,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "root-prj-one": {

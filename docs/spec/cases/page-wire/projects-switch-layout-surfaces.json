@@ -4,19 +4,9 @@
   "replay": true,
   "window": true,
   "variables": {
-    "cid-1": {
-      "type": "string",
-      "example": "p91ff98cd-13d0-40f9-a00d-056014a571be.1",
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p2ebbc84a-572a-4e03-9acf-90065cdb0339.1",
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.6",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.6",
       "source": "page"
     },
     "root-prj-three": {
@@ -26,7 +16,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "tab-bytes": {
@@ -126,13 +116,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -166,7 +156,7 @@
             "projects": [
               {
                 "id": "prj-three",
-                "root": "$root-prj-three",
+                "root": "/work/one",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -222,13 +212,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

@@ -4,19 +4,9 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "cid-1": {
-      "type": "string",
-      "example": "p5c976a96-3aec-4cc8-889e-2958cf878f76.1",
-      "source": "page"
-    },
-    "last-opened-1": {
-      "type": "integer",
-      "example": 1794624970445,
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.8",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.8",
       "source": "page"
     },
     "root-prj-spaces": {
@@ -26,7 +16,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "tab-bytes": {
@@ -46,7 +36,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-spaces",
           "identity": "1:1"
         }
       }
@@ -124,13 +114,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

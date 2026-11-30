@@ -4,29 +4,14 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "cid-1": {
-      "type": "string",
-      "example": "pac77bcf9-e9f4-430a-8c3c-c217ae36db57.1",
-      "source": "page"
-    },
-    "last-opened-1": {
-      "type": "integer",
-      "example": 1794625106502,
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p08222e7e-8a01-47c7-a0b9-a32754f284c0.2",
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.25",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.25",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.26",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.26",
       "source": "page"
     },
     "root-prj-one": {
@@ -36,7 +21,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "tab-bytes": {
@@ -56,7 +41,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -122,13 +107,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -240,13 +225,13 @@
           "common": {},
           "projects": [],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         },
         "held": true
       }
@@ -265,13 +250,13 @@
           "common": {},
           "projects": [],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

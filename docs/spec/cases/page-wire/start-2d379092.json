@@ -1,5 +1,5 @@
 {
-  "name": "start-e924d872",
+  "name": "start-2d379092",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -43,13 +43,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -111,7 +111,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-begin",
           "identity": "1:1"
         }
       }
@@ -177,13 +177,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -235,7 +235,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.9",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.9",
       "source": "page"
     },
     "root-prj-begin": {

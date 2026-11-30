@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1500: A page-wire recording answers projectOpen as the host of one window, so the projects switch records and replays.
 - F1764: Each settings object has one component, and check-components fails when two component modules export the same one.
 - F1365: Every settings start test replays its own page-wire case.
 - F1654, F1289: The kept object variable and the followed system appearance are complete.

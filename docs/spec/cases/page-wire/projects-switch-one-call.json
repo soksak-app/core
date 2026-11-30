@@ -61,13 +61,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         },
         "held": true
       }

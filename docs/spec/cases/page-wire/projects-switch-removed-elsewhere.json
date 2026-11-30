@@ -4,49 +4,19 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "cid-1": {
-      "type": "string",
-      "example": "pd801c078-99d6-412a-ae09-7c85224face8.1",
-      "source": "page"
-    },
-    "last-opened-1": {
-      "type": "integer",
-      "example": 1794625001459,
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "p42f5042b-b180-47ed-878a-dff3132caa2f.2",
-      "source": "page"
-    },
-    "last-opened-2": {
-      "type": "integer",
-      "example": 1794625005199,
-      "source": "page"
-    },
-    "cid-3": {
-      "type": "string",
-      "example": "pfdbbf02d-063d-452f-bad1-e390b5d50ad5.3",
-      "source": "page"
-    },
-    "last-opened-3": {
-      "type": "integer",
-      "example": 1794625011076,
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.12",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.12",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.13",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.13",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.14",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.14",
       "source": "page"
     },
     "root-prj-shown": {
@@ -66,7 +36,7 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "tab-bytes": {
@@ -86,7 +56,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-next",
           "identity": "1:1"
         }
       }
@@ -224,13 +194,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -354,7 +324,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-shown",
           "identity": "1:1"
         }
       }
@@ -457,7 +427,7 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1795906670758,
+              "lastOpened": 1796014920734,
               "geometry": {
                 "x": 1,
                 "y": "$tab-bytes",
@@ -499,13 +469,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -552,7 +522,7 @@
             "projects": [
               {
                 "id": "prj-next",
-                "root": "$root-prj-next",
+                "root": "/work/prj-next",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -584,7 +554,7 @@
               },
               {
                 "id": "prj-other",
-                "root": "$root-prj-other",
+                "root": "/work/prj-other",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -703,13 +673,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -792,13 +762,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -881,13 +851,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -926,7 +896,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-next",
           "identity": "1:1"
         }
       }
@@ -949,7 +919,7 @@
       "reply": {
         "result": {
           "local": true,
-          "staged": true
+          "staged": false
         }
       }
     },
@@ -1032,13 +1002,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -1085,7 +1055,7 @@
             "projects": [
               {
                 "id": "prj-other",
-                "root": "$root-prj-other",
+                "root": "/work/prj-other",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -1172,13 +1142,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -1229,13 +1199,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -1286,13 +1256,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

@@ -275,16 +275,28 @@ function knownReplies() {
   // The removal of a project is confirmed by the window and its release has no value (the reply of the page's host calls).
   // The window geometry is the geometry member of the seeded document (null when the test seeds none).
   replies.windowState = () => ({ result: storedWorkspace === null || storedWorkspace.geometry === undefined ? null : structuredClone(storedWorkspace.geometry) });
+  // The projects whose ownership projectShown has committed in this recording, until projectRelease releases them.
+  const committed = new Set();
   replies.projectRemoveAsk = () => ({ result: true });
-  replies.projectRelease = () => ({ result: null });
+  replies.projectRelease = (sent) => {
+    committed.delete(sent.payload);
+    return { result: null };
+  };
   // A folder check of a seeded project answers its root and identity, as the host reads them from the folder; a folder that no seeded
   // project names has no known reply, so the test declares it.
   replies.projectFolder = (sent) => {
     const project = storedWorkspace?.projects.find((item) => item.root === sent.payload);
     return project === undefined ? undefined : { result: { root: project.root, identity: project.identity } };
   };
-  // A publication of the shown project answers null, as the host answers it.
-  replies.projectShown = () => ({ result: null });
+  // The window of a recording owns every project that it opens, as the host of one window does (projects.go ProjectOpen): an open of a
+  // project that projectShown has not committed reserves it and answers staged true, and an open of a committed project answers staged
+  // false. A test of another owner declares its reply.
+  replies.projectOpen = (sent) => ({ result: { local: true, staged: !committed.has(sent.payload.id) } });
+  // A publication of the shown project commits its ownership and answers null, as the host answers it.
+  replies.projectShown = (sent) => {
+    if (sent.payload?.project) committed.add(sent.payload.project.id);
+    return { result: null };
+  };
   // A removal of a project takes it out of the seeded workspace; a removal of an unknown project answers null, as workspace.go does.
   replies["workspace:remove"] = (sent) => {
     if (storedWorkspace === null) return { result: true };

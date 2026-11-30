@@ -22086,6 +22086,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1500",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "function knownReplies() {" }],
+    tests: [{ file: "packages/workbench/test/page-wire-record-project-open.test.mjs", id: "a recording answers projectOpen with the ownership of one window" }],
+    expected: "A page-wire recording answers projectOpen as the host of one window, so the projects switch records and replays.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

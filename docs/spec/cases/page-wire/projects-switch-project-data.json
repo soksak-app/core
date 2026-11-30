@@ -4,34 +4,14 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "cid-1": {
-      "type": "string",
-      "example": "pfdc1edd2-6760-4822-9bae-4715e2d6a8dc.1",
-      "source": "page"
-    },
-    "last-opened-1": {
-      "type": "integer",
-      "example": 1794624920452,
-      "source": "page"
-    },
-    "cid-2": {
-      "type": "string",
-      "example": "pb4a7cc9c-4f78-4a29-8f96-900ed2bb4380.2",
-      "source": "page"
-    },
-    "last-opened-2": {
-      "type": "integer",
-      "example": 1794624924979,
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.3",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.3",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p3f62fd4a-22cb-45a9-8bdb-3366452bac7b.4",
+      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.4",
       "source": "page"
     },
     "root-prj-one": {
@@ -41,7 +21,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "3f62fd4a-22cb-45a9-8bdb-3366452bac7b",
+      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
     },
     "tab-bytes": {
@@ -91,13 +71,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -123,7 +103,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -189,13 +169,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -338,7 +318,7 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1795906670684,
+              "lastOpened": 1796014920687,
               "geometry": {
                 "x": 1,
                 "y": "$tab-bytes",
@@ -348,13 +328,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -380,7 +360,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -403,7 +383,7 @@
       "reply": {
         "result": {
           "local": true,
-          "staged": true
+          "staged": false
         }
       }
     },
@@ -443,7 +423,7 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1795906670684,
+              "lastOpened": 1796014920687,
               "geometry": {
                 "x": 1,
                 "y": "$tab-bytes",
@@ -453,13 +433,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

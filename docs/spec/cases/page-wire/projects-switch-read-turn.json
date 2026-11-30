@@ -13,11 +13,6 @@
       "type": "number",
       "example": 2,
       "source": "host"
-    },
-    "root-prj-later": {
-      "type": "string",
-      "example": "/work/prj-later",
-      "source": "page"
     }
   },
   "start": "start-330140bd",
@@ -66,13 +61,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         },
         "held": true
       }
@@ -121,13 +116,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -140,7 +135,7 @@
             "projects": [
               {
                 "id": "prj-one",
-                "root": "$root-prj-one",
+                "root": "/work/one",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -164,7 +159,7 @@
               },
               {
                 "id": "prj-later",
-                "root": "$root-prj-later",
+                "root": "/work/prj-later",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -270,13 +265,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     }
