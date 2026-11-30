@@ -84,6 +84,9 @@ static SPInputViewEnd *observeViewEnd(WKWebView *view, void (^ended)(SPInputView
 @property(nonatomic, assign) SPInputReceipts *receipts;
 @property(nonatomic, retain) WKWebView *view;
 @property(nonatomic, retain) SPInputViewEnd *viewEnd;
+// Whether the event of the wait was given to the view. A receipt before it is the receipt of an earlier event of the same type, such
+// as the press of a person that WebKit handles after the wait began, and does not answer the wait.
+@property(nonatomic) BOOL sent;
 @end
 @implementation SPInputWait
 - (void)dealloc { [_type release]; [_done release]; [_view release]; [_viewEnd release]; [super dealloc]; }
@@ -147,13 +150,23 @@ static void endWithout(SPInputWait *wait, NSString *reason) {
         return;
     }
     // One event answers every wait of its type: the sender of a press and the monitor of its origin wait for the same event.
-    BOOL answered = NO;
+    BOOL answered = NO, unsent = NO;
     for (SPInputWait *wait in [[self.waits copy] autorelease]) {
-        if (![wait.type isEqualToString:message.body] || !takeWait(wait)) continue;
+        if (![wait.type isEqualToString:message.body]) continue;
+        if (!wait.sent) {
+            unsent = YES;
+            continue;
+        }
+        if (!takeWait(wait)) continue;
         answer(wait, YES);
         answered = YES;
     }
     if (answered) return;
+    if (unsent) {
+        sp_log_info("webview input", [NSString stringWithFormat:@"receipt of %@ arrived before the event of its wait was sent",
+            message.body].UTF8String);
+        return;
+    }
     // A receipt after the end of its wait tells a late document from one that never received the event.
     NSDate *ended = self.ended[message.body];
     if (ended) {
@@ -359,6 +372,8 @@ void webviewInputReceiveThenDrain(WKWebView *view, NSString *type, void (^done)(
     SPInputReceipts *handler = receiptsFor(view);
     if (!handler) { done(YES); return; }
     SPInputWait *wait = beginWait(view, handler, type, done);
+    // The event of this wait was dispatched before the wait began.
+    wait.sent = YES;
     // A local monitor sees the event before AppKit gives it to the view, so the handling of WebKit includes the event from the next
     // turn of the main queue.
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -391,6 +406,9 @@ void webviewInputSendThen(WKWebView *view, NSString *type, SPInputSend (^send)(v
     // When an end of the wait came before the drain, completion is already reported, so nothing is sent.
     void (^sendAfterDrain)(void) = ^{
         if (![handler.waits containsObject:wait]) return;
+        // WebKit has handled every earlier mouse event, and their receipts came before this drain on the same connection, so a
+        // receipt from here on is the receipt of this event.
+        wait.sent = YES;
         SPInputSend sent = send();
         if (sent == SPInputSendRefused) {
             if (!takeWait(wait)) return;
