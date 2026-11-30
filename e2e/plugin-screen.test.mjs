@@ -32,6 +32,13 @@ async function showPlugins(s) {
     "the settings tab did not list the plugins on 설치됨");
 }
 
+/** Requires the switch of the row of plugin on the page Installed: one switch per plugin row, in the order of the listed rows. */
+async function requireSwitch(s, plugin) {
+  const tab = await s.until("core.settings-tab", (value) => value?.listed.includes(plugin), `the page Installed does not list ${plugin}`);
+  const rect = await s.rect("core.settings-tab.plugins.switch", tab.listed.indexOf(plugin));
+  assert.ok(rect.width > 0 && rect.height > 0, `the row of ${plugin} shows no switch: ${JSON.stringify(rect)}`);
+}
+
 /** Returns the action names of the visible plugin cards in document order. */
 const actionsOf = (tab, plugin) => tab.actions.filter((item) => item.plugin === plugin).map((item) => item.action);
 
@@ -42,8 +49,13 @@ for (const app of Object.values(APPS)) {
     await keepCommonSettings(s);
     const tab = await showPlugins(s);
     const plugins = await s.get("core.plugins");
-    assert.deepEqual(tab.listed, plugins.plugins.map((row) => row.id));
-    assert.deepEqual(tab.listed, fixturePluginIds().toSorted());
+    assert.deepEqual(tab.listed.toSorted(), fixturePluginIds().toSorted());
+    // The rows stand with a problem first, then with an update, then the others, each group by name (docs/spec/settings.md#plugins).
+    const problem = (row) => ["requires", "refused"].includes(row.state)
+      || tab.actions.some((item) => item.plugin === row.id && item.action === "install-dependency");
+    const rank = (row) => (problem(row) ? 0 : plugins.updates.some((item) => item.id === row.id) ? 1 : 2);
+    const ordered = plugins.plugins.toSorted((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).map((row) => row.id);
+    assert.deepEqual(tab.listed, ordered);
     for (const row of plugins.plugins) {
       assert.ok(row.description.length > 0, `${row.id} shows no description`);
       assert.ok(row.installed?.version, `${row.id} shows no installed version: ${JSON.stringify(row)}`);
@@ -54,7 +66,10 @@ for (const app of Object.values(APPS)) {
       `a ${SIDECAR_PLUGIN} sidecar has no installed version: ${JSON.stringify(user.sidecars)}`);
     // The card offers the update action only when the registry lists a version newer than the installed one.
     const update = plugins.updates.some((item) => item.id === PLUGIN) ? ["update"] : [];
-    assert.deepEqual(actionsOf(tab, PLUGIN), [...update, "disable", "remove"]);
+    // A row offers its update as an action and its use as the switch core.settings-tab.plugins.switch; the removal stands on the plugin
+    // page (docs/spec/settings.md#plugins).
+    assert.deepEqual(actionsOf(tab, PLUGIN), update);
+    await requireSwitch(s, PLUGIN);
 
     await s.run("core.settings-tab.search", { query: "RASTER" });
     await s.until("core.settings-tab", (value) => value.query === "RASTER" && value.listed.join() === SIDECAR_PLUGIN,
@@ -89,7 +104,7 @@ for (const app of Object.values(APPS)) {
 
     // A plugin operation starts the workbench of the window again, which then reports the change without an application restart
     // (docs/spec/installation.md#applying-a-change). Each reload is a new start of the workbench.
-    assert.ok(actionsOf(await s.get("core.settings-tab"), PLUGIN).includes("disable"), `the ${PLUGIN} card has no 사용 안 함`);
+    await requireSwitch(s, PLUGIN);
     await pluginChangeStarted(s, () => s.run("core.plugins.disable", { plugin: PLUGIN }), `disabling ${PLUGIN}`);
     const disabled = await s.until("core.plugins", (value) => value.plugins.find((row) => row.id === PLUGIN)?.state === "disabled",
       `the reloaded window did not report ${PLUGIN} disabled`);
@@ -97,7 +112,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(disabled.plugins.find((row) => row.id === PLUGIN).installed.enabled, false);
 
     await showPlugins(s);
-    await s.until("core.settings-tab", (value) => actionsOf(value, PLUGIN).includes("enable"), `the ${PLUGIN} card did not offer 사용`);
+    await requireSwitch(s, PLUGIN);
     await pluginChangeStarted(s, () => s.run("core.plugins.enable", { plugin: PLUGIN }), `enabling ${PLUGIN}`);
     const enabled = await s.until("core.plugins", (value) => value.plugins.find((row) => row.id === PLUGIN)?.state === "loaded",
       `the reloaded window did not load ${PLUGIN}`);
