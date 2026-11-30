@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1452: host 파일 짝 검사가 Wails producer의 window recording test를 허용 차이로 나열하고 통과해요.
 - F1729: 작업이 진행하는 checklist 행만 active이고, 각 active 행은 남은 것을 적어요.
 - F1652: close-window 파일의 한 test 실패가 그 파일의 다른 test를 바꾸지 않아요.
 - F1717: test runner가 지울 수 없는 임시 폴더가 가진 항목을 이름 지어요.
