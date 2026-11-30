@@ -1,0 +1,27 @@
+{
+  "name": "settings-connect-again-toasts-default-to-manual-stacking-and-live-settings-replace-or-cancel-their-dead",
+  "description": "A later connection of a settings store in the same process: the page reads the appearance of the system, and the log policy is not written again, because the page keeps the policy it wrote.",
+  "replay": false,
+  "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    }
+  ]
+}

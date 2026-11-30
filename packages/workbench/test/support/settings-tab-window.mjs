@@ -22,7 +22,7 @@ export function settingsStartCase(t) {
 }
 
 /** The file-name part of a test name: lower case words joined by hyphens, at most 80 characters. */
-function caseSlug(name) {
+export function caseSlug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
 }
 

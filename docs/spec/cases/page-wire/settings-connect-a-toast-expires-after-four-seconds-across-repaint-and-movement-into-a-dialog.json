@@ -1,0 +1,47 @@
+{
+  "name": "settings-connect-a-toast-expires-after-four-seconds-across-repaint-and-movement-into-a-dialog",
+  "description": "The connection of a settings store that a test makes without a window: the page reads the appearance of the system once, then sets the diagnostic policy of the log.",
+  "replay": false,
+  "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "variables": {
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
+    }
+  },
+  "steps": [
+    {
+      "call": {
+        "name": "appearance"
+      }
+    },
+    {
+      "reply": {
+        "result": "$appearance"
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "policy",
+          "classes": {
+            "lifecycle": "error",
+            "input": "error",
+            "call": "error",
+            "io": "error",
+            "frame": "error"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ]
+}

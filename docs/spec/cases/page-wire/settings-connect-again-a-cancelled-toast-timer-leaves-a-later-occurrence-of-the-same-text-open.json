@@ -1,9 +1,17 @@
 {
-  "name": "settings-connect-again",
+  "name": "settings-connect-again-a-cancelled-toast-timer-leaves-a-later-occurrence-of-the-same-text-open",
   "description": "A later connection of a settings store in the same process: the page reads the appearance of the system, and the log policy is not written again, because the page keeps the policy it wrote.",
   "replay": false,
   "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "variables": {},
+  "variables": {
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
+    }
+  },
   "steps": [
     {
       "call": {
@@ -12,9 +20,7 @@
     },
     {
       "reply": {
-        "result": {
-          "mode": "light"
-        }
+        "result": "$appearance"
       }
     }
   ]

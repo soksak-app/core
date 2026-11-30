@@ -1,5 +1,5 @@
 {
-  "name": "settings-connect",
+  "name": "settings-connect-the-gap-setting-is-the-distance-between-two-adjacent-cards",
   "description": "The connection of a settings store that a test makes without a window: the page reads the appearance of the system once, then sets the diagnostic policy of the log.",
   "replay": false,
   "reason": "The appearance is answered by the native host with a window, and the producers run no page connection of their own (docs/spec/cases/page-wire/README.md#producer-runs).",
