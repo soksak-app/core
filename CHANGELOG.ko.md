@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1570: page-wire case가 clock 요청을 담지 않는지 test가 판정해요.
 - F1500: page-wire 녹화가 window 하나의 host처럼 projectOpen에 답해서, projects switch가 녹화되고 재생돼요.
 - F1764: 설정 객체마다 component가 하나이고, 두 component module이 같은 것을 export하면 check-components가 실패해요.
 - F1365: 모든 설정 시작 test가 자기 page-wire case를 재생해요.

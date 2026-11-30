@@ -22093,6 +22093,17 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1570",
+    implementation: [{ file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" }],
+    tests: [
+      { file: "packages/plugin-api/test/wire-clock.test.mjs", id: "a replay refuses a case that holds a clock step" },
+      { file: "packages/plugin-api/test/wire-clock.test.mjs", id: "a replay answers a clock request with the fixed reading and takes no step" },
+      { file: "packages/plugin-api/test/wire-clock.test.mjs", id: "a recording answers a clock request with the live readings and writes no step" },
+    ],
+    expected: "No page-wire case holds a clock request: a replay answers it with the fixed reading and a recording with the live readings.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },
