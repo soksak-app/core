@@ -6,6 +6,8 @@ import { host, selectPageWire } from "@soksak/runtime";
 
 // The case selects the host of the page before the registry and the page log are imported, because the page reads the host when it is imported.
 const wire = selectPageWire("exposure-status-read-record");
+// The surface tab-b answers the status read with its screen.
+wire.declareReply("exposureForward", { result: { result: { screen: "tab-b" } } });
 const pageHost = host;
 const { createRegistry } = await import("../exposure.js");
 const { flushEvents } = await import("../page-log.js");

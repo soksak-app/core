@@ -4,10 +4,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { selectPageWire } from "@soksak/runtime";
-import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
+import { startSettingsTab, openSettingsTab, declareAccountReplies } from "./support/settings-tab-window.mjs";
 
 const PATTERNS = [{ pattern: "[a-z]+" }, { pattern: "/.+" }];
 const wire = selectPageWire("settings-accounts-id-error");
+// The replies of the host calls of the test: the plugin state, the account homes and the two status runs.
+declareAccountReplies(wire, [
+  { result: { code: 0, stdout: "{\"login\":true,\"source\":\"환경 인증\",\"until\":\"2026-12-01T09:00:00+09:00\",\"usage\":[{\"label\":\"5시간\",\"used\":42,\"resets\":\"2026-11-26T15:00:00+09:00\"}]}\n", stderr: "", truncated: { stdout: false, stderr: false } } },
+  { result: { code: 0, stdout: "{\"login\":false,\"source\":null,\"until\":null,\"usage\":[]}\n", stderr: "", truncated: { stdout: false, stderr: false } } },
+]);
 
 const shown = [];
 const ctx = await startSettingsTab(null, {

@@ -8,6 +8,8 @@ import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 
 const wire = selectPageWire("overlay-routing-toast-dialog-sync");
+// The host places no surface and reports the chrome of the window controls.
+wire.declareReply("syncSurfaces", { result: { placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
 const dom = new JSDOM('<div id="plane"></div><div id="toasts"><div class="toast"><button id="dismiss"></button></div></div><button id="out"></button>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;

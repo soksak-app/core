@@ -6,6 +6,10 @@ import { selectPageWire } from "@soksak/runtime";
 
 // The case is selected before the settings modules are imported, because the plugin state reads the host when it is imported.
 const wire = selectPageWire("settings-unserved-plugins");
+// The plugin state of the window lists the installed cue, which no loaded plugin serves; the state is read at the start and again after it.
+const pluginState = { result: { core: "1.0.0", registry: "file:///registry/index.json", index: { plugins: [], revoked: { plugins: [] } }, installed: { format: 3, plugins: { cue: { version: "1.0.0", path: "plugins/cue/1.0.0", enabled: true, sidecars: {} } }, sidecars: {} }, firstRun: false, starter: null, held: [], folders: 1 } };
+wire.declareReply("pluginsState", [pluginState, pluginState]);
+wire.declareReply("appUpdateState", { result: { version: "1.0.0", available: null } });
 const { startSettingsTab, openSettingsTab } = await import("./support/settings-tab-window.mjs");
 const SURFACE = { composition: { kind: "view", page: "ui/page.html", regions: [{ name: "page", kind: "document", input: "native" }], overlays: [] } };
 const ctx = await startSettingsTab(null, {

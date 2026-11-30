@@ -6,7 +6,8 @@ import { selectPageWire } from "@soksak/runtime";
 import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window.mjs";
 import { pluginsStateBrowse } from "./support/plugin-catalog.mjs";
 
-selectPageWire("settings-browse-preview-settings-browse-maker-search");
+const wire = selectPageWire("settings-browse-preview-settings-browse-maker-search");
+wire.declareReply("pluginsState", pluginsStateBrowse);
 const { pluginOperations } = await import("../installed-plugins.js");
 await pluginOperations.refresh();
 const ctx = await startSettingsTab(null, { connect: false });

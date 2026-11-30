@@ -10,6 +10,13 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 // One window for the file: the exposure registry is shared, so a second window in the same file would declare its entries twice.
 const wire = selectPageWire("setup-parts-missing-error");
+// The four setup parts: the command path and the MCP and hook registrations are missing, and the skill differs.
+wire.declareReply("setupState", { result: { parts: [
+  { part: "path", file: "/Users/person/.local/bin/sok", enabled: true, state: "missing", step: "", reason: "absent" },
+  { part: "skill", file: "/Users/person/.claude/skills/soksak/SKILL.md", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok skill install", reason: "differs" },
+  { part: "mcp", file: "/Users/person/.claude.json", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok mcp install", reason: "absent" },
+  { part: "hook", file: "/Users/person/.claude/settings.json", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok setup install hook", reason: "absent" },
+] } });
 const ctx = await startSettingsTab(null, { connect: false });
 const { installSetupExposure } = await import("../setup-exposure.js");
 installSetupExposure({ showError: () => {}, changed: () => ctx.core.redrawSettings() });

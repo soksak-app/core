@@ -9,9 +9,13 @@ import { NO_HOST, createSetupParts, missingKinds, setupKinds } from "../setup-pa
 /** Settles the reads that the notices and the showing started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
-/** The setup parts over the host of the selected case, with the record of the changes and of the shown errors. */
-function open(name) {
+/**
+ * The setup parts over the host of the selected case, with the record of the changes and of the shown errors. The replies of the host calls
+ * of the test are declared by replies (a sequence answers the calls in order).
+ */
+function open(name, replies = {}) {
   const wire = selectPageWire(name);
+  for (const [key, reply] of Object.entries(replies)) wire.declareReply(key, reply);
   const shown = [];
   let changes = 0;
   const parts = createSetupParts({ host, changed: () => { changes += 1; }, failed: (text) => shown.push(text) });
@@ -19,7 +23,21 @@ function open(name) {
 }
 
 test("showing the group reads the parts, window-active and setup-changed read them again only while it is shown, and a failed read keeps them", { timeout: 5000 }, async () => {
-  const { wire, parts, shown } = open("setup-parts-read");
+  const { wire, parts, shown } = open("setup-parts-read", {
+    setupState: [
+      { result: { parts: [
+        { part: "path", file: "/Users/person/.local/bin/sok", state: "ok", step: "", enabled: true },
+        { part: "skill", file: "/Users/person/.claude/skills/soksak/SKILL.md", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok skill install", reason: "differs" },
+        { part: "mcp", file: "/Users/person/.claude.json", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok mcp install", reason: "absent" },
+      ] } },
+      { error: "login shell /bin/zsh: no environment within 10 s" },
+      { result: { parts: [
+        { part: "path", file: "/Users/person/.local/bin/sok", state: "ok", step: "", enabled: true },
+        { part: "skill", file: "/Users/person/.claude/skills/soksak/SKILL.md", state: "ok", step: "/Applications/soksak.app/Contents/MacOS/sok skill install", changed: true },
+        { part: "mcp", file: "/Users/person/.claude.json", state: "ok", step: "/Applications/soksak.app/Contents/MacOS/sok mcp install", changed: true },
+      ] } },
+    ],
+  });
   parts.follow();
   parts.show(true);
   await settled();
@@ -48,7 +66,17 @@ test("showing the group reads the parts, window-active and setup-changed read th
 });
 
 test("an install runs setupInstall with the kinds, reports them as running, refuses a second install, and keeps the parts after a failure", { timeout: 5000 }, async () => {
-  const { wire, parts, shown } = open("setup-parts-install");
+  const installed = { parts: [
+    { part: "path", file: "/Users/person/.local/bin/sok", state: "ok", step: "", enabled: true },
+    { part: "skill", file: "/Users/person/.claude/skills/soksak/SKILL.md", state: "ok", step: "/Applications/soksak.app/Contents/MacOS/sok skill install", changed: true },
+    { part: "mcp", file: "/Users/person/.claude.json", state: "ok", step: "/Applications/soksak.app/Contents/MacOS/sok mcp install", changed: true },
+  ] };
+  const { wire, parts, shown } = open("setup-parts-install", {
+    setupInstall: [
+      { result: installed, held: true },
+      { error: "the first sok on PATH, /usr/local/bin/sok, is not the sok of an application bundle" },
+    ],
+  });
   const first = parts.install(["skill", "mcp"]);
   assert.deepEqual(parts.status(), { parts: [], running: ["skill", "mcp"] });
   await assert.rejects(parts.install(["mcp"]), /^Error: another setup operation is running$/);

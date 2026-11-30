@@ -119,6 +119,16 @@ export function startSettingsTab(t, options) {
   return start;
 }
 
+/**
+ * Declares the replies of the plugin state and of the account calls of the plugin `agents` on a wire: the state of the window, the account
+ * folder with its two accounts, and the status runs `runs` (one reply per run, in order), as the account cases of the settings tests hold them.
+ */
+export function declareAccountReplies(wire, runs) {
+  wire.declareReply("pluginsState", { result: { registry: null, index: null, folders: 1, installed: { plugins: { agents: { version: "1.0.0", enabled: true, sidecars: {} } }, sidecars: {} }, core: "0.0.8" } });
+  wire.declareReply("accountHomes", { result: { folder: "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts", names: ["work", "personal"] } });
+  wire.declareReply("accountRun", runs);
+}
+
 /** Opens the settings tab and mounts its content into the container of the window. */
 export async function openSettingsTab(ctx) {
   await ctx.run("core.settings.open");

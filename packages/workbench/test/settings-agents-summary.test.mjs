@@ -8,7 +8,14 @@ import { startSettingsTab, openSettingsTab } from "./support/settings-tab-window
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 test("the summary of the agent group is a warn badge with the warning icon", { timeout: 10000 }, async (t) => {
-  selectPageWire("settings-agents-summary");
+  const wire = selectPageWire("settings-agents-summary");
+  // The four parts of the agent setup are missing or differ, so the summary counts all four.
+  wire.declareReply("setupState", { result: { parts: [
+    { part: "path", file: "/Users/person/.local/bin/sok", enabled: true, state: "missing", step: "", reason: "absent" },
+    { part: "skill", file: "/Users/person/.claude/skills/soksak/SKILL.md", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok skill install", reason: "differs" },
+    { part: "mcp", file: "/Users/person/.claude.json", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok mcp install", reason: "absent" },
+    { part: "hook", file: "/Users/person/.claude/settings.json", state: "missing", step: "/Applications/soksak.app/Contents/MacOS/sok setup install hook", reason: "absent" },
+  ] } });
   const ctx = await startSettingsTab(t, { connect: false });
   const { installSetupExposure } = await import("../setup-exposure.js");
   installSetupExposure({ showError: () => {}, changed: () => ctx.core.redrawSettings() });

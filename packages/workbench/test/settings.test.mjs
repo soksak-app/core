@@ -142,6 +142,8 @@ test('a settings file change propagates the effective performance switch', async
 
 test('settings stored in an earlier form are refused with the file that holds them and are not written', async () => {
   const wire = selectPageWire('settings-earlier-form');
+  // The stored common settings hold the removed keys gap and cardSidebar, which the snapshot of the store returns.
+  wire.declareNextSnapshotReply({ common: { gap: 8, cardSidebar: 'inset' }, pluginData: {}, projects: [], open: [] });
   const { connectSettings } = await import('../settings.js?test=removed-keys');
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)),
     /^Error: settings\.json: unknown setting cardSidebar$/);
@@ -201,7 +203,7 @@ test('a settings file of the shown project that the host refuses is reported and
     wire.markStart();
     const error = '/work/a/.soksak/settings.json: settings.json: format must be 1';
     // The host refuses the settings file of the project after the change, and its next snapshot reports the refusal.
-    wire.declareNextSnapshotReply({ common: { gap: 8 }, pluginData: {}, projects: [{ id: 'prj-a', root: '$root', settingsError: error }] });
+    wire.declareNextSnapshotReply({ common: { gap: 8 }, pluginData: {}, projects: [{ id: 'prj-a', root: '$root', settingsError: error }], open: [] });
     wire.deliverNotice({ event: "workspace-changed", workspace: { projectFiles: { '$root': { '.soksak/settings.json': '{"format": 2}' } } } });
     await settled();
     assert.deepEqual(reported, [error], 'the refused project settings file was not reported');
@@ -244,8 +246,8 @@ test('stored and changed core setting values must have their declared form', asy
       `reading ${key} ${JSON.stringify(stored)} was accepted`);
   }
   // The first snapshot of the case holds the value gap wide, and the second holds no stored settings.
-  wire.declareNextSnapshotReply({ common: { gap: "wide" }, pluginData: {}, projects: [] });
-  wire.declareNextSnapshotReply({ common: {}, pluginData: {}, projects: [] });
+  wire.declareNextSnapshotReply({ common: { gap: "wide" }, pluginData: {}, projects: [], open: [] });
+  wire.declareNextSnapshotReply({ common: {}, pluginData: {}, projects: [], open: [] });
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)), /Invalid setting gap: "wide"/);
   await connectSettings(new HostWorkspaceStore(host));
   wire.markStart();
@@ -263,6 +265,8 @@ test('stored and changed core setting values must have their declared form', asy
 
 test('a stored link to a set that does not exist is refused and not written', async () => {
   const wire = selectPageWire('settings-gone-sets');
+  // The stored common settings link the right place to the set set-gone, which the file does not hold.
+  wire.declareNextSnapshotReply({ common: { sets: [{ id: 'set-kept', title: '남은 세트', sections: [], layout: 'list' }], links: [{ place: 'left', plugin: null, set: 'set-kept' }, { place: 'right', plugin: null, set: 'set-gone' }] }, pluginData: {}, projects: [], open: [] });
   const { connectSettings } = await import('../settings.js?test=gone-sets');
   await assert.rejects(connectSettings(new HostWorkspaceStore(host)), /a right link requires a known set/);
   assert.deepEqual(settingsWrites(wire), []);
