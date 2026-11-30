@@ -10,7 +10,7 @@
     },
     "page-identity": {
       "type": "string",
-      "example": "c7efce62-4c7e-4661-95c9-57d05b4dd3bb",
+      "example": "35737682-6fd1-4b96-8c73-7574897d6f0a",
       "source": "page"
     }
   },
@@ -47,11 +47,37 @@
       }
     },
     {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
       "notice": {
         "event": "diagnostics-tick",
         "payload": {
           "error": "the window is on no display with a refresh rate"
         }
+      }
+    },
+    {
+      "call": {
+        "name": "surfaceFocus",
+        "payload": {
+          "surface": null
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {
@@ -72,6 +98,33 @@
                 "count": "<measured>"
               }
             },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$page-identity",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",

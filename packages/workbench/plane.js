@@ -104,7 +104,11 @@ export const surfaceInput = ({ phase, x, y }) => {
   if (phase === 0) {
     // default: a point with no boundary line under it grabs no boundary line (null).
     heldDivider = document.elementFromPoint(x, y)?.closest(".sp-divider") ?? null;
-    heldDivider?.dispatchEvent(new MouseEvent("mousedown", {
+    if (!heldDivider) return;
+    // A press on a divider clears the focus, as the press of a person there runs the binding of the plane (docs/spec/groups.md#focus);
+    // this press reaches the divider by mouse events, which that pointer binding does not hear.
+    run("core.card.focus", { card: null });
+    heldDivider.dispatchEvent(new MouseEvent("mousedown", {
       bubbles: true, clientX: x, clientY: y, button: 0, buttons: 1,
     }));
     return;

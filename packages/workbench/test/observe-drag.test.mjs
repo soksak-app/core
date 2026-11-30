@@ -75,8 +75,11 @@ test("diagnostics.drag.boundary answers the centre of the named boundary and its
   assert.equal(absent.error?.message, "no y boundary at line 2");
 });
 
+// The press of the page drag is a press on a divider, which clears the focus as a press of a person there does
+// (docs/spec/groups.md#focus).
 test("the page drag presses at the point that diagnostics.drag.boundary answers", async () => {
   const from = (await registry.handle({ id: 3, method: "diagnostics.drag.boundary", params: { axis: "x", line } })).result;
+  plane.focusCard("main");
   inputs.length = 0;
   const drag = registry.handle({ id: 4, method: "diagnostics.drag", params: { axis: "x", line, dx: 20, dy: 0, ms: 16, times: 1 } });
   // One leg out and one leg back, each ended by a host tick that is marked last.
@@ -88,6 +91,8 @@ test("the page drag presses at the point that diagnostics.drag.boundary answers"
   assert.equal(result.asked, 32, "asked is times × 2 × ms");
   assert.deepEqual(inputs[0], { phase: 0, ...from });
   assert.deepEqual(inputs.at(-1), { phase: 2, ...from });
+  await registry.commandsEnded();
+  assert.equal(plane.focused(), null, "the press on the divider left the focus on a card");
 });
 
 test("a host tick that reports a step it could not pace rejects the page drag", async () => {
