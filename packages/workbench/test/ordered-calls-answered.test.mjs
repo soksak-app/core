@@ -22,6 +22,9 @@ const names = () => wire.calls.map(({ name }) => name);
 
 test("the wait of the ordered calls ends after the host answered the show of a modal", async () => {
   const el = document.getElementById("menu");
+  // The show is held until the test releases it.
+  wire.declareReply("overlayShow", { result: { x: 0, y: 0, w: 10, h: 10 } });
+  wire.holdNext("overlayShow");
   overlay.show(el, { x: 0, y: 0, w: 10, h: 10 }, () => {});
   let answered = false;
   const waiting = orderedCallsAnswered().then(() => { answered = true; });
@@ -36,6 +39,11 @@ test("the wait of the ordered calls ends after the host answered the show of a m
 
 test("a show that failed ends the wait too, so the command still answers", async () => {
   wire = selectPageWire("ordered-calls-answered-refused");
+  // The hide that the show sends first and the refused show are held until the test releases them; the hide after the show answers null.
+  wire.declareReply("overlayHide", [{ result: null }, { result: null }]);
+  wire.declareReply("overlayShow", { error: "create modal webview: refused" });
+  wire.holdNext("overlayHide");
+  wire.holdNext("overlayShow");
   const el = document.getElementById("menu");
   overlay.show(el, { x: 0, y: 0, w: 10, h: 10 }, () => {});
   const wait = orderedCallsAnswered();

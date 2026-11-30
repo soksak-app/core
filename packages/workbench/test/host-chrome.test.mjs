@@ -7,6 +7,13 @@ import { selectPageWire } from "@soksak/runtime";
 import { drained } from "./support/drained.mjs";
 import { recordsOf } from "./support/records.mjs";
 
+// The replies of the host to the preparation (syncSurfaces) and the presentation of the views: the chrome of the window is the default
+// one unless a case names another row, and a reply of a refused call is its error.
+const CHROME = { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 };
+const prepared = (ticket, placements, chrome = CHROME) => ({ result: { ticket, placements, chrome } });
+const presented = (placements) => ({ result: placements });
+const DECLARED = { result: null };
+
 // The views of the tests below are real mounts of the surface modules over their page-wire cases: a view that is authorized declares
 // its composition to the host, and the host answers the declaration after the test releases it when the case holds the reply.
 const emptySurfaceDeclarations = { status: [], commands: [], element: [] };
@@ -63,6 +70,13 @@ const view = (id, applied = { x: 0, y: 0, w: 3, h: 4 }, extra = {}) => ({ id, di
 test("the preparation carries the title bar height and the presented chrome is the committed one", async () => {
   // The host replies of the case give the window button region of each preparation, which the page reads after its presentation.
   const wire = selectPageWire("host-chrome-title-bar");
+  const surface = { id: "surface", x: 1, y: 2, w: 3, h: 4, visible: true, scale: 2 };
+  wire.declareReply("syncSurfaces", [
+    prepared(1, [surface], { controls: { x: 13, y: 20, w: 54, h: 14 }, row: 54 }),
+    prepared(2, [surface]),
+    prepared(3, [surface]),
+  ]);
+  wire.declareReply("presentSurfaces", [presented([surface]), presented([surface]), presented([surface])]);
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { chrome, surfaces } = await import("../host.js");
@@ -127,6 +141,7 @@ test("the preparation carries the title bar height and the presented chrome is t
 // changes the height of a bar above it, does not move the recorded seat of a surface (docs/spec/native-surfaces.md).
 test("the answer of a placement is converted with the plane origin of its request", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-place-plane-moved");
+  wire.declareReply("syncSurfaces", [prepared(1, [{ id: "surface", x: 1, y: 2, w: 3, h: 4, visible: true, scale: 2 }])]);
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const calls = wire.calls;
@@ -157,6 +172,8 @@ test("the answer of a placement is converted with the plane origin of its reques
 
 test("a release during an open preparation presents that preparation as settled without a second synchronization", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-chrome-release-open");
+  wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, []), prepared(3, [])]);
+  wire.declareReply("presentSurfaces", [presented([]), presented([]), presented([])]);
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?release");
@@ -184,6 +201,9 @@ test("a release during an open preparation presents that preparation as settled 
 
 test("a cancelled preparation sends its ticket once and the next equal request is sent again", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-chrome-cancelled");
+  wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [])]);
+  wire.declareReply("cancelSurfaces", { result: null });
+  wire.declareReply("presentSurfaces", [presented([])]);
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?cancel");
@@ -213,6 +233,15 @@ test("a cancelled preparation sends its ticket once and the next equal request i
 // both with its own presentation (F484). Every exit ends it: a failed next preparation and a cancel without a handover cancel it.
 test("a handed-over preparation sends no cancel and only a failed or cancelled next preparation ends it", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-chrome-handover");
+  wire.declareReply("syncSurfaces", [
+    prepared(1, []),
+    prepared(2, []),
+    prepared(3, [], { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 41 }),
+    { error: "preparation refused" },
+    prepared(4, [], { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 42 }),
+  ]);
+  wire.declareReply("cancelSurfaces", [{ result: null }, { result: null }]);
+  wire.declareReply("presentSurfaces", [presented([])]);
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?handover");
@@ -252,6 +281,11 @@ test("a handed-over preparation sends no cancel and only a failed or cancelled n
 
 test("a view surface carries its start values in the preparation and a surface without them carries none", async (t) => {
   const wire = selectPageWire("host-chrome-start-values");
+  wire.declareReply("compositionDeclare", DECLARED);
+  wire.declareReply("syncSurfaces", [prepared(1, [
+    { id: "view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 },
+    { id: "dom", visible: true, scale: 2, x: 0, y: 4, w: 3, h: 4 },
+  ])]);
   const { surfaces, modules, mount } = await openViews(t, { "--bg": "#000" });
   mount("view");
   modules.authorizeSurface("view");
@@ -289,8 +323,12 @@ test("a view surface carries its start values in the preparation and a surface w
 // the view (docs/spec/native-surfaces.md#view-surfaces, placement).
 test("native view placement waits for the answer of a composition declaration in flight", async (t) => {
   const wire = selectPageWire("host-chrome-declaration-in-flight");
+  wire.declareReply("compositionDeclare", DECLARED);
+  wire.declareReply("syncSurfaces", [prepared(1, [{ id: "view-ready-barrier", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }])]);
   const { surfaces, modules, mount } = await openViews(t);
   mount("view-ready-barrier");
+  // The declaration is held until the test releases it.
+  wire.holdNext("compositionDeclare");
   modules.authorizeSurface("view-ready-barrier");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "compositionDeclare"], "the view did not send its declaration");
@@ -308,8 +346,13 @@ test("native view placement waits for the answer of a composition declaration in
 // the rest of the window (docs/spec/native-surfaces.md#view-surfaces, placement).
 test("native view placement defers a view whose surface was disposed before its declaration answered", async (t) => {
   const wire = selectPageWire("host-chrome-declaration-disposed");
+  wire.declareReply("compositionDeclare", DECLARED);
+  wire.declareReply("syncSurfaces", [prepared(1, [])]);
+  wire.declareReply("presentSurfaces", [presented([])]);
   const { surfaces, modules, mount } = await openViews(t);
   const mounting = mount("view-disposed");
+  // The declaration is held until the test releases it.
+  wire.holdNext("compositionDeclare");
   modules.authorizeSurface("view-disposed");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "compositionDeclare"], "the view did not send its declaration");
@@ -330,6 +373,10 @@ test("native view placement defers a view whose surface was disposed before its 
 // that is in flight then is answered before the commit sends the view (docs/spec/native-surfaces.md#view-surfaces).
 test("an initial placement defers an unmounted view until its drawn commit", async (t) => {
   const wire = selectPageWire("host-chrome-unmounted-view");
+  const mountOrder = { id: "view-mount-order", visible: true, scale: 2, x: 1, y: 2, w: 30, h: 40 };
+  wire.declareReply("compositionDeclare", DECLARED);
+  wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [mountOrder])]);
+  wire.declareReply("presentSurfaces", [presented([mountOrder])]);
   const { surfaces, modules, mount } = await openViews(t);
   const record = (drawn) => ({ surfaces: [view("view-mount-order", { x: 1, y: 2, w: 30, h: 40 })], grabs: [], settled: true, drawn, titlebar: 40 });
   const first = await surfaces.place(record(false));
@@ -342,6 +389,8 @@ test("an initial placement defers an unmounted view until its drawn commit", asy
 
   // The plane draw mounts the view, whose declaration is in flight when the drawn commit starts.
   mount("view-mount-order");
+  // The declaration is held until the drawn commit releases it.
+  wire.holdNext("compositionDeclare");
   modules.authorizeSurface("view-mount-order");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "syncSurfaces", "compositionDeclare"], "the mounted view did not declare after the first reply");
@@ -365,6 +414,23 @@ test("an initial placement defers an unmounted view until its drawn commit", asy
 // same geometry.
 test("a view preparation notifies its prepared listeners, presents each ticket once, and a rejected stage is not reused", async (t) => {
   const wire = selectPageWire("host-chrome-presentation");
+  const shown = { id: "shown", visible: true, scale: 2, x: 1, y: 2, w: 3, h: 4 };
+  const hidden = { id: "hidden", visible: false, x: 0, y: 0, w: 1, h: 1 };
+  const both = [shown, hidden];
+  wire.declareReply("compositionDeclare", DECLARED);
+  wire.declareReply("syncSurfaces", [
+    { result: { ticket: 1, placements: both, chrome: CHROME } },
+    { error: 'surface "shown" changed its composition declaration' },
+    { result: { ticket: 2, placements: both, chrome: CHROME } },
+    { result: { ticket: 3, placements: both, chrome: CHROME } },
+    { result: { ticket: 4, placements: both, chrome: CHROME } },
+  ]);
+  wire.declareReply("presentSurfaces", [
+    presented(both),
+    presented(both),
+    { error: 'surface "shown" closed before presentation' },
+    presented(both),
+  ]);
   const { surfaces, modules, mount, onSurfacePrepared } = await openViews(t);
   for (const id of ["shown", "hidden"]) {
     mount(id);
@@ -421,6 +487,7 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
 test("a call without an argument is sent in its turn and returns the reply of the host", { timeout: 5000 }, async () => {
   // The resize handler of index.html reads answer.controls of this reply (applyControls), so a call that is not sent leaves no answer to read.
   const wire = selectPageWire("host-chrome-window-controls");
+  wire.declareReply("windowControls", { result: { controls: { x: 13, y: 20, w: 54, h: 14 }, row: 40 } });
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { chrome } = await import("../host.js?window-controls");

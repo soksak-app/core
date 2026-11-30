@@ -8,6 +8,8 @@ import { selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 
 const wire = selectPageWire("project-home");
+// The folder answer of the host for each listed root: the case holds the same root and identity for every ask of the folder check.
+wire.declareReply("projectFolder", { result: { root: "/work/a", identity: "1:1" } });
 const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;

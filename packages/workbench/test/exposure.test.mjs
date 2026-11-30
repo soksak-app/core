@@ -121,6 +121,8 @@ function coreRegistry(host, report = (error) => { throw error; }) {
 // The trace tests run before the tests that gate events: the count of gated events leaves with a later batch, and a trace case
 // records the batches of its own events only.
 test("command timing names endpoint and UI commands at the registry boundary", () => withTrace("exposure-trace-command", async (wire) => {
+  wire.declareReply("performance:on", { result: null });
+  wire.declareReply("performance:off", { result: null });
   const made = createRegistry();
   made.declare("core", coreExposes());
   made.command("core.fixture.add", ({ n }) => n + 1);
@@ -133,6 +135,8 @@ test("command timing names endpoint and UI commands at the registry boundary", (
 }));
 
 test("registration tracing attributes core loss to its document and live request callback", () => withTrace("exposure-trace-registration", async (wire) => {
+  wire.declareReply("performance:on", { result: null });
+  wire.declareReply("performance:off", { result: null });
   const records = [];
   const traced = async () => {
     await flushEvents();
@@ -165,6 +169,10 @@ test("registration tracing attributes core loss to its document and live request
 }));
 
 test("a value that no watch takes is recorded in the trace with its reason", () => withTrace("exposure-registry-dropped-trace", async (wire) => {
+  wire.declareReply("performance:on", { result: null });
+  wire.declareReply("performance:off", { result: null });
+  wire.declareReply("exposureForward", { result: { result: null } });
+  wire.declareReply("exposureChanged", { result: null });
   const createTracedRegistry = createRegistry;
   const made = createTracedRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("core", coreExposes());
@@ -221,6 +229,7 @@ test("the registry registers the core declarations of the exposure file", () => 
 
 test("core entries answer requests and undeclared or unregistered names fail with their codes", async () => {
   const host = open("exposure-registry-core-entries");
+  wire.declareReply("exposureChanged", { result: null });
   const made = coreRegistry(host);
   assert.throws(() => made.status("core.fixture.other", () => 0, () => {}), /not declared/);
   assert.throws(() => made.declare("core", { status: [{ name: "probe.x", description: "x", schema: {} }] }), /core.<name>/);
@@ -337,6 +346,7 @@ test("the surface menu command is owned by the main document", { timeout: 5000 }
 test("a view rectangle uses the selected surface's current applied origin once", { timeout: 5000 }, async () => {
   const local = { x: 12, y: 24, width: 80, height: 30 };
   const made = coreRegistry(open("exposure-registry-view-rectangle"));
+  wire.declareReply("exposureForward", { result: { result: { x: 12, y: 24, width: 80, height: 30 } } });
   const placements = new Map([
     ["tab-a", { x: 215.25, y: 116.5, w: 400, h: 300, visible: true }],
     ["tab-b", { x: 700, y: 95, w: 200, h: 100, visible: true }],
@@ -381,6 +391,18 @@ test("mounted surface rectangles retain application coordinates after layout cha
     ["tab-c", { x: 457.5, y: 116, width: 233.5, height: 286.5 }],
   ]);
   const host = open("exposure-registry-rectangles-retain");
+  // The rectangles of the three tabs in the order of the nine forwards of the case: the first layout, the second layout, then the first again.
+  const first = [
+    { x: 210, y: 116, width: 233.5, height: 286.5 },
+    { x: 705, y: 116, width: 487, height: 286.5 },
+    { x: 457.5, y: 116, width: 233.5, height: 286.5 },
+  ];
+  const second = [
+    { x: 10, y: 116, width: 233.5, height: 286.5 },
+    { x: 505, y: 116, width: 487, height: 286.5 },
+    { x: 257.5, y: 116, width: 233.5, height: 286.5 },
+  ];
+  wire.declareReply("exposureForward", [...first, ...second, ...first].map((rect) => ({ result: { result: rect } })));
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe" });
   for (const surface of rectangles.keys()) made.registered({ surface, kind: "element", name: "probe.lines" });
@@ -406,6 +428,11 @@ test("an independent document retains its explicit origin", { timeout: 10000 }, 
 
 test("requests for surface names are forwarded to the preferred surface in the application document", { timeout: 10000 }, async () => {
   const host = open("exposure-registry-preferred-surface");
+  wire.declareReply("exposureForward", [
+    { result: { result: "tab-b" } },
+    { result: { result: "tab-a" } },
+    { result: { result: { x: 1, y: 2, width: 3, height: 4 } } },
+  ]);
   const made = coreRegistry(host);
   let preferred = [];
   made.configure({
@@ -434,6 +461,7 @@ test("requests for surface names are forwarded to the preferred surface in the a
 // A status of a plugin that two tab surfaces register is read from the surface that the request names, not from the other one.
 test("a status read that names a surface is forwarded to that surface when two surfaces register the status", { timeout: 10000 }, async () => {
   const host = open("exposure-registry-status-surface");
+  wire.declareReply("exposureForward", [{ result: { result: { screen: "tab-b" } } }, { result: { result: { screen: "tab-a" } } }]);
   const made = coreRegistry(host);
   const plugins = { "tab-a": "probe", "tab-b": "probe" };
   made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null });
@@ -465,6 +493,7 @@ test("the registry refuses a command declaration with timeout and keeps no time 
 
 test("a forwarded request carries no timeout", async () => {
   const host = open("exposure-registry-no-timeout");
+  wire.declareReply("exposureForward", { result: { result: null } });
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("core", coreExposes());
   const slow = probeExposes();
@@ -488,6 +517,8 @@ test("a forwarded request carries no timeout", async () => {
 // (exposureForward in docs/spec/exposure.md).
 function originRegistry(name) {
   const host = open(name);
+  // Every forward of both origin cases answers null.
+  wire.declareReply("exposureForward", { result: { result: null } });
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("core", coreExposes());
   made.declare("probe", probeExposes());
@@ -555,6 +586,8 @@ test("run executes a core command locally with schema checks", async () => {
 
 test("a watched surface status receives the values that the surface sends, and no forward waits for a change", async () => {
   const host = open("exposure-registry-watched-status");
+  wire.declareReply("exposureForward", { result: { result: null } });
+  wire.declareReply("exposureChanged", { result: null });
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe" });
   made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
@@ -583,6 +616,8 @@ test("a watched surface status receives the values that the surface sends, and n
 test("a status change that the host refuses is reported with the status name", async () => {
   const reported = [];
   const host = open("exposure-registry-change-refused");
+  wire.declareReply("exposureForward", { result: { result: null } });
+  wire.declareReply("exposureChanged", { error: "argument request.value is missing" });
   let refused;
   const refusal = new Promise((resolve) => { refused = resolve; });
   const made = coreRegistry(host, (error) => { reported.push(error.message); refused(); });
@@ -611,6 +646,7 @@ test("without a host the registry answers in the page and cannot forward", async
 
 test("a status watch that the surface refuses is not kept, so the next watch is forwarded again", async () => {
   const host = open("exposure-registry-watch-refused");
+  wire.declareReply("exposureForward", { result: { error: { code: 1003, message: "gone" } } });
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe" });
   made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
@@ -626,6 +662,11 @@ test("a status watch that the surface refuses is not kept, so the next watch is 
 test("an observation of a surface that ended is no failure, and its watch is forwarded again when the surface registers", async () => {
   let refuse = true;
   const host = open("exposure-registry-observation-ended");
+  wire.declareReply("exposureForward", [
+    { result: { error: { code: 1003, message: "surface tab-a closed" } } },
+    { result: { result: null } },
+    { result: { result: null } },
+  ]);
   const made = coreRegistry(host);
   const failures = [];
   made.configure({ surfacePlugin: () => "probe", failed: (error) => { failures.push(error.message); return true; } });
@@ -645,6 +686,7 @@ test("an observation of a surface that ended is no failure, and its watch is for
 
 test("an observation that another error refuses is reported as a failure", async () => {
   const host = open("exposure-registry-observation-failed");
+  wire.declareReply("exposureForward", { result: { error: { code: -32000, message: "the read threw" } } });
   const made = coreRegistry(host);
   const failures = [];
   made.configure({ surfacePlugin: () => "probe", failed: (error) => { failures.push(error.message); return true; } });
@@ -659,6 +701,7 @@ test("an observation that another error refuses is reported as a failure", async
 test("an observation chooses no surface that a drawing or a place left out, so no watch is forwarded to it", async () => {
   // A place closes the views that it leaves out before their own ends reach the registry (docs/spec/plugins.md#sections).
   const host = open("exposure-registry-left-out");
+  wire.declareReply("exposureForward", { result: { result: null } });
   const made = coreRegistry(host);
   const left = new Set(["tab-b"]);
   made.configure({ surfacePlugin: () => "probe", preferred: () => ["tab-b", "tab-a"], leftOut: (surface) => left.has(surface) });
@@ -687,6 +730,14 @@ test("a request to an unloaded surface fails with tab <id> is unloaded", async (
 
 test("surface pages register core surface entries, and requests can name the surface", async () => {
   const host = open("exposure-registry-surface-pages");
+  wire.declareReply("exposureForward", [
+    { result: { result: "core.surface.document@tab-a" } },
+    { result: { result: "core.surface.document@tab-b" } },
+    { result: { result: null } },
+    { result: { result: null } },
+    { result: { result: null } },
+  ]);
+  wire.declareReply("exposureChanged", { result: null });
   const made = coreRegistry(host);
   const plugins = { "tab-a": "probe", "tab-b": "probe" };
   made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => ["tab-a"] });
@@ -758,6 +809,7 @@ test("a handled settling failure is reported and does not reject the state-chang
 
 test("observe follows a surface status in the page, switches surfaces on registration, and stops on dispose", async () => {
   const host = open("exposure-registry-observe-follows");
+  wire.declareReply("exposureForward", { result: { result: null } });
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe", preferred: () => [] });
   // The surface sends its current value after the host forwarded the watch to it.
@@ -792,6 +844,10 @@ test("a section surface id is recognized by its sidebar and section form, and a 
 
 test("a request without surface chooses a tab surface, and a section surface answers only a request that names it", async () => {
   const host = open("exposure-registry-section-surface");
+  wire.declareReply("exposureForward", [
+    { result: { result: "tab-a" } },
+    { result: { result: "spc-aaaaaa/left/probe.tree" } },
+  ]);
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe", preferred: () => ["spc-aaaaaa/left/probe.tree"] });
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
@@ -809,6 +865,7 @@ test("a request without surface chooses a tab surface, and a section surface ans
 
 test("run forwards a plugin command to the named surface", async () => {
   const host = open("exposure-registry-run-forwards");
+  wire.declareReply("exposureForward", { result: { result: "tab-a" } });
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe" });
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
@@ -820,6 +877,7 @@ test("run forwards a plugin command to the named surface", async () => {
 
 test("runOwned runs a command of the plugin on the named surface, and otherwise on a tab surface of the plugin", async () => {
   const host = open("exposure-registry-run-owned");
+  wire.declareReply("exposureForward", [{ result: { result: "tab-a" } }, { result: { result: "tab-b" } }]);
   const made = coreRegistry(host);
   const plugins = { "tab-a": "probe", "tab-b": "probe", "spc-aaaaaa/left/probe.tree": "probe" };
   made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => ["tab-b"] });
@@ -837,6 +895,11 @@ test("runOwned runs a command of the plugin on the named surface, and otherwise 
 
 test("runOwned without surface runs a command on the calling section surface when it registered it", async () => {
   const host = open("exposure-registry-run-owned-caller");
+  wire.declareReply("exposureForward", [
+    { result: { result: "spc-aaaaaa/left/probe.tree" } },
+    { result: { result: "tab-a" } },
+    { result: { result: "spc-aaaaaa/left/probe.tree" } },
+  ]);
   const plugins = { "tab-a": "probe", "spc-aaaaaa/left/probe.tree": "probe", "spc-aaaaaa/left/probe.other": "probe" };
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => [] });
@@ -857,6 +920,12 @@ test("runOwned without surface runs a command on the calling section surface whe
 
 test("observe reports a failed watch, value read, or release instead of hiding it", async () => {
   const host = open("exposure-registry-observe-failed");
+  wire.declareReply("exposureForward", [
+    { result: { error: { code: -32000, message: "watch lost" } } },
+    { result: { result: null } },
+    { result: { error: { code: -32000, message: "read lost" } } },
+    { result: { error: { code: -32000, message: "unwatch lost" } } },
+  ]);
   const made = coreRegistry(host);
   const failures = [];
   made.configure({ surfacePlugin: () => "probe", failed: (error) => failures.push(error.message) });
@@ -879,6 +948,7 @@ test("observe reports a failed watch, value read, or release instead of hiding i
 
 test("a plugin state registers entries in the page that answer before surfaces and that observers follow", async () => {
   const host = open("exposure-registry-plugin-state");
+  wire.declareReply("exposureForward", { result: { result: "from tab-a" } });
   const made = coreRegistry(host);
   made.configure({ surfacePlugin: () => "probe" });
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
@@ -912,6 +982,7 @@ test("a plugin state registers entries in the page that answer before surfaces a
 test("an observation whose watch the surface refuses reports the error with its surface", async () => {
   const reported = [];
   const host = open("exposure-registry-watch-refuses-surface");
+  wire.declareReply("exposureForward", { result: { error: { code: -32000, message: "reader crashed" } } });
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("core", coreExposes());
   made.declare("probe", probeExposes());
@@ -927,6 +998,7 @@ test("an observation whose watch the surface refuses reports the error with its 
 test("an open dialog refuses an action on a core element and a surface element, and keeps their rectangles", { timeout: 5000 }, async () => {
   const local = { x: 12, y: 24, width: 80, height: 30 };
   const host = open("exposure-registry-open-dialog");
+  wire.declareReply("exposureForward", { result: { result: { x: 12, y: 24, width: 80, height: 30 } } });
   const made = coreRegistry(host);
   const button = document.querySelector('[data-expose="core.fixture.button"]');
   let inert = () => false;
@@ -962,6 +1034,19 @@ test("an open dialog refuses an action on a core element and a surface element, 
 // contract: endpoint.exposure-snapshot.groups-the-window, endpoint.exposure-snapshot.surface-parts
 test("a window snapshot holds the layout, the plugins, the group of the main document, one group per surface and the unregistered entries", async () => {
   const made = coreRegistry(open("exposure-registry-snapshot"));
+  wire.declareReply("exposureForward", [
+    {
+      result: {
+        result: {
+          status: [{ name: "probe.lines", description: "Lines.", schema: { type: "array" }, value: ["x"] }],
+          commands: [],
+          element: [{ name: "probe.lines", description: "Output.", items: [{ index: 0, role: null, text: "x", rect: { x: 12, y: 24, width: 80, height: 30 }, disabled: false, command: null, params: null }] }],
+        },
+      },
+    },
+    { result: { error: { code: 1003, message: "surface tab-b ended" } } },
+    { result: { result: { status: [], commands: [], element: [] } } },
+  ]);
   const unmark = markViewSurface("tab-a");
   const layout = { space: "spc-a", focused: "main", root: { card: "main", size: 1, frame: { x: 0, y: 0, width: 800, height: 600 }, tabs: [] } };
   const plugins = [{ plugin: "probe", name: "Probe", description: "Probe.", surface: { params: null, opens: [] } }];

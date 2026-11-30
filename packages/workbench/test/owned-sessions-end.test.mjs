@@ -12,6 +12,9 @@ const SIDECAR = "@scope/fixture-sidecar";
 const OWNER = "tab-aaaaa1";
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-end");
+// The host holds one session of the sidecar, which the page lists before it subscribes the surface.
+wire.declareReply("sidecarSessions", { result: { sessions: [{ session: "ses-keep", surface: "tab-aaaaa1", root: "/work/project", creation: "c-keep", size: { width: 640, height: 384, scale: 2 }, plugin: "fixture-session", program: null, params: { program: "claude", role: "manager-lead" } }] } });
+wire.declareReply("sidecarListen", { result: null });
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });

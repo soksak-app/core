@@ -42,6 +42,52 @@ const DECLARED = {
     [name, { program: "plugin:bin/account.mjs", args: PATTERNS }])),
 };
 
+// The replies of the host to the calls of each case, in the order of the calls: the folder of the accounts and the names that it holds,
+// and the outcome of each run of an account program (the stdout and stderr of the program, its exit code, and the run that is held).
+const FOLDER = "/Users/person/Library/Application Support/soksak/plugin-data/agents/accounts";
+const homes = (names) => ({ result: { folder: FOLDER, names } });
+const run = (code, stdout, stderr) => ({ result: { code, stdout, stderr, truncated: { stdout: false, stderr: false } } });
+const LOGGED_OUT = '{"login":false,"source":null,"until":null,"usage":[]}\n';
+const REPLIES = {
+  "accounts-status-read": {
+    accountHomes: [homes(["work", "personal"])],
+    accountRun: [
+      run(0, '{"login":true,"source":null,"until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}]}\n', ""),
+      run(1, "", "codex: command not found\n"),
+      run(0, "not json", ""),
+      run(0, LOGGED_OUT, ""),
+    ],
+  },
+  "accounts-add-remove": {
+    accountHomes: [homes(["work"]), homes(["work"])],
+    accountHomeCreate: [{ result: null }],
+    accountRun: [run(0, LOGGED_OUT, ""), run(0, "", "")],
+    accountHomeRemove: [{ result: null }],
+  },
+  "accounts-remove-logout-failed": {
+    accountHomes: [homes(["work"])],
+    accountRun: [run(1, "", "logout refused\n")],
+  },
+  "accounts-login": {
+    accountHomes: [homes([])],
+    accountRun: [
+      { result: null },
+      run(0, "", ""),
+      run(0, '{"login":true,"source":"환경 인증","until":"2026-12-01T09:00:00+09:00","usage":[{"label":"5시간","used":42,"resets":"2026-11-26T15:00:00+09:00"}]}\n', ""),
+      run(0, "", ""),
+      run(0, LOGGED_OUT, ""),
+    ],
+    accountRunCancel: [{ result: null }],
+  },
+  "accounts-login-failed": {
+    accountHomes: [homes(["work"])],
+    accountRun: [
+      run(1, "", "login refused\n"),
+      run(0, '{"login":true,"source":null,"until":null,"usage":[]}\n', ""),
+    ],
+  },
+};
+
 /** Settles the runs that the commands and the notices started. */
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 const store = (records) => { entries.agents = { accounts: { format: 1, value: records } }; };
@@ -50,6 +96,7 @@ const stored = () => entries.agents.accounts.value;
 /** The accounts over the host of the selected case, with the record of the shown errors. */
 function open(name) {
   const wire = selectPageWire(name);
+  for (const [key, replies] of Object.entries(REPLIES[name] ?? {})) wire.declareReply(key, replies);
   const shown = [];
   let changes = 0;
   const accounts = createAccounts({
@@ -131,6 +178,8 @@ test("a remove runs the logout of the account before it removes the record and t
 test("a login reports running until it ends, a cancel ends it, and a login and a logout read the status after them", { timeout: 5000 }, async () => {
   store([{ id: "work", kind: "claude" }]);
   const { wire, accounts } = open("accounts-login");
+  // The run of the login is held until the test cancels it; the cancel is the next call of the case.
+  wire.holdNext("accountRun");
   const first = accounts.login({ plugin: "agents", id: "work" });
   await settled();
   assert.equal(accounts.list("agents")[0].running, true);

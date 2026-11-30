@@ -14,6 +14,8 @@ const TIMEOUT = "the current image raster did not present within 10s; pending ta
 
 // The page-wire case of the first test is selected before host.js is imported, because host.js reads the host when it is imported.
 let wire = selectPageWire("layout-verify-state-recovered-ends-failure");
+// The waits of the surfaces answer that the surfaces presented.
+wire.declareReply("waitPresented", { result: null });
 
 const dom = new JSDOM('<header></header><div id="plane"></div>');
 globalThis.window = dom.window;
@@ -68,6 +70,7 @@ test("a presentation after a failed presentation ends the failure of the page la
 
 test("a presentation after a failed presentation withdraws the toast of that failure", async () => {
   wire = selectPageWire("layout-verify-state-banner-withdrawn");
+  wire.declareReply("waitPresented", { result: null });
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);
@@ -85,6 +88,7 @@ test("a presentation after a failed presentation withdraws the toast of that fai
 
 test("a presentation after a failed presentation leaves another error toast", async () => {
   wire = selectPageWire("layout-verify-state-other-error-kept");
+  wire.declareReply("waitPresented", { result: null });
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);
@@ -104,6 +108,9 @@ test("a presentation after a failed presentation leaves another error toast", as
 
 test("while a surface has not presented, the presentation of another render leaves the failure, and the presentation of that surface withdraws it", async () => {
   wire = selectPageWire("layout-verify-state-surface-held");
+  // The wait of the surface is held until the test releases it.
+  wire.declareReply("waitPresented", { result: null });
+  wire.holdNext("waitPresented");
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);
@@ -125,6 +132,8 @@ test("while a surface has not presented, the presentation of another render leav
 // A wait that ends without the presentation asks nothing again by itself: the next presented render asks again.
 test("a wait for the surfaces that fails leaves the failure, and the next presented render asks again and withdraws it", async () => {
   wire = selectPageWire("layout-verify-state-wait-refused");
+  // The first wait fails with the timeout of the surface, and the second wait presents.
+  wire.declareReply("waitPresented", [{ error: TIMEOUT }, { result: null }]);
   const waits = () => wire.calls.filter(({ name }) => name === "waitPresented").length;
   const state = { fail: true };
   const page = layoutWith(state);
@@ -146,6 +155,9 @@ test("a wait for the surfaces that fails leaves the failure, and the next presen
 
 test("a layout that fails during the wait keeps its failure", async () => {
   wire = selectPageWire("layout-verify-state-layout-fails-in-wait");
+  // The wait is held until the test releases it.
+  wire.declareReply("waitPresented", { result: null });
+  wire.holdNext("waitPresented");
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);
@@ -179,6 +191,7 @@ test("a failure that repeats keeps its toast", async () => {
 
 test("an error of another source with the text of the failure keeps its toast", async () => {
   wire = selectPageWire("layout-verify-state-same-text-other-source");
+  wire.declareReply("waitPresented", { result: null });
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);
@@ -196,6 +209,7 @@ test("an error of another source with the text of the failure keeps its toast", 
 
 test("with no plane shown, a cleared failure leaves no failed row in the verification rows", async () => {
   wire = selectPageWire("layout-verify-state-no-plane-cleared");
+  wire.declareReply("waitPresented", { result: null });
   const state = { fail: true };
   const page = layoutWith(state);
   page.onLayout(new Map(), () => {}, new Map(), 40, () => true, []);

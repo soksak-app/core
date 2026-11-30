@@ -7,6 +7,9 @@ import { selectPageWire } from "@soksak/runtime";
 // The host calls of the page are answered by the page-wire case of the test (docs/spec/cases/page-wire/README.md). The case is selected
 // before the workbench modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("installed-plugins-activation-window-active");
+// The host answers the plugin state with no registry and no installed plugin, and the application update with version 0.0.8 and no update.
+wire.declareReply("pluginsState", { result: { registry: null, index: null, folders: 0, installed: { plugins: {}, sidecars: {} } } });
+wire.declareReply("appUpdateState", { result: { version: "0.0.8", available: null } });
 const { followActivation } = await import("../installed-plugins.js");
 const { flushEvents } = await import("../page-log.js");
 const { logGate } = await import("../log-gate.js");

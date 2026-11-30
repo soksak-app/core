@@ -13,6 +13,13 @@ const OWNER = "tab-aaaaa1";
 const OPEN_SIZE = { width: 640, height: 384, scale: 2 };
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-apply");
+// The host opens the session with the creation of the page, resizes it, and ends it; the listener of the surface is subscribed.
+wire.declareReply("sidecarListen", { result: null });
+wire.declareReply("sidecarSend", [
+  { result: { session: "ses-1", creation: "$creation-1" } },
+  { result: { session: "ses-1", size: { width: 794, height: 1200, scale: 1 } } },
+  { result: { session: "ses-1", ended: true } },
+]);
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });

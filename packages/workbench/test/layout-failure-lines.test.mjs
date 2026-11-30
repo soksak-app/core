@@ -105,6 +105,8 @@ test("a layout failure that no command waits for writes one workbench error line
 
 test("a successful presentation reports completion", async () => {
   const wire = selectPageWire("layout-failure-lines-presented");
+  // The wait for the presented surfaces answers that they presented.
+  wire.declareReply("waitPresented", { result: null });
   const page = createPageLayout({
     document, showError, setVerify: () => {}, log: () => {}, surfaces,
     plane: {}, compositor: {}, textSize: () => 1, rendered: async () => {},

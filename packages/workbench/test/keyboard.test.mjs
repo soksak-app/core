@@ -310,6 +310,9 @@ test("a release while the ring is on a surface that the host does not hold decid
 test("a release while a keyboard call has no answer sends its decided call", { timeout: 5000 }, async () => {
   await b.reset();
   const release = holdFocus();
+  // The focus call of the card and the decided call after the release are held until the test releases them.
+  wire.holdNext("surfaceFocus");
+  wire.holdNext("surfaceFocus");
   b.plane.focusCard(otherCard(b));
   await b.idle();
   b.forgetEnds();
@@ -452,6 +455,7 @@ async function placementEnd() {
 test("a placement ends when the host answered the keyboard call to the new tab", { timeout: 5000 }, async () => {
   await b.reset();
   const release = holdFocus();
+  wire.holdNext("surfaceFocus");
   b.plane.addTabTo(b.plane.focused(), pluginId, null);
   const { end, ended } = await placementEnd();
   assert.equal(b.calls().at(-1), b.ringSurface(), "the placement sent no keyboard call to the new tab");
@@ -463,6 +467,7 @@ test("a placement ends when the host answered the keyboard call to the new tab",
 test("a placement ends when the host answered the keyboard call that went before it", { timeout: 5000 }, async () => {
   await b.reset();
   const release = holdFocus();
+  wire.holdNext("surfaceFocus");
   b.plane.focusCard(otherCard(b));
   await b.idle();
   assert.equal(b.calls().at(-1), b.ringSurface(), "the move of the ring sent no keyboard call ahead of the placement");

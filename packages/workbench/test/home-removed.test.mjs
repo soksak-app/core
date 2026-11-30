@@ -9,6 +9,8 @@ import { host, selectPageWire } from "@soksak/runtime";
 import exposureFile from "../exposure.json" with { type: "json" };
 
 const wire = selectPageWire("home-removed-project");
+// The folder answer of the host for the missing root: it names another folder (root and identity), which the home reads as a missing folder.
+wire.declareReply("projectFolder", { result: { root: "/work/a", identity: "1:1" } });
 const dom = new JSDOM(readFileSync(new URL("../index.html", import.meta.url), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
 dom.window.matchMedia = (query) => ({ media: query, matches: true, addEventListener: () => {}, removeEventListener: () => {} });
 globalThis.window = dom.window;

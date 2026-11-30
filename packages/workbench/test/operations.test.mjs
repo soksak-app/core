@@ -40,6 +40,9 @@ test("an operation starts with an identifier of the page and the first event of 
 
 test("a call that continues an operation passes its identifiers to the transport and states them in workbench.call", async () => {
   const wire = selectPageWire("operations-continue");
+  wire.declareReply("pluginsRun:install", { result: null });
+  wire.declareReply("bad", { error: "refused" });
+  wire.declareReply("plain", { result: null });
   const transport = settlingCalls(host.call);
   const seen = [];
   observeHostCalls((call) => seen.push(call));
@@ -59,6 +62,8 @@ test("a call that continues an operation passes its identifiers to the transport
 
 test("a plugin operation is stored first and carried out with the same identifiers", async () => {
   const wire = selectPageWire("operations-plugin");
+  wire.declareReply("pluginsRun:install", { result: null });
+  wire.declareReply("pluginsState", { result: { registry: null, index: null, folders: 0, installed: { plugins: {}, sidecars: {} } } });
   const operations = createPluginOperations({ host, loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.run("install", "tty");
   await flushEvents();
@@ -71,6 +76,10 @@ test("a plugin operation is stored first and carried out with the same identifie
 
 test("the application update passes one identifier to its stage and its apply", async () => {
   const wire = selectPageWire("operations-update");
+  // The host offers version 0.0.9 with its release, and stages and applies the bundle of that release.
+  wire.declareReply("appUpdateState", { result: { version: "0.0.8", available: { version: "0.0.9", release: { url: "https://github.com/soksak-app/core/releases/download/v0.0.9/soksak-0.0.9-darwin-arm64-wailsv3.zip", sha256: "0000000000000000000000000000000000000000000000000000000000000000" } } } });
+  wire.declareReply("appUpdateStage", { result: { bundle: "/stage/soksak.app" } });
+  wire.declareReply("appUpdateApply", { result: null });
   const update = createAppUpdate({ host, changed: () => {} });
   await update.refresh();
   await update.update();
@@ -86,6 +95,10 @@ test("the application update passes one identifier to its stage and its apply", 
 
 test("the window and project calls of the host take the identifiers of their operation", async () => {
   const wire = selectPageWire("operations-window");
+  wire.declareReply("windowNew", { result: null });
+  wire.declareReply("windowClose", { result: null });
+  wire.declareReply("windowCloseKept", { result: null });
+  wire.declareReply("projectOpen", { result: { local: true } });
   const windows = hostWindows(host);
   const cids = ["p1.7"];
   await windows.newWindow(cids);

@@ -7,6 +7,8 @@ import { selectPageWire } from "@soksak/runtime";
 // Each test selects its case before it calls the modules below, which read the host when they are imported. The first case is
 // selected here for the imports; each test selects its own case.
 let wire = selectPageWire("exposure-reply-wait");
+// The page sends each reply of a request to the host, which accepts it.
+wire.declareReply("exposureReply", { result: null });
 const { connectExposure, registry, whenRepliesSent } = await import("../exposure.js");
 const { logGate } = await import("../log-gate.js");
 const { flushEvents } = await import("../page-log.js");
@@ -39,6 +41,7 @@ test("whenRepliesSent resolves after the reply of a running command request is s
 
 test("a command request is the event workbench.command with its name, duration and outcome", async () => {
   wire = selectPageWire("exposure-reply-command-events");
+  wire.declareReply("exposureReply", { result: null });
   registry.declare("core", { status: [], element: [], commands: [
     { name: "core.fixture.fine", description: "Succeeds.", params: { type: "object", properties: {} }, result: { type: "null" } },
     { name: "core.fixture.broken", description: "Fails.", params: { type: "object", properties: {} }, result: { type: "null" } },
@@ -63,6 +66,7 @@ test("a command request is the event workbench.command with its name, duration a
 
 test("the reply of a surface request without a view mark or surface port passes the reply gate", async () => {
   wire = selectPageWire("exposure-reply-surface-gated");
+  wire.declareReply("exposureReply", { result: null });
   // A view whose page has not mounted has neither mark nor port, so the page answers its request itself; that reply is a reply of the surface.
   const { gateSurfaceReplies } = await import("../exposure.js");
   registry.declare("core", { status: [], element: [], commands: [{
@@ -87,6 +91,7 @@ test("the reply of a surface request without a view mark or surface port passes 
 
 test("whenRepliesSent ends the diagnostic holds of surface replies, so a reload sends the held reply", async () => {
   wire = selectPageWire("exposure-reply-held-reply");
+  wire.declareReply("exposureReply", { result: null });
   const { gateSurfaceReplies } = await import("../exposure.js");
   const { createSurfaceReplyHold } = await import("../surface-reply-hold.js");
   registry.declare("core", { status: [], element: [], commands: [{

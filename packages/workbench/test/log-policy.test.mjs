@@ -55,6 +55,8 @@ test("a setting that names a class or a level outside the contract is refused be
 
 test("a refusal of the host is the error of the call, and the gate of the page keeps the policy that the setting gave", async () => {
   const wire = selectPageWire("log-policy-refused");
+  // The host refuses the policy of the event writer, which has no policy file.
+  wire.declareReply("log:policy", { error: "this event writer has no policy file" });
   try {
     // The text is the error of the event writer that has no policy file, as the host answers it (log-policy-refused).
     await assert.rejects(setLogPolicy({ call: "warn" }), /this event writer has no policy file/);

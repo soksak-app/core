@@ -23,6 +23,8 @@ const windowOf = (tabs) => [{ id: "p1", spaces: [{ id: "s1", layout: { state: { 
 
 test("the activity of a tab follows the watch of its surface, which starts when the surface registers and ends when the tab leaves", { timeout: 5000 }, async () => {
   const wire = selectPageWire("activity-follow-watches");
+  // The forwarded watch and unwatch of each tab answer null, in the order of the four calls of the case.
+  wire.declareReply("exposureForward", Array.from({ length: 4 }, () => ({ result: { result: null } })));
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("probe", { status: [STATE] });
   made.configure({ surfacePlugin: () => "probe" });

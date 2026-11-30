@@ -16,6 +16,14 @@ const LARGE_CARD = { width: 1000, height: 600, scale: 2 };
 const SMALL_CARD = { width: 800, height: 500, scale: 2 };
 // The page-wire case answers every call of the page in order; it is selected before the modules that read the host are imported.
 const wire = selectPageWire("owned-sessions-frame");
+// The host opens the session with the creation of the page, resizes it to the card sizes of the test, and ends it.
+wire.declareReply("sidecarListen", { result: null });
+wire.declareReply("sidecarSend", [
+  { result: { session: "ses-1", creation: "$creation-1" } },
+  { result: { session: "ses-1", size: { width: 1000, height: 600, scale: 2 } } },
+  { result: { session: "ses-1", size: { width: 800, height: 500, scale: 2 } } },
+  { result: { session: "ses-1", ended: true } },
+]);
 
 const markup = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const dom = new JSDOM(markup, { url: "http://localhost/", pretendToBeVisual: true });
@@ -65,6 +73,7 @@ begin({ common: { "diagnostics.log": { lifecycle: "info" } }, open: [], projects
 test("a shown session takes the card size at once, and a card frame sends a resize only when the size changed and none is pending", { timeout: 5000 }, async () => {
   const { session } = await openOwnedSession({ plugin: SESSION, params: { name: "agent" }, size: OPEN_SIZE }, OWNER);
   // Showing the session sends the size of its card at once, and the resize is held by the case until the test releases it.
+  wire.holdNext("sidecarSend");
   bindShown(session, OWNER, LARGE_CARD);
   await drained();
   assert.deepEqual(ownedSessionsState(), [{ session, plugin: SESSION, owner: OWNER, shownBy: OWNER, program: null, params: { name: "agent" } }]);

@@ -19,6 +19,8 @@ const windowOf = (tabs) => [{ id: "p1", spaces: [{ id: "s1", layout: { state: { 
 
 test("two tabs of one card that show owned sessions each report their own program state", { timeout: 5000 }, async () => {
   const wire = selectPageWire("activity-program-tabs");
+  // The forwarded watch of each tab answers null, in the order of the two calls of the case.
+  wire.declareReply("exposureForward", Array.from({ length: 2 }, () => ({ result: { result: null } })));
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("probe", { status: [PROGRAM] });
   made.configure({ surfacePlugin: () => "probe" });

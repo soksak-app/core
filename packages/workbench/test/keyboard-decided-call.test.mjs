@@ -7,6 +7,7 @@ import { selectPageWire } from "@soksak/runtime";
 
 // The host calls of the page are answered by the case of this test; it is selected before host.js is imported, because the page reads the host when it is imported.
 const wire = selectPageWire("keyboard-decided-call-order");
+wire.declareReply("overlayShow", { result: { x: 0, y: 0, w: 10, h: 10 } });
 const dom = new JSDOM('<body><div id="plane"></div><div id="menu" data-native-modal="menu" aria-label="Menu" style="border-top-color: rgb(7, 8, 9); background-color: rgb(10, 11, 12); border-top-left-radius: 4px"></div></body>', { url: "https://example.test/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
@@ -14,12 +15,15 @@ globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
 const { orderedCallsAnswered, overlay, surfaces } = await import("../host.js");
 
 test("a decided call goes out while an earlier ordered call has no answer, and a later ordered call follows its answer", async () => {
+  // The show and the decided call are held until the test releases them.
+  wire.holdNext("overlayShow");
   overlay.show(document.getElementById("menu"), { x: 0, y: 0, w: 10, h: 10 }, () => {});
   // The promise of the queue at this point ends when the show is answered, which is the last ordered call sent so far.
   const showAnswered = orderedCallsAnswered();
   // The show is sent after one turn of the page, so the test waits for that turn before it reads the calls.
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(wire.calls.map((call) => call.name), ["overlayShow"]);
+  wire.holdNext("surfaceFocus");
   surfaces.focus("tab-a", true);
   assert.deepEqual(wire.calls.map((call) => call.name), ["overlayShow", "surfaceFocus"], "the decided call waited for the earlier ordered call");
   assert.deepEqual(wire.calls[1].payload, { surface: "tab-a", decided: true });

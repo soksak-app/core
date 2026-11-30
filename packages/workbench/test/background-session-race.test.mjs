@@ -29,6 +29,8 @@ test("a background session whose tab closes before its subscription finished end
   globalThis.CSS = dom.window.CSS;
   globalThis.PointerEvent = dom.window.PointerEvent;
   globalThis.MouseEvent = dom.window.MouseEvent;
+  // The subscription of the background listener answers null; the first subscription is held until the test releases it.
+  wire.declareReply("sidecarListen", [{ result: null }, { result: null }]);
   const planeEl = document.getElementById("plane");
   Object.defineProperty(planeEl, "clientWidth", { value: 800 });
   Object.defineProperty(planeEl, "clientHeight", { value: 600 });
@@ -58,6 +60,7 @@ test("a background session whose tab closes before its subscription finished end
   const plane = await import("../plane.js");
   try {
     plane.onLayout((made, draw) => draw());
+    wire.holdNext("sidecarListen");
     plane.adopt(plane.fresh(), "spc-aaaaaa");
     const hidden = plane.currentGrid().card("main").data.tabs[1].id;
     await settled();

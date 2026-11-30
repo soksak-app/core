@@ -23,15 +23,19 @@ const errorLines = (wire) => wire.calls
 
 test("view placement waits for the latest host theme reply", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-theme-placement-order");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   try {
     const { surfaces } = await import("../host.js?theme-placement-order");
+    // Each theme reply is held until the test releases it.
+    wire.holdNext("setTheme");
     const first = surfaces.theme({ scheme: "first", tokens: { "--bg": "#111" } });
     const placing = surfaces.place(viewRecord());
     await settled();
     assert.deepEqual(names(wire), ["setTheme"], "the view placement started before the first theme reply");
 
+    wire.holdNext("setTheme");
     const second = surfaces.theme({ scheme: "second", tokens: { "--bg": "#222" } });
     wire.release();
     await settled();
@@ -48,12 +52,14 @@ test("view placement waits for the latest host theme reply", { timeout: 5000 }, 
 
 test("view placement rechecks the theme after its reply continuation", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-theme-placement-microtask");
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   try {
     const { surfaces } = await import("../host.js?theme-placement-microtask");
     // The position of the request of the second theme among the host calls: the number of calls that the page had sent when it made the request.
     let requestedAt = -1;
+    wire.holdNext("setTheme");
     const first = surfaces.theme({ scheme: "first", tokens: {} });
     const placing = surfaces.place(viewRecord());
     await settled();
@@ -61,6 +67,7 @@ test("view placement rechecks the theme after its reply continuation", { timeout
 
     const second = first.then(() => {
       requestedAt = wire.calls.length;
+      wire.holdNext("setTheme");
       return surfaces.theme({ scheme: "second", tokens: {} });
     });
     wire.release();
@@ -86,6 +93,9 @@ test("view placement rechecks the theme after its reply continuation", { timeout
 
 test("a failed theme reply refuses view placement and reports the host error", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-theme-placement-failure");
+  // The host refuses the theme, and the placement that follows it is still answered with the chrome of the host.
+  wire.declareReply("setTheme", { error: "theme setter refused" });
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   try {
@@ -110,6 +120,8 @@ test("a failed theme reply refuses view placement and reports the host error", {
 
 test("a failed theme reply with no view still uses the host error path", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-theme-placement-error-only");
+  wire.declareReply("setTheme", { error: "theme setter refused" });
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   try {
