@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1770: 기록이 다시 쓰는 start case는 자신이 쓰는 이전 start case의 변수를 선언한다.
+- F1771: 기록된 응답은 실행의 호출이 보낸 값의 page 변수를 유지한다.
 - F1769: page-wire 기록은 선언된 자리의 두 번째 measured 값을 새 page 변수로 이름 지으므로, Go producer가 시각을 보낸다.
 - F1768: page-wire 기록은 case의 change step 변수를 유지하므로, projects switch case가 다시 Go producer를 통과한다.
 - F1765: page-wire host 변수는 자기 호출의 응답만 이름 짓고, 기록은 그 밖의 값을 기록한 그대로 쓴다.

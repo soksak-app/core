@@ -22128,6 +22128,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1770",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "start = startCaseOf(directory, name, recorded, { ...(kase.variables ?? {})" }],
+    tests: [{ file: "packages/workbench/test/page-wire-start-mark.test.mjs", id: "a recording that writes a start case again declares the variables of the earlier start case that its steps keep" }],
+    expected: "A start case that a recording writes again declares the variables of the earlier start case that its steps use.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1771",
+    implementation: [{ file: "packages/plugin-api/wire-case.js", symbol: "keptValues.has(old.slice(1)) && isDeepStrictEqual(keptValues.get(old.slice(1)), recordedValue)" }],
+    tests: [{ file: "packages/workbench/test/page-wire-record-variables.test.mjs", id: "a recording names the identifier that a call of the run bound in a reply that the test declares by the variable of the case" }],
+    expected: "A recorded reply keeps the page variable whose value a call of the run sent.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

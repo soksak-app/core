@@ -23,7 +23,7 @@ const wire = selectPageWire("plane-save-refusal-session");
 const LONG_CAUSE = `write refused ${"x".repeat(1100)}`;
 wire.declareReply("exposureForward", { result: { error: { code: -32000, message: LONG_CAUSE } } });
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
-wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 const drained = () => new Promise((resolve) => setImmediate(resolve));
 
 test(behaviorName, { timeout: 5000 }, async (t) => {

@@ -236,3 +236,35 @@ test("a recording keeps the literal that the case declares at the path of a call
     else process.env.PAGE_WIRE_RECORD = saved;
   }
 });
+
+test("a recording names the identifier that a call of the run bound in a reply that the test declares by the variable of the case", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-reply-variable-"));
+  const file = join(directory, "reply-variable-record.json");
+  const initial = {
+    name: "reply-variable-record",
+    description: "A case of the reply variable recorder test.",
+    replay: true,
+    variables: { "main-surface": { type: "string", example: "tab-main00", source: "page" } },
+    steps: [
+      { call: { name: "presentSurfaces", payload: { placements: [{ id: "$main-surface" }] } } },
+      { reply: { result: [{ id: "$main-surface" }] } },
+    ],
+  };
+  writeFileSync(file, `${JSON.stringify(initial, null, 2)}\n`);
+  const saved = process.env.PAGE_WIRE_RECORD;
+  process.env.PAGE_WIRE_RECORD = "reply-variable-record";
+  try {
+    const wire = openPageWire("reply-variable-record", pathToFileURL(`${directory}/`));
+    // The test declares the reply with the identifier that the page issued in this run.
+    wire.declareReply("presentSurfaces", { result: [{ id: "tab-q1w2e3" }] });
+    await wire.call("presentSurfaces", { placements: [{ id: "tab-q1w2e3" }] });
+    await wire.finish();
+    const written = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(written.steps, initial.steps);
+    assert.equal(written.variables["main-surface"].example, "tab-q1w2e3");
+  } finally {
+    if (saved === undefined) delete process.env.PAGE_WIRE_RECORD;
+    else process.env.PAGE_WIRE_RECORD = saved;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

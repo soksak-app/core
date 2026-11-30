@@ -740,7 +740,8 @@ export function openPageWire(name, directory = CASE_DIRECTORY) {
     if (startSteps !== undefined && isDeepStrictEqual(wire.keptSteps(startSteps, 0), startSteps)) {
       startLength = recorded.length;
     } else {
-      start = startCaseOf(directory, name, recorded, { ...(own.variables ?? {}), ...wire.recordedVariables, ...SHAPE.hostVariables }, pendingStarts);
+      // The composed case holds the variables of the earlier start case and of the case, so a variable that a kept start step uses is declared.
+      start = startCaseOf(directory, name, recorded, { ...(kase.variables ?? {}), ...wire.recordedVariables, ...SHAPE.hostVariables }, pendingStarts);
       startLength = recorded.length;
       // A case without a start member holds all its steps; the steps after the mark are the ones that follow its start length.
       if (own.start === undefined) oldSteps = (own.steps ?? []).slice(startLength);

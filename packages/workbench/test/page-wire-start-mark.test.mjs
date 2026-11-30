@@ -187,3 +187,29 @@ test("a recording whose mark follows no call writes no start case and no start m
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+// A start case that a recording writes again declares each variable of the earlier start case that its steps keep, such as a host
+// variable that the earlier start case declared.
+test("a recording that writes a start case again declares the variables of the earlier start case that its steps keep", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+  try {
+    const PRESENTED = [{ call: { name: "waitPresented" } }, { reply: { result: "$presented-ms" } }];
+    writeCase(directory, "start-old", { variables: { "presented-ms": { type: "number", example: 12.5 } }, steps: [...PRESENTED, ...START_STEPS] });
+    writeCase(directory, "record-start-variable", { start: "start-old", steps: OWN_STEPS });
+    await withRecord("record-start-variable", async () => {
+      const wire = openPageWire("record-start-variable", pathToFileURL(`${directory}/`));
+      wire.declareReply("waitPresented", { result: "$presented-ms" });
+      await wire.call("waitPresented");
+      wire.markStart();
+      await play(wire, OWN_STEPS);
+      await wire.finish();
+    });
+    const written = readCase(directory, "record-start-variable");
+    assert.notEqual(written.start, "start-old");
+    const start = readCase(directory, written.start);
+    assert.deepEqual(start.steps, PRESENTED);
+    assert.deepEqual(start.variables, { "presented-ms": { type: "number", example: 12.5 } });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

@@ -14,7 +14,7 @@ import { pageMemorySaver } from "./support/memory-saver.mjs";
 const pluginId = "fixture-space-close";
 const wire = selectPageWire("space-close-asks-session");
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
-wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 // The native open of the project answers that the project is local and its data is staged, the reply that the case holds.
 wire.declareReply("projectOpen", { result: { local: true, staged: true } });
 

@@ -20,7 +20,7 @@ const saveName = `${pluginId}.save`;
 // The case is selected before the modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("plane-close-modified-session");
 // The overlay that shows the close question answers with the anchor rect of its tab; a recording answers with this declared reply.
-wire.declareReply("overlayShow", { result: { x: "$tab-bytes", y: "$tab-bytes", w: 1, h: 1 } });
+wire.declareReply("overlayShow", { result: { x: 2, y: 2, w: 1, h: 1 } });
 // The save commands of the surface answer in the order of the saves: a save that succeeds, a refusal, a refusal with another text, then successes.
 wire.declareReply("exposureForward", [
   { result: { result: null } },

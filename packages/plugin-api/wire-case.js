@@ -559,6 +559,9 @@ export function createWire(name, kase, shape) {
           }
           // A reply value keeps the variable when it equals the example of the variable, as the comment of keptSteps states.
           if (mode !== "call" && isDeepStrictEqual(spec.example, recordedValue)) return old;
+          // A reply value keeps a page variable when it is the value that an earlier call of this run sent under the variable, such as an
+          // identifier that the page issued and a reply of the test names.
+          if (mode !== "call" && spec.source === "page" && keptValues.has(old.slice(1)) && isDeepStrictEqual(keptValues.get(old.slice(1)), recordedValue)) return old;
         }
         const host = mode === "call" ? undefined : hostVariableOf(recordedValue);
         if (host !== undefined) return `$${host}`;

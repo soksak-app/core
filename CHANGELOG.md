@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1770: A start case that a recording writes again declares the variables of the earlier start case that it uses.
+- F1771: A recorded reply keeps the page variable whose value a call of the run sent.
 - F1769: A page-wire recording names a second measured value at a declared place by a new page variable, so the Go producer sends a time.
 - F1768: A page-wire recording keeps the variables of the change steps of a case, so the projects switch cases pass the Go producer again.
 - F1765: A page-wire host variable names only the reply of its call, and a recording writes every other value as recorded.
