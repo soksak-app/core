@@ -134,8 +134,9 @@ for (const app of Object.values(APPS)) {
     await keepCommonSettings(s);
     const card = (await s.get("core.grid")).cards.find((item) => item.tabs?.some((tab) => tab.plugin === plugin));
     assert.ok(card, `no ${plugin} card`);
-    // The room of 250 points holds one 190-point side but not two (docs/spec/example-model.md).
-    await cardWithRoom(s, card.id, plugin, 250);
+    // The room of 200 points holds one 190-point side, and two sides shown in proportion would be 100 points, smaller than the
+    // sidebar minimum of 120, so one of them folds (docs/spec/example-model.md).
+    await cardWithRoom(s, card.id, plugin, 200);
     const set = (await s.get("core.settings")).values.sets[0];
     for (const side of ["top", "bottom"]) await s.run("core.card.sidebar.set", { card: card.id, side, set: set.id });
     const panelsOf = (grid) => grid.cards.find((item) => item.id === card.id).sidebars;
@@ -190,8 +191,9 @@ for (const app of Object.values(APPS)) {
 
     const start = (await s.get("core.grid")).cards.find((item) => item.tabs.length);
     assert.ok(start, "no content card to hold panels");
-    // The room of 250 points holds one 190-point side but not two (docs/spec/example-model.md).
-    const grid0 = await cardWithRoom(s, start.id, plugin, 250);
+    // The room of 200 points holds one 190-point side, and two sides shown in proportion would be 100 points, smaller than the
+    // sidebar minimum of 120, so one of them folds (docs/spec/example-model.md).
+    const grid0 = await cardWithRoom(s, start.id, plugin, 200);
     let card0 = grid0.cards.find((item) => item.id === start.id);
     assert.ok(card0, "no content card to hold panels");
     // The tab switch check always uses a tab of another plugin. If the card has none, it adds a tab of the second layout probe
