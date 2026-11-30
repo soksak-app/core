@@ -653,7 +653,7 @@ The page lists the sets. Each set row shows:
 
 - The name, or `(이름 없음)` when the name is empty.
 - The layout badge `탭` or `목록` (neutral).
-- The line `· 쓰는 곳: <list>` when a link uses the set. The list names the sides (`왼쪽`) and the plugin windows (`<plugin name> 창 <side>`). The line is absent when no link uses the set.
+- The line `· 쓰는 곳: <list>` when a link or a card uses the set. The list names the sides (`왼쪽`) and the plugin windows (`<plugin name> 창 <side>`) in link order, then the cards that chose the set, per space of the projects that the shown scope covers (every project without its own sets for the common scope, the selected project for the project scope), as `<space> 카드 <n>개`, with `<project> · ` before it in the common scope. A card chose a set when one of its sides stores it. The line follows each stored change of a layout, and is absent when nothing uses the set.
 - The section chips. A chip shows the section name. A section of a plugin that is not loaded shows its chip with a dashed border in the muted tone and its name struck through, with the tooltip `<name>(<id>) 플러그인 필요` ([missing plugins](plugins.md#missing-plugins)). A set without sections shows `섹션 없음`.
 - The button `편집` (secondary, sm), which runs `core.settings-tab.edit {set}`, and the button `삭제` (ghost, sm).
 
@@ -661,7 +661,7 @@ While a set is edited its row shows the button `완료` (primary, sm) in place o
 
 Each set row is the element `core.settings-tab.set-card` with the set id as its item, drawn as a card of the design's `.set-row`: a border of 1 point, a padding of 10 points at the top and the bottom and 12 points at the start and the end. The name, the layout badge, the usage line and the section chips fill its first column, and its buttons stand in a second column at the end of the same row. The head holds the name, the badge and the usage line 6 points apart (`set-card-name-gap`), and the lines of the first column stand 6 points apart (`set-card-line-gap`). The card of the edited set has the rail color as its edge, which is the `acc` of the design.
 
-Pressing `삭제` runs `core.settings-tab.confirm {kind: "set", id, answer: "ask"}`, which shows a confirmation under the row: `쓰는 곳은 “사용 안 함”이 된다.` when a link uses the set, else `삭제할까?`. The buttons are `취소` (ghost, sm), which runs the same command with `answer: "no"`, and `삭제` (danger, sm), which runs it with `answer: "yes"`. A `yes` answer runs `core.settings.sets.delete {id, scope}`.
+Pressing `삭제` runs `core.settings-tab.confirm {kind: "set", id, answer: "ask"}`, which shows a confirmation under the row: `쓰는 곳은 “사용 안 함”이 된다.` when a link or a card uses the set, else `삭제할까?`. The buttons are `취소` (ghost, sm), which runs the same command with `answer: "no"`, and `삭제` (danger, sm), which runs it with `answer: "yes"`. A `yes` answer runs `core.settings.sets.delete {id, scope}`.
 
 The button `새 세트` (plus icon) runs `core.settings.sets.create {scope}`, which adds a set titled `새 세트` with layout `list` and no sections, and opens the editor for it.
 
@@ -752,14 +752,14 @@ The settings files are read only in their current form, and the page does not co
 
 A set is `{id, title, sections, layout}`:
 
-- `id`: a non-empty string, unique in the list. A created set receives `set-<n>` with the smallest positive `n` that no set in the list uses.
+- `id`: a non-empty string, unique in the list. A created set receives `set-<n>` with the smallest positive `n` that no set in the list uses and no card of a space of any project chose, so a deleted set that a card still names does not come back as a new set.
 - `title`: a string of 1 to 40 characters.
 - `sections`: section ids without repetition.
 - `layout`: `list` or `tabs` ([plugins](plugins.md#sections)).
 
 A link is `{place, plugin, set}` with the rules of `environment.json` `sidebars.links`. The effective `sets` and `links` are validated with the plugin-api functions `validateSidebars` and `checkSidebarReferences`, which also validate `environment.json` `sidebars`. The native workbench checks the same rules with the same messages, and a window takes the lists that the check accepted without a second check. The check runs when settings load and before a change is stored. A set that names a section its loaded plugin does not declare, a card-side link naming a loaded plugin without a surface, or a link of a loaded plugin naming a missing set, fails. References to plugins that are not loaded are kept, including a link to a set that only a removed plugin declared, which is used again when the plugin is installed again ([plugins](plugins.md#plugins-that-are-not-loaded)). A failure is reported as follows: a load reports the error and replaces nothing, and a change fails with -32602 (invalid params) and changes nothing.
 
-Deleting a set that a link or a card of a space uses asks first. The question names each use, the place and plugin of each link and the card of each space, and has two answers. Yes writes the remaining sets and the links without the ones to it to the same scope in one change and turns off the side of each card that chose the set, so every side that showed it closes; no changes nothing. Deleting a set that nothing uses writes the same change without the question. A side whose set the effective sets do not hold, after a plugin removal or a change outside the delete, opens nothing ([card sidebars](example-model.md)).
+Deleting a set writes the remaining sets and the links without the ones to it to the same scope in one change. A card that chose the set keeps its choice, and its side opens nothing, as every side whose set the effective sets do not hold ([card sidebars](example-model.md)), so every side that showed the set closes.
 
 ## Sidebar choices
 

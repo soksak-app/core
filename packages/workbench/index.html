@@ -595,6 +595,7 @@ const home = createHome(document.getElementById("home"));
    this screen (docs/spec/native-host.md#page-start). The layout queue is connected after it so that the first draw of the plane does not wait for
    the native preparation. The plugin content and the native surfaces are filled in afterwards. */
 projects.onChange(() => { drawBars(); redrawSettings(); home.refreshFolders(); home.render(); syncActivity(); coreChanged(); });
+projects.onLayoutStored(redrawSettings);
 prepareSourceOriginIngress();
 // The surfaces whose image detach is pending wait for its end before they mount (docs/spec/sidecars.md).
 holdImageDetachSurfaces(start.pendingSurfaces);

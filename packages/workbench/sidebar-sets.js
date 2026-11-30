@@ -2,13 +2,43 @@
 //
 // Takes a list and returns a new list. The set() of the settings stores it. The received list is not changed.
 import { LINK_PLACES, WINDOW_SIDES } from "@soksak/plugin-api";
+import { stateCards } from "./layout-tree.js";
 
 const LAYOUTS = ["list", "tabs"];
 const TITLE_MAX = 40;
 
-/** Appends a set with the title (the Korean text for "new set"), the layout list, and no sections at the end. The id is the smallest unused set-<n>. */
-export function createSet(sets) {
-  const used = new Set(sets.map((s) => s.id));
+/**
+ * The cards that chose the set, counted per space of each project in project and space order: [{project, projectTitle, space, spaceTitle, cards}].
+ * A card chose a set when one of its sides stores it as its set (docs/spec/settings.md#stored-sets-and-links).
+ */
+export function cardChoices(projects, setId) {
+  const out = [];
+  for (const project of projects) {
+    for (const space of project.spaces) {
+      const cards = stateCards(space.layout.state).filter((card) => Object.values(card.data?.sidebars ?? {}).some((side) => side.set === setId)).length;
+      if (cards > 0) out.push({ project: project.id, projectTitle: project.title, space: space.id, spaceTitle: space.title, cards });
+    }
+  }
+  return out;
+}
+
+/** The sets that a card of a space of the projects chose. */
+function chosenSets(projects) {
+  const chosen = new Set();
+  for (const project of projects) {
+    for (const space of project.spaces) {
+      for (const card of stateCards(space.layout.state)) for (const side of Object.values(card.data?.sidebars ?? {})) if (side.set !== undefined) chosen.add(side.set);
+    }
+  }
+  return chosen;
+}
+
+/**
+ * Appends a set with the title (the Korean text for "new set"), the layout list, and no sections at the end. The id is the smallest set-<n> that
+ * no set and no card of the projects uses, so a deleted set that a card still names does not come back as a new set.
+ */
+export function createSet(sets, projects) {
+  const used = new Set([...sets.map((s) => s.id), ...chosenSets(projects)]);
   let n = 1;
   while (used.has(`set-${n}`)) n++;
   return [...sets, { id: `set-${n}`, title: "새 세트", sections: [], layout: "list" }];

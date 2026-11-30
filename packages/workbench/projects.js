@@ -273,6 +273,9 @@ export const newWindow = () => windows.newWindow(beginOperation("workbench.windo
 export const pin = (id, pinned) => store.patch(id, { pinned });
 export function onSwitch(callbacks) { listener = callbacks; }
 export function onChange(fn) { changed = fn; }
+/* The listener of a stored change of the layout of the shown space: the sets page names the cards that chose each set from the stored layouts. */
+let layoutStored = () => {};
+export function onLayoutStored(fn) { layoutStored = fn; }
 /* The receiver of the record of the project activities that the host sends (docs/spec/activity.md#activity-of-a-project). */
 let projectActivity = () => {};
 export function onProjectActivity(fn) { projectActivity = fn; }
@@ -596,6 +599,7 @@ export function keep(path) {
   const key = JSON.stringify(patch);
   if (key === savedLayout) return writing;
   savedLayout = key;
+  layoutStored();
   const copy = structuredClone(patch);
   const stored = writing.then(() => store.patch(project.id, copy));
   // The refusal reaches the caller through stored; the next write does not depend on it, and the same layout is written again.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1775: 세트 삭제 전 질문은 그 세트를 고른 카드를 적고, 삭제된 세트가 그 카드에 돌아오지 않는다.
 - F1774-5: 설정이 갖고 있지 않은 세트를 고른 card 변은 열리지 않고 창은 그려진다.
 - F1774-4: window check의 시작 상태는 오른쪽 창 사이드바에 set tabs를 보인다.
 - F1774-3: `core.grid`는 content card의 최소 크기를 알리고, card check는 card 수치를 창에서 읽는다.

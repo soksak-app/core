@@ -1,6 +1,7 @@
 package workbench
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -48,10 +49,11 @@ func clonedSets(sets []StoredSet) []StoredSet {
 	return cloned
 }
 
-// CreateSet appends a set with the title of a new set, the first free number, the layout list and no sections.
-func CreateSet(sets []StoredSet) []StoredSet {
+// CreateSet appends a set with the title of a new set, the first number that no set and no card choice in chosen uses, the layout list and no
+// sections, so a deleted set that a card still names does not come back as a new set.
+func CreateSet(sets []StoredSet, chosen map[string]bool) []StoredSet {
 	number := 1
-	for slices.ContainsFunc(sets, func(set StoredSet) bool { return set.ID == fmt.Sprintf("set-%d", number) }) {
+	for chosen[fmt.Sprintf("set-%d", number)] || slices.ContainsFunc(sets, func(set StoredSet) bool { return set.ID == fmt.Sprintf("set-%d", number) }) {
 		number++
 	}
 	return append(clonedSets(sets), StoredSet{ID: fmt.Sprintf("set-%d", number), Title: "새 세트", Sections: []string{}, Layout: "list"})
@@ -284,4 +286,86 @@ func checkSidebarReferences(sets []StoredSet, links []StoredLink, plugins []Load
 		}
 	}
 	return nil
+}
+
+// setCardUse counts the cards of one space of a project that chose a set.
+type setCardUse struct {
+	Project, Space, ProjectTitle, SpaceTitle string
+	Cards                                    int
+}
+
+// cardSetChoices calls each with the project, the space and the sets that the sides of each card of the space chose, in project, space and
+// card order.
+func (s *Shell) cardSetChoices(each func(project *projectRecord, space layout.Space, chosen []string)) error {
+	for i := range s.projects {
+		project := &s.projects[i]
+		for _, space := range project.Spaces {
+			var stored storedLayout
+			if err := json.Unmarshal(space.Layout, &stored); err != nil {
+				return fmt.Errorf("space %s: %w", space.ID, err)
+			}
+			cards, err := stored.State.Cards()
+			if err != nil {
+				return fmt.Errorf("space %s: %w", space.ID, err)
+			}
+			for _, card := range cards {
+				data, err := layout.DecodeCardData(card.Data)
+				if err != nil {
+					return fmt.Errorf("space %s card %s: %w", space.ID, card.ID, err)
+				}
+				if data == nil || data.Sidebars == nil {
+					continue
+				}
+				var sides map[string]struct {
+					Set *string `json:"set"`
+				}
+				if err := json.Unmarshal(data.Sidebars, &sides); err != nil {
+					return fmt.Errorf("space %s card %s sidebars: %w", space.ID, card.ID, err)
+				}
+				var chosen []string
+				for _, side := range sides {
+					if side.Set != nil {
+						chosen = append(chosen, *side.Set)
+					}
+				}
+				each(project, space, chosen)
+			}
+		}
+	}
+	return nil
+}
+
+// chosenSets is the set of the sets that a card of a space of any project chose.
+func (s *Shell) chosenSets() (map[string]bool, error) {
+	all := map[string]bool{}
+	err := s.cardSetChoices(func(_ *projectRecord, _ layout.Space, chosen []string) {
+		for _, set := range chosen {
+			all[set] = true
+		}
+	})
+	return all, err
+}
+
+// cardUses counts per space the cards that chose the set, of the projects that the scope covers: every project without its own sets for
+// the common scope, the project of the settings for the project scope (docs/spec/settings.md#stored-sets-and-links).
+func (s *Shell) cardUses(set, scope string) ([]setCardUse, error) {
+	var uses []setCardUse
+	err := s.cardSetChoices(func(project *projectRecord, space layout.Space, chosen []string) {
+		if scope == "common" {
+			if _, own := project.Settings["sets"]; own {
+				return
+			}
+		} else if project.ID != s.settings.Project() {
+			return
+		}
+		if !slices.Contains(chosen, set) {
+			return
+		}
+		if n := len(uses); n > 0 && uses[n-1].Project == project.ID && uses[n-1].Space == space.ID {
+			uses[n-1].Cards++
+			return
+		}
+		uses = append(uses, setCardUse{Project: project.ID, Space: space.ID, ProjectTitle: project.Title, SpaceTitle: space.Title, Cards: 1})
+	})
+	return uses, err
 }

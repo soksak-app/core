@@ -736,8 +736,10 @@ func (s *Shell) keepPlane(project *projectRecord) error {
 		return err
 	}
 	for i := range project.Spaces {
-		if project.Spaces[i].ID == space.ID {
+		if project.Spaces[i].ID == space.ID && !bytes.Equal(project.Spaces[i].Layout, next) {
 			project.Spaces[i].Layout = next
+			// The sets page names the cards that chose each set from the stored layouts (cardUses), so a changed layout is an input of it.
+			s.settingsInputsChanged()
 		}
 	}
 	return nil

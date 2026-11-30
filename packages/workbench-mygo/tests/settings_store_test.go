@@ -245,7 +245,7 @@ func set(id string, sections ...string) workbench.StoredSet {
 }
 
 func TestANewSetTakesTheFirstFreeNumber(t *testing.T) {
-	got := workbench.CreateSet([]workbench.StoredSet{set("set-1"), set("set-3")})
+	got := workbench.CreateSet([]workbench.StoredSet{set("set-1"), set("set-3")}, nil)
 	last := got[len(got)-1]
 	if last.ID != "set-2" || last.Title != "새 세트" || last.Layout != "list" || len(last.Sections) != 0 {
 		t.Fatalf("new set %+v", last)

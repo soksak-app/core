@@ -40,7 +40,11 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 	}
 	rows := make([]settingsRow, 0, len(sets)+1)
 	for _, set := range sets {
-		rows = append(rows, s.setRow(b, set, links, scope))
+		row, err := s.setRow(b, set, links, scope)
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, row)
 		// The editor of the edited set follows its row, as the design's renderSets draws it (docs/spec/settings.md#sidebar-sets).
 		if set.ID == w.editing {
 			rows = append(rows, s.setEditorBody(b, set, scope)...)
@@ -57,7 +61,7 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 }
 
 // setRow is the row of one set: its name, its layout, the sides and windows that use it, its section chips and its buttons.
-func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, scope string) settingsRow {
+func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, scope string) (settingsRow, error) {
 	w := &s.settingsTab
 	name := set.Title
 	if name == "" {
@@ -75,7 +79,11 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 		b.add(SettingsControl{Key: text("set-title:" + set.ID), Label: name, kind: controlCaption, strong: true}),
 		b.add(SettingsControl{Name: "core.settings-tab.badge", Key: text("badge:layout:" + set.ID), Label: layout, kind: controlBadge, tone: "neutral"}),
 	}
-	if users := s.setUsers(set.ID, links); len(users) > 0 {
+	users, err := s.setUsers(set.ID, links, scope)
+	if err != nil {
+		return settingsRow{}, err
+	}
+	if len(users) > 0 {
 		head = append(head, b.add(SettingsControl{Key: text("users:" + set.ID), Label: "· 쓰는 곳: " + strings.Join(users, ", "), kind: controlCaption, helpText: true, nameLine: true}))
 	}
 	chips := s.sectionChips(b, set, scope, false)
@@ -88,7 +96,7 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 	switch {
 	case w.confirm.kind == "set" && w.confirm.id == set.ID:
 		actions = []*SettingsControl{
-			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(s.setUsers(set.ID, links)), kind: controlCaption, helpText: true}),
+			b.add(SettingsControl{Key: text("confirm:" + set.ID), Label: confirmLine(users), kind: controlCaption, helpText: true}),
 			withVariant(b.small("confirm-no:"+set.ID, "core.settings-tab.confirm-no", "취소", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "no"}), "ghost"),
 			withVariant(b.small("confirm-yes:"+set.ID, "core.settings-tab.confirm-yes", "삭제", "core.settings-tab.confirm", map[string]any{"kind": "set", "id": set.ID, "answer": "yes"}), "danger"),
 		}
@@ -104,7 +112,7 @@ func (s *Shell) setRow(b *settingsBuilder, set StoredSet, links []StoredLink, sc
 			map[string]any{"kind": "set", "id": set.ID, "answer": "ask"}), "ghost"))
 	}
 	row := settingsRow{name: name, key: set.ID, lines: lines, controls: actions, card: true, current: w.editing == set.ID}
-	return row
+	return row, nil
 }
 
 // withVariant gives a button of the set card its variant (docs/spec/settings.md#controls).
@@ -121,8 +129,9 @@ func confirmLine(users []string) string {
 	return "삭제할까?"
 }
 
-// setUsers names the sides and the plugin windows that a link of the set places it on.
-func (s *Shell) setUsers(set string, links []StoredLink) []string {
+// setUsers names the sides and the plugin windows that a link of the set places it on, then the cards that chose it per space of the
+// projects that the scope covers (cardUses).
+func (s *Shell) setUsers(set string, links []StoredLink, scope string) ([]string, error) {
 	var users []string
 	for _, link := range links {
 		if link.Set != set {
@@ -134,7 +143,18 @@ func (s *Shell) setUsers(set string, links []StoredLink) []string {
 		}
 		users = append(users, s.pluginNameOf(link.pluginID())+" 창 "+link.Place)
 	}
-	return users
+	uses, err := s.cardUses(set, scope)
+	if err != nil {
+		return nil, err
+	}
+	for _, use := range uses {
+		name := fmt.Sprintf("%s 카드 %d개", use.SpaceTitle, use.Cards)
+		if scope == "common" {
+			name = use.ProjectTitle + " · " + name
+		}
+		users = append(users, name)
+	}
+	return users, nil
 }
 
 // pluginNameOf is the name of a loaded plugin, or its id when no plugin is loaded under it.

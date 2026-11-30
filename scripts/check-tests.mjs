@@ -22172,6 +22172,22 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1775",
+    expected: "The uses line of a set names the cards that chose it per space and follows each stored layout change, and a created set takes no id that a card chose.",
+    implementation: [
+      { file: "packages/workbench/sidebar-sets.js", symbol: "export function cardChoices(projects, setId) {" },
+      { file: "packages/workbench/projects.js", symbol: "export function onLayoutStored(fn) { layoutStored = fn; }" },
+      { file: "packages/workbench-mygo/src/settings_sets.go", symbol: "func (s *Shell) cardUses(set, scope string) ([]setCardUse, error) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/set-card-choices.test.mjs", id: "the cards that chose a set are counted per space of each project" },
+      { file: "packages/workbench/test/set-card-choices.test.mjs", id: "a created set takes the smallest number that no set and no card choice uses" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "a refused layout write answers its caller, and the next layout write and the same layout reach the store" },
+      { file: "packages/workbench-mygo/tests/settings_set_card_choice_test.go", id: "TestACardChoiceIsAUseOfTheSetAndKeepsItsIdFromANewSet" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1774-5",
     expected: "A card side whose set the effective sets do not hold opens nothing and keeps its choice, so the window draws.",
     implementation: [

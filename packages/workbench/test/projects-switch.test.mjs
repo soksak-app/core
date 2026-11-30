@@ -806,9 +806,15 @@ test("a refused layout write answers its caller, and the next layout write and t
   wire.declareReply("workspace:patch", undefined);
   await projects.keep();
   assert.deepEqual(written().slice(before), ["refused", "refused"], "the refused layout was not written again");
+  // The sets page names the cards that chose each set from the stored layouts, so each stored change of a layout tells it (F1775).
+  let stored = 0;
+  projects.onLayoutStored(() => { stored++; });
   plane.layout = named("later");
   await projects.keep();
   assert.deepEqual(written().slice(before), ["refused", "refused", "later"], "a write after a refused write did not reach the store");
+  assert.equal(stored, 1, "the stored change of the layout was not told");
+  await projects.keep();
+  assert.equal(stored, 1, "an unchanged layout was told as a change");
   assert.equal(await projects.close(PROJECT.id), true);
   await wire.finish();
 });

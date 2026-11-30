@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1775: The question before deleting a set names the cards that chose it, and a deleted set does not come back on them.
 - F1774-5: A card side whose set the settings do not hold opens nothing, and the window draws.
 - F1774-4: The start state of the window checks shows the set tabs in the right window sidebar.
 - F1774-3: `core.grid` reports the least size of a content card, and the card checks read the metrics of a card from the window.

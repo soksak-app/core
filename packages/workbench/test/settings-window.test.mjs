@@ -114,7 +114,7 @@ test("the menu language follows the setting, the supported system tag, or the de
 });
 
 test("a created set takes the smallest unused number, the list layout, and no sections", () => {
-  const next = createSet(sets);
+  const next = createSet(sets, []);
   assert.deepEqual(next.at(-1), { id: "set-2", title: "새 세트", sections: [], layout: "list" });
   assert.deepEqual(next.slice(0, 2), sets);
 });

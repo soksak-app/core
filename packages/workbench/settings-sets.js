@@ -6,13 +6,25 @@ import { missingGroups, pluginRowsNow } from "./missing-plugins.js";
 import { hasSection, section, sectionNames } from "./registry.js";
 import { appliedChip, setList, setRow } from "./settings-components.js";
 import { state, shownValue, writeScope, isOverridden, projectTitle } from "./settings-state.js";
+import * as projects from "./projects.js";
+import { settingProject } from "./settings.js";
+import { cardChoices } from "./sidebar-sets.js";
 
-/** The names of the places that use a set: the sides and the plugin windows, in link order (docs/spec/settings.md#stored-sets-and-links). */
+/**
+ * The names of the places that use a set: the sides and the plugin windows in link order, then the cards that chose it per space, of the
+ * projects that the shown scope covers: every project without its own sets for the common scope, the selected project for the project scope
+ * (docs/spec/settings.md#stored-sets-and-links).
+ */
 function usesOf(setId) {
   const names = [];
   for (const link of shownValue("links")) {
     if (link.set !== setId) continue;
     names.push(linkName(link));
+  }
+  const common = writeScope() === "common";
+  const covered = projects.all().filter((project) => (common ? !Object.hasOwn(project.settings ?? {}, "sets") : project.id === settingProject()));
+  for (const use of cardChoices(covered, setId)) {
+    names.push(`${common ? `${use.projectTitle} · ` : ""}${use.spaceTitle} 카드 ${use.cards}개`);
   }
   return names;
 }

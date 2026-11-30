@@ -782,7 +782,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     await link(place, plugin, choice, scope, "core.settings.link");
   }));
   registry.command("core.settings.sets.create", async ({ scope = "common" }) => {
-    const sets = createSet(scopedValue("sets", scope));
+    const sets = createSet(scopedValue("sets", scope), projects.all());
     const { id } = sets.at(-1);
     await set({ sets }, scope, "core.settings.sets.create");
     if (settingsTabFront()) await registry.run("core.settings-tab.edit", { set: id });

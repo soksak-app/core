@@ -42,7 +42,10 @@ func TestTheSetCardActionsHaveTheVariantsOfTheWebSetCard(t *testing.T) {
 				s.settingsTab.confirm.kind = "set"
 				s.settingsTab.confirm.id = set.ID
 			}
-			row := s.setRow(b, set, nil, "common")
+			row, err := s.setRow(b, set, nil, "common")
+			if err != nil {
+				t.Fatal(err)
+			}
 			for _, w := range tc.want {
 				var found *SettingsControl
 				for _, control := range row.controls {

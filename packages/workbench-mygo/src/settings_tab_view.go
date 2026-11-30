@@ -1794,7 +1794,11 @@ func (s *Shell) registerSettingsSets() {
 		if err != nil {
 			return nil, err
 		}
-		next := CreateSet(sets)
+		chosen, err := s.chosenSets()
+		if err != nil {
+			return nil, err
+		}
+		next := CreateSet(sets, chosen)
 		id := next[len(next)-1].ID
 		if err := s.changing("core.settings.link", func() error { return s.settings.Set(map[string]any{"sets": next}, scope) }); err != nil {
 			return nil, err
