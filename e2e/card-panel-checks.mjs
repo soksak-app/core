@@ -13,6 +13,22 @@ export async function cardMetrics(s) {
   return { border: 1, head, foot, divider: 6, minimum };
 }
 
+/**
+ * Makes the card `id` as high as a card whose content room for top and bottom sides is `room` points: it splits the card toward the
+ * bottom with a tab of `plugin` and moves the boundary between both cards (docs/spec/groups.md#splitting). The room is the card height
+ * minus the borders, the head, the foot and the least content height, which cardMetrics reads from the window. Returns core.grid.
+ */
+export async function cardWithRoom(s, id, plugin, room) {
+  await s.run("core.card.split", { card: id, side: "bottom", plugin });
+  const { border, head, foot, minimum } = await cardMetrics(s);
+  const height = room + 2 * border + head + foot + minimum.height;
+  const grid = await s.get("core.grid");
+  const card = grid.cards.find((item) => item.id === id);
+  await s.run("core.boundary.move", { axis: "y", line: card.r1, position: grid.lines.y[card.r0] + height });
+  return s.until("core.grid", (value) => Math.abs(value.cards.find((item) => item.id === id).h - height) <= 1,
+    `card ${id} did not become ${height} points high`);
+}
+
 /** Fails when a panel remains after all panels are turned off. A remaining default panel fails as well. */
 export function requireCleared(sidebars) {
   const left = Object.keys(sidebars);

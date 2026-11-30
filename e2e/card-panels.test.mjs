@@ -5,7 +5,7 @@ import test from "node:test";
 import { APPS, keepCommonSettings, open } from "@soksak/window-check/app.mjs";
 import { fresh } from "./fixture.mjs";
 import { checkLinkedPanels } from "./linked-panels.mjs";
-import { cardMetrics, panelSurfaceRect, requireCleared, tabSwitchPair } from "./card-panel-checks.mjs";
+import { cardMetrics, cardWithRoom, panelSurfaceRect, requireCleared, tabSwitchPair } from "./card-panel-checks.mjs";
 import { storedCard } from "./stored-layout.mjs";
 /** The card of the grid that holds the tab surface. */
 const cardOf = (grid, surface) => grid.cards.find((item) => item.tabs?.some((tab) => tab.tab === surface));
@@ -134,6 +134,8 @@ for (const app of Object.values(APPS)) {
     await keepCommonSettings(s);
     const card = (await s.get("core.grid")).cards.find((item) => item.tabs?.some((tab) => tab.plugin === plugin));
     assert.ok(card, `no ${plugin} card`);
+    // The room of 250 points holds one 190-point side but not two (docs/spec/example-model.md).
+    await cardWithRoom(s, card.id, plugin, 250);
     const set = (await s.get("core.settings")).values.sets[0];
     for (const side of ["top", "bottom"]) await s.run("core.card.sidebar.set", { card: card.id, side, set: set.id });
     const panelsOf = (grid) => grid.cards.find((item) => item.id === card.id).sidebars;
@@ -181,13 +183,16 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: a card carries assigned panels on all four sides regardless of the active tab`, {timeout:60000}, async (t) => {
     const s = await open(t, app);
     t.diagnostic(`tested endpoint: ${JSON.stringify(s.client.endpoint)}`);
-    await fresh(s);
+    const { plugin } = await fresh(s);
     const settings = await s.get("core.settings");
     const set = settings.values.sets[0];
     assert.ok(set, "the fixture has no set to assign");
 
-    const grid0 = await s.get("core.grid");
-    let card0 = grid0.cards.find((item) => item.tabs.length);
+    const start = (await s.get("core.grid")).cards.find((item) => item.tabs.length);
+    assert.ok(start, "no content card to hold panels");
+    // The room of 250 points holds one 190-point side but not two (docs/spec/example-model.md).
+    const grid0 = await cardWithRoom(s, start.id, plugin, 250);
+    let card0 = grid0.cards.find((item) => item.id === start.id);
     assert.ok(card0, "no content card to hold panels");
     // The tab switch check always uses a tab of another plugin. If the card has none, it adds a tab of the second layout probe
     // instead of moving a tab of another card.
