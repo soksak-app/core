@@ -22172,6 +22172,13 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1774-2",
+    expected: "A web tab close selects the next tab of its card before it tells the listeners of closed tabs, so a listener draws from a card whose active tab is one of its tabs.",
+    implementation: [{ file: "packages/workbench/plane.js", symbol: "async function closeTab(cardId, tabId) {" }],
+    tests: [{ file: "packages/workbench/test/tab-close-listener-order.test.mjs", id: "a listener of closed tabs reads the card with an active tab among its tabs" }],
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

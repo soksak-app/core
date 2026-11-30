@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1774-2: A web tab close selects the next tab of its card before it tells the listeners of closed tabs.
 - F1774-1: The balance check makes both rows uneven before it arranges them.
 - F1762: mygo draws a weight between two named weights of the system font on its weight axis.
 - F1762: The name and the badges of an Installed row stand in the middle of the name line on mygo.

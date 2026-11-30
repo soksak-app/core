@@ -616,10 +616,12 @@ async function closeTab(cardId, tabId) {
   // The surface is released by the commit of this change after its place succeeds, because the place closes the regions of
   // the surface in the host (docs/spec/native-surfaces.md#region-lifetime); the settled barrier of the command waits for that commit.
   removeTab(card, tabId);
-  recordClosedTabs([tabId]);
+  // The card selects its next tab before the listeners of closed tabs run, because a listener draws again from the active tab of
+  // each card.
+  settleActiveTab(card);
   // A card that cannot be closed stays as an empty card (docs/spec/cli.md#acting-on-a-layout).
   if (card.data.tabs.length === 0 && tree.canClose(cardId)) tree.close(cardId);
-  settleActiveTab(card);
+  recordClosedTabs([tabId]);
   // A focused card that left the plane clears the ring: the workbench chooses no other card for it
   // (docs/spec/exposure.md#the-keyboard-follows-the-focus-ring).
   if (focusedId !== null && !grid.card(focusedId)) focusOn(null);
