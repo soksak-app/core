@@ -694,10 +694,15 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 }
 
 - (void)webView:(WKWebView *)view stopURLSchemeTask:(id<WKURLSchemeTask>)task {
-    (void)view;
     NSURL *url = task.request.URL;
     NSString *before = self.outcomes[url.absoluteString];
-    [self note:url outcome:before ? [NSString stringWithFormat:@"stopped after %@", before] : @"stopped"];
+    NSString *outcome = before ? [NSString stringWithFormat:@"stopped after %@", before] : @"stopped";
+    [self note:url outcome:outcome];
+    // WebKit shares the load of a resource between the pages of one WebContent process, so a load that the stop of one page ends
+    // can fail the load of another page; the log names each stop with its page, so a failed load of another page can be matched
+    // with it (docs/spec/native-surfaces.md#view-surfaces).
+    sp_log_info("document view", [NSString stringWithFormat:@"%@ page %@: request %@ %@", self.plugin ?: @"(no plugin)",
+        view.URL.absoluteString ?: @"(no page)", url.absoluteString, outcome].UTF8String);
 }
 
 // Answers a request of the core root of a view with the resolver of the application. A served file carries the header
