@@ -371,6 +371,12 @@
   gap: var(--space-2);
   width: var(--fill);
 }
+
+/* The line of the button New set is a block, in which the button keeps its own width at the start, as the design's div around it
+   (docs/spec/settings.md#sidebar-sets). */
+.sets__new {
+  display: block;
+}
 .set-edit {
   display: grid;
   grid-template-columns: var(--set-label-w) minmax(0, 1fr);

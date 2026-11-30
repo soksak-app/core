@@ -48,7 +48,8 @@ func (s *Shell) setListRows(b *settingsBuilder) ([]settingsRow, error) {
 	}
 	create := b.button("sets:create", "core.settings-tab.create", "새 세트", "core.settings.sets.create", map[string]any{"scope": scope})
 	create.Icon = "settings-plus"
-	rows = append(rows, settingsRow{controls: []*SettingsControl{create}})
+	// The button stands at its own width at the start of its line, as the design's div around it (docs/spec/settings.md#sidebar-sets).
+	rows = append(rows, settingsRow{controls: []*SettingsControl{create}, list: true})
 	if controls := s.overrideControls(b, "sets", "전역 세트 사용"); controls != nil {
 		rows = append(rows, settingsRow{controls: controls})
 	}

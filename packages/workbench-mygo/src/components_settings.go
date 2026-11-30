@@ -906,6 +906,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
 			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
 		}
+		if group.bare {
+			s.drawBareRows(c, group.rows, pane, inner)
+			return
+		}
 		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
 		// (docs/spec/settings.md#installed).
 		rows := group.rows
@@ -957,6 +961,37 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 					s.drawControl(c, control, pane)
 				}
 			})
+		}
+	})
+}
+
+// drawBareRows draws the rows of a group without its card, space-2 apart, as the design's .sets: a set card and the line of the button New
+// set stand on the page, and each run of other rows, the editor of the edited set, stands in one card with the padding of a row
+// (docs/spec/settings.md#sidebar-sets).
+func (s *Shell) drawBareRows(c *ui.Context, rows []settingsRow, pane, inner settingsPane) {
+	ui.Column(c).FillWidth().Gap(pane.rowGap).Children(func() {
+		for index := 0; index < len(rows); {
+			if rows[index].card || rows[index].list {
+				s.drawSettingsRow(c, rows[index], inner)
+				index++
+				continue
+			}
+			end := index
+			for end < len(rows) && !rows[end].card && !rows[end].list {
+				end++
+			}
+			run := rows[index:end]
+			ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip().Children(func() {
+				for at, row := range run {
+					if at > 0 {
+						ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
+					}
+					ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
+						s.drawSettingsRow(c, row, inner)
+					})
+				}
+			})
+			index = end
 		}
 	})
 }

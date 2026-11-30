@@ -160,6 +160,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		rows := make([]settingsRow, 0, len(section.Items))
 		var caption []*SettingsControl
 		sideList := false
+		bare := slices.ContainsFunc(section.Items, func(item DeclaredItem) bool { return item.Component == "SetList" })
 		for i, item := range section.Items {
 			item.draft = fmt.Sprintf("%s/%s/%d", plugin, page.ID, position)
 			item.inPlugin = plugin != ""
@@ -185,6 +186,7 @@ func (s *Shell) declaredPage(b *settingsBuilder, page DeclaredPage, plugin strin
 		}
 		rows = append(rows, ruleRows...)
 		b.group(section.Label, section.Description, rows...)
+		b.model.groups[len(b.model.groups)-1].bare = bare
 		if sideList {
 			keys, err := s.sideShortcuts()
 			if err != nil {

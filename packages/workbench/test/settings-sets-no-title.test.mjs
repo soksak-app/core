@@ -14,3 +14,15 @@ test("the sets page draws no group title 세트 and keeps the button 새 세트"
   const buttons = [...document.querySelectorAll("button")].map((el) => el.textContent);
   assert.ok(buttons.includes("새 세트"), "the sets page has no button 새 세트");
 });
+
+// The set rows stand on the page without the card of a group, and the button 새 세트 stands at its own width at the start of the line under
+// them, as the design's .sets (docs/spec/settings.md#sidebar-sets).
+test("the set rows stand outside a card and the button 새 세트 keeps its own width", () => {
+  const sets = document.querySelector(".sets");
+  assert.ok(sets, "the sets page draws no .sets");
+  assert.equal(sets.closest(".set-box"), null, "the set rows stand in the card of a group");
+  const create = [...sets.querySelectorAll("button")].find((el) => el.textContent === "새 세트");
+  assert.ok(create, "the list has no button 새 세트");
+  assert.notEqual(create.parentElement, sets, "the button 새 세트 is an item of the column, which stretches it across the list");
+  assert.equal(getComputedStyle(create.parentElement).display, "block", "the line of the button 새 세트 is not a block, in which the button keeps its own width");
+});

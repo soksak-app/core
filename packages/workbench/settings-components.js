@@ -54,11 +54,13 @@ export function section({ id = null, label = null, description = null, rows = nu
     box.append(card);
     el.append(box, ...after);
   }
-  else {
+  else if (rows.length > 0) {
     const box = element("div", "set-box");
     box.append(...rows);
     el.append(box, ...after);
   }
+  // A section whose components draw only parts outside the box, as the set rows, draws no empty box.
+  else el.append(...after);
   return el;
 }
 
@@ -910,7 +912,10 @@ export function setList({ sets, editingId = null, confirmingId = null, usedBy, r
     list.append(setRow({ set, usedBy: usedBy(set.id), editing: set.id === editingId, confirming: set.id === confirmingId, scope }));
     if (set.id === editingId) list.append(setEditor({ set, remaining: remainingOf(set), scope }));
   }
-  list.append(setNewButton({ scope }));
+  // The button stands in a block line, so it keeps its own width at the start of the line, as the design's div around it.
+  const line = element("div", "sets__new");
+  line.append(setNewButton({ scope }));
+  list.append(line);
   return list;
 }
 

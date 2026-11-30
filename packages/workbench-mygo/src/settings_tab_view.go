@@ -265,6 +265,9 @@ type settingsGroup struct {
 	// caption holds the controls of the line under the box of a plugin side list: the badge of the project order and its reset
 	// (docs/spec/settings.md#plugin-page).
 	caption []*SettingsControl
+	// bare says that the set rows and the button New set of the group stand on the page without the card of a group, space-2 apart, as
+	// the design's .sets; the rows between them, the editor of the edited set, stand in a card (docs/spec/settings.md#sidebar-sets).
+	bare bool
 	// order says that the rows of the group are the rows of a side list, which stand in the design's order list (docs/spec/settings.md#order-rows).
 	order bool
 }

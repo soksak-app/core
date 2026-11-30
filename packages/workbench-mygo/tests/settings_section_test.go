@@ -74,6 +74,8 @@ func TestTheSectionDescriptionIsElevenPointFiveHighAndSitsBetweenTitleAndCard(t 
 	}
 }
 
+// The first part of a section starts 8 points below its description. On Installed that part is the tool row, which stands before the card
+// of the rows, and the card starts under the tool row (docs/spec/settings.md#installed).
 func TestTheSectionCardStartsEightPointsBelowTheDescription(t *testing.T) {
 	const name = "설치된 플러그인"
 	const caption = "켜고 끄기, 업데이트, 문제 고치기. 하나를 누르면 그 플러그인의 정보와 설정이 한 페이지에 있다. 새로 찾는 일은 ‘찾아보기’ 화면에서 한다."
@@ -90,8 +92,12 @@ func TestTheSectionCardStartsEightPointsBelowTheDescription(t *testing.T) {
 	if !ok {
 		t.Fatalf("the group %s has no card, so the section component is not drawn", name)
 	}
-	if gap := card.Bounds.Y - (help.Bounds.Y + help.Bounds.H); !designNear(gap, 8) {
-		t.Fatalf("the card starts %v below the description, want 8", gap)
+	search := exposedNodeOf(f, "core.settings-tab.search", "").Bounds
+	if gap := search.Y - (help.Bounds.Y + help.Bounds.H); !designNear(gap, 8) {
+		t.Fatalf("the tool row starts %v below the description, want 8", gap)
+	}
+	if card.Bounds.Y < search.Y+search.H {
+		t.Fatalf("the card %+v starts above the end of the tool row %+v", card.Bounds, search)
 	}
 }
 

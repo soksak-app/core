@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // exposedNodeOf returns the element with the name and the item, found through the element tree of the window. The rows, the control
@@ -54,14 +56,43 @@ func TestAControlThatFillsTheColumnIsTwoHundredSixtyPointsWide(t *testing.T) {
 	}
 }
 
-// A row without a label keeps its control in the control column: the button New set of the sets page ends at the end of the column.
-func TestARowWithoutALabelKeepsItsControlInTheControlColumn(t *testing.T) {
-	look := settingsMetricsPage(t, "look")
-	sets := settingsMetricsPage(t, "sets")
-	end := exposedNodeOf(look, "core.settings-tab.choice", "font").Bounds
-	button := exposedNodeOf(sets, "core.settings-tab.create", "sets:create").Bounds
-	if got := button.X + button.W; math.Abs(float64(got-(end.X+end.W))) > 0.5 {
-		t.Fatalf("the button without a label ends at x %v, the control column at %v", got, end.X+end.W)
+// The set rows stand on the page without the card of a group, space-2 apart, and the button New set stands at its own width at the start
+// of the line under them, as the design's .sets (docs/spec/settings.md#sidebar-sets).
+func TestTheSetRowsStandWithoutACardAndNewSetAtTheStart(t *testing.T) {
+	f := settingsMetricsPage(t, "sets")
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	space2, _ := declared.Metric("space-2")
+	padX, _ := declared.Metric("set-pad-x")
+	pane := exposedNodeOf(f, "core.settings-tab.pane", "").Bounds
+	cards := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.set-card")
+	if len(cards) == 0 {
+		t.Fatal("the sets page draws no set card")
+	}
+	start := pane.X + float32(padX)
+	for index, card := range cards {
+		if math.Abs(float64(card.Bounds.X-start)) > 0.5 || math.Abs(float64(card.Bounds.W-(pane.W-2*float32(padX)))) > 0.5 {
+			t.Errorf("the set card %d %+v does not fill the content of the pane from %v, inside the card of a group", index, card.Bounds, start)
+		}
+		if index > 0 {
+			before := cards[index-1].Bounds
+			if apart := card.Bounds.Y - (before.Y + before.H); math.Abs(float64(apart-float32(space2))) > 0.5 {
+				t.Errorf("the set card %d starts %v below the card before it, not space-2 %v", index, apart, space2)
+			}
+		}
+	}
+	button := exposedNodeOf(f, "core.settings-tab.create", "sets:create").Bounds
+	last := cards[len(cards)-1].Bounds
+	if math.Abs(float64(button.X-start)) > 0.5 {
+		t.Errorf("the button 새 세트 %+v starts at %v, not at the start %v of the set rows", button, button.X, start)
+	}
+	if apart := button.Y - (last.Y + last.H); math.Abs(float64(apart-float32(space2))) > 0.5 {
+		t.Errorf("the button 새 세트 %+v stands %v below the last set card %+v, not space-2", button, apart, last)
+	}
+	if button.W >= last.W/2 {
+		t.Errorf("the button 새 세트 is %v wide, not its own width", button.W)
 	}
 }
 

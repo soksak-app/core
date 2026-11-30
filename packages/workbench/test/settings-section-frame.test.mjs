@@ -1,6 +1,8 @@
 // Every section of the settings tab is the Section of the component set, the group of the design (.c-grp): an optional title (.c-grp-t),
 // an optional description (.c-grp-d), its rows in one box (.c-card), including a component that draws its own card, such as an Order, and no
-// separator line; a core page, a plugin page and the sets page draw the same section (docs/spec/settings.md#controls).
+// separator line; a core page and a plugin page draw the same section (docs/spec/settings.md#controls). Two pages of the design draw other
+// parts around the box: the sets page draws its set rows without a box (renderSets, docs/spec/settings.md#sidebar-sets), and Installed draws
+// its tool row before the box and its browse card after it (pluginsPageC, docs/spec/settings.md#installed).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -51,6 +53,8 @@ function shape(section) {
     if (child.matches("p.set-group__desc")) return "desc";
     if (child.matches("div.set-box")) return "box";
     if (child.matches("div.set-order-block")) return "card";
+    if (child.matches("div.sets")) return "sets";
+    if (child.matches("div.set-tool")) return "tool";
     return `after:${child.tagName.toLowerCase()}.${child.className}`;
   });
 }
@@ -68,12 +72,18 @@ test("every section of every page is the Section: a title, a description, one bo
       const parts = shape(section);
       const where = `${name}: section ${section.querySelector(":scope > h3")?.textContent ?? "(no title)"}`;
       assert.equal(section.className, "set-group", `${where} has the classes ${section.className}`);
+      if (name === "sets") {
+        assert.deepEqual(parts.filter((part) => part !== "title" && part !== "desc"), ["sets"], `${where} has the parts ${parts.join(", ")}, not the set rows without a box`);
+        found.push(where);
+        continue;
+      }
       assert.equal(parts.filter((part) => part === "box" || part === "card").length, 1, `${where} has the parts ${parts.join(", ")}, not one box or card`);
       // A component that draws its own card, such as an Order, sits inside the box of the design's .c-card (sideGridC), so the rows of a side list are in one card.
       const card = section.querySelector(".set-order");
       if (card !== null) assert.equal(card.parentElement, section.querySelector(":scope > .set-box"), `${where} draws its Order card outside the box`);
       const box = parts.findIndex((part) => part === "box" || part === "card");
-      assert.deepEqual(parts.slice(0, box).filter((part) => part !== "title" && part !== "desc"), [], `${where} has ${parts.join(", ")} before its box`);
+      const before = name === "installed" ? ["tool"] : [];
+      assert.deepEqual(parts.slice(0, box).filter((part) => part !== "title" && part !== "desc"), before, `${where} has ${parts.join(", ")} before its box`);
       const title = section.querySelector(":scope > h3");
       if (title) titleColors.add(getComputedStyle(title).color);
       found.push(where);

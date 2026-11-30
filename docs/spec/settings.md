@@ -230,7 +230,7 @@ A plugin setting of type `secret` holds a value that is never written to the set
 
 ### Sidebar sets
 
-The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws one row per set, the editor of the edited set directly under its row, and the button New set last. The SetEditor component draws that editor; the page declares no SetEditor item.
+The page is drawn from its declaration. Its section has no label, so the group has no title and no description, as the design's renderSets draws the rows without a heading. The SetList item draws one row per set, the editor of the edited set directly under its row, and the button New set last. The rows stand directly on the page, without the card of a group, `space-2` apart, and the button New set stands at the start of the line under them at its own width, as the design draws `.sets`. The SetEditor component draws that editor; the page declares no SetEditor item.
 
 
 The page 사이드바 세트 has the title `사이드바 세트` and the description `사이드바에 보여 줄 섹션 묶음. 어느 변에 놓을지는 작업 공간과 플러그인에서 고른다.` The scope control shows, because the sets follow the scope rule.

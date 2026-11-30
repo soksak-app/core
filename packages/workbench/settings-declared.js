@@ -298,7 +298,8 @@ const COMPONENTS = {
   // The tool row stands before the card of the rows and the browse card after it (docs/spec/settings.md#installed).
   PluginHead: (item) => pluginHeadRows(item.commands),
   // The sets page: the list with the editor of the edited set under its row, the button New set and the override chip (docs/spec/settings.md#sidebar-sets).
-  SetList: () => ({ rows: [setsList()] }),
+  // The set rows stand on the page without the card of a group (docs/spec/settings.md#sidebar-sets).
+  SetList: () => ({ before: [setsList()], rows: [] }),
   InstalledList: (item) => installedListRows(item.commands),
   // The head and the rows of the page Browse draw their own rows, and run the commands of their items by position.
   BrowseHead: (item) => ({ rows: browseHeadRows(item.commands) }),
