@@ -604,11 +604,12 @@ copy-sok-json:
 .PHONY: copy-sok-json
 
 # Copies the published contract case files of @soksak/plugin-api from docs/spec/cases with the same bytes: every file of the
-# sidecar and layout folders, and each published page-wire and view-wire file from its case file. published-cases names this target when a
-# copy differs.
+# sidecar and layout folders, the status value cases, and each published page-wire and view-wire file from its case file.
+# published-cases names this target when a copy differs.
 create-published-cases:
 	@cp docs/spec/cases/sidecars/* packages/plugin-api/contract/sidecars/
 	@cp docs/spec/cases/layout/* packages/plugin-api/contract/layout/
+	@cp docs/spec/cases/status-values.json packages/plugin-api/contract/status-values.json
 	@for file in packages/plugin-api/contract/page-wire/*.json; do cp docs/spec/cases/page-wire/$$(basename $$file) $$file; done
 	@for file in packages/plugin-api/contract/view-wire/*.json; do cp docs/spec/cases/view-wire/$$(basename $$file) $$file; done
 

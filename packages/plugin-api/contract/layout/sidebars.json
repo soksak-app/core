@@ -1,11 +1,11 @@
 {
 "description":"The card sidebars: each case of cases starts from its card and runs its steps in order on the same card. The call card reads the data of the card; a step returns its value, throws its message, or returns no value. Each case of present states the presentation of the requested sides in a card rectangle; each case of grid states a size on the device pixel grid (docs/spec/example-model.md).",
 "cases":[
- {"name":"a side without a choice follows the linked set","card":{"id":"main","data":{}},"steps":[
+ {"name":"a side without a choice follows the linked set","card":{"id":"main","data":{}},"sets":{"first":{"id":"first"}},"steps":[
   {"call":"effectiveSidebar","args":["left",{"size":190,"min":120,"max":480},{"id":"first"}],"returns":{"set":"first","size":190,"collapsed":false}},
   {"call":"effectiveSidebar","args":["right",{"size":190,"min":120,"max":480},null],"returns":null}
  ]},
- {"name":"the stored size and collapsed choice apply to the linked set","card":{"id":"main","data":{"sidebars":{"left":{"size":240,"collapsed":true}}}},"steps":[
+ {"name":"the stored size and collapsed choice apply to the linked set","card":{"id":"main","data":{"sidebars":{"left":{"size":240,"collapsed":true}}}},"sets":{"first":{"id":"first"}},"steps":[
   {"call":"effectiveSidebar","args":["left",{"size":190,"min":120,"max":480},{"id":"first"}],"returns":{"set":"first","size":240,"collapsed":true}}
  ]},
  {"name":"off turns a side off and inherit returns it to the link","card":{"id":"main","data":{}},"sets":{"first":{"id":"first"},"second":{"id":"second"}},"steps":[
@@ -24,9 +24,16 @@
  {"name":"the set of a side resolves in the set list","card":{"id":"main","data":{"sidebars":{"left":{"set":"second"},"right":{"set":"gone"}}}},"sets":{"first":{"id":"first"},"second":{"id":"second"}},"steps":[
   {"call":"resolveSidebarSet","args":["left",{"size":190,"min":120,"max":480},null],"returns":{"id":"second"}},
   {"call":"resolveSidebarSet","args":["top",{"size":190,"min":120,"max":480},null],"returns":null},
-  {"call":"resolveSidebarSet","args":["right",{"size":190,"min":120,"max":480},null],"throws":"unknown sidebar set gone"}
+  {"call":"resolveSidebarSet","args":["right",{"size":190,"min":120,"max":480},null],"returns":null}
  ]},
- {"name":"a click inverts the shown state and keeps the stored size","card":{"id":"main","data":{"sidebars":{"left":{"size":240}}}},"steps":[
+ {"name":"a side whose set the settings do not hold opens nothing and keeps its choice","card":{"id":"main","data":{"sidebars":{"right":{"set":"gone","size":240}}}},"sets":{"first":{"id":"first"}},"steps":[
+  {"call":"effectiveSidebar","args":["right",{"size":190,"min":120,"max":480},null],"returns":null},
+  {"call":"effectiveSidebar","args":["left",{"size":190,"min":120,"max":480},{"id":"gone"}],"returns":null},
+  {"call":"toggleSidebar","args":["right",{"size":190,"min":120,"max":480},null,false],"throws":"card main has no right sidebar"},
+  {"call":"sizeSidebar","args":["right",200,{"size":190,"min":120,"max":480},null],"throws":"card main has no right sidebar"},
+  {"call":"card","returns":{"sidebars":{"right":{"set":"gone","size":240}}}}
+ ]},
+ {"name":"a click inverts the shown state and keeps the stored size","card":{"id":"main","data":{"sidebars":{"left":{"size":240}}}},"sets":{"first":{"id":"first"}},"steps":[
   {"call":"toggleSidebar","args":["left",{"size":190,"min":120,"max":480},{"id":"first"},false]},
   {"call":"card","returns":{"sidebars":{"left":{"size":240,"collapsed":true}}}},
   {"call":"toggleSidebar","args":["left",{"size":190,"min":120,"max":480},{"id":"first"},true]},
@@ -36,7 +43,7 @@
   {"call":"toggleSidebar","args":["left",{"size":190,"min":120,"max":480},null,false],"throws":"card main has no left sidebar"},
   {"call":"sizeSidebar","args":["left",200,{"size":190,"min":120,"max":480},null],"throws":"card main has no left sidebar"}
  ]},
- {"name":"a drag sizes a side and opens it","card":{"id":"main","data":{"sidebars":{"left":{"collapsed":true}}}},"steps":[
+ {"name":"a drag sizes a side and opens it","card":{"id":"main","data":{"sidebars":{"left":{"collapsed":true}}}},"sets":{"first":{"id":"first"}},"steps":[
   {"call":"sizeSidebar","args":["left",200,{"size":190,"min":120,"max":480},{"id":"first"}]},
   {"call":"card","returns":{"sidebars":{"left":{"collapsed":false,"size":200}}}},
   {"call":"sizeSidebar","args":["left",100,{"size":190,"min":120,"max":480},{"id":"first"}],"throws":"sidebar size must be 120 to 480 points"},
