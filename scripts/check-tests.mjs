@@ -22142,6 +22142,27 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1546-1",
+    implementation: [{ file: "scripts/record-page-wire-cases.mjs", symbol: "const env = {...process.env, PAGE_WIRE_RECORD: '*', PAGE_WIRE_RECORD_LIST: list};" }],
+    tests: [{ file: "packages/workbench/test/page-wire-case-layout.test.mjs", id: "every committed page-wire case has the canonical layout of the recorder" }],
+    expected: "Every workbench test file records its page-wire cases, and no test stops a recording.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1546-4",
+    implementation: [{ file: "packages/plugin-api/test/view-host.test.mjs", symbol: "const NAMES = readdirSync(CASES)" }],
+    tests: [{ file: "packages/workbench/test/page-wire-case-layout.test.mjs", id: "every recorded start case is the start of a committed case" }],
+    expected: "Each case with a start member is recorded by the test that selects it, or is removed when no test selects it.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1451",
+    implementation: [{ file: "packages/workbench/test/projects-close-window.test.mjs", symbol: "test(\"a window close request asks about modified tabs before it saves and closes\"" }],
+    tests: [{ file: "packages/workbench/test/projects-close-window.test.mjs", id: "a window close request asks about modified tabs before it saves and closes" }],
+    expected: "The close-window tests start the page through their recorded start case and play.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

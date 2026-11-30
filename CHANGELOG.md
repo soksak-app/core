@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1546-1, F1546-4, F1451: Every workbench test records its page-wire cases again, and the start cases of no test are removed.
 - F1770: A start case that a recording writes again declares the variables of the earlier start case that it uses.
 - F1771: A recorded reply keeps the page variable whose value a call of the run sent.
 - F1769: A page-wire recording names a second measured value at a declared place by a new page variable, so the Go producer sends a time.

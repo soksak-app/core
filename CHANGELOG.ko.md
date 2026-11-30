@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1546-1, F1546-4, F1451: 모든 workbench test가 자신의 page-wire case를 다시 기록하고, 어떤 test의 것도 아닌 start case를 지웠다.
 - F1770: 기록이 다시 쓰는 start case는 자신이 쓰는 이전 start case의 변수를 선언한다.
 - F1771: 기록된 응답은 실행의 호출이 보낸 값의 page 변수를 유지한다.
 - F1769: page-wire 기록은 선언된 자리의 두 번째 measured 값을 새 page 변수로 이름 지으므로, Go producer가 시각을 보낸다.
