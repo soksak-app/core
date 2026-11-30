@@ -63,7 +63,8 @@ export async function prepareFloorDrag(t, s, { surface, card }, configDir) {
   assert.equal(values["diagnostics.performance"], false, "the application performance trace is enabled");
   assert.deepEqual(values["diagnostics.log"], {}, "the application is not using its default error-only log policy");
   await keepCommonSettings(s);
-  await s.run("core.settings.link", { place: "window-right", plugin: FLOOR_PAGE.plugin, set: "set-install", scope: "common" });
+  // The set tabs of the layout probe, which the start state holds (startSidebars of e2e/fixture.mjs), fills the override of the floor page.
+  await s.run("core.settings.link", { place: "window-right", plugin: FLOOR_PAGE.plugin, set: "tabs", scope: "common" });
   await s.until("core.rail", (rail) => rail.groups.length === 1, "the floor page override drew no rail");
   const grid = await s.get("core.grid");
   assert.equal(grid.cards.find((item) => item.id === card)?.active, surface,

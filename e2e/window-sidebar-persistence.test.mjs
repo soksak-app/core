@@ -46,7 +46,7 @@ for (const app of Object.values(APPS))
       );
       assert.ok(windowBar, "associated external sidebar absent");
       await turnOffCardSidebars(s, target.id);
-      await s.run("core.tab.select", { tab: probe.id });
+      await s.run("core.tab.select", { tab: probe.tab });
       const settings = (await s.get("core.settings")).values;
       const source = settings.sets.find((set) => set.id === rightSet.id);
       assert.ok(source, "the stored probe section set is absent");
@@ -125,7 +125,7 @@ for (const app of Object.values(APPS))
             `${label}: ${column.id} section views not ready`,
           );
           if (column.id === windowBar.sidebar) {
-            assert.equal(bar.surface, probe.id);
+            assert.equal(bar.surface, probe.tab);
             assert.equal(bar.card, target.id);
           }
           for (const [key, value] of Object.entries({
@@ -136,7 +136,7 @@ for (const app of Object.values(APPS))
           }))
             near(bar.rect[key], value, `${label}: ${column.id} DOM ${key}`);
         }
-        const surface = (await s.surfaces()).find((item) => item.surface === probe.id);
+        const surface = (await s.surfaces()).find((item) => item.surface === probe.tab);
         assert.ok(surface?.applied, `${label}: native surface absent`);
         const { border, head, foot } = await cardMetrics(s);
         const expected = {
@@ -150,7 +150,7 @@ for (const app of Object.values(APPS))
           near(surface.declared[key], expected[key], `${label}: declared ${key}`);
         }
         const host = await s.get("host.window");
-        const native = host.surfaces.find((item) => item.id === probe.id)?.frame;
+        const native = host.surfaces.find((item) => item.id === probe.tab)?.frame;
         assert.ok(native, `${label}: host frame absent`);
         for (const [key, value] of Object.entries({
           x: expected.x,

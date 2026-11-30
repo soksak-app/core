@@ -11,7 +11,7 @@ import test from "node:test";
 import { APPS, drag, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, traceRows, untilEventLine } from "@soksak/window-check/event-log.mjs";
 import { endSignal, untilFolderState } from "@soksak/window-check/folder-wait.mjs";
-import { fresh, reading, START_PLUGIN } from "./fixture.mjs";
+import { fresh, reading, START_PLUGIN, stackCard } from "./fixture.mjs";
 import { presentsFrame } from "@soksak/window-check/region-raster.mjs";
 import {
   acceptedCurrentViewReplies, currentPageNativeViewCalls, currentPageViewCallCoverage,
@@ -150,7 +150,9 @@ for (const app of Object.values(APPS)) {
 
   test(`${app.name}: three image regions and two document views keep one view web view each and one sidecar service`, async (t) => {
     const s = await open(t, app);
-    await fresh(s);
+    const { surface } = await fresh(s);
+    // The start layout holds one card, which the first raster probe takes, so a second card keeps the document view.
+    await stackCard(s, (await s.get("core.grid")).cards.find((card) => card.tabs.some((tab) => tab.tab === surface)).id);
     const rasters = await ensureRasters(s, 3);
     const documentCard = (await s.get("core.grid")).cards.find((card) =>
       card.tabs.find((tab) => tab.tab === card.active)?.plugin === START_PLUGIN);
@@ -301,34 +303,34 @@ for (const app of Object.values(APPS)) {
     assert.ok(rect.width <= 200, `the tab with a title of ${title.length} characters is ${rect.width} points wide, more than 200`);
   });
 
-  test(`${app.name}: a notification from a view out of view becomes a tab notice until the tab is in view`, async (t) => {
+  // A notice of a tab shows on the status line of its card, for a tab in view and for a tab out of view, until it is closed
+  // (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#places).
+  test(`${app.name}: a notice of a view shows on its card until it is closed`, async (t) => {
     const s = await open(t, app);
-    const { shown, hidden, cardOf, notice } = await twoNoticeViews(s);
-    // No notification is kept for a visible tab (the active tab of the focused card).
-    await s.run("layoutprobe.notify", { kind: "info", title: "Probe", text: "SHOWN-NOTICE" }, shown);
-    await s.until("layoutprobe.view", (view) => view.notice?.text === "SHOWN-NOTICE",
-      "the focused view did not report its notification", { surface: shown });
-    assert.equal(notice(await s.get("core.grid"), shown), null, "the tab in view received a notice");
-    await s.run("layoutprobe.notify", { kind: "info", title: "Probe", text: "NOTICE-CHECK" }, hidden);
-    await s.until("core.grid", (grid) => notice(grid, hidden) === "NOTICE-CHECK",
-      "the view out of view did not show a tab notice");
-    await s.run("core.card.focus", { card: cardOf(await s.get("core.grid"), hidden).id });
-    await s.until("core.grid", (grid) => notice(grid, hidden) === null,
-      "the notice stayed after the tab came into view");
+    const { shown, hidden, notice } = await twoNoticeViews(s);
+    for (const [surface, title] of [[shown, "SHOWN-NOTICE"], [hidden, "HIDDEN-NOTICE"]]) {
+      await s.run("layoutprobe.notify", { kind: "info", title }, surface);
+      const grid = await s.until("core.grid", (value) => notice(value, surface)?.title === title,
+        `the card of ${surface} did not show the notice ${title}`);
+      assert.equal(notice(grid, surface).kind, "info");
+      await s.run("core.notices.close", { id: notice(grid, surface).id });
+      await s.until("core.grid", (value) => notice(value, surface) === null, `the closed notice ${title} stayed on its card`);
+    }
   });
 
-  test(`${app.name}: a notification from a view out of view follows the system policy and then the tab policy`, async (t) => {
+  // A notice with system true is also a system notification, which the removal of the notice removes (docs/spec/plugins.md#tab-reports).
+  test(`${app.name}: a system notice of a view posts a notification until the notice is closed`, async (t) => {
     const s = await open(t, app);
-    const { hidden, cardOf, notice } = await twoNoticeViews(s);
-    await s.run("layoutprobe.notify", { kind: "warning", title: "Probe", text: "SYSTEM-POLICY", system: true }, hidden);
-    await s.until("layoutprobe.view", (view) => view.notice?.text === "SYSTEM-POLICY",
-      "the system notification policy did not reach the view", { surface: hidden });
-    // The result of the system policy is one of: posted, native error, or denied permission. A denial is reported only through the permission state, without a post or an error
-    // (V5-111). The notification permission of the application bundle is set only when the user answers the system question.
+    const { hidden, notice } = await twoNoticeViews(s);
+    await s.run("layoutprobe.notify", { kind: "warning", title: "SYSTEM-POLICY", system: true }, hidden);
+    const grid = await s.until("core.grid", (value) => notice(value, hidden)?.title === "SYSTEM-POLICY",
+      "the card of the view did not show the system notice");
+    // The result of the system notice is one of: posted, native error, or denied permission. A denial is reported only through the
+    // permission state, without a post or an error (V5-111). The permission of the application bundle is set only when the person
+    // answers the system question.
     const decided = (state) => state.posted.includes(hidden) || state.error !== null || state.authorization === "denied";
     try {
-      await s.until("core.notifications", decided,
-        "the system notification policy produced neither a post, a native error, nor a denied authorization");
+      await s.until("core.notifications", decided, "the system notice produced neither a post, a native error, nor a denied authorization");
     } catch (error) {
       const state = await s.get("core.notifications");
       if (state.authorization === "notDetermined") {
@@ -336,15 +338,9 @@ for (const app of Object.values(APPS)) {
       }
       throw error;
     }
-    assert.equal(notice(await s.get("core.grid"), hidden), null, "the system notification policy fell back to a tab notice");
-    await s.run("layoutprobe.notify", { kind: "info", title: "Probe", text: "TAB-NOTICE" }, hidden);
-    await s.until("core.grid", (grid) => notice(grid, hidden) === "TAB-NOTICE",
-      "the view out of view did not show a tab notice");
-    // The tab notice replaces the system notice of the tab, which removes its notification (docs/spec/plugins.md#tab-reports).
-    assert.ok(!(await s.get("core.notifications")).posted.includes(hidden), "the tab policy kept the system notification of the tab posted");
-    await s.run("core.card.focus", { card: cardOf(await s.get("core.grid"), hidden).id });
-    await s.until("core.grid", (grid) => notice(grid, hidden) === null,
-      "the tab notice stayed after the tab came into view");
+    await s.run("core.notices.close", { id: notice(grid, hidden).id });
+    await s.until("core.grid", (value) => notice(value, hidden) === null, "the closed system notice stayed on its card");
+    await s.until("core.notifications", (state) => !state.posted.includes(hidden), "the closed notice kept its system notification posted");
   });
 
   test(`${app.name}: a split while the sidecar service is stopped waits for its raster and leaves the next fixture and splits usable`, async (t) => {

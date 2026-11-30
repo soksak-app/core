@@ -280,7 +280,7 @@ for (const app of Object.values(APPS)) {
       "native cmd+= must run core.text.larger exactly once");
   });
 
-  test(`${app.name}: cmd+k focuses the project home search`, { timeout: 60000 }, async (t) => {
+  test(`${app.name}: cmd+o focuses the project home search`, { timeout: 60000 }, async (t) => {
     const s = await openProbe(t, app);
     await s.run("core.projects.browse");
     await s.until("core.home", (home) => home !== null, "the project home did not show");
@@ -293,16 +293,16 @@ for (const app of Object.values(APPS)) {
       "the project home primary button did not hold main-document focus");
     const mainWindow = await s.get("host.window");
     assert.equal(mainWindow.responder?.owner, "workbench",
-      `the main document is not the responder before cmd+k: ${JSON.stringify(mainWindow.responder)}`);
-    await s.press("k", { modifiers: ["command"] });
+      `the main document is not the responder before cmd+o: ${JSON.stringify(mainWindow.responder)}`);
+    await s.press("o", { modifiers: ["command"] });
     await s.until("core.focus", (focus) => focus?.name === "core.home.search" && focus.surface === null,
-      "cmd+k did not focus core.home.search");
+      "cmd+o did not focus core.home.search");
     assert.equal((await s.get("host.window")).responder?.owner, "workbench",
-      "cmd+k moved keyboard focus away from the main document");
-    assert.notEqual((await s.get("core.screen")).screen, "workspace", "cmd+k changed the shown project home");
+      "cmd+o moved keyboard focus away from the main document");
+    assert.notEqual((await s.get("core.screen")).screen, "workspace", "cmd+o changed the shown project home");
   });
 
-  test(`${app.name}: a focused view keeps cmd+k when the project home is hidden`, { timeout: 60000 }, async (t) => {
+  test(`${app.name}: a focused view keeps cmd+o when the project home is hidden`, { timeout: 60000 }, async (t) => {
     const s = await openProbe(t, app);
     const { surface } = await focusedField(s);
     assert.equal((await s.get("core.screen")).screen, "workspace",
@@ -312,18 +312,18 @@ for (const app of Object.values(APPS)) {
     assert.equal(focusedWindow.responder?.surface, surface,
       `the probe view does not own the key responder: ${JSON.stringify(focusedWindow.responder)}`);
     const offsets = currentEventOffsets(s.app.configDir);
-    await s.press("k", { modifiers: ["command"] });
+    await s.press("o", { modifiers: ["command"] });
     const events = await traceEvents(s, offsets);
-    assertDeliveredKey(events, "k", "focused view cmd+k", { downResponder: "SPDocumentView" });
-    // The shortcut table applies cmd+k only while the project home is shown. With the project home hidden,
+    assertDeliveredKey(events, "o", "focused view cmd+o", { downResponder: "SPDocumentView" });
+    // The shortcut table applies cmd+o only while the project home is shown. With the project home hidden,
     // the focused view owns its normal key handling and does not forward the workbench command.
     assert.equal(traceCommands(events, "core.home.search.focus").length, 0,
-      "hidden-home cmd+k must not invoke the home-only workbench command");
+      "hidden-home cmd+o must not invoke the home-only workbench command");
     assert.equal(events.filter((event) => event.event === "workbench.input.shortcut.failed"
       && event.fields?.plugin === "probeinput" && event.fields?.command === "core.home.search.focus").length, 0,
-    "hidden-home cmd+k must not report a failed forwarded command");
+    "hidden-home cmd+o must not report a failed forwarded command");
     assert.equal((await s.get("core.screen")).screen, "workspace",
-      "hidden-home cmd+k changed the workspace screen");
+      "hidden-home cmd+o changed the workspace screen");
   });
 
   test(`${app.name}: native shift+cmd+n opens and cleans up a project home window`, { timeout: 60000 }, async (t) => {
