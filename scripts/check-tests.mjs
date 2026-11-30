@@ -192,7 +192,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("mygo framework adapter", "go", ["packages/host/mygo/src/**/*.go"], ["packages/host/mygo/tests/**/*.go", "packages/host/mygo/src/frames_test.go", "packages/host/mygo/src/window_background_test.go", "packages/host/mygo/src/frontend_test.go", "packages/host/mygo/src/workbench_test.go"], { sharedTests: true }),
   lane("empty mygo window benchmark", "go", ["packages/host/mygo/benchmark/empty_window.go", "packages/host/mygo/benchmark/platform/darwin/main.go"], ["packages/host/mygo/benchmark/empty_window_test.go"], { sharedTests: true }),
   lane("Wails command line", "go", ["packages/sok/go/src/**/*.go"], ["packages/sok/go/tests/**/*.go", "packages/sok/go/src/manifest_programs_test.go", "packages/sok/go/src/manifest_values_test.go", "packages/sok/go/src/registry_test.go", "packages/sok/go/src/manifest_section_rules_test.go", "packages/sok/go/src/manifest_depends_on_test.go", "packages/sok/go/src/manifest_accounts_test.go", "packages/sok/go/src/manifest_grants_test.go", "packages/sok/go/src/manifest_setup_status_test.go", "packages/sok/go/src/manifest_secret_test.go", "packages/sok/go/src/diagnostics_test.go", "packages/sok/go/src/dev_test.go", "packages/sok/go/src/wailsv3_test.go", "packages/sok/go/src/mygo_test.go", "packages/sok/go/src/identity_test.go", "packages/sok/go/src/debug_test.go", "packages/sok/go/src/event_log_loss_test.go", "packages/sok/go/src/event_log_idle_test.go"], { sharedTests: true }),
-  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
+  lane("Tauri command line", "rust", ["packages/sok/rust/src/**/*.rs"], ["packages/sok/rust/tests/**/*.rs", "packages/sok/rust/src/manifest_programs_test.rs", "packages/sok/rust/src/manifest_values_test.rs", "packages/sok/rust/src/manifest_accounts_test.rs", "packages/sok/rust/src/manifest_grants_test.rs", "packages/sok/rust/src/manifest_section_rules_test.rs", "packages/sok/rust/src/manifest_depends_on_test.rs", "packages/sok/rust/src/manifest_secret_test.rs", "packages/sok/rust/src/manifest_categories_test.rs", "packages/sok/rust/src/manifest_setup_status_test.rs", "packages/sok/rust/src/event_log_lock_test.rs", "packages/sok/rust/src/event_log_flush_test.rs", "packages/sok/rust/src/event_log_placed_test.rs", "packages/sok/rust/src/debug_test.rs", "packages/sok/rust/src/registry_test.rs", "packages/sok/rust/src/event_log_loss_test.rs", "packages/sok/rust/src/process_wait_test.rs", "packages/sok/rust/src/platform/*/process_wait_signal_test.rs"]),
   lane("Wails application bootstrap", "go", ["apps/wailsv3/src/main.go"], ["apps/wailsv3/tests/**/*.go", "e2e/**/*.mjs", "e2e/platform/platform.js", "e2e/fixtures/*/*/plugin.json", "e2e/fixtures/*/*/ui/*.js", "e2e/fixtures/*/*/ui/*.html", "e2e/fixtures/sidecars/*/sidecar.json", "e2e/fixtures/sidecars/*/build.rs", "e2e/fixtures/sidecars/*/src/*.rs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("grant probe sidecar", "go", ["e2e/fixtures/sidecars/grantprobe/main.go"], ["e2e/grant-folder.test.mjs", "e2e/fixtures/sidecars/grantprobe/main.go", "e2e/fixtures/sidecars/grantprobe/resolve_test.go"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("mygo application bootstrap", "go", ["apps/mygo/src/main.go"], ["packages/host/mygo/tests/framework_test.go"], { sharedTests: true }),
@@ -2388,7 +2388,7 @@ const FEATURE_LINKS = [
   {
     id: "F1217-18-9-17-1",
     implementation: [
-      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "metrics.SectionTabText = s.options.TabText()" },
+      { file: "packages/workbench-mygo/src/sidebars.go", symbol: "metrics.SectionTabText, metrics.TabBg = s.options.TabText(), s.options.TabBg()" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/sidebar_section_tab_colour_test.go", id: "TestTheUnselectedSectionTabLabelIsDrawnInFg2" },
@@ -10348,9 +10348,22 @@ const FEATURE_LINKS = [
     levels: ["unit", "native"],
   },
   {
+    id: "F1774-45",
+    implementation: [
+      { file: "packages/sok/rust/src/event_log.rs", symbol: "Message::Event(pending) if pending.placed.is_some() => {" },
+      { file: "packages/sok/go/src/event_log.go", symbol: "if message.event.placed != nil {" },
+    ],
+    tests: [
+      { file: "packages/sok/rust/src/event_log_placed_test.rs", id: "a_placed_event_follows_the_pulled_events_stored_before_it_while_the_writer_is_awake" },
+      { file: "packages/sok/go/src/event_log_idle_test.go", id: "TestAPlacedEventFollowsTheSourceEventsStoredBeforeItWhileTheWriterIsAwake" },
+    ],
+    expected: "A placed event follows every event that the pulled source stored before it, also while the writer is awake.",
+    levels: ["unit"],
+  },
+  {
     id: "F535-2",
     implementation: [
-      { file: "packages/sok/rust/src/event_log.rs", symbol: "while let Some(request) = drain(&mut out, true) {" },
+      { file: "packages/sok/rust/src/event_log.rs", symbol: "while let Some(request) = drain(&mut out, true, None) {" },
       { file: "packages/sok/rust/src/event_log.rs", symbol: "the event writer ended before it answered the flush" },
       { file: "packages/sok/go/src/event_log.go", symbol: "for behind := drain(); behind != nil; behind = drain() {" },
       { file: "packages/sok/go/src/event_log.go", symbol: "the event writer ended before it answered the flush" },
@@ -10635,7 +10648,7 @@ const FEATURE_LINKS = [
   {
     id: "F535-1",
     implementation: [
-      { file: "packages/sok/rust/src/event_log.rs", symbol: "queued = drain(&mut out, true);" },
+      { file: "packages/sok/rust/src/event_log.rs", symbol: "queued = drain(&mut out, true, None);" },
     ],
     tests: [
       { file: "packages/sok/rust/src/event_log_flush_test.rs", id: "a_flush_that_a_flush_finds_behind_it_is_answered" },
@@ -10921,7 +10934,7 @@ const FEATURE_LINKS = [
     id: "F544",
     implementation: [
       { file: "native/darwin/src/input_press_context.h", symbol: "bool sp_input_press_open(void *window, int button);" },
-      { file: "native/darwin/src/webview_input.m", symbol: "BOOL answered = NO;" },
+      { file: "native/darwin/src/webview_input.m", symbol: "BOOL answered = NO, unsent = NO;" },
     ],
     tests: [
       { file: "native/darwin/tests/surface_keyboard_test.m", id: "an origin that outlives its release does not hold the keyboard" },
