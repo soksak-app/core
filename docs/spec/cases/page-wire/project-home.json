@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "d946d7c8-7409-46b9-bcde-bf8de2d73ff9",
+      "example": "c2fa5a12-d69c-4d54-82fb-9fc92a5a378e",
       "source": "page"
     }
   },
@@ -47,8 +47,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -61,8 +61,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/c",
+          "identity": "3:3"
         }
       }
     },
@@ -89,8 +89,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -117,8 +117,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -126,34 +126,6 @@
       "call": {
         "name": "projectFolder",
         "payload": "/work/a"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/a",
-          "identity": "1:1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/a"
-      }
-    },
-    {
-      "reply": {
-        "result": {
-          "root": "/work/a",
-          "identity": "1:1"
-        }
-      }
-    },
-    {
-      "call": {
-        "name": "projectFolder",
-        "payload": "/work/b"
       }
     },
     {
@@ -187,8 +159,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -215,8 +187,36 @@
     {
       "reply": {
         "result": {
+          "root": "/work/b",
+          "identity": "2:2"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/a"
+      }
+    },
+    {
+      "reply": {
+        "result": {
           "root": "/work/a",
           "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "/work/b"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -256,8 +256,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/n",
+          "identity": "4:4"
         }
       }
     },
@@ -284,8 +284,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },
@@ -420,8 +420,8 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
-          "identity": "1:1"
+          "root": "/work/b",
+          "identity": "2:2"
         }
       }
     },

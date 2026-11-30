@@ -466,7 +466,7 @@ export function createWire(name, kase, shape) {
     // A reply that the test declares for the call answers it first (SHAPE.declaredReply).
     // default: a shape without declaredReply declares no reply, and a call with no reply keyed by its action is answered by the reply keyed by its name.
     const declared = shape.declaredReply?.(replyKey(sent)) ?? shape.declaredReply?.(sent[identity]);
-    if (declared !== undefined) return { call: undefined, reply: declared };
+    if (declared !== undefined) return { call: undefined, reply: typeof declared === "function" ? declared(sent) : declared };
     // A reply that depends on the state of the recording is a function of the call, which the recording calls for each call.
     // default: a reply recorded for the call name applies to every action of that call that has no reply of its own.
     const found = fallback[replyKey(sent)] ?? fallback[sent[identity]];

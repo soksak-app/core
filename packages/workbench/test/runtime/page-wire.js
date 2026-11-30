@@ -247,7 +247,8 @@ const declaredSnapshots = [];
  * a sequence: the calls with the key take its replies in order, and the calls after its last reply are answered by the host.
  */
 export function declareRecordedReply(key, reply) {
-  declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : structuredClone(reply));
+  // A function is the reply of each call as a function of the call, such as the folder that a folder check asks for.
+  declaredReplies.set(key, Array.isArray(reply) ? { sequence: structuredClone(reply) } : typeof reply === "function" ? reply : structuredClone(reply));
 }
 
 function knownReplies() {

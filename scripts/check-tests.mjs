@@ -22163,6 +22163,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1766",
+    implementation: [{ file: "packages/workbench/test/home.test.mjs", symbol: "wire.declareReply(\"projectFolder\", (sent) => {" }],
+    tests: [{ file: "packages/workbench/test/page-wire-case-layout.test.mjs", id: "a projectFolder reply names the root of the folder that its call asks for" }],
+    expected: "A page-wire folder check is answered with the root of the folder that it asks for, unless the test lists why.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

@@ -22,3 +22,25 @@ test("every recorded start case is the start of a committed case", () => {
   const unnamed = names.map((name) => name.slice(0, -".json".length)).filter((name) => /^start-[0-9a-f]{8}$/.test(name) && !named.has(name));
   assert.deepEqual(unnamed, [], `${unnamed.length} start cases are the start of no case`);
 });
+
+// The host answers a folder check with the canonical root of the asked folder (docs/spec/projects.md#project-home), so a case whose reply
+// names another root states a host that this repository does not have. A test about a folder whose canonical root differs is listed here
+// with the reason.
+const OTHER_ROOT_CASES = {
+  "home-removed-project": "the host resolves the missing root of a removed project to another folder, which the home reads as a missing folder",
+};
+
+test("a projectFolder reply names the root of the folder that its call asks for", () => {
+  const directory = new URL("../../../docs/spec/cases/page-wire/", import.meta.url);
+  const offenders = [];
+  for (const name of readdirSync(directory).filter((file) => file.endsWith(".json"))) {
+    const kase = JSON.parse(readFileSync(new URL(name, directory), "utf8"));
+    const value = (text) => (typeof text === "string" && text.startsWith("$") ? kase.variables?.[text.slice(1)]?.example ?? text : text);
+    kase.steps.forEach((step, index) => {
+      if (step.call?.name !== "projectFolder" || Object.hasOwn(OTHER_ROOT_CASES, name.slice(0, -".json".length))) return;
+      const root = kase.steps[index + 1]?.reply?.result?.root;
+      if (root !== undefined && value(root) !== value(step.call.payload)) offenders.push(`${name} step ${index}: ${step.call.payload} answered with ${root}`);
+    });
+  }
+  assert.deepEqual(offenders, [], `${offenders.length} folder checks are answered with another root`);
+});
