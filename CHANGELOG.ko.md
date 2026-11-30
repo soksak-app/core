@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: 디자인이 Button으로 그리는 web 설정 버튼이 모두 component set의 Button이에요.
 - F1762: 닫힌 설정 탭의 힌트가 web과 mygo에서 디자인의 상자를 그려요.
 - F1439: `@soksak/window-check`가 `@parcel/watcher`의 core patch 대신 fork `min-0-max/watcher`의 prebuilt release 파일에 의존하고, release 파일이 그것을 담아서 consumer가 build 없이 수정된 watcher를 실행해요.
 - F1762: web 디버그 동작 버튼이 mygo처럼 자기 간격을 지켜요.

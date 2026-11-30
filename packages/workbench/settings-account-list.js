@@ -36,9 +36,9 @@ function accountRow({ kinds, account, role, params }) {
   }
   const own = params(account);
   const buttons = [];
-  if (account.running) buttons.push(button("취소", { expose: "core.settings-tab.account-login-cancel", command: role.loginCancel, params: own }));
+  if (account.running) buttons.push(componentButton({ label: "취소", expose: "core.settings-tab.account-login-cancel", command: role.loginCancel, params: own, variant: "secondary", size: "md" }));
   else if (account.login === false) buttons.push(componentButton({ label: "로그인", size: "sm", expose: "core.settings-tab.account-login", command: role.login, params: own }));
-  else if (account.login === true) buttons.push(button("로그아웃", { expose: "core.settings-tab.account-logout", command: role.logout, params: own }));
+  else if (account.login === true) buttons.push(componentButton({ label: "로그아웃", expose: "core.settings-tab.account-logout", command: role.logout, params: own, variant: "secondary", size: "md" }));
   buttons.push(iconButton("settings-close", `${account.id} 계정 제거`, { expose: "core.settings-tab.account-remove", command: role.remove, params: own }));
   children.push(plugAccountButtons(buttons));
   return plugAccount({ id: account.id, children });
@@ -75,9 +75,9 @@ export function accountList({ plugin, accounts, kinds, commands, params, draft }
   // The kind select is 110 px wide through the declared token set-account-kind-w (docs/spec/settings.md#plugin-page).
   kindSelect.classList.add("set-account__kind");
   const error = accountIdError(draft.id, accounts);
-  const add = button("추가", {
+  const add = componentButton({ label: "추가",
     expose: "core.settings-tab.account-add", command: role.add, params: { plugin, id: draft.id, kind }, disabled: draft.id === "" || error !== null,
-    variant: "primary", icon: "settings-plus",
+    variant: "primary", size: "md", icon: "settings-plus",
   });
   return { rows, fresh: plugAccountNew([idField, kindSelect, add]), error, help: fieldError(`account-id:${plugin}`, error) };
 }

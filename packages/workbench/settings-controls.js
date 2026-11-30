@@ -22,8 +22,12 @@ function element(tag, className = "", text = null) {
   return el;
 }
 
+// The objects that the row button draws, none of them a Button of the component set: a menu item, the name of a catalog entry and a chip.
+const ROW_BUTTONS = ["nav", "name", "chip"];
+
 /** Creates a button that runs command with params. key is the target of the control, and expose names the element (docs/spec/exposure.md). */
-export function button(label, { expose, command, params = {}, key = null, on = null, disabled = false, variant = "ui", title = null, icon: declared = null }) {
+export function button(label, { expose, command, params = {}, key = null, on = null, disabled = false, variant, title = null, icon: declared = null }) {
+  if (!ROW_BUTTONS.includes(variant)) throw new Error(`the row button ${label} has the variant ${variant}, not one of ${ROW_BUTTONS.join(", ")}; a Button is the Button of the component set`);
   const el = element("button", `ui-button set-button set-button--${variant}`, label);
   el.type = "button";
   el.dataset.expose = expose;

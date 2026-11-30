@@ -418,16 +418,6 @@
   color: var(--muted);
 }
 
-.set-button--sm {
-  height: var(--button-sm-h);
-  padding: 0 var(--space-2);
-  font-size: var(--text-caption);
-}
-
-.set-button--primary {
-  background: var(--chip-on);
-}
-
 .set-button[aria-pressed="true"],
 .set-button[aria-checked="true"] {
   background: var(--chip-on);

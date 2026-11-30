@@ -4,7 +4,8 @@
 import { THEMES, debugOn, missingPluginValue, pluginsOfCategory, schemeOf } from "./settings.js";
 import declaration from "./workbench.json" with { type: "json" };
 import * as set from "./settings-components.js";
-import { badge, button, editable, row, scopeMarks, toggle as controlToggle } from "./settings-controls.js";
+import { button as componentButton } from "./settings-components.js";
+import { badge, editable, row, scopeMarks, toggle as controlToggle } from "./settings-controls.js";
 import { lookPreviewBox, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { plugWarn } from "./components-plugins.js";
 import { hideTabError, recordTabError, showTabError } from "./settings-errors.js";
@@ -171,12 +172,12 @@ function setupRow(part, { install, change }) {
   const state = badge(text, tone, { iconName: icon });
   const actions = [];
   if (part.part === "path" && typeof part.enabled === "boolean") {
-    actions.push(button(part.enabled ? "끄기" : "켜기", {
-      expose: "core.settings-tab.setup-change", command: change, params: { part: "path", enabled: !part.enabled }, key: where, variant: "sm",
+    actions.push(componentButton({ label: part.enabled ? "끄기" : "켜기",
+      expose: "core.settings-tab.setup-change", command: change, params: { part: "path", enabled: !part.enabled }, key: where, variant: "secondary", size: "sm",
     }));
   } else if ((part.part === "skill" || part.part === "mcp") && part.state === "missing") {
-    actions.push(button(differs(part) ? "고치기" : "설치", {
-      expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "sm",
+    actions.push(componentButton({ label: differs(part) ? "고치기" : "설치",
+      expose: "core.settings-tab.setup-install", command: install, params: { parts: [part.part] }, key: where, variant: "secondary", size: "sm",
     }));
   }
   const control = setupControl([state, set.caption(part.file)]);
@@ -289,8 +290,8 @@ const COMPONENTS = {
     const kinds = missingKinds(parts);
     const actions = setupActions([
       summary,
-      button("다시 확인", { expose: "core.settings-tab.setup-check", command: check, params: {}, variant: "sm" }),
-      button("모두 설치", { expose: "core.settings-tab.setup-install-all", command: install, params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary" }),
+      componentButton({ label: "다시 확인", expose: "core.settings-tab.setup-check", command: check, params: {}, variant: "secondary", size: "sm" }),
+      componentButton({ label: "모두 설치", expose: "core.settings-tab.setup-install-all", command: install, params: { parts: kinds }, disabled: kinds.length === 0, variant: "primary", size: "md" }),
     ]);
     return { control: set.setupList([...rows, actions]), wide: true };
   },

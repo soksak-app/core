@@ -123,8 +123,10 @@ export function installedList(rows, filter, query, commands) {
 const busy = () => pluginOperations.status().operation?.state === "running";
 
 /** One action button of a plugin row. Its key names the plugin and the action, and it is in the status actions list. */
-function action(plugin, name, label, command, params, variant = "sm", icon = null) {
-  return button(label, { expose: "core.settings-tab.plugins.action", command, params, key: `${plugin}:${name}`, disabled: busy(), variant, icon });
+// look is the small secondary Button or the primary Button of the component set.
+function action(plugin, name, label, command, params, look = "sm", icon = null) {
+  const { variant, size } = { sm: { variant: "secondary", size: "sm" }, primary: { variant: "primary", size: "md" } }[look];
+  return componentButton({ label, expose: "core.settings-tab.plugins.action", command, params, key: `${plugin}:${name}`, disabled: busy(), variant, size, icon });
 }
 
 /** The labels of the actions that a held operation runs (docs/spec/settings.md#plugins). */
@@ -146,8 +148,8 @@ function heldAction(id, commands) {
   if (held === null || held.sidecars.some((sidecar) => sidecar.sessions === null)) return null;
   if (!Object.hasOwn(HELD_ACTIONS, held.action)) throw new Error(`plugin ${id} holds an unknown action ${held.action}`);
   const sessions = held.sidecars.reduce((sum, sidecar) => sum + sidecar.sessions, 0);
-  return button(`세션 ${sessions}개를 끝내고 ${HELD_ACTIONS[held.action]}`, {
-    expose: "core.settings-tab.plugins.end", command: commands[held.action], params: { plugin: id, end: true }, key: `${id}:end`, disabled: busy(), variant: "sm",
+  return componentButton({ label: `세션 ${sessions}개를 끝내고 ${HELD_ACTIONS[held.action]}`,
+    expose: "core.settings-tab.plugins.end", command: commands[held.action], params: { plugin: id, end: true }, key: `${id}:end`, disabled: busy(), variant: "secondary", size: "sm",
   });
 }
 
@@ -232,9 +234,9 @@ function appRows(release, update) {
   if (busyUpdate) head.push(caption(`${app.available.version} 업데이트 진행 중`));
   const actions = [];
   if (app.available.release !== null) {
-    actions.push(button("릴리스 페이지", { expose: "core.settings-tab.plugins.app-release", command: release, params: {}, variant: "ghost" }));
+    actions.push(componentButton({ label: "릴리스 페이지", expose: "core.settings-tab.plugins.app-release", command: release, params: {}, variant: "ghost", size: "md" }));
   }
-  actions.push(button("업데이트", { expose: "core.settings-tab.plugins.app-update", command: update, params: {}, disabled: busyUpdate || busy(), variant: "sm" }));
+  actions.push(componentButton({ label: "업데이트", expose: "core.settings-tab.plugins.app-update", command: update, params: {}, disabled: busyUpdate || busy(), variant: "secondary", size: "sm" }));
   const children = [plugLead([letterMark({ name: "core", id: "core" }), plugHead(head)]), plugActions(actions)];
   const notices = app.incompatible.map((item) => plugCaption(`${item.id} ${item.installed} (${item.range}): ${app.available.version}에 맞는 ${item.compatible ? `최신 버전 ${item.compatible}` : "버전 없음"}`, "core.settings-tab.plugins.incompatible"));
   return [appUpdateRow(children), ...notices];
@@ -249,8 +251,8 @@ function outdatedRows(replace) {
     // The sidecar row is a plugin row: its name is the sidecar id, since the outdated status names no package (docs/spec/settings.md#plugins).
     const running = item.running ? `v${item.running}` : "이전 버전";
     const head = [plugLab([plugName(item.sidecar), badge(`업데이트 ${declared ? item.installed : "선언 없음"}`, "acc")]), plugMeta(`사이드카 · ${item.sidecar} · ${running}`)];
-    const action = button(`세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`, {
-      expose: "core.settings-tab.plugins.replace", command: replace, params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "sm",
+    const action = componentButton({ label: `세션 ${item.sessions}개를 끝내고 ${declared ? "적용" : "종료"}`,
+      expose: "core.settings-tab.plugins.replace", command: replace, params: { sidecar: item.sidecar }, key: item.sidecar, disabled: busy(), variant: "secondary", size: "sm",
     });
     return outdatedRow({ sidecar: item.sidecar, children: [plugLead([letterMark({ name: item.sidecar, id: item.sidecar }), plugHead(head)]), plugActions([action])] });
   });
@@ -273,7 +275,7 @@ export function pluginHeadRows([search, filter, updateAll, release, appUpdate, r
     key: "filter", label: "거르기", now: state.filter, command: filter, expose: "core.settings-tab.filter", params: (filter) => ({ filter }),
     options: [["all", `전체 ${counts.all}`], ["active", `사용 중 ${counts.active}`], ["disabled", `꺼짐 ${counts.disabled}`], ["updates", `업데이트 ${counts.updates}`], ["problems", `문제 ${counts.problems}`]],
   });
-  const updateAllEl = updates.length ? [button(`모두 업데이트 (${updates.length})`, { expose: "core.settings-tab.plugins.update-all", command: updateAll, params: {}, disabled: busy(), variant: "sm" })] : [];
+  const updateAllEl = updates.length ? [componentButton({ label: `모두 업데이트 (${updates.length})`, expose: "core.settings-tab.plugins.update-all", command: updateAll, params: {}, disabled: busy(), variant: "secondary", size: "sm" })] : [];
   return { before: [plugTool([searchEl, filterEl], updateAllEl)], rows: [...appRows(release, appUpdate), ...outdatedRows(replace)] };
 }
 
@@ -283,7 +285,7 @@ export function installedListRows(commands) {
   const browse = commands[5];
   const list = installedList(sortedInstalled(), state.filter, state.query.trim().toLowerCase(), commands);
   const card = plugBrowseCard([plugBrowseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
-    button("찾아보기", { expose: "core.settings-tab.nav", command: browse, params: { page: "browse" }, variant: "primary", icon: "search" })]);
+    componentButton({ label: "찾아보기", expose: "core.settings-tab.nav", command: browse, params: { page: "browse" }, variant: "primary", size: "md", icon: "search" })]);
   return { rows: [list], after: [card] };
 }
 
@@ -340,7 +342,7 @@ export function browseListRows([install, open, more]) {
   const rows = [pluginList(items)];
   if (matched.length > shown.length) {
     const next = Math.min(30, matched.length - shown.length);
-    rows.push(button(`${next}개 더 보기`, { expose: "core.settings-tab.browse-more", command: more, params: { more: true }, variant: "sm" }));
+    rows.push(componentButton({ label: `${next}개 더 보기`, expose: "core.settings-tab.browse-more", command: more, params: { more: true }, variant: "secondary", size: "sm" }));
   }
   return rows;
 }

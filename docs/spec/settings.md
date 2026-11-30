@@ -457,6 +457,8 @@ A declaration has no code: a page that needs a special part names a component of
 
 ## Controls
 
+Every button of the tab that the design draws as `UI.button` is the Button of the component set: the folder choice, the setup actions, the plugin and account actions, the rule fix and the actions of Installed and Browse. A menu item, the name of a catalog entry and a chip are other objects and no Button.
+
 The settings tab draws each item with the component that its declaration names. The component set is fixed. Every component has one of the props and limits below, and every command runs through the shared binder ([exposure](exposure.md)). Every switch of the tab, on a core page, in a plugin head and in the catalog head, is the Toggle component: a button with the role `switch` whose `aria-checked` holds its state, drawn in the accent.
 
 A disabled control takes no press and dims at its own disabled opacity, not at the opacity of its row: a Button and a Toggle at `set-disabled-opacity` (.45), a Select at `set-input-disabled-opacity` (.5). The row of a disabled control is not dimmed, so its label keeps the full opacity.

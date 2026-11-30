@@ -2,8 +2,8 @@
 // declaration of settings-rows.js, and each control runs the declared command of its form (docs/spec/settings.md#controls).
 import { debugOn, overridden, THEMES } from "./settings.js";
 import { ALL_ROWS, STORED_KEYS, choicesOf, pageOf, rangeOf, rowOfItem, sectionsOf } from "./settings-rows.js";
-import { badge, button, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
-import { number, section, segmented, select as designSelect } from "./settings-components.js";
+import { badge, choice, row, scopeMarks, slider, toggle, editable } from "./settings-controls.js";
+import { button as componentButton, number, section, segmented, select as designSelect } from "./settings-components.js";
 import { folderBox, folderPath, setupActions, setupControl, themeGridOf } from "./components-pages.js";
 import { workspaceSideRow, workspaceSideSection } from "./settings-sides.js";
 import { state, shownValue, writeScope, projectSelected, projectTitle, global } from "./settings-state.js";
@@ -31,7 +31,7 @@ function themeRow() {
  */
 export function folderControl(key, disabled, command = "core.settings.choose-folder") {
   const path = folderPath(String(shownValue(key)));
-  const choose = button("찾아보기", { expose: "core.settings-tab.choose-folder", command, params: { key, scope: writeScope() }, key, disabled });
+  const choose = componentButton({ label: "찾아보기", expose: "core.settings-tab.choose-folder", command, params: { key, scope: writeScope() }, key, disabled, variant: "secondary", size: "md" });
   return folderBox([path, choose]);
 }
 

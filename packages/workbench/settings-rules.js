@@ -1,6 +1,6 @@
 // The rules of a declared section, shared by the renderers of core pages: the line of the first violated rule and its fix button
 // (docs/spec/settings.md#controls). A rule is checked over the shown values, and the error is shown in the tab error display.
-import { button } from "./settings-controls.js";
+import { button as componentButton } from "./settings-components.js";
 import { hideTabError, showTabError } from "./settings-errors.js";
 import { shownValue, writeScope } from "./settings-state.js";
 
@@ -14,8 +14,8 @@ export function ruleAfter(item) {
   const failed = item.rules.map((rule) => ruleError(item, rule)).find((error) => error !== null);
   if (failed) {
     showTabError(where, failed.message);
-    if (failed.fix !== null) after.push(button("범위 안으로 맞추기", {
-      expose: "core.settings-tab.fix", command: "core.settings.change", params: { key: failed.fix.key, value: failed.fix.value, scope: writeScope() }, key: failed.fix.key, variant: "sm",
+    if (failed.fix !== null) after.push(componentButton({ label: "범위 안으로 맞추기",
+      expose: "core.settings-tab.fix", command: "core.settings.change", params: { key: failed.fix.key, value: failed.fix.value, scope: writeScope() }, key: failed.fix.key, variant: "secondary", size: "sm",
     }));
   } else hideTabError(where);
   return after;
