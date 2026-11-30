@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, watch, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
 import test from "node:test";
@@ -763,6 +763,31 @@ test("a test process that passes and leaves an entry in its temporary folder fai
   assert.equal(results.get("leaves").detail, `left in its temporary folder: ${basename(made)}`);
   assert.ok(lines.some((line) => /^FAIL leaves \d+\.\d{3}s left in its temporary folder: left-/.test(line)), JSON.stringify(lines));
   assert.equal(existsSync(made), false, `the folder ${made} remains after the run`);
+});
+
+// A temporary folder that the runner cannot remove names what it still holds, so the process that wrote into it is found from the entries.
+test("a temporary folder that the runner cannot remove fails the test and names the entries that it holds", async (t) => {
+  const out = mkdtempSync(join(tmpdir(), "runner-temporary-"));
+  const locked = `const fs = require('node:fs'); const path = require('node:path'); const os = require('node:os');
+   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'locked-'));
+   fs.writeFileSync(path.join(made, 'entry'), '');
+   fs.chmodSync(made, 0o500);
+   fs.writeFileSync(path.join(process.env.OUT, 'made'), made);
+   process.exit(0);`;
+  t.after(() => {
+    const made = readFileSync(join(out, "made"), "utf8");
+    chmodSync(made, 0o700);
+    // The folder of the run, which holds the folder of the test that holds the locked folder.
+    rmSync(dirname(dirname(made)), { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  });
+  // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report.
+  const lines = [];
+  await assert.rejects(runTests({ tests: [node("locked", locked, { env: { OUT: out } })], concurrency: 1, write: (line) => lines.push(line), heartbeatMs: 50 }), /ENOTEMPTY/);
+  const made = readFileSync(join(out, "made"), "utf8");
+  const reported = lines.find((line) => line.startsWith("FAIL locked "));
+  assert.match(reported ?? "", /could not remove its temporary folder: .*; it holds /, JSON.stringify(lines));
+  assert.ok(reported.includes(`${basename(made)}/entry`), reported);
 });
 
 test("a test process keeps the configuration root of the window checks and writes no compile cache to its temporary folder", async (t) => {

@@ -61,7 +61,14 @@ function endTemporary(folder, result) {
     left = readdirSync(folder).filter((entry) => entry !== HOME_ENTRY).sort();
     rmSync(folder, { recursive: true });
   } catch (error) {
-    const removal = `could not remove its temporary folder: ${error.message}`;
+    // The entries that the folder still holds name the process that wrote into it while the runner removed it.
+    let held;
+    try {
+      held = `it holds ${readdirSync(folder, { recursive: true }).sort().join(', ')}`;
+    } catch (listing) {
+      held = `its entries cannot be read: ${listing.message}`;
+    }
+    const removal = `could not remove its temporary folder: ${error.message}; ${held}`;
     return { ...result, status: 'fail', detail: result.detail ? `${result.detail}; ${removal}` : removal };
   }
   if (result.status !== 'pass' || left.length === 0) return result;

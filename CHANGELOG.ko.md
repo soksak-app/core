@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1717: test runner가 지울 수 없는 임시 폴더가 가진 항목을 이름 지어요.
 - F1763: still capture가 workbench가 호출의 상태를 표시할 때까지 기다려요.
 - F1546-2, F1546-3: page-wire 기록이 case가 path에 선언한 page 변수를 유지해서, identifier를 담은 text와 측정 필드가 변수로 남아요.
 - F1546: start 멤버가 있는 page-wire case를 그 test에서 다시 기록하고, 아무 case도 이름 짓지 않는 시작 케이스를 지워요.

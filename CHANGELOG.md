@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1717: A temporary folder that the test runner cannot remove names the entries that it holds.
 - F1763: A still capture waits until the workbench presented the state of the call.
 - F1546-2, F1546-3: A page-wire recording keeps each page variable that the case declares at a path, so texts with identifiers and measured fields stay variables.
 - F1546: The page-wire cases with a start member are recorded again from their tests, and the start cases that no case names are removed.
