@@ -33,6 +33,15 @@ test("the preparation reloads the workbench and waits for a new start of core.wi
   assert.equal((await session.get("core.window.workbench")).start, "start-2");
 });
 
+test("the preparation reads the settings only after every window reports a ready page", { timeout: 10000 }, async (t) => {
+  // The application writes endpoint.json before its page loads, and the page answers core.settings, so a check that starts at
+  // once with the application reads the settings after the page of the window is ready.
+  const { session } = await playSession(t, Session, "window-check-prepare-waits-ready", "wailsv3");
+  writePolicy(session, { lifecycle: "info" });
+  await prepareFixture(session, { performanceTrace: false });
+  assert.equal((await session.get("core.window.workbench")).start, "start-2");
+});
+
 // F192.3-2: a check declares the log policy it needs and the records it reads; a declaration whose policy does not store a
 // record that the check reads fails before the preparation changes anything.
 const CATALOG = { events: { "sidecar.vt.pty_read": { layer: "sidecar", class: "io", level: "debug" } } };

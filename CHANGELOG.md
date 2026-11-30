@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-51: The preparation of a window check waits until every window reports a ready page before it reads the settings, so a check that runs at once after the start of the application no longer fails on a page that is not ready.
 - F1774-41: The display link of a still recording runs on its own thread, the stall watch counts the main-thread turns of a recording apart from the other turns, and `diagnostics.log.flush` stores the pending summaries of counted native sources, so the idle window check excludes the wakes of its recording.
 - F1774-40: The idle window check starts its span after the tab session store and excludes its clock request and its recording records.
 - F1773-4: A view close waits for every view of its process whose page code has not started, so a page that shares a module load no longer fails to load its script.

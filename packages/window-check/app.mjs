@@ -1339,13 +1339,15 @@ export async function prepareFixture(s, { settings = {}, performanceTrace = TRAC
   const kept = measure || policyAllows(policyOfSetting(traced), "lifecycle", "info") ? traced : { ...traced, lifecycle: "info" };
   const policy = policyOfSetting(kept);
   requireStored(policy, catalog, reads, "the declaration of the check");
-  // Remember the values before the preparation changes the settings. A person also uses the check application, so the
-  // values return when the check ends (F129).
-  await keepCommonSettings(s);
   for (const window of await s.get("host.windows")) {
     if (window.window !== s.window) await s.on(window.window).close();
   }
+  // The application writes endpoint.json before its page loads, and the page answers core.settings, so the preparation reads
+  // the settings after the page of the window is ready.
   await s.windows(1, "extra windows did not close");
+  // Remember the values before the preparation changes the settings. A person also uses the check application, so the
+  // values return when the check ends (F129).
+  await keepCommonSettings(s);
   await s.run("host.window.maximize", { on: false });
   await s.run("host.window.resize", START);
   await s.until("host.window", (w) => w.content.width === START.width && w.content.height === START.height,
