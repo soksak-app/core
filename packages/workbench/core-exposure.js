@@ -60,6 +60,7 @@ import { pageIdentity } from "./page-identity.js";
 import { PLACEMENT_LAST, placementLast } from "./page-layout.js";
 import { errorToasts } from "./shown-errors.js";
 import { stateCards } from "./layout-tree.js";
+import { windowSidebar } from "./window-sidebars.js";
 import { bindShown, cardFramesRedrawn, checkShowOwnedSession, endOwnedSession, inputOwnedSession, openOwnedSession, ownedSessionsState, readOwnedSession, resizeOwnedSession, startOwnedSession, submitOwnedSession } from "./owned-sessions.js";
 
 /* Receivers of the watched core statuses. */
@@ -338,8 +339,9 @@ function gridState() {
         footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
-      // default: a card that is not drawn yet has no footer text element, so the text is empty.
-      status: cardNotice(card.id) === null ? el.querySelector(":scope > .status .status__text")?.textContent ?? "" : null,
+      // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
+      // default: a content card that is not drawn yet has no footer text element, so the text is empty.
+      status: windowSidebar(card.id) !== null || cardNotice(card.id) !== null ? null : el.querySelector(":scope > .status .status__text")?.textContent ?? "",
       active: tabs.length ? activeTab(card).id : null,
       acts: drawn ? cardActs(card.id) : null,
       sidebars: cardSidebars(card, presentedCardRect(card.id)),
