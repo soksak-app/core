@@ -24,7 +24,9 @@ export async function cardWithRoom(s, id, plugin, room) {
   const height = room + 2 * border + head + foot + minimum.height;
   const grid = await s.get("core.grid");
   const card = grid.cards.find((item) => item.id === id);
-  await s.run("core.boundary.move", { axis: "y", line: card.r1, position: grid.lines.y[card.r0] + height });
+  // A card is shorter than the room between its lines by its share of the gap, which the grid reports as the difference now.
+  const share = grid.lines.y[card.r1] - grid.lines.y[card.r0] - card.h;
+  await s.run("core.boundary.move", { axis: "y", line: card.r1, position: grid.lines.y[card.r0] + height + share });
   return s.until("core.grid", (value) => Math.abs(value.cards.find((item) => item.id === id).h - height) <= 1,
     `card ${id} did not become ${height} points high`);
 }
