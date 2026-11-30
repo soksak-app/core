@@ -187,8 +187,6 @@
       { "name": "layoutprobe.document.store", "description": "Writes a value into the local storage of the region document under the key of this tab.",
         "params": { "type": "object", "properties": { "value": { "type": "string" } } }, "result": { "type": "null" } }
     ],
-    "element": [
-      { "name": "layoutprobe.button", "description": "The button of the tab view whose colors layoutprobe.surface reports as the theme of a control." }
-    ]
+    "element": []
   }
 }

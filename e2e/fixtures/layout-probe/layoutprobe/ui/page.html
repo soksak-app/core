@@ -8,9 +8,11 @@
 </head>
 <body>
 <div id="document"></div>
-<!-- The text and the button that the theme check reads: their colors are the tokens of the view, drawn off the visible area. -->
+<!-- The text and the button that the theme check reads: their colors are the tokens of the view, drawn off the visible area. The
+     button is a sample of the theme of a control and runs no operation, so it is inert and the audit does not examine it
+     (docs/spec/exposure.md#user-interface). -->
 <p id="probe-text" style="position: absolute; left: -10000px; top: 0; margin: 0; color: var(--fg);">probe text</p>
-<button id="probe-button" style="position: absolute; left: -10000px; top: 0; color: var(--fg); background: var(--card);">probe button</button>
+<button id="probe-button" inert style="position: absolute; left: -10000px; top: 0; color: var(--fg); background: var(--card);">probe button</button>
 <script type="module" src="./app.js"></script>
 </body>
 </html>
