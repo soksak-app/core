@@ -9312,12 +9312,12 @@ const FEATURE_LINKS = [
     id: "F502-22-1",
     implementation: [
       { file: "packages/workbench-mygo/src/file_drop.go", symbol: "func (s *Shell) filesDropped(data []any) {" },
-      { file: "packages/workbench-mygo/src/tab_notifications.go", symbol: "func (s *Shell) reportNotice(tab string, notice tabNotice) error {" },
+      { file: "packages/workbench-mygo/src/tab_notifications.go", symbol: "func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) {" },
       { file: "packages/workbench-mygo/src/project_data.go", symbol: "func (s *Shell) workspaceChanged() {" },
     ],
     tests: [
       { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestAFileDroppedOnAViewRunsTheDropCommandOfItsPlugin" },
-      { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestANoticeOfASystemPolicyIsPostedAndLeavesWhenItsTabIsShown" },
+      { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestASystemNoticeIsPostedAndLeavesWhenItsTabIsShown" },
       { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestTwoWritesInARowKeepBothKeys" },
       { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestAWriteOfAnotherWindowReachesTheViewsThatFollowTheData" },
       { file: "packages/workbench-mygo/tests/plugin_services_test.go", id: "TestASnapshotThatAWriteOutranKeepsTheWrite" },

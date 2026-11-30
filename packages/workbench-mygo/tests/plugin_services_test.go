@@ -354,10 +354,56 @@ func hostCalls(stored *surfaceHost, name string) []string {
 	return calls
 }
 
-func TestANoticeOfTheVisibleTabChangesNothing(t *testing.T) {
+// cardNotice returns the notice that core.grid reports for the card that holds the tab, or nil.
+func cardNotice(t *testing.T, f *shellFixture, tab string) map[string]any {
+	t.Helper()
+	var grid struct {
+		Cards []struct {
+			Notice map[string]any `json:"notice"`
+			Tabs   []struct {
+				Tab string `json:"tab"`
+			} `json:"tabs"`
+		} `json:"cards"`
+	}
+	if err := json.Unmarshal([]byte(f.status("core.grid")), &grid); err != nil {
+		t.Fatal(err)
+	}
+	for _, card := range grid.Cards {
+		for _, item := range card.Tabs {
+			if item.Tab == tab {
+				return card.Notice
+			}
+		}
+	}
+	t.Fatalf("no card of core.grid holds the tab %s", tab)
+	return nil
+}
+
+// tab.notify gives the card of the tab a notice and answers its id, for a tab in view and for a tab out of view
+// (docs/spec/plugins.md#tab-reports, docs/spec/notifications.md#plugin-notices).
+func TestATabNoticeShowsOnTheCardOfItsTab(t *testing.T) {
+	f, stored := surfaceShell(t)
+	visible := terminalSurface(t, stored)
+	hidden := otherCard(t, f, stored)
+	for surface, title := range map[string]string{visible: "seen", hidden: "look"} {
+		reply := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": title})
+		id, ok := reply["result"].(string)
+		if !ok || id == "" {
+			t.Fatalf("the reply of tab.notify is %v, want the id of the notice", reply)
+		}
+		if notice := cardNotice(t, f, surface); notice == nil || notice["title"] != title || notice["kind"] != "info" || notice["id"] != id {
+			t.Fatalf("the card of %s reports the notice %v, want %s %s", surface, notice, id, title)
+		}
+	}
+	if got := hostCalls(stored, "notify"); len(got) != 0 {
+		t.Fatalf("a notice without system reached the notification center: %v", got)
+	}
+}
+
+func TestASystemNoticeOfTheVisibleTabPostsNothing(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := terminalSurface(t, stored)
-	if reply := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "done", "policy": "system"}); reply["error"] != nil {
+	if reply := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "success", "title": "done", "system": true}); reply["error"] != nil {
 		t.Fatalf("the reply is %v", reply)
 	}
 	if got := hostCalls(stored, "notify"); len(got) != 0 {
@@ -365,15 +411,18 @@ func TestANoticeOfTheVisibleTabChangesNothing(t *testing.T) {
 	}
 }
 
-func TestANoticeOfASystemPolicyIsPostedAndLeavesWhenItsTabIsShown(t *testing.T) {
+// A system notice of a tab out of view is posted with the title and the text of the notice, once, and is removed when its tab
+// is shown (docs/spec/plugins.md#tab-reports).
+func TestASystemNoticeIsPostedAndLeavesWhenItsTabIsShown(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := otherCard(t, f, stored)
-	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "the build ended", "policy": "system"})
+	notice := map[string]any{"kind": "info", "title": "build", "text": "the build ended", "system": true}
+	viewCall(t, f, stored, surface, "tab.notify", notice)
 	posted := hostCalls(stored, "notify")
-	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"the build ended"`) {
+	if len(posted) != 1 || !strings.Contains(posted[0], `"surface":"`+surface+`"`) || !strings.Contains(posted[0], `"body":"build\nthe build ended"`) {
 		t.Fatalf("the host took %v", posted)
 	}
-	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "the build ended", "policy": "system"})
+	viewCall(t, f, stored, surface, "tab.notify", notice)
 	if got := hostCalls(stored, "notify"); len(got) != 1 {
 		t.Fatalf("the same notice is posted again: %v", got)
 	}
@@ -392,6 +441,17 @@ func TestANoticeOfASystemPolicyIsPostedAndLeavesWhenItsTabIsShown(t *testing.T) 
 	}
 }
 
+// A later notice of the tab without system replaces its system notice, which removes the notification (docs/spec/plugins.md#tab-reports).
+func TestALaterNoticeReplacesTheSystemNoticeOfItsTab(t *testing.T) {
+	f, stored := surfaceShell(t)
+	surface := otherCard(t, f, stored)
+	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": "build", "system": true})
+	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": "plain"})
+	if got := hostCalls(stored, "notificationRemove"); len(got) != 1 || !strings.Contains(got[0], surface) {
+		t.Fatalf("the host removed %v", got)
+	}
+}
+
 func TestPressingANotificationSelectsItsTab(t *testing.T) {
 	f, _ := surfaceShell(t)
 	f.shell.Event("notification-activated", []any{map[string]any{"surface": "tab-gone"}})
@@ -406,45 +466,40 @@ func TestPressingANotificationSelectsItsTab(t *testing.T) {
 	}
 }
 
+// tab.notify, tab.progress and tab.done refuse the forms that core.notices.add, core.notices.progress and core.notices.done refuse,
+// with the same texts (docs/spec/notifications.md#plugin-notices).
 func TestATabNoticeIsRefusedOutsideItsForm(t *testing.T) {
 	f, stored := surfaceShell(t)
 	surface := terminalSurface(t, stored)
 	for params, want := range map[string]string{
-		`{"text":""}`:                                  "a tab notice must be 1 to 1024 characters without control characters",
-		`{"text":"a\u0007"}`:                           "a tab notice must be 1 to 1024 characters without control characters",
-		`{"text":"a","policy":"loud"}`:                 "unknown tab notice policy: loud",
-		`{"text":"` + strings.Repeat("a", 1025) + `"}`: "a tab notice must be 1 to 1024 characters without control characters",
+		`{"title":"a"}`:                                 "a notice kind must be success, info, warning, error or progress",
+		`{"kind":"info","title":""}`:                    "a notice title must be 1 to 120 characters without control characters",
+		`{"kind":"info","title":"a","text":"\u0007"}`:   "a notice text must be 0 to 1024 characters without control characters",
+		`{"kind":"info","title":"a","policy":"system"}`: "a notice takes only kind, title, text, action and system; found policy",
 	} {
 		if got := failure(t, viewCall(t, f, stored, surface, "tab.notify", json.RawMessage(params))); got != want {
-			t.Fatalf("%.40s is refused with %q", params, got)
+			t.Fatalf("%.40s is refused with %q, want %q", params, got, want)
 		}
+	}
+	plain, _ := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": "plain"})["result"].(string)
+	if got := failure(t, viewCall(t, f, stored, surface, "tab.progress", map[string]any{"id": plain, "progress": 0.5})); got != "notice "+plain+" is not a progress notice" {
+		t.Fatalf("tab.progress of a notice that is not a progress notice is refused with %q", got)
 	}
 }
 
-// labelled tells whether an element of nodes carries the label.
-func labelled(nodes []ui.ElementNode, label string) bool {
-	for _, node := range nodes {
-		if node.Label == label || labelled(node.Children, label) {
-			return true
-		}
-	}
-	return false
-}
-
-func TestATabNoticeMarksItsTabUntilItIsShown(t *testing.T) {
+// A progress notice of a tab takes its progress and ends as success (docs/spec/notifications.md#plugin-notices).
+func TestATabProgressNoticeTakesItsProgressAndEnds(t *testing.T) {
 	f, stored := surfaceShell(t)
-	surface := otherCard(t, f, stored)
-	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "look"})
-	if len(hostCalls(stored, "notify")) != 0 {
-		t.Fatal("a tab notice reached the notification center")
+	surface := terminalSurface(t, stored)
+	id, _ := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "progress", "title": "copying"})["result"].(string)
+	if reply := viewCall(t, f, stored, surface, "tab.progress", map[string]any{"id": id, "progress": 0.5}); reply["error"] != nil {
+		t.Fatalf("tab.progress answered %v", reply)
 	}
-	if !labelled(f.tester.ElementTree(), "look") {
-		t.Fatal("the tab shows no mark")
+	if reply := viewCall(t, f, stored, surface, "tab.done", map[string]any{"id": id, "kind": "success", "title": "copied"}); reply["error"] != nil {
+		t.Fatalf("tab.done answered %v", reply)
 	}
-	f.run("core.card.focus", map[string]string{"card": f.tabbedCards()[0]})
-	f.settle()
-	if labelled(f.tester.ElementTree(), "look") {
-		t.Fatal("the mark stays on a tab that is shown")
+	if notice := cardNotice(t, f, surface); notice == nil || notice["kind"] != "success" || notice["title"] != "copied" {
+		t.Fatalf("the card reports the notice %v, want the success copied", notice)
 	}
 }
 
@@ -453,7 +508,7 @@ func TestAPressOfTheHostFocusesTheCardOfItsView(t *testing.T) {
 	surface := otherCard(t, f, stored)
 	f.shell.Event("surface-pressed", []any{surface})
 	f.settle()
-	reply := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "seen", "policy": "system"})
+	reply := viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": "seen", "system": true})
 	if reply["error"] != nil || len(hostCalls(stored, "notify")) != 0 {
 		t.Fatalf("the pressed view is not the visible tab: %v %v", reply, hostCalls(stored, "notify"))
 	}
@@ -472,7 +527,7 @@ func TestANotificationIsNamedAsItsTabIsNamed(t *testing.T) {
 	surface := otherCard(t, f, stored)
 	viewCall(t, f, stored, surface, "tab.title", "builds")
 	viewCall(t, f, stored, surface, "tab.modified", true)
-	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"text": "the build ended", "policy": "system"})
+	viewCall(t, f, stored, surface, "tab.notify", map[string]any{"kind": "info", "title": "the build ended", "system": true})
 	posted := hostCalls(stored, "notify")
 	if len(posted) != 1 || !strings.Contains(posted[0], `"title":"● builds"`) {
 		t.Fatalf("the host took %v", posted)
@@ -500,4 +555,14 @@ func TestASnapshotThatAWriteOutranKeepsTheWrite(t *testing.T) {
 	if got := strings.Join(dataEvents(t, stored, surface), " "); got != "marks notes marks" {
 		t.Fatalf("the view heard %s", got)
 	}
+}
+
+// labelled tells whether an element of nodes carries the label.
+func labelled(nodes []ui.ElementNode, label string) bool {
+	for _, node := range nodes {
+		if node.Label == label || labelled(node.Children, label) {
+			return true
+		}
+	}
+	return false
 }

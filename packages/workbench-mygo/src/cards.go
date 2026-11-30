@@ -262,9 +262,6 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 	for i, tab := range tabs {
 		measured := spanWidth(c, ui.Span{Text: s.tabName(tab), Size: size, Font: family})
 		spare := chrome
-		if s.tabNoticeText(tab.ID) != "" {
-			spare += m.noticeDot + m.tabGap
-		}
 		if tabActivities[tab.ID] != "" {
 			icon, gap := s.activityMark(size)
 			spare += icon + gap
@@ -309,7 +306,7 @@ func (s *Shell) drawHead(c *ui.Context, id string, data *layout.CardData, sides 
 		if s.fullscreen == id {
 			s.drawSpaceApps(c, id)
 		} else {
-			s.drawTabList(c, id, tabs, fit)
+			s.drawTabList(c, id, tabs)
 		}
 		if fit.Fit == "ham" {
 			growRow(c, func() { s.drawAbsentTabs(c, tabs) })
@@ -463,24 +460,14 @@ func (s *Shell) drawSpaceApps(c *ui.Context, id string) {
 	})
 }
 
-// drawTabList draws the button at the start of a head, which lists the tabs of the card, with the marks of the tabs that the head
-// does not show.
-func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab, fit layout.HeadFit) {
-	m := s.metrics
+// drawTabList draws the button at the start of a head, which lists the tabs of the card.
+func (s *Shell) drawTabList(c *ui.Context, id string, tabs []layout.Tab) {
 	list := s.binder.Press(c, "core.card.tab-list", "core.card.tab-list", id, cardParam{Card: id})
 	s.anchored("core.card.tab-list/"+id, list)
 	s.dressHeadButton(list, "탭 목록", false)
 	color := s.headIconColor(list)
 	list.Label(fmt.Sprintf("탭 %d개", len(tabs))).Children(func() {
 		s.iconMark(c, s.headIcon("card-tabs", false), color)
-		if fit.Fit != "ham" {
-			return
-		}
-		noticeDotBox(c, m.noticeDotInset, func() {
-			for _, tab := range tabs {
-				s.noticeMark(c, tab.ID)
-			}
-		})
 	})
 }
 
@@ -602,12 +589,8 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 		pill.HandleInput(s.tabInput(card, tab.ID))
 		s.tabBoxes[tab.ID] = pill.Bounds()
 		s.anchored("core.card.tab/"+tab.ID, pill)
-		noticed := s.tabNoticeText(tab.ID) != ""
 		start := m.tabPadX
-		if noticed {
-			start += m.noticeDot + m.tabGap
-		}
-		// The icon of the activity of the tab stands after the notice and before the name (docs/spec/activity.md#drawing).
+		// The icon of the activity of the tab stands before the name (docs/spec/activity.md#drawing).
 		// silent: shownActivities gives the activities of the tabs, the group cards, the projects and the spaces; a tab reads only those of the tabs.
 		tabs, _, _, _ := s.shownActivities()
 		activity, iconAt := tabs[tab.ID], start
@@ -625,9 +608,6 @@ func (s *Shell) drawTab(c *ui.Context, card string, tab layout.Tab, on bool, siz
 				drawCutText(c, name, size, m.lineHeight, family, color, width)
 			})
 		})
-		if noticed {
-			absoluteBox(c, m.tabPadX, m.tabPadY+(line-m.noticeDot)/2, func() { s.noticeMark(c, tab.ID) })
-		}
 		if activity != "" {
 			absoluteBox(c, iconAt, m.tabPadY+(line-icon)/2, func() {
 				s.drawActivity(c, "core.activity.tab", tab.ID, activity, icon)

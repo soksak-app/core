@@ -108,15 +108,6 @@ type tabReport struct {
 	errorDetail string
 	Modified    bool
 	Keeps       map[string]bool
-	Notice      *tabNotice
-	// noticePolicy is the checked policy of Notice.
-	noticePolicy string
-}
-
-// tabNotice is the last notification of a view.
-type tabNotice struct {
-	Text   string          `json:"text"`
-	Policy json.RawMessage `json:"policy"`
 }
 
 // viewAnswer receives the result of a view call.
@@ -566,12 +557,21 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 			return err
 		}
 		done()
+	// The notice calls of a tab run the path of core.notices.add, core.notices.progress and core.notices.done
+	// (docs/spec/notifications.md#plugin-notices).
 	case "tab.notify":
-		notice, err := viewFields[tabNotice](call)
+		id, err := s.tabNotify(call.Surface, call.Plugin, call.Params)
 		if err != nil {
 			return err
 		}
-		if err := s.reportNotice(call.Surface, notice); err != nil {
+		answer(id, nil)
+	case "tab.progress":
+		if _, err := s.noticeProgress(call.Params); err != nil {
+			return err
+		}
+		done()
+	case "tab.done":
+		if _, err := s.noticeDone(call.Params); err != nil {
 			return err
 		}
 		done()

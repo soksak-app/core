@@ -95,13 +95,7 @@ func (s *Shell) drawPickerItem(c *ui.Context, index int, item pickerItem, metric
 		case item.Active:
 			row.Background(faded(s.palette.Fg, s.metrics.chipSelMix))
 		}
-		if text := s.tabNoticeText(item.Notice); text != "" {
-			button.Tooltip(text)
-		}
 		row.Children(func() {
-			if item.Notice != "" {
-				s.noticeMark(c, item.Notice)
-			}
 			slot := ui.Box(s.binder.Name(c, "core.picker.item-icon", item.Key)).Size(s.pickerCell(metrics), metrics.iconH).Role(ui.RoleGroup).Label(item.Name).Center().AlignItems(ui.Center)
 			slot.Children(func() {
 				if icon := s.pickerIcon(item.Icon); icon != nil {

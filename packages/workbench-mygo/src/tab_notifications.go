@@ -5,25 +5,18 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
-	"unicode/utf16"
-
-	"github.com/egoist/mygo/ui"
 )
 
-// The notices of the tabs (docs/spec/plugins.md#tab-reports), as packages/workbench/tab-reports.js and
-// packages/workbench/system-notifications.js hold them. A notice of a tab that is not visible marks its tab, or with the policy
-// system stands as a notification of the operating system. Showing the tab removes it.
-
-// noticeLimit is the longest notice in the UTF-16 units of the plugin API.
-const noticeLimit = 1024
-
-// noticeDenied is the last line of the help of a notice while the operating system refuses notifications.
-const noticeDenied = "System notifications are turned off for this application."
+// The system notices of the tabs (docs/spec/plugins.md#tab-reports), as packages/workbench/tab-reports.js and
+// packages/workbench/system-notifications.js hold them. A tab notice is a notice of the card of its tab, which the notice center
+// holds; a notice with system true is also kept under its tab for a notification of the operating system while the tab is not
+// visible, and showing the tab or a later notice of the tab removes it.
 
 // systemNotices is the state of the notification center for a window.
 type systemNotices struct {
-	// posted holds the text of each notice sent to the center, and accepted the tabs whose notice it accepted.
+	// kept holds the body of the system notice of each tab that is not visible; posted holds the body of each notice sent to the
+	// center, and accepted the tabs whose notice it accepted.
+	kept          map[string]string
 	posted        map[string]string
 	accepted      []string
 	authorization string
@@ -31,7 +24,7 @@ type systemNotices struct {
 }
 
 func newSystemNotices() *systemNotices {
-	return &systemNotices{posted: map[string]string{}, accepted: []string{}, authorization: "notDetermined"}
+	return &systemNotices{kept: map[string]string{}, posted: map[string]string{}, accepted: []string{}, authorization: "notDetermined"}
 }
 
 // notificationStatus is the status core.notifications.
@@ -41,47 +34,38 @@ type notificationStatus struct {
 	Posted        []string `json:"posted"`
 }
 
-func controlled(text string) bool {
-	for _, r := range text {
-		if r <= 0x1f || (r >= 0x7f && r <= 0x9f) {
-			return true
-		}
-	}
-	return false
-}
-
-// noticePolicy reads the policy of a notice, which a view may leave out.
-func noticePolicy(raw json.RawMessage) (string, error) {
-	if len(raw) == 0 {
-		return "tab", nil
-	}
-	var policy string
-	if err := json.Unmarshal(raw, &policy); err != nil || (policy != "tab" && policy != "system") {
-		return "", fmt.Errorf("unknown tab notice policy: %s", strings.Trim(string(raw), `"`))
-	}
-	return policy, nil
-}
-
-// reportNotice puts a notice on a tab that is not visible. A visible tab already shows its surface, so nothing changes.
-func (s *Shell) reportNotice(tab string, notice tabNotice) error {
-	if length := len(utf16.Encode([]rune(notice.Text))); length == 0 || length > noticeLimit || controlled(notice.Text) {
-		return fmt.Errorf("a tab notice must be 1 to %d characters without control characters", noticeLimit)
-	}
-	policy, err := noticePolicy(notice.Policy)
+// tabNotify gives the card of the tab a notice with the fields of tab.notify and returns its id, as core.notices.add gives the
+// card a notice with the tab as its source. A system notice is kept under the tab while the tab is not visible, and a later notice of
+// the tab replaces it (docs/spec/plugins.md#tab-reports).
+func (s *Shell) tabNotify(tab, plugin string, raw json.RawMessage) (any, error) {
+	object, err := plainObject(raw, noticeFieldNames, "a notice")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if s.tabVisible(tab) {
-		return nil
+	fields, err := checkNoticeFields(object)
+	if err != nil {
+		return nil, err
 	}
-	report := s.report(tab)
-	if report.Notice != nil && report.Notice.Text == notice.Text && report.noticePolicy == policy {
-		return nil
+	card := s.cardOfTab(tab)
+	if card == "" {
+		return nil, fmt.Errorf("no tab %s", tab)
 	}
-	report.Notice, report.noticePolicy = &notice, policy
+	id, err := s.addNotice(fields, NoticeSource{Kind: "card", Card: card, Tab: tab, Label: s.tabTitle(tab), Plugin: plugin})
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case fields.System != nil && *fields.System && !s.tabVisible(tab):
+		body := fields.Title
+		if fields.Text != "" {
+			body += "\n" + fields.Text
+		}
+		s.notices.kept[tab] = body
+	default:
+		delete(s.notices.kept, tab)
+	}
 	s.syncNotices()
-	s.options.Invalidate()
-	return nil
+	return id, nil
 }
 
 // tabVisible tells whether the tab is the active tab of the focused card, which is where the eyes of a person are.
@@ -97,21 +81,12 @@ func (s *Shell) tabVisible(tab string) bool {
 	return active != nil && active.ID == tab
 }
 
-// tabNoticeText returns the text of the mark of a tab. A notice of the policy system stands in the notification center instead.
-func (s *Shell) tabNoticeText(tab string) string {
-	report := s.surfaces.reports[tab]
-	if report == nil || report.Notice == nil || report.noticePolicy == "system" {
-		return ""
-	}
-	return report.Notice.Text
-}
-
-// clearVisibleNotices removes the notice of each tab that a frame showed.
+// clearVisibleNotices removes the system notice of each tab that a frame showed.
 func (s *Shell) clearVisibleNotices() {
 	removed := false
-	for tab, report := range s.surfaces.reports {
-		if report.Notice != nil && s.tabVisible(tab) {
-			report.Notice, report.noticePolicy = nil, ""
+	for _, tab := range slices.Sorted(maps.Keys(s.notices.kept)) {
+		if s.tabVisible(tab) {
+			delete(s.notices.kept, tab)
 			removed = true
 		}
 	}
@@ -129,19 +104,20 @@ func (s *Shell) tabTitle(tab string) string {
 	return tab
 }
 
-// syncNotices posts each new or changed notice of the policy system and removes each one that left.
+// syncNotices posts each new or changed kept system notice and removes each one that left.
 func (s *Shell) syncNotices() {
 	notices := s.notices
-	for tab, report := range s.surfaces.reports {
-		if report.Notice == nil || report.noticePolicy != "system" || notices.posted[tab] == report.Notice.Text {
+	for _, tab := range slices.Sorted(maps.Keys(notices.kept)) {
+		body := notices.kept[tab]
+		if notices.posted[tab] == body {
 			continue
 		}
-		notices.posted[tab] = report.Notice.Text
-		request := map[string]string{"surface": tab, "title": s.tabTitle(tab), "body": report.Notice.Text}
+		notices.posted[tab] = body
+		request := map[string]string{"surface": tab, "title": s.tabTitle(tab), "body": body}
 		s.calls.Call("notify", request, s.noticeFailed("post"))
 	}
 	for _, tab := range slices.Sorted(maps.Keys(notices.posted)) {
-		if report := s.surfaces.reports[tab]; report != nil && report.Notice != nil && report.noticePolicy == "system" {
+		if _, kept := notices.kept[tab]; kept {
 			continue
 		}
 		delete(notices.posted, tab)
@@ -219,16 +195,4 @@ func (s *Shell) startNotices(done func()) {
 		}
 		s.noticeState(value)
 	})
-}
-
-// noticeMark draws the dot of a tab that holds a notice. Its label is the help of the notice.
-func (s *Shell) noticeMark(c *ui.Context, tab string) {
-	text := s.tabNoticeText(tab)
-	if text == "" {
-		return
-	}
-	if s.notices.authorization == "denied" {
-		text += "\n" + noticeDenied
-	}
-	noticeTabMark(c, s, tab, text)
 }

@@ -142,7 +142,7 @@ type metrics struct {
 	markFg    ui.Color
 	setTextSm float32
 
-	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, noticeDot, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
+	headH, footH, spaceTabH, actW, actH, buttonSmH, actIcon, activityIconEm, activityGapEm, activityStroke, tabsGap, tabsPad, barTabGap, barTabMaxW, tabMaxW, tabPeekW, tabMinW, tabGrabW float32
 	// The title bar keys of the design (title-bar-* of workbench.json): the settings chip, the tools and the separator, and the right padding.
 	titleChipH, titleChipPad, titleChipGap, titleGap, titleToolsGap, titleSepH, titleSepMx, titlePadR float32
 	// The close control of the settings chip (.tchip-x): its side, its space before the end of the group, its radius and its icon size.
@@ -150,9 +150,9 @@ type metrics struct {
 	// previewHeadAtBase is the head text size of the preview cards at the base text size, the card tab size of the declaration (card-tab-at-base).
 	previewHeadAtBase float32
 	// The card head (.chrome of packages/workbench/app.css).
-	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                                       float32
-	cardTabFont                                                                                                                                                                                                                                                                                                                                                                                         string
-	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, noticeDotInset, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
+	cardTabAtBase                                                                                                                                                                                                                                                                                                                                                                       float32
+	cardTabFont                                                                                                                                                                                                                                                                                                                                                                         string
+	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
 	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
@@ -331,7 +331,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	m.markFg = ui.Hex(declared.ChromeValue("mark-fg"))
 	read("mark-r", &m.markRadius)
 	read("act-w", &m.actW)
-	read("notice-dot", &m.noticeDot)
 	// The activity icon and its gap are lengths in em of the text size of their holder, as the page declares them.
 	readEm := func(name string, into *float32) {
 		value := declared.ChromeValue(name)
@@ -435,7 +434,6 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("notice-filter-pad", &m.noticeFilterPad)
 	read("disabled-opacity", &m.disabledOpacity)
 	read("button-disabled-opacity", &m.buttonDisabledOpacity)
-	read("notice-dot-inset", &m.noticeDotInset)
 	read("r-xs-ratio", &m.radiusSmallRatio)
 	read("r-sm-ratio", &m.radiusMiddleRatio)
 	read("text-small-at-base", &m.textSmallAtBase)

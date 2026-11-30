@@ -147,12 +147,6 @@ func noticeCardTitle(c *ui.Context, s *Shell, title string) {
 	ui.Text(c, title).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1).FontSize(s.textCaption()).TextColor(s.palette.Fg)
 }
 
-// noticeTabMark draws the notice mark of a tab, with its text as the label.
-func noticeTabMark(c *ui.Context, s *Shell, tab, text string) {
-	m := s.metrics
-	ui.Box(c.Key("notice-"+tab)).Role(ui.RoleStatus).Label(text).Size(m.noticeDot, m.noticeDot).Radius(m.noticeDot / 2).Background(s.palette.Focus)
-}
-
 // noticePanel draws the panel of the center, which holds its children: a drawer at the right edge with the full body height, or a
 // popover over the toasts with at most notice-center-max-h. top is the height of the title bar and body the height below it.
 func noticePanel(c *ui.Context, s *Shell, drawer bool, top, body float32, children func()) {

@@ -179,11 +179,6 @@ func (s *Shell) nameSlot(c *ui.Context, name, id string) {
 	ui.Box(s.binder.Name(c, name, id)).Size(0, 0).Role(ui.RoleGroup)
 }
 
-// noticeDotBox draws the box that holds the notice marks of a tab list, at inset from its top and right edges.
-func noticeDotBox(c *ui.Context, inset float32, children func()) {
-	ui.Box(c).Absolute().Top(inset).Right(inset).Children(children)
-}
-
 // iconMark draws the icon of a card head button or a card part in color, at the icon size of the metrics.
 func (s *Shell) iconMark(c *ui.Context, icon *ui.SVG, color ui.Color) {
 	ui.Icon(c, icon).Size(s.metrics.cardIcon, s.metrics.cardIcon).TextColor(color)

@@ -86,7 +86,6 @@ type gridGroupStatus struct {
 type gridTabStatus struct {
 	layout.TabDescription
 	Label    *string `json:"label"`
-	Notice   *string `json:"notice"`
 	Footer   *string `json:"footer"`
 	Modified bool    `json:"modified"`
 	Error    *string `json:"error"`
@@ -317,7 +316,7 @@ func (s *Shell) gridTab(data *layout.CardData, tab layout.Tab) gridTabStatus {
 	entry := gridTabStatus{TabDescription: s.describeTab(data, tab), Program: s.activity.Programs()[tab.ID]}
 	if report := s.surfaces.reports[tab.ID]; report != nil {
 		entry.Label, entry.Footer, entry.Error = optionalText(report.Title), optionalText(report.Footer), optionalText(report.Error)
-		entry.Notice, entry.Modified = optionalText(s.tabNoticeText(tab.ID)), report.Modified
+		entry.Modified = report.Modified
 	}
 	return entry
 }
