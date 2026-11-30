@@ -72,7 +72,9 @@ type SidebarsOptions struct {
 	// SectionCap returns the size of the caption of a section in a list sidebar and its color (fg3).
 	SectionCap func() (float32, ui.Color)
 	// TabText is the label color of an unselected section tab of a tabs sidebar (fg2).
-	TabText  func() ui.Color
+	TabText func() ui.Color
+	// TabBg is the background of a section tab chip of a tabs sidebar (bg4).
+	TabBg    func() ui.Color
 	Declared *Declarations
 	Registry *Registry
 	Binder   *Binder
@@ -239,6 +241,23 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 		m.OrderFont = stack
 	}
 	read("line-height", &m.SectionHeadLine)
+	read("sidebar-tab-text", &m.TabText)
+	read("sidebar-tab-pad-y", &m.TabPadY)
+	read("sidebar-tab-pad-x", &m.TabPadX)
+	read("sidebar-tab-r", &m.TabRadius)
+	read("space-1", &m.TabGap)
+	read("sidebar-tabs-mb", &m.TabsMb)
+	read("sidebar-tab-miss-opacity", &m.TabMissOpacity)
+	read("set-tab-ring-w", &m.TabRingW)
+	// The chips draw their text in the system mono font, as the page sets --font-mono to the stack of mono-system whatever font the
+	// settings choose.
+	if catalog, err := ReadSettingsCatalog(); err != nil {
+		failed = err
+	} else if stack, ok := catalog.FontStack("mono-system"); !ok {
+		failed = fmt.Errorf("the sidebar tab font mono-system is not in the font catalog")
+	} else {
+		m.TabFont = stack
+	}
 	m.SectionHeadFont = declared.ChromeValue("ui-font")
 	read("sidebar-status-gap", &m.StatusGap)
 	read("card-head-gap", &m.CardHeadGap)
@@ -257,6 +276,7 @@ func readSidebarMetrics(declared *Declarations) (SidebarMetrics, error) {
 	}
 	share("inset-mix", &m.FoldHoverMix)
 	share("chip-on-mix", &m.ChipOnMix)
+	share("set-tab-ring-mix", &m.TabRingMix)
 	share("section-head-mix", &m.SectionHeadMix)
 	share("section-head-hover-mix", &m.SectionHeadHoverMix)
 	return m, failed
@@ -574,7 +594,7 @@ func (s *Sidebars) drawnMetrics() SidebarMetrics {
 	metrics.HeadText, metrics.HeadDesc = s.options.HeadText()
 	metrics.HeadNameColor, metrics.HeadDescColor = s.options.HeadColors()
 	metrics.SectionCapText, metrics.SectionCapColor = s.options.SectionCap()
-	metrics.SectionTabText = s.options.TabText()
+	metrics.SectionTabText, metrics.TabBg = s.options.TabText(), s.options.TabBg()
 	if s.options.Warn != nil {
 		metrics.Warn = s.options.Warn()
 	}

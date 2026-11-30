@@ -14,7 +14,8 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapTop: 6, SectionCapBottom: 2, SectionCapLine: 1.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07}
+var sidebarMetrics = workbench.SidebarMetrics{SectionHeadWeight: 600, SectionHeadFont: "system-ui", SectionHeadLine: 1.45, StatusGap: 6, StatusPad: 8, BorderWidth: 1, StatusText: 10, ChipOnMix: 0.22, HeadH: 28, SidebarHeadGap: 6, FootH: 22, SectionMinH: 32, SectionHeadGap: 6, SectionHeadPad: 10, SectionHeadText: 11.5, SectionCapText: 10.5, SectionCapTop: 6, SectionCapBottom: 2, SectionCapLine: 1.5, SectionCapWeight: 600, SectionCapFont: "monospace", SectionCapColor: ui.RGB(0x88, 0x8a, 0x96), FoldButton: 18, FoldIcon: 14, IconStroke: 1.3, FoldRadiusRatio: 0.5, FoldHoverMix: 0.1, SectionHeadMix: 0.03, SectionHeadHoverMix: 0.07,
+	TabsMb: 6, TabText: 10.5, TabPadY: 1, TabPadX: 6, TabRadius: 4, TabGap: 4, TabMissOpacity: 0.5, TabRingW: 1, TabRingMix: 0.5, TabFont: "monospace", TabBg: ui.RGB(0x21, 0x23, 0x31)}
 
 func pixels(v int) *int { return &v }
 
@@ -345,12 +346,6 @@ func dividers(nodes []ui.ElementNode) []ui.ElementNode {
 
 // A list has a divider before each section after the first, as the page draws it: only a divider of a vertical list between two
 // open sections has a place, and the others stay without one, as the page hides them.
-// bandColor is the color of a band with share of the text color over body.
-func bandColor(body color.RGBA, text ui.Color, share float32) color.RGBA {
-	mix := func(from, to uint8) uint8 { return uint8(float32(from)*(1-share) + float32(to)*share + 0.5) }
-	return color.RGBA{mix(body.R, text.R), mix(body.G, text.G), mix(body.B, text.B), 255}
-}
-
 func near(a, b color.RGBA) bool {
 	off := func(x, y uint8) bool { return int(x)+1 < int(y) || int(y)+1 < int(x) }
 	return !off(a.R, b.R) && !off(a.G, b.G) && !off(a.B, b.B)
@@ -381,40 +376,71 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 }
 
 // The tab row of a set is a band of the text color over the card.
-func TestASectionTabRowIsABandOverTheCard(t *testing.T) {
-	for name, layout := range map[string]string{"core.sidebar.tabs": "tabs"} {
-		t.Run(layout, func(t *testing.T) {
-			var calls []call
-			var text ui.Color
-			frame := listFrame()
-			frame.Layout, frame.Tab = layout, "fieldprobe.tree"
-			binder := recorder(t, &calls, sidebarCommands...)
-			tt := ui.NewTester(func(c *ui.Context) {
-				text = c.Theme().Text
-				ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
-					workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
-				})
-			}, 240, 400)
-			item := "left"
-			if layout == "list" {
-				item = "left/fieldprobe.tree"
+// The tabs of a tabs set are chips in a row that wraps, as the design .sb-tabs and .sb-tab of the page (settings-36 11): each chip is one
+// line of its mono text between its vertical padding, on the chip background, the chips stand the tab gap apart, and the body of the
+// selected section starts the tab margin below the last row of chips.
+func TestATabsSetIsARowOfChipsAboveTheSeat(t *testing.T) {
+	chip := float32(math.Floor(float64(sidebarMetrics.TabText*sidebarMetrics.SectionHeadLine)+1e-3)) + 2*sidebarMetrics.TabPadY
+	for _, width := range []float32{240, 70} {
+		var calls []call
+		frame := listFrame()
+		frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
+		binder := recorder(t, &calls, sidebarCommands...)
+		var seatY float64
+		tt := ui.NewTester(func(c *ui.Context) {
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, width, 400, func(_ *ui.Context, seat workbench.SidebarSeat) {
+				if seat.Visible {
+					seatY = seat.Box.Y
+				}
+			})
+		}, int(width), 400)
+		strip := element(t, tt, "core.sidebar.tabs", "left").Bounds
+		first := element(t, tt, "core.sidebar.section.tab", "left/fieldprobe.tree").Bounds
+		second := element(t, tt, "core.sidebar.section.tab", "left/git.log").Bounds
+		if first.H != chip || second.H != chip {
+			t.Fatalf("width %v: the chips are %v and %v high, want %v", width, first.H, second.H, chip)
+		}
+		rows := float32(1)
+		if second.Y > first.Y {
+			rows = 2
+			if second.Y != first.Y+chip+sidebarMetrics.TabGap || second.X != first.X {
+				t.Fatalf("width %v: the wrapped chip is at %+v after %+v", width, second, first)
 			}
-			box := element(t, tt, name, item).Bounds
-			scale := float32(tt.Image().Bounds().Dx()) / 240
-			x, y := int((box.X+box.W-4)*scale), int((box.Y+box.H/2)*scale)
-			body := color.RGBA{0xff, 0xff, 0xff, 255}
-			if got, want := tt.Image().RGBAAt(x, y), bandColor(body, text, sidebarMetrics.SectionHeadMix); !near(got, want) {
-				t.Fatalf("the band is %v, want %v", got, want)
-			}
-			if layout != "list" {
-				return
-			}
-			tt.Move(box.X+box.W-4, box.Y+box.H/2)
-			tt.Frame()
-			if got, want := tt.Image().RGBAAt(x, y), bandColor(body, text, sidebarMetrics.SectionHeadMix); !near(got, want) {
-				t.Fatalf("the band under the pointer is %v, want %v", got, want)
-			}
+		} else if second.X != first.X+first.W+sidebarMetrics.TabGap {
+			t.Fatalf("width %v: the second chip is at %+v after %+v", width, second, first)
+		}
+		if width == 70 && rows != 2 {
+			t.Fatalf("the chips of a 70-point set stay in one row: %+v and %+v", first, second)
+		}
+		height := rows*chip + (rows-1)*sidebarMetrics.TabGap
+		if strip.H != height {
+			t.Fatalf("width %v: the chip row is %v high, want %v", width, strip.H, height)
+		}
+		if want := float64(strip.Y + height + sidebarMetrics.TabsMb); seatY != want {
+			t.Fatalf("width %v: the body of the selected section starts at %v, want %v", width, seatY, want)
+		}
+	}
+}
+
+// An unselected chip has the chip background, and the strip draws no band behind the chips.
+func TestAnUnselectedTabIsAChipOnTheChipBackground(t *testing.T) {
+	var calls []call
+	frame := listFrame()
+	frame.Layout, frame.Tab = "tabs", "fieldprobe.tree"
+	binder := recorder(t, &calls, sidebarCommands...)
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Box(c).Size(240, 400).Background(ui.RGB(0xff, 0xff, 0xff)).Children(func() {
+			workbench.DrawSidebar(c, binder, frame, sidebarMetrics, 240, 400, func(*ui.Context, workbench.SidebarSeat) {})
 		})
+	}, 240, 400)
+	scale := float32(tt.Image().Bounds().Dx()) / 240
+	tab := element(t, tt, "core.sidebar.section.tab", "left/git.log").Bounds
+	if got := tt.Image().RGBAAt(int((tab.X+2)*scale), int((tab.Y+tab.H/2)*scale)); !near(got, color.RGBA{0x21, 0x23, 0x31, 255}) {
+		t.Fatalf("the unselected chip is %v, want the chip background", got)
+	}
+	strip := element(t, tt, "core.sidebar.tabs", "left").Bounds
+	if got := tt.Image().RGBAAt(int((strip.X+strip.W-2)*scale), int((strip.Y+strip.H/2)*scale)); !near(got, color.RGBA{0xff, 0xff, 0xff, 255}) {
+		t.Fatalf("the strip right of the chips is %v, want the card behind it", got)
 	}
 }
 

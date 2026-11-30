@@ -199,21 +199,20 @@ func setTabs(c *ui.Context, width, room float32, children func()) {
 	ui.Column(c).Size(width, room).Children(children)
 }
 
-// setTabStrip draws the strip of the section tabs at the width, on the background.
-func setTabStrip(c *ui.Context, binder *Binder, frame SidebarFrame, width float32, metrics SidebarMetrics, background ui.Color, children func()) {
-	ui.ScrollHorizontal(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, metrics.HeadH).Role(ui.RoleTabList).Background(background).Children(children)
+// setTabStrip draws the row of the section tab chips of a tabs set, the design .sb-tabs: the chips wrap at the width, the tab gap apart,
+// and the row is height high.
+func setTabStrip(c *ui.Context, binder *Binder, frame SidebarFrame, width, height float32, metrics SidebarMetrics, children func()) {
+	ui.Row(binder.Name(c, "core.sidebar.tabs", frame.Sidebar)).Size(width, height).Wrap().Gap(metrics.TabGap).AlignItems(ui.Start).
+		Role(ui.RoleTabList).Children(children)
 }
 
-// setTabRow draws the row of the tabs in the strip.
-func setTabRow(c *ui.Context, children func()) {
-	ui.Row(c).FillHeight().Children(children)
-}
-
-// setTabMissing draws the tab of a section id that the frame does not load, with its name struck through.
+// setTabMissing draws the chip of a section id that the frame does not load, at the opacity of a missing tab with its name struck through.
 func setTabMissing(c *ui.Context, id string, metrics SidebarMetrics, color ui.Color) {
-	ui.Box(c).FillHeight().Padding(metrics.SectionHeadPad, 0).Children(func() {
-		ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.SectionHeadText).Font(metrics.SectionHeadFont).TextColor(color)
-	})
+	ui.Box(c).Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg).Opacity(metrics.TabMissOpacity).
+		Children(func() {
+			ui.Text(c, id).NoWrap().Strikethrough().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).
+				Font(metrics.TabFont).TextColor(color)
+		})
 }
 
 // setSection draws the column of the selected section of a tab list, in which its body is drawn.
@@ -221,10 +220,10 @@ func setSection(c *ui.Context, binder *Binder, frame SidebarFrame, section Sideb
 	ui.Column(binder.Name(c, "core.sidebar.section", sectionItem(frame, section))).Role(ui.RoleGroup).Label(section.Name).Children(children)
 }
 
-// setTabLabel draws the name of a section tab in color.
+// setTabLabel draws the name of a section tab chip in color, one line of the mono text of the chip.
 func setTabLabel(c *ui.Context, name string, color ui.Color, weight int, metrics SidebarMetrics) {
-	ui.Text(c, name).NoWrap().FontSize(metrics.SectionHeadText).LineHeight(metrics.SectionHeadLine).Font(metrics.SectionHeadFont).
-		FontWeight(weight).TextColor(color).Padding(0, metrics.SectionHeadPad)
+	ui.Text(c, name).NoWrap().FontSize(metrics.TabText).FixedLineHeight(lineBox(metrics.TabText, metrics.SectionHeadLine)).Font(metrics.TabFont).
+		FontWeight(weight).TextColor(color)
 }
 
 // sidebarStatusRow draws the status line of a sidebar with its label, above the border color.
@@ -272,18 +271,17 @@ func headFoldIcon(c *ui.Context, icon *ui.SVG, metrics SidebarMetrics, color ui.
 	ui.Icon(c, icon).Size(metrics.FoldIcon, metrics.FoldIcon).TextColor(color)
 }
 
-// styleSectionTab gives a section tab its look and returns the weight of its label. A tab has the transparent background of its band.
-// The selected tab takes the look of the selected segment of the design: the chip background, weight 600 and an inset ring of the accent
-// at half of its strength (.c-seg-b.on). A hovered tab adds what the band under the pointer has over it.
+// styleSectionTab gives a section tab chip its look and returns the weight of its label: the chip background, the accent at the chip mix
+// with its ring for the selected chip (the design .sb-tab.on), and the hover fill of a section head under the pointer.
 func styleSectionTab(tab ui.Element, selected bool, frame SidebarFrame, metrics SidebarMetrics, theme *ui.Theme) int {
-	tab.Background(ui.Transparent)
+	tab.Shrink(0).Padding(metrics.TabPadY, metrics.TabPadX).Radius(metrics.TabRadius).Background(metrics.TabBg)
 	weight := int(metrics.SectionHeadWeight)
 	if selected {
-		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).Border(metrics.BorderWidth, faded(frame.Rail, 0.5))
+		tab.Background(faded(frame.Rail, metrics.ChipOnMix)).InsetShadow(0, 0, 0, metrics.TabRingW, faded(frame.Rail, metrics.TabRingMix))
 		weight = 600
 	}
-	if tab.Hovered() {
-		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix-metrics.SectionHeadMix))
+	if tab.Hovered() && !selected {
+		tab.Background(faded(theme.Text, metrics.SectionHeadHoverMix))
 	}
 	return weight
 }

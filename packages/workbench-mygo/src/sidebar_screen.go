@@ -64,9 +64,18 @@ type SidebarMetrics struct {
 	SectionCapColor                                 ui.Color
 	// SectionTabText is the label color of an unselected section tab (fg2).
 	SectionTabText ui.Color
-	OrderFont      string
-	OrderBg        ui.Color
-	HeadH          float32
+	// The tabs of a tabs set are chips in a row that wraps, the design .sb-tabs and .sb-tab (settings-36 11): TabText is the size of the
+	// text of a chip in the font stack TabFont, TabPadY and TabPadX its padding, TabRadius its radius and TabBg its background; TabGap
+	// is the gap between the chips, TabsMb the margin below the row, and TabMissOpacity the opacity of the chip of a missing section.
+	TabText, TabPadY, TabPadX, TabRadius, TabGap, TabsMb, TabMissOpacity float32
+	// TabRingW and TabRingMix are the width and the accent share of the ring of the selected chip, an inset shadow that takes no room
+	// (set-tab-ring-w and set-tab-ring-mix).
+	TabRingW, TabRingMix float32
+	TabFont              string
+	TabBg                ui.Color
+	OrderFont            string
+	OrderBg              ui.Color
+	HeadH                float32
 	// SidebarHeadGap is the gap between the items of the head of a window sidebar, the design .sb-h metric sidebar-head-gap; the head is
 	// HeadH high, the head of a card (docs/spec/external-sidebars.md#sidebar-head-and-edge).
 	SidebarHeadGap float32
@@ -433,23 +442,23 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 		}
 	}
 	theme := c.Theme()
+	strip := tabStripHeight(c, frame, metrics, width)
+	top := strip + metrics.TabsMb
 	// The set keeps the height of the room, so a section with an integer height leaves the status line at the end of the sidebar.
 	setTabs(c, width, room, func() {
-		setTabStrip(c, binder, frame, width, metrics, faded(theme.Text, metrics.SectionHeadMix), func() {
-			setTabRow(c, func() {
-				// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
-				// (docs/spec/plugins.md#missing-plugins).
-				for _, id := range frame.Order {
-					if section, ok := sectionOf(frame, id); ok {
-						drawSectionTab(c, binder, frame, section, metrics, theme)
-						continue
-					}
-					setTabMissing(c, id, metrics, faded(theme.TextMuted, 0.5))
+		setTabStrip(c, binder, frame, width, strip, metrics, func() {
+			// The tabs keep the order of the set. A tab of a missing section is dimmed and its name struck through; it selects nothing
+			// (docs/spec/plugins.md#missing-plugins).
+			for _, id := range frame.Order {
+				if section, ok := sectionOf(frame, id); ok {
+					drawSectionTab(c, binder, frame, section, metrics, theme)
+					continue
 				}
-			})
+				setTabMissing(c, id, metrics, theme.TextMuted)
+			}
 		})
 		for _, section := range frame.Sections {
-			height := room - metrics.HeadH
+			height := room - top
 			if !section.fills() {
 				height = min(height, section.points())
 			}
@@ -458,10 +467,40 @@ func drawSectionTabs(c *ui.Context, binder *Binder, frame SidebarFrame, metrics 
 				continue
 			}
 			setSection(c, binder, frame, section, func() {
-				drawSeat(c, frame, section, layout.Rect{Y: float64(metrics.HeadH), W: float64(width), H: float64(height)}, seat)
+				drawSeat(c, frame, section, layout.Rect{Y: float64(top), W: float64(width), H: float64(height)}, seat)
 			})
 		}
 	})
+}
+
+// tabChipHeight is the height of a section tab chip: one line of its text between its vertical padding.
+func tabChipHeight(metrics SidebarMetrics) float32 {
+	return lineBox(metrics.TabText, metrics.SectionHeadLine) + 2*metrics.TabPadY
+}
+
+// tabStripHeight is the height of the row of the chips of a tabs set of the width: the rows that the chips fill when they wrap at the
+// width, the tab gap apart. The body of the selected section starts below it, so the height is computed before the row is drawn.
+func tabStripHeight(c *ui.Context, frame SidebarFrame, metrics SidebarMetrics, width float32) float32 {
+	rows, x := float32(1), float32(0)
+	for _, id := range frame.Order {
+		name, weight := id, int(metrics.SectionHeadWeight)
+		if section, ok := sectionOf(frame, id); ok {
+			name = section.Name
+			if section.ID == frame.Tab {
+				weight = 600
+			}
+		}
+		chip := spanWidth(c, ui.Span{Text: name, Size: metrics.TabText, Font: metrics.TabFont, Weight: weight}) + 2*metrics.TabPadX
+		switch {
+		case x == 0:
+			x = chip
+		case x+metrics.TabGap+chip > width:
+			rows, x = rows+1, chip
+		default:
+			x += metrics.TabGap + chip
+		}
+	}
+	return rows*tabChipHeight(metrics) + (rows-1)*metrics.TabGap
 }
 
 // drawSectionTab draws the tab of section. Selected tells that the tab is chosen and paints the accent color, which the plain
@@ -473,7 +512,7 @@ func drawSectionTab(c *ui.Context, binder *Binder, frame SidebarFrame, section S
 		color = theme.Text
 	}
 	tab := binder.Press(c, "core.sidebar.section.tab", "core.sidebar.section.select", sectionItem(frame, section), sectionParam{frame.Sidebar, section.ID}).
-		Role(ui.RoleTab).Selected(selected).FillHeight()
+		Role(ui.RoleTab).Selected(selected)
 	weight := styleSectionTab(tab, selected, frame, metrics, theme)
 	tab.Children(func() {
 		setTabLabel(c, section.Name, color, weight, metrics)

@@ -881,6 +881,7 @@ func NewShell(options ShellOptions) (*Shell, error) {
 		HeadColors:  func() (ui.Color, ui.Color) { return s.palette.Fg2, s.palette.Fg3 },
 		SectionCap:  func() (float32, ui.Color) { return s.textSidebarSection(), s.palette.Fg3 },
 		TabText:     func() ui.Color { return s.palette.Fg2 },
+		TabBg:       func() ui.Color { return s.palette.Bg4 },
 		Environment: options.Environment, Installed: installed, Changed: s.settle, Seat: s.drawSectionSeat,
 		Progress: s.sectionProgress, Rail: func() ui.Color { return s.palette.Rail }, Warn: func() ui.Color { return s.palette.Focus },
 		Plugin: s.missingPluginLine, Notices: s.errors})
