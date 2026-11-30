@@ -41,8 +41,9 @@ export function row({ label = "", description = null, meta = null, lead = null, 
   const name = element("span", "set-row__name", label);
   // The badges stand after the name on its line (docs/spec/settings.md#plugin-page).
   head.append(name, ...badges);
-  // A description is a text under the name, or an element that the row draws in its place (docs/spec/settings.md#plugin-page).
-  if (description) head.append(typeof description === "string" ? element("p", "set-caption", description) : description);
+  // A description is a text under the name, the .c-desc help caption of the design, or an element that the row draws in its place
+  // (docs/spec/settings.md#plugin-page).
+  if (description) head.append(typeof description === "string" ? element("p", "set-caption set-caption--help", description) : description);
   // The meta line of a plugin row, under its name (.pl-meta of the settings design).
   if (meta) head.append(element("p", "set-plugin-meta", meta));
   if (lead === null) el.append(head);
