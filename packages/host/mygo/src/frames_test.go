@@ -23,7 +23,7 @@ func TestAStepRecordCarriesTheNamesOfTheEventLog(t *testing.T) {
 
 // contract: window.frames.step-recording-follows-the-policy
 func TestRecordStepsEndsWhenItsStopReturns(t *testing.T) {
-	stop := (&Framework{}).RecordSteps(func(host.StepRecord) {}, func(uint64) {})
+	_, stop := (&Framework{}).RecordSteps(func(host.StepRecord) {}, func(uint64) {})
 	stop()
 }
 

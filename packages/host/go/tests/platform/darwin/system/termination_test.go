@@ -157,8 +157,8 @@ func (quitFramework) ApplicationName() string { return sok.Application }
 func (quitFramework) MainPage() bool          { return true }
 func (quitFramework) DisplayName() string     { return "Test" }
 func (quitFramework) Step(func())             {}
-func (quitFramework) RecordSteps(func(host.StepRecord), func(uint64)) func() {
-	return nil
+func (quitFramework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func()) {
+	return nil, nil
 }
 func (quitFramework) Post(func())               {}
 func (quitFramework) SetMenu([]host.Menu) error { return nil }

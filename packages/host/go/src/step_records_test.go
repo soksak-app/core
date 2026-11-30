@@ -27,15 +27,15 @@ func TestStepRecordsReachTheClassFrame(t *testing.T) {
 // stepRecorder keeps each start and each stop of a step recording that the judged code makes and the callbacks that it passes. The
 // test calls the callbacks as the main thread of a framework does, so the recorder holds no answer of its own.
 type stepRecorder struct {
-	starts, stops int
-	report        func(StepRecord)
-	lost          func(uint64)
+	starts, stops, flushes int
+	report                 func(StepRecord)
+	lost                   func(uint64)
 }
 
-func (f *stepRecorder) RecordSteps(report func(StepRecord), lost func(uint64)) func() {
+func (f *stepRecorder) RecordSteps(report func(StepRecord), lost func(uint64)) (func(), func()) {
 	f.starts++
 	f.report, f.lost = report, lost
-	return func() { f.stops++ }
+	return func() { f.flushes++ }, func() { f.stops++ }
 }
 
 // contract: window.frames.step-recording-follows-the-policy
@@ -75,8 +75,9 @@ func TestStepRecordingFollowsTheStoredLevelOfTheClassFrame(t *testing.T) {
 
 // contract: window.frames.step-recording-follows-the-policy
 func TestStepRecordingWithoutFrameworkStepsRecordsNothing(t *testing.T) {
-	recording := newStepRecording(func(func(StepRecord), func(uint64)) func() { return nil }, func() bool { return true }, func(uint64) {})
+	recording := newStepRecording(func(func(StepRecord), func(uint64)) (func(), func()) { return nil, nil }, func() bool { return true }, func(uint64) {})
 	recording.sync()
+	recording.flush()
 	recording.stop()
 }
 
@@ -112,5 +113,28 @@ func TestAListenerHearsEachStepWithoutThePolicyAndEndsWithADrain(t *testing.T) {
 	recorder.report(StepRecord{Callback: "after"})
 	if !slices.Equal(heard, []string{"first"}) {
 		t.Fatalf("after its end the listener heard %v", heard)
+	}
+}
+
+// contract: window.frames.step-recording-flushes
+func TestAFlushOfTheStepRecordingDrainsTheRecordedSteps(t *testing.T) {
+	recorder := &stepRecorder{}
+	stored := false
+	recording := newStepRecording(recorder.RecordSteps, func() bool { return stored }, func(uint64) {})
+	recording.flush()
+	if recorder.flushes != 0 {
+		t.Fatalf("a flush without a recording drained %d times", recorder.flushes)
+	}
+	stored = true
+	recording.sync()
+	recording.flush()
+	if recorder.flushes != 1 {
+		t.Fatalf("a flush of a running recording drained %d times, want 1", recorder.flushes)
+	}
+	stored = false
+	recording.sync()
+	recording.flush()
+	if recorder.flushes != 1 {
+		t.Fatalf("a flush after the recording stopped drained %d times, want 1", recorder.flushes)
 	}
 }

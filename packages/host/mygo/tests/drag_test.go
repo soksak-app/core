@@ -24,7 +24,7 @@ func TestE2EEachDeliveredDragIsOneStepOfItsCallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	steps := []host.StepRecord{}
-	stop := framework.RecordSteps(func(step host.StepRecord) {
+	_, stop := framework.RecordSteps(func(step host.StepRecord) {
 		if step.Callback == "mouseDragged:" {
 			steps = append(steps, step)
 		}

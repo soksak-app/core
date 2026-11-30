@@ -31,7 +31,7 @@ func stepRecord(step mygo.StepRecord, window string) host.StepRecord {
 
 // RecordSteps has the main thread record its steps until stop returns. The window of a record is stepWindow when the record
 // is written, because a step belongs to the main thread and not to a window.
-func (f *Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) func() {
+func (f *Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) (flush, stop func()) {
 	return mygo.RecordSteps(func(step mygo.StepRecord) { report(stepRecord(step, f.stepWindow())) }, lost)
 }
 

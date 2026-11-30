@@ -1495,9 +1495,13 @@ func diagnosticCaptureStop(e *Endpoint, c *endpointConn, params json.RawMessage,
 
 // diagnosticLogFlush waits until the records written so far are in the event log of the host.
 func diagnosticLogFlush(e *Endpoint, _ *endpointConn, params json.RawMessage, _ *ReplyScope) (any, error) {
-	if _, err := e.window(params); err != nil {
+	h, _, err := diagnosticHost(e, params)
+	if err != nil {
 		return nil, err
 	}
+	// The records of the steps of the main thread are records written so far too: the framework reports them on a goroutine of its
+	// own, so the flush has it report the steps that returned before the flush.
+	h.steps.flush()
 	// The summaries of the counted native sources are records written so far too: each holds the deliveries since the summary
 	// before it, so a check that flushes before a span reads in the span only the deliveries of the span.
 	system, err := platform.Current()

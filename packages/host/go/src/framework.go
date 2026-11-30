@@ -22,8 +22,9 @@ type Framework interface {
 	// no main web view, and the library calls no operation of a main web view on its windows.
 	MainPage() bool
 	// RecordSteps has the main thread record its steps until stop returns, when the framework hands the callbacks of the
-	// main thread to a worker; otherwise it returns nil. report and lost run on a goroutine of the framework.
-	RecordSteps(report func(StepRecord), lost func(uint64)) (stop func())
+	// main thread to a worker; otherwise it returns nil for both. report and lost run on a goroutine of the framework, and flush
+	// returns after report ran for each step that returned before flush was called.
+	RecordSteps(report func(StepRecord), lost func(uint64)) (flush, stop func())
 	// RegisteredCallbacks is how many callbacks the framework registered with the native side and never frees, 0 for a
 	// framework without such a limit.
 	RegisteredCallbacks() int64

@@ -35,16 +35,17 @@ func writeStepRecord(record StepRecord) {
 // a recording costs a drain of its records and a time reading in each step.
 type stepRecording struct {
 	mu      sync.Mutex
-	start   func(report func(StepRecord), lost func(uint64)) (stop func())
+	start   func(report func(StepRecord), lost func(uint64)) (flush, stop func())
 	enabled func() bool
 	lost    func(uint64)
 	running bool
+	drain   func()
 	end     func()
 	// listener hears each step until its listen ends; r.mu guards it.
 	listener func(StepRecord)
 }
 
-func newStepRecording(start func(func(StepRecord), func(uint64)) func(), enabled func() bool, lost func(uint64)) *stepRecording {
+func newStepRecording(start func(func(StepRecord), func(uint64)) (func(), func()), enabled func() bool, lost func(uint64)) *stepRecording {
 	return &stepRecording{start: start, enabled: enabled, lost: lost}
 }
 
@@ -81,13 +82,22 @@ func (r *stepRecording) relisten(report func(StepRecord)) {
 // begin starts the recording. r.mu is held.
 func (r *stepRecording) begin() {
 	listener := r.listener
-	r.end = r.start(func(record StepRecord) {
+	r.drain, r.end = r.start(func(record StepRecord) {
 		writeStepRecord(record)
 		if listener != nil {
 			listener(record)
 		}
 	}, r.lost)
 	r.running = true
+}
+
+// flush returns after the records of the steps that returned before it were written, so a flush of the event log holds them.
+func (r *stepRecording) flush() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.running && r.drain != nil {
+		r.drain()
+	}
 }
 
 // stop ends the recording for good.
@@ -102,6 +112,7 @@ func (r *stepRecording) stop() {
 
 func (r *stepRecording) halt() {
 	r.running = false
+	r.drain = nil
 	if r.end != nil {
 		r.end()
 		r.end = nil
