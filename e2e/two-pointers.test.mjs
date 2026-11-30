@@ -108,8 +108,9 @@ for (const app of Object.values(APPS)) {
     await s.run("core.project.open", { root, color: "#7db4ff" });
     const windows = await s.windows(2, "the project window did not open");
     const other = s.on(windows.find((w) => w.window !== s.window).window);
-    const grid = await other.until("core.grid", (value) => value?.cards?.some((card) => !card.fixed && card.tabs?.length),
-      "the project window did not create a card with tabs");
+    // A new project starts with one empty content card, to which the check adds its input probe (docs/spec/plugin-processes.md#verification-boundaries).
+    const grid = await other.until("core.grid", (value) => value?.cards?.some((card) => !card.fixed && card.focused),
+      "the project window did not create a focused content card");
     const { surface: there } = await inputProbeTab(other, { card: focusedCard(grid).id });
     const thereAt = await page(other, there);
 

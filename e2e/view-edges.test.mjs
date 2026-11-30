@@ -3,14 +3,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, stackCard } from "./fixture.mjs";
 import { ensureRasters, RASTER } from "./raster-probe.mjs";
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a native view stands on the device pixels of its declared slot at each slot`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s);
+    const { surface } = await fresh(s);
     await s.run("host.window.resize", { width: 1200, height: 760 });
+    // The card of the probes needs an inner y line, so the check stacks a second card under the start card.
+    await stackCard(s, (await s.get("core.grid")).cards.find((card) => card.tabs?.some((tab) => tab.tab === surface)).id);
     const rasters = await ensureRasters(s, 2);
 
     const look = async (slot) => {
