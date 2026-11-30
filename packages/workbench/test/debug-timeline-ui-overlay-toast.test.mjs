@@ -2,10 +2,17 @@
 // the last overlay update that the page sent after the toast (docs/spec/native-modals.md#toast-overlay).
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open } from "./support/debug-timeline.mjs";
+import { open, startPage } from "./support/debug-timeline.mjs";
 
 test("an error toast that arrives while the debug view is shown is in the last overlay copy that the page sends", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-rejected-file");
+  const { ui, wire, close } = await open("debug-timeline-ui-rejected-file", {
+    replies: {
+      logQuery: [
+        startPage({ rejected: ["logs/files-old.jsonl: schema 2 is not 3"] }),
+        { error: 'log query level "loud" is not one of error, warn, info, debug, trace' },
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     await assert.rejects(ui.filterDebugTimeline({ level: "loud" }));

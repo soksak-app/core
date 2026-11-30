@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as timelineModule from "../debug-timeline.js";
-import { queriesOf, open, rowsText } from "./support/debug-timeline.mjs";
+import { queriesOf, open, rowsText, appRows, aroundRows, logPage, range } from "./support/debug-timeline.mjs";
 
 test("the context of a row brings its neighbours in key order whatever the filter is, marks them, and a new filter removes them", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-context");
+  const { ui, wire, close } = await open("debug-timeline-ui-context", {
+    replies: {
+      logQuery: [
+        logPage(appRows(range(10, 1)), { lines: 10, tail: { "host-a": 10 } }),
+        logPage(appRows([9, 7, 5, 3, 1]), { lines: 5, tail: { "host-a": 10 } }),
+        logPage(aroundRows(range(1, 10), 5), { lines: 10, tail: { "host-a": 10 } }),
+        logPage(appRows([9, 7, 5, 3, 1]), { lines: 5, tail: { "host-a": 10 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     await ui.filterDebugTimeline({ level: "warn" });

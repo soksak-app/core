@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PAGE_ROWS } from "../debug-timeline.js";
-import { queriesOf, followsOf, open, WARNING, names } from "./support/debug-timeline.mjs";
+import { queriesOf, followsOf, open, WARNING, names, startPage } from "./support/debug-timeline.mjs";
 
 test("the timeline asks for the newest page and shows it oldest first with the status of the pages", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-newest");
+  const { ui, wire, close } = await open("debug-timeline-ui-newest", { replies: { logQuery: startPage() } });
   try {
     await ui.showDebugTimeline();
     assert.deepEqual(queriesOf(wire), [{ channel: "other", level: "trace", order: "desc", limit: PAGE_ROWS }]);

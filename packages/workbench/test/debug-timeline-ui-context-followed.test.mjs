@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open, changed, rowsText } from "./support/debug-timeline.mjs";
+import { open, changed, rowsText, startPage, logPage, hostRow, openRow, windowRow, slowRow } from "./support/debug-timeline.mjs";
 
 test("a row that a context query brought in and that following reads again stops being context", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-context-followed");
+  const { ui, wire, close } = await open("debug-timeline-ui-context-followed", {
+    replies: {
+      logQuery: [
+        startPage(),
+        logPage([
+          { ...openRow(), context: true },
+          { ...windowRow(), context: true },
+          { ...slowRow(), context: false },
+          { ...hostRow({ seq: 4, ts: 40, event: "host.app.event" }), context: true },
+        ], { lines: 4, tail: { "host-a": 4 } }),
+        logPage([hostRow({ seq: 4, ts: 40, event: "host.app.event" })], { lines: 1, tail: { "host-a": 4 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     await ui.contextDebugRow(2);

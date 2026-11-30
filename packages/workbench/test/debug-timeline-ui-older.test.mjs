@@ -1,10 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PAGE_ROWS } from "../debug-timeline.js";
-import { queriesOf, open, rowsText } from "./support/debug-timeline.mjs";
+import { queriesOf, open, rowsText, logPage, fixtureRows, range } from "./support/debug-timeline.mjs";
 
 test("a log of more rows than a page opens as one page and the older pages come in front of it", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-older");
+  const { ui, wire, close } = await open("debug-timeline-ui-older", {
+    replies: {
+      logQuery: [
+        logPage(fixtureRows(range(1300, 801)), { more: true, lines: 1300, tail: { "host-a": 1300 } }),
+        logPage(fixtureRows(range(800, 301)), { more: true, lines: 800, tail: { "host-a": 1300 } }),
+        logPage(fixtureRows(range(300, 1)), { lines: 300, tail: { "host-a": 1300 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     assert.equal(rowsText().length, PAGE_ROWS, "the page drew more than a page");

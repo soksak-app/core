@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PAGE_ROWS } from "../debug-timeline.js";
-import { queriesOf, open, changed, names } from "./support/debug-timeline.mjs";
+import { queriesOf, open, changed, names, startPage, slowRow, windowRow, logPage } from "./support/debug-timeline.mjs";
 
 test("the filter asks the host for the newest page again with the members of the filter", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-filter");
+  const { ui, wire, close } = await open("debug-timeline-ui-filter", {
+    replies: {
+      logQuery: [
+        startPage(),
+        logPage([slowRow()], { lines: 1, tail: { "host-a": 3 } }),
+        logPage([windowRow()], { lines: 1, tail: { "host-a": 3 } }),
+        logPage([], { lines: 0, tail: { "host-a": 3 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     await ui.filterDebugTimeline({ level: "warn" });

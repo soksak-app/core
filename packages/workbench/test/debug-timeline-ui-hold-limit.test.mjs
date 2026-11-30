@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { HOLD_LIMIT, PAGE_ROWS } from "../debug-timeline.js";
-import { queriesOf, open, shownWhere, rowsText } from "./support/debug-timeline.mjs";
+import { queriesOf, open, shownWhere, rowsText, logPage, fixtureRows, range } from "./support/debug-timeline.mjs";
 
 test("the view holds at most 2000 rows and refuses an older page beyond them with an error", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-hold-limit");
+  const { ui, wire, close } = await open("debug-timeline-ui-hold-limit", {
+    replies: {
+      logQuery: [
+        logPage(fixtureRows(range(3000, 2501)), { more: true, lines: 3000, tail: { "host-a": 3000 } }),
+        logPage(fixtureRows(range(2500, 2001)), { more: true, lines: 2500, tail: { "host-a": 3000 } }),
+        logPage(fixtureRows(range(2000, 1501)), { more: true, lines: 2000, tail: { "host-a": 3000 } }),
+        logPage(fixtureRows(range(1500, 1001)), { more: true, lines: 1500, tail: { "host-a": 3000 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     for (let page = 0; page < 3; page += 1) await ui.olderDebugTimeline();

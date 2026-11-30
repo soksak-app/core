@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { savesOf, open } from "./support/debug-timeline.mjs";
+import { savesOf, open, startPage, slowRow, logPage } from "./support/debug-timeline.mjs";
 
 test("the selected rows are saved in timeline order as one text, also those that the filter hides", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-save-selected");
+  const { ui, wire, close } = await open("debug-timeline-ui-save-selected", {
+    replies: {
+      logQuery: [startPage(), logPage([slowRow()], { lines: 1, tail: { "host-a": 3 } })],
+      debugSaveText: { result: { saved: "/chosen/timeline.txt" } },
+    },
+  });
   try {
     await ui.showDebugTimeline();
     ui.selectDebugRow(2, true);

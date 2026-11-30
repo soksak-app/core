@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { queriesOf, open, changed } from "./support/debug-timeline.mjs";
+import { queriesOf, open, changed, startPage } from "./support/debug-timeline.mjs";
 
 test("a notice of a file that is not an event file reads nothing, and a notice without a timeline too", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-follow-other-files");
+  const { ui, wire, close } = await open("debug-timeline-ui-follow-other-files", { replies: { logQuery: startPage() } });
   try {
     await changed(wire, { event: "debug-log-changed", payload: { path: "logs/host-a.jsonl", size: 1 } });
     assert.equal(queriesOf(wire).length, 0, "a notice while no timeline is shown asked");

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open } from "./support/debug-timeline.mjs";
+import { open, startPage } from "./support/debug-timeline.mjs";
 
 test("rows are selected and unselected by index, and the status reports the count and the warning", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-select");
+  const { ui, wire, close } = await open("debug-timeline-ui-select", { replies: { logQuery: startPage() } });
   try {
     await ui.showDebugTimeline();
     ui.selectDebugRow(2, true);

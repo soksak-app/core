@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { queriesOf, followsOf, open, changed } from "./support/debug-timeline.mjs";
+import { queriesOf, followsOf, open, changed, startPage, logPage, hostRow } from "./support/debug-timeline.mjs";
 
 // contract: debug.follow.view-tells-whether-it-follows
 test("stopping follows no more queries and resuming asks for what grew while stopped", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-follow-stopped");
+  const { ui, wire, close } = await open("debug-timeline-ui-follow-stopped", {
+    replies: {
+      logQuery: [
+        startPage(),
+        logPage([hostRow({ seq: 8, ts: 60, event: "host.app.event" })], { lines: 1, tail: { "host-a": 8 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     await ui.followDebugTimeline(false);

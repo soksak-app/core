@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open } from "./support/debug-timeline.mjs";
+import { open, startPage } from "./support/debug-timeline.mjs";
 
 test("every interactive element of the timeline points to a declared command and has an element name", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-controls");
+  const { ui, wire, close } = await open("debug-timeline-ui-controls", { replies: { logQuery: startPage() } });
   try {
     await ui.showDebugTimeline();
     const controls = [...document.querySelectorAll(".dbg-card button, .dbg-card input, .dbg-card select")];

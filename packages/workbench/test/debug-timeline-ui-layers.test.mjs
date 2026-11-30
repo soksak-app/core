@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { open } from "./support/debug-timeline.mjs";
+import { open, startPage, slowRow, logPage } from "./support/debug-timeline.mjs";
 
 test("the layer choices of the timeline are every layer of the event contract, the workbench included, and the declarations list the same", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-layers");
+  const { ui, wire, close } = await open("debug-timeline-ui-layers", {
+    replies: { logQuery: [startPage(), logPage([slowRow()], { lines: 1, tail: { "host-a": 3 } })] },
+  });
   try {
     await ui.showDebugTimeline();
     const layers = ["all", "native", "host", "workbench", "page", "plugin", "sidecar", "sok"];

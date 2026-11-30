@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open, shownWhere } from "./support/debug-timeline.mjs";
+import { open, shownWhere, startPage } from "./support/debug-timeline.mjs";
 
 test("a cancelled save panel leaves no error and an empty selection is refused with an error", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-save-cancelled");
+  const { ui, wire, close } = await open("debug-timeline-ui-save-cancelled", {
+    replies: { logQuery: startPage(), debugSaveText: { result: { saved: null } } },
+  });
   try {
     await ui.showDebugTimeline();
     await assert.rejects(ui.saveDebugRows(), /no timeline row is selected/);

@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { open } from "./support/debug-timeline.mjs";
+import { open, logPage, fixtureRows, range } from "./support/debug-timeline.mjs";
 
 test("a selection stays on its row when the filter changes and when older rows come in front", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-selection-kept");
+  const { ui, wire, close } = await open("debug-timeline-ui-selection-kept", {
+    replies: {
+      logQuery: [
+        logPage(fixtureRows(range(700, 201)), { more: true, lines: 700, tail: { "host-a": 700 } }),
+        logPage(fixtureRows(range(200, 1)), { lines: 200, tail: { "host-a": 700 } }),
+        logPage(fixtureRows(range(700, 201)), { more: true, lines: 700, tail: { "host-a": 700 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     ui.selectDebugRow(499, true);

@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PAGE_ROWS } from "../debug-timeline.js";
-import { queriesOf, open, changed, names } from "./support/debug-timeline.mjs";
+import { queriesOf, open, changed, names, startPage, logPage, hostRow, openRow, windowRow } from "./support/debug-timeline.mjs";
 
 test("a changed event file adds the rows after the tail in time order, also a row with an earlier clock, and keeps the filter and the selection", async () => {
-  const { ui, wire, close } = await open("debug-timeline-ui-follow-changed");
+  const { ui, wire, close } = await open("debug-timeline-ui-follow-changed", {
+    replies: {
+      logQuery: [
+        startPage(),
+        logPage([windowRow(), openRow()], { lines: 2, tail: { "host-a": 3 } }),
+        logPage([hostRow({ seq: 5, ts: 25, event: "host.late.row" }), hostRow({ seq: 4, ts: 40, event: "host.app.event" })], { lines: 2, tail: { "host-a": 5 } }),
+        logPage([
+          hostRow({ seq: 4, ts: 40, event: "host.app.event" }),
+          hostRow({ seq: 3, ts: 30, level: "warn", layer: "workbench", event: "workbench.call.slow", fields: { name: "windows.list" } }),
+          hostRow({ seq: 5, ts: 25, event: "host.late.row" }),
+          windowRow(),
+          openRow(),
+        ], { lines: 5, tail: { "host-a": 5 } }),
+      ],
+    },
+  });
   try {
     await ui.showDebugTimeline();
     ui.selectDebugRow(2, true);
