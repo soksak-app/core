@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1546: The page-wire cases with a start member are recorded again from their tests, and the start cases that no case names are removed.
 - F1410: The settings and surface view tests run on their page-wire cases.
 - F1624: A page-wire recording keeps a stored start case of equal content in another key order, and the space close case is recorded from its test.
 - F1762: The mygo place of the settings tab is a component.
