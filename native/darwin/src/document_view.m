@@ -1890,13 +1890,18 @@ static NSString *const kCaptureScrollScript =
         return;
     }
     self.startTime = CACurrentMediaTime();
-    self.link = [window displayLinkWithTarget:self selector:@selector(sequenceFrameDidRefresh:)];
+    self.link = sp_observe_display_link("document_view.sequence_frame", SP_OBSERVE_COUNT, window, self, @selector(sequenceFrameDidRefresh:));
+    if (!self.link) {
+        [self fail:@"the window provided no display link"];
+        return;
+    }
     [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
 // Takes the next frame at the first display frame whose time has reached its due time, the start plus the index times every. The
 // sequence ends after count frames, or at the first due time that reaches the duration bound, and no frame is taken in flight.
 - (void)sequenceFrameDidRefresh:(CADisplayLink *)link {
+    sp_observe_delivered("document_view.sequence_frame");
     if (self.taking) return;
     if (self.view.closed) {
         [self stopSequence];

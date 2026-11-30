@@ -308,6 +308,23 @@ int main(void) { @autoreleasepool {
         && [timed indexOfObject:timerRegistrations[0]] < [timed indexOfObject:timerDeliveries[0]],
         [NSString stringWithFormat:@"a timer registration is recorded and its delivery is counted before its handler runs: %@", timed]);
 
+    // A display link is recorded when it is made for its window, with the window as its target; a link without a window is refused.
+    NSWindow *linked = [[[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 40, 40) styleMask:NSWindowStyleMaskBorderless
+        backing:NSBackingStoreBuffered defer:NO] autorelease];
+    __block CADisplayLink *link = nil;
+    NSArray<NSDictionary *> *linking = capturedEvents(^{
+        link = sp_observe_display_link("test.display_link", SP_OBSERVE_COUNT, linked, target, @selector(notified:));
+        check(sp_observe_display_link("test.display_link", SP_OBSERVE_COUNT, nil, target, @selector(notified:)) == nil,
+            @"a display link without a window is refused");
+    });
+    [link invalidate];
+    NSArray *linkRegistered = named(linking, @"native.observe.registered");
+    NSArray *linkFailed = named(linking, @"native.observe.failed");
+    check(link != nil && linkRegistered.count == 1 && [linkRegistered[0][@"fields"][@"kind"] isEqual:@"display_link"]
+        && [linkRegistered[0][@"fields"][@"target"] isEqual:[NSString stringWithFormat:@"window %ld", (long)linked.windowNumber]]
+        && linkFailed.count == 1 && [linkFailed[0][@"fields"][@"kind"] isEqual:@"display_link"],
+        [NSString stringWithFormat:@"a display link registration is recorded with its window and a refused one is an error event: %@", linking]);
+
     // A removed local monitor is an event of its own, so each registration of a source pairs with one removal; a nil token is refused.
     NSArray<NSDictionary *> *monitoring = capturedEvents(^{
         id monitor = sp_observe_local_monitor("test.monitor", SP_OBSERVE_RECORD, NSEventMaskLeftMouseDown, ^NSEvent *(NSEvent *event) { return event; });

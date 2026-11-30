@@ -685,7 +685,10 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
     NSString *reason = window == nil ? @"the captured window is not available in AppKit"
         : !window.isVisible ? @"the captured window is hidden"
         : window.screen == nil ? @"the captured window is not on a display" : nil;
-    CADisplayLink *link = reason == nil ? [window displayLinkWithTarget:self selector:@selector(displayLinkDidRefresh:)] : nil;
+    // Each callback wakes the main run loop, so the count of the source tells the wakes of the recording from the other wakes of
+    // the main thread (docs/spec/logging.md#entrances).
+    CADisplayLink *link = reason == nil ? sp_observe_display_link("capture.refreshes", SP_OBSERVE_COUNT, window, self,
+        @selector(displayLinkDidRefresh:)) : nil;
     if (reason == nil && link == nil) reason = @"AppKit did not provide a display link for the captured window";
     @synchronized (self) {
         if (reason != nil) {
@@ -718,6 +721,7 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
 }
 
 - (void)displayLinkDidRefresh:(CADisplayLink *)link {
+    sp_observe_delivered("capture.refreshes");
     NSWindow *window = nil;
     @synchronized (self) {
         if (self.displayLinkStopped || link != self.displayLink) return;

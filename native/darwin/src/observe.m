@@ -395,6 +395,23 @@ NSTimer *sp_observe_timer(const char *source, sp_observe_mode mode, NSTimeInterv
     return timer;
 }
 
+CADisplayLink *sp_observe_display_link(const char *source, sp_observe_mode mode, id owner, id target, SEL selector) {
+    if (!owner || !target || !selector) {
+        fail(source, "display_link", @"the owner, target and selector are required");
+        return nil;
+    }
+    if (![owner respondsToSelector:@selector(displayLinkWithTarget:selector:)]) {
+        fail(source, "display_link", [NSString stringWithFormat:@"%@ makes no display link", NSStringFromClass([owner class])]);
+        return nil;
+    }
+    NSString *described = [owner isKindOfClass:NSWindow.class]
+        ? [NSString stringWithFormat:@"window %ld", (long)((NSWindow *)owner).windowNumber] : NSStringFromClass([owner class]);
+    if (!recordRegistration(source, mode, "display_link", described)) return nil;
+    CADisplayLink *link = [owner displayLinkWithTarget:target selector:selector];
+    if (!link) fail(source, "display_link", [NSString stringWithFormat:@"AppKit did not provide a display link for %@", described]);
+    return link;
+}
+
 bool sp_observe_delegate(const char *source, sp_observe_mode mode, id owner, id delegate) {
     if (!owner || ![owner respondsToSelector:@selector(setDelegate:)]) {
         fail(source, "delegate", @"the owner has no delegate property");

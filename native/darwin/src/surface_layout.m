@@ -215,6 +215,7 @@ void surfaceLayoutTraceRefresh(double flushed, double timestamp, double target, 
 @end
 @implementation SPTraceRefresh
 - (void)tick:(CADisplayLink *)link {
+    sp_observe_delivered("surface_layout.trace_refresh");
     double refreshed = NAN, displayed = NAN;
     surfaceLayoutTraceRefresh(self.flushed, link.timestamp * 1000, link.targetTimestamp * 1000, &refreshed, &displayed);
     [link invalidate];
@@ -250,7 +251,7 @@ static void traceFlushed(uint64_t ticket, void *owner) {
         refresh.generation = generation;
         refresh.flushed = sent;
         // A link retains its target until it is invalidated.
-        CADisplayLink *link = [screen displayLinkWithTarget:refresh selector:@selector(tick:)];
+        CADisplayLink *link = sp_observe_display_link("surface_layout.trace_refresh", SP_OBSERVE_COUNT, screen, refresh, @selector(tick:));
         [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
     };
     [CATransaction addCommitHandler:[[flushed copy] autorelease] forPhase:kSPTransactionPhasePostCommit];
@@ -978,6 +979,7 @@ static void observeWindowClose(void) {
 @implementation SPDisplayedFrame
 - (void)dealloc { [_done release]; [super dealloc]; }
 - (void)tick:(CADisplayLink *)link {
+    sp_observe_delivered("surface_layout.next_frame");
     double displayed = link.targetTimestamp * 1000;
     [link invalidate];
     self.done(displayed, NULL);
@@ -992,7 +994,11 @@ static void afterNextFrame(NSScreen *screen, void (^done)(double, const char *))
     SPDisplayedFrame *frame = [[SPDisplayedFrame new] autorelease];
     frame.done = done;
     // A link retains its target until it is invalidated.
-    CADisplayLink *link = [screen displayLinkWithTarget:frame selector:@selector(tick:)];
+    CADisplayLink *link = sp_observe_display_link("surface_layout.next_frame", SP_OBSERVE_COUNT, screen, frame, @selector(tick:));
+    if (!link) {
+        done(CACurrentMediaTime() * 1000, "the screen provided no display link");
+        return;
+    }
     [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 

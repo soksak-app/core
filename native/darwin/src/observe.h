@@ -1,5 +1,5 @@
 // The one entrance of the native library for every observer, monitor, key-value observer, run loop observer, dispatch source, Apple
-// event handler, timer and delegate (docs/spec/logging.md#entrances). A registration is made only through these functions:
+// event handler, timer, display link and delegate (docs/spec/logging.md#entrances). A registration is made only through these functions:
 // each records the registration as the event `native.observe.registered` (or `native.observe.failed` at the level error when the
 // platform refuses it) and counts every delivery by the name of its source, so a new registration is covered without a record at its
 // call site. `make check-events` rejects the registration API outside observe.m.
@@ -25,6 +25,7 @@
 
 #ifdef __OBJC__
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 #endif
 #include <stdbool.h>
 #include <stdint.h>
@@ -94,6 +95,11 @@ NSTimer *sp_observe_timer(const char *source, sp_observe_mode mode, NSTimeInterv
 // Sets the delegate of `owner` (an object with a `delegate` property). A method of the delegate calls sp_observe_delivered(source).
 // Returns false after the event `native.observe.failed` when the owner has no delegate property.
 bool sp_observe_delegate(const char *source, sp_observe_mode mode, id owner, id delegate);
+
+// Makes the display link of owner, a window, a screen or a view, with target and selector; the caller adds it to a run loop. The
+// selector calls sp_observe_delivered(source). Returns nil after the event `native.observe.failed` when an argument is missing, the
+// owner makes no display link, or AppKit provides none for it.
+CADisplayLink *sp_observe_display_link(const char *source, sp_observe_mode mode, id owner, id target, SEL selector);
 
 #endif
 
