@@ -45,11 +45,11 @@ func TestTheHeightsOfTheSectionsOfAList(t *testing.T) {
 		want     []float32
 	}{
 		{"an integer height is the height of the open section", []workbench.SidebarSection{{ID: "a", Height: 100}}, 400, []float32{100}},
-		// Each section has a caption of 6 + 10.5 x 1.5 + 2 = 23.75 points (.sb-sec: its margins and one line of its text) and each fill
-		// section a body of at least 32 points (section-min-h): fill = (400 - 3 x 23.75 - 100) / 2 = 114.375.
-		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 114.375, 114.375}},
-		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{120.5, 32}},
-		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{26.25, 26.25}},
+		// Each section has a caption of 6 + 15 + 2 = 23 points (.sb-sec: its margins and one line of its text, 10.5 x 1.5 = 15.75 as a
+		// line box of whole points) and each fill section a body of at least 32 points (section-min-h): fill = (400 - 3 x 23 - 100) / 2 = 115.5.
+		{"fill sections share the height that the others leave", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Fill: true}, {ID: "c", Fill: true}}, 400, []float32{100, 115.5, 115.5}},
+		{"an integer height gives way and a fill section keeps its minimum", []workbench.SidebarSection{{ID: "a", Height: 300}, {ID: "b", Fill: true}}, 200, []float32{122, 32}},
+		{"an integer section gives way without a fill section", []workbench.SidebarSection{{ID: "a", Height: 100}, {ID: "b", Height: 100}}, 100, []float32{27, 27}},
 	}
 	for _, test := range cases {
 		t.Run(test.name, func(t *testing.T) {
@@ -368,8 +368,8 @@ func TestTheSectionCaptionIsATextLineWithoutABand(t *testing.T) {
 		})
 	}, 240, 400)
 	box := element(t, tt, "core.sidebar.section.header", "left/fieldprobe.tree").Bounds
-	if box.H != 23.75 {
-		t.Errorf("the caption is %v points high, want 6 + 10.5 x 1.5 + 2 = 23.75", box.H)
+	if box.H != 23 {
+		t.Errorf("the caption is %v points high, want 6 + 15 + 2 = 23, its line 10.5 x 1.5 as a line box of whole points", box.H)
 	}
 	scale := float32(tt.Image().Bounds().Dx()) / 240
 	body := color.RGBA{0xff, 0xff, 0xff, 255}
@@ -513,5 +513,20 @@ func TestTheSetOfAWindowSidebarReachesTheBottomEdge(t *testing.T) {
 	set := element(t, tt, "core.sidebar", "left")
 	if bottom := set.Bounds.Y + set.Bounds.H; math.Abs(float64(bottom-400)) > 0.01 {
 		t.Fatalf("the set of the window sidebar is %+v and ends at %v, want the bottom edge 400", set.Bounds, bottom)
+	}
+}
+
+// The caption line of a section is a line box of whole points, as WebKit lays out the .sb-sec line of the page: 10.5 × 1.5 = 15.75 is a
+// line of 15, so the caption is 6 + 15 + 2 = 23 high and its name stands 6 below its top.
+func TestTheSectionCaptionIsALineOfWholePoints(t *testing.T) {
+	if got := sidebarMetrics.SectionCapH(); got != 23 {
+		t.Fatalf("the caption of a section is %v high, want 23", got)
+	}
+	frame := listFrame()
+	tt := drawSidebar(&frame, recorder(t, new([]call), sidebarCommands...))
+	header := element(t, tt, "core.sidebar.section.header", "left/git.log")
+	name := element(t, tt, "core.sidebar.section.name", "left/git.log")
+	if offset := name.Bounds.Y - header.Bounds.Y; math.Abs(float64(offset-6)) > 0.01 || math.Abs(float64(name.Bounds.H-15)) > 0.01 {
+		t.Fatalf("the name stands %v below the top of its caption and is %v high, want 6 and 15", offset, name.Bounds.H)
 	}
 }

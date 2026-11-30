@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The caption of a mygo sidebar section is a line of whole points, 23 high as on the page.
 - F1762: The web button 찾아보기 of the browse card of Installed draws the search icon.
 - F1762: The web list of Installed stacks its plugin rows in a column instead of side by side in a dashed box.
 - F1762: The mygo note of an unmatched home search pads its line by `home-empty-pad` in `set-text`, as the web note does.

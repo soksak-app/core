@@ -196,9 +196,15 @@ func seatOf(frame SidebarFrame, section SidebarSection) SidebarSeat {
 	}
 }
 
-// SectionCapH is the height of the caption of a section in a list set: one line of its text between its margins.
+// SectionCapH is the height of the caption of a section in a list set: one line of its text between its margins. The line is a line
+// box of whole points, as WebKit lays out the .sb-sec line of the page.
 func (m SidebarMetrics) SectionCapH() float32 {
-	return m.SectionCapTop + m.SectionCapText*m.SectionCapLine + m.SectionCapBottom
+	return m.SectionCapTop + m.sectionCapLineBox() + m.SectionCapBottom
+}
+
+// sectionCapLineBox is the line box of the caption text of a section.
+func (m SidebarMetrics) sectionCapLineBox() float32 {
+	return lineBox(m.SectionCapText, m.SectionCapLine)
 }
 
 func (s SidebarSection) fills() bool { return s.Fill }

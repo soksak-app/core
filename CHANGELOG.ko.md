@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: mygo sidebar section caption이 page처럼 whole point 줄이라 높이가 23이에요.
 - F1762: 설치됨 browse card의 web 찾아보기 button이 search icon을 그려요.
 - F1762: web 설치됨 목록이 plugin 행을 점선 box 안에 나란히 두지 않고 세로로 쌓아요.
 - F1762: mygo home 검색의 맞는 것 없음 안내가 web처럼 `set-text` 줄을 `home-empty-pad`로 둘러요.

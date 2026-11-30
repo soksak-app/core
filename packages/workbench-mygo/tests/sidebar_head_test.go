@@ -4,6 +4,7 @@ package workbench_test
 
 import (
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
 	"testing"
@@ -362,7 +363,8 @@ func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 }
 
 // sectionCaption is the height of the caption of a section of a list set at the base size: the design .sb-sec margins
-// sidebar-section-mt and sidebar-section-mb around one line of sidebar-section-at-base at sidebar-section-line.
+// sidebar-section-mt and sidebar-section-mb around one line of sidebar-section-at-base at sidebar-section-line, a line box of whole
+// points as WebKit lays it out.
 func sectionCaption(t *testing.T) float32 {
 	t.Helper()
 	declared, err := workbench.Declared()
@@ -377,5 +379,5 @@ func sectionCaption(t *testing.T) float32 {
 	if err != nil {
 		t.Fatalf("the chrome metric sidebar-section-at-base is no number: %v", err)
 	}
-	return float32(declared.ChromeNumber("sidebar-section-mt", "px") + size*line + declared.ChromeNumber("sidebar-section-mb", "px"))
+	return float32(declared.ChromeNumber("sidebar-section-mt", "px") + math.Floor(size*line+1e-3) + declared.ChromeNumber("sidebar-section-mb", "px"))
 }

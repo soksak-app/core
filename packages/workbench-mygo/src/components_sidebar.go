@@ -161,7 +161,7 @@ func sectionHeader(c *ui.Context, binder *Binder, item, name string, metrics Sid
 // sectionTitle draws the name of a section in its header.
 func sectionTitle(c *ui.Context, binder *Binder, item, name string, metrics SidebarMetrics) {
 	ui.Text(binder.Name(c, "core.sidebar.section.name", item), name).Label(name).SingleLine().Ellipsis("…").FontSize(metrics.SectionCapText).
-		LineHeight(metrics.SectionCapLine).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
+		FixedLineHeight(metrics.sectionCapLineBox()).Font(metrics.SectionCapFont).FontWeight(metrics.SectionCapWeight).TextColor(metrics.SectionCapColor)
 }
 
 // seatBox draws the box of the body of a section, which is the seat of its section surface, in box.
