@@ -6,6 +6,10 @@ import { selectPageWire } from "@soksak/runtime";
 // The page-wire case answers the host calls of the page (docs/spec/cases/page-wire/README.md). It is selected before the modules that read
 // the host are imported.
 const wire = selectPageWire("place-declaration-hold-declare");
+// The host accepts each composition declaration, and holds the placement reply of the preparation until the test releases it.
+wire.declareReply("compositionDeclare", [{ result: null }, { result: null }]);
+wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+wire.holdNext("syncSurfaces");
 const { registerPlugin } = await import("../registry.js");
 const { recordOrigin } = await import("../tab-reports.js");
 const { setSurfaceTextSize } = await import("../text-size.js");

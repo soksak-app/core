@@ -17,6 +17,10 @@ globalThis.innerHeight = dom.window.innerHeight;
 // The host calls of the page are answered by the page-wire case of each test (docs/spec/cases/page-wire/README.md). The case of the
 // first test is selected before the host module is imported, because the module reads the host when it is imported.
 let wire = selectPageWire("overlay-refused-close");
+// The host refuses the show, and the refusal is held until the test releases it.
+wire.declareReply("overlayShow", { error: "create modal webview: refused" });
+wire.holdNext("overlayShow");
+wire.declareReply("overlayHide", { result: null });
 const { modalState, orderedCallsAnswered, overlay } = await import("../host.js");
 
 const rect = { x: 0, y: 0, w: 10, h: 10 };
@@ -41,6 +45,11 @@ test("a refused overlayShow closes the modal it showed and calls refused with th
 
 test("a refusal of a modal that another show replaced changes nothing", async () => {
   wire = selectPageWire("overlay-refused-replaced");
+  // The host refuses the show of the menu and answers the show of the dialog; the hide of the replaced menu is held.
+  wire.declareReply("overlayShow", [{ error: "create modal webview: refused" }, { result: { x: 0, y: 0, w: 1024, h: 768 } }]);
+  wire.holdNext("overlayShow");
+  wire.declareReply("overlayHide", [{ result: null }, { result: null }]);
+  wire.holdNext("overlayHide");
   const refusals = [];
   overlay.show(document.getElementById("menu"), rect, () => {}, (reason) => refusals.push(reason.message));
   overlay.show(document.getElementById("dialog"), rect, () => {}, (reason) => refusals.push(reason.message));

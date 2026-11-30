@@ -12,8 +12,24 @@ import { drained } from "./support/drained.mjs";
 // modules: a view that the test authorizes declares its composition to the host, and the placement sends the declared views.
 const emptySurfaceDeclarations = { status: [], commands: [], element: [] };
 const declarationBytes = byteLength(JSON.stringify(emptySurfaceDeclarations));
+// The host reply of a placement request: its ticket, its placements and the chrome of the window.
+const syncReply = (ticket, placements, row = 40) => ({ result: { ticket, placements, chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row } } });
+const placed = (id, x, w, h, visible = true) => ({ id, visible, ...(visible ? { scale: 2 } : {}), x, y: 0, w, h });
+// The host reply of the presentation of the placements of a request.
+const presentReply = (placements) => ({ result: placements });
+const refused = { error: "composition missing in current page" };
 
 let wire = selectPageWire("placement-retained-views-retained");
+// The host answers the first placement with three views and the second with the retained view that the undrawn layout keeps.
+wire.declareReply("syncSurfaces", [
+  syncReply(1, [placed("visible-view", 0, 20, 20), placed("retained-view", 20, 20, 20), placed("cold-view", 40, 20, 20)]),
+  syncReply(2, [placed("retained-view", 20, 20, 20)]),
+  syncReply(3, [placed("retained-view", 20, 20, 20)], 41),
+]);
+wire.declareReply("presentSurfaces", [
+  presentReply([placed("visible-view", 0, 20, 20), placed("retained-view", 20, 20, 20), placed("cold-view", 40, 20, 20)]),
+  presentReply([placed("retained-view", 20, 20, 20)]),
+]);
 const { registerPlugin } = await import("../registry.js");
 const { seedSourceOrigins } = await import("../source-origins.js");
 const { recordOrigin } = await import("../tab-reports.js");
@@ -185,6 +201,8 @@ test("a host placement retains mounted dormant views and excludes cold dormant v
 
 test("surface sync traces its result only while the frame log gate is open", { timeout: 5000 }, async () => {
   wire = selectPageWire("placement-retained-views-sync-trace");
+  // The host refuses each placement, and holds the refusals of the two placements that the gate changes while they are pending.
+  wire.declareReply("syncSurfaces", [refused, refused, refused, refused]);
   const dom = pageOf(["sync-trace-view"]);
   registerPlugin({ id: "sync-trace-probe", surface: () => null });
   const view = { id: "sync-trace-view", plugin: "sync-trace-probe", dim: false, visible: true,
@@ -218,6 +236,7 @@ test("surface sync traces its result only while the frame log gate is open", { t
     assert.equal(mountTraceLookups, 1, "an enabled sync did not read its mount attempt exactly once");
 
     logGate.set({ ...priorPolicy, frame: "off" });
+    wire.holdNext("syncSurfaces");
     const openingPlacement = host.surfaces.place({ ...record,
       surfaces: [{ ...view, applied: { ...view.applied, x: 2 } }] });
     await drained();
@@ -229,6 +248,7 @@ test("surface sync traces its result only while the frame log gate is open", { t
     await flushEvents();
     assert.equal(syncEvents().length, 2, "a gate opened while sync was pending did not record its completed request");
 
+    wire.holdNext("syncSurfaces");
     const closingPlacement = host.surfaces.place({ ...record,
       surfaces: [{ ...view, applied: { ...view.applied, x: 3 } }] });
     await drained();
@@ -255,6 +275,20 @@ test("surface sync traces its result only while the frame log gate is open", { t
 
 test("host placement sends start values until the host holds them and again after a refusal", { timeout: 5000 }, async () => {
   wire = selectPageWire("placement-retained-views-held-start");
+  // The host places the view at each start, refuses the request with the start of the refused layout, and then places the next one.
+  wire.declareReply("syncSurfaces", [
+    syncReply(1, [placed("held-start-view", 0, 20, 20)]),
+    syncReply(2, [placed("held-start-view", 1, 20, 20)]),
+    syncReply(3, [placed("held-start-view", 1, 20, 20)]),
+    { error: "surface refused" },
+    syncReply(5, [placed("held-start-view", 3, 20, 20)]),
+  ]);
+  wire.declareReply("presentSurfaces", [
+    presentReply([placed("held-start-view", 0, 20, 20)]),
+    presentReply([placed("held-start-view", 1, 20, 20)]),
+    presentReply([placed("held-start-view", 1, 20, 20)]),
+    presentReply([placed("held-start-view", 3, 20, 20)]),
+  ]);
   const dom = pageOf(["held-start-view"]);
   const view = { id: "held-start-view", plugin: "held-start-probe", dim: false, visible: true,
     applied: { x: 0, y: 0, w: 20, h: 20 },
@@ -290,6 +324,11 @@ test("host placement sends start values until the host holds them and again afte
 
 test("host placement preserves call order across the lazy view-module import", { timeout: 5000 }, async () => {
   wire = selectPageWire("placement-retained-views-lazy-import");
+  wire.declareReply("syncSurfaces", [
+    syncReply(1, [placed("retained-race-view", 0, 20, 20)]),
+    syncReply(2, []),
+  ]);
+  wire.declareReply("presentSurfaces", [presentReply([placed("retained-race-view", 0, 20, 20)]), presentReply([])]);
   const id = "retained-race-view";
   const dom = pageOf([id]);
   const surface = { id, plugin: "retained-race-plugin", dim: false, visible: true,
@@ -325,6 +364,8 @@ test("host placement preserves call order across the lazy view-module import", {
 
 test("an active view that is not in an undrawn record waits for its drawn commit", async () => {
   wire = selectPageWire("placement-retained-views-active-view");
+  wire.declareReply("syncSurfaces", [syncReply(1, []), syncReply(2, [placed("active-view", 0, 20, 20)])]);
+  wire.declareReply("presentSurfaces", [presentReply([placed("active-view", 0, 20, 20)])]);
   const dom = pageOf(["active-view"]);
   try {
     const host = await import("../host.js?active-view-placement");
@@ -356,6 +397,8 @@ test("an active view that is not in an undrawn record waits for its drawn commit
 
 test("an unloaded cold view is classified before a drawn host placement", async () => {
   wire = selectPageWire("placement-retained-views-cold-unload");
+  wire.declareReply("syncSurfaces", syncReply(1, []));
+  wire.declareReply("presentSurfaces", presentReply([]));
   const dom = pageOf(["cold-unload-view"]);
   const memory = createMemorySaver({
     now: () => 0, enabled: () => true, delay: () => 1,
@@ -440,6 +483,8 @@ test("an unloaded cold view is classified before a drawn host placement", async 
 
 test("a disabled memory saver mounts a cold hidden view at startup", async () => {
   wire = selectPageWire("placement-retained-views-cold-loaded");
+  wire.declareReply("syncSurfaces", syncReply(1, [placed("cold-loaded-view", 0, 0, 0)]));
+  wire.declareReply("presentSurfaces", presentReply([placed("cold-loaded-view", 0, 0, 0)]));
   const dom = pageOf(["cold-loaded-view"]);
   const memory = createMemorySaver({
     now: () => 0, enabled: () => false, delay: () => 1,

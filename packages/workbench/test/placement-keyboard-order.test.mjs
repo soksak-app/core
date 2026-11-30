@@ -30,6 +30,10 @@ async function host(t, query, name) {
 
 test("a placement that removes a surface waits for the keyboard call to it that the page sent before", { timeout: 5000 }, async (t) => {
   const { surfaces, shapes, wire, flushEvents } = await host(t, "placement-keyboard-removal", "placement-keyboard-order-removal");
+  // The host answers each placement without a surface and holds the clear of the shape until the test releases it.
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  wire.declareReply("clearShape", { result: null });
+  wire.holdNext("clearShape");
   await surfaces.place(record(["tab-a", "tab-b"]));
   // An earlier ordered call holds the keyboard call, as the hide of a modal holds the call that returns the keyboard to the ring.
   shapes.clear("shape");
@@ -52,6 +56,10 @@ test("a placement that removes a surface waits for the keyboard call to it that 
 
 test("a placement that keeps the surfaces of the keyboard calls does not wait for them", { timeout: 5000 }, async (t) => {
   const { surfaces, shapes, wire } = await host(t, "placement-keyboard-kept", "placement-keyboard-order-kept");
+  // The host answers each placement without a surface and holds the clear of the shape until the test releases it.
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  wire.declareReply("clearShape", { result: null });
+  wire.holdNext("clearShape");
   await surfaces.place(record(["tab-a", "tab-b"]));
   shapes.clear("shape");
   const focused = surfaces.focus("tab-a");

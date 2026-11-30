@@ -41,6 +41,7 @@ test("surface event subscription resolves only after the native listener is inst
 
 test("surface sidecar access is resolved from the declared surface and takes no argument", async () => {
   wire = selectPageWire("surface-runtime-sidecar-declared");
+  wire.declareReply("sidecarSend", { result: null });
   const { surfaceContextRuntime } = await import("../host.js");
   const runtime = surfaceContextRuntime({ surfaceId: "declared-sidecar-surface", sidecars: ["@fixture/sidecar"] });
   const port = runtime.sidecar();
@@ -54,6 +55,7 @@ test("surface sidecar access is resolved from the declared surface and takes no 
 
 test("a surface sidecar send passes the correlation identifiers of the input it continues to the host call", async () => {
   wire = selectPageWire("surface-runtime-sidecar-cids");
+  wire.declareReply("sidecarSend", { result: null });
   const { surfaceContextRuntime } = await import("../host.js");
   const port = surfaceContextRuntime({ surfaceId: "chained-surface", sidecars: ["@fixture/sidecar"] }).sidecar();
   await port.send("chained-surface", { operation: "input" }, ["b1.7"]);
@@ -73,6 +75,7 @@ test("surface sidecar access rejects an ambiguous declaration instead of selecti
 
 test("surface clipboard preserves typed payloads instead of adding surface fields", async () => {
   wire = selectPageWire("surface-runtime-clipboard");
+  wire.declareReply("clipboardWriteText", { result: null });
   const { surfaceContextRuntime } = await import("../host.js");
   const runtime = surfaceContextRuntime({ surfaceId: "clipboard-surface" });
   await runtime.clipboard.writeText("copied");
@@ -82,6 +85,8 @@ test("surface clipboard preserves typed payloads instead of adding surface field
 
 test("the PNG calls of a view name the surface of the view, whose binary store holds the PNG", async () => {
   wire = selectPageWire("surface-runtime-view-png");
+  wire.declareReply("clipboardReadViewPNG", { result: null });
+  wire.declareReply("clipboardPersistViewPNG", { result: null });
   const { surfaceContextRuntime } = await import("../host.js");
   const runtime = surfaceContextRuntime({ surfaceId: "view-surface" });
   await runtime.viewClipboard.readPNG();
@@ -95,6 +100,7 @@ test("the PNG calls of a view name the surface of the view, whose binary store h
 
 test("surface exposure replies retain the logical surface scope", async () => {
   wire = selectPageWire("surface-runtime-exposure-reply");
+  wire.declareReply("exposureReply", { result: null });
   const dom = new JSDOM("<body></body>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   const { surfaceContextRuntime } = await import("../host.js");
@@ -123,6 +129,7 @@ test("surface exposure replies retain the logical surface scope", async () => {
 
 test("an installed reply gate decides when a surface exposure reply is sent", async () => {
   wire = selectPageWire("surface-runtime-exposure-reply-gate");
+  wire.declareReply("exposureReply", { result: null });
   const dom = new JSDOM("<body></body>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   const { surfaceContextRuntime } = await import("../host.js");
@@ -167,6 +174,7 @@ test("an installed reply gate decides when the exposure reply of a view is sent"
   // A view answers a forwarded exposure request through the native call exposureReply of its surface
   // (docs/spec/native-surfaces.md#view-surfaces), so that reply passes the same gate as a reply of a mounted surface.
   wire = selectPageWire("surface-runtime-view-reply-gate");
+  wire.declareReply("exposureReply", { result: null });
   const { surfaceContextRuntime } = await import("../host.js");
   const { gateSurfaceReplies } = await import("../exposure.js");
   const surface = "gated-view-surface";
@@ -194,6 +202,11 @@ test("an installed reply gate decides when the exposure reply of a view is sent"
 
 test("surface sidecar sends reach the host one at a time in send order", async () => {
   wire = selectPageWire("surface-runtime-sidecar-order");
+  // The host holds the three sidecar sends until the test releases them.
+  wire.declareReply("sidecarSend", { result: null });
+  wire.holdNext("sidecarSend");
+  wire.holdNext("sidecarSend");
+  wire.holdNext("sidecarSend");
   const { surfaceContextRuntime } = await import("../host.js");
   const first = surfaceContextRuntime({ surfaceId: "ordered-a", sidecars: ["@fixture/ordered"] }).sidecar();
   const second = surfaceContextRuntime({ surfaceId: "ordered-b", sidecars: ["@fixture/ordered"] }).sidecar();
@@ -321,6 +334,7 @@ test("a surface sidecar failure reaches the surface's failure handler and no pag
 
 test("a sidecar failure without a handler becomes a page error", async () => {
   wire = selectPageWire("surface-runtime-sidecar-failure-unhandled");
+  wire.declareReply("sidecarSend", { result: null });
   const errors = windowErrors();
   try {
     const { windowSidecar } = await import("../host.js?failure-unhandled");
@@ -352,6 +366,10 @@ test("the first sidecar request waits until the failure listener is installed", 
 
 test("private view sidecar authority survives the shared ordered IPC queue unchanged", async () => {
   wire = selectPageWire("surface-runtime-view-sidecar-queue");
+  // The shared queue holds the first sidecar send until the test releases it; the two view sends are answered at once.
+  wire.holdNext("sidecarSend");
+  wire.declareReply("sidecarSend", { result: null });
+  wire.declareReply("viewSidecarSend", { result: null });
   const hostModule = await import("../host.js");
   assert.equal(typeof hostModule.sendViewSidecar, "function", "the private view-sidecar bridge must preserve original source authority");
   const sidecar = "@fixture/typed-shared-queue";

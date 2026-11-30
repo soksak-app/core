@@ -604,6 +604,9 @@ function untilRegistration(registry, statusId, surfaceId, present) {
 // consumes the forwarded exposure requests so the page never forwards them twice (docs/spec/exposure.md#relay).
 test("a view registers its exposure through the page and its port consumes forwarded requests", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-exposure-register");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("exposureRegister:status", { result: null });
+  wire.declareReply("viewReply", { result: null });
   const dom = openDocument();
   // The registry and the port live in the shared exposure module, which the query-suffixed surface-modules instance imports too.
   const { registry, dispatchSurfaceRequest } = await import("../exposure.js");
@@ -643,6 +646,9 @@ test("a view registers its exposure through the page and its port consumes forwa
 // registrations; a replacement can register again, while a delayed end from the old generation cannot remove the replacement.
 test("a view process end removes its status registrations and preserves replacement registrations", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-process-end-registrations");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("exposureRegister:status", [{ result: null }, { result: null }]);
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
   const dom = openDocument();
   const { registry } = await import("../exposure.js");
   const registrationObservations = [];
@@ -698,6 +704,9 @@ test("a view process end removes its status registrations and preserves replacem
 // of its status (docs/spec/exposure.md), and the next mount of the same surface registers again.
 test("the dispose of a view removes its registrations before the same surface is mounted again", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-dispose-registrations");
+  wire.declareReply("compositionDeclare", [{ result: null }, { result: null }]);
+  wire.declareReply("exposureRegister:status", [{ result: null }, { result: null }]);
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
   const dom = openDocument();
   const { registry } = await import("../exposure.js");
   const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?view-exposure-dispose");
@@ -771,6 +780,9 @@ test("a view watch of a status that the exposure does not declare is refused wit
 // A send that names another sidecar is refused with its reason and reaches no sidecar.
 test("a view sends only to a sidecar its surface declares and a send to another sidecar is refused", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-sidecar");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
+  wire.declareReply("viewSidecarSend", { result: null });
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?view-sidecar");
   const pluginId = "fixture-view-sidecar";
@@ -911,6 +923,8 @@ test("a view process end forgets the regions that its surface attached", { timeo
 // composition declaration of the view; the port of the failed mount must not remain after the failure.
 test("a failed view mount releases its exposure port, and a retry mounts the surface", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-failed-mount");
+  // The host refuses the first declaration because the surface changed its declaration, and accepts the declaration of the retry.
+  wire.declareReply("compositionDeclare", [{ error: 'surface "fixture-failed-view-surface" changed its composition declaration' }, { result: null }]);
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared } = await import("../surface-modules.js?view-failed-mount");
   const { dispatchSurfaceRequest } = await import("../exposure.js");
@@ -1011,6 +1025,11 @@ test("a view mount, its core registration and its command registration share one
 // receive it, while the other requests of the view surface still reach the view.
 test("a forwarded run of a command that the view registered runs on the page port and not as an exposure request of the view", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-page-command");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
+  wire.declareReply("viewRequest", { result: null });
+  wire.declareReply("viewEvent", { result: true });
+  wire.declareReply("exposureReply", { result: null });
   const dom = openDocument();
   await installCoreExposure();
   const { registry, dispatchSurfaceRequest } = await import("../exposure.js");
@@ -1061,6 +1080,9 @@ test("a forwarded run of a command that the view registered runs on the page por
 
 test("a validated native view call uses only the private sidecar bridge with its original generation", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-typed-sidecar");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewSidecarSend", { result: null });
+  wire.declareReply("viewReply", { result: null });
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?typed-view-sidecar-source");
   const pluginId = "fixture-typed-sidecar";
@@ -1090,6 +1112,10 @@ test("a validated native view call uses only the private sidecar bridge with its
 // declaration that the view made while the place was in flight.
 test("a view declares its composition only after a place that left it out has its reply", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-left-out-place");
+  // The host refuses the placement that leaves the view out, and holds the refusal until the test releases it.
+  wire.declareReply("syncSurfaces", { error: "surface placement was refused" });
+  wire.holdNext("syncSurfaces");
+  wire.declareReply("compositionDeclare", { result: null });
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared, holdCompositionDeclarations } =
     await import("../surface-modules.js?view-left-out-place");
@@ -1128,6 +1154,12 @@ test("a view declares its composition only after a place that left it out has it
 // after a new document registers its subscriptions, while the new document's live work continues to report refusals.
 test("a view process end cancels its pending work across restart and accepts new document subscriptions", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-process-end-pending-work");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewSidecarRoute", [{ result: null }, { result: null }, { result: null }, { result: null }]);
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
+  // The host holds the sidecar send of the view until the process of the view ends.
+  wire.declareReply("viewSidecarSend", { result: null });
+  wire.holdNext("viewSidecarSend");
   const dom = openDocument();
   logGate.set(CALL_DEBUG);
   const { mountSurface, authorizeSurface, disposeSurface, viewCallsIdle } = await import("../surface-modules.js?view-process-end-pending-work");
@@ -1191,6 +1223,10 @@ test("a view process end cancels its pending work across restart and accepts new
 // fails with "already has an exposure port".
 test("a view surface mounted again after its dispose registers its port while the earlier listener registrations are pending", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-remount");
+  // The host holds the call listener registration of the first mount until the test releases it, and accepts the second one.
+  wire.declareReply("listen:view-call", [{ held: true }, {}]);
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewReply", [{ result: null }, { result: null }]);
   const dom = openDocument();
   const { mountSurface, authorizeSurface, disposeSurface, waitSurfaceCompositionDeclared, viewCallsIdle } = await import("../surface-modules.js?view-remount");
   const pluginId = "fixture-view-remount";
@@ -1246,6 +1282,8 @@ function collectPageErrors(dom) {
 
 test("a view reply the host refuses is reported through the page error path", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-reply-refused");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewReply", { error: "fixture-reply-surface has no ready document" });
   const dom = openDocument();
   // The page error path is the error event of the window, so its errors are collected here.
   const errors = collectPageErrors(dom);
@@ -1276,6 +1314,12 @@ test("a view reply the host refuses is reported through the page error path", { 
 
 test("closing a view cancels a pending call reply and removes its sidecar route", { timeout: 20000 }, async () => {
   wire = selectPageWire("surface-view-close-pending");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("viewSidecarRoute", [{ result: null }, { result: null }]);
+  wire.declareReply("viewReply", { result: null });
+  // The host holds the sidecar send of the view until the view closes.
+  wire.declareReply("viewSidecarSend", { result: null });
+  wire.holdNext("viewSidecarSend");
   const dom = openDocument();
   logGate.set(CALL_DEBUG);
   const errors = collectPageErrors(dom);
@@ -1320,6 +1364,17 @@ test("closing a view cancels a pending call reply and removes its sidecar route"
 
 test("a page-start view waits for the initial project context and a disposed preview cannot declare composition", { timeout: 5000 }, async () => {
   wire = selectPageWire("surface-view-initial-project-context");
+  // The host opens the project of the address, and holds the reply of projectShown, which commits the project root, until the test releases it.
+  // The stored workspace holds the project of the address, and the folder of the project has the root and identity of the case.
+  wire.declareReply("workspace:snapshot", { result: { common: {}, pluginData: {}, open: [], projects: [{ id: "prj-startup", root: "/work/startup",
+    identity: "1:1", title: "startup", color: "#fff", named: 1, activeSpaceId: "spc-startup",
+    spaces: [{ id: "spc-startup", title: "SPACE1", layout: { state: { root: { card: "main" }, name: "startup" } } }], settings: {} }] } });
+  wire.declareReply("workspace:patch", { result: true });
+  wire.declareReply("projectFolder", { result: { root: "/work/startup", identity: "1:1" } });
+  wire.declareReply("projectOpen", { result: { local: true } });
+  wire.holdNext("projectShown");
+  wire.declareReply("projectShown", { result: null });
+  wire.declareReply("compositionDeclare", { result: null });
   const dom = openDocument("<main><div id=slot></div></main>", "http://localhost/?project=prj-startup");
   // The window of the page: the address and the history that the project list reads and writes.
   const errors = collectPageErrors(dom);

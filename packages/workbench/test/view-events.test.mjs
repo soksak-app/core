@@ -114,6 +114,9 @@ const runOf = { active: () => runActive(), onStart: (fn) => onRunStart(fn), onEn
 
 test("a later view event waits for the earlier event delivery", async () => {
   const { subs } = open("ordered-delivery");
+  // The host holds the first delivery until the test releases it, and accepts the second one at once.
+  wire.holdNext("viewEvent");
+  wire.declareReply("viewEvent", [{ result: true }, { result: true }]);
   await subs.native("image-event");
   wire.deliverNotice({ event: "image-event", payload: { surface: "probe-surface", name: "probe-image", event: "press" } });
   wire.deliverNotice({ event: "image-event", payload: { surface: "probe-surface", name: "probe-image", event: "release" } });
@@ -184,6 +187,8 @@ test("a document stream message of a region is pushed to the view with its data"
 
 test("a sidecar message subscription adds the host route of the view once, a restart removes it, and a failure is pushed", async () => {
   const { subs } = open("sidecar-route");
+  wire.declareReply("viewSidecarRoute", [{ result: null }, { result: null }]);
+  wire.declareReply("viewEvent", { result: true });
   await subs.sidecarMessage("probe-surface", "fixture-sidecar");
   assert.equal(await subs.sidecarMessage("probe-surface", "fixture-sidecar"), null);
   await subs.sidecarFailure("probe-surface");
@@ -222,6 +227,8 @@ test("an event for a view whose surface is left out is canceled without a push, 
 
 test("a push that the host refuses is reported with its text", async () => {
   const { subs, failures } = open("push-refused");
+  // The host refuses the push, because the view has no ready document.
+  wire.declareReply("viewEvent", { error: "probe-surface has no ready document" });
   await subs.native("exposure-request");
   wire.deliverNotice({ event: "exposure-request", payload: { surface: "probe-surface" } });
   await subs.idle();
@@ -360,6 +367,10 @@ test("a status watch with a surface follows the status on that surface, keyed by
   const { subs } = open("status-surface", () => ({
     status: (name, surface, listener) => made.observe(name, surface, (value) => listener(value), { exact: surface !== undefined }),
   }));
+  // The host accepts the two watches and the two unwatches of the exposure, the four view replies, and the two status pushes.
+  wire.declareReply("exposureForward", Array.from({ length: 4 }, () => ({ result: { result: null } })));
+  wire.declareReply("viewReply", Array.from({ length: 4 }, () => ({ result: null })));
+  wire.declareReply("viewEvent", { result: true });
   const made = createRegistry({ call: host.call, report: (error) => { throw error; } });
   made.declare("probe", { status: [{ name: "probe.lines", description: "Lines.", schema: { type: "array" } }] });
   made.configure({ surfacePlugin: () => "probe" });

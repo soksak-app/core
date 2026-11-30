@@ -12,6 +12,8 @@ import { pageIdentity } from "../page-identity.js";
 import { drained } from "./support/drained.mjs";
 
 let wire = selectPageWire("surface-view-path-mount-end");
+// The host accepts the declaration of the first view and refuses the declaration of the second.
+wire.declareReply("compositionDeclare", [{ result: null }, { error: "the host refused compositionDeclare" }]);
 const { registerPlugin } = await import("../registry.js");
 const { endSourceOrigin, registerSourceOrigin, seedSourceOrigins } = await import("../source-origins.js");
 const { setSurfaceTextSize } = await import("../text-size.js");

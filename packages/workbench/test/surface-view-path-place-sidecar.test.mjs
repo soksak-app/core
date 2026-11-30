@@ -12,6 +12,9 @@ import { pageIdentity } from "../page-identity.js";
 import { drained } from "./support/drained.mjs";
 
 let wire = selectPageWire("surface-view-path-place-sidecar");
+// The host accepts the sidecar send of the view and the reply of the view to its call.
+wire.declareReply("viewSidecarSend", { result: null });
+wire.declareReply("viewReply", { result: null });
 const { registerPlugin } = await import("../registry.js");
 const { endSourceOrigin, registerSourceOrigin, seedSourceOrigins } = await import("../source-origins.js");
 const { setSurfaceTextSize } = await import("../text-size.js");

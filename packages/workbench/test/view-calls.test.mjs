@@ -13,6 +13,56 @@ import { drained } from "./support/drained.mjs";
 
 // The host is read when host.js is imported, so the case of the import is selected first; the page sends no call while it imports.
 const importing = selectPageWire("log-import-view-calls");
+
+// The host replies of each view-calls case, by the case name. A reply is declared as the case holds it: a sequence holds one reply per
+// call in order, and `held` counts the calls of the key whose reply the host holds until the test releases it.
+const NULL_REPLY = { result: null };
+const CASE_REPLIES = {
+  "cancel-pending": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarSend: { replies: NULL_REPLY, held: 1 },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] }, linkOpen: { replies: NULL_REPLY } },
+  "changed": { compositionDeclare: { replies: NULL_REPLY }, "exposureForward": { replies: [{ result: { result: null } }, { result: { result: null } }] },
+    "exposureRegister:status": { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY, NULL_REPLY] } },
+  "clipboard-persist-png": { compositionDeclare: { replies: NULL_REPLY }, clipboardPersistViewPNG: { replies: { result: { path: "/tmp/it's.png" } } },
+    viewReply: { replies: NULL_REPLY } },
+  "clipboard-read-png-invalid": { compositionDeclare: { replies: NULL_REPLY },
+    clipboardReadViewPNG: { replies: { result: { present: true, type: "png", data: "AQID" } } }, viewReply: { replies: NULL_REPLY } },
+  "clipboard-read-png": { compositionDeclare: { replies: NULL_REPLY }, clipboardReadViewPNG: { replies: [
+    { result: { present: true, type: "png", binary: "0123456789abcdef0123456789abcdef" } }, { result: { present: false, type: "png" } }] },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "clipboard-read-text": { compositionDeclare: { replies: NULL_REPLY },
+    clipboardRead: { replies: { result: { present: true, type: "text", text: "text value" } } }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "clipboard-write-text": { compositionDeclare: { replies: NULL_REPLY }, clipboardWriteText: { replies: NULL_REPLY }, viewReply: { replies: NULL_REPLY } },
+  "command-core-owned": { compositionDeclare: { replies: NULL_REPLY }, exposureForward: { replies: { result: { result: { owned: true } } } },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "command-owned-cids": { compositionDeclare: { replies: NULL_REPLY }, exposureForward: { replies: { result: { result: { owned: true } } } },
+    viewReply: { replies: NULL_REPLY } },
+  "command-owned-no-cids": { compositionDeclare: { replies: NULL_REPLY }, exposureForward: { replies: { result: { result: null } } },
+    viewReply: { replies: NULL_REPLY } },
+  "command-run-surface": { compositionDeclare: { replies: NULL_REPLY }, exposureForward: { replies: { result: { result: { owned: true } } } },
+    viewReply: { replies: NULL_REPLY } },
+  "links-open": { compositionDeclare: { replies: NULL_REPLY }, linkOpen: { replies: NULL_REPLY }, viewReply: { replies: NULL_REPLY } },
+  "native-call": { compositionDeclare: { replies: NULL_REPLY }, exposureReply: { replies: NULL_REPLY }, viewReply: { replies: NULL_REPLY } },
+  "pending-id-refused": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarSend: { replies: NULL_REPLY, held: 1 },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "program-run": { compositionDeclare: { replies: NULL_REPLY }, programRun: { replies: [{ result: null },
+    { result: { code: 0, stdout: "ok", stderr: "", truncated: { stdout: false, stderr: false } } }], held: 1 },
+    programCancel: { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "registered-command": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:command": { replies: NULL_REPLY },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "registered": { compositionDeclare: { replies: NULL_REPLY }, "exposureRegister:status": { replies: NULL_REPLY },
+    "exposureRegister:element": { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "sidecar-send": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarSend: { replies: NULL_REPLY },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY, NULL_REPLY] } },
+  "status-unwatch-closed-surface": { compositionDeclare: { replies: NULL_REPLY }, exposureForward: { replies: { result: { result: null } } },
+    viewEvent: { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "push-refused": { compositionDeclare: { replies: NULL_REPLY }, viewReply: { replies: [NULL_REPLY, NULL_REPLY, NULL_REPLY] },
+    viewEvent: { replies: { error: "the host refused the view event" } } },
+  "subscription-calls": { compositionDeclare: { replies: NULL_REPLY }, viewSidecarRoute: { replies: [NULL_REPLY, NULL_REPLY] },
+    viewReply: { replies: [NULL_REPLY, NULL_REPLY, NULL_REPLY] }, viewEvent: { replies: [NULL_REPLY, NULL_REPLY] } },
+  "status-watch-surface": { compositionDeclare: { replies: NULL_REPLY },
+    exposureForward: { replies: Array.from({ length: 3 }, () => ({ result: { result: null } })) },
+    viewReply: { replies: Array.from({ length: 3 }, () => NULL_REPLY) } },
+};
 // The plane tells the card and the target of each tab; the tabs of this file are held by the card card-test.
 const { setTargetOfTab } = await import("../tab-reports.js");
 setTargetOfTab((id) => ({ card: "card-test", tab: id, plugin: "probe", label: `label ${id}` }));
@@ -134,6 +184,11 @@ async function mountView(name, { id = "probe-surface", plugin = "probe", unload 
   // earlier tests before this case is selected, so the case counts only its own events.
   await flushEvents();
   wire = selectPageWire(`view-calls-${name}`);
+  // The replies of the case are declared before the view makes its first call (CASE_REPLIES).
+  for (const [key, { replies, held = 0 }] of Object.entries(CASE_REPLIES[name] ?? {})) {
+    wire.declareReply(key, replies);
+    for (let i = 0; i < held; i += 1) wire.holdNext(key);
+  }
   // A recording of a test that writes the project data answers the workspace patch from the workspace that the host holds (the case workspace).
   if (workspace !== undefined) wire.seedWorkspace(structuredClone(workspace));
   const store = unload || project !== undefined || opensStore ? await openTabStateStore() : null;

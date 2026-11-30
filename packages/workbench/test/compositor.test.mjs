@@ -13,6 +13,18 @@ registerPlugin({ id: "fullscreen-probe", surface: () => ({ module: "probe.js", c
 
 test("a layout published before drawing waits for the host's placement answer", async () => {
   const wire = selectPageWire("compositor-placement-wait");
+  // The host answers each syncSurfaces call with the placement that it applied, and holds the answer until the test releases it.
+  wire.declareReply("syncSurfaces", [
+    { result: { ticket: 1, placements: [{ id: "surface", visible: true, scale: 2, x: 22, y: 30, w: 176, h: 100 }],
+      chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+    { result: { ticket: 2, placements: [{ id: "surface", visible: false, x: 0, y: 0, w: 0, h: 0 }],
+      chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+    { result: { ticket: 3, placements: [{ id: "surface", visible: true, scale: 2, x: 212, y: 30, w: 206, h: 100 }],
+      chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+  ]);
+  wire.holdNext("syncSurfaces");
+  wire.holdNext("syncSurfaces");
+  wire.holdNext("syncSurfaces");
   const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
     <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
@@ -92,6 +104,25 @@ test("a layout published before drawing waits for the host's placement answer", 
 
 test("a surface in a hidden fullscreen sibling stays mounted and becomes invisible", async () => {
   const wire = selectPageWire("compositor-hidden-sibling-publish");
+  // The host answers each syncSurfaces call with its placement, and the page then presents the placement with presentSurfaces.
+  const hiddenPlacement = (ticket, visible, rect) => ({ result: { ticket, placements: [{ id: "hidden-surface", visible, ...(visible ? { scale: 2 } : {}), ...rect }],
+    chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } });
+  wire.declareReply("syncSurfaces", [
+    hiddenPlacement(1, false, { x: 0, y: 0, w: 100, h: 100 }),
+    hiddenPlacement(2, true, { x: 0, y: 0, w: 100, h: 100 }),
+    hiddenPlacement(3, false, { x: 0, y: 0, w: 0, h: 100 }),
+    hiddenPlacement(4, true, { x: 0, y: 0, w: 100, h: 100 }),
+    hiddenPlacement(5, false, { x: 0, y: 0, w: 100, h: 0 }),
+    hiddenPlacement(6, true, { x: 0, y: 0, w: 100, h: 100 }),
+  ]);
+  wire.declareReply("presentSurfaces", [
+    { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 100 }] },
+    { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
+    { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 0, h: 100 }] },
+    { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
+    { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 0 }] },
+    { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
+  ]);
   const dom = new JSDOM(`<div id="plane"><div data-card-id="hidden-card" hidden>
     <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
   </div></div>`, { pretendToBeVisual: true });
@@ -137,6 +168,16 @@ test("a surface in a hidden fullscreen sibling stays mounted and becomes invisib
 
 test("a hidden tab selected after a restart publishes its surface visible", async () => {
   const wire = selectPageWire("compositor-restarted-hidden-select");
+  wire.declareReply("syncSurfaces", [
+    { result: { ticket: 1, placements: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 100 }],
+      chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+    { result: { ticket: 2, placements: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }],
+      chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 40 } } },
+  ]);
+  wire.declareReply("presentSurfaces", [
+    { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 100 }] },
+    { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
+  ]);
   const dom = new JSDOM(`<div id="plane"><div data-card-id="hidden-card" hidden>
     <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
   </div></div>`, { pretendToBeVisual: true });

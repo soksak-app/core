@@ -56,6 +56,21 @@ async function start(t, ids) {
 
 test("a view that does not declare leaves its place empty and the other views and the next layout are placed", async (t) => {
   const wire = selectPageWire("place-undeclared-view-silent");
+  // The host accepts each declaration, and answers the three layouts of the test with their placements, which the page then presents.
+  const chrome = { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 };
+  wire.declareReply("compositionDeclare", [{ result: null }, { result: null }]);
+  wire.declareReply("syncSurfaces", [
+    { result: { ticket: 1, placements: [{ id: "declared-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }], chrome } },
+    { result: { ticket: 2, placements: [{ id: "declared-view", visible: true, scale: 2, x: 1, y: 0, w: 3, h: 4 }], chrome } },
+    { result: { ticket: 3, placements: [{ id: "declared-view", visible: true, scale: 2, x: 1, y: 0, w: 3, h: 4 },
+      { id: "silent-view", visible: true, scale: 2, x: 6, y: 0, w: 3, h: 4 }], chrome } },
+  ]);
+  wire.declareReply("presentSurfaces", [
+    { result: [{ id: "declared-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }] },
+    { result: [{ id: "declared-view", visible: true, scale: 2, x: 1, y: 0, w: 3, h: 4 }] },
+    { result: [{ id: "declared-view", visible: true, scale: 2, x: 1, y: 0, w: 3, h: 4 },
+      { id: "silent-view", visible: true, scale: 2, x: 6, y: 0, w: 3, h: 4 }] },
+  ]);
   const { surfaces, modules } = await start(t, ["declared-view", "silent-view"]);
   // The host authorizes the view that declares; the view that has not declared stays unauthorized.
   modules.authorizeSurface("declared-view");
@@ -85,6 +100,12 @@ test("a declaration that starts while the place that leaves the view out runs wa
   // The host holds the reply of the placement: a place that leaves a view out removes the view and its declaration in the host, so the
   // declaration of that view is sent only after the reply (docs/spec/native-surfaces.md#view-surfaces).
   const wire = selectPageWire("place-undeclared-view-hold");
+  // The host accepts each declaration, and holds the placement of the layout until the test releases it.
+  wire.declareReply("compositionDeclare", [{ result: null }, { result: null }]);
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "declared-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }],
+    chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  wire.holdNext("syncSurfaces");
+  wire.declareReply("presentSurfaces", { result: [{ id: "declared-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }] });
   const { surfaces, modules } = await start(t, ["declared-view", "silent-view"]);
   modules.authorizeSurface("declared-view");
   await modules.waitSurfaceCompositionDeclared("declared-view");
@@ -108,6 +129,12 @@ test("a placement that starts while a declaration is in flight waits for its ans
   // The host holds the answer of the declaration. The placement sends no host request before that answer, so the order of the calls
   // that reach the host shows whether the placement waited.
   const wire = selectPageWire("place-undeclared-view-declaring");
+  // The host holds the declaration of the view until the test releases it, and then answers the layout and its presentation.
+  wire.holdNext("compositionDeclare");
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [{ id: "declaring-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }],
+    chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  wire.declareReply("presentSurfaces", { result: [{ id: "declaring-view", visible: true, scale: 2, x: 0, y: 0, w: 3, h: 4 }] });
   const { surfaces, modules } = await start(t, ["declaring-view"]);
   modules.authorizeSurface("declaring-view");
   await drained();

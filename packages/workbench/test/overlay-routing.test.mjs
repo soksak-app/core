@@ -6,6 +6,9 @@ import { selectPageWire } from "@soksak/runtime";
 test("native surface synchronization includes the active app-DOM menu bounds", async () => {
   // The host calls of the page are answered by the case of this test; it is selected before host.js is imported, because the page reads the host when it is imported.
   const wire = selectPageWire("overlay-routing-menu-sync");
+  // The host places no surface and answers the menu hide.
+  wire.declareReply("syncSurfaces", { result: { placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+  wire.declareReply("overlayHide", { result: null });
   const dom = new JSDOM('<div id="plane"></div><div id="toasts"><div class="toast"></div></div><div id="menu" data-native-modal="menu" aria-label="Menu" style="border-top-color: rgb(7, 8, 9); background-color: rgb(10, 11, 12); border-top-left-radius: 4px"></div>');
   globalThis.document = dom.window.document;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
@@ -37,6 +40,9 @@ test("native surface synchronization includes the active app-DOM menu bounds", a
 // drawn commit measures the same areas, so a drawn layout sends no second request.
 test("native surface synchronization includes the grab areas of the dividers of the prepared layout", async () => {
   const wire = selectPageWire("overlay-routing-divider-grab-sync");
+  // The host places no surface, and the drawn layout presents an empty placement.
+  wire.declareReply("syncSurfaces", { result: { ticket: 1, placements: [], chrome: { controls: { x: 0, y: 0, w: 0, h: 0 }, row: 38 } } });
+  wire.declareReply("presentSurfaces", { result: [] });
   const dom = new JSDOM('<div id="plane"><div class="sp-divider" role="separator"></div></div>', { pretendToBeVisual: true });
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
@@ -75,6 +81,8 @@ test("native surface synchronization includes the grab areas of the dividers of 
 // (docs/spec/native-surfaces.md#surface-host-container).
 test("native surface synchronization cuts each error toast out of the container of the surface hosts", async () => {
   const wire = selectPageWire("overlay-routing-toast-cut-sync");
+  // The host places no surface for the cut toast.
+  wire.declareReply("syncSurfaces", { result: { placements: [], chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
   const dom = new JSDOM('<div id="plane"></div><div id="toasts"><div class="toast"></div></div>');
   globalThis.document = dom.window.document;
   globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);

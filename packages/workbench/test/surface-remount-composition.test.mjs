@@ -39,6 +39,8 @@ const failedMounts = (wire) => batchEvents(wire)
 
 test("a remount waiting for dispose is visible to composition waits", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-replacement");
+  // The host accepts each composition declaration of the mounts, and refuses the declaration of the replacement that fails.
+  wire.declareReply("compositionDeclare", [{ result: null }, { result: null }, { result: null }, { error: "the host refused the replacement composition" }, { result: null }]);
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   dom.window.ResizeObserver = class { observe() {} disconnect() {} };
@@ -388,6 +390,9 @@ test("a listener failure before readiness reports an error and releases the view
 
 test("disposing a surface ends its already-waiting composition declaration", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-declaration-held");
+  // The host holds the composition declaration until the test releases it.
+  wire.declareReply("compositionDeclare", { result: null });
+  wire.holdNext("compositionDeclare");
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   dom.window.ResizeObserver = class { observe() {} disconnect() {} };
@@ -511,6 +516,8 @@ test("a drawn wait records a listener failure before the native view is declared
 
 test("removing a pre-readiness listener failure from the desired plane clears its retained failure", { timeout: 5000 }, async () => {
   const wire = selectPageWire("surface-remount-composition-plane-cleanup");
+  // The host refuses the process-ended listener before the plane departs, which fails the mount.
+  wire.declareReply("listen:view-process-ended", { error: "listener failed before plane departure" });
   const dom = new JSDOM("<main><div id=slot></div></main>", { url: "http://localhost/" });
   globalThis.document = dom.window.document;
   dom.window.ResizeObserver = class { observe() {} disconnect() {} };

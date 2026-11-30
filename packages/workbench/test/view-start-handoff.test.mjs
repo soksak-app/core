@@ -8,6 +8,13 @@ import { drained } from "./support/drained.mjs";
 
 const pluginId = "fixture-start-handoff";
 
+// The host reply of a placement request of one view: its ticket, the view hidden at an empty rectangle, and the chrome of the window.
+const syncReply = (ticket, id) => ({ result: { ticket, placements: [hiddenPlacement(id)],
+  chrome: { controls: { x: 13, y: 13, w: 54, h: 14 }, row: 40 } } });
+// The host reply of the presentation of the placements of one request.
+const presentReply = (id) => ({ result: [hiddenPlacement(id)] });
+const hiddenPlacement = (id) => ({ id, visible: false, x: 0, y: 0, w: 0, h: 0 });
+
 // The host calls of the test are answered by its page-wire case (docs/spec/cases/page-wire/README.md). The case is selected before the
 // first module that imports host.js is imported, because host.js reads the host when it is imported. A reply that the test holds is
 // released at the point where the test lets the host answer.
@@ -104,6 +111,10 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
 
     await compositor.publish();
     const initial = compositor.latest();
+    // The surface ids are the ids that the page generated for the views, so the replies name the ids of this run.
+    const mainId = initial.surfaces[0].id;
+    wire.declareReply("syncSurfaces", [syncReply(1, mainId), syncReply(2, mainId), syncReply(3, mainId)]);
+    wire.declareReply("presentSurfaces", [presentReply(mainId), presentReply(mainId), presentReply(mainId)]);
     authorizeSurface(initial.surfaces[0].id);
     await hostSurfaces.theme({ scheme: "light", tokens: {} });
     const previousLogPolicy = logGate.classes();
@@ -132,6 +143,8 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     const priorTracePolicy = logGate.classes();
     try {
       logGate.set({ ...priorTracePolicy, frame: "off" });
+      // The host holds the reply of the placement while the frame gate is off.
+      wire.holdNext("syncSurfaces");
       const openingPlacement = hostSurfaces.place({ ...initial, settled: false,
         surfaces: surfacePlacementsForHost(initial.surfaces, null, () => "the drawn record") });
       // The host holds the reply of the request, and the end of the microtask queue follows the call that sends it.
@@ -147,6 +160,7 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
       assert.deepEqual([afterOpening[1].fields.declarationInlineBytes, afterOpening[1].fields.declarationTableBytes], [0, 2],
         "a request with start values that the host holds did not measure an empty declaration table");
 
+      wire.holdNext("syncSurfaces");
       const closingPlacement = hostSurfaces.place({ ...initial, settled: true,
         surfaces: surfacePlacementsForHost(initial.surfaces, null, () => "the drawn record") });
       await drained();
@@ -175,6 +189,9 @@ test("core.file.open parameters reach the host placement request", { timeout: 50
     const surfaces = surfacePlacementsForHost(record.surfaces, null, () => "the drawn record");
     authorizeSurface(opened.tab);
     await hostSurfaces.theme({ scheme: "light", tokens: {} });
+    // The opened view has its own generated id, which the host answers with its placement.
+    wire.declareReply("syncSurfaces", syncReply(4, opened.tab));
+    wire.declareReply("presentSurfaces", presentReply(opened.tab));
     await hostSurfaces.place({ ...record, surfaces });
     const dispatched = hostCalls().filter(({ name }) => name === "syncSurfaces")
       .flatMap(({ request }) => request.surfaces.map((surface) => ({ request, surface })))

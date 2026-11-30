@@ -7,6 +7,9 @@ import { recordsOf, shownRecord } from "./support/records.mjs";
 // host call log. The host answers each call with the reply of the page-wire case of the test (docs/spec/cases/page-wire/README.md). The case
 // of the first test is selected before page-log.js is imported, because the page reads the host when its modules are imported.
 const first = selectPageWire("surface-reply-hold-closed");
+// The host holds the reply of the surface until the test releases it.
+first.declareReply("exposureReply", { result: null });
+first.holdNext("exposureReply");
 const { createSurfaceReplyHold } = await import("../surface-reply-hold.js");
 const { log } = await import("../host.js");
 const { flushEvents } = await import("../page-log.js");
@@ -44,6 +47,9 @@ test("a held surface reply is sent only after the host reports the surface close
 
 test("a held reply that the host refuses rejects to its caller and still writes the line", async () => {
   const wire = selectPageWire("surface-reply-hold-refused");
+  // The host holds the reply of the surface, and refuses it when the surface is closed.
+  wire.declareReply("exposureReply", { error: "window is not available" });
+  wire.holdNext("exposureReply");
   const hold = createSurfaceReplyHold(log);
   hold.hold("tab-a");
   const result = hold.gate("tab-a", send("tab-a", 8));
@@ -58,6 +64,7 @@ test("a held reply that the host refuses rejects to its caller and still writes 
 
 test("a reply of another surface, or after the hold ended, is sent at once", async () => {
   const wire = selectPageWire("surface-reply-hold-at-once");
+  wire.declareReply("exposureReply", [{ result: null }, { result: null }]);
   const hold = createSurfaceReplyHold(log);
   hold.hold("tab-a");
   await hold.gate("tab-b", send("tab-b", 1));
@@ -71,6 +78,7 @@ test("a reply of another surface, or after the hold ended, is sent at once", asy
 
 test("held waits for a held reply and fails without a hold or when the surface closes first", async () => {
   const wire = selectPageWire("surface-reply-hold-held");
+  wire.declareReply("exposureReply", { result: null });
   const hold = createSurfaceReplyHold(log);
   assert.throws(() => hold.held("tab-a"), /^Error: exposure replies of surface "tab-a" are not held$/);
   hold.hold("tab-a");
@@ -108,6 +116,10 @@ test("hold rejects an invalid surface and a second hold of the same surface", as
 
 test("a released surface sends its held replies in order and writes the line of the ended hold", async () => {
   const wire = selectPageWire("surface-reply-hold-released");
+  // The first two replies are held until the release, and the third is sent at once.
+  wire.declareReply("exposureReply", [{ result: null }, { result: null }, { result: null }]);
+  wire.holdNext("exposureReply");
+  wire.holdNext("exposureReply");
   const hold = createSurfaceReplyHold(log);
   hold.hold("tab-a");
   const answers = [hold.gate("tab-a", send("tab-a", 1)), hold.gate("tab-a", send("tab-a", 2))];
@@ -144,6 +156,7 @@ test("a release fails a waiting held and leaves a surface without a hold alone",
 
 test("the end of the page ends every hold before the reload", async () => {
   const wire = selectPageWire("surface-reply-hold-end-all");
+  wire.declareReply("exposureReply", [{ result: null }, { result: null }, { result: null }]);
   const hold = createSurfaceReplyHold(log);
   hold.hold("tab-a");
   hold.hold("tab-b");

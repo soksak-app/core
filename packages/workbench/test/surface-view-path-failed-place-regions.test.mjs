@@ -12,6 +12,8 @@ import { pageIdentity } from "../page-identity.js";
 import { drained } from "./support/drained.mjs";
 
 let wire = selectPageWire("surface-view-path-failed-place-regions");
+// The host answers the read of the page region with its interaction state.
+wire.declareReply("documentInteractionState", { result: "AAAA" });
 const { registerPlugin } = await import("../registry.js");
 const { endSourceOrigin, registerSourceOrigin, seedSourceOrigins } = await import("../source-origins.js");
 const { setSurfaceTextSize } = await import("../text-size.js");
