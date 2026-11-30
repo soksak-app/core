@@ -1067,7 +1067,20 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         // The progress of a load changes at the rate of the load, so the changes of the state are counted.
         sp_observe_delivered("document_view.state");
         [self report];
-        if ([keyPath isEqualToString:@"loading"] && !self.loading) endHeldCloses();
+        if ([keyPath isEqualToString:@"loading"] && !self.loading) {
+            // WebKit releases the network activity of a page three seconds after its load ends, in a turn of the main thread
+            // (NavigationState::didChangeIsLoading), so the end of each load is recorded for a check that waits for that turn.
+            NSError *error = nil;
+            NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"plugin": self.plugin ?: (id)NSNull.null, @"view": @(self.pluginRootView)}
+                options:0 error:&error];
+            if (json) {
+                NSString *fields = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
+                sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_DEBUG, "native.document.load_ended", fields.UTF8String);
+            } else {
+                sp_log_error("document load end", error.localizedDescription.UTF8String);
+            }
+            endHeldCloses();
+        }
     } else if (object == self.webSurface && [keyPath isEqualToString:@"effectiveAppearance"]) {
         sp_observe_delivered("document_view.appearance");
         [self surfaceAppearanceChanged:nil];

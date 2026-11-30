@@ -7,15 +7,22 @@
 // so it uses neither the pointer nor the focus of a person and does not depend on the frontmost application.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
 import test from "node:test";
 
-import { APPS, open } from "@soksak/window-check/app.mjs";
+import { APPS, holdCovered, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, untilEventLine } from "@soksak/window-check/event-log.mjs";
 import { alignClocks, clockNanoseconds, idleSpan } from "@soksak/window-check/idle-window.mjs";
 import { fresh, recordCatalog } from "./fixture.mjs";
 
 /** The refreshes that the display delivers in the idle span. */
 const IDLE_REFRESHES = 120;
+/**
+ * WebKit releases the network activity of a page three seconds after its load ends, in a turn of the main thread
+ * (NavigationState::didChangeIsLoading of WebKit), and no event tells that the release ran, so the span starts this long after the
+ * last `native.document.load_ended` of the window.
+ */
+const NETWORK_ACTIVITY_RELEASE_NS = 3_000_000_000n;
 /** The policy of the check stores every class at the level debug, so a record of any work in the span is stored. */
 const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
 /**
@@ -38,12 +45,25 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: an idle window writes no record over ${IDLE_REFRESHES} delivered display refreshes`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
     const started = currentEventOffsets(app.configDir);
-    const reads = ["host.frame.step", "host.frame.record", "workbench.tab.session.stored"];
+    // The recording holds the covered drawing of the window (holdCovered), which changes the activity state of its web views and
+    // makes them and AppKit run; the check holds it before it loads the start tab, so that work ends before the loads, whose end the
+    // span waits for, and the recording joins the hold.
+    const releaseHold = await holdCovered(s);
+    s.cleanup(releaseHold);
+    const reads = ["host.frame.step", "host.frame.record", "workbench.tab.session.stored", "native.document.load_ended"];
     const { surface } = await fresh(s, { log: LOG, measure: true, reads });
     // The document of the start tab commits its navigation, and core stores the session of the tab one second later
     // (docs/spec/projects.md#persistence); the window is idle only after that store, so the span starts after it.
     await untilEventLine(app.configDir, started, (line) => line.includes("workbench.tab.session.stored") && line.includes(`"tab":"${surface}"`),
       { catalog: recordCatalog(app), records: ["workbench.tab.session.stored"], ended: s.client.ended });
+    // The span starts after WebKit released the network activity of every page of the window that loaded.
+    await s.flushLog();
+    const loads = readEvents(app.configDir, started).events.filter((event) => event.event === "native.document.load_ended");
+    if (loads.length > 0) {
+      const release = BigInt(Math.max(...loads.map((event) => event.mono_ns))) + NETWORK_ACTIVITY_RELEASE_NS;
+      const now = await clock(s);
+      if (release > now) await sleep(Number((release - now) / 1_000_000n) + 1);
+    }
     const window = await s.get("host.window");
     if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
       throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);
@@ -63,6 +83,7 @@ for (const app of Object.values(APPS)) {
     const to = from + BigInt(planMs) * 1_000_000n;
     // The stop waits on the host for the still at the end of the span, on the capture clock: the Mach clock in milliseconds.
     const stop = await recording.stop({ after: Number(to) / 1e6 });
+    await releaseHold();
     assert.notEqual(stop, null, "the recording did not stop");
     const after = await clock(s);
     await s.flushLog();

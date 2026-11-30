@@ -7,6 +7,8 @@
 #import "support/temporary_folder.h"
 #import "support/view_import_map.h"
 #import "support/event_wait.h"
+#import "support/records.h"
+#include "event_ring.h"
 #import "document_view.h"
 #import "webview_geometry.h"
 #import "window_facts.h"
@@ -92,9 +94,19 @@ int main(void) { @autoreleasepool {
     webviewSetFrame(surface, 0, 0, 500, 400);
     webviewSetSurfaceHidden(surface, false);
 
+    // The end of each load is a debug event, which the default policy refuses (docs/spec/logging.md#policy).
+    const int8_t everything[SP_CLASS_COUNT] = {SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE};
+    check(sp_event_set_policy(everything), @"the policy stores every level of every class");
     @autoreleasepool {
-        void *first = startView(surface, store, folder, 0, "soksak://probe/page.html");
-        waitLoaded(0, @"soksak://probe/page.html");
+        __block void *first = NULL;
+        NSArray<NSDictionary *> *events = capturedEvents(^{
+            first = startView(surface, store, folder, 0, "soksak://probe/page.html");
+            waitLoaded(0, @"soksak://probe/page.html");
+        });
+        NSPredicate *ended = [NSPredicate predicateWithFormat:@"name == 'native.document.load_ended'"];
+        NSArray<NSDictionary *> *ends = [events filteredArrayUsingPredicate:ended];
+        check(ends.count == 1 && [ends[0][@"fields"] isEqual:@{@"plugin": @"probe", @"view": @YES}],
+            [NSString stringWithFormat:@"the end of the load of the view is one event with its plugin, got %@", ends]);
         // The second view starts its load in this turn, so it loads when the first view closes.
         void *second = startView(surface, store, folder, 1, "soksak://probe/page.html");
         check([states[1][@"loading"] boolValue] || states[1] == nil, @"the second view loads when the first view closes");

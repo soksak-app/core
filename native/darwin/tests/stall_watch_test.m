@@ -302,6 +302,33 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"a turn of other work is no capture turn, got %llu", sp_observe_count("stall_watch.capture_turns") - captureBefore]);
     check(sp_observe_count("stall_watch.turns") > turnsBetween && turnsBetween >= turnsBefore,
         [NSString stringWithFormat:@"a turn of other work is a turn, got %llu", sp_observe_count("stall_watch.turns") - turnsBetween]);
+    // A heartbeat that the watch sends while the run loop runs a turn is answered by that turn and wakes the run loop no more: the
+    // run loop wakes once for the block of the worker and once for the stop, which is sent after the answer.
+    unsigned long long heartbeatWakesBefore = sp_observe_count("stall_watch.wakes");
+    dispatch_semaphore_t inTurn = dispatch_semaphore_create(0);
+    dispatch_semaphore_t sent = dispatch_semaphore_create(0);
+    onWorker(^{
+        sendToMain(^{
+            dispatch_semaphore_signal(inTurn);
+            awaitSignal(sent);
+        });
+        awaitSignal(inTurn);
+        uint64_t sentBefore = 0, inWait = 0, answeredBefore = 0;
+        sp_stall_counts(&sentBefore, &inWait, &answeredBefore);
+        uint64_t a = 0, b = 0;
+        sp_stall_heartbeat(&a, &b);
+        dispatch_semaphore_signal(sent);
+        for (;;) {
+            uint64_t sentNow = 0, inWaitNow = 0, answeredNow = 0;
+            sp_stall_counts(&sentNow, &inWaitNow, &answeredNow);
+            if (answeredNow > answeredBefore) break;
+            sp_stall_await_awake();
+        }
+        sendToMain(^{ stopMain(); });
+    });
+    check(runUntilStopped(), @"the turn of the heartbeat ends with the stop of the run");
+    unsigned long long heartbeatWakes = sp_observe_count("stall_watch.wakes") - heartbeatWakesBefore;
+    check(heartbeatWakes == 2, [NSString stringWithFormat:@"a heartbeat sent into a turn adds no wake of the run loop, got %llu wakes", heartbeatWakes]);
     check(sp_observe_count("stall_watch.wakes") > 0 && sp_observe_count("stall_watch.waits") > 0,
         @"the wakes and the waits of the main run loop stay counted");
 

@@ -5177,6 +5177,28 @@
       },
       "description": "A host that did not answer has its threads sampled into the file at path; running names the host calls of each window that have not returned, and goroutines is the file of the goroutine stacks of a Go host."
     },
+    "host.stall.settle": {
+      "layer": "host",
+      "class": "lifecycle",
+      "level": "warn",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "state"
+        ]
+      },
+      "description": "The settle state of the layout transactions at the stall dump of path, read on the main thread after the dump: state is the JSON of whether the shared hold is open, the open transaction of each window and the stage of each settled wait that has not answered, or the reason that the platform has none."
+    },
     "host.crash.found": {
       "layer": "host",
       "class": "lifecycle",
@@ -5482,6 +5504,31 @@
         ]
       },
       "description": "A document region cleared its back-forward cache, so going back loads the page again. reason is hidden when the region stayed hidden for the hidden clear delay and pressure when the system reported memory pressure."
+    },
+    "native.document.load_ended": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "plugin": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "view": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plugin",
+          "view"
+        ]
+      },
+      "description": "The load of a document region or of the view of a view surface ended. plugin is the plugin of the surface, or null for a document of no plugin, and view whether the document is a view. WebKit releases the network activity of the page three seconds later in a turn of the main thread, which the idle window check waits for."
     },
     "native.memory.pressure": {
       "layer": "native",
