@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web ghost button이 디자인처럼 fg2예요.
 - F1762: mygo settings tab이 status bar 위에서 끝나요.
 - F1762: page가 pane보다 길어도 web settings tab의 head와 foot이 크기를 지켜요.
 - F1762: mygo settings chip이 앞에 있을 때와 뒤에 있을 때 같은 높이에 있어요.

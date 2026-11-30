@@ -19,3 +19,10 @@ test("the name of a theme swatch is fg2 and the name of the chosen swatch is fg 
   const chosen = ruleOf('.set-theme[aria-checked="true"] .set-theme__n');
   assert.ok(chosen.includes("color:var(--fg)") && chosen.includes("font-weight:600"), "the name of the chosen swatch is not fg at weight 600");
 });
+
+// A ghost Button draws its label in fg2 and the hovered one in fg, as the design .c-btn.ghost and .c-btn.ghost:hover do
+// (docs/spec/settings.md#controls).
+test("a ghost button is fg2 and the hovered ghost button is fg", () => {
+  assert.ok(ruleOf('.set-btn[data-variant="ghost"]').includes("color:var(--fg2)"), "the ghost button is not fg2");
+  assert.ok(ruleOf('.set-btn[data-variant="ghost"]:hover:not(:disabled)').includes("color:var(--fg)"), "the hovered ghost button is not fg");
+});

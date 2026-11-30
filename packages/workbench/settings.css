@@ -807,7 +807,7 @@
 .set-btn[data-variant="ghost"] {
   border-color: transparent;
   background: transparent;
-  color: var(--muted);
+  color: var(--fg2);
 }
 
 .set-btn[data-variant="ghost"]:hover:not(:disabled) {
