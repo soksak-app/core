@@ -76,6 +76,8 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"status","name":"layoutprobe.document"}}}},
     {"reply":{"result":null}},
+    {"call": {"command": "runtime.native.call", "params": {"name": "registered", "payload": {"kind": "element", "name": "layoutprobe.button"}}}},
+    {"reply": {"result": null}},
     {"call":{"command":"document.load","params":{"name":"page","url":"soksak://layoutprobe/ui/document.html?key=tab-7"}}},
     {"reply":{"result":null}},
     {"notice":{"event":"exposure-request","data":{"id":1001,"method":"status.get","params":{"name":"layoutprobe.view"}}}},

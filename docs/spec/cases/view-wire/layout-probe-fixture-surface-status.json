@@ -87,6 +87,8 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"status","name":"layoutprobe.document"}}}},
     {"reply":{"result":null}},
+    {"call": {"command": "runtime.native.call", "params": {"name": "registered", "payload": {"kind": "element", "name": "layoutprobe.button"}}}},
+    {"reply": {"result": null}},
     {"call":{"command":"document.load","params":{"name":"page","url":"soksak://layoutprobe/ui/document.html?key=tab-7"}}},
     {"reply":{"result":null}},
     {"call":{"command":"composition.place","params":{"regions":[{"name":"page","left":8,"top":8,"right":308,"bottom":408,"visible":true}],"overlays":[]}}},

@@ -212,6 +212,8 @@ export async function startLayoutProbe({ bridge, expose, view }) {
   await expose.status("layoutprobe.view", tab.read, tab.subscribe);
   await expose.status("layoutprobe.surface", size.read, size.subscribe);
   await expose.status("layoutprobe.document", region.read, region.subscribe);
+  // The button is a control of the view, so it carries an element name as every control does (docs/spec/exposure.md).
+  await expose.element("layoutprobe.button", view.document.getElementById("probe-button"));
 
   await page.load(address);
 }
