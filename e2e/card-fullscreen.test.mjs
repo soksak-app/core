@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, keepCommonSettings, open, recordingSummary } from "@soksak/window-check/app.mjs";
-import { fresh, startSidebars } from "./fixture.mjs";
+import { fresh, stackCard, startSidebars } from "./fixture.mjs";
 import { cardMetrics } from "./card-panel-checks.mjs";
 import { tabElementIndex } from "./input-probe.mjs";
 
@@ -28,9 +28,12 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     t.diagnostic(`tested endpoint: ${JSON.stringify(s.client.endpoint)}`);
     const { plugin } = await fresh(s);
+    const start = (await s.get("core.grid")).cards.find((card) => card.tabs.some((tab) => tab.plugin === plugin));
+    assert.ok(start, `no ${plugin} card for native fullscreen observation`);
+    // The start layout holds one card; a second card shows that fullscreen hides a live sibling and restores its selection.
+    await stackCard(s, start.id);
     const initial = await s.get("core.grid");
-    const target = initial.cards.find((card) => card.tabs.some((tab) => tab.plugin === plugin));
-    assert.ok(target, `no ${plugin} card for native fullscreen observation`);
+    const target = initial.cards.find((card) => card.id === start.id);
     const tab = target.tabs.find((tab) => tab.plugin === plugin);
     await s.run("core.tab.select", { tab: tab.tab });
     for (const side of ["top", "bottom", "left", "right"]) {
