@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web 계정 행과 setup 항목 control이 점선 box 없는 column이에요. 점선 box는 browse card만 가져요.
 - F1762: mygo 설치됨 page가 spec의 browse card를 그려요: 제목, 문구, 점선 box, search icon이 있는 primary button.
 - F1762: mygo sidebar section caption이 page처럼 whole point 줄이라 높이가 23이에요.
 - F1762: 설치됨 browse card의 web 찾아보기 button이 search icon을 그려요.
