@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1654, F1289: The kept object variable and the followed system appearance are complete.
 - F1762: Every web settings button that the design draws as a Button is the Button of the component set.
 - F1762: The hint of a closed settings tab draws the box of the design on web and mygo.
 - F1439: `@soksak/window-check` depends on the prebuilt release file of the fork `min-0-max/watcher` in place of the core patch of `@parcel/watcher`, and its release file holds it, so a consumer runs the fixed watcher without a build.
