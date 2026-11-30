@@ -249,6 +249,37 @@ fn step_period_follows_the_refresh_rate_and_assumes_none() {
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
 #[test]
+fn a_page_step_is_due_one_period_after_the_step_before_also_when_the_read_of_the_rate_takes_time() {
+    let now = Cell::new(Duration::ZERO);
+    let sent = RefCell::new(Vec::new());
+    send_legs(
+        1,
+        50.0,
+        || {
+            // The read of the rate takes 3 ms, as a read on a busy main thread does.
+            now.set(now.get() + Duration::from_millis(3));
+            Ok(Some(120))
+        },
+        |left| now.set(now.get() + left),
+        || now.get(),
+        |_| {
+            sent.borrow_mut().push(now.get());
+            true
+        },
+    );
+    let period = Duration::from_nanos(8_333_333);
+    let want: Vec<Duration> = (1..=sent.borrow().len() as u32)
+        .map(|step| period * step)
+        .collect();
+    assert_eq!(
+        *sent.borrow(),
+        want,
+        "each step is due one period after the step before"
+    );
+}
+
+// contract: diagnostics.drag.page-legs-follow-the-refresh-rate
+#[test]
 fn send_legs_paces_each_step_by_the_refresh_rate_read_at_that_step() {
     let rates = RefCell::new(std::collections::VecDeque::from([
         Some(120),

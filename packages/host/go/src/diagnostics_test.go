@@ -784,6 +784,26 @@ func TestTheEndOfTheConnectionEndsTheCaptureWaitsOnlyWhileItsRequestRuns(t *test
 }
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
+func TestAPageStepIsDueOnePeriodAfterTheStepBeforeAlsoWhenTheReadOfTheRateTakesTime(t *testing.T) {
+	now := time.Duration(0)
+	rateOf := func() (*int, error) {
+		// The read of the rate takes 3 ms, as a read on a busy main thread does.
+		now += 3 * time.Millisecond
+		rate := 120
+		return &rate, nil
+	}
+	var sent []time.Duration
+	sendLegs(dragPlan{MS: 50, Times: 1}, rateOf, func() time.Duration { return now }, func(d time.Duration) { now += d },
+		func(tick dragTick) { sent = append(sent, now) })
+	period := time.Second / 120
+	for i, at := range sent {
+		if want := time.Duration(i+1) * period; at != want {
+			t.Fatalf("step %d was sent at %v, want %v: each step is due one period after the step before (%v)", i, at, want, sent)
+		}
+	}
+}
+
+// contract: diagnostics.drag.page-legs-follow-the-refresh-rate
 func TestPageLegsPaceEachStepByTheRefreshRateReadAtThatStep(t *testing.T) {
 	reads := 0
 	rateOf := func() (*int, error) {

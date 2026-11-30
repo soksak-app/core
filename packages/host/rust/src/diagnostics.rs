@@ -1880,9 +1880,10 @@ fn tick(
     });
 }
 
-/// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step waits one display period, the period
-/// of the window at the moment of the step, then calls send with its fraction and whether it ends the leg; a failed read
-/// calls send with the error and ends the drag. send returns false when the window can no longer receive, which ends the run.
+/// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step is due one display period after the
+/// step before, the period of the window at the moment of the step, and then calls send with its fraction and whether it ends
+/// the leg; the time of the read of the rate is part of that period, and a step that was sent late is the start of the period
+/// of the next. A failed read calls send with the error and ends the drag. send returns false when the window can no longer receive, which ends the run.
 fn send_legs(
     times: u64,
     ms: f64,
@@ -1894,6 +1895,7 @@ fn send_legs(
     let span = ms / 1000.0;
     for _ in 0..2 * times {
         let began = clock();
+        let mut due = began;
         loop {
             let period = match refresh_rate()
                 .and_then(|rate| step_period(rate).map_err(|error| error.message))
@@ -1904,7 +1906,13 @@ fn send_legs(
                     return;
                 }
             };
-            wait(period);
+            due += period;
+            let now = clock();
+            if due > now {
+                wait(due - now);
+            } else {
+                due = now;
+            }
             let elapsed = (clock() - began).as_secs_f64();
             let last = elapsed >= span;
             let fraction = if last { 1.0 } else { elapsed / span };

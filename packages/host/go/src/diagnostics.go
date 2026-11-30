@@ -1016,12 +1016,14 @@ type dragTick struct {
 }
 
 // sendLegs sends the steps of the 2 × plan.Times one-way legs of plan. Each leg runs until plan.MS has passed on clock. Each step
-// comes one display period after the one before, the period the window has at the moment of the step (stepPeriod), so the length
-// of a step follows the display the window is on. A failed read sends one error tick and ends the drag.
+// is due one display period after the step before, the period the window has at the moment of the step (stepPeriod), so the length
+// of a step follows the display the window is on; the time of the read of the rate is part of that period, and a step that was
+// sent late is the start of the period of the next. A failed read sends one error tick and ends the drag.
 func sendLegs(plan dragPlan, refreshRate func() (*int, error), clock func() time.Duration, wait func(time.Duration), send func(dragTick)) {
 	span := time.Duration(plan.MS) * time.Millisecond
 	for leg := 0; leg < 2*plan.Times; leg++ {
 		began := clock()
+		due := began
 		for {
 			rate, err := refreshRate()
 			var period time.Duration
@@ -1032,7 +1034,12 @@ func sendLegs(plan dragPlan, refreshRate func() (*int, error), clock func() time
 				send(dragTick{Error: err.Error()})
 				return
 			}
-			wait(period)
+			due += period
+			if left := due - clock(); left > 0 {
+				wait(left)
+			} else {
+				due = clock()
+			}
 			elapsed := clock() - began
 			last := elapsed >= span
 			fraction := 1.0
