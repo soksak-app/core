@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: A mygo project home row draws its name button as wide as the name, holds its pin and × buttons `home-ra-gap` apart and keeps their place while they are hidden, as the web row does.
 - F1762: The web space row keeps its height while a space tab is renamed, so the plane below it does not move.
 - F1762: The set of a mygo window sidebar ends at the bottom edge of the sidebar, as a drawn window sidebar has no status line.
 - F1762: The drawn head of a web content card begins with the accent dot, before the tab list button, as the design and mygo order it.

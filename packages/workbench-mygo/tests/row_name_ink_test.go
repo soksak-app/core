@@ -8,9 +8,13 @@ import (
 // on the top half of the row, before the open badge. Runs split at a gap of 4 DIPs, wider than any gap between letters. The background is the pixel at the top edge of the row, in its middle.
 func rowNameInk(t *testing.T, f *shellFixture, item string) (x0, y0, x1, y1 float32) {
 	t.Helper()
-	row := exposedNodeOf(f, "core.home.open", item)
-	mark, ok := f.tester.Find("A")
+	// The element core.home.open is the name button; the row that holds it gives the band of the name and the background.
+	row, ok := parentOf(f.tester.ElementTree(), exposedNodeOf(f, "core.home.open", item).ID)
 	if !ok {
+		t.Fatalf("the name button of %s has no row", item)
+	}
+	mark, found := f.tester.Find("A")
+	if !found {
 		t.Fatalf("the row of %s shows no mark letter", item)
 	}
 	img := f.tester.Image()

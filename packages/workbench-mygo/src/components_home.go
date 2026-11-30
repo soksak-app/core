@@ -164,7 +164,8 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		s.drawMark(c, project.ID, project.Title)
 		ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 			row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
-			row.FillWidth().MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.homeNameGap).Label(project.Title)
+			// The button is as wide as its name, at most the column, as the web .home-row__name is an inline-flex box.
+			row.AlignSelf(ui.Start).MaxWidthPercent(100).MinWidth(0).Padding(0).AlignItems(ui.Center).Gap(m.homeNameGap).Label(project.Title)
 			row.Children(func() {
 				ui.Text(c, project.Title).SingleLine().Ellipsis("…").LineHeight(m.lineHeight).FontSize(m.homeNameText).FontWeight(600).TextColor(s.palette.Fg)
 				if s.isOpen(project.ID) {
@@ -183,10 +184,19 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 				ui.Text(c, s.homeDay(time.UnixMilli(int64(project.LastOpened)))).SingleLine().LineHeight(m.lineHeight).FontSize(m.setTextHelp).TextColor(s.palette.Muted)
 			}
 		})
-		if selected || line.Hovered() || project.Pinned {
-			s.drawHomePin(c, project)
-			s.drawHomeRemove(c, project)
-		}
+		// The buttons stand together, home-ra-gap apart (.home-row__actions). They keep their place while they are hidden, as the web
+		// row draws them at opacity 0, so a hover or a selection moves nothing in the row.
+		hidden := !(selected || line.Hovered())
+		ui.Row(c).Shrink(0).Gap(m.homeRaGap).Children(func() {
+			pin := s.drawHomePin(c, project)
+			remove := s.drawHomeRemove(c, project)
+			if hidden {
+				remove.Opacity(0)
+				if !project.Pinned {
+					pin.Opacity(0)
+				}
+			}
+		})
 	})
 }
 
@@ -244,7 +254,7 @@ func markHue(id string) int {
 }
 
 // drawHomePin draws the pin button, which runs core.home.pin, with the tooltip Pin to top or Unpin.
-func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) {
+func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) ui.Element {
 	title := "위에 고정"
 	if project.Pinned {
 		title = "고정 풀기"
@@ -257,14 +267,16 @@ func (s *Shell) drawHomePin(c *ui.Context, project projectRecord) {
 	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label(title).Tooltip(title).Children(func() {
 		ui.Icon(c, s.homeIcon(name)).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
+	return button
 }
 
 // drawHomeRemove draws the × button, which runs core.home.confirm with the answer ask and does not remove the project.
-func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) {
+func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) ui.Element {
 	button := s.binder.Press(c, "core.home.remove-ask", "core.home.confirm", project.ID, confirmParam{project.ID, "ask"})
 	button.Size(s.metrics.actW, s.metrics.buttonSmH).Center().Radius(s.radiusSmall()).Label("목록에서 빼기").Tooltip("목록에서 빼기").Children(func() {
 		ui.Icon(c, s.homeIcon("row-close")).Size(s.metrics.actIcon, s.metrics.actIcon).Shrink(0).TextColor(s.palette.Muted)
 	})
+	return button
 }
 
 // drawHomeKeys draws the key hint line as the footer of the launcher (settings-36 11.html, .ln-foot): each key is a chip, and its

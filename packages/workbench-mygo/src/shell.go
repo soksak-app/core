@@ -126,13 +126,13 @@ type metrics struct {
 	homePadTop, homePadX, homePadBottom float32
 
 	// The radius of the project list of the home (settings-36 11.html, .ln-list).
-	homeListR                                                                                                        float32
-	homeRowPadY, homeRowMinH                                                                                         float32
-	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY float32
-	homeSearchKeyTop, homeSearchKeyEnd                                                                               float32
-	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeNameText, setText, setTextHelp, setTextXs          float32
-	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                              float32
-	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                               float32
+	homeListR                                                                                                          float32
+	homeRowPadY, homeRowMinH                                                                                           float32
+	homeSearchH, homeSearchPadStart, homeSearchPadEnd, homeSearchR, homeSearchText, homeSearchIconX, homeSearchIconY   float32
+	homeSearchKeyTop, homeSearchKeyEnd                                                                                 float32
+	homeBrandGap, homeBrandBelow, homeBrandMark, homeNameGap, homeRaGap, homeNameText, setText, setTextHelp, setTextXs float32
+	homeGroupPadTop, homeGroupPadX, homeGroupPadBottom, homeGroupWeight                                                float32
+	homeEmptyPadY, homeEmptyPadX, homeEmptyGap, homeActsGap, homeActsH, homeIconStroke                                 float32
 	// The launcher footer: the gap between its key pairs, its padding, and the radius, padding and gap of each key chip (.ln-foot, kbd).
 	homeFootGap, homeFootPadY, homeFootPadX, homeKbdR, homeKbdPadX, homeKbdGap float32
 
@@ -305,6 +305,7 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("home-brand-below", &m.homeBrandBelow)
 	read("home-brand-mark", &m.homeBrandMark)
 	read("home-name-gap", &m.homeNameGap)
+	read("home-ra-gap", &m.homeRaGap)
 	read("home-name-text", &m.homeNameText)
 	read("set-text", &m.setText)
 	read("set-text-help", &m.setTextHelp)
