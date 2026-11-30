@@ -411,9 +411,6 @@ check-host-debug: check-cargo build-native build-native-tests build-native-mygo 
 	@$(GO_ENV) go vet -C packages/host/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@CGO_ENABLED=0 $(call go-env) go vet -C packages/host/mygo -tags "$(WAILS_DEBUG_TAGS)" ./src/...
 	@$(GO_ENV) go vet -C packages/sok/go -tags "$(WAILS_DEBUG_TAGS)" ./src/...
-	@echo "START: mygo application bundled font registration"
-	@CGO_ENABLED=0 $(call go-env) node scripts/go-tests.mjs --package './apps/mygo/tests' --tags 'mygo' --test '^(TestTheStartupRegistersBothBundledFamiliesWithTheFramework|TestRegisterBundledFontsRefusesAFrontendWithoutFonts)$$' --count 1 --ldflags='$(GO_INTERNAL_LINK)'
-	@echo "PASS: mygo application bundled font registration"
 	@echo "PASS: Go hosts in the debug configuration"
 
 # Checks that the file structures of the two native hosts and the two native apps differ only in the allowed ways.

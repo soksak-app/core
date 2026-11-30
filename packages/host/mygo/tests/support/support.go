@@ -19,7 +19,6 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/fsnotify/fsnotify"
-	"golang.org/x/image/font/gofont/goregular"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -525,14 +524,12 @@ func HostTemporary() (end func() error, err error) {
 // most 103 bytes.
 func hostTemporary() (string, error) { return os.MkdirTemp("", "ct") }
 
-// FixtureFrontend returns the fixture frontend of an application run: an empty core root, no view imports, an empty view start
-// module and one bundled font, because the start of the application refuses a frontend without a bundled font
-// (RegisterBundledFonts). The font is the Go Regular TrueType data of golang.org/x/image, so the test reads no file of another package.
+// FixtureFrontend returns the fixture frontend of an application run: an empty core root, no view imports and an empty view start
+// module. A frontend holds no font file, because the hosts draw the fonts that the system has installed (docs/spec/settings.md#values).
 func FixtureFrontend() fstest.MapFS {
 	return fstest.MapFS{
 		"frontend/core-root.json":                           {Data: []byte("[]")},
 		"frontend/view-imports.json":                        {Data: []byte(`{"imports":{}}`)},
 		"frontend/modules/@soksak/plugin-api/view-start.js": {Data: []byte("")},
-		"frontend/fonts/GoRegular.ttf":                      {Data: goregular.TTF},
 	}
 }

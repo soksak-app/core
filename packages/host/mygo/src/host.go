@@ -8,7 +8,6 @@ import (
 	"io/fs"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -30,10 +29,6 @@ func Run(assets fs.FS, options host.Options, workbench Workbench) error {
 		return err
 	}
 	defer session.End()
-	// The bundled fonts are registered before the first window draws, so the settings rows resolve them by their family names.
-	if err := RegisterBundledFonts(assets); err != nil {
-		return err
-	}
 	framework.Serve(session.Host())
 	ConfigureApplication()
 	mygo.App.OnBeforeQuit(func(event *mygo.QuitEvent) {
@@ -86,29 +81,4 @@ func ConfigureApplication() {
 	mygo.App.SetSignalQuit(false)
 	mygo.App.SetNotificationDelegate(false)
 	mygo.App.OnWindowAllClosed(func() {})
-}
-
-// RegisterBundledFonts registers every TrueType font file of the staged frontend with the framework under the family name of its file.
-// The framework draws a registered family from the descriptors of its data, before a system family of the same name
-// (internal/text/coretext_darwin.go), so an installed copy of a bundled font does not replace the bundled face. A failed registration
-// ends the start with the file name.
-func RegisterBundledFonts(assets fs.FS) error {
-	files, err := fs.Glob(assets, "frontend/fonts/*.ttf")
-	if err != nil {
-		return err
-	}
-	// A frontend without a bundled font would start with the system fonts and report nothing, so the start is refused.
-	if len(files) == 0 {
-		return fmt.Errorf("no bundled font: frontend/fonts holds no TrueType file")
-	}
-	for _, file := range files {
-		data, err := fs.ReadFile(assets, file)
-		if err != nil {
-			return fmt.Errorf("bundled font %s: %w", file, err)
-		}
-		if err := ui.RegisterFont(data, ""); err != nil {
-			return fmt.Errorf("bundled font %s: %w", file, err)
-		}
-	}
-	return nil
 }

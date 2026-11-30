@@ -723,7 +723,7 @@ Order 컴포넌트는 네 방향의 순서 목록을 카드 하나 안에 그린
 
 모드, 폰트, 메뉴 언어와 기본 언어, 그리고 이 설정들의 기본값, 범위, 선택지, 스위치는 `packages/workbench/workbench.json`의 설정에 한 번 선언한다. `settings.js`와 `text-size.js`는 그 파일을 JSON 모듈로 가져오며, 이 값들을 정의하지 않는다. 전역 전용 키는 `scope`가 `"global"`인 설정 항목의 `key`다([선언](#선언)). `settings` member가 `global` 목록을 가진 선언은 `workbench.json: settings.global is not read; the global keys are the items with scope global in settingsPages`로 거부한다. 브라우저 런타임, mygo, 각 언어 host 라이브러리는 그 파일의 설정 페이지에서 그 키를 읽는다. 사본이 원본과 다르면 `make check-exposure`가 실패한다. `gap`, `radius`, `font`, `size`의 기본값은 그 파일에서 적용된 테마의 shape 값이다.
 
-번들 UI 폰트 파일은 웹 workbench용 `packages/workbench/fonts/JetBrainsMono-Regular.woff2`와 `D2Coding-Regular.woff2`, mygo host용 `JetBrainsMono-Regular.ttf`와 `D2Coding-Regular.ttf`이다. `scripts/fetch-fonts.mjs`는 각 파일을 고정된 release에서 받아 sha256을 확인하고, 옆에 OFL 라이선스 본문과 `NOTICE.md`를 쓴다. 웹 workbench는 `app.css`의 `@font-face`로 woff2 face를 선언한다. mygo host는 첫 창이 텍스트를 측정하기 전에 스테이징된 `fonts/` 폴더의 모든 TrueType 파일을 각 파일의 family 이름으로 `ui.RegisterFont(data, "")`를 통해 framework에 등록한다. framework는 등록된 family를 시스템의 같은 이름 family보다 먼저, 등록된 데이터의 descriptor로 그린다(`internal/text/coretext_darwin.go`, 등록된 family가 먼저 해석된다). 그래서 설치된 번들 폰트 사본이 번들 face를 대신하지 않는다. mygo ui는 한 family가 처음 측정될 때 정해진 face를 유지하므로, 등록은 모든 측정보다 앞선다. 터미널 폰트는 번들 UI 폰트가 아니며, 이 규칙은 그것을 바꾸지 않는다.
+workbench는 폰트 파일을 번들하지 않는다. UI font, mono font와 설정의 각 font stack은 우선순위 순서의 family 이름이다. host는 목록에서 시스템에 설치된 첫 family로 텍스트를 그리고, 그중 아무것도 없으면 목록 끝의 generic family의 시스템 폰트로 그린다. 어떤 host도 폰트를 등록하지 않고, release는 폰트 파일과 폰트 라이선스를 포함하지 않는다. 번들 폰트는 모든 release에 그 파일(D2Coding만 5.6 MB)과 각 파일의 라이선스 조건을 더하며, 목록의 모든 텍스트는 시스템 폰트로 그려진다.
 
 플러그인 설정은 선언의 형식을 따른다([플러그인](plugins.ko.md)).
 

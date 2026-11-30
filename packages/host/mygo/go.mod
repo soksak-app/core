@@ -9,7 +9,6 @@ require (
 	github.com/soksak-app/core/packages/host/go v0.0.0
 	github.com/soksak-app/core/packages/sok/go v0.0.0
 	github.com/soksak-app/core/packages/workbench-mygo v0.0.0
-	golang.org/x/image v0.46.0
 	golang.org/x/sys v0.48.0
 )
 
@@ -26,6 +25,7 @@ require (
 	github.com/tidwall/sjson v1.2.11 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.yaml.in/yaml/v3 v3.0.4 // indirect
+	golang.org/x/image v0.46.0 // indirect
 	golang.org/x/net v0.59.0 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect

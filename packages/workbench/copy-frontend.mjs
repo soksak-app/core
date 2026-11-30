@@ -149,10 +149,6 @@ if (!noMainPage) {
     for (const file of STAGED.diagnostics) copyFileSync(join(workbench, file), join(target, file));
   }
 }
-if (noMainPage) {
-  mkdirSync(join(target, "fonts"), { recursive: true });
-  for (const font of STAGED.viewFonts) copyFileSync(join(workbench, font), join(target, font));
-}
 writeFileSync(join(target, ENVIRONMENT), `${JSON.stringify(environment, null, 2)}\n`);
 // The core targets are computed from the staged files, so the list names only files that the staged frontend holds.
 const coreTargets = new Set(viewCoreTargets((name, file) => {
@@ -194,7 +190,7 @@ if (installedDirectory) {
 
 // Verifies that the files of the STAGED list were actually created,
 // so the declaration and the result do not diverge.
-for (const stagedFile of noMainPage ? [...STAGED.view, ...STAGED.viewFonts] : STAGED.always) {
+for (const stagedFile of noMainPage ? STAGED.view : STAGED.always) {
   if (!existsSync(join(target, stagedFile))) throw new Error(`declared always-staged file not created: ${stagedFile}`);
 }
 if (diagnostics && !noMainPage) {

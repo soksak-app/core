@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1772: workbench는 폰트를 번들하지 않고, 각 host는 font 목록에서 시스템에 설치된 첫 family로 그린다.
 - F1762: mygo 닫힌 설정 hint와 열기 버튼은 UI 글꼴로 글자를 그린다.
 - F1762: web look 미리보기는 rows 상자 없이 group 안에 서고, web slider는 badge 옆에서 control 열 폭으로 줄어든다.
 - F1766: page-wire 폴더 확인은 물어본 폴더의 root로 답하고, test는 응답을 호출의 함수로 선언할 수 있다.

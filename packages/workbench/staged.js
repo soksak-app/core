@@ -26,11 +26,6 @@ export const STAGED = Object.freeze({
     "environment.json", // application settings
     "view-imports.json", // the view import map
   ]),
-  // Bundled fonts that a view build stages under fonts/. The mygo host registers the TrueType files of fonts/ at start.
-  viewFonts: Object.freeze([
-    "fonts/JetBrainsMono-Regular.ttf",
-    "fonts/D2Coding-Regular.ttf",
-  ]),
   diagnostics: Object.freeze([
     "transcript.js", // the call recorder that the diagnostics module uses
     "resize-loop.js", // the ResizeObserver loop recorder that the diagnostics module uses
