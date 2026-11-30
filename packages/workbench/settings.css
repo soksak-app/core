@@ -292,6 +292,14 @@
   gap: var(--space-1);
 }
 
+/* The actions of a plugin row stand in one line at the start of the action column, space-2 apart, as the design's .pl-go
+   (docs/spec/settings.md#installed). */
+.set-plugin-row__actions {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
 .set-account__name,
 .set-account__kind {
   font-family: var(--ui-mono-font);
@@ -501,11 +509,11 @@
   border-top: 0;
 }
 
-/* The lead of a plugin row: the letter icon and the head, side by side (docs/spec/settings.md#plugins). */
+/* The lead of a plugin row: the letter icon and the head, side by side, set-plugin-lead-gap apart (docs/spec/settings.md#installed). */
 .set-plugin-row__lead {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--set-plugin-lead-gap);
   min-width: 0;
 }
 
@@ -520,16 +528,20 @@
 .set-plugin-row__name {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
 
+/* The name line holds the name and the badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high (docs/spec/settings.md#installed). */
 .set-plugin-row__lab {
   flex-wrap: wrap;
+  gap: var(--set-plugin-lab-gap);
+  min-height: var(--set-plugin-lab-min-h);
 }
 
+/* The name of a plugin row is the row label of the design: set-text in weight 550. */
 .set-plugin-row__name {
-  font-weight: 600;
+  font-size: var(--set-text);
+  font-weight: 550;
 }
 
 /* The Mark of a project and a plugin (.p-ic, docs/spec/projects.md#mark): the design draws the first letter in mark-fg on a hue of the id,

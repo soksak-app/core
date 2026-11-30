@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: Installed 페이지가 web과 mygo에서 디자인을 따라요. tool 줄과 찾아보기 카드는 행 카드 바깥에, action은 열의 시작에 서고, lead와 이름 줄은 디자인의 간격과 굵기를 써요.
 - F1762: mygo의 Installed 행이 padding을 품고, badge를 이름 줄에, meta 줄을 mono 글꼴로 그려요.
 - F1650: fixture registry가 출시된 kit에서 GitHub releases stub을 읽어요.
 - F1452: host 파일 짝 검사가 Wails producer의 window recording test를 허용 차이로 나열하고 통과해요.

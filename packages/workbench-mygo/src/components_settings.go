@@ -102,6 +102,10 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		// .set-input:disabled), and the label of the row stays at full opacity.
 		drawControls := func() {
 			area := ui.Row(c).Width(pane.controlW).Shrink(0).Gap(pane.rowGap).AlignItems(ui.Center).Justify(ui.End).Disabled(row.disabled).DimDisabled(false)
+			if row.plugin != "" {
+				// The actions of a row of Installed stand at the start of the action column, as the design's .pl-go (docs/spec/settings.md#installed).
+				area.Justify(ui.Start)
+			}
 			if marked {
 				area.Wrap()
 			}
@@ -167,15 +171,16 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 }
 
 // drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
-// the head, space-2 apart. The head is the name line with the badges of the row, the meta line set-plugin-meta-gap under it, in the UI
+// the head, set-plugin-lead-gap apart. The head is the name line with the name at set-text in weight 550 and the badges of the row,
+// set-plugin-lab-gap apart and at least set-plugin-lab-min-h high, the meta line set-plugin-meta-gap under it, in the UI
 // mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the operation of the plugin when it has one
 // (docs/spec/settings.md#installed).
 func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
 	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
 		s.drawMark(c, row.plugin, row.name)
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
+			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLabGap).MinHeight(pane.pluginLabMinH).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 				for _, badge := range row.badges {
 					s.drawControl(c, badge, pane)
 				}
@@ -901,6 +906,18 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			// The description wraps within set-grp-d-w (max-width of .set-group__desc).
 			ui.Text(c, group.text).Wrap().MaxWidth(pane.grpDescW).FontSize(s.settingsText("set-text-help")).TextColor(s.palette.Muted).Margin(0, 0, pane.grpTextGap, pane.grpIndent)
 		}
+		// The tool row of Installed stands before the box and its browse card after it, outside the card of the rows
+		// (docs/spec/settings.md#installed).
+		rows := group.rows
+		var after []settingsRow
+		for len(rows) > 0 && rows[0].tool {
+			s.drawSettingsRow(c, rows[0], inner)
+			rows = rows[1:]
+		}
+		for len(rows) > 0 && rows[len(rows)-1].browse {
+			after = append([]settingsRow{rows[len(rows)-1]}, after...)
+			rows = rows[:len(rows)-1]
+		}
 		// The box is the card of the rows, a group named after the section, so the rows of a section stay one exposed card.
 		box := ui.Column(c).FillWidth().Border(s.palette.BorderWidth, s.palette.Edge).Radius(pane.boxR).Background(s.palette.Card).Clip()
 		if group.name != "" {
@@ -909,10 +926,10 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 		box.Children(func() {
 			if group.order {
 				// The rows of a side list stand directly in the card, as the design's .sl in its .c-card.
-				s.drawSideList(c, group.rows, inner)
+				s.drawSideList(c, rows, inner)
 				return
 			}
-			for index, row := range group.rows {
+			for index, row := range rows {
 				if index > 0 {
 					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
 				}
@@ -926,6 +943,9 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 				})
 			}
 		})
+		for _, row := range after {
+			s.drawSettingsRow(c, row, inner)
+		}
 		// The line under the box of a side list is the design's .lay-cap: the shortcuts of the workspace group, then the badge of the
 		// project order and its reset, in one wrapping line (docs/spec/settings.md#order-rows).
 		if len(group.keys) > 0 || len(group.caption) > 0 {
@@ -1360,7 +1380,8 @@ func (s *Shell) drawBrowseCard(c *ui.Context, row settingsRow, pane settingsPane
 }
 
 func (s *Shell) drawToolbar(c *ui.Context, row settingsRow, pane settingsPane) {
-	ui.Row(c).FillWidth().Wrap().Gap(pane.columnGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
+	// .set-tool: the line wraps with the gap space-2 (docs/spec/settings.md#installed).
+	ui.Row(c).FillWidth().Wrap().Gap(pane.rowGap).AlignItems(ui.Center).Margin(0, 0, pane.toolMargin, 0).Children(func() {
 		controls := row.controls
 		filled := false
 		for len(controls) > 0 {

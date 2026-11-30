@@ -50,3 +50,35 @@ test("a plugin row holds its lead and then its actions, the two columns of the g
   assert.ok(row, "the installed page shows no row of alpha");
   assert.deepEqual([...row.children].map((el) => el.className), ["set-plugin-row__lead", "set-plugin-row__actions"], "the row is not the lead and the actions");
 });
+
+// The own rule of a selector in settings.css, the declarations between its braces: the selector follows the end of a rule or of a
+// comment, so a selector list that holds it is not its own rule.
+const ownRule = (selector) => css.match(new RegExp(`(?:\\}|\\*/)\\s*${selector.replace(/[.]/g, "\\.")}\\s*\\{([^}]*)\\}`))?.[1];
+
+// The lead holds the letter icon and the head set-plugin-lead-gap apart; the name line holds the name at set-text in weight 550 and the
+// badges set-plugin-lab-gap apart, at least set-plugin-lab-min-h high; the actions stand at the start of their column, space-2 apart
+// (docs/spec/settings.md#installed).
+test("the lead, the name line and the actions of a plugin row take the gaps and the weight of the design", () => {
+  assert.match(ownRule(".set-plugin-row__lead") ?? "", /gap:\s*var\(--set-plugin-lead-gap\)\s*;/, "the lead is not set-plugin-lead-gap apart");
+  const lab = ownRule(".set-plugin-row__lab") ?? "";
+  assert.match(lab, /gap:\s*var\(--set-plugin-lab-gap\)\s*;/, "the name line is not set-plugin-lab-gap apart");
+  assert.match(lab, /min-height:\s*var\(--set-plugin-lab-min-h\)\s*;/, "the name line is not at least set-plugin-lab-min-h high");
+  const name = ownRule(".set-plugin-row__name") ?? "";
+  assert.match(name, /font-weight:\s*550\s*;/, "the name is not in weight 550");
+  assert.match(name, /font-size:\s*var\(--set-text\)\s*;/, "the name is not at set-text");
+  const actions = ownRule(".set-plugin-row__actions") ?? "";
+  assert.match(actions, /gap:\s*var\(--space-2\)\s*;/, "the actions are not space-2 apart");
+  assert.match(actions, /justify-content:\s*flex-start\s*;/, "the actions do not stand at the start of their column");
+  assert.equal(declared.chrome["set-plugin-lead-gap"], "10px");
+  assert.equal(declared.chrome["set-plugin-lab-gap"], "6px");
+  assert.equal(declared.chrome["set-plugin-lab-min-h"], "22px");
+});
+
+// The page stands as the tool row, the card of the rows and the browse card, and only the rows stand in the card.
+test("the tool row and the browse card of Installed stand outside the card of the rows", () => {
+  const group = document.querySelector(".set-plugin-row[data-plugin='alpha']")?.closest(".set-group");
+  assert.ok(group, "the row of alpha stands in no group");
+  const parts = [...group.children].filter((el) => !el.matches(".set-group__name, .set-group__desc")).map((el) => el.className);
+  assert.deepEqual(parts, ["set-tool", "set-box", "set-browse-card"], "the group is not the tool row, the card of the rows and the browse card");
+  assert.deepEqual([...group.querySelector(".set-box").children].map((el) => el.className), ["set-plugin-list"], "the card holds more than the rows");
+});

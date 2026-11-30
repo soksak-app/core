@@ -280,6 +280,8 @@
 - 레지스트리 인덱스가 더 새로운 core release를 나열하면 core 업데이트 행: 이름 `core`, 메타 줄 `core · v<running>`, 배지 `업데이트 <available>`(acc), 릴리스 페이지 링크(`core.app.release`를 실행), 버튼 `업데이트`(`core.app.update`를 실행). 이 행은 요소 `core.settings-tab.plugins.app`이고 링크는 `core.settings-tab.plugins.app-release`, 버튼은 `core.settings-tab.plugins.app-update`이며, 받을 수 있는 release에 맞지 않는 설치된 plugin마다 안내 요소 `core.settings-tab.plugins.incompatible`을 보인다. 업데이트 규칙은 [애플리케이션 업데이트](installation.ko.md#애플리케이션-업데이트)에 있다. 나열된 release가 맞지 않는 설치된 플러그인마다 알림 `<id> <installed> (<range>): <available>에 맞는 최신 버전 <version>`을 보인다. 맞는 버전이 없으면 `<id> <installed> (<range>): <available>에 맞는 버전 없음`이다. 알림은 요소 `core.settings-tab.plugins.incompatible`이다. 행의 링크는 요소 `core.settings-tab.plugins.app-release`이며 이름은 `릴리스 페이지`이고, 버튼은 요소 `core.settings-tab.plugins.app-update`다.
 - 오래된 사이드카마다 행: 사이드카 이름, 메타 줄 `사이드카 · <id> · v<running>`이며 `<id>`는 사이드카 id다. 오래된 상태는 package를 나열하지 않는다, 배지 `업데이트 <installed>`(acc), 버튼 `세션 <sessions>개를 끝내고 적용`. 선언되지 않은 사이드카에는 `세션 <sessions>개를 끝내고 종료`. 각 버튼은 `core.plugins.replace {sidecar}`를 실행한다. 선언되지 않은 사이드카의 실행 중인 서비스는 설치된 쪽을 `선언 없음`으로 보인다. 서비스가 version을 보고하지 않은 실행 쪽, 즉 이전 버전의 서비스는 `이전 버전`으로 보인다.
 
+페이지는 도구 행, 행들의 카드(core 업데이트 행, 오래된 사이드카 행, 플러그인 행), 찾아보기를 여는 카드의 순서로 선다. 도구 행과 찾아보기 카드는 행들의 카드 바깥에 선다.
+
 도구 행은 감싸는 한 줄이며, 간격은 `space-2`, 아래 여백은 `space-3`이고, 다음을 가진다.
 
 - 너비 `set-tool-search-w`의 Search([컨트롤](#컨트롤)), placeholder `설치된 플러그인 찾기`. `core.settings-tab.search {query}`를 실행한다. 검색은 플러그인의 이름, id, 설명, 분류 이름과 맞춘다.
@@ -288,9 +290,9 @@
 
 행은 왼쪽부터 plugin의 [Mark](projects.ko.md#mark), 배지를 포함한 이름, 메타 줄 `분류 · 패키지 또는 키 · v<버전> · 만든 이`을 보인다. 메타 줄은 plugin이 선언한 plugin category의 label, key, 알려진 경우의 version, 그리고 만든 이가 `soksak`이 아닐 때의 만든 이이며, 값이 없는 부분은 뺀다. category의 label은 `workbench.json`의 `categoryLabels`에서 category 이름에 대응하는 값이고, 값이 없는 category는 plugin이 선언한 이름을 보인다. 만든 이는 [plugin manifest](plugins.ko.md#pluginjson)의 `maker`이며 [registry index](installation.ko.md#registry-index)가 복사한다. `soksak`의 plugin은 만든 이를 보이지 않는다. 행의 오른쪽에는 다음 순서로 버튼이 있다.
 
-플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 끝에 맞춘 260 point 너비의 동작 열이다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
+플러그인 행은 두 열의 grid다. 왼쪽은 lead(문자 아이콘, 배지를 포함한 이름, 메타 줄)이고, 오른쪽은 260 point 너비의 동작 열이다. 동작은 그 열의 시작에 한 줄로 `space-2` 간격을 두고 선다. 두 열의 간격은 16 point이다. 행은 위아래 10 point, 시작과 끝 14 point의 여백을 가지며, 첫 행을 뺀 모든 행은 위에 구분선이 있다.
 
-이름과 배지는 lead의 첫 줄이고, 메타 줄은 그 아래 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
+lead는 문자 아이콘과 머리를 `set-plugin-lead-gap`(10 point) 간격으로 가진다. 배지를 포함한 이름은 머리의 첫 줄이다. 이름은 `set-text`의 굵기 550이고, 배지는 그 뒤에 `set-plugin-lab-gap`(6 point) 간격으로 서며, 줄의 높이는 적어도 `set-plugin-lab-min-h`(22 point)다. 메타 줄은 그 아래 `set-plugin-meta-gap` 밑의 한 줄이다. 메타 줄은 11 point 등폭 글꼴과 fg3 토큰을 쓰며, 행이 좁아 들어가지 않으면 끝을 말줄임표로 줄인다.
 
 1. 없는 필요 플러그인의 `<필요 이름> 설치`(sm). 필요 플러그인에 대해 `core.plugins.install {plugin}`을 실행한다.
 2. 업데이트가 있으면 `업데이트`(sm). `core.plugins.update {plugin}`을 실행한다.

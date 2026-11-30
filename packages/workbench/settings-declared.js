@@ -295,10 +295,11 @@ const COMPONENTS = {
     return { control: set.setupList([...rows, actions]), wide: true };
   },
   // The head and the list of the page Installed draw their own rows, as the design draws them without a row of the item.
-  PluginHead: (item) => ({ rows: pluginHeadRows(item.commands) }),
+  // The tool row stands before the card of the rows and the browse card after it (docs/spec/settings.md#installed).
+  PluginHead: (item) => pluginHeadRows(item.commands),
   // The sets page: the list with the editor of the edited set under its row, the button New set and the override chip (docs/spec/settings.md#sidebar-sets).
   SetList: () => ({ rows: [setsList()] }),
-  InstalledList: (item) => ({ rows: installedListRows(item.commands) }),
+  InstalledList: (item) => installedListRows(item.commands),
   // The head and the rows of the page Browse draw their own rows, and run the commands of their items by position.
   BrowseHead: (item) => ({ rows: browseHeadRows(item.commands) }),
   BrowseRow: (item) => ({ rows: browseListRows(item.commands) }),
@@ -343,6 +344,14 @@ function pluginItem(item, plugin) {
  * the list of Installed do. A dependent item is indented and disabled while its parent is off.
  */
 function itemRows(item) {
+  return itemParts(item).rows;
+}
+
+/**
+ * The parts of one item: the rows that stand in the box of its section, and the parts that a component draws before and after the box,
+ * as the tool row and the browse card of Installed (docs/spec/settings.md#installed).
+ */
+function itemParts(item) {
   const draw = COMPONENTS[item.component];
   if (!draw) throw new Error(`component ${item.component} is not in the component set`);
   const stored = item.key !== undefined;
@@ -352,8 +361,11 @@ function itemRows(item) {
   // default: a component without marks of its own adds none to the scope marks of its row.
   const drawn = draw(item, disabled);
   if (drawn.rows !== undefined) {
-    for (const el of drawn.rows) el.dataset.component = item.component;
-    return drawn.rows;
+    // default: a component that draws its own rows draws nothing before or after the box unless it names those parts.
+    const before = drawn.before ?? [];
+    const after = drawn.after ?? [];
+    for (const el of [...before, ...drawn.rows, ...after]) el.dataset.component = item.component;
+    return { before, rows: drawn.rows, after };
   }
   const { control, wide = false, labels = null, marks = [] } = drawn;
   // default: an item without a key keeps no key on its row and has no scope marks; a component may name the row key of its item.
@@ -363,7 +375,7 @@ function itemRows(item) {
     extras: [...(stored ? scopeMarks(item.key, item.label, labels, item.unit) : []), ...marks],
   });
   el.dataset.component = item.component;
-  return [el];
+  return { before: [], rows: [el], after: [] };
 }
 
 /** The sections of a declared page, each a group of its rows. An item that its component refuses refuses the whole page, and the error
@@ -375,16 +387,19 @@ export function declaredPage(page, { plugin = null } = {}) {
     if (plugin === null && section.items.some((item) => item.component === "Order" && item.shortcuts === true)) return workspaceSideSection(section);
     if (section.items.some((item) => item.component === "LookPreview")) return set.section({ id: section.id, card: lookPreviewBox() });
     // A section whose item is a LookPreview is the preview card of the design, which replaces its rows (docs/spec/settings.md#pages).
-    const rows = section.items.flatMap((item, index) => {
+    const parts = section.items.map((item, index) => {
       try {
-        return itemRows(plugin === null ? item : pluginItem(item, plugin));
+        return itemParts(plugin === null ? item : pluginItem(item, plugin));
       } catch (error) {
         throw new Error(`settings page ${page.id}, section ${section.id}, item ${index}: ${error.message}`, { cause: error });
       }
     });
+    const rows = parts.flatMap((part) => part.rows);
+    const before = parts.flatMap((part) => part.before);
     // default: a section without a description draws none (docs/spec/settings.md#declarations).
     // A section with rules draws the line of its violated rule and the fix button of the rule, as the core pages do (docs/spec/settings.md#controls).
-    return set.section({ id: section.id, label: section.label, description: section.description ?? null, rows, after: section.rules === undefined ? [] : ruleAfter(section) });
+    const after = [...parts.flatMap((part) => part.after), ...(section.rules === undefined ? [] : ruleAfter(section))];
+    return set.section({ id: section.id, label: section.label, description: section.description ?? null, rows, before, after });
   });
 }
 
