@@ -19,7 +19,7 @@ typedef NS_ENUM(NSInteger, SPInputSend) {
 };
 
 // Main thread only. Calls ended once, with the text of the event, at the first end of view: the close of the window that view has now,
-// the report of WebKit that the web process of view stopped answering, or the end of the input registration of view, which a view
+// the report of WebKit that the web process of view stopped answering, the suspension of that process by WebKit, or the end of the input registration of view, which a view
 // without one does not have. Returns the token that webviewInputForgetEnd stops; the token retains view until it fires or stops.
 id webviewInputObserveEnd(WKWebView *view, void (^ended)(NSString *end));
 void webviewInputForgetEnd(id token);
@@ -28,7 +28,7 @@ void webviewInputForgetEnd(id token);
 // world, which the page cannot see, reports the receipt of each trusted pointerdown and pointerup. A wait ends once, by the first of
 // these events: the receipt, which answers done(YES); the end of the handling by WebKit of the mouse events that it was given up to the
 // event, after which a document that received the event has already reported it; the end of the input registration of the web view;
-// the close of its window; the report of WebKit that the web process stopped answering; and, while the web view has an input context,
+// the close of its window; the report of WebKit that the web process stopped answering; the suspension of that process by WebKit; and, while the web view has an input context,
 // which takes the event before the document and tells the host nothing, the next press or key event that the application receives
 // instead of the end of the handling. Each end other than the receipt answers done(NO) and is recorded with the event that ended it.
 

@@ -3,7 +3,7 @@
 // WebKit suspends the web process of a hidden document that does no work, and a suspended process handles no mouse or scroll event,
 // so a press that waited for the handling of WebKit never answered. The check covers the window, waits for the key-value change that
 // reports the suspension, and requires that the press and the scroll over the region are refused with the suspension as their
-// reason, that a move, which waits for no handling, is sent, and that the main web view of the window, which renders while covered, still takes a move, a press and a release.
+// reason, that the suspension ends a wait for the input of the region, that a move, which waits for no handling, is sent, and that the main web view of the window, which renders while covered, still takes a move, a press and a release.
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
 #import "input_inject.h"
@@ -146,6 +146,14 @@ int main(void) { @autoreleasepool {
     check(activation.result == SP_ACTIVATE_DONE && sp_input_virtual_is(window),
         [NSString stringWithFormat:@"the window is the virtual key window (%d)", (int)activation.result]);
 
+    // A wait for the receipt of an input ends at the ends of its web view (webview_input.h); the suspension of the web process is one
+    // of them, because a suspended process handles no input until WebKit resumes it, so a wait that the suspension finds would not end.
+    __block NSString *regionEnd = nil;
+    id regionEndToken = webviewInputObserveEnd(region, ^(NSString *end) {
+        regionEnd = [end copy];
+        eventWake();
+    });
+
     NSWindow *cover = [[NSWindow alloc] initWithContentRect:NSInsetRect(window.frame, -40, -40) styleMask:NSWindowStyleMaskBorderless
         backing:NSBackingStoreBuffered defer:NO];
     cover.releasedWhenClosed = NO;
@@ -161,6 +169,13 @@ int main(void) { @autoreleasepool {
         return region._webProcessState == SPWebProcessStateSuspended;
     }, ^NSString *{ return [NSString stringWithFormat:@"state %ld", (long)region._webProcessState]; });
     check(suspension == nil, [NSString stringWithFormat:@"WebKit suspends the web process of the hidden region (%@)", suspension ?: @""]);
+
+    NSString *ended = eventWaitUntil(@"the suspension ends the input wait of the region", 10, ^BOOL { return regionEnd != nil; },
+        ^NSString *{ return @"no end"; });
+    check(ended == nil && [regionEnd containsString:@"suspended"],
+        [NSString stringWithFormat:@"the suspension of the web process ends a wait for the input of the region (%@)", regionEnd ?: ended]);
+    if (!regionEnd) webviewInputForgetEnd(regionEndToken);
+    [regionEnd release];
 
     const double regionX = kWidth * 3 / 4, mainX = kWidth / 4, y = kHeight / 2;
     SPAnswer regionMove = input(window, regionX, y, 0, @"the move over the region answers");

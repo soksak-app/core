@@ -52,12 +52,17 @@ static NSString *const kReceiptScript =
 static char responsivenessContext;
 // The source of the observation of that responsiveness.
 static const char *const kResponsivenessSource = "webview_input.responsiveness";
+// The key-value context of the throttle state of the web process of an observed view, and the source of its observation.
+static char processStateContext;
+static const char *const kProcessStateSource = "webview_input.process_state";
 
 // The events of a web view that end a wait for it: the close of the window that the view had when the observation began, the report of
-// WebKit that the web process of the view stopped answering, and the end of the input registration of the view.
+// WebKit that the web process of the view stopped answering, the suspension of that process, which handles no input until WebKit
+// resumes it, and the end of the input registration of the view.
 typedef NS_ENUM(NSInteger, SPInputViewEndKind) {
     SPInputViewEndClosed,
     SPInputViewEndUnresponsive,
+    SPInputViewEndSuspended,
     SPInputViewEndUnregistered,
 };
 
@@ -68,6 +73,7 @@ typedef NS_ENUM(NSInteger, SPInputViewEndKind) {
 @property(nonatomic, copy) void (^ended)(SPInputViewEndKind kind, NSString *end);
 @property(nonatomic, retain) id closeObserver;
 @property(nonatomic) BOOL observesResponsiveness;
+@property(nonatomic) BOOL observesProcessState;
 // The registration of the view, which holds this observation in its ends until it fires or stops.
 @property(nonatomic, assign) SPInputRegistration *registration;
 - (void)stop;
@@ -228,6 +234,13 @@ static void recordInputPhase(NSString *identifier, const char *phase) {
 
 @implementation SPInputViewEnd
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    if (context == &processStateContext) {
+        sp_observe_delivered(kProcessStateSource);
+        if ([(WKWebView *)object _webProcessState] == SPWebProcessStateSuspended) {
+            [self fire:SPInputViewEndSuspended end:@"WebKit suspended the web process, which handles no input until it is resumed"];
+        }
+        return;
+    }
     if (context != &responsivenessContext) {
         [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
         return;
@@ -249,6 +262,10 @@ static void recordInputPhase(NSString *identifier, const char *phase) {
     if (self.observesResponsiveness) {
         [self.view removeObserver:self forKeyPath:@"_webProcessIsResponsive" context:&responsivenessContext];
         self.observesResponsiveness = NO;
+    }
+    if (self.observesProcessState) {
+        [self.view removeObserver:self forKeyPath:@"_webProcessState" context:&processStateContext];
+        self.observesProcessState = NO;
     }
     [self.registration.ends removeObject:self];
     self.registration = nil;
@@ -283,6 +300,10 @@ static SPInputViewEnd *observeViewEnd(WKWebView *view, void (^ended)(SPInputView
     if ([view respondsToSelector:@selector(_webProcessIsResponsive)]) {
         viewEnd.observesResponsiveness = sp_observe_key_path(kResponsivenessSource, SP_OBSERVE_RECORD, view, viewEnd,
             @"_webProcessIsResponsive", 0, &responsivenessContext);
+    }
+    if ([view respondsToSelector:@selector(_webProcessState)]) {
+        viewEnd.observesProcessState = sp_observe_key_path(kProcessStateSource, SP_OBSERVE_RECORD, view, viewEnd, @"_webProcessState", 0,
+            &processStateContext);
     }
     SPInputRegistration *registration = objc_getAssociatedObject(view, &registrationKey);
     if (registration.controller) {
