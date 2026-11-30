@@ -331,7 +331,9 @@ for (const app of Object.values(APPS)) {
     // answers the system question.
     const decided = (state) => state.posted.includes(hidden) || state.error !== null || state.authorization === "denied";
     try {
-      await s.until("core.notifications", decided, "the system notice produced neither a post, a native error, nor a denied authorization");
+      const state = await s.until("core.notifications", decided, "the system notice produced neither a post, a native error, nor a denied authorization");
+      // A native error is a result of the system notice, and the one error display writes it to the application log.
+      if (state.error !== null) s.expectError(/host notification: /);
     } catch (error) {
       const state = await s.get("core.notifications");
       if (state.authorization === "notDetermined") {
