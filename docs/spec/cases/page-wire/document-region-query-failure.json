@@ -4,47 +4,19 @@
   "replay": false,
   "reason": "The query reads the state of a document region of a window, which only the native host with a window produces (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-trip-us": {
-      "type": "integer",
-      "example": 120,
-      "source": "page"
-    },
-    "clock-resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
     "page-start": {
       "type": "string",
-      "example": "9b2f6c1e-4d7a-4e8b-9f3a-2c5d8e1a7b60",
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "7a4516f5-36f9-4b53-85f2-b81f4d25443a",
       "source": "page"
     },
     "record-ts-us": {
       "type": "integer",
-      "example": 1791000000000470,
+      "example": 1796020132052000,
       "source": "page"
     },
     "record-mono-ns": {
       "type": "integer",
-      "example": 5000000803,
+      "example": 64038958,
       "source": "page"
     }
   },

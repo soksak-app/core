@@ -4,130 +4,40 @@
   "replay": false,
   "reason": "performance turns the trace of the host on and off, and the Go producer runs only log and workspace calls without a window.",
   "variables": {
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "40d423ee-20cc-4003-a967-c64a77e628b0",
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 23,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
+      "example": "c398df48-4a98-4003-a810-b652fdb920c9",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1790999999999985,
+      "example": 1796020132988000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 4999530143,
+      "example": 385642791,
       "source": "page"
     },
     "us-1": {
       "type": "integer",
-      "example": 417,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000381,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 4999926102,
+      "example": 287,
       "source": "page"
     },
     "micros-1": {
       "type": "integer",
-      "example": 1391,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000001373,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 5000917810,
+      "example": 684,
       "source": "page"
     },
     "us-2": {
       "type": "integer",
-      "example": 568,
-      "source": "page"
-    },
-    "ts-us-5": {
-      "type": "integer",
-      "example": 1791000000001570,
-      "source": "page"
-    },
-    "mono-ns-5": {
-      "type": "integer",
-      "example": 5001115060,
+      "example": 895,
       "source": "page"
     },
     "micros-2": {
       "type": "integer",
-      "example": 850,
+      "example": 1036,
       "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
     }
   },
   "steps": [
@@ -178,8 +88,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.command",
@@ -205,8 +115,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.command",
@@ -217,8 +127,8 @@
               }
             },
             {
-              "ts_us": "$ts-us-5",
-              "mono_ns": "$mono-ns-5",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.command",

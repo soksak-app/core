@@ -9,42 +9,42 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "84ab33ec-13a5-404e-bcd2-173a1d279395",
+      "example": "9ad04720-1bcc-4c8d-8765-ef391856e468",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796007430477000,
+      "example": 1796020153934000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 290488750,
+      "example": 370210000,
       "source": "page"
     },
     "t-1": {
       "type": "number",
-      "example": 290.061042,
+      "example": 369.731875,
       "source": "page"
     },
     "t-2": {
       "type": "number",
-      "example": 290.549209,
+      "example": 370.280333,
       "source": "page"
     },
     "t-3": {
       "type": "number",
-      "example": 291.716,
+      "example": 371.701625,
       "source": "page"
     },
     "t-4": {
       "type": "number",
-      "example": 295.104709,
+      "example": 373.414167,
       "source": "page"
     },
     "t-5": {
       "type": "number",
-      "example": 295.316375,
+      "example": 373.734708,
       "source": "page"
     }
   },

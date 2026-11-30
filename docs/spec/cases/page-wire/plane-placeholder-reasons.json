@@ -4,47 +4,19 @@
   "replay": false,
   "reason": "The replies of pluginsState are the state of the registry in the configuration directory, which the Go producer builds no project for (docs/spec/cases/page-wire/README.md#limits); the calls notificationState and surfaceFocus are answered by the window of the native host, which the producer does not run.",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000501,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000801,
+      "example": "4e42ff2f-66a6-4720-a96a-173f1928f312",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1791000000000502,
+      "example": 1796020159841000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 5000000802,
+      "example": 520498916,
       "source": "page"
     }
   },
@@ -170,7 +142,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

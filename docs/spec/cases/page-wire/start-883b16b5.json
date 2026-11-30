@@ -1,5 +1,5 @@
 {
-  "name": "start-33cfd467",
+  "name": "start-883b16b5",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -19,7 +19,7 @@
           "projects": [
             {
               "id": "p1",
-              "root": "/projects/p1",
+              "root": "$root-p1",
               "identity": "p1",
               "title": "p1",
               "color": "#fff",
@@ -95,5 +95,12 @@
         "result": null
       }
     }
-  ]
+  ],
+  "variables": {
+    "root-p1": {
+      "type": "string",
+      "example": "/projects/p1",
+      "source": "page"
+    }
+  }
 }

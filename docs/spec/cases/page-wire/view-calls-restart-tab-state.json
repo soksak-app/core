@@ -4,34 +4,10 @@
   "replay": false,
   "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000001104499,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 6104043872,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000001104497,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 6104041747,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
       "source": "page"
-    },
-    "bytes": {
-      "type": "integer",
-      "example": 62
     },
     "tab-bytes": {
       "type": "number",

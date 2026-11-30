@@ -6,17 +6,17 @@
   "variables": {
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000654263,
+      "example": 1796020215892000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5653807497,
+      "example": 317359833,
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
+      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
       "source": "page"
     }
   },
@@ -92,7 +92,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

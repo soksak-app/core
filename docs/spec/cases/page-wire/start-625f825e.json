@@ -1,5 +1,5 @@
 {
-  "name": "start-71001ce5",
+  "name": "start-625f825e",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -43,13 +43,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -105,7 +105,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-gone"
+        "payload": "$root-prj-gone-1"
       }
     },
     {
@@ -152,13 +152,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
             "y": 2,
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },
@@ -185,6 +185,11 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-prj-gone-1": {
+      "type": "string",
+      "example": "/work/missing",
+      "source": "page"
     }
   }
 }

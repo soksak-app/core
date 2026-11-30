@@ -59,12 +59,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p5ac41b22-140a-4e3b-9c27-9d4c7b5fafb3.1",
+      "example": "p19af8a8a-a34f-4539-805e-6879f512306a.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "5ac41b22-140a-4e3b-9c27-9d4c7b5fafb3",
+      "example": "19af8a8a-a34f-4539-805e-6879f512306a",
       "source": "page"
     }
   },

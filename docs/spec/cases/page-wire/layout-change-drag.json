@@ -9,7 +9,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "ae1fb174-8cf1-4a31-b9c3-b672efed61b0",
+      "example": "9cb3a1fc-b0d7-463c-a09a-bad5fdc3fb19",
       "source": "page"
     }
   },

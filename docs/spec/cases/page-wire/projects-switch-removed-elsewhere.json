@@ -6,17 +6,17 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.12",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.12",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.13",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.13",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.14",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.14",
       "source": "page"
     },
     "root-prj-shown": {
@@ -36,7 +36,47 @@
     },
     "generated-4": {
       "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "source": "page"
+    },
+    "root-prj-next-1": {
+      "type": "string",
+      "example": "/work/prj-next",
+      "source": "page"
+    },
+    "root-prj-next-2": {
+      "type": "string",
+      "example": "/work/prj-next",
+      "source": "page"
+    },
+    "root-prj-next-3": {
+      "type": "string",
+      "example": "/work/prj-next",
+      "source": "page"
+    },
+    "root-prj-next-4": {
+      "type": "string",
+      "example": "/work/prj-shown",
+      "source": "page"
+    },
+    "root-prj-next-5": {
+      "type": "string",
+      "example": "/work/prj-shown",
+      "source": "page"
+    },
+    "root-prj-next-6": {
+      "type": "string",
+      "example": "/work/prj-shown",
+      "source": "page"
+    },
+    "root-prj-next-7": {
+      "type": "string",
+      "example": "/work/prj-next",
+      "source": "page"
+    },
+    "root-prj-next-8": {
+      "type": "string",
+      "example": "/work/prj-other",
       "source": "page"
     }
   },
@@ -45,7 +85,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-next"
+        "payload": "$root-prj-next-1"
       }
     },
     {
@@ -61,7 +101,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-next",
-          "root": "$root-prj-next",
+          "root": "$root-prj-next-2",
           "separate": true,
           "geometry": null
         },
@@ -205,7 +245,7 @@
         "payload": {
           "project": {
             "id": "prj-next",
-            "root": "$root-prj-next",
+            "root": "$root-prj-next-3",
             "title": "one"
           }
         }
@@ -313,7 +353,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-shown"
+        "payload": "$root-prj-next-4"
       }
     },
     {
@@ -329,7 +369,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-shown",
-          "root": "$root-prj-shown",
+          "root": "$root-prj-next-5",
           "separate": true,
           "geometry": null
         },
@@ -422,7 +462,7 @@
                 }
               ],
               "settings": {},
-              "lastOpened": 1796014920734,
+              "lastOpened": 1796020163986,
               "geometry": {
                 "x": 1,
                 "y": 2,
@@ -480,7 +520,7 @@
         "payload": {
           "project": {
             "id": "prj-shown",
-            "root": "$root-prj-shown",
+            "root": "$root-prj-next-6",
             "title": "one"
           }
         }
@@ -864,12 +904,12 @@
             {
               "surface": "tab-next",
               "plugin": "fixture",
-              "root": "$root-prj-next"
+              "root": "$root-prj-next-7"
             },
             {
               "surface": "tab-other",
               "plugin": "fixture",
-              "root": "$root-prj-other"
+              "root": "$root-prj-next-8"
             }
           ]
         }
@@ -885,7 +925,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-next"
+        "payload": "$root-prj-next-1"
       }
     },
     {
@@ -901,7 +941,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-next",
-          "root": "$root-prj-next",
+          "root": "$root-prj-next-2",
           "separate": true,
           "geometry": null
         },
@@ -1013,7 +1053,7 @@
         "payload": {
           "project": {
             "id": "prj-next",
-            "root": "$root-prj-next",
+            "root": "$root-prj-next-3",
             "title": "one"
           }
         }
@@ -1269,7 +1309,7 @@
             {
               "surface": "tab-other",
               "plugin": "fixture",
-              "root": "$root-prj-other"
+              "root": "$root-prj-next-8"
             }
           ]
         }

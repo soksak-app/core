@@ -52,7 +52,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]
@@ -170,7 +170,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "c6d6e652-8018-4aa2-a9e9-170a34cb0a17",
+      "example": "65fa595a-20b6-4b97-88b7-4bdf1035cdc6",
       "source": "page"
     },
     "language-2": {

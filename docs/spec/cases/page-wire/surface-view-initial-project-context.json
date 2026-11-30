@@ -4,49 +4,6 @@
   "replay": false,
   "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "page-identity": {
-      "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "opened-at": {
-      "type": "integer",
-      "example": 1794620245806,
-      "source": "page"
-    },
-    "open-cid": {
-      "type": "string",
-      "example": "p51ed79fe-3b8b-4c38-821c-c1deaac51bb7.1",
-      "source": "page"
-    },
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {}
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "gated-count-1": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000001,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000001,
-      "source": "page"
-    },
     "theme-1": {
       "type": "object",
       "example": {
@@ -92,18 +49,25 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pa4fbf551-0497-41f5-b869-0e732f5f1caf.1",
+      "example": "p65fa595a-20b6-4b97-88b7-4bdf1035cdc6.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "a4fbf551-0497-41f5-b869-0e732f5f1caf",
+      "example": "65fa595a-20b6-4b97-88b7-4bdf1035cdc6",
       "source": "page"
     },
     "language-1": {
       "type": "string",
       "example": "ko",
       "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -120,6 +84,7 @@
         "result": {
           "common": {},
           "pluginData": {},
+          "open": [],
           "projects": [
             {
               "id": "prj-startup",
@@ -145,8 +110,7 @@
               ],
               "settings": {}
             }
-          ],
-          "open": []
+          ]
         }
       }
     },
@@ -157,9 +121,7 @@
     },
     {
       "reply": {
-        "result": {
-          "mode": "light"
-        }
+        "result": "$appearance"
       }
     },
     {
@@ -230,6 +192,7 @@
         "result": {
           "common": {},
           "pluginData": {},
+          "open": [],
           "projects": [
             {
               "id": "prj-startup",
@@ -255,8 +218,7 @@
               ],
               "settings": {}
             }
-          ],
-          "open": []
+          ]
         }
       }
     },
@@ -347,6 +309,7 @@
         "result": {
           "common": {},
           "pluginData": {},
+          "open": [],
           "projects": [
             {
               "id": "prj-startup",
@@ -372,8 +335,7 @@
               ],
               "settings": {}
             }
-          ],
-          "open": []
+          ]
         }
       }
     },
@@ -455,7 +417,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

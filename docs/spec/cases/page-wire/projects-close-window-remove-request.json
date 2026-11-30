@@ -6,15 +6,30 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "6e82a8bd-4781-4844-bce5-68c572b702f7",
+      "example": "70223df2-5c90-4464-ae21-ea1ab40957cf",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p6e82a8bd-4781-4844-bce5-68c572b702f7.1",
+      "example": "p70223df2-5c90-4464-ae21-ea1ab40957cf.1",
       "source": "page"
     },
     "root-prj-one": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-3": {
       "type": "string",
       "example": "/work/one",
       "source": "page"
@@ -51,13 +66,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-one"
+        "payload": "$root-prj-one-1"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -67,7 +82,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "$root-prj-one",
+          "root": "$root-prj-one-2",
           "separate": true,
           "geometry": null
         },
@@ -167,7 +182,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "$root-prj-one",
+            "root": "$root-prj-one-3",
             "title": "one"
           }
         }

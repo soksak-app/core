@@ -6,8 +6,15 @@
   "variables": {
     "owned-cid-1": {
       "type": "string",
-      "example": "8a1f2c3d-4b5e-4f60-8a7b-9c0d1e2f3a4b",
+      "example": "5507cf82-811d-4ea8-8f7b-8e6b0eecb640",
       "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -24,6 +31,7 @@
         "result": {
           "common": {},
           "pluginData": {},
+          "open": [],
           "projects": [
             {
               "id": "prj-aaaaaa",
@@ -33,6 +41,7 @@
               "color": "#fff",
               "named": 2,
               "activeSpaceId": "spc-aaaaaa",
+              "settings": {},
               "spaces": [
                 {
                   "id": "spc-aaaaaa",
@@ -66,11 +75,9 @@
                     }
                   }
                 }
-              ],
-              "settings": {}
+              ]
             }
-          ],
-          "open": []
+          ]
         }
       }
     },
@@ -81,9 +88,7 @@
     },
     {
       "reply": {
-        "result": {
-          "mode": "light"
-        }
+        "result": "$appearance"
       }
     },
     {
@@ -236,14 +241,14 @@
         "payload": {
           "sidecar": "@scope/fixture-sidecar",
           "surface": "tab-aaaaa1",
-          "cids": [
-            "$owned-cid-1"
-          ],
-          "answer": true,
           "body": {
             "operation": "start",
             "session": "ses-held"
-          }
+          },
+          "cids": [
+            "$owned-cid-1"
+          ],
+          "answer": true
         }
       }
     },

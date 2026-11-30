@@ -4,7 +4,7 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "root-prj-missing": {
+    "root-prj-missing-1": {
       "type": "string",
       "example": "/work/missing",
       "source": "page"
@@ -15,7 +15,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-missing"
+        "payload": "$root-prj-missing-1"
       }
     },
     {

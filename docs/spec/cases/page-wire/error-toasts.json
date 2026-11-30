@@ -5,17 +5,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "a48ae0d4-8e5f-496c-bf1e-d11514cb289a",
+      "example": "e37172fe-106f-426f-8bf3-d4dee66a6fa6",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1796007430859000,
+      "example": 1796020153620000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 267664292,
+      "example": 338778750,
       "source": "page"
     }
   },

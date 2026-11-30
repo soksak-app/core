@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "dde0dcd3-bf35-47fe-8ac5-7e0ad6c39ad7",
+      "example": "d946d7c8-7409-46b9-bcde-bf8de2d73ff9",
       "source": "page"
     }
   },
@@ -468,7 +468,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 3
+                "count": "<measured>"
               }
             },
             {
@@ -480,7 +480,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 4
+                "count": "<measured>"
               }
             },
             {
@@ -492,7 +492,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             },
             {
@@ -504,7 +504,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "1703b0a2-e3f0-4a31-8bbd-1657da487c8d",
+      "example": "c398df48-4a98-4003-a810-b652fdb920c9",
       "source": "page"
     }
   },
@@ -72,7 +72,7 @@
               "fields": {
                 "class": "call",
                 "level": "warn",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

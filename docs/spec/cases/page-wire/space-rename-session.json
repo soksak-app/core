@@ -4,19 +4,34 @@
   "replay": false,
   "reason": "The page start sends the theme of the window, and the project open sends the folder, the open and the shown project of the window (windowReady, projectFolder, projectOpen, projectShown), which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "page-identity": {
-      "type": "string",
-      "example": "30508444-fc21-4823-bc5c-9fb75e7719c7",
-      "source": "page"
-    },
     "open-cid": {
       "type": "string",
-      "example": "p30508444-fc21-4823-bc5c-9fb75e7719c7.1",
+      "example": "pc006f777-8616-4b50-91bd-56737666e11e.1",
       "source": "page"
     },
     "root-prj-one": {
       "type": "string",
       "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-3": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "page-identity-1": {
+      "type": "string",
+      "example": "c006f777-8616-4b50-91bd-56737666e11e",
       "source": "page"
     }
   },
@@ -25,7 +40,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-one"
+        "payload": "$root-prj-one-1"
       }
     },
     {
@@ -41,7 +56,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "$root-prj-one",
+          "root": "$root-prj-one-2",
           "separate": true,
           "geometry": null
         },
@@ -66,7 +81,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$page-identity",
+              "start": "$page-identity-1",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -152,7 +167,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "$root-prj-one",
+            "root": "$root-prj-one-3",
             "title": "one"
           }
         }

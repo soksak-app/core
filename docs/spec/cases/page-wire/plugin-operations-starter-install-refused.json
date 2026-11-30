@@ -6,12 +6,12 @@
   "variables": {
     "op-cid-1": {
       "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901231.1",
+      "example": "pcd2accba-5847-4416-8d30-586ec26961ce.7",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "55a76f8c-693b-406b-a752-853a7374dc38",
+      "example": "cd2accba-5847-4416-8d30-586ec26961ce",
       "source": "page"
     }
   },
@@ -211,7 +211,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

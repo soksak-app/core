@@ -29,9 +29,9 @@
         "name": "viewSidecarSend",
         "payload": {
           "source": "same-source",
-          "surface": "same-source",
           "generation": 41,
           "sidecar": "@fixture/typed-shared-queue",
+          "surface": "same-source",
           "body": {
             "operation": "old-A"
           },
@@ -51,9 +51,9 @@
         "name": "viewSidecarSend",
         "payload": {
           "source": "same-source",
-          "surface": "same-source",
           "generation": 42,
           "sidecar": "@fixture/typed-shared-queue",
+          "surface": "same-source",
           "body": {
             "operation": "new-B"
           },

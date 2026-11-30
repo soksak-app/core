@@ -10,22 +10,22 @@
     },
     "page-identity": {
       "type": "string",
-      "example": "5fd85ad4-4f58-4927-99cc-0b04bb09bad8",
+      "example": "a7639942-7c90-4128-9166-22fd14ca9b00",
       "source": "page"
     },
     "failure-where": {
       "type": "string",
-      "example": "surface status main tab-y4m2n4",
+      "example": "surface status main tab-455tas",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796007429545000,
+      "example": 1796020138765000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 372159208,
+      "example": 474251625,
       "source": "page"
     }
   },

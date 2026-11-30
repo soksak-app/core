@@ -6,7 +6,7 @@
   "variables": {
     "cid": {
       "type": "string",
-      "example": "p150ba720-8187-4cae-8bbf-fe4e1a945217.1",
+      "example": "p57497510-2d66-4fc6-a739-f6561c9f8345.1",
       "source": "page"
     },
     "root-prj-one": {
@@ -16,7 +16,27 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "150ba720-8187-4cae-8bbf-fe4e1a945217",
+      "example": "57497510-2d66-4fc6-a739-f6561c9f8345",
+      "source": "page"
+    },
+    "root-prj-one-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-3": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-4": {
+      "type": "string",
+      "example": "/work/one",
       "source": "page"
     }
   },
@@ -25,7 +45,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-one"
+        "payload": "$root-prj-one-1"
       }
     },
     {
@@ -41,7 +61,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "$root-prj-one",
+          "root": "$root-prj-one-2",
           "separate": true,
           "geometry": null
         },
@@ -194,7 +214,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "$root-prj-one",
+            "root": "$root-prj-one-3",
             "title": "one"
           }
         }
@@ -278,12 +298,12 @@
             {
               "surface": "tab-bbbbbb",
               "plugin": "fixture-space-close",
-              "root": "$root-prj-one"
+              "root": "$root-prj-one-4"
             },
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "$root-prj-one"
+              "root": "$root-prj-one-4"
             }
           ]
         }
@@ -549,7 +569,7 @@
             {
               "surface": "tab-dddddd",
               "plugin": "fixture-space-close",
-              "root": "$root-prj-one"
+              "root": "$root-prj-one-4"
             }
           ]
         }

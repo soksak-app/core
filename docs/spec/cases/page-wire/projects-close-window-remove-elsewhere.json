@@ -6,12 +6,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "f3485c4c-44d6-47d7-95a4-1fb868210ee4",
+      "example": "6e71dd07-23c8-48ff-8969-ea428b6420ce",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "pf3485c4c-44d6-47d7-95a4-1fb868210ee4.1",
+      "example": "p6e71dd07-23c8-48ff-8969-ea428b6420ce.1",
       "source": "page"
     },
     "root-prj-one": {
@@ -21,7 +21,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "pf3485c4c-44d6-47d7-95a4-1fb868210ee4.2",
+      "example": "p6e71dd07-23c8-48ff-8969-ea428b6420ce.2",
       "source": "page"
     }
   },

@@ -95,12 +95,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p32e07943-5f52-4113-80ad-7deede775aa5.1",
+      "example": "p56b2f2af-3c66-4213-af54-68578979116a.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p32e07943-5f52-4113-80ad-7deede775aa5.2",
+      "example": "p56b2f2af-3c66-4213-af54-68578979116a.2",
       "source": "page"
     },
     "theme-4": {
@@ -148,7 +148,7 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "32e07943-5f52-4113-80ad-7deede775aa5",
+      "example": "56b2f2af-3c66-4213-af54-68578979116a",
       "source": "page"
     },
     "theme-5": {

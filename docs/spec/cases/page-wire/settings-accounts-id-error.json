@@ -7,52 +7,19 @@
     "notificationState"
   ],
   "variables": {
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "anchor-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "anchor-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
+      "example": "6e10d6ea-0077-4c9c-b7d1-cf0762f32d3d",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1791000000000462,
+      "example": 1796020165977000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 5000000802,
-      "source": "page"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "cf95db35-f5cb-4105-9b99-7be059a14803",
+      "example": 528577625,
       "source": "page"
     }
   },
@@ -284,15 +251,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 5
+                "count": "<measured>"
               }
             }
           ]

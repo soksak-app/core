@@ -84,12 +84,12 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T11:39:19.538+09:00",
+      "example": "2026-11-30T15:28:44.831+09:00",
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "ef4e73b6-d92e-47e7-94cb-a495aee55506",
+      "example": "99adb121-9728-4743-b3ed-a0714c681ff5",
       "source": "page"
     },
     "notices-bytes": {

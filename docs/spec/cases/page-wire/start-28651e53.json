@@ -1,5 +1,5 @@
 {
-  "name": "start-c399de7f",
+  "name": "start-28651e53",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -172,13 +172,13 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-one"
+        "payload": "$root-prj-one-1"
       }
     },
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -188,12 +188,12 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "$root-prj-one",
+          "root": "$root-prj-one-2",
           "separate": true,
           "geometry": null
         },
         "cids": [
-          "$generated-11"
+          "$generated-3"
         ]
       }
     },
@@ -262,7 +262,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-9",
+              "start": "$generated-2",
               "level": "info",
               "event": "workbench.project.operation",
               "fields": {
@@ -270,7 +270,7 @@
                 "project": "prj-one"
               },
               "cids": [
-                "$generated-11"
+                "$generated-3"
               ]
             }
           ]
@@ -288,7 +288,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "$root-prj-one",
+            "root": "$root-prj-one-3",
             "title": "one"
           }
         }
@@ -328,19 +328,19 @@
     }
   ],
   "variables": {
-    "generated-9": {
-      "type": "string",
-      "example": "6cbb69e4-fdfe-4d43-978b-c487393116d3",
-      "source": "page"
-    },
-    "generated-11": {
-      "type": "string",
-      "example": "p6cbb69e4-fdfe-4d43-978b-c487393116d3.1",
-      "source": "page"
-    },
     "root-prj-one": {
       "type": "string",
       "example": "/work/one",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "16a91380-f90a-456f-bc7e-cdc121ad61ab",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "p16a91380-f90a-456f-bc7e-cdc121ad61ab.1",
       "source": "page"
     },
     "theme-1": {
@@ -397,6 +397,21 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-prj-one-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-3": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
     }
   }
 }

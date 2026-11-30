@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.6",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.6",
       "source": "page"
     },
     "root-prj-three": {
@@ -16,7 +16,12 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "source": "page"
+    },
+    "root-prj-three-1": {
+      "type": "string",
+      "example": "/work/one",
       "source": "page"
     }
   },
@@ -129,7 +134,7 @@
             {
               "surface": "tab-one",
               "plugin": "beta",
-              "root": "$root-prj-three"
+              "root": "$root-prj-three-1"
             }
           ]
         }

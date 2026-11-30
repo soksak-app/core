@@ -10,12 +10,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pfa4df0b2-7855-4dde-82d8-2cbde41eef7f.1",
+      "example": "p7f99ca1f-574d-4d05-beca-b7ab252b20eb.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "fa4df0b2-7855-4dde-82d8-2cbde41eef7f",
+      "example": "7f99ca1f-574d-4d05-beca-b7ab252b20eb",
       "source": "page"
     },
     "root-prj-a": {
@@ -24,6 +24,21 @@
       "source": "page"
     },
     "root-prj-b": {
+      "type": "string",
+      "example": "/work/here",
+      "source": "page"
+    },
+    "root-prj-a-1": {
+      "type": "string",
+      "example": "/work/missing",
+      "source": "page"
+    },
+    "root-prj-a-2": {
+      "type": "string",
+      "example": "/work/here",
+      "source": "page"
+    },
+    "root-prj-b-1": {
       "type": "string",
       "example": "/work/here",
       "source": "page"
@@ -40,7 +55,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-a"
+        "payload": "$root-prj-a-1"
       }
     },
     {
@@ -54,7 +69,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-b"
+        "payload": "$root-prj-a-2"
       }
     },
     {
@@ -169,7 +184,7 @@
             {
               "surface": "tab-b",
               "plugin": "fixture-library",
-              "root": "$root-prj-b"
+              "root": "$root-prj-b-1"
             }
           ]
         }
@@ -185,7 +200,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-b"
+        "payload": "$root-prj-a-2"
       }
     },
     {

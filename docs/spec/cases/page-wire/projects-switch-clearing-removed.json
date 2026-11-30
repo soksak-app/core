@@ -6,12 +6,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.15",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.15",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.16",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.16",
       "source": "page"
     },
     "root-prj-clearing-removed": {
@@ -26,7 +26,42 @@
     },
     "generated-3": {
       "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-1": {
+      "type": "string",
+      "example": "/work/prj-clearing-removed",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-2": {
+      "type": "string",
+      "example": "/work/prj-clearing-removed",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-3": {
+      "type": "string",
+      "example": "/work/prj-clearing-removed",
+      "source": "page"
+    },
+    "root-prj-clearing-next-1": {
+      "type": "string",
+      "example": "/work/prj-clearing-next",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-4": {
+      "type": "string",
+      "example": "/work/prj-clearing-next",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-5": {
+      "type": "string",
+      "example": "/work/prj-clearing-next",
+      "source": "page"
+    },
+    "root-prj-clearing-removed-6": {
+      "type": "string",
+      "example": "/work/prj-clearing-next",
       "source": "page"
     }
   },
@@ -35,7 +70,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-clearing-removed"
+        "payload": "$root-prj-clearing-removed-1"
       }
     },
     {
@@ -51,7 +86,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-clearing-removed",
-          "root": "$root-prj-clearing-removed",
+          "root": "$root-prj-clearing-removed-2",
           "separate": true,
           "geometry": null
         },
@@ -163,7 +198,7 @@
         "payload": {
           "project": {
             "id": "prj-clearing-removed",
-            "root": "$root-prj-clearing-removed",
+            "root": "$root-prj-clearing-removed-3",
             "title": "one"
           }
         }
@@ -419,7 +454,7 @@
             {
               "surface": "tab-clearing-next",
               "plugin": "fixture",
-              "root": "$root-prj-clearing-next"
+              "root": "$root-prj-clearing-next-1"
             }
           ]
         }
@@ -435,7 +470,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-clearing-next"
+        "payload": "$root-prj-clearing-removed-4"
       }
     },
     {
@@ -451,7 +486,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-clearing-next",
-          "root": "$root-prj-clearing-next",
+          "root": "$root-prj-clearing-removed-5",
           "separate": true,
           "geometry": null
         },
@@ -531,7 +566,7 @@
         "payload": {
           "project": {
             "id": "prj-clearing-next",
-            "root": "$root-prj-clearing-next",
+            "root": "$root-prj-clearing-removed-6",
             "title": "one"
           }
         }

@@ -10,12 +10,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p91d038fe-8f5f-4be4-902f-3472b1fc70ff.1",
+      "example": "pc72ee036-01b2-4ca2-b856-c84ff51f3e3d.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "91d038fe-8f5f-4be4-902f-3472b1fc70ff",
+      "example": "c72ee036-01b2-4ca2-b856-c84ff51f3e3d",
       "source": "page"
     }
   },

@@ -171,12 +171,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p6f2931e5-ff78-4cdd-9e01-994a67233ef0.1",
+      "example": "pc826a344-f4bc-46d6-90b7-76173bc1a5cf.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "6f2931e5-ff78-4cdd-9e01-994a67233ef0",
+      "example": "c826a344-f4bc-46d6-90b7-76173bc1a5cf",
       "source": "page"
     }
   }

@@ -6,7 +6,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.17",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.17",
       "source": "page"
     },
     "root-prj-back": {
@@ -16,7 +16,22 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "source": "page"
+    },
+    "root-prj-back-1": {
+      "type": "string",
+      "example": "/work/back",
+      "source": "page"
+    },
+    "root-prj-back-2": {
+      "type": "string",
+      "example": "/work/back",
+      "source": "page"
+    },
+    "root-prj-back-3": {
+      "type": "string",
+      "example": "/work/back",
       "source": "page"
     }
   },
@@ -25,7 +40,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-back"
+        "payload": "$root-prj-back-1"
       }
     },
     {
@@ -41,7 +56,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-back",
-          "root": "$root-prj-back",
+          "root": "$root-prj-back-2",
           "separate": true,
           "geometry": null
         },
@@ -113,7 +128,7 @@
         "payload": {
           "project": {
             "id": "prj-back",
-            "root": "$root-prj-back",
+            "root": "$root-prj-back-3",
             "title": "one"
           }
         }

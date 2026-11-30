@@ -6,7 +6,7 @@
   "variables": {
     "notice-at-1": {
       "type": "string",
-      "example": "2026-11-30T11:40:04.605+09:00",
+      "example": "2026-11-30T15:29:23.547+09:00",
       "source": "page"
     },
     "theme-1": {
@@ -59,7 +59,7 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "ede9a2d6-be45-4aeb-a30c-9362b9df2d96",
+      "example": "8130f331-465b-4b65-8297-f3418f5a6f90",
       "source": "page"
     },
     "appearance": {

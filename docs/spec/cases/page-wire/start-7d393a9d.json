@@ -1,5 +1,5 @@
 {
-  "name": "start-5b9378ff",
+  "name": "start-7d393a9d",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -129,7 +129,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-project-retained-origin"
+        "payload": "$root-project-retained-origin-1"
       }
     },
     {
@@ -145,7 +145,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "project-retained-origin",
-          "root": "$root-project-retained-origin",
+          "root": "$root-project-retained-origin-2",
           "separate": true,
           "geometry": null
         },
@@ -241,7 +241,7 @@
         "payload": {
           "project": {
             "id": "project-retained-origin",
-            "root": "$root-project-retained-origin",
+            "root": "$root-project-retained-origin-3",
             "title": "one"
           }
         }
@@ -376,7 +376,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.24",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.24",
       "source": "page"
     },
     "root-project-retained-origin": {
@@ -390,6 +390,21 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-project-retained-origin-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-project-retained-origin-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-project-retained-origin-3": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
     }
   }
 }

@@ -4,47 +4,19 @@
   "replay": false,
   "reason": "overlayShow opens a native modal view in the window, and only the native host with a window produces its answer (docs/operations/examples.md#test-kinds).",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "page-identity": {
       "type": "string",
-      "example": "e3a1c7d2-5b9f-4e0a-8d2c-6f1b3a9e7c40",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 120,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "306bd787-5dcb-4244-a14b-625b1a23a6cf",
       "source": "page"
     },
     "record-ts-us": {
       "type": "integer",
-      "example": 1791000000000470,
+      "example": 1796020150675000,
       "source": "page"
     },
     "record-mono-ns": {
       "type": "integer",
-      "example": 5000000803,
+      "example": 329898042,
       "source": "page"
     }
   },

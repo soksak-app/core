@@ -3,15 +3,7 @@
   "description": "The page prepares one layout of one DOM surface of a plugin at 203,553.66 1360×413.33 in a plane at 7,83 on a display of three device pixels per point, and the host answers the syncSurfaces call with a rectangle that it fitted on the device pixels of scale 2.",
   "replay": false,
   "reason": "syncSurfaces places native surfaces in a window, and the Go producer runs only log and workspace calls without a window.",
-  "variables": {
-    "sync-request": {
-      "type": "object",
-      "example": {
-        "surfaces": []
-      },
-      "source": "page"
-    }
-  },
+  "variables": {},
   "steps": [
     {
       "call": {

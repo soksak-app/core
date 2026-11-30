@@ -4,13 +4,6 @@
   "replay": false,
   "reason": "setTheme and syncSurfaces apply the theme and the placement of the native window, and only the native host with a window produces their replies (docs/operations/examples.md#test-kinds).",
   "variables": {
-    "sync-request": {
-      "type": "object",
-      "example": {
-        "surfaces": []
-      },
-      "source": "page"
-    },
     "theme-1": {
       "type": "object",
       "example": {

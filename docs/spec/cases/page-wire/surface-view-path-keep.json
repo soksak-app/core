@@ -6,7 +6,7 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "810dd871-0887-4443-8bbd-aaa895cbfefa",
+      "example": "da671318-b513-4f95-96be-8339663f5844",
       "source": "page"
     }
   },

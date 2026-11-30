@@ -6,24 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "e3a1c7d2-5b9f-4e0a-8d2c-6f1b3a9e7c40",
+      "example": "71c64098-406e-4ad0-b5a8-eaababb965c8",
       "source": "page"
     },
     "record-ts-us": {
       "type": "integer",
-      "example": 1791000000000470,
+      "example": 1796020138205000,
       "source": "page"
     },
     "record-mono-ns": {
       "type": "integer",
-      "example": 5000000803,
-      "source": "page"
-    },
-    "sync-request": {
-      "type": "object",
-      "example": {
-        "surfaces": []
-      },
+      "example": 408120542,
       "source": "page"
     },
     "theme-1": {
@@ -76,7 +69,13 @@
     {
       "call": {
         "name": "syncSurfaces",
-        "payload": "$sync-request"
+        "payload": {
+          "settled": true,
+          "overlays": [],
+          "surfaces": [],
+          "titlebar": 40,
+          "declarations": []
+        }
       }
     },
     {

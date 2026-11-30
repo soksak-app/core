@@ -4,54 +4,19 @@
   "replay": false,
   "reason": "setTheme applies the theme of the native window, and only the native host with a window produces its refusal (docs/operations/examples.md#test-kinds).",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "page-identity": {
       "type": "string",
-      "example": "e3a1c7d2-5b9f-4e0a-8d2c-6f1b3a9e7c40",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 120,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
+      "example": "71c64098-406e-4ad0-b5a8-eaababb965c8",
       "source": "page"
     },
     "record-ts-us": {
       "type": "integer",
-      "example": 1791000000000470,
+      "example": 1796020138205000,
       "source": "page"
     },
     "record-mono-ns": {
       "type": "integer",
-      "example": 5000000803,
-      "source": "page"
-    },
-    "sync-request": {
-      "type": "object",
-      "example": {
-        "surfaces": []
-      },
+      "example": 408120542,
       "source": "page"
     },
     "theme-1": {
@@ -106,7 +71,13 @@
     {
       "call": {
         "name": "syncSurfaces",
-        "payload": "$sync-request"
+        "payload": {
+          "settled": true,
+          "overlays": [],
+          "surfaces": [],
+          "titlebar": 40,
+          "declarations": []
+        }
       }
     },
     {

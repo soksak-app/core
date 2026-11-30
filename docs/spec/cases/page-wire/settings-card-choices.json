@@ -183,12 +183,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "pf16fed2f-23ae-447d-a05b-e348a360e6fa.1",
+      "example": "pb13982f6-86f1-495e-bfe5-37b1258586c0.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "f16fed2f-23ae-447d-a05b-e348a360e6fa",
+      "example": "b13982f6-86f1-495e-bfe5-37b1258586c0",
       "source": "page"
     }
   }

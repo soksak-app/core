@@ -1,5 +1,5 @@
 {
-  "name": "start-2d379092",
+  "name": "start-ecfb24b5",
   "description": "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
   "replay": true,
   "window": true,
@@ -105,7 +105,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-begin"
+        "payload": "$root-prj-begin-1"
       }
     },
     {
@@ -121,7 +121,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-begin",
-          "root": "$root-prj-begin",
+          "root": "$root-prj-begin-2",
           "separate": true,
           "geometry": null
         },
@@ -193,7 +193,7 @@
         "payload": {
           "project": {
             "id": "prj-begin",
-            "root": "$root-prj-begin",
+            "root": "$root-prj-begin-3",
             "title": "one"
           }
         }
@@ -235,7 +235,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.9",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.9",
       "source": "page"
     },
     "root-prj-begin": {
@@ -249,6 +249,21 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-prj-begin-1": {
+      "type": "string",
+      "example": "/work/begin",
+      "source": "page"
+    },
+    "root-prj-begin-2": {
+      "type": "string",
+      "example": "/work/begin",
+      "source": "page"
+    },
+    "root-prj-begin-3": {
+      "type": "string",
+      "example": "/work/begin",
+      "source": "page"
     }
   }
 }

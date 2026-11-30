@@ -58,6 +58,13 @@
       "type": "string",
       "example": "ko",
       "source": "page"
+    },
+    "appearance": {
+      "type": "object",
+      "example": {
+        "mode": "light"
+      },
+      "source": "host"
     }
   },
   "steps": [
@@ -81,9 +88,7 @@
     },
     {
       "reply": {
-        "result": {
-          "mode": "light"
-        }
+        "result": "$appearance"
       }
     },
     {

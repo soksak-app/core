@@ -11,12 +11,12 @@
     },
     "generated-1": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.10",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.10",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
       "source": "page"
     },
     "appearance": {
@@ -25,6 +25,21 @@
         "mode": "light"
       },
       "source": "host"
+    },
+    "root-prj-theme-start-1": {
+      "type": "string",
+      "example": "/work/theme-start",
+      "source": "page"
+    },
+    "root-prj-theme-start-2": {
+      "type": "string",
+      "example": "/work/theme-start",
+      "source": "page"
+    },
+    "root-prj-theme-start-3": {
+      "type": "string",
+      "example": "/work/theme-start",
+      "source": "page"
     }
   },
   "steps": [
@@ -130,7 +145,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-theme-start"
+        "payload": "$root-prj-theme-start-1"
       }
     },
     {
@@ -146,7 +161,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-theme-start",
-          "root": "$root-prj-theme-start",
+          "root": "$root-prj-theme-start-2",
           "separate": true,
           "geometry": null
         },
@@ -218,7 +233,7 @@
         "payload": {
           "project": {
             "id": "prj-theme-start",
-            "root": "$root-prj-theme-start",
+            "root": "$root-prj-theme-start-3",
             "title": "one"
           }
         }

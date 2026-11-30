@@ -4,108 +4,18 @@
   "replay": false,
   "reason": "sidecarListen registers a session with the sidecar services of a window, and only the native host with a window and a sidecar answers it (docs/operations/examples.md#test-kinds).",
   "variables": {
-    "hidden-tab": {
-      "type": "string",
-      "example": "tab-bbbbbb",
-      "source": "page"
-    },
     "authorization": {
       "type": "string",
       "example": "notDetermined"
     },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "page-identity": {
-      "type": "string",
-      "example": "5d5e7510-e529-40f7-a7de-ce19b0cb926b",
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 23,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000055,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 4999599498,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1790999999999992,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 4999536206,
-      "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "generated-1": {
       "type": "string",
-      "example": "tab-6xjfr3",
+      "example": "tab-px4dt3",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "a77caa02-44e7-4b2c-94e6-949f73c6db18",
+      "example": "73c5ff6a-08ed-4e2e-a5bf-35464573a098",
       "source": "page"
     }
   },
@@ -118,7 +28,7 @@
     {
       "reply": {
         "result": {
-          "authorization": "notDetermined",
+          "authorization": "$authorization",
           "error": null
         }
       }
@@ -169,7 +79,7 @@
               "fields": {
                 "class": "lifecycle",
                 "level": "info",
-                "count": 1
+                "count": "<measured>"
               }
             },
             {
@@ -181,7 +91,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]
@@ -221,7 +131,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

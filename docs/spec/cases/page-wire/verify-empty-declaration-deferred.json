@@ -4,16 +4,6 @@
   "replay": false,
   "reason": "setTheme and syncSurfaces apply the theme and the placement of a window, and the Go producer runs only log and workspace calls without a window.",
   "variables": {
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "light",
-        "tokens": {
-          "--bg": "#fff"
-        }
-      },
-      "source": "page"
-    },
     "theme-1": {
       "type": "object",
       "example": {

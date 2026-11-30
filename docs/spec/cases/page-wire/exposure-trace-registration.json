@@ -6,52 +6,22 @@
   "variables": {
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000003507,
+      "example": 1796020132988000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5003051227,
+      "example": 385642791,
       "source": "page"
     },
     "page-identity": {
       "type": "string",
-      "example": "40d423ee-20cc-4003-a967-c64a77e628b0",
+      "example": "c398df48-4a98-4003-a810-b652fdb920c9",
       "source": "page"
     },
     "time-origin": {
       "type": "number",
-      "example": 1794612053926.292,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000003559,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5003103310,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000003677,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5003221852,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000004685,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 5004229393,
+      "example": 1796020132602.764,
       "source": "page"
     }
   },
@@ -94,8 +64,8 @@
               }
             },
             {
-              "ts_us": "$ts-us-2",
-              "mono_ns": "$mono-ns-2",
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.surface.registration",
@@ -110,8 +80,8 @@
               }
             },
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.surface.registration",
@@ -143,8 +113,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.trace.surface.registration",

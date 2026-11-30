@@ -4,122 +4,19 @@
   "replay": false,
   "reason": "The page writes its events through the host call log with its own clock readings, which the Go producer cannot reproduce without the page (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
     "page-identity": {
       "type": "string",
-      "example": "d75099a9-d8d6-4fc6-b5e5-49782a0edfe6",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 412,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "anchor-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "anchor-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 30,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
+      "example": "21268e6b-1ac8-4c64-86a0-0929f10875ce",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1790999999999766,
+      "example": 1796020139465000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 4999310997,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000840,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5000384497,
-      "source": "page"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "25fcadbc-aab4-4e33-b23d-870c70f87361",
+      "example": 372191250,
       "source": "page"
     }
   },
@@ -157,9 +54,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -169,9 +66,9 @@
               }
             },
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {

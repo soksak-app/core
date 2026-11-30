@@ -4,49 +4,19 @@
   "replay": false,
   "reason": "The wait for the presentation of the window needs a window, and the Go producer runs only the log and workspace calls without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000009883,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5009427976,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "adec5eac-e9e5-456d-b8f0-886dfc432085",
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000009883,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5009427976,
+      "example": "31d56e19-3da0-454f-8f09-8b657cbf06f7",
       "source": "page"
     },
     "ts-us-3": {
       "type": "integer",
-      "example": 1791000000009883,
+      "example": 1796020140228000,
       "source": "page"
     },
     "mono-ns-3": {
       "type": "integer",
-      "example": 5009427976,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000019394,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 5018938643,
+      "example": 371675167,
       "source": "page"
     }
   },
@@ -95,15 +65,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-4",
-              "mono_ns": "$mono-ns-4",
+              "ts_us": "$ts-us-3",
+              "mono_ns": "$mono-ns-3",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "frame",
                 "level": "debug",
-                "count": 10
+                "count": "<measured>"
               }
             }
           ]

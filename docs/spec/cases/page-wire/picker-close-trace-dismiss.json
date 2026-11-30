@@ -6,97 +6,27 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "3db0745e-2d7c-46f8-9773-ba46f81d4b33",
+      "example": "9f803ea3-8d7f-4b3f-a827-c875a4b4542e",
       "source": "page"
     },
     "picker-html": {
       "type": "string",
-      "example": "<div class=\"picker__head\">탭 1개</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"tab-osryw5\" data-active=\"true\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">main</span><small>?</small></button>",
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "integer",
-      "example": 19,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "integer",
-      "example": 1,
+      "example": "<div class=\"picker__head\">탭 1개</div><button class=\"picker__item\" data-expose=\"core.picker.item\" type=\"button\" data-key=\"tab-acbqky\" data-active=\"true\" data-command=\"core.picker.pick\" data-params=\"{&quot;index&quot;:0}\"><svg data-expose=\"core.picker.item-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"></svg><span class=\"picker__name\" data-expose=\"core.picker.item-name\">? main</span><small></small></button>",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1790999999999607,
+      "example": 1796020157633000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 4999151497,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000797,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5000341622,
+      "example": 424389042,
       "source": "page"
     },
     "authorization": {
       "type": "string",
       "example": "notDetermined"
-    },
-    "clock-ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-2": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-2": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-3": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-3": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-4": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-4": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "clock-ts-us-5": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns-5": {
-      "type": "integer",
-      "example": 5000000789
     }
   },
   "steps": [
@@ -178,8 +108,8 @@
         "result": {
           "x": 2,
           "y": 2,
-          "w": 1,
-          "h": 1
+          "w": 0,
+          "h": 0
         }
       }
     },
@@ -239,15 +169,15 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-3",
-              "mono_ns": "$mono-ns-3",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 3
+                "count": "<measured>"
               }
             }
           ]

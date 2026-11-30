@@ -6,12 +6,12 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "p4ac16ffd-8bf7-4763-a175-747187f56a41.1",
+      "example": "p8f0bbd3f-749b-4d35-ba1d-6ab464701493.1",
       "source": "page"
     },
     "generated-2": {
       "type": "string",
-      "example": "p4ac16ffd-8bf7-4763-a175-747187f56a41.2",
+      "example": "p8f0bbd3f-749b-4d35-ba1d-6ab464701493.2",
       "source": "page"
     }
   },

@@ -4,28 +4,13 @@
   "replay": false,
   "reason": "The view calls reach the page as the notice view-call of a view that the host runs in a window, which the Go producer does not run (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000288421,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5287965747,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "0b6e1f5c-3d2a-4b7e-9c1d-2f4a6b8c0d1e",
-      "source": "page"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "42660932-b435-4cc2-b5f3-9f18e5da9971",
+      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
       "source": "page"
     }
   },
-  "start": "start-3ec2d7ec",
+  "start": "start-ad7d1714",
   "steps": [
     {
       "call": {
@@ -101,7 +86,7 @@
         "payload": {
           "id": 2,
           "result": null,
-          "page": "$generated-1",
+          "page": "$page-identity",
           "generation": 1,
           "surface": "probe-surface"
         }

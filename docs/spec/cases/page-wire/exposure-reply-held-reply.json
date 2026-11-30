@@ -6,22 +6,22 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
+      "example": "641e574b-2096-4a3f-8c92-b4a2d9b2d057",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000000495,
+      "example": 1796020132604000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5000000835,
+      "example": 43770541,
       "source": "page"
     },
     "micros-1": {
       "type": "integer",
-      "example": 19,
+      "example": 30,
       "source": "page"
     }
   },

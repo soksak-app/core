@@ -4,62 +4,9 @@
   "replay": false,
   "reason": "The tab sessions read and write the tab-sessions files of the configuration directory and the document regions read the state of a window; the producer builds neither state (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "page-start": {
-      "type": "string",
-      "example": "9b2f6c1e-4d7a-4e8b-9f3a-2c5d8e1a7b60",
-      "source": "page"
-    },
-    "clock-trip-us": {
-      "type": "integer",
-      "example": 120,
-      "source": "page"
-    },
-    "clock-resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "gated-ts-us": {
-      "type": "integer",
-      "example": 1791000000000462,
-      "source": "page"
-    },
-    "gated-mono-ns": {
-      "type": "integer",
-      "example": 5000000795,
-      "source": "page"
-    },
-    "record-ts-us": {
-      "type": "integer",
-      "example": 1791000000000470,
-      "source": "page"
-    },
-    "record-mono-ns": {
-      "type": "integer",
-      "example": 5000000803,
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "52d2c09b-7069-454c-8de6-e60ecf4662c2",
+      "example": "7dad12ab-beb2-498b-9b81-1b708a6e8100",
       "source": "page"
     }
   },

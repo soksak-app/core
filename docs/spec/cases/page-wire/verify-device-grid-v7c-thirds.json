@@ -8,16 +8,9 @@
       "type": "string",
       "example": "notDetermined"
     },
-    "sync-request": {
-      "type": "object",
-      "example": {
-        "surfaces": []
-      },
-      "source": "page"
-    },
     "generated-1": {
       "type": "string",
-      "example": "ac4d7b49-b16b-4259-b9ab-bcf22b5ca43e",
+      "example": "6c8b2edd-6cee-4514-9e86-b6474dc83270",
       "source": "page"
     }
   },
@@ -120,7 +113,7 @@
               "fields": {
                 "class": "input",
                 "level": "debug",
-                "count": 1
+                "count": "<measured>"
               }
             }
           ]

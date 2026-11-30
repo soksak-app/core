@@ -48,7 +48,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "4d64e871-d545-412c-836a-0e3ed9895aa2",
+      "example": "adfb7ae2-6da2-4964-938a-419f5c1e6821",
       "source": "page"
     }
   }

@@ -3,23 +3,7 @@
   "description": "The page starts at the library, reads the empty registry, the tab state file and the tab session list, and reports its window ready once the tab state store is open.",
   "replay": false,
   "reason": "The page start sends the theme of the window and reports the window ready (setTheme, windowReady), which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
-  "variables": {
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#000"
-        }
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    }
-  },
+  "variables": {},
   "steps": [
     {
       "call": {
@@ -32,9 +16,18 @@
     {
       "reply": {
         "result": {
-          "common": {},
-          "pluginData": {},
+          "common": {
+            "diagnostics.performance": true,
+            "diagnostics.log": {
+              "lifecycle": "trace",
+              "input": "trace",
+              "call": "trace",
+              "io": "trace",
+              "frame": "trace"
+            }
+          },
           "projects": [],
+          "pluginData": {},
           "open": []
         }
       }

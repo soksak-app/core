@@ -10,7 +10,7 @@
     },
     "page-identity": {
       "type": "string",
-      "example": "010fc4e6-c2c4-464a-b903-b8d6d742d903",
+      "example": "c7efce62-4c7e-4661-95c9-57d05b4dd3bb",
       "source": "page"
     }
   },

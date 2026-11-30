@@ -6,42 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "d75099a9-d8d6-4fc6-b5e5-49782a0edfe6",
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1791000000009511,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 5009055956,
+      "example": "21268e6b-1ac8-4c64-86a0-0929f10875ce",
       "source": "page"
     },
     "ts-us-1": {
       "type": "integer",
-      "example": 1791000000008929,
+      "example": 1796020139465000,
       "source": "page"
     },
     "mono-ns-1": {
       "type": "integer",
-      "example": 5008473331,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000009503,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5009047164,
-      "source": "page"
-    },
-    "generated-1": {
-      "type": "string",
-      "example": "6d1ae6e4-d99c-4cb9-93a2-5a55821348e9",
+      "example": 372191250,
       "source": "page"
     }
   },
@@ -79,9 +54,9 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "<measured>",
-              "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "ts_us": "$ts-us-1",
+              "mono_ns": "$mono-ns-1",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {

@@ -6,17 +6,17 @@
   "variables": {
     "op-cid-1": {
       "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901231.1",
+      "example": "pcd2accba-5847-4416-8d30-586ec26961ce.8",
       "source": "page"
     },
     "op-cid-2": {
       "type": "string",
-      "example": "p5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901232.1",
+      "example": "pcd2accba-5847-4416-8d30-586ec26961ce.9",
       "source": "page"
     },
     "generated-3": {
       "type": "string",
-      "example": "3141d378-ed64-4cb7-a627-ca9df3a3de7b",
+      "example": "cd2accba-5847-4416-8d30-586ec26961ce",
       "source": "page"
     }
   },
@@ -436,7 +436,7 @@
               "fields": {
                 "class": "call",
                 "level": "info",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

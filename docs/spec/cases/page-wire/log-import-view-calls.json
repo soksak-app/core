@@ -4,42 +4,9 @@
   "replay": false,
   "reason": "The page writes its events through the host call log with its own clock readings, which the Go producer cannot reproduce without the page (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
     "page-identity": {
       "type": "string",
-      "example": "36c4bca7-a579-4864-a3f0-08cf492e7c98",
-      "source": "page"
-    },
-    "trip-us-1": {
-      "type": "number",
-      "example": 0,
-      "source": "page"
-    },
-    "resolution-us-1": {
-      "type": "number",
-      "example": 1,
-      "source": "page"
-    },
-    "started-at-1": {
-      "type": "number",
-      "example": 0,
+      "example": "26ee2efc-7dad-417b-947f-83c16d8d2e42",
       "source": "page"
     }
   },

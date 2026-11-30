@@ -6,37 +6,27 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "5a0c9e7b-1f2d-4c3e-8b4a-6d7e8f901234",
-      "source": "page"
-    },
-    "ts-us-1": {
-      "type": "integer",
-      "example": 1791000000000480,
-      "source": "page"
-    },
-    "mono-ns-1": {
-      "type": "integer",
-      "example": 5000000820,
+      "example": "641e574b-2096-4a3f-8c92-b4a2d9b2d057",
       "source": "page"
     },
     "micros-1": {
       "type": "integer",
-      "example": 31,
+      "example": 140,
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1791000000000481,
+      "example": 1796020132604000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 5000000821,
+      "example": 43770541,
       "source": "page"
     },
     "micros-2": {
       "type": "integer",
-      "example": 44,
+      "example": 53,
       "source": "page"
     }
   },
@@ -133,8 +123,8 @@
           "action": "batch",
           "events": [
             {
-              "ts_us": "$ts-us-1",
-              "mono_ns": "$mono-ns-1",
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
               "level": "debug",
               "event": "workbench.command",

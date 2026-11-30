@@ -9,7 +9,7 @@
   "variables": {
     "generated-1": {
       "type": "string",
-      "example": "1c67fe83-4bd6-4e7c-ac9a-795f8f5fa198",
+      "example": "21ee2ac7-894d-49b8-a52c-e3064e095fd8",
       "source": "page"
     }
   },
@@ -41,7 +41,7 @@
               "fields": {
                 "class": "call",
                 "level": "debug",
-                "count": 2
+                "count": "<measured>"
               }
             }
           ]

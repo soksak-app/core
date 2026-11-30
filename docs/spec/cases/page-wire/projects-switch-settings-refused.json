@@ -4,14 +4,9 @@
   "replay": false,
   "reason": "The case holds the host calls of a window (windowReady, projectOpen, projectShown, windowState, sidecarsRetain and the notices of the window), which the Go producer does not run; the workspace replies are the state of the registry, which the producer builds no project for (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "generated-1": {
-      "type": "string",
-      "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
-      "source": "page"
-    },
     "generated-2": {
       "type": "string",
-      "example": "p98e02140-4431-4d5e-9edf-648b58b11e48.11",
+      "example": "p347e9109-e8ce-49eb-9034-f3377b4fae82.11",
       "source": "page"
     },
     "root-prj-one": {
@@ -23,6 +18,26 @@
       "type": "string",
       "example": "/work/refused",
       "source": "page"
+    },
+    "root-prj-one-1": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-2": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "root-prj-one-3": {
+      "type": "string",
+      "example": "/work/one",
+      "source": "page"
+    },
+    "generated-3": {
+      "type": "string",
+      "example": "347e9109-e8ce-49eb-9034-f3377b4fae82",
+      "source": "page"
     }
   },
   "start": "start-77ad3034",
@@ -30,7 +45,7 @@
     {
       "call": {
         "name": "projectFolder",
-        "payload": "$root-prj-one"
+        "payload": "$root-prj-one-1"
       }
     },
     {
@@ -46,7 +61,7 @@
         "name": "projectOpen",
         "payload": {
           "id": "prj-one",
-          "root": "$root-prj-one",
+          "root": "$root-prj-one-2",
           "separate": true,
           "geometry": null
         },
@@ -143,7 +158,7 @@
         "payload": {
           "project": {
             "id": "prj-one",
-            "root": "$root-prj-one",
+            "root": "$root-prj-one-3",
             "title": "one"
           }
         }
@@ -249,7 +264,7 @@
             {
               "ts_us": "<measured>",
               "mono_ns": "<measured>",
-              "start": "$generated-1",
+              "start": "$generated-3",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
