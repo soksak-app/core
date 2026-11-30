@@ -18,9 +18,11 @@ for (const app of Object.values(APPS)) {
     await s.until("core.grid", (grid) => card(grid, born) !== undefined, "the split did not add a card");
     const grid = await s.get("core.grid");
     const lines = card(grid, own);
-    // Narrows the start card to 130pt. At this width five tools and the title do not fit on one line.
+    // Narrows the start card toward its least width. At this width the tools and the title do not fit on one line, so the head folds
+    // its tools into the ⋯ menu, with the kept tools beside it (menu) or alone (all), as the widths of the tools give the stage
+    // (packages/workbench/head-fit.js, docs/spec/example-model.md#card-tabs).
     await s.run("core.boundary.move", { axis: "x", line: lines.c1, position: grid.lines.x[lines.c0] + 136 });
-    const narrow = await s.until("core.grid", (value) => card(value, own).w <= 140 && card(value, own).acts?.tools === "menu",
+    const narrow = await s.until("core.grid", (value) => card(value, own).w <= 140 && ["menu", "all"].includes(card(value, own).acts?.tools),
       "the narrow card did not fold its tools into the menu");
     const acts = card(narrow, own).acts;
     assert.equal(acts.fit, "one", `the narrow card does not keep its title: ${JSON.stringify(acts)}`);
