@@ -172,6 +172,10 @@ func (s *Shell) askedCloseCard(id string) (bool, error) {
 	if err := s.paneCard(id); err != nil {
 		return false, err
 	}
+	// A fullscreen arrangement refuses the close before the layout is asked, as closeCard of packages/workbench/plane.js does.
+	if err := s.layoutChangeable(id); err != nil {
+		return false, err
+	}
 	if !s.planes.CanClose(id) {
 		return false, fmt.Errorf("card %s cannot close", id)
 	}

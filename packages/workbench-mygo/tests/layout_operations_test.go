@@ -1433,3 +1433,14 @@ func TestTheTabsOfANewSpaceAreStoredWithANullOrigin(t *testing.T) {
 		t.Fatalf("the new space holds no tab: %s", f.stored())
 	}
 }
+
+// A close of the only card of a fullscreen arrangement is refused because the card is fullscreen, as closeCard of
+// packages/workbench/plane.js refuses it before it asks whether the layout can close the card.
+func TestClosingTheOnlyFullscreenCardIsRefusedForTheFullscreen(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cardNode("main", tab("tab-aaaaaa", "notes"))))
+	f.run(t, "core.card.fullscreen", `{"card":"main"}`)
+	want := "card main: the layout does not change while card main is fullscreen; restore the arrangement first"
+	if _, err := f.apply("core.card.close", `{"card":"main"}`); err == nil || err.Error() != want {
+		t.Fatalf("the close of the only fullscreen card failed with %v, want %s", err, want)
+	}
+}
