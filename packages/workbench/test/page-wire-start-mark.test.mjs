@@ -66,47 +66,47 @@ async function play(wire, steps) {
   }
 }
 
-test("a replay with a start member and a mark after the start passes", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
-  try {
-    writeCase(directory, "start-1", { steps: START_STEPS });
-    writeCase(directory, "replay-with-start", { start: "start-1", steps: OWN_STEPS });
-    const wire = openPageWire("replay-with-start", pathToFileURL(`${directory}/`));
-    await play(wire, START_STEPS);
-    wire.markStart();
-    await play(wire, OWN_STEPS);
-    await wire.finish();
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+test("a replay with a start member and a mark after the start passes", async () => withRecord(undefined, async () => {
+    const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+    try {
+      writeCase(directory, "start-1", { steps: START_STEPS });
+      writeCase(directory, "replay-with-start", { start: "start-1", steps: OWN_STEPS });
+      const wire = openPageWire("replay-with-start", pathToFileURL(`${directory}/`));
+      await play(wire, START_STEPS);
+      wire.markStart();
+      await play(wire, OWN_STEPS);
+      await wire.finish();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+}));
 
-test("a replay without a start member refuses the mark", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
-  try {
-    writeCase(directory, "replay-without-start", { steps: [...START_STEPS, ...OWN_STEPS] });
-    const wire = openPageWire("replay-without-start", pathToFileURL(`${directory}/`));
-    await play(wire, [...START_STEPS, ...OWN_STEPS]);
-    assert.throws(() => wire.markStart(), { message: "replay-without-start: the test starts the page, so the case names its start case in start" });
-    await wire.finish();
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+test("a replay without a start member refuses the mark", async () => withRecord(undefined, async () => {
+    const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+    try {
+      writeCase(directory, "replay-without-start", { steps: [...START_STEPS, ...OWN_STEPS] });
+      const wire = openPageWire("replay-without-start", pathToFileURL(`${directory}/`));
+      await play(wire, [...START_STEPS, ...OWN_STEPS]);
+      assert.throws(() => wire.markStart(), { message: "replay-without-start: the test starts the page, so the case names its start case in start" });
+      await wire.finish();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+}));
 
-test("a mark after the own steps refuses the replay with the steps played", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
-  try {
-    writeCase(directory, "start-1", { steps: START_STEPS });
-    writeCase(directory, "mark-at-wrong-step", { start: "start-1", steps: OWN_STEPS });
-    const wire = openPageWire("mark-at-wrong-step", pathToFileURL(`${directory}/`));
-    await play(wire, [...START_STEPS, ...OWN_STEPS]);
-    assert.throws(() => wire.markStart(), { message: "mark-at-wrong-step: the start ended after 4 steps, and the start case start-1 holds 2" });
-    await wire.finish();
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+test("a mark after the own steps refuses the replay with the steps played", async () => withRecord(undefined, async () => {
+    const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));
+    try {
+      writeCase(directory, "start-1", { steps: START_STEPS });
+      writeCase(directory, "mark-at-wrong-step", { start: "start-1", steps: OWN_STEPS });
+      const wire = openPageWire("mark-at-wrong-step", pathToFileURL(`${directory}/`));
+      await play(wire, [...START_STEPS, ...OWN_STEPS]);
+      assert.throws(() => wire.markStart(), { message: "mark-at-wrong-step: the start ended after 4 steps, and the start case start-1 holds 2" });
+      await wire.finish();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+}));
 
 test("a recording without a start member writes start-<hash> and the own steps after the mark", async () => {
   const directory = mkdtempSync(join(tmpdir(), "page-wire-start-mark-"));

@@ -4,6 +4,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openPageWire } from "./runtime/page-wire.js";
 
+// The tests judge the replay of the reader, so each opens its wire with no recording, also inside a run that records every case.
+function openReplay(name) {
+  const saved = process.env.PAGE_WIRE_RECORD;
+  delete process.env.PAGE_WIRE_RECORD;
+  try {
+    return openPageWire(name);
+  } finally {
+    if (saved !== undefined) process.env.PAGE_WIRE_RECORD = saved;
+  }
+}
+
 const snapshot = { kind: "snapshot" };
 const flush = { action: "batch", events: [] };
 const settings = { kind: "settings", id: null, patch: { left: false }, remove: [] };
@@ -17,7 +28,7 @@ const orders = {
 
 for (const [name, calls] of Object.entries(orders)) {
   test(`the reader answers every call of the case in ${name}`, async () => {
-    const wire = openPageWire("page-wire-reader-log-order");
+    const wire = openReplay("page-wire-reader-log-order");
     const answers = [];
     for (const [call, payload] of calls) answers.push(await wire.call(call, payload));
     assert.equal(answers.length, calls.length);
@@ -26,25 +37,25 @@ for (const [name, calls] of Object.entries(orders)) {
 }
 
 test("a call of the other stream that deviates from its step fails", async () => {
-  const wire = openPageWire("page-wire-reader-log-order");
+  const wire = openReplay("page-wire-reader-log-order");
   await assert.rejects(wire.call("workspace", settings), /step 0: call\.payload\.kind/);
   await assert.rejects(wire.finish(), /page-wire-reader-log-order: step 0/);
 });
 
 test("a log call that deviates from the log step fails", async () => {
-  const wire = openPageWire("page-wire-reader-log-order");
+  const wire = openReplay("page-wire-reader-log-order");
   await assert.rejects(wire.call("log", { action: "batch", events: [{ level: "info" }] }), /step 2: call\.payload\.events/);
   await assert.rejects(wire.finish(), /step 2/);
 });
 
 test("a log call after the last log step fails", async () => {
-  const wire = openPageWire("page-wire-reader-log-order");
+  const wire = openReplay("page-wire-reader-log-order");
   await wire.call("log", flush);
   await assert.rejects(wire.call("log", flush), /after the last log step of the case/);
 });
 
 test("finish names the log step that the page did not play", async () => {
-  const wire = openPageWire("page-wire-reader-log-order");
+  const wire = openReplay("page-wire-reader-log-order");
   await wire.call("workspace", snapshot);
   await wire.call("workspace", settings);
   await assert.rejects(wire.finish(), /1 log steps of the case were not played, starting with .*"batch"/);
@@ -62,7 +73,7 @@ function holdAll(wire) {
 }
 
 test("release settles the held reply of the step that its key names, in any order", async () => {
-  const wire = openPageWire("page-wire-reader-held-order");
+  const wire = openReplay("page-wire-reader-held-order");
   const { settled, pending } = holdAll(wire);
   wire.release(4);
   wire.release("log");
@@ -73,7 +84,7 @@ test("release settles the held reply of the step that its key names, in any orde
 });
 
 test("release without a key settles the oldest held reply, and a name settles the oldest reply of that call", async () => {
-  const wire = openPageWire("page-wire-reader-held-order");
+  const wire = openReplay("page-wire-reader-held-order");
   const { settled, pending } = holdAll(wire);
   wire.release("workspace");
   wire.release("workspace");
@@ -84,7 +95,7 @@ test("release without a key settles the oldest held reply, and a name settles th
 });
 
 test("release of a key that no held reply has fails and is kept as a failure", async () => {
-  const wire = openPageWire("page-wire-reader-held-order");
+  const wire = openReplay("page-wire-reader-held-order");
   const { pending } = holdAll(wire);
   assert.throws(() => wire.release(1), /page-wire-reader-held-order: release found no held reply of step 1/);
   assert.throws(() => wire.release("pluginsRun"), /release found no held reply of "pluginsRun"/);
