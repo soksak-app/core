@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: 디자인이 hover 색을 주지 않으므로 hover한 mygo theme swatch 이름이 fg2를 유지해요.
 - F1762: web theme swatch 이름이 디자인처럼 fg2예요.
 - F1762: web 계정 행과 setup 항목 control이 점선 box 없는 column이에요. 점선 box는 browse card만 가져요.
 - F1762: mygo 설치됨 page가 spec의 browse card를 그려요: 제목, 문구, 점선 box, search icon이 있는 primary button.

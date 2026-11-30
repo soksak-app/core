@@ -65,3 +65,21 @@ func TestTheDefaultStatesOfTheSettingsControlsDrawFg2(t *testing.T) {
 		})
 	}
 }
+
+// The design gives the name of a theme swatch no hover color (.c-theme-n), so a hovered swatch that is not chosen keeps its name in fg2,
+// as the page keeps it.
+func TestTheHoveredThemeNameKeepsFg2(t *testing.T) {
+	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
+	f.clickQuiet("core.chrome.settings", "")
+	f.runQuiet("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
+	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "appearance"})
+	box, ok := f.tester.Find("nord")
+	if !ok {
+		t.Fatalf("the swatch nord is not drawn; texts %q", f.tester.Texts())
+	}
+	f.tester.Move(box.X+box.W/2, box.Y+box.H/2)
+	f.tester.Frame()
+	if count, _ := fg2Glyphs(t, f, "nord"); count == 0 {
+		t.Fatal("the hovered name nord has no pixel of the token fg2")
+	}
+}

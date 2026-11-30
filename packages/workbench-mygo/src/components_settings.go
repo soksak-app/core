@@ -376,10 +376,8 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 	slit, between := pane.themePairGap, ui.Hex(colors["bg"])
 	on := control.On != nil && *control.On
 	button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
+	// The name is fg2 and the chosen name fg; the design gives the name no hover color (.c-theme-n).
 	name, frame := s.palette.Fg2, ui.Transparent
-	if button.Hovered() {
-		name = s.palette.Fg
-	}
 	if on {
 		name, frame = s.palette.Fg, s.palette.Rail
 	}
