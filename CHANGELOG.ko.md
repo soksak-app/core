@@ -3,6 +3,12 @@
 
 [English](CHANGELOG.md)
 
+## 2026-11-30
+- F1774-39: mygo chip strip은 layout 안에 tab margin을 둔다.
+- F1774-38: mygo의 tabs set tab strip은 디자인의 chip을 그린다.
+- F1774-37: surface input 경로가 divider에 전달하는 web 누름은 focus를 지운다.
+- F1773-3: 같은 process의 다른 view가 load하는 동안 닫히는 view는 그 load가 끝날 때까지 page를 유지한다.
+
 ## 2026-11-29
 - F1775: 세트 삭제 전 질문은 그 세트를 고른 카드를 적고, 삭제된 세트가 그 카드에 돌아오지 않는다.
 - F1774-5: 설정이 갖고 있지 않은 세트를 고른 card 변은 열리지 않고 창은 그려진다.

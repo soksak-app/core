@@ -3,6 +3,12 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-11-30
+- F1774-39: The mygo chip strip keeps the tab margin in its layout.
+- F1774-38: The mygo tab strip of a tabs set draws the chips of the design.
+- F1774-37: A web press that the surface input path delivers to a divider clears the focus.
+- F1773-3: A view that closes while another view of its process loads keeps its page until that load ends.
+
 ## 2026-11-29
 - F1775: The question before deleting a set names the cards that chose it, and a deleted set does not come back on them.
 - F1774-5: A card side whose set the settings do not hold opens nothing, and the window draws.
