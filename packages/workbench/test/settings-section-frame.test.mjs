@@ -53,6 +53,8 @@ function shape(section) {
     if (child.matches("p.set-group__desc")) return "desc";
     if (child.matches("div.set-box")) return "box";
     if (child.matches("div.set-order-block")) return "card";
+    // The look preview is its own box, the container of its cards (docs/spec/settings.md#look).
+    if (child.matches("div.set-preview")) return "card";
     if (child.matches("div.sets")) return "sets";
     if (child.matches("div.set-tool")) return "tool";
     return `after:${child.tagName.toLowerCase()}.${child.className}`;

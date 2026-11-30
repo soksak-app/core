@@ -39,8 +39,10 @@ export function letterMark({ name, id }) {
  * (.c-card), a component that draws its own card, such as an Order, placed inside that box as sideGridC of the design does, and the parts that the design draws under
  * it, such as a line of shortcuts or a fix button (docs/spec/settings.md#controls). A declared section carries its id as data-group.
  */
-export function section({ id = null, label = null, description = null, rows = null, card = null, before = [], after = [], row = null }) {
-  if ((rows === null) === (card === null)) throw new Error("a Section takes either rows or a card");
+export function section({ id = null, label = null, description = null, rows = null, card = null, content = null, before = [], after = [], row = null }) {
+  // A Section draws its rows or its card in the box of the rows, or its content, a part that is its own box such as the look preview,
+  // without that box (docs/spec/settings.md#look).
+  if ([rows, card, content].filter((part) => part !== null).length !== 1) throw new Error("a Section takes one of rows, a card or a content");
   const el = element("section", "set-group");
   if (id !== null) el.dataset.group = id;
   // A section whose parts all follow one key, such as an Order with the line after its box, is drawn again as a whole for that key.
@@ -49,7 +51,8 @@ export function section({ id = null, label = null, description = null, rows = nu
   if (description !== null && description !== "") el.append(element("p", "set-group__desc", description));
   // The parts before the box stand between the description and the box, as the tool row of Installed (docs/spec/settings.md#installed).
   el.append(...before);
-  if (card !== null) {
+  if (content !== null) el.append(content, ...after);
+  else if (card !== null) {
     const box = element("div", "set-box");
     box.append(card);
     el.append(box, ...after);

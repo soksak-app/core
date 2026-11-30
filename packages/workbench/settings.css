@@ -609,7 +609,6 @@
   background: var(--bg0);
   border: var(--bw) solid var(--line);
   border-radius: var(--set-preview-radius);
-  margin-bottom: var(--set-grp-gap);
 }
 
 .set-preview__card {
@@ -1230,6 +1229,8 @@
   align-items: center;
   gap: var(--set-slider-gap);
   width: var(--fill);
+  /* The range input has an intrinsic width of 129 px, which the automatic minimum would keep in a narrower row. */
+  min-width: 0;
 }
 
 .set-range {

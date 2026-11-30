@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web look 미리보기는 rows 상자 없이 group 안에 서고, web slider는 badge 옆에서 control 열 폭으로 줄어든다.
 - F1766: page-wire 폴더 확인은 물어본 폴더의 root로 답하고, test는 응답을 호출의 함수로 선언할 수 있다.
 - F1546-1, F1546-4, F1451: 모든 workbench test가 자신의 page-wire case를 다시 기록하고, 어떤 test의 것도 아닌 start case를 지웠다.
 - F1770: 기록이 다시 쓰는 start case는 자신이 쓰는 이전 start case의 변수를 선언한다.
