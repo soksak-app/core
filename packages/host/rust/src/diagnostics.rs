@@ -925,6 +925,28 @@ fn process_exit_answer(pid: i32, exited: bool, end: Option<&str>) -> Result<Valu
 /// deletes the directory after checking.
 fn capture_still(window: &Window) -> Result<Value, Failure> {
     let platform = platform::current().map_err(internal)?;
+    // A still shows the window as the workbench presented the state of the call, so it waits for that presentation; a workbench in
+    // native UI draws a change in its next frame, and the window server holds the frame before it until then.
+    let (presented_tx, presented_rx) = std::sync::mpsc::channel();
+    let presenting = window.clone();
+    on_main(window, move || {
+        presenting
+            .after_presentation(move |presented| {
+                if presented_tx.send(presented).is_err() {
+                    log_error(
+                        "still presentation",
+                        "the still ended before the presentation",
+                    );
+                }
+            })
+            .map_err(|error| error.to_string())
+    })
+    .map_err(internal)?;
+    presented_rx.recv().map_err(internal)?.map_err(|error| {
+        internal(format!(
+            "the workbench did not present the state of the still: {error}"
+        ))
+    })?;
     let held = window.clone();
     let numbers = on_main(window, move || platform.window_numbers(&held)).map_err(internal)?;
     if numbers.is_empty() {

@@ -1290,6 +1290,17 @@ func captureStill(h *Host, s *Surfaces, c *endpointConn) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// A still shows the window as the workbench presented the state of the call, so it waits for that presentation; a workbench in
+	// native UI draws a change in its next frame, and the window server holds the frame before it until then.
+	presented := make(chan error, 1)
+	var asked error
+	mainThreadStep(func() { asked = s.window.AfterPresentation(func(err error) { presented <- err }) })
+	if asked == nil {
+		asked = <-presented
+	}
+	if asked != nil {
+		return "", fmt.Errorf("the workbench did not present the state of the still: %w", asked)
+	}
 	var numbers []int
 	mainThreadStep(func() { numbers, err = capture.WindowNumbers(s.window.NativeWindow()) })
 	if err != nil {
