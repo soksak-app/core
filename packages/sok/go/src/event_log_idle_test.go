@@ -352,3 +352,42 @@ func TestAFlushOfAWriterThatEndedSaysSo(t *testing.T) {
 		t.Fatalf("Flush of a writer that ended returned %v", err)
 	}
 }
+
+// A placed event follows every event that the source stored before it, also while the writer is awake between two drains, so the
+// position of a test mark bounds the records of the test (docs/spec/logging.md#test-marks).
+// contract: log.test-marks.placed-after-earlier-records
+func TestAPlacedEventFollowsTheSourceEventsStoredBeforeItWhileTheWriterIsAwake(t *testing.T) {
+	w := idleLog(t, time.Hour)
+	log, source := w.log, w.source
+	// The first event wakes the writer, which stays awake for the interval; the flush returns after it was written.
+	log.Emit(LevelInfo, "host.idle.first", map[string]any{})
+	if err := log.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	source.hold("native.idle.before")
+	placed, err := log.EmitPlaced(LevelInfo, "host.idle.placed", json.RawMessage(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	log.Close()
+	data, err := os.ReadFile(log.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	seqOf := func(event string) uint64 {
+		for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			var record struct {
+				Seq   uint64 `json:"seq"`
+				Event string `json:"event"`
+			}
+			if json.Unmarshal([]byte(line), &record) == nil && record.Event == event {
+				return record.Seq
+			}
+		}
+		t.Fatalf("%s was not stored: %s", event, data)
+		return 0
+	}
+	if native := seqOf("native.idle.before"); native > placed || seqOf("host.idle.placed") != placed {
+		t.Fatalf("the source event stored before the placed event has seq %d, the placed event %d: %s", native, placed, data)
+	}
+}

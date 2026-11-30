@@ -1606,6 +1606,7 @@ Items:
 | `log.writer.error-wakes-the-writer` | An event of level `error` is written without waiting for the batch interval. | all |
 | `log.writer.files-are-private` | The log folder has mode 0700 and the log file has mode 0600. | all |
 | `log.writer.output-follows-the-contract` | The file of a writer passes the audit of `@soksak/log-contract` against a catalog that declares its events. | all |
+| `log.test-marks.placed-after-earlier-records` | A placed event, such as a test mark, follows every event that the pulled source (the native ring) stored before it, also when the writer receives it while awake between two drains: the writer pulls the source before it writes the placed event. | all |
 | `log.writer.flush-at-exit` | `flush` takes no time limit: it returns after every accepted event is on disk, and the end of the writer fails it with `the event writer ended before it answered the flush`. | all |
 | `log.writer.flush-behind-a-flush-or-a-stop-is-answered` | A flush request that the writer finds behind another flush request or behind a stop is answered, the events behind it are stored, and a flush of a writer that ended fails at once with the end of the writer. | all |
 | `log.writer.relays-events-with-their-layer-and-time` | The writer of a host stores an event that another layer of the process relays with the `layer`, `ts_us`, `mono_ns` and `cids` it carries and the `seq` of the writer, and refuses an event name that does not start with its layer, a layer outside the contract, a `mono_ns` of 0 and an invalid identifier with an error. | all |

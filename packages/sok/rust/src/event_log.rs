@@ -1637,14 +1637,23 @@ fn write_loop(
         queued_events.fetch_sub(1, Ordering::Relaxed);
         out.push(pending);
     };
-    // Takes every event that is queued now, then the loss counted so far, and writes them; `force` also reports the counts
-    // of the gate.
-    let mut drain = |out: &mut Output, force: bool| -> Option<Message> {
+    // Takes the events of the pulled source, then `placed`, then every event that is queued now, then the loss counted so far,
+    // and writes them; `force` also reports the counts of the gate. A placed event comes after the pull, so it follows every
+    // event that its source stored before it (docs/spec/logging.md#test-marks).
+    let mut drain = |out: &mut Output, force: bool, placed: Option<Pending>| -> Option<Message> {
         pull_source(out);
+        if let Some(pending) = placed {
+            take(out, &pending);
+        }
         let mut request = None;
         while let Ok(message) = receiver.try_recv() {
             match message {
-                Message::Event(pending) => take(out, &pending),
+                Message::Event(pending) => {
+                    if pending.placed.is_some() {
+                        pull_source(out);
+                    }
+                    take(out, &pending);
+                }
                 // This drain does what the message asks for.
                 Message::Rouse => rouser.queued.store(false, Ordering::SeqCst),
                 other => {
@@ -1691,7 +1700,7 @@ fn write_loop(
         None
     };
     // A flush or a stop that a write found queued behind the events.
-    let mut queued = drain(&mut out, false);
+    let mut queued = drain(&mut out, false, None);
     // The end of the interval, or `None` while the writer sleeps.
     let mut due = sleep();
     loop {
@@ -1703,7 +1712,7 @@ fn write_loop(
                 rouser.awake();
             }
             out.wrote = false;
-            queued = drain(&mut out, false);
+            queued = drain(&mut out, false, None);
             due = if out.wrote {
                 Some(Instant::now() + interval)
             } else {
@@ -1719,11 +1728,23 @@ fn write_loop(
             Ok(message) => message,
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => {
-                drain(&mut out, true);
+                drain(&mut out, true, None);
                 return;
             }
         };
         match message {
+            // A placed event is written after a pull of the source, which the drain makes; a writer that slept wakes for it as
+            // for any event.
+            Message::Event(pending) if pending.placed.is_some() => {
+                if due.is_none() || holding.replace(false) {
+                    rouser.counts_held.store(false, Ordering::SeqCst);
+                    rouser.asleep.store(false, Ordering::SeqCst);
+                    rouser.awake();
+                    due = Some(Instant::now() + interval);
+                }
+                queued = drain(&mut out, false, Some(pending));
+                continue;
+            }
             Message::Event(pending) => {
                 let urgent = pending.level == Level::Error;
                 take(&mut out, &pending);
@@ -1734,13 +1755,13 @@ fn write_loop(
             }
             Message::Rouse => rouser.queued.store(false, Ordering::SeqCst),
             Message::Flush(done) => {
-                queued = drain(&mut out, true);
+                queued = drain(&mut out, true, None);
                 answer_flush(done);
                 continue;
             }
             Message::Stop => {
                 // A request behind the stop gets its answer, and what is behind that request is written.
-                while let Some(request) = drain(&mut out, true) {
+                while let Some(request) = drain(&mut out, true, None) {
                     if let Message::Flush(done) = request {
                         answer_flush(done);
                     }
@@ -1754,7 +1775,7 @@ fn write_loop(
             rouser.asleep.store(false, Ordering::SeqCst);
             rouser.awake();
             due = Some(Instant::now() + interval);
-            queued = drain(&mut out, false);
+            queued = drain(&mut out, false, None);
         }
     }
 }
@@ -1766,6 +1787,10 @@ mod flush_test;
 #[cfg(test)]
 #[path = "event_log_lock_test.rs"]
 mod lock_test;
+
+#[cfg(test)]
+#[path = "event_log_placed_test.rs"]
+mod placed_test;
 
 #[cfg(test)]
 #[path = "event_log_loss_test.rs"]

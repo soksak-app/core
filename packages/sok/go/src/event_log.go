@@ -1099,6 +1099,10 @@ func (l *EventLog) write(main *os.File, interval time.Duration, open *pendingEve
 			select {
 			case message := <-l.messages:
 				if message.event != nil {
+					// A placed event follows every event that the pulled source stored before it (docs/spec/logging.md#test-marks).
+					if message.event.placed != nil {
+						pull()
+					}
 					take(message.event)
 					continue
 				}
@@ -1196,6 +1200,10 @@ func (l *EventLog) write(main *os.File, interval time.Duration, open *pendingEve
 			}
 		case message := <-l.messages:
 			if message.event != nil {
+				// A placed event follows every event that the pulled source stored before it (docs/spec/logging.md#test-marks).
+				if message.event.placed != nil {
+					pull()
+				}
 				urgent := message.event.level == LevelError
 				take(message.event)
 				if urgent {

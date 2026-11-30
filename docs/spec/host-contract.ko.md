@@ -1591,6 +1591,7 @@ fn invalid_json_closes_connection() {
 | `log.writer.error-wakes-the-writer` | level이 `error`인 event는 배치 간격을 기다리지 않고 기록된다. | all |
 | `log.writer.files-are-private` | 로그 폴더는 mode 0700, 로그 파일은 mode 0600이다. | all |
 | `log.writer.output-follows-the-contract` | writer의 파일은 자신의 event를 선언한 catalog에 대해 `@soksak/log-contract` 감사를 통과한다. | all |
+| `log.test-marks.placed-after-earlier-records` | Test mark 같은 placed event는 pulled source(native ring)가 그보다 먼저 저장한 모든 event 뒤에 온다. Writer가 두 drain 사이에 깨어 있을 때 받아도 같다. Writer는 placed event를 쓰기 전에 source를 pull한다. | all |
 | `log.writer.flush-at-exit` | `flush`에는 시간 제한이 없다. 받아들인 모든 event가 디스크에 기록된 뒤 돌아오며, writer의 끝은 그것을 `the event writer ended before it answered the flush`로 실패시킨다. | all |
 | `log.writer.flush-behind-a-flush-or-a-stop-is-answered` | writer가 다른 flush 요청이나 stop 뒤에서 찾은 flush 요청은 답을 받고 그 뒤의 event는 저장되며, 끝난 writer의 flush는 writer의 끝으로 바로 실패한다. | all |
 | `log.writer.relays-events-with-their-layer-and-time` | host의 writer는 프로세스의 다른 계층이 중계한 event를 그 event의 `layer`, `ts_us`, `mono_ns`, `cids`와 writer의 `seq`로 저장하고, 계층으로 시작하지 않는 event 이름, 계약에 없는 계층, 0인 `mono_ns`, 유효하지 않은 식별자는 오류로 거부한다. | all |
