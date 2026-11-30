@@ -97,6 +97,7 @@
 
 .set-head {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
@@ -675,6 +676,7 @@
 /* The foot of the design (.c-foot): its height holds the top border. */
 .set-foot {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   box-sizing: border-box;

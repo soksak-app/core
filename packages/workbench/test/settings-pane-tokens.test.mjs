@@ -11,3 +11,14 @@ test("no declaration or stylesheet keeps the earlier pane tokens of the card lay
   for (const name of ["set-pane-pad-top", "set-pane-pad-x", "set-pane-pad-bottom"]) assert.equal(name in chrome, false, name);
   assert.equal(css.includes(".set-card__pane"), false);
 });
+
+// The pane takes the room between the head and the foot of the tab, and scrolls its content. The head and the foot keep their sizes, so
+// a page taller than the room does not shrink them, as the native tab keeps them (docs/spec/settings.md#pages).
+test("the head and the foot of the settings tab do not shrink when the pane holds more than the room", () => {
+  const settings = readFileSync(new URL("../settings.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const selector of [".set-head", ".set-foot"]) {
+    const rule = [...settings.matchAll(/([^{}]*)\{([^{}]*)\}/g)].find(([, list]) => list.split(",").map((s) => s.trim()).includes(selector));
+    assert.ok(rule, `settings.css has no rule ${selector}`);
+    assert.match(rule[2], /flex-shrink:\s*0\s*;/, `${selector} shrinks with the pane`);
+  }
+});
