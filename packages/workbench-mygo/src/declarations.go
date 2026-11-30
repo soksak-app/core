@@ -235,11 +235,10 @@ func (d *Declarations) HeightMetric(name string) (float64, bool) {
 // Palette is the colors and the shape of a theme in one mode.
 type Palette struct {
 	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
-	// Inset is the bg4 color of the theme: the fill of a chip, of a hovered button and of a hovered theme swatch (.c-chip, .c-btn:hover).
-	Inset ui.Color
 	// Bg0 and Bg1 are the surfaces bg0 and bg1 of the theme, the preview container and the preview card (settings-36 11.html, .c-pv and .card).
 	Bg0, Bg1 ui.Color
-	// Bg4 is the surface and Line2 the border of a chip group, the tokens bg4 and line2 of the theme (docs/spec/settings.md#theme).
+	// Bg4 is the surface token bg4 of the theme: the fill of a chip and of a chip group, of a hovered button and of a hovered theme swatch
+	// (.c-chip, .c-btn:hover); Line2 is the border token line2 of a chip group (docs/spec/settings.md#theme).
 	Bg4, Line2 ui.Color
 	// Bg2 is the surface of the status bar, the token bg2 of the theme (settings-36 11.html, .sbar).
 	Bg2 ui.Color
@@ -362,8 +361,7 @@ func (d *Declarations) PaletteOf(theme CatalogTheme, scheme string, radius, gap 
 	if err != nil {
 		return Palette{}, err
 	}
-	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Inset: color("bg4"),
-		Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
+	palette := Palette{Bg0: color("bg0"), Bg1: color("bg1"), Bg: color("bg"), Card: color("card"), Fg: color("fg"), Muted: color("muted"), Edge: color("edge"), Rule: color("rule"), Bg2: color("bg2"), Line: color("line"), Bg4: color("bg4"), Line2: color("line2"), Fg3: color("fg3"), Fg2: color("fg2"),
 		Rail: color("rail"), AccFg: d.AccentForeground(color("rail")), AccSoft: color("acc-soft"), Focus: color("focus"), No: color("no"), Fail: color("fail"), Ok: color("ok"),
 		Warn: color("warn"), Radius: float32(radius), Gap: float32(gap), BorderWidth: float32(border)}
 	if failed != nil {

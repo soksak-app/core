@@ -254,7 +254,7 @@ func (s *Shell) drawControl(c *ui.Context, control *SettingsControl, pane settin
 			end = pane.chipRmPad
 		}
 		chip := s.exposedBox(c, control.Name, "", control.item()).Shrink(0).Height(pane.chipH).Padding(0, end, 0, pane.fieldPadX).BorderWidth(s.palette.BorderWidth).
-			BorderColor(s.palette.Rule).Background(s.palette.Inset).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
+			BorderColor(s.palette.Rule).Background(s.palette.Bg4).Radius(pane.chipR).Role(ui.RoleGroup).Label(control.Label)
 		if control.missingTip != "" {
 			chip.BorderColor(s.palette.Muted).BorderStyle(ui.BorderDashed).Tooltip(control.missingTip)
 		}
@@ -388,8 +388,8 @@ func (s *Shell) drawSwatch(c *ui.Context, control *SettingsControl, pane setting
 		// The chosen swatch has the chip-on fill of the rail (.set-theme[aria-checked="true"] background chip-on).
 		button.Background(faded(s.palette.Rail, s.metrics.chipOnMix))
 	} else if button.Hovered() {
-		// A hovered swatch takes the inset of the theme (.set-theme:hover background bg4).
-		button.Background(s.palette.Inset)
+		// A hovered swatch takes the bg4 of the theme (.set-theme:hover background bg4).
+		button.Background(s.palette.Bg4)
 	}
 	// The swatch holds the size of its name, because the element tree folds the name into it.
 	button.Column().Gap(pane.swatchGap).Padding(pane.swatchPad).Border(s.palette.BorderWidth, frame).Radius(pane.themeSwatchR).Label(control.Label).FontSize(s.settingsText("set-text-xs")).Children(func() {
@@ -1281,10 +1281,10 @@ func (s *Shell) segmentChoice(c *ui.Context, button ui.Element, label string, on
 
 // buttonLook is the look of a Button of the component set in a variant (.set-btn): secondary has the edge on the card, primary the rail
 // with the text acc-fg, ghost no edge and the fg2 text on the page that the pointer turns to the text color, and danger the no color
-// mixed into the edge; a hover lays the inset over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
+// mixed into the edge; a hover lays bg4 over the fill, and over danger the faded no color. A small button is button-sm-h high with set-btn-sm-pad at each
 // side of its label at set-text-sm (.set-btn--sm).
 func (s *Shell) buttonLook(variant string, primary, small bool, pane settingsPane) ButtonLook {
-	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Inset,
+	look := ButtonLook{Edge: s.palette.Edge, Fill: s.palette.Card, Ink: s.palette.Fg, Hover: s.palette.Bg4,
 		Border: s.palette.BorderWidth, Radius: pane.inputR, PadY: pane.fieldPadY, PadX: pane.buttonPadX, Gap: pane.btnGap, Text: s.settingsText("set-text"),
 		Weight: float32(s.options.Declared.ChromeNumber("set-btn-weight", ""))}
 	switch {

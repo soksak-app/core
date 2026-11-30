@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo palette names the token bg4 once.
 - F1762: The mygo closed-hint open button is the small primary Button, and the primary Button label is acc-fg.
 - F1762: The web ghost button is fg2, as the design draws it.
 - F1762: The mygo settings tab ends above the status bar.

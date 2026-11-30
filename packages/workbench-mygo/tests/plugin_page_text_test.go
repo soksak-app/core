@@ -59,7 +59,7 @@ func TestTheBackLinkIsTheDesignLinkInTheAccent(t *testing.T) {
 			if near(pixel, opaque(palette.Rail)) {
 				accent++
 			}
-			if near(pixel, opaque(palette.Inset)) || near(pixel, opaque(palette.Edge)) {
+			if near(pixel, opaque(palette.Bg4)) || near(pixel, opaque(palette.Edge)) {
 				fill++
 			}
 		}
