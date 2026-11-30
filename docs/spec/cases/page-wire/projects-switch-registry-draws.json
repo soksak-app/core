@@ -996,7 +996,7 @@
             "projects": [
               {
                 "id": "prj-one",
-                "root": "/work/one",
+                "root": "$root-prj-one",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -1020,7 +1020,7 @@
               },
               {
                 "id": "prj-other",
-                "root": "/work/other",
+                "root": "$root-prj-other",
                 "identity": "2:2",
                 "title": "renamed elsewhere",
                 "color": "#000",

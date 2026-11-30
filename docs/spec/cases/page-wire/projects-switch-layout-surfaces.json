@@ -151,7 +151,7 @@
             "projects": [
               {
                 "id": "prj-three",
-                "root": "/work/one",
+                "root": "$root-prj-three",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",

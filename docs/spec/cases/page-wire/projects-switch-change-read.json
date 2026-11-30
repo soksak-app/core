@@ -21,7 +21,7 @@
             "projects": [
               {
                 "id": "prj-one",
-                "root": "/work/one",
+                "root": "$root-prj-one",
                 "identity": "1:1",
                 "title": "renamed by the change",
                 "color": "#fff",

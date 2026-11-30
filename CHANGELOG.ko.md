@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1768: page-wire 기록은 case의 change step 변수를 유지하므로, projects switch case가 다시 Go producer를 통과한다.
 - F1765: page-wire host 변수는 자기 호출의 응답만 이름 짓고, 기록은 그 밖의 값을 기록한 그대로 쓴다.
 - F1570: page-wire case가 clock 요청을 담지 않는지 test가 판정해요.
 - F1500: page-wire 녹화가 window 하나의 host처럼 projectOpen에 답해서, projects switch가 녹화되고 재생돼요.

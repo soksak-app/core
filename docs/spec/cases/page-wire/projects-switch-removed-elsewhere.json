@@ -517,7 +517,7 @@
             "projects": [
               {
                 "id": "prj-next",
-                "root": "/work/prj-next",
+                "root": "$root-prj-next",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -549,7 +549,7 @@
               },
               {
                 "id": "prj-other",
-                "root": "/work/prj-other",
+                "root": "$root-prj-other",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",
@@ -1050,7 +1050,7 @@
             "projects": [
               {
                 "id": "prj-other",
-                "root": "/work/prj-other",
+                "root": "$root-prj-other",
                 "identity": "1:1",
                 "title": "one",
                 "color": "#fff",

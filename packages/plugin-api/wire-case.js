@@ -561,6 +561,14 @@ export function createWire(name, kase, shape) {
         if (!pairs.has(key)) pairs.set(key, []);
         pairs.get(key).push({ call: step.call, reply: next.reply });
       });
+      // The change steps of the case by the state they change, in the order of the case: a recorded change keeps the variables of the next
+      // change of the case for the same state, so a project root of a workspace change stays the variable that the case declares for it.
+      const changes = new Map();
+      for (const step of oldSteps) {
+        if (!("change" in step)) continue;
+        if (!changes.has(step.change.state)) changes.set(step.change.state, []);
+        changes.get(step.change.state).push(step.change);
+      }
       // The pair of the recorded call whose reply follows it; a recorded call without a pair keeps its values as recorded.
       let pair;
       return recorded.slice(offset).map((step) => {
@@ -574,6 +582,10 @@ export function createWire(name, kase, shape) {
           const kept = { reply: keep(pair.reply, step.reply, "reply") };
           pair = undefined;
           return kept;
+        }
+        if ("change" in step) {
+          const old = changes.get(step.change.state)?.shift();
+          return old === undefined ? step : { change: keep(old, step.change, "reply") };
         }
         return step;
       });

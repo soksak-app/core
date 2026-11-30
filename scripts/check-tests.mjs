@@ -22114,6 +22114,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1768",
+    implementation: [{ file: "packages/plugin-api/wire-case.js", symbol: "const changes = new Map();" }],
+    tests: [{ file: "packages/workbench/test/page-wire-record-change-variables.test.mjs", id: "a recording keeps the variables of the change step of the case" }],
+    expected: "A recorded change step keeps the variables of the change step of the case for the same state.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },
