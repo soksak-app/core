@@ -85,6 +85,12 @@ typedef NS_ENUM(NSInteger, SPProcessTerminationReason) {
 - (void)_webViewWebProcessDidBecomeResponsive:(WKWebView *)webView;
 @end
 
+// WKWebViewPrivate.h: the throttle states of a WebContent process (_WKWebProcessState). WebKit declares 0 not running, 1
+// foreground, 2 background and 3 suspended; the native library reads only the suspended state.
+typedef NS_ENUM(NSInteger, SPWebProcessState) {
+    SPWebProcessStateSuspended = 3,
+};
+
 @interface WKWebView (SPPrivate)
 @property(nonatomic, readonly) pid_t _webProcessIdentifier;
 // WKWebViewPrivate.h: the WebContent process of the navigation that has not committed yet, and the network process of the
@@ -101,6 +107,9 @@ typedef NS_ENUM(NSInteger, SPProcessTerminationReason) {
 // WKWebViewPrivate.h: whether the WebContent process of the view answers its responsiveness check. WebKit sends the key-value change
 // of this key when the process stops and resumes answering.
 @property (nonatomic, readonly) BOOL _webProcessIsResponsive;
+// WKWebViewPrivate.h: the throttle state of the WebContent process of the view. WebKit sends the key-value change of this key when
+// the state changes, once an observer of the key is added. A suspended process handles no message until it is resumed.
+@property (nonatomic, readonly) SPWebProcessState _webProcessState;
 // WKWebViewPrivate.h: releases the previous document and its process that were kept paused for back and forward navigation.
 - (void)_clearBackForwardCache;
 // WKWebViewPrivate.h: whether a media element of the page plays audio that it can produce (playing, not muted, volume above

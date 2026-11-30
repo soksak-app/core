@@ -1057,6 +1057,21 @@ static WKWebView *webViewAt(NSWindow *window, double x, double y) {
     return (WKWebView *)view;
 }
 
+// Refuses a press, a release or a scroll whose wait for the web view target would never end, and answers done; returns whether it
+// refused. WebKit suspends the web process of a hidden document that does no work, such as the document of a region of a covered
+// window (docs/spec/native-surfaces.md#document-regions), and a suspended process handles no mouse or scroll event until WebKit
+// resumes it, so the wait for its handling and its receipt would never end. A move or a drag waits for no handling and is sent.
+static BOOL refusedSuspended(SPPointer *pointer, WKWebView *target, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, sp_input_done done, void *context) {
+    if (target._webProcessState != SPWebProcessStateSuspended) return NO; // silent: the process handles input
+    const char *reason = "WebKit suspended the web process of the page under the point, because its document is hidden, and that "
+        "process handles no pointer input; the input was not delivered";
+    logPointer(pointer, x, y, phase, button, deltaX, deltaY, clicks, SP_INPUT_REJECTED, reason, nil);
+    sp_input_held report = { .mask = 0, .pid = -1, .bundleIdentifier = NULL, .pointer = NULL, .reason = reason };
+    done(context, SP_INPUT_REJECTED, &report, NULL);
+    return YES;
+}
+
 static void pointerThen(SPPointer *pointer, void *handle, double x, double y, int phase, int button, double deltaX, double deltaY,
     int clicks, sp_input_done done, void *context);
 static void afterWebViewsActive(NSWindow *window, WKWebView *target, BOOL waitForAll, void (^done)(void),
@@ -1300,6 +1315,8 @@ static void pointerThen(SPPointer *pointer, void *handle, double x, double y, in
             done(context, SP_INPUT_UNRECEIVED, NULL, NULL);
             return;
         }
+        // A scroll waits for the target as a press or release does, so a suspended process refuses it before the wait.
+        if (refusedSuspended(pointer, target, x, y, phase, button, deltaX, deltaY, clicks, done, context)) return;
         // A wheel event received before the scroll tree of a new document is rendered does not move the document. The event is
         // delivered after the target web view has rendered its current state; the ends of the web view end the wait without it.
         __block BOOL finished = NO;
@@ -1331,6 +1348,7 @@ static void pointerThen(SPPointer *pointer, void *handle, double x, double y, in
         pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
         return;
     }
+    if (refusedSuspended(pointer, target, x, y, phase, button, deltaX, deltaY, clicks, done, context)) return;
     // Completes after the document has received pointerdown or pointerup. After receipt, it waits for the pending mouse
     // handling of WebKit, so the click that a release creates is also processed before the next request.
     __block sp_input_result result = SP_INPUT_REJECTED;

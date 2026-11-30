@@ -8,12 +8,16 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 
+import { fresh } from "./fixture.mjs";
+
 /** The actions of a person and the words of the message that names each. */
 const ACTIONS = [["press", "down of the left button"], ["move", "move"], ["scroll", "scroll"]];
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: an action of a person ends the synthetic gesture and the next drag answers 1013`, { timeout: 90000 }, async (t) => {
     const s = await open(t, app);
+    // The start state puts the page of the start tab under the centre of the window, whatever an earlier check left there.
+    await fresh(s);
     // Each drag after an action of a person is refused on purpose, and a refused input is an error record of the native library.
     s.expectError(/^error native input inject: \{"kind":"pointer","pointer":"main",.*"phase":2,.*"result":"interrupted"/);
     // A press of a person reaches only the key window of the application without an activation, so the check makes the window
