@@ -271,6 +271,40 @@ int main(void) { @autoreleasepool {
     check(read == 0 && cpuAfter - cpuBefore >= 40000000, [NSString stringWithFormat:@"50 ms of work of the thread adds at least 40 ms of CPU time, got %.1f ms",
         milliseconds(cpuAfter - cpuBefore)]);
 
+    // A turn of the main run loop that ran work of the recording of a check is counted apart from the other turns, so a check that
+    // records an idle window tells the wakes that its recording causes from the wakes of work (docs/spec/logging.md#entrances). The
+    // block of each step arms the observer of the wait, so the signal follows the count of the turn that ran the block, and the
+    // stop after it ends the run with a wake that reaches no wait.
+    unsigned long long turnsBefore = sp_observe_count("stall_watch.turns");
+    unsigned long long captureBefore = sp_observe_count("stall_watch.capture_turns");
+    atomic_store(&waitArmed, 0);
+    onWorker(^{
+        sendToMain(^{
+            sp_stall_mark_capture_work();
+            atomic_store(&waitArmed, 1);
+        });
+        awaitSignal(waitStarted);
+        stopMain();
+    });
+    check(runUntilStopped(), @"the turn of the recording ends with the stop of the run");
+    unsigned long long captureTurns = sp_observe_count("stall_watch.capture_turns") - captureBefore;
+    check(captureTurns == 1, [NSString stringWithFormat:@"the turn that ran work of the recording is one capture turn, got %llu", captureTurns]);
+    unsigned long long turnsBetween = sp_observe_count("stall_watch.turns");
+    captureBefore = sp_observe_count("stall_watch.capture_turns");
+    atomic_store(&waitArmed, 0);
+    onWorker(^{
+        sendToMain(^{ atomic_store(&waitArmed, 1); });
+        awaitSignal(waitStarted);
+        stopMain();
+    });
+    check(runUntilStopped(), @"the turn of other work ends with the stop of the run");
+    check(sp_observe_count("stall_watch.capture_turns") == captureBefore,
+        [NSString stringWithFormat:@"a turn of other work is no capture turn, got %llu", sp_observe_count("stall_watch.capture_turns") - captureBefore]);
+    check(sp_observe_count("stall_watch.turns") > turnsBetween && turnsBetween >= turnsBefore,
+        [NSString stringWithFormat:@"a turn of other work is a turn, got %llu", sp_observe_count("stall_watch.turns") - turnsBetween]);
+    check(sp_observe_count("stall_watch.wakes") > 0 && sp_observe_count("stall_watch.waits") > 0,
+        @"the wakes and the waits of the main run loop stay counted");
+
     CFRunLoopRemoveTimer(CFRunLoopGetMain(), far, kCFRunLoopCommonModes);
     CFRelease(far);
     return failures == 0 ? 0 : 1;

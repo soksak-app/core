@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-41: The display link of a still recording runs on its own thread, the stall watch counts the main-thread turns of a recording apart from the other turns, and `diagnostics.log.flush` stores the pending summaries of counted native sources, so the idle window check excludes the wakes of its recording.
+- F1774-40: The idle window check starts its span after the tab session store and excludes its clock request and its recording records.
 - F1773-4: A view close waits for every view of its process whose page code has not started, so a page that shares a module load no longer fails to load its script.
 - F1774-49: The title bar logo and the 홈 entry bring the project home to the front of the settings tab, which stays open behind it.
 - F1774-48: The window snapshot lists no item of a surface that the window does not show, so a window with an inactive view tab answers it.

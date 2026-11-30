@@ -216,7 +216,7 @@ window-check 패키지는 시험이 설정하고 production은 null로 두는 fa
 
 소유 capture_cleanup_test는 still의 실제 frame writer에서 파일 열기·쓰기·닫기·커밋·삭제 결과를 제어한다. 실패한 파일 동작은 실패한 각 동작의 원래 시스템 오류로 still을 실패시키고 녹화 오류에도 남기며, 삭제가 실패한 경우에만 부분 파일을 남긴다. 정상 still은 frame을 커밋하고, 모든 결과는 대기 중 writer 용량을 복원한다. 프레임 파일 소유·오류 보고 변경 뒤 make -C native/darwin repeat TEST=capture_cleanup_test COUNT=3을 실행한다.
 
-소유 capture_metadata_test는 손으로 만든 녹화와 target으로 실제 still 경로를 창 없이 실행한다. `stills.jsonl`의 still row(tick, timebase, frame, colour space), display-link trace와 그 한도, main thread에서의 display link 해제, 녹화의 lifecycle event와 그 필드를 검사한다. 녹화의 기록을 변경한 뒤 make -C native/darwin repeat TEST=capture_metadata_test COUNT=3을 실행한다.
+소유 capture_metadata_test는 손으로 만든 녹화와 target으로 실제 still 경로를 창 없이 실행한다. `stills.jsonl`의 still row(tick, timebase, frame, colour space), display-link trace와 그 한도, display link의 run loop thread에서의 무효화와 main thread에서의 창 해제, 녹화의 lifecycle event와 그 필드를 검사한다. 녹화의 기록을 변경한 뒤 make -C native/darwin repeat TEST=capture_metadata_test COUNT=3을 실행한다.
 
 네이티브 녹화 파일 인수는 완전한 88바이트 LZ4 헤더·정확히 선언한 압축 블록·정확히 stride × height의 BGRA 바이트 복원 후 픽셀 CRC-32 검증을 요구한다. 올바른 크기 헤더만으로 프레임 계약을 충족하지 않는다. 소유 결함 검사는 종료 후 실제 녹화 프레임을 잘라 실제 인수 본문의 거부를 요구한다.
 

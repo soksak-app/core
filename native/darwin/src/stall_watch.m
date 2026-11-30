@@ -35,18 +35,27 @@ static void wakeBlockedThreads(void) {
     for (uint32_t count = atomic_exchange(&blockedThreads, 0); count > 0; count--) dispatch_semaphore_signal(runLoopWoke);
 }
 
+// Whether the current turn of the main run loop ran work of the recording of a check (sp_stall_mark_capture_work).
+static atomic_bool captureWork;
+
+void sp_stall_mark_capture_work(void) { atomic_store(&captureWork, true); }
+
 static void observeRunLoop(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         runLoopWoke = dispatch_semaphore_create(0);
+        // Each turn that ends in a wait is counted once, as a turn of the recording of a check or as another turn, so the records
+        // tell the wakes that a recording causes from the wakes of work; the wakes and the waits themselves are only counted.
+        sp_observe_counter("stall_watch.turns", SP_OBSERVE_COUNT, "the turns of the main run loop that ran no work of a recording");
+        sp_observe_counter("stall_watch.capture_turns", SP_OBSERVE_COUNT, "the turns of the main run loop that ran work of a recording");
         // The orders put the wait between every other observer of the turn, because a commit of Core Animation runs before the wait
-        // and a blocked commit is a stall, and so is whatever runs right after a wake. A turn takes one of each, so the deliveries
-        // are counted.
-        sp_observe_run_loop("stall_watch.waits", SP_OBSERVE_COUNT, CFRunLoopGetMain(), kCFRunLoopBeforeWaiting, true, LONG_MAX, ^{
+        // and a blocked commit is a stall, and so is whatever runs right after a wake.
+        sp_observe_run_loop("stall_watch.waits", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopBeforeWaiting, true, LONG_MAX, ^{
             atomic_store(&lastAnswer, sp_mono_ns());
             atomic_store(&runLoopWaits, true);
+            sp_observe_delivered(atomic_exchange(&captureWork, false) ? "stall_watch.capture_turns" : "stall_watch.turns");
         });
-        sp_observe_run_loop("stall_watch.wakes", SP_OBSERVE_COUNT, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{
+        sp_observe_run_loop("stall_watch.wakes", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{
             atomic_store(&lastAnswer, sp_mono_ns());
             atomic_store(&runLoopWaits, false);
             wakeBlockedThreads();

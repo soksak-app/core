@@ -21,12 +21,15 @@ const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", fr
 /**
  * The records that the check itself causes in the span. A record enters this list only when a run of the check shows that the check
  * caused it: the span starts at the answer of diagnostics.clock, whose call the host records when it answers, and the recording of the
- * check writes its capture records (native.capture.lifecycle, and the count of its still requests).
+ * check writes its capture records (native.capture.lifecycle, and the counts of its still requests and of its display-link callbacks),
+ * and the main thread counts each turn that ran work of the recording as `stall_watch.capture_turns`
+ * (docs/spec/logging.md#entrances), so every other counted turn of the main run loop is work of the application.
  */
 const EXCLUSIONS = [
   { name: "the clock request of the check", matches: (event) => event.event === "host.endpoint.call" && event.fields?.name === "diagnostics.clock" },
   { name: "the recording of the check", matches: (event) => event.event === "native.capture.lifecycle" ||
-    (event.event === "native.observe.counted" && event.fields?.source === "capture.requests") },
+    (event.event === "native.observe.counted" &&
+      ["capture.requests", "capture.refreshes", "stall_watch.capture_turns"].includes(event.fields?.source)) },
 ];
 
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
@@ -53,6 +56,9 @@ for (const app of Object.values(APPS)) {
     assert.notEqual(recording.frames, null, "the recording did not start");
     const offsets = currentEventOffsets(app.configDir);
     const notices = (await s.get("host.log")).notices;
+    // A summary of a counted source holds the deliveries since the summary before it, so the flush stores the deliveries before the
+    // span and a summary in the span counts only deliveries in the span (docs/spec/logging.md#entrances).
+    await s.flushLog();
     const from = await clock(s);
     const to = from + BigInt(planMs) * 1_000_000n;
     // The stop waits on the host for the still at the end of the span, on the capture clock: the Mach clock in milliseconds.

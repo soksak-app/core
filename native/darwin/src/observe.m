@@ -412,6 +412,10 @@ CADisplayLink *sp_observe_display_link(const char *source, sp_observe_mode mode,
     return link;
 }
 
+bool sp_observe_counter(const char *source, sp_observe_mode mode, const char *target) {
+    return recordRegistration(source, mode, "counter", target ? @(target) : @"") != NULL;
+}
+
 bool sp_observe_delegate(const char *source, sp_observe_mode mode, id owner, id delegate) {
     if (!owner || ![owner respondsToSelector:@selector(setDelegate:)]) {
         fail(source, "delegate", @"the owner has no delegate property");

@@ -40,7 +40,9 @@ static int linkTargetReleaseThread = -1;
 @implementation SPLinkTarget
 - (void)displayLinkDidRefresh:(CADisplayLink *)link { (void)link; }
 - (void)dealloc {
-    __atomic_store_n(&linkTargetReleaseThread, NSThread.isMainThread ? 1 : 0, __ATOMIC_RELAXED);
+    // 1 for the main thread, 2 for the thread of the display links of recordings, 0 for another thread.
+    __atomic_store_n(&linkTargetReleaseThread, NSThread.isMainThread ? 1 : [NSThread.currentThread.name isEqual:@"capture display link"] ? 2 : 0,
+        __ATOMIC_RELAXED);
     __atomic_add_fetch(&linkTargetReleases, 1, __ATOMIC_RELAXED);
     [super dealloc];
 }
@@ -460,16 +462,19 @@ int main(void) { @autoreleasepool {
         [releaseFixture stopDisplayLinkObservation];
         __atomic_store_n(&backgroundStopReturned, 1, __ATOMIC_RELAXED);
     });
-    // The background stop runs the invalidation and the release on the main queue, which the run loop of this thread serves.
+    // The background stop runs the invalidation on the thread of the run loop of the link, and the release of the window on the main
+    // queue, which the run loop of this thread serves.
     sp_run_until("the background stop of the display link", ^BOOL {
         return __atomic_load_n(&backgroundStopReturned, __ATOMIC_RELAXED) != 0
             && __atomic_load_n(&linkTargetReleases, __ATOMIC_RELAXED) != 0;
     });
     trackDisplayWindowReleases = 0;
-    check(__atomic_load_n(&linkTargetReleases, __ATOMIC_RELAXED) == 1 && __atomic_load_n(&linkTargetReleaseThread, __ATOMIC_RELAXED) == 1
+    check(__atomic_load_n(&linkTargetReleases, __ATOMIC_RELAXED) == 1 && __atomic_load_n(&linkTargetReleaseThread, __ATOMIC_RELAXED) == 2
         && __atomic_load_n(&displayWindowReleaseThread, __ATOMIC_RELAXED) == 1
         && releaseFixture.displayLinkStopped && releaseFixture.displayLink == nil && releaseFixture.displayWindow == nil,
-        @"a background stop invalidates the display link and releases the retained window on the main thread");
+        [NSString stringWithFormat:@"a background stop invalidates the display link on the thread of its run loop (%d) and releases the "
+            "retained window on the main thread (%d)", __atomic_load_n(&linkTargetReleaseThread, __ATOMIC_RELAXED),
+            __atomic_load_n(&displayWindowReleaseThread, __ATOMIC_RELAXED)]);
     [releaseFixture stopDisplayLinkObservation];
     check(__atomic_load_n(&linkTargetReleases, __ATOMIC_RELAXED) == 1 && releaseFixture.displayLink == nil,
         @"a second stop does not invalidate the display link again");

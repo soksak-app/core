@@ -14,6 +14,11 @@
 // times are the time at which the wait started, so a stall that ended in that wait has its end and no lateness is read.
 void sp_stall_heartbeat(uint64_t *now, uint64_t *answered);
 
+// Marks the current turn of the main run loop as a turn that ran work of the recording of a check (capture.m). The watch counts each
+// turn at the start of its wait, as `stall_watch.capture_turns` when the turn ran such work and as `stall_watch.turns` otherwise, so a
+// check that records an idle window tells the wakes that its recording causes from the wakes of work. Main thread only.
+void sp_stall_mark_capture_work(void);
+
 // Reads the scheduling priority of the process and the CPU time that its threads used, in nanoseconds, for the records of a stall
 // (docs/spec/logging.md, stalls): the priority is 4 while the system runs the process in the background, and the CPU time tells a
 // process that ran from one that the system did not run. It returns 0, or the errno of the read that failed.

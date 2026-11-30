@@ -1,5 +1,5 @@
 // The one entrance of the native library for every observer, monitor, key-value observer, run loop observer, dispatch source, Apple
-// event handler, timer, display link and delegate (docs/spec/logging.md#entrances). A registration is made only through these functions:
+// event handler, timer, display link, delegate and counter (docs/spec/logging.md#entrances). A registration is made only through these functions:
 // each records the registration as the event `native.observe.registered` (or `native.observe.failed` at the level error when the
 // platform refuses it) and counts every delivery by the name of its source, so a new registration is covered without a record at its
 // call site. `make check-events` rejects the registration API outside observe.m.
@@ -102,6 +102,11 @@ bool sp_observe_delegate(const char *source, sp_observe_mode mode, id owner, id 
 CADisplayLink *sp_observe_display_link(const char *source, sp_observe_mode mode, id owner, id target, SEL selector);
 
 #endif
+
+// Registers `source` for occurrences that the native library tells apart itself, with no registration of the platform: the code that
+// decides an occurrence calls sp_observe_delivered(source). `target` names what is counted. Returns false after the event
+// `native.observe.failed` when the source or the mode is invalid.
+bool sp_observe_counter(const char *source, sp_observe_mode mode, const char *target);
 
 // Counts one delivery of `source` and stores its record by the mode of the source.
 void sp_observe_delivered(const char *source);

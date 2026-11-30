@@ -1498,6 +1498,15 @@ func diagnosticLogFlush(e *Endpoint, _ *endpointConn, params json.RawMessage, _ 
 	if _, err := e.window(params); err != nil {
 		return nil, err
 	}
+	// The summaries of the counted native sources are records written so far too: each holds the deliveries since the summary
+	// before it, so a check that flushes before a span reads in the span only the deliveries of the span.
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	if err := system.FlushNativeObservers(); err != nil {
+		return nil, fmt.Errorf("flush native observers: %w", err)
+	}
 	return nil, FlushRecords()
 }
 

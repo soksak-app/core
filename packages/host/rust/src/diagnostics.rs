@@ -264,7 +264,12 @@ pub(crate) fn call(
         "diagnostics.input.source" => input_source(window, params, &connection),
         "diagnostics.input.reference" => input_reference(window, &params, &connection),
         "diagnostics.input.person" => input_person(window, &params),
-        "diagnostics.log.flush" => crate::event_record::flush_records()
+        // The summaries of the counted native sources are records written so far too: each holds the deliveries since the summary
+        // before it, so a check that flushes before a span reads in the span only the deliveries of the span.
+        "diagnostics.log.flush" => crate::platform::current()
+            .and_then(|platform| platform.flush_native_observers())
+            .map_err(|error| format!("flush native observers: {error}"))
+            .and_then(|()| crate::event_record::flush_records())
             .map(|()| Value::Null)
             .map_err(|error| Failure::new(crate::endpoint::HANDLER_FAILED, error)),
         "diagnostics.host.relaunch" => relaunch(host),

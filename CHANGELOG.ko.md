@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-41: still recording의 display link는 자기 thread에서 돌고, stall watch는 recording의 main thread turn을 다른 turn과 따로 세며, `diagnostics.log.flush`는 native counted source의 대기 중인 요약을 저장하므로 idle window 검사는 자기 recording의 wake를 뺀다.
+- F1774-40: idle window 검사는 탭 session 저장 뒤에 구간을 시작하고 자기 clock 요청과 recording 기록을 뺀다.
 - F1773-4: view 닫기는 page code가 시작하지 않은 process의 모든 view를 기다리므로, module load를 공유하는 page가 더는 script load에 실패하지 않는다.
 - F1774-49: 제목 표시줄 로고와 홈 항목은 project home을 설정 탭 앞으로 가져오고, 설정 탭은 뒤에 열린 채 남는다.
 - F1774-48: window snapshot은 창이 보여 주지 않는 surface의 item을 나열하지 않으므로, 비활성 view tab이 있는 창도 응답한다.

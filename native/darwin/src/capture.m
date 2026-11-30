@@ -18,6 +18,7 @@
 #import "application_log.h"
 #import "event_ring.h"
 #import "observe.h"
+#import "stall_watch.h"
 #import "window_order.h"
 #import <ImageIO/ImageIO.h>
 #include <dlfcn.h>
@@ -135,9 +136,14 @@ SPDisplayLinkDecision sp_capture_display_link_decision(SPDisplayLinkSample sampl
 
 // Runs block on the main thread and returns after it ran. The capture reads AppKit windows only on the main thread; the
 // callers that wait (the host's capture calls) run on threads that the main thread never waits for.
+// Runs block on the main thread as work of the recording, which the stall watch counts apart (sp_stall_mark_capture_work).
 static void onMain(void (^block)(void)) {
-    if (NSThread.isMainThread) block();
-    else dispatch_sync(dispatch_get_main_queue(), block);
+    void (^marked)(void) = ^{
+        sp_stall_mark_capture_work();
+        block();
+    };
+    if (NSThread.isMainThread) marked();
+    else dispatch_sync(dispatch_get_main_queue(), marked);
 }
 
 // What a still takes: the window server numbers of the windows, front to back, the rectangle of the request (CGRectNull for the
@@ -676,6 +682,34 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
     return self.startTicks + (uint64_t)llround((double)index * self.gapTicks);
 }
 
+// The run loop of the thread that receives the display links of recordings. The display link of a run loop wakes that run loop
+// for each refresh, and Core Animation may defer its callback to a later turn of the same run loop, so a link on the main run loop
+// wakes the main thread more than once per refresh with turns that hold no work of the recording; on its own thread it wakes the
+// main thread only for the work that the callback sends there, which the stall watch counts as work of the recording.
+static NSRunLoop *displayLinkRunLoop(void) {
+    static NSRunLoop *loop = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        dispatch_semaphore_t ready = dispatch_semaphore_create(0);
+        __block NSRunLoop *created = nil;
+        NSThread *thread = [[NSThread alloc] initWithBlock:^{
+            created = [NSRunLoop.currentRunLoop retain];
+            // A run loop with no source returns at once, so a port keeps it running between the links of recordings.
+            [created addPort:NSMachPort.port forMode:NSDefaultRunLoopMode];
+            dispatch_semaphore_signal(ready);
+            for (;;) @autoreleasepool { [created runMode:NSDefaultRunLoopMode beforeDate:NSDate.distantFuture]; }
+        }];
+        thread.name = @"capture display link";
+        thread.qualityOfService = NSQualityOfServiceUserInteractive;
+        [thread start];
+        [thread release];
+        dispatch_semaphore_wait(ready, DISPATCH_TIME_FOREVER);
+        dispatch_release(ready);
+        loop = created;
+    });
+    return loop;
+}
+
 - (void)startDisplayLinkObservation {
     NSAssert(NSThread.isMainThread, @"the display link of the recorded window is installed on the main thread");
     NSWindow *window = nil;
@@ -685,8 +719,7 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
     NSString *reason = window == nil ? @"the captured window is not available in AppKit"
         : !window.isVisible ? @"the captured window is hidden"
         : window.screen == nil ? @"the captured window is not on a display" : nil;
-    // Each callback wakes the main run loop, so the count of the source tells the wakes of the recording from the other wakes of
-    // the main thread (docs/spec/logging.md#entrances).
+    // Each callback runs on the thread of displayLinkRunLoop and sends the reads of AppKit to the main thread (docs/spec/logging.md#entrances).
     CADisplayLink *link = reason == nil ? sp_observe_display_link("capture.refreshes", SP_OBSERVE_COUNT, window, self,
         @selector(displayLinkDidRefresh:)) : nil;
     if (reason == nil && link == nil) reason = @"AppKit did not provide a display link for the captured window";
@@ -698,7 +731,7 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
         self.displayWindow = window;
         self.displayLink = link;
     }
-    [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    [link addToRunLoop:displayLinkRunLoop() forMode:NSDefaultRunLoopMode];
 }
 
 - (void)stopDisplayLinkObservation {
@@ -712,24 +745,44 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
         self.displayWindow = nil;
     }
     if (link == nil && window == nil) return;
-    // The link retains the recording as its target until it is invalidated on the main thread.
-    onMain(^{
+    // The link retains the recording as its target until it is invalidated on the thread of its run loop, and the window is
+    // released on the main thread.
+    CFRunLoopRef loop = displayLinkRunLoop().getCFRunLoop;
+    CFRunLoopPerformBlock(loop, kCFRunLoopDefaultMode, ^{
         [link invalidate];
         [link release];
-        [window release];
+    });
+    CFRunLoopWakeUp(loop);
+    onMain(^{ [window release]; });
+}
+
+// Runs on the thread of displayLinkRunLoop: it reads the times of the refresh there and the AppKit state of the window on the main
+// thread.
+- (void)displayLinkDidRefresh:(CADisplayLink *)link {
+    sp_observe_delivered("capture.refreshes");
+    uint64_t callbackTime = captureTicks();
+    double mediaClockTime = CACurrentMediaTime();
+    uint64_t mediaClockAfter = captureTicks();
+    double timestamp = link.timestamp;
+    double targetTimestamp = link.targetTimestamp;
+    double duration = link.duration;
+    @synchronized (self) {
+        if (self.displayLinkStopped || link != self.displayLink) return;
+    }
+    onMain(^{
+        [self observeRefreshOfLink:link timestamp:timestamp targetTimestamp:targetTimestamp duration:duration callbackTime:callbackTime
+            mediaClockTime:mediaClockTime mediaClockAfter:mediaClockAfter];
     });
 }
 
-- (void)displayLinkDidRefresh:(CADisplayLink *)link {
-    sp_observe_delivered("capture.refreshes");
+- (void)observeRefreshOfLink:(CADisplayLink *)link timestamp:(double)timestamp targetTimestamp:(double)targetTimestamp
+    duration:(double)duration callbackTime:(uint64_t)callbackTime mediaClockTime:(double)mediaClockTime
+    mediaClockAfter:(uint64_t)mediaClockAfter {
     NSWindow *window = nil;
     @synchronized (self) {
         if (self.displayLinkStopped || link != self.displayLink) return;
         window = [[self.displayWindow retain] autorelease];
     }
-    uint64_t callbackTime = captureTicks();
-    double mediaClockTime = CACurrentMediaTime();
-    uint64_t mediaClockAfter = captureTicks();
     // The windows of the next still follow the windows of this refresh: a child window that appeared since the last refresh is in
     // the next still. The callback reads the AppKit windows; the window server is asked on captureWindowReads.
     [self readWindowsOfNextStill];
@@ -748,8 +801,8 @@ static void emitLifecycle(SPCaptureRecording *recording, NSString *phase, uint8_
         wasCovered = self.displayLinkCovered;
         self.displayLinkCovered = occluded;
     }
-    NSMutableDictionary *observation = [self recordDisplayLinkTimestamp:link.timestamp targetTimestamp:link.targetTimestamp
-        duration:link.duration callbackTime:callbackTime mediaClockTime:mediaClockTime mediaClockAfter:mediaClockAfter
+    NSMutableDictionary *observation = [self recordDisplayLinkTimestamp:timestamp targetTimestamp:targetTimestamp
+        duration:duration callbackTime:callbackTime mediaClockTime:mediaClockTime mediaClockAfter:mediaClockAfter
         timebase:timebase windowNumber:window.windowNumber displayID:displayID
         visible:window.isVisible occluded:occluded applicationActive:NSApp.isActive inFront:nil];
     // The window list of the window server is read on captureWindowReads right after the callback, and its windows in front are
