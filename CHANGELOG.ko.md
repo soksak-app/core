@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1652: close-window 파일의 한 test 실패가 그 파일의 다른 test를 바꾸지 않아요.
 - F1717: test runner가 지울 수 없는 임시 폴더가 가진 항목을 이름 지어요.
 - F1763: still capture가 workbench가 호출의 상태를 표시할 때까지 기다려요.
 - F1546-2, F1546-3: page-wire 기록이 case가 path에 선언한 page 변수를 유지해서, identifier를 담은 text와 측정 필드가 변수로 남아요.
