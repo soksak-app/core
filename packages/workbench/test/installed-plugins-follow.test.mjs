@@ -9,6 +9,11 @@ test("a change before the subscription is applied, and a newer change during the
   // The case selects the host of the page before the module below is imported, because the page reads the host when it is imported.
   // The case holds the state that the host had before the subscription, and the state after the notice of the change.
   const wire = selectPageWire("installed-plugins-follow-change");
+  // The first read holds `a`, the read after the notice holds `a` and `b`.
+  const plugin = { version: "0.0.1", enabled: true, sidecars: {} };
+  const state = (ids) => ({ result: { registry: null, index: null, folders: ids.length, installed: { plugins: Object.fromEntries(ids.map((id) => [id, plugin])), sidecars: {} } } });
+  wire.declareReply("pluginsState", [state(["a"]), state(["a", "b"])]);
+  wire.declareReply("sidecarsOutdated", [{ result: [] }, { result: [] }]);
   const { followPluginChanges, pluginOperations } = await import("../installed-plugins.js");
   const seen = [];
   const finishes = [];

@@ -6,6 +6,9 @@ import { selectPageWire } from "@soksak/runtime";
 
 // The case is selected before the workbench modules are imported, because the page reads the host when it imports them.
 const wire = selectPageWire("installed-plugins-folders-changed");
+// Each read of the state answers with the folder count of the notice before it.
+const state = (folders) => ({ result: { registry: null, index: null, installed: { plugins: {}, sidecars: {} }, folders } });
+wire.declareReply("pluginsState", [state(1), state(0)]);
 const { followFolderChanges, onPluginOperations, pluginOperations } = await import("../installed-plugins.js");
 
 // The calls of the page to the host, without the log calls that carry its records.
