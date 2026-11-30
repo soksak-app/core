@@ -603,8 +603,9 @@ func (s *Shell) drawSettingsHead(c *ui.Context, model *settingsModel, width floa
 			}
 		})
 		ui.Column(c).Shrink(1).MinWidth(0).Children(func() {
+			// The side stacks its parts with no space between them or under them, as the side of the web head (docs/spec/settings.md#page-head).
 			if model.headBadge != nil {
-				ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
+				ui.Row(c).FillWidth().Children(func() {
 					s.drawControl(c, model.headBadge, pane)
 				})
 			}
@@ -665,7 +666,7 @@ func (s *Shell) drawBackLink(c *ui.Context, control *SettingsControl, pane setti
 // drawSettingsScopeRow draws the scope segment of the head: one Segmented core.settings-tab.scope that holds one segment of each scope
 // (docs/spec/settings.md#page-head).
 func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane settingsPane) {
-	ui.Row(c).FillWidth().Margin(0, 0, pane.scopeGap, 0).Children(func() {
+	ui.Row(c).FillWidth().Children(func() {
 		s.segmentBox(c, "scope", "설정 범위", pane).Children(func() {
 			for _, control := range model.scopes {
 				button := s.binder.Press(c, control.Name, control.Command.Name, control.item(), control.Command.Params)
@@ -677,7 +678,7 @@ func (s *Shell) drawSettingsScopeRow(c *ui.Context, model *settingsModel, pane s
 
 // drawSettingsFolder draws the folder caption of the project scope under the head, a path (.set-path) that wraps.
 func (s *Shell) drawSettingsFolder(c *ui.Context, model *settingsModel, pane settingsPane) {
-	s.settingsPath(ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight).Margin(0, 0, pane.captionGap, 0))
+	s.settingsPath(ui.Text(s.binder.Name(c, "core.settings-tab.folder", ""), model.folder).LineHeight(s.metrics.lineHeight))
 }
 
 // settingsPath gives a text the look of a path of the design (.ln-path, .integ-p, .set-path): the UI mono font at set-text-xs in the

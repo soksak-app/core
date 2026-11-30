@@ -49,8 +49,8 @@ type settingsPane struct {
 	browseGap, browseTop, browsePadY, browsePadX, browseR float32
 	// segPad, segSide, segLabelGap, segR and segOnMix are the padding and the gap of a Segmented, the padding of a segment at each side of
 	// its label, the gap before its label, its corner and the rail share of the ring of the chosen segment (.set-segmented).
-	segPad, segSide, segLabelGap, segR, segOnMix                                         float32
-	scopeGap, scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
+	segPad, segSide, segLabelGap, segR, segOnMix                               float32
+	scopePadY, scopePadX, scopeMark, nameGap, captionGap, lineHeight, tracking float32
 	// helpSize is the size of the footer of a card group, cardPadY and cardPadX the padding of its card.
 	helpSize, cardPadY, cardPadX                                                                                           float32
 	paneTop, paneX, paneBottom, headPadB, headDescGap, navDot, navR, headSideGap, rowGap, fieldPadY, buttonPadX, fieldPadX float32
@@ -146,7 +146,7 @@ func (s *Shell) readSettingsPane() settingsPane {
 		controlW: metric("set-control-w"), rowH: metric("set-row-h"), setCardPadY: metric("set-card-pad-y"), setCardPadX: metric("set-card-pad-x"), setCardR: metric("set-card-r"), setCardGap: metric("set-card-gap"), gap: metric("set-grp-gap"),
 		indent: metric("space-3"),
 		segPad: metric("set-seg-pad"), segSide: metric("set-seg-b-pad"), segLabelGap: metric("set-seg-b-gap"), segR: metric("set-r-in"), segOnMix: share("set-seg-on-mix"),
-		scopeGap: metric("space-4"), scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
+		scopePadY: metric("space-2"), scopePadX: metric("space-1"), scopeMark: metric("scope-tab-mark"),
 		paneTop: metric("space-4"), paneX: metric("set-pad-x"), paneBottom: metric("set-pane-pad-b"), headPadB: metric("set-head-pad-b"), headDescGap: metric("set-head-desc-gap"), navDot: metric("set-dot"), navR: metric("set-r"), headSideGap: metric("space-4"), rowGap: metric("space-2"),
 		btnSmPad: metric("set-btn-sm-pad"), fieldH: metric("field-h"), stepW: metric("set-step-w"), unitInPadL: metric("set-unit-in-pad-start"), unitInPadR: metric("space-2"), numW: metric("set-num"), numPad: metric("set-num-pad"), buttonSmH: metric("button-sm-h"), fieldPadY: metric("field-pad-y"), buttonPadX: metric("space-3"), fieldPadX: metric("space-2"),
 		swatchMinW: metric("theme-swatch-min-w"), gridGap: metric("theme-grid-gap"), gridMargin: metric("theme-grid-margin"), swatchGap: metric("theme-swatch-gap"),
