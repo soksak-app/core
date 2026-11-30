@@ -7,9 +7,10 @@ import { createPluginOperations, pluginRows } from "../plugin-operations.js";
 // The host calls of a test are answered by its page-wire case (docs/spec/cases/page-wire/README.md); the operations read the host of the
 // runtime that the test selected.
 let wire;
-/** Selects the case plugin-operations-<name> and returns the host of the page. */
-function open(name) {
+/** Selects the case plugin-operations-<name>, declares the replies that its calls need, and returns the host of the page. */
+function open(name, replies = {}) {
   wire = selectPageWire(`plugin-operations-${name}`);
+  for (const [key, reply] of Object.entries(replies)) wire.declareReply(key, reply);
   return host;
 }
 /** The calls of the page as [name] or [name, payload]. */
@@ -41,6 +42,35 @@ const state = {
     sidecars: {},
   },
 };
+
+// The core version and the registries that the plugin state reads of the page-wire cases name.
+const CORE = "0.0.24";
+const REGISTRY = "file:///registry/index.json";
+const STARTER_REGISTRY = "https://soksak-app.github.io/registry/index.json";
+const NO_REVOKED = { plugins: [], sidecars: [], core: [] };
+/** An installed plugin of the installed state (docs/spec/installation.md). */
+const installed = (version, enabled = true) => ({ version, enabled, sidecars: {} });
+/** The reply of a plugin state read: the core version, then the members that the host reports. */
+const readState = (members) => ({ result: { core: CORE, ...members } });
+/** The reply of a plugin operation: the plugin that it changed, at its version. */
+const runReply = (version, enabled = true) => ({ result: { plugin: installed(version, enabled), sidecars: {} } });
+/** A plugin state read in the member order of the cases: the registry and index of `state` unless given, then the folders and the installed state. */
+const stateOf = ({ registry = state.registry, index = state.index, folders, installed = state.installed }) => ({ core: CORE, registry, index, folders, installed });
+/** The state read of the window that lists the plugins of `state` with four plugin folders. */
+const listed = { result: stateOf({ folders: 4 }) };
+/** The state read after the plugin folders of tty and db are installed at versions that the registry lists newer. */
+const updatable = { result: stateOf({ folders: 2, installed: { format: 2, plugins: { tty: installed("0.1.0"), db: installed("1.0.0") }, sidecars: {} } }) };
+/** The held update of tty, which waits for the end of the running sidecar service 0.1.0. */
+const heldUpdate = {
+  plugin: "tty", action: "update", version: "0.10.0",
+  error: "plugin tty 0.10.0: sidecar @scope/sidecar-probe 0.2.0 waits for the end of its running service 0.1.0",
+  sidecars: [{ sidecar: "@scope/sidecar-probe", planned: "0.2.0", running: "0.1.0", sessions: 1 }],
+};
+/** The state read of the window with tty installed at the version named, and the held operations that the state lists. */
+const heldRead = (version, held) => readState({
+  registry: REGISTRY, index: { plugins: [entry("tty", "Terminal", ["0.1.0", "0.10.0"])], revoked: NO_REVOKED }, folders: 1,
+  installed: { format: 3, plugins: { tty: installed(version) }, sidecars: {} }, firstRun: false, starter: null, held,
+});
 
 test("plugin rows report loaded surface compositions before any tab is open", { timeout: 5000 }, () => {
   const units = [
@@ -113,7 +143,7 @@ test("a row names the plugin dependencies of the registry version that installat
 });
 
 test("a plugin state whose registry version has no plugins map is the failure of the state, which names the version", async () => {
-  const operations = createPluginOperations({ host: open("index-form"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("index-form", { pluginsState: readState({ registry: REGISTRY, index: { plugins: [{ ...entry("db", "DB", ["2.0.0"]), versions: [{ version: "2.0.0", engines: { soksak: "*" }, sidecars: {} }] }], revoked: NO_REVOKED }, folders: 0, installed: starterInstalled() }) }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   const status = operations.status();
   assert.deepEqual([status.error, status.plugins], ["registry index: plugin db 2.0.0 has no plugins map of its plugin dependencies, it has undefined", []]);
@@ -139,7 +169,7 @@ test("a plugin whose every registry version is revoked is not offered, and an in
 
 test("an installed plugin that the window refused has the state refused and does not wait for a page reload", async () => {
   assert.equal(pluginRows(loaded, state, new Set(["fresh"])).find((row) => row.id === "fresh").state, "refused");
-  const operations = createPluginOperations({ host: open("refused"), loaded: () => [loaded[0]],
+  const operations = createPluginOperations({ host: open("refused", { pluginsState: { result: stateOf({ folders: 2, installed: { ...state.installed, plugins: { tty: installed("0.1.0"), fresh: installed("0.1.0") } } }) } }), loaded: () => [loaded[0]],
     refused: () => new Set(["fresh"]), changed: () => {} });
   await operations.refresh();
   assert.equal(operations.status().reload, false, "a refused plugin made the page wait for a reload, which reloads it again");
@@ -185,7 +215,7 @@ test("without a host only the loaded plugins are listed, all loaded, and operati
 });
 
 test("status reports the installed plugins that the registry lists in a newer version", async () => {
-  const operations = createPluginOperations({ host: open("updates"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("updates", { pluginsState: listed }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.deepEqual(operations.status().updates, [{ id: "tty", installed: "0.1.0", latest: "0.10.0" }]);
   await wire.finish();
@@ -193,7 +223,7 @@ test("status reports the installed plugins that the registry lists in a newer ve
 
 test("an operation is recorded as running before the host call and its result after it", async () => {
   const seen = [];
-  const operations = createPluginOperations({ host: open("running"), loaded: () => loaded, refused: () => new Set(), changed: () => seen.push(operations.status().operation) });
+  const operations = createPluginOperations({ host: open("running", { pluginsState: [listed, listed, listed], pluginsRun: [runReply("1.0.0"), { error: "plugin db is not installed" }] }), loaded: () => loaded, refused: () => new Set(), changed: () => seen.push(operations.status().operation) });
   await operations.refresh();
   await operations.run("install", "db");
   await assert.rejects(operations.run("remove", "db"), /plugin db is not installed/);
@@ -213,7 +243,7 @@ test("an operation is recorded as running before the host call and its result af
 });
 
 test("status lists the held operations of the state, and a run with end passes end to the host", async () => {
-  const operations = createPluginOperations({ host: open("held"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("held", { pluginsState: [heldRead("0.1.0", [heldUpdate]), heldRead("0.10.0", [])], pluginsRun: runReply("0.10.0") }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   assert.deepEqual(operations.status().held, [], "a status before the first read lists held operations");
   await operations.refresh();
   assert.deepEqual(operations.status().held, [{
@@ -228,7 +258,7 @@ test("status lists the held operations of the state, and a run with end passes e
 });
 
 test("an unreadable registry index keeps the installed rows and an unreadable state lists none", async () => {
-  const operations = createPluginOperations({ host: open("unreadable"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("unreadable", { pluginsState: [readState({ registry: REGISTRY, index: { error: "/registry/index.json: no such file" }, folders: 4, installed: state.installed }), { error: "installed.json is not valid JSON" }] }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.equal(operations.status().error, "/registry/index.json: no such file");
   assert.deepEqual(operations.failure(), { kind: "index", message: "/registry/index.json: no such file" });
@@ -242,12 +272,34 @@ test("an unreadable registry index keeps the installed rows and an unreadable st
 
 const starterIndex = { plugins: [], revoked: { plugins: [], sidecars: [], core: [] }, packs: [{ name: "starter", description: "Starter.", plugins: ["alpha", "beta"] }] };
 
+/** The installed state of the first run and of the starter pack, with the plugins that are installed. */
+const starterInstalled = (plugins = {}) => ({ format: 3, plugins, sidecars: {} });
+/** The starter job of the installed state, at the phase named, from the registry of the pack. */
+const starterJob = (phase, registry = REGISTRY) => ({ format: 1, state: phase, pack: "starter", registry, plugins: ["alpha", "beta"] });
+/** The state read of the starter pack: the pack of the index, the folders, the installed plugins and the starter job. */
+const starterRead = ({ registry = REGISTRY, folders, plugins, firstRun, starter = null }) =>
+  readState({ registry, index: starterIndex, folders, installed: starterInstalled(plugins), firstRun, starter });
+const onlyAlpha = { alpha: installed("1.0.0") };
+const both = { alpha: installed("1.0.0"), beta: installed("1.0.0") };
+const pendingJob = starterJob("pending");
+const completeJob = starterJob("complete");
+
 /** The plugin calls of the page in the calls of the wire so far, as the list of the plugin ids of the pluginsRun calls. */
 const runs = () => wire.calls.filter(({ name }) => name === "pluginsRun").map(({ payload }) => payload.plugin);
 const makeOperations = () => createPluginOperations({ host, loaded: () => [], refused: () => new Set(), changed: () => {} });
 
 test("the first run installs the starter pack in its order and asks for a reload", async () => {
-  open("starter-first-run");
+  open("starter-first-run", {
+    pluginsState: [
+      starterRead({ folders: 0, firstRun: true }),
+      starterRead({ folders: 0, firstRun: true, starter: pendingJob }),
+      starterRead({ folders: 1, plugins: onlyAlpha, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 2, plugins: both, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 2, plugins: both, firstRun: false, starter: completeJob }),
+    ],
+    pluginsStarter: [{ result: pendingJob }, { result: completeJob }],
+    pluginsRun: runReply("1.0.0"),
+  });
   const operations = makeOperations();
   await operations.refresh();
   assert.equal(await operations.installStarter("starter", null, () => assert.fail("nothing to log")), true);
@@ -259,7 +311,7 @@ test("the first run installs the starter pack in its order and asks for a reload
 });
 
 test("the first run installs nothing without a pack, a host state or a first run", async () => {
-  open("starter-later-run");
+  open("starter-later-run", { pluginsState: starterRead({ folders: 0, firstRun: false }) });
   const operations = makeOperations();
   await operations.refresh();
   assert.equal(await operations.installStarter("starter", null, () => {}), false);
@@ -271,7 +323,7 @@ test("the first run installs nothing without a pack, a host state or a first run
 
 test("the first run without a registry logs and a missing pack or unreadable index fails", async () => {
   const lines = [];
-  const unset = createPluginOperations({ host: open("starter-no-registry"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const unset = createPluginOperations({ host: open("starter-no-registry", { pluginsState: readState({ registry: null, index: null, folders: 0, installed: starterInstalled(), firstRun: true, starter: null }) }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await unset.refresh();
   const shown = [];
   assert.equal(await unset.installStarter("starter", null, (line) => lines.push(line), (message) => shown.push(message)), false);
@@ -283,13 +335,20 @@ test("the first run without a registry logs and a missing pack or unreadable ind
 
 test("a first run that cannot read the registry starts the window without the pack and states why", async () => {
   const cases = [
-    ["starter-no-pack", null, "the registry has no pack starter"],
-    ["starter-index-error", null, "index.json: no such file or directory"],
+    ["starter-no-pack", null, "the registry has no pack starter", {
+      pluginsState: readState({ registry: REGISTRY, index: { plugins: [], packs: [] }, folders: 0, installed: starterInstalled(), firstRun: true, starter: null }),
+    }],
+    ["starter-index-error", null, "index.json: no such file or directory", {
+      pluginsState: readState({ registry: REGISTRY, index: { error: "index.json: no such file or directory" }, folders: 0, installed: starterInstalled(), firstRun: true, starter: null }),
+    }],
     // Without a network the default registry cannot be set.
-    ["starter-offline", "https://soksak-app.github.io/registry/index.json", "https://soksak-app.github.io/registry/index.json: cannot connect: offline"],
+    ["starter-offline", STARTER_REGISTRY, `${STARTER_REGISTRY}: cannot connect: offline`, {
+      pluginsState: readState({ registry: null, index: null, folders: 0, installed: starterInstalled(), firstRun: true, starter: null }),
+      pluginsUseRegistry: { error: `${STARTER_REGISTRY}: cannot connect: offline` },
+    }],
   ];
-  for (const [name, registry, error] of cases) {
-    const operations = createPluginOperations({ host: open(name), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  for (const [name, registry, error, replies] of cases) {
+    const operations = createPluginOperations({ host: open(name, replies), loaded: () => [], refused: () => new Set(), changed: () => {} });
     await operations.refresh();
     const lines = [];
     const shown = [];
@@ -302,7 +361,11 @@ test("a first run that cannot read the registry starts the window without the pa
 
 test("a first-run package-format failure preserves the error without promising network recovery", async () => {
   const formatError = "plugin.json: surface.module is required";
-  const operations = createPluginOperations({ host: open("starter-format-failure"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("starter-format-failure", {
+    pluginsState: [starterRead({ folders: 0, firstRun: true }), starterRead({ folders: 0, firstRun: true, starter: pendingJob }), starterRead({ folders: 0, firstRun: true, starter: pendingJob })],
+    pluginsStarter: { result: pendingJob },
+    pluginsRun: { error: formatError },
+  }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   const lines = [];
   const shown = [];
@@ -316,7 +379,11 @@ test("a first-run package-format failure preserves the error without promising n
 test("a refused starter install keeps its text in operation, log, and display", async () => {
   // The host answers a failed call with a text, and the runtime of each application rejects with an Error that holds it, so the reason
   // is that text; the formatting of a rejection with a code and data is judged by test/error-text.test.mjs.
-  const operations = createPluginOperations({ host: open("starter-install-refused"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("starter-install-refused", {
+    pluginsState: [starterRead({ folders: 0, firstRun: true }), starterRead({ folders: 0, firstRun: true, starter: pendingJob }), starterRead({ folders: 0, firstRun: true, starter: pendingJob })],
+    pluginsStarter: { result: pendingJob },
+    pluginsRun: { error: "starter install refused" },
+  }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   const lines = [];
   const shown = [];
@@ -329,7 +396,19 @@ test("a refused starter install keeps its text in operation, log, and display", 
 });
 
 test("the first run sets the default registry of the environment before it installs the starter pack", async () => {
-  open("starter-default-registry");
+  open("starter-default-registry", {
+    pluginsState: [
+      readState({ registry: null, index: null, folders: 0, installed: starterInstalled(), firstRun: true, starter: null }),
+      starterRead({ registry: STARTER_REGISTRY, folders: 0, firstRun: true }),
+      starterRead({ registry: STARTER_REGISTRY, folders: 0, firstRun: true, starter: starterJob("pending", STARTER_REGISTRY) }),
+      starterRead({ registry: STARTER_REGISTRY, folders: 1, plugins: onlyAlpha, firstRun: false, starter: starterJob("pending", STARTER_REGISTRY) }),
+      starterRead({ registry: STARTER_REGISTRY, folders: 2, plugins: both, firstRun: false, starter: starterJob("pending", STARTER_REGISTRY) }),
+      starterRead({ registry: STARTER_REGISTRY, folders: 2, plugins: both, firstRun: false, starter: starterJob("complete", STARTER_REGISTRY) }),
+    ],
+    pluginsUseRegistry: { result: { index: STARTER_REGISTRY } },
+    pluginsStarter: [{ result: starterJob("pending", STARTER_REGISTRY) }, { result: starterJob("complete", STARTER_REGISTRY) }],
+    pluginsRun: runReply("1.0.0"),
+  });
   const operations = makeOperations();
   await operations.refresh();
   const registry = "https://soksak-app.github.io/registry/index.json";
@@ -347,7 +426,20 @@ test("the first run sets the default registry of the environment before it insta
 });
 
 test("a pending starter job resumes missing plugins after restart and stops enforcing after completion", async () => {
-  open("starter-resume");
+  open("starter-resume", {
+    pluginsState: [
+      starterRead({ folders: 0, firstRun: true }),
+      starterRead({ folders: 0, firstRun: true, starter: pendingJob }),
+      starterRead({ folders: 1, plugins: onlyAlpha, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 1, plugins: onlyAlpha, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 1, plugins: onlyAlpha, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 2, plugins: both, firstRun: false, starter: pendingJob }),
+      starterRead({ folders: 2, plugins: both, firstRun: false, starter: completeJob }),
+      starterRead({ folders: 1, plugins: onlyAlpha, firstRun: false, starter: completeJob }),
+    ],
+    pluginsStarter: [{ result: pendingJob }, { result: completeJob }],
+    pluginsRun: [runReply("1.0.0"), { error: "beta install failed once" }, runReply("1.0.0")],
+  });
   // The case answers pluginsStarter with the pending job before the first plugin install: the job is durable first.
   const first = makeOperations();
   await first.refresh();
@@ -372,7 +464,13 @@ test("a pending starter job resumes missing plugins after restart and stops enfo
 });
 
 test("setting the registry runs pluginsUseRegistry and reads the state again", async () => {
-  const operations = createPluginOperations({ host: open("use-registry"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("use-registry", {
+    pluginsState: [
+      readState({ registry: null, index: null, folders: 0, installed: starterInstalled(), firstRun: false, starter: null }),
+      readState({ registry: "https://127.0.0.1:8443/index.json", index: starterIndex, folders: 0, installed: starterInstalled(), firstRun: false, starter: null }),
+    ],
+    pluginsUseRegistry: { result: { index: "https://127.0.0.1:8443/index.json" } },
+  }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.equal(operations.status().registry, null);
   await operations.useRegistry("https://127.0.0.1:8443/index.json");
@@ -386,7 +484,7 @@ test("setting the registry runs pluginsUseRegistry and reads the state again", a
 
 test("status reports the outdated sidecars that the host lists", async () => {
   const outdated = [{ sidecar: "@fixture/sidecar-service", running: "0.0.3", installed: "0.0.7", sessions: 2, surfaces: ["surface-1", "surface-2"] }];
-  const operations = createPluginOperations({ host: open("outdated"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("outdated", { sidecarsOutdated: { result: outdated } }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   assert.deepEqual(operations.status().outdated, []);
   await operations.refreshOutdated();
   assert.deepEqual(operations.status().outdated, outdated);
@@ -394,7 +492,7 @@ test("status reports the outdated sidecars that the host lists", async () => {
 });
 
 test("an outdated entry without its surfaces is refused by name, and no outdated sidecar is shown", async () => {
-  const operations = createPluginOperations({ host: open("outdated-without-surfaces"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("outdated-without-surfaces", { sidecarsOutdated: { result: [{ sidecar: "@fixture/sidecar-service", running: "0.0.3", installed: "0.0.7", sessions: 1 }] } }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.refreshOutdated();
   assert.deepEqual(operations.failure(), { kind: "state", message: "sidecarsOutdated entry @fixture/sidecar-service has no surfaces list" });
   assert.deepEqual(operations.status().outdated, []);
@@ -402,7 +500,10 @@ test("an outdated entry without its surfaces is refused by name, and no outdated
 });
 
 test("replacing a sidecar runs the host call and reads the outdated sidecars again, also after a failure", async () => {
-  const operations = createPluginOperations({ host: open("replace"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("replace", {
+      sidecarsReplace: [{ result: null }, { error: "sidecar probe: replace: close owner: boom" }],
+      sidecarsOutdated: [{ result: [] }, { result: [{ sidecar: "probe", running: "0.0.3", installed: "0.0.7", sessions: 0, surfaces: [] }] }],
+    }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.replace("probe");
   await assert.rejects(operations.replace("probe"), /close owner: boom/);
   assert.deepEqual(sent(), [
@@ -420,7 +521,10 @@ test("without a host the outdated sidecars are empty and replacing fails", async
 });
 
 test("update-all updates the plugins of updates one after the other and stops at the first failure", async () => {
-  const operations = createPluginOperations({ host: open("update-all"), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("update-all", {
+    pluginsState: [updatable, updatable, updatable, { result: stateOf({ folders: 1, installed: { format: 2, plugins: { tty: installed("0.10.0") }, sidecars: {} } }) }],
+    pluginsRun: [runReply("1.0.0"), { error: "plugin tty cannot be updated" }],
+  }), loaded: () => loaded, refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.deepEqual(operations.status().updates.map((update) => update.id), ["db", "tty"]);
   await assert.rejects(operations.updateAll(), /plugin tty cannot be updated/);
@@ -439,8 +543,14 @@ test("update-all updates the plugins of updates one after the other and stops at
 });
 
 test("a plugin state read that ended after a newer read does not replace its state", async () => {
-  const operations = createPluginOperations({ host: open("read-order"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("read-order", {
+      pluginsState: [
+        { result: stateOf({ registry: "https://older.example/index.json", folders: 4 }) },
+        { result: stateOf({ registry: "file:///newer/index.json", folders: 4 }) },
+      ],
+    }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   // The reply of the older read is held, and the newer read is answered first.
+  wire.holdNext("pluginsState");
   const older = operations.refresh();
   const newer = operations.refresh();
   await newer;
@@ -452,7 +562,16 @@ test("a plugin state read that ended after a newer read does not replace its sta
 
 test("a read that finds what the page holds calls no listener, and a read that finds a change calls it once", async () => {
   let changes = 0;
-  const operations = createPluginOperations({ host: open("changed-once"), loaded: () => loaded, refused: () => new Set(), changed: () => { changes += 1; } });
+  const operations = createPluginOperations({ host: open("changed-once", {
+      pluginsState: [
+        listed,
+        listed,
+        { result: stateOf({ registry: "https://registry.test/other.json", folders: 4 }) },
+        { error: "the state cannot be read" },
+        { error: "the state cannot be read" },
+      ],
+      sidecarsOutdated: [{ result: [] }, { result: [] }, { result: [{ sidecar: "a/b" }] }, { result: [{ sidecar: "a/b" }] }],
+    }), loaded: () => loaded, refused: () => new Set(), changed: () => { changes += 1; } });
   const counted = async (read) => { const before = changes; await read(); return changes - before; };
   assert.equal(await counted(operations.refresh), 1, "the first state");
   assert.equal(await counted(operations.refresh), 0, "the same state");
@@ -490,7 +609,13 @@ test("a row carries the maker, the categories and the update date of its registr
 });
 
 test("a plugin state whose registry entry has no maker is the failure of the state, which names the plugin", async () => {
-  const operations = createPluginOperations({ host: open("index-maker"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("index-maker", {
+    pluginsState: readState({
+      registry: REGISTRY,
+      index: { plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", categories: [], updated: "2026-11-01", installs: 7, versions: [{ version: "2.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: {} }] }], revoked: NO_REVOKED },
+      folders: 0, installed: starterInstalled(),
+    }),
+  }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   const status = operations.status();
   assert.deepEqual([status.error, status.plugins], ["registry index: plugin db has no maker of the index form, it has undefined", []]);
@@ -498,7 +623,7 @@ test("a plugin state whose registry entry has no maker is the failure of the sta
 });
 
 test("a plugin state without the folder count of plugins/ is the failure of the state, which names the value it has", async () => {
-  const operations = createPluginOperations({ host: open("folders-missing"), loaded: () => [], refused: () => new Set(), changed: () => {} });
+  const operations = createPluginOperations({ host: open("folders-missing", { pluginsState: readState({ registry: null, index: null, installed: starterInstalled() }) }), loaded: () => [], refused: () => new Set(), changed: () => {} });
   await operations.refresh();
   assert.deepEqual([operations.status().error, operations.state()], ["plugin state: folders is not a count of plugin folders, it has undefined", null]);
   await wire.finish();
