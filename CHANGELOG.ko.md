@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-30
+- F1774-46: WebKit이 웹 프로세스를 suspend한 page로 가는 press, release, scroll은 suspend를 이유로 즉시 거부된다. e2e/input-person은 시작 상태에서 시작한다.
+- F1774-45: test mark는 process가 그보다 먼저 저장한 모든 native record 뒤에 온다.
+- F1774-44: pointer의 press는 사람 press의 늦은 receipt가 아니라 자신의 receipt로만 답한다.
 - F1774-39: mygo chip strip은 layout 안에 tab margin을 둔다.
 - F1774-38: mygo의 tabs set tab strip은 디자인의 chip을 그린다.
 - F1774-37: surface input 경로가 divider에 전달하는 web 누름은 focus를 지운다.

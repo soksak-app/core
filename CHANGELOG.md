@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-30
+- F1774-46: A press, a release or a scroll to a page whose web process WebKit suspended is refused at once with the suspension; e2e/input-person starts from the start state.
+- F1774-45: A test mark follows every native record that the process stored before it.
+- F1774-44: A press of a pointer answers only by its own receipt, not by the late receipt of a person's press.
 - F1774-39: The mygo chip strip keeps the tab margin in its layout.
 - F1774-38: The mygo tab strip of a tabs set draws the chips of the design.
 - F1774-37: A web press that the surface input path delivers to a divider clears the focus.
