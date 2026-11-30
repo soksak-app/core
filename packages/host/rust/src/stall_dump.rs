@@ -56,7 +56,7 @@ pub fn stall_settle(
     path: String,
     read: impl FnOnce() -> String + Send + 'static,
 ) -> std::thread::JoinHandle<()> {
-    std::thread::spawn(move || {
+    crate::routine::spawn_named("stall-settle", move || {
         let state = read();
         emit_host(
             Level::Warn,

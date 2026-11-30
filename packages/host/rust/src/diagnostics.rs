@@ -289,7 +289,7 @@ pub(crate) fn call(
             crate::stall_dump::stall_settle(path, move || {
                 platform::current()
                     .and_then(|platform| on_main(&window, move || platform.settle_state()))
-                    .unwrap_or_else(|error| error)
+                    .unwrap_or_else(|error| error) // default: the failure of the read is the state that host.stall.settle stores
             });
             Ok(reply)
         }

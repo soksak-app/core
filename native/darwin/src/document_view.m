@@ -2494,13 +2494,13 @@ static NSMutableArray<SPDocumentView *> *heldCloses(void) {
 // Whether an open view that shares the WebContent process of the closing view loads its page. Views share a process when both were
 // created with sharesProcess for the same plugin and data store (sharingView).
 static BOOL loadsBesideClosing(SPDocumentView *closing) {
-    if (!closing.sharesProcess) return NO;
+    if (!closing.sharesProcess) return NO; // silent: a view with its own process gives no other view its loads, so its close stops it at once
     for (SPDocumentView *view in openDocuments().allObjects) {
         if (view == closing || view.closed || !view.sharesProcess) continue;
         if (![view.plugin isEqualToString:closing.plugin] || view.configuration.websiteDataStore != closing.configuration.websiteDataStore) continue;
         if (view.loading) return YES;
     }
-    return NO;
+    return NO; // silent: no view of the process loads, so the close stops the view at once
 }
 
 // Ends the held closes whose process has no view that loads: each page stops and the list releases it. The change of the load state
