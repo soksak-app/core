@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web 설치됨 목록이 plugin 행을 점선 box 안에 나란히 두지 않고 세로로 쌓아요.
 - F1762: mygo home 검색의 맞는 것 없음 안내가 web처럼 `set-text` 줄을 `home-empty-pad`로 둘러요.
 - F1762: web project home 행의 열림 badge가 acc tone으로 열림을 보여줘요. 이전에는 neutral tone의 빈 badge로 그려졌어요.
 - F1762: mygo project home 행이 web 행처럼 이름 button을 이름 너비로 그리고, pin과 × button을 `home-ra-gap` 간격으로 두고, 숨은 동안에도 자리를 지켜요.

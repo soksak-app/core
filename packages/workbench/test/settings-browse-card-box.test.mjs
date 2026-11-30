@@ -29,3 +29,16 @@ test("the declared browse card metrics hold the design values", () => {
   assert.equal(declared.chrome["set-browse-card-pad-x"], "14px", "set-browse-card-pad-x is not 14px");
   assert.equal(declared.chrome["set-browse-card-r"], "10px", "set-browse-card-r is not 10px");
 });
+
+// The list of Installed holds one PluginRow under another (docs/spec/settings.md#special-components), so it takes no box of the browse card,
+// whose row direction put the plugin rows side by side.
+test("the installed list stacks its plugin rows in a column without the box of the browse card", () => {
+  // The comments are removed, so a comment before a selector is not read as part of it.
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const selectors = [...plain.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter(([, list]) => list.split(",").map((s) => s.trim()).includes(".set-plugin-list"));
+  assert.equal(selectors.length, 1, "settings.css has not exactly one rule for .set-plugin-list");
+  const [[, list, rule]] = selectors;
+  assert.ok(!list.includes(".set-browse-card"), "the installed list shares the rule of the browse card");
+  assert.match(rule, /display:\s*flex\s*;/, "the list is not a flex box");
+  assert.match(rule, /flex-direction:\s*column\s*;/, "the plugin rows do not stand one under another");
+});

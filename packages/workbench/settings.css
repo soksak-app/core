@@ -463,7 +463,12 @@
   flex-direction: column;
 }
 
-.set-plugin-list,
+/* The list of Installed holds one plugin row under another (docs/spec/settings.md#special-components). */
+.set-plugin-list {
+  display: flex;
+  flex-direction: column;
+}
+
 .set-editor,
 .set-account,
 .set-setup,
