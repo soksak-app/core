@@ -1638,7 +1638,7 @@
 }
 
 .set-theme__n {
-  color: var(--muted);
+  color: var(--fg2);
   font-family: var(--ui-mono-font);
   font-size: var(--set-text-xs);
   text-align: center;

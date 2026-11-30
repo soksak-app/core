@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The web name of a theme swatch is fg2, as the design draws it.
 - F1762: A web account row and the control of a setup part are columns without the dashed box, which only the browse card takes.
 - F1762: The mygo page Installed draws the specified browse card: its title, its text, the dashed box and the primary button with the search icon.
 - F1762: The caption of a mygo sidebar section is a line of whole points, 23 high as on the page.
