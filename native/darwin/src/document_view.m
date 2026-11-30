@@ -416,6 +416,10 @@ static NSString *binaryRefusal(SPBinaryStore *store, NSUInteger length, NSString
 @property BOOL sharesProcess;
 // Whether the view of a plugin has committed its first document. A view keeps that document for its source generation.
 @property BOOL viewDocumentCommitted;
+// Whether the code of the current page of a view has sent a channel message other than view.ready, which the start script sends
+// before the modules of the page run: the page code runs only after its module graph loaded, so until then the page may wait for a
+// module load that another page of its process runs (loadsBesideClosing).
+@property BOOL pageCodeStarted;
 - (void)clearBackForwardCache:(NSString *)reason;
 - (void)stopHiddenTimer;
 - (void)report;
@@ -965,6 +969,10 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     // A file of the page that failed to load names no cause in the page, so the view writes the outcome of each request of the
     // page beside it (docs/spec/native-surfaces.md#view-surfaces).
     NSDictionary *body = [message.body isKindOfClass:NSDictionary.class] ? message.body : nil;
+    if (message.frameInfo.isMainFrame && !self.pageCodeStarted && ![body[@"event"] isEqual:@"view.ready"]) {
+        self.pageCodeStarted = YES;
+        endHeldCloses();
+    }
     if ([body[@"event"] isEqual:@"view.error"] && [body[@"reason"] isKindOfClass:NSString.class] &&
         [body[@"reason"] hasSuffix:@" failed to load"]) {
         SPPluginScheme *scheme = (SPPluginScheme *)[self.configuration urlSchemeHandlerForURLScheme:kApplicationScheme];
@@ -1113,6 +1121,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     self.committedURL = view.URL;
     [self.formFrames removeAllObjects];
     self.ready = NO;
+    self.pageCodeStarted = NO;
     self.dirty = NO;
     self.unacknowledged = 0;
     if (self.elementsOn) [self sendStream:@"elements" message:@{ @"type": @"reset" }];
@@ -2503,7 +2512,10 @@ static BOOL loadsBesideClosing(SPDocumentView *closing) {
     for (SPDocumentView *view in openDocuments().allObjects) {
         if (view == closing || view.closed || !view.sharesProcess) continue;
         if (![view.plugin isEqualToString:closing.plugin] || view.configuration.websiteDataStore != closing.configuration.websiteDataStore) continue;
-        if (view.loading) return YES;
+        // WebKit ends the load of a page while its module graph still waits for a module load that another page of the process
+        // runs (the shared load of CachedResourceLoader::determineRevalidationPolicy), so a page whose code has not started counts
+        // as a page that loads.
+        if (view.loading || !view.pageCodeStarted) return YES;
     }
     return NO; // silent: no view of the process loads, so the close stops the view at once
 }

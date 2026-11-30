@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1773-4: A view close waits for every view of its process whose page code has not started, so a page that shares a module load no longer fails to load its script.
 - F1774-49: The title bar logo and the 홈 entry bring the project home to the front of the settings tab, which stays open behind it.
 - F1774-48: The window snapshot lists no item of a surface that the window does not show, so a window with an inactive view tab answers it.
 
