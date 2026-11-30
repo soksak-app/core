@@ -85,14 +85,14 @@ for (const app of Object.values(APPS)) {
     await s.until("core.text", (value) => value.frame === 1.5, "three frame steps did not reach factor 1.5");
     await s.presented();
     // The first row is outside the CSS zoom subtree, so its rectangle is in document pixels on every engine, and its height is
-    // round(max(40, 36 × frame factor)) (docs/spec/text-size.md). On a main page the rectangle of the space tab is inside the
+    // round(max(38, 36 × frame factor)) (docs/spec/text-size.md). On a main page the rectangle of the space tab is inside the
     // subtree, and WebKit before 7624 reports it divided by the zoom, so the tab is judged by its effective zoom, which every engine
     // reports. The mygo workbench has no CSS zoom: it answers the frame of the tab in window points, drawn at the factor, with zoom 1
     // (docs/spec/exposure.md), so the tab is judged by the growth of its height.
     const barAfter = await s.rect("core.chrome.bar");
     const spaceAfter = await s.rect("core.space-tab", 0);
-    assert.equal(barBefore.height, 40, `the first row must be 40 px at factor 1: ${barBefore.height}`);
-    assert.equal(barAfter.height, Math.round(Math.max(40, 36 * 1.5)),
+    assert.equal(barBefore.height, 38, `the first row must be 38 px at factor 1: ${barBefore.height}`);
+    assert.equal(barAfter.height, Math.round(Math.max(38, 36 * 1.5)),
       `the first row must follow the frame factor 1.5: ${barBefore.height} → ${barAfter.height}`);
     assert.equal(spaceTab.zoom, 1, `the space tab zoom must be 1 at factor 1: ${spaceTab.zoom}`);
     if (MAIN_PAGE_APPS.some((candidate) => candidate.name === app.name)) {

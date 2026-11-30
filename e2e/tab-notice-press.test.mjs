@@ -19,8 +19,8 @@ for (const app of Object.values(APPS)) {
     await s.run("core.tab.select", { tab: shown });
     await s.until("core.grid", (grid) => cardOf(grid, shown).active === shown && cardOf(grid, shown).focused,
       "the first tab did not return to view in its focused card");
-    await s.run(`${START_PLUGIN}.notify`, { text: "PRESS-NOTICE", policy: "tab" }, hidden);
-    await s.until("core.grid", (grid) => cardOf(grid, hidden).tabs.find((item) => item.tab === hidden).notice === "PRESS-NOTICE",
+    await s.run(`${START_PLUGIN}.notify`, { kind: "info", title: "PRESS-NOTICE" }, hidden);
+    await s.until("core.grid", (grid) => cardOf(grid, hidden).tabs.find((item) => item.tab === hidden).notice?.title === "PRESS-NOTICE",
       "the tab out of view did not show a tab notice");
     const index = (await s.get("core.grid")).cards.flatMap((card) => card.tabs).findIndex((item) => item.tab === hidden);
     if (index < 0) throw new Error("the tab out of view is not rendered");
