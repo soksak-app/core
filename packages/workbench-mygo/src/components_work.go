@@ -36,6 +36,12 @@ func (s *Shell) drawWorkArea(c *ui.Context, width, height float32) {
 	s.drawSidebarEdges(c, layout.Rect{X: float64(left), Y: float64(stageTop), W: float64(width - left - right), H: float64(workHeight - s.spaceRowHeight())})
 }
 
+// drawSettingsTabPlace takes the content rectangle while the settings tab is in front, which draws over it, so the status bar keeps its
+// place at the bottom edge (docs/spec/external-sidebars.md#status-bar).
+func (s *Shell) drawSettingsTabPlace(c *ui.Context, width, height float32) {
+	ui.Box(c).Size(width, height)
+}
+
 // drawPlaceholder draws the placeholder of a tab whose plugin is not loaded: the line of its reason, and under it the action button
 // when there is one (button is nil without an action).
 func (s *Shell) drawPlaceholder(c *ui.Context, line string, gap float32, button func()) {

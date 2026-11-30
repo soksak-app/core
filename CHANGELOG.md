@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo place of the settings tab is a component.
 - F1762: The icon buttons of the settings rows are the small ghost icon-only Button with the design icons.
 - F1762: The mygo palette names the token bg4 once.
 - F1762: The mygo closed-hint open button is the small primary Button, and the primary Button label is acc-fg.

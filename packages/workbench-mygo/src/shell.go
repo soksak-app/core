@@ -1310,8 +1310,7 @@ func (s *Shell) View(c *ui.Context) {
 		case s.settingsTabInFront():
 			// The settings tab stands in the content rectangle and no surface of the window is drawn meanwhile, so each surface stays
 			// hidden with its session, as a hidden tab keeps it (docs/spec/settings.md#opening-and-closing).
-			// The rectangle stays taken, so the status bar keeps its place at the bottom edge (docs/spec/external-sidebars.md#status-bar).
-			ui.Box(c).Size(width, contentHeight)
+			s.drawSettingsTabPlace(c, width, contentHeight)
 		case s.browsing || s.opened() == nil:
 			s.drawHome(c, width, contentHeight)
 		default:
