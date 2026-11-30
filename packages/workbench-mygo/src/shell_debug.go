@@ -1200,7 +1200,10 @@ func (s *Shell) debugStyle() DebugStyle {
 func (s *Shell) debugScreen() DebugView {
 	d := &s.debugView
 	width := s.options.Declared.ChromeNumber("dbg-card-w", "px")
-	view := DebugView{CardWidth: float32(width), CardMaxHeight: float32(s.settingsTab.height * settingsCardMaxShare), Entries: d.entries,
+	// The card is at most set-card-max-h of the window high, the viewport of the web page (max-height of .set-card), not of the content
+	// between the chrome and the status bar.
+	share := s.options.Declared.ChromeNumber("set-card-max-h", "vh") / 100
+	view := DebugView{CardWidth: float32(width), CardMaxHeight: s.drawnSize[1] * float32(share), Entries: d.entries,
 		Viewing: d.viewing, TextTail: d.viewing != nil && d.tail == d.viewing, Failure: d.failure, Scroll: &d.scroll, Style: s.debugStyle()}
 	if operation := d.operation; operation != nil {
 		view.Operation = &DebugOperation{Action: operation.Action, State: operation.State, Writing: operation.Total != nil}

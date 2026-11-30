@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The debug card is at most the declared share of the window high on mygo, and its caption keeps its own gap and size on web.
 - F1762: The mygo page head stacks the scope control and the folder caption with no space, as the web head.
 - F1762: The sets page draws its set rows without a card and the button New set at its own width at the start, on web and mygo.
 - F1762: The page Installed follows the design on web and mygo: the tool row and the browse card stand outside the card of the rows, the actions at the start of their column, and the lead and the name line take the gaps and the weight of the design.

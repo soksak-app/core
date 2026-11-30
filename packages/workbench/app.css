@@ -586,7 +586,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
   background:transparent;color:var(--muted);font:inherit;font-size:var(--text-control);cursor:pointer}
 .set-scope-tabs button:hover{color:var(--fg)}
 .set-scope-tabs button[aria-pressed=true]{color:var(--fg);border-bottom-color:var(--rail)}
-.set-caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
 .set-folder{overflow-wrap:anywhere}
 .set-actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
 .set-setup{display:flex;flex-direction:column;gap:var(--set-caption-gap);min-width:0}
@@ -596,6 +595,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* The debug view lists the files of the logs folder: the path takes the free width and the size, time and save button
    follow it on the same line. */
 .dbg-card{width:var(--dbg-card-w)}
+/* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
+.dbg-card__caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}
 .dbg-card__pane > :first-child{margin-top:var(--dbg-pane-pad-top)}

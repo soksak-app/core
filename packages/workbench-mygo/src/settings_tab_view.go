@@ -47,12 +47,6 @@ type LoadedPlugin struct {
 // settingsName is the title of the settings tab.
 const settingsName = "설정"
 
-// The placement of the card, as the chrome metrics of workbench.json hold them: its width, its top, the share of the window
-// height that it fills at most, and the margin that a moved card keeps from the window edges.
-const (
-	settingsCardMaxShare = 0.74
-)
-
 // The kinds of a control of the card.
 type controlKind int
 
