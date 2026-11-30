@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, drag, open } from "@soksak/window-check/app.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, rightSidebar, stackCard } from "./fixture.mjs";
 import { addRasterTabAt } from "./raster-probe.mjs";
 
 /**
@@ -22,7 +22,9 @@ for (const app of Object.values(APPS)) {
   for (const [which, plan] of Object.entries(PLANS)) {
     test(`${app.name}: shaking the ${which} exposes no unrendered area`, async (t) => {
       const s = await open(t, app);
-      await fresh(s);
+      // The plans drag the boundary of the right window sidebar (x line 2) and the boundary between two stacked cards (y line 1).
+      const { surface } = await fresh(s, { settings: rightSidebar() });
+      await stackCard(s, (await s.get("core.grid")).cards.find((card) => card.tabs?.some((tab) => tab.tab === surface)).id);
       await addRasterTabAt(s, 1, 0);
       // The verifier of the page runs at every render and publishes the result as core.verify. The check collects all results during the drag.
       const verify = await s.collect("core.verify");

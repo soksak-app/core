@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, eventLine, readEvents, traceRows } from "@soksak/window-check/event-log.mjs";
-import { START_PLUGIN, fresh, startSidebars } from "./fixture.mjs";
+import { START_PLUGIN, fresh, stackCard, startSidebars } from "./fixture.mjs";
 
 const LIGHT_DOCUMENT = [231, 233, 238];
 const DARK_DOCUMENT = [21, 28, 42];
@@ -91,6 +91,8 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     // The host records each applied surface placement as host.trace.surface while the performance trace is on.
     const { surface } = await fresh(s, { performanceTrace: true });
+    // A second card holds the card sidebar that turns on and off beside the document.
+    await stackCard(s, cardOf(await s.get("core.grid"), surface).id);
     await documentReported(s, surface);
     await placed(s, surface, "probe document");
     // The card sidebar of another card turns on and off: only that card and its surfaces move, and the document stays in place.

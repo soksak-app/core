@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { fresh, START_PLUGIN } from "./fixture.mjs";
+import { fresh, stackCard, START_PLUGIN } from "./fixture.mjs";
 
 /** The window point of the fraction (fx, fy) of the drawn rectangle of the card or group card id of `core.grid`. */
 function gridPoint(grid, id, fx, fy) {
@@ -51,6 +51,8 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app, { inactive: true });
     await fresh(s);
     // The group card of the leader of the root level takes its leader mark (docs/spec/groups.md#leader).
+    // The second card stays outside the group as the target of the header drag.
+    await stackCard(s, (await s.get("core.layout")).leader);
     const start = await s.get("core.layout");
     const created = await s.run("core.group.create", { card: start.leader, side: "right", plugin: START_PLUGIN });
     const { group } = created;

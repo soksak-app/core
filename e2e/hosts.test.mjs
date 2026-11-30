@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { APPS, MAIN_PAGE_APPS, drag, open, requiresAll } from "@soksak/window-check/app.mjs";
-import { fresh, recordCatalog, settingsClosed, settingsShown } from "./fixture.mjs";
+import { fresh, recordCatalog, rightSidebar, settingsClosed, settingsShown } from "./fixture.mjs";
 import { publicHostState, comparePublicHostStates } from "./host-public-parity.mjs";
 import { atRest, byPosition, restingFrames, settled, settledFrames, settledX, transcript } from "./host-transcript.mjs";
 import { orderNames } from "@soksak/window-check/order-names.mjs";
@@ -61,7 +61,7 @@ if (requiresAll(process.env)) test("every host answers the same page the same wa
   for (const [name, s] of Object.entries(sessions)) {
     // The call records show which phase of presentSurfaces held a commit that does not settle. The settled-commit wait reads
     // the transcript lines, which the page sends as the record workbench.record.info of the class lifecycle.
-    await fresh(s, { log: { call: "debug", lifecycle: "info" }, reads: ["workbench.call", "workbench.record.info"] });
+    await fresh(s, { log: { call: "debug", lifecycle: "info" }, reads: ["workbench.call", "workbench.record.info"], settings: rightSidebar() });
     states[name] = { fresh: await layoutState(s) };
     // The settled layout of the drag is taken by stopping the recording before the settings tab opens. The settings tab hides the surfaces
     // of the window and changes the next layout, and the moment at which that layout enters the recording differs per host.
@@ -146,7 +146,7 @@ if (requiresAll(process.env)) test("every host lays out the same page the same w
   for (const [name, s] of Object.entries(sessions)) {
     // The call records show which phase of presentSurfaces held a commit that does not settle. The settled-commit wait reads
     // the transcript lines, which the page sends as the record workbench.record.info of the class lifecycle.
-    await fresh(s, { log: { call: "debug", lifecycle: "info" }, reads: ["workbench.call", "workbench.record.info"] });
+    await fresh(s, { log: { call: "debug", lifecycle: "info" }, reads: ["workbench.call", "workbench.record.info"], settings: rightSidebar() });
     const log = await s.transcript(recordCatalog(s.app));
     await s.run("host.window.resize", SIZE);
     await s.until("host.window", (w) => w.content.width === SIZE.width && w.content.height === SIZE.height,
@@ -192,7 +192,7 @@ if (requiresAll(process.env)) test("every host preserves public surface, hit and
   const sessions=await all(t);
   const states={};
   for(const [name,s] of Object.entries(sessions)) {
-    await fresh(s);
+    await fresh(s, { settings: rightSidebar() });
     const names=orderNames();
     const normalize=text=>names(Object.values(APPS).reduce((value,app)=>value.replaceAll(app.configDir,"<config-dir>"),text));
     states[name]={fresh:await readPublicState(s,normalize)};

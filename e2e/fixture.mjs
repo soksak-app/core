@@ -72,6 +72,16 @@ export function startSidebars(path = LAYOUT_PROBE_MANIFEST) {
   return { sets, links: [{ place: "left", plugin: null, set: "list" }] };
 }
 
+/**
+ * Splits the card `card` toward the bottom with a START_PLUGIN tab, for a check that needs a second content card or a horizontal
+ * boundary: the start layout of a check holds one content card (docs/spec/plugin-processes.md#verification-boundaries). Returns the id of the new card.
+ */
+export async function stackCard(s, card) {
+  const { card: added } = await s.run("core.card.split", { card, side: "bottom", plugin: START_PLUGIN });
+  await s.until("core.grid", (grid) => grid.cards.some((item) => item.id === added && item.tabs?.length > 0), `the card ${added} did not appear`);
+  return added;
+}
+
 /** The settings of a start state with the set `tabs` in the right window sidebar beside the set `list` on the left, for fresh. */
 export function rightSidebar(path = LAYOUT_PROBE_MANIFEST) {
   const { sets, links } = startSidebars(path);
