@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo settings tab ends above the status bar.
 - F1762: The head and the foot of the web settings tab keep their sizes when a page is taller than the pane.
 - F1762: The mygo settings chip stands at the same height in front and behind.
 - F1762: The mygo name of a hovered theme swatch keeps fg2, as the design gives it no hover color.

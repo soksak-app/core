@@ -24,6 +24,41 @@ func declaredPluginPage(t *testing.T, items string) *shellFixture {
 	return f
 }
 
+// revealInPane scrolls the pane of the settings tab so that the box ends inside it, as a person scrolls to a row below the fold of the
+// pane, and draws the next frame. A box that already ends inside the pane leaves the pane where it is. The records of the shell stay with
+// the settle of the test, so a test that accepts a record reveals a row too.
+func revealInPane(f *shellFixture, box ui.Rect) {
+	f.t.Helper()
+	pane := f.box("core.settings-tab.pane", "")
+	if over := box.Y + box.H - pane.Y - pane.H; over > 0 {
+		f.tester.Scroll(pane.X+pane.W/2, pane.Y+pane.H/2, 0, over)
+		f.tester.Frame()
+	}
+}
+
+// revealText scrolls the pane of the settings tab to the element of the text and returns the drawn box of the text. The element tree holds
+// the whole box of the element, where the drawn box of a text below the fold is clipped to the pane.
+func revealText(f *shellFixture, text string) ui.Rect {
+	f.t.Helper()
+	node, ok := nodeLabeled(f.tester.ElementTree(), text)
+	if !ok {
+		f.t.Fatalf("no element of the text %s: %q", text, f.tester.Texts())
+	}
+	revealInPane(f, node.Bounds)
+	box, ok := f.tester.Find(text)
+	if !ok {
+		f.t.Fatalf("the text %s is not drawn: %q", text, f.tester.Texts())
+	}
+	return box
+}
+
+// revealElement scrolls the pane of the settings tab to the exposed element and returns its box.
+func revealElement(f *shellFixture, name, item string) ui.Rect {
+	f.t.Helper()
+	revealInPane(f, f.box(name, item))
+	return f.box(name, item)
+}
+
 // The list of a Select shows the label of each declared value and the hint of a value that declares one, as the web select lists them
 // (docs/spec/settings.md#controls).
 func TestTheListOfADeclaredSelectShowsTheLabelAndTheHintOfEachValue(t *testing.T) {
@@ -121,6 +156,7 @@ func TestEachButtonVariantHasTheEdgeAndTheFillOfTheDesign(t *testing.T) {
 // A Theme item draws one swatch per theme of the catalog, whose press stores the theme of the application (docs/spec/settings.md#controls).
 func TestADeclaredThemeDrawsTheSwatchesOfTheCatalog(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Theme","label":"테마","key":"theme","default":"midnight"}`)
+	revealElement(f, "core.settings-tab.theme", "theme:paper")
 	f.click("core.settings-tab.theme", "theme:paper")
 	f.settle()
 	if got := f.settingValues()["theme"]; got != "paper" {
@@ -176,6 +212,7 @@ func TestADeclaredOrderStoresAnOrderOfTheFourSides(t *testing.T) {
 			t.Fatalf("the order %v of acme.sides: %v", value, err)
 		}
 	}
+	revealElement(f, "core.settings-tab.order", "order:acme.sides:0:down")
 	f.click("core.settings-tab.order", "order:acme.sides:0:down")
 	f.settle()
 	if got := f.settingValues()["acme.sides"]; !slices.Equal(got.([]any), []any{"right", "left", "top", "bottom"}) {

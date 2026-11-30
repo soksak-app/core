@@ -31,6 +31,7 @@ func inkWidth(t *testing.T, f *shellFixture, text string) float32 {
 	if !ok {
 		t.Fatalf("the text %s is not drawn: %q", text, f.tester.Texts())
 	}
+	box = revealText(f, text)
 	background := f.pixelOf(box.X, box.Y)
 	first, last := float32(-1), float32(-1)
 	for x := box.X; x < box.X+box.W; x += 0.5 {
@@ -382,7 +383,7 @@ func TestASwitchIsTheToggleOfTheDesign(t *testing.T) {
 		{"acme.off", opaque(palette.Edge), opaque(palette.Fg), inset + knob/2},
 		{"acme.on", opaque(palette.Rail), opaque(palette.AccFg), width - inset - knob/2},
 	} {
-		b := f.box("core.settings-tab.set", want.key)
+		b := revealElement(f, "core.settings-tab.set", want.key)
 		if math.Abs(float64(b.W)-width) > 0.5 || math.Abs(float64(b.H)-height) > 0.5 {
 			t.Errorf("the switch %s is %vx%v; want %vx%v", want.key, b.W, b.H, width, height)
 		}

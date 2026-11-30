@@ -5,10 +5,10 @@ import "testing"
 // fg2Glyphs counts the pixels of a label box that match the token fg2 within 2 per channel. A glyph drawn in fg2 has fully covered pixels
 // of that color; a glyph drawn in muted has none, because its edges blend with the background and never reach fg2.
 func fg2Glyphs(t *testing.T, f *shellFixture, label string) (int, bool) {
-	box, ok := f.tester.Find(label)
-	if !ok {
+	if _, ok := f.tester.Find(label); !ok {
 		return 0, false
 	}
+	box := revealText(f, label)
 	fg2 := themeToken(t, "midnight", "dark", "fg2")
 	count := 0
 	for y := box.Y; y < box.Y+box.H; y++ {

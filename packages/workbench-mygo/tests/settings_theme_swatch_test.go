@@ -12,6 +12,7 @@ import (
 func TestTheThemeSwatchDrawsTheDesignFrameAndPairGap(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Theme","label":"테마","key":"theme","default":"midnight"}`)
 	f.settle()
+	revealElement(f, "core.settings-tab.theme", "theme:midnight")
 	swatch, ok := exposedNode(f.tester.ElementTree(), "core.settings-tab.theme", "theme:midnight")
 	if !ok {
 		t.Fatalf("no swatch of midnight: %q", f.tester.Texts())

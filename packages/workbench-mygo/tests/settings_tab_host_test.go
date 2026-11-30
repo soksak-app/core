@@ -47,15 +47,16 @@ func TestTheChipBringsTheTabToTheFrontAndItsCloseClosesIt(t *testing.T) {
 	}
 }
 
-// The content of the settings tab fills the rectangle under the title bar: the place that the work screen takes.
+// The content of the settings tab fills the rectangle between the title bar and the status bar: the place that the work screen takes
+// (docs/spec/external-sidebars.md#status-bar).
 func TestTheSettingsTabFillsTheContentRectangleUnderTheTitleBar(t *testing.T) {
 	f, _, _ := twoProjects(t)
 	f.run("core.settings.open", nil)
 	bar := element(t, f.tester, "core.chrome.bar", "")
 	tab := element(t, f.tester, "core.settings-tab", "")
 	barBottom := bar.Bounds.Y + bar.Bounds.H
-	if tab.Bounds.X != 0 || tab.Bounds.Y != barBottom || tab.Bounds.W != bar.Bounds.W || tab.Bounds.Y+tab.Bounds.H != fixtureHeight {
-		t.Fatalf("the settings tab is %+v, want the rectangle under the title bar that ends at %v in a window %v high", tab.Bounds, barBottom, fixtureHeight)
+	if tab.Bounds.X != 0 || tab.Bounds.Y != barBottom || tab.Bounds.W != bar.Bounds.W || tab.Bounds.Y+tab.Bounds.H != fixtureHeight-statusBarHeight(t) {
+		t.Fatalf("the settings tab is %+v, want the rectangle from the title bar at %v to the status bar of a window %v high", tab.Bounds, barBottom, fixtureHeight)
 	}
 }
 
