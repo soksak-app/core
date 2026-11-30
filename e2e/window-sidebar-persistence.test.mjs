@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, holdCovered, keepCommonSettings, open, recordingSummary } from "@soksak/window-check/app.mjs";
-import { fresh, joinedFailure } from "./fixture.mjs";
+import { fresh, joinedFailure, rightSidebar } from "./fixture.mjs";
 import { cardMetrics } from "./card-panel-checks.mjs";
 import { turnOffCardSidebars } from "./card-sidebar-choices.mjs";
 import { storedCard } from "./stored-layout.mjs";
@@ -19,7 +19,8 @@ for (const app of Object.values(APPS))
       console.info(`START ${app.name}: window sidebar persistence`);
       const s = await open(t, app);
       t.diagnostic(`tested endpoint: ${JSON.stringify(s.client.endpoint)}`);
-      const { surface: start, plugin } = await fresh(s);
+      // The check hides and restores the right window sidebar, so its start state holds both window sidebars.
+      const { surface: start, plugin } = await fresh(s, { settings: rightSidebar() });
       // The check reads the frames of the native surfaces of its window whatever the windows of other applications in front of it:
       // the window holds the covered drawing for the whole check (holdCovered), so its regions draw as they do on the screen.
       s.cleanup(await holdCovered(s));
@@ -105,6 +106,7 @@ for (const app of Object.values(APPS))
           inside.sections.find((section) => section.id === "layoutprobe.alpha")?.mounted === true,
           `${label}: probe section view absent`,
         );
+        const { border, head, foot } = await cardMetrics(s);
         for (const column of columns) {
           near(column.w, savedRecords[column.id].width, `${label}: ${column.id} width`);
           near(column.h, grid.height, `${label}: full-height column`);
@@ -128,17 +130,18 @@ for (const app of Object.values(APPS))
             assert.equal(bar.surface, probe.tab);
             assert.equal(bar.card, target.id);
           }
+          // The set of a window sidebar starts below its head, which is the head of a card, and ends at the border of the column
+          // (docs/spec/external-sidebars.md#sidebar-head-and-edge).
           for (const [key, value] of Object.entries({
-            x: grid.plane.x + column.x + 1,
-            y: grid.plane.y + column.y + 1,
-            w: column.w - 2,
-            h: column.h - 24,
+            x: grid.plane.x + column.x + border,
+            y: grid.plane.y + column.y + border + head,
+            w: column.w - 2 * border,
+            h: column.h - 2 * border - head,
           }))
             near(bar.rect[key], value, `${label}: ${column.id} DOM ${key}`);
         }
         const surface = (await s.surfaces()).find((item) => item.surface === probe.tab);
         assert.ok(surface?.applied, `${label}: native surface absent`);
-        const { border, head, foot } = await cardMetrics(s);
         const expected = {
           x: grid.plane.x + current.x + 145,
           y: grid.plane.y + current.y + border + head,
