@@ -190,6 +190,8 @@ static NSArray<NSString *> *observedKeys(void) {
 
 @class SPDocumentView;
 
+static void endHeldCloses(void);
+
 // The time in seconds that a region stays hidden before it clears its back-forward cache.
 static NSTimeInterval hiddenClearDelay = 300;
 
@@ -1057,6 +1059,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         // The progress of a load changes at the rate of the load, so the changes of the state are counted.
         sp_observe_delivered("document_view.state");
         [self report];
+        if ([keyPath isEqualToString:@"loading"] && !self.loading) endHeldCloses();
     } else if (object == self.webSurface && [keyPath isEqualToString:@"effectiveAppearance"]) {
         sp_observe_delivered("document_view.appearance");
         [self surfaceAppearanceChanged:nil];
@@ -2481,6 +2484,41 @@ void sp_document_appearance(void *handle, bool dark) {
     view.appearance = [NSAppearance appearanceNamed:(dark ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua)];
 }
 
+// The closed views whose page stays until no view that shares their WebContent process loads (sp_document_close). The list owns them.
+static NSMutableArray<SPDocumentView *> *heldCloses(void) {
+    static NSMutableArray<SPDocumentView *> *views;
+    if (!views) views = [[NSMutableArray alloc] init];
+    return views;
+}
+
+// Whether an open view that shares the WebContent process of the closing view loads its page. Views share a process when both were
+// created with sharesProcess for the same plugin and data store (sharingView).
+static BOOL loadsBesideClosing(SPDocumentView *closing) {
+    if (!closing.sharesProcess) return NO;
+    for (SPDocumentView *view in openDocuments().allObjects) {
+        if (view == closing || view.closed || !view.sharesProcess) continue;
+        if (![view.plugin isEqualToString:closing.plugin] || view.configuration.websiteDataStore != closing.configuration.websiteDataStore) continue;
+        if (view.loading) return YES;
+    }
+    return NO;
+}
+
+// Ends the held closes whose process has no view that loads: each page stops and the list releases it. The change of the load state
+// of a view and the close of a view call it, because either can end the loads of a process.
+static void endHeldCloses(void) {
+    for (SPDocumentView *view in [[heldCloses() copy] autorelease]) {
+        if (loadsBesideClosing(view)) continue;
+        sp_log_info("document view", [NSString stringWithFormat:@"%@ page %@: the held close ends", view.plugin,
+            view.URL.absoluteString ?: @"(no page)"].UTF8String);
+        [view stopLoading];
+        [heldCloses() removeObject:view];
+    }
+}
+
+int sp_document_held_closes_for_test(void) {
+    return (int)heldCloses().count;
+}
+
 void sp_document_close(void *handle) {
     NSCAssert(NSThread.isMainThread, @"documents belong to the main thread");
     SPDocumentView *view = (SPDocumentView *)handle;
@@ -2509,9 +2547,21 @@ void sp_document_close(void *handle) {
     view.navigationDelegate = nil;
     view.UIDelegate = nil;
     webviewInputUnregister(view);
-    [view stopLoading];
     [view removeFromSuperview];
+    // WebKit gives a page that loads a resource the load of the same address that another page of its WebContent process runs
+    // (CachedResourceLoader::determineRevalidationPolicy uses a resource that is still loading), and the stop of the page that runs
+    // that load fails the load for both pages. A view of the plugin that loads may wait for a load of this view, so this view keeps
+    // its page, out of the window and with no channel, until no view that shares its process loads (docs/spec/native-surfaces.md#view-surfaces).
+    if (loadsBesideClosing(view)) {
+        [heldCloses() addObject:view];
+        sp_log_info("document view", [NSString stringWithFormat:@"%@ page %@: the close waits for the loads of the views of its process",
+            view.plugin, view.URL.absoluteString ?: @"(no page)"].UTF8String);
+        [view release];
+        return;
+    }
+    [view stopLoading];
     [view release];
+    endHeldCloses();
 }
 
 const char *sp_document_binary_take(void *handle, const char *id, void **bytes, size_t *length) {

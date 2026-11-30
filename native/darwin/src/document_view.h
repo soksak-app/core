@@ -61,6 +61,10 @@ const char *sp_document_last_error(void);
 // call it.
 void sp_document_fail_creation_for_test(const char *cause);
 
+// The number of closed views whose page waits for the loads of the views of its WebContent process (sp_document_close). Only the
+// owning tests call it.
+int sp_document_held_closes_for_test(void);
+
 // Called when the WebContent process of a view ends, before the host closes the view (docs/spec/plugin-processes.md, rule 5). It
 // is not called for a closed view. Called on the main thread.
 typedef void (*sp_view_ended)(void *context);
