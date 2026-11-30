@@ -8,11 +8,6 @@
       "type": "string",
       "example": "8613f3d4-109d-4610-957d-1e59782f047f",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -122,7 +117,7 @@
             },
             "sidecars": {}
           },
-          "folders": "$tab-bytes"
+          "folders": 2
         }
       }
     },

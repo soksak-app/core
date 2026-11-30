@@ -47,8 +47,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -193,11 +193,6 @@
       "type": "string",
       "example": "1533061f-b819-4fb4-a7c5-83e10892747f",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   }
 }

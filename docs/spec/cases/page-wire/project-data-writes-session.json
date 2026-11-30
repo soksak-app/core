@@ -4,11 +4,6 @@
   "replay": false,
   "reason": "The page start sends the theme of the window and reports the window ready (setTheme, windowReady), and the held replies of the patches are settled by the test, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
     "root-prj-alpha": {
       "type": "string",
       "example": "/work/alpha",
@@ -600,7 +595,7 @@
                         "b": 1,
                         "c": [
                           {
-                            "d": "$tab-bytes",
+                            "d": 2,
                             "e": 3
                           }
                         ]
@@ -674,7 +669,7 @@
                         "b": 1,
                         "c": [
                           {
-                            "d": "$tab-bytes",
+                            "d": 2,
                             "e": 3
                           }
                         ]
@@ -2038,7 +2033,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -2107,7 +2102,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -2222,7 +2217,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -2291,7 +2286,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -3369,7 +3364,7 @@
                         "b": 1,
                         "c": [
                           {
-                            "d": "$tab-bytes",
+                            "d": 2,
                             "e": 3
                           }
                         ]
@@ -3443,7 +3438,7 @@
                         "b": 1,
                         "c": [
                           {
-                            "d": "$tab-bytes",
+                            "d": 2,
                             "e": 3
                           }
                         ]
@@ -4807,7 +4802,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -4876,7 +4871,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -4991,7 +4986,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }
@@ -5060,7 +5055,7 @@
                     "value": {
                       "x": [
                         1,
-                        "$tab-bytes"
+                        2
                       ]
                     }
                   }

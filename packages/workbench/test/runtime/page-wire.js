@@ -66,6 +66,9 @@ export const SHAPE = {
     "tab-bytes": { type: "number", example: 2, source: "host" },
     "notices-bytes": { type: "number", example: 2, source: "host" },
   },
+  // The call whose reply each host variable is: the whole result of that reply is the value that the host chose. A known reply of the
+  // recording answers with the variable, so a recording writes the variable there and writes the same value in any other place as recorded.
+  hostReplies: { appearance: "appearance", "tab-bytes": "workspace:tabStatePut", "notices-bytes": "workspace:noticesPut" },
   // The replies that a recording (PAGE_WIRE_RECORD=<case name>) answers with for a call that the recorded case holds no reply for.
   get recordReplies() {
     return (process.env.PAGE_WIRE_RECORD ?? "") !== "" ? knownReplies() : {};

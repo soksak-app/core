@@ -23,11 +23,6 @@
       "type": "string",
       "example": "98e02140-4431-4d5e-9edf-648b58b11e48",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "start": "start-2da4f5e2",
@@ -74,7 +69,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -172,7 +167,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -254,7 +249,7 @@
       "reply": {
         "result": {
           "x": 1,
-          "y": "$tab-bytes",
+          "y": 2,
           "width": 300,
           "height": 200
         }
@@ -321,7 +316,7 @@
               "lastOpened": 1796014920687,
               "geometry": {
                 "x": 1,
-                "y": "$tab-bytes",
+                "y": 2,
                 "width": 300,
                 "height": 200
               }
@@ -331,7 +326,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -426,7 +421,7 @@
               "lastOpened": 1796014920687,
               "geometry": {
                 "x": 1,
-                "y": "$tab-bytes",
+                "y": 2,
                 "width": 300,
                 "height": 200
               }
@@ -436,7 +431,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -544,7 +539,7 @@
       "reply": {
         "result": {
           "x": 1,
-          "y": "$tab-bytes",
+          "y": 2,
           "width": 300,
           "height": 200
         }

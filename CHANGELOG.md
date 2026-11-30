@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1765: A page-wire host variable names only the reply of its call, and a recording writes every other value as recorded.
 - F1570: A test judges that no page-wire case holds a clock request.
 - F1500: A page-wire recording answers projectOpen as the host of one window, so the projects switch records and replays.
 - F1764: Each settings object has one component, and check-components fails when two component modules export the same one.

@@ -32,7 +32,7 @@ case는 이 디렉터리의 추적되는 JSON 파일 하나다. consumer는 work
 
 변수 이름은 소문자, 숫자, 하이픈으로 된 형식이다. `type`은 `string`, `number`, `integer`, `boolean`, `object`, `array`, `null` 중 하나이거나 그 목록이고, `example`은 그 type의 값이다. `source`는 `host`(기본값) 또는 `page`다.
 
-- host 변수는 응답이나 notice에서 host가 고르는 값을 뜻한다. 그 자리의 문자열 `$<name>`이 그 값이다. reader는 `example` 값으로 치환하고, producer는 선언된 `type`의 모든 값을 받아들인다. 기록은 응답 값이 case의 host 변수 `example`과 같으면 그 변수로 쓰므로, 응답에 host 값의 리터럴이 남지 않는다.
+- host 변수는 응답이나 notice에서 host가 고르는 값을 뜻한다. 그 자리의 문자열 `$<name>`이 그 값이다. reader는 `example` 값으로 치환하고, producer는 선언된 `type`의 모든 값을 받아들인다. page wire의 host 변수는 각각 한 호출의 응답 result 전체를 뜻한다. `appearance`는 `appearance`의 응답, `tab-bytes`는 `workspace` `tabStatePut`의 응답, `notices-bytes`는 `workspace` `noticesPut`의 응답이다. reader는 이 변수가 다른 자리에 있으면 거절하고, 기록은 그 밖의 값을 기록한 그대로 쓴다. host 변수의 example과 같은 값도 마찬가지다.
 - page 변수는 호출에서 page가 고르고 실행마다 반복할 수 없는 값을 뜻한다. 예를 들면 `performance.now()`의 시각이나 생성된 식별자다. reader는 그 자리에서 선언된 `type`의 모든 값을 받아들인다. 첫 값이 변수를 묶고, 이후 호출에서 쓰면 그 값과 같아야 하며, 이후 응답이나 notice에서 쓰면 그 값이 된다. producer는 호출에 `example` 값을 보낸다.
 - 호출에는 host 변수가 없다.
 

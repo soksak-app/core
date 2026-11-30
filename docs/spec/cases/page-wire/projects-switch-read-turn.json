@@ -8,11 +8,6 @@
       "type": "string",
       "example": "/work/one",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "start": "start-330140bd",
@@ -64,7 +59,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -119,7 +114,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -268,7 +263,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }

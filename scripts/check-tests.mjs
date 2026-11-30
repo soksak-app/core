@@ -22104,6 +22104,16 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1765",
+    implementation: [{ file: "packages/workbench/test/runtime/page-wire.js", symbol: "hostReplies:" }],
+    tests: [
+      { file: "packages/workbench/test/page-wire-record-host-variable-place.test.mjs", id: "a recording writes a value that equals the example of a host variable as recorded outside the reply of its call" },
+      { file: "packages/workbench/test/page-wire-record-host-variable-place.test.mjs", id: "the reader refuses a host variable outside the reply of its call" },
+    ],
+    expected: "A host variable of the page wire names only the whole result of the reply of its call.",
+    levels: ["unit"],
+  },
+  {
     id: "F1654",
     implementation: [
       { file: "packages/plugin-api/wire-case.js", symbol: "export function createWire(name, kase, shape) {" },

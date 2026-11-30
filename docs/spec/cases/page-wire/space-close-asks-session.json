@@ -9,11 +9,6 @@
       "example": "p150ba720-8187-4cae-8bbf-fe4e1a945217.1",
       "source": "page"
     },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
     "root-prj-one": {
       "type": "string",
       "example": "/work/one",
@@ -82,7 +77,7 @@
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": "$tab-bytes",
+              "named": 2,
               "activeSpaceId": "spc-aaaaaa",
               "spaces": [
                 {
@@ -186,7 +181,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }
@@ -257,8 +252,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -528,8 +523,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }

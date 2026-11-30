@@ -8,11 +8,6 @@
       "type": "string",
       "example": "447f7fe8-f6f1-4b9d-9037-7910e57038d4",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -100,7 +95,7 @@
               "plugins": []
             }
           },
-          "folders": "$tab-bytes",
+          "folders": 2,
           "installed": {
             "plugins": {
               "notes": {

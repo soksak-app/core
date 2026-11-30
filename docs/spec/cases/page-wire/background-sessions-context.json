@@ -23,11 +23,6 @@
       "type": "string",
       "example": "tab-aaaaaa",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "start": "start-7e1f320a",
@@ -304,7 +299,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           }

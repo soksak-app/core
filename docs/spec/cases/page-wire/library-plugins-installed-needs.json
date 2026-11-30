@@ -12,11 +12,6 @@
       "type": "string",
       "example": "7723b730-dca8-4e56-8adc-d41d6c866e45",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -267,7 +262,7 @@
                   "sidecar": "@scope/sidecar-probe",
                   "planned": "0.1.3",
                   "running": "0.1.2",
-                  "sessions": "$tab-bytes"
+                  "sessions": 2
                 }
               ]
             }
@@ -296,7 +291,7 @@
             "sidecar": "@fixture/sidecar-service",
             "running": "0.0.3",
             "installed": "0.0.7",
-            "sessions": "$tab-bytes",
+            "sessions": 2,
             "surfaces": [
               "surface-2",
               "surface-3"

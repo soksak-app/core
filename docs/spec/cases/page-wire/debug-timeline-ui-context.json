@@ -63,11 +63,6 @@
       "type": "object",
       "example": {},
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -289,7 +284,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": "$tab-bytes",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.app.event",
@@ -520,7 +515,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": "$tab-bytes",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.app.event",

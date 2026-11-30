@@ -18,11 +18,6 @@
       "type": "string",
       "example": "/work/one",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "start": "start-9415f471",
@@ -115,7 +110,7 @@
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": "$tab-bytes",
+              "named": 2,
               "activeSpaceId": "spc-one",
               "spaces": [
                 {

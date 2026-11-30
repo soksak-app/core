@@ -23,11 +23,6 @@
       "type": "string",
       "example": "/work/refused",
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "start": "start-77ad3034",
@@ -134,7 +129,7 @@
           "open": [],
           "geometry": {
             "x": 1,
-            "y": "$tab-bytes",
+            "y": 2,
             "width": 300,
             "height": 200
           },
@@ -217,7 +212,7 @@
       "reply": {
         "result": {
           "x": 1,
-          "y": "$tab-bytes",
+          "y": 2,
           "width": 300,
           "height": 200
         }

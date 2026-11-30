@@ -73,6 +73,23 @@ function checkCase(kase, name, file, shape) {
   if (!Array.isArray(kase.steps)) fail("steps must be an array");
   const kindsText = `${shape.kinds.slice(0, -1).join(", ")} and ${shape.kinds.at(-1)}`;
   const used = new Set();
+  // A host variable of the shape names the whole result of the reply of one call, the call whose reply key `hostReplies` gives it: the host
+  // chose that value, and the same number or text in another place is a value of the test.
+  // default: a shape without hostReplies places no host variable.
+  const hostReplies = shape.hostReplies ?? {};
+  const replyKeyOf = (call) => {
+    const discriminator = call[shape.params]?.action ?? call[shape.params]?.kind;
+    return discriminator === undefined ? call[shape.identity] : `${call[shape.identity]}:${discriminator}`;
+  };
+  const placeHostVariables = (body, where, index, kind) => {
+    for (const variable of variablesIn(body, new Set())) {
+      if (!Object.hasOwn(hostReplies, variable)) continue;
+      const call = kind === "reply" ? kase.steps[index - 1]?.call : undefined;
+      if (call === undefined || body.result !== `$${variable}` || replyKeyOf(call) !== hostReplies[variable]) {
+        fail(`${where} holds the host variable $${variable}, which names only the whole result of the reply of ${hostReplies[variable]}`);
+      }
+    }
+  };
   kase.steps.forEach((step, index) => {
     const where = `step ${index}`;
     const kinds = isObject(step) ? shape.kinds.filter((kind) => kind in step) : [];
@@ -115,13 +132,16 @@ function checkCase(kase, name, file, shape) {
       if (keys.length !== 1 || !["result", "error"].includes(keys[0])) fail(`${where} reply must have exactly one of result and error`);
       if ("held" in body && body.held !== true) fail(`${where} held must be true when it is present`);
       if ("error" in body && (typeof body.error !== "string" || body.error === "")) fail(`${where} error must be a non-empty string`);
+      placeHostVariables(body, where, index, kind);
       variablesIn(body, used);
     } else if (kind === "notice") {
       if (typeof body.event !== "string" || body.event === "") fail(`${where} notice must name an event`);
       only(["event", shape.noticeData]);
+      placeHostVariables(body, where, index, kind);
       variablesIn(body, used);
     } else {
       shape.others[kind](body, where, fail, only);
+      placeHostVariables(body, where, index, kind);
       variablesIn(body, used);
     }
   });
@@ -497,11 +517,15 @@ export function createWire(name, kase, shape) {
     keptSteps(oldSteps, offset) {
       keptValues.clear();
       const declared = (value) => typeof value === "string" && VARIABLE.test(value) && variables[value.slice(1)] !== undefined;
-      // A reply value that equals the example of a host variable of its type is the value that the host chose for the variable, so the step
-      // names the variable whatever the step held before. A call holds no host variable.
+      // A reply value that equals the example of a host variable of the case, with its type, is the value that the host chose for the
+      // variable, so the step names the variable whatever the step held before. A host variable of the shape names only the reply of its
+      // call (hostReplies), which the known reply of the recording answers with the variable, so its example names no other value. A call
+      // holds no host variable.
+      // default: a shape without hostReplies places no host variable.
+      const placed = shape.hostReplies ?? {};
       const hostVariableOf = (value) => (typeof value === "string" || typeof value === "number")
         // default: a variable without a source is a host variable.
-        ? Object.keys(variables).find((name) => (variables[name].source ?? "host") === "host" && isDeepStrictEqual(variables[name].example, value) && hasType(value, typesOf(variables[name])))
+        ? Object.keys(variables).find((name) => !Object.hasOwn(placed, name) && (variables[name].source ?? "host") === "host" && isDeepStrictEqual(variables[name].example, value) && hasType(value, typesOf(variables[name])))
         : undefined;
       const keep = (old, recordedValue, mode) => {
         if (declared(old)) {

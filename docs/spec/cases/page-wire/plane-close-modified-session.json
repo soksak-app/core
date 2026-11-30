@@ -14,11 +14,6 @@
       "example": "tab-cccccc",
       "source": "page"
     },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
-    },
     "generated-3": {
       "type": "string",
       "example": "tab-eeeeee",
@@ -89,8 +84,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -137,8 +132,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -300,8 +295,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -465,8 +460,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -681,8 +676,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -779,8 +774,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -916,8 +911,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }
@@ -1079,8 +1074,8 @@
     {
       "reply": {
         "result": {
-          "x": "$tab-bytes",
-          "y": "$tab-bytes",
+          "x": 2,
+          "y": 2,
           "w": 1,
           "h": 1
         }

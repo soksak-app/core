@@ -78,11 +78,6 @@
       "type": "object",
       "example": {},
       "source": "page"
-    },
-    "tab-bytes": {
-      "type": "number",
-      "example": 2,
-      "source": "host"
     }
   },
   "steps": [
@@ -208,7 +203,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": "$tab-bytes",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -312,7 +307,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": "$tab-bytes",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
@@ -346,7 +341,7 @@
             "logs": 1,
             "segments": 1,
             "read": 1,
-            "lines": "$tab-bytes",
+            "lines": 2,
             "rebuilt": 0
           },
           "rejected": []
@@ -429,7 +424,7 @@
             "logs": 1,
             "segments": 1,
             "read": 1,
-            "lines": "$tab-bytes",
+            "lines": 2,
             "rebuilt": 0
           },
           "rejected": []
@@ -561,7 +556,7 @@
               "offset": 200,
               "event": {
                 "ts_us": 20,
-                "seq": "$tab-bytes",
+                "seq": 2,
                 "level": "debug",
                 "layer": "host",
                 "event": "host.window.created",
