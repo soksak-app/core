@@ -51,3 +51,13 @@ test("the declared page Installed shows the section of the design with the toolb
     search: true, filter: true, browse: true,
   });
 });
+
+// The update control of the window opens the page Installed at its update list: core.plugins.show-updates selects the filter updates
+// (docs/spec/settings.md#plugins).
+test("core.plugins.show-updates opens the page Installed at the filter updates", async (t) => {
+  t.after(() => ctx.run("core.settings-tab.filter", { filter: "all" }));
+  await ctx.run("core.settings-tab.nav", { page: "look" });
+  await ctx.run("core.plugins.show-updates");
+  const tab = await ctx.status("core.settings-tab");
+  assert.deepEqual({ page: tab.page, filter: tab.filter }, { page: "installed", filter: "updates" });
+});

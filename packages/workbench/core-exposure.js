@@ -908,9 +908,11 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     await registry.run("core.settings.open", {});
     await registry.run("core.settings-tab.nav", { page: "installed" });
   });
+  // The update control opens the page Installed at its update list (docs/spec/settings.md#plugins).
   registry.command("core.plugins.show-updates", async () => {
     await registry.run("core.settings.open", {});
     await registry.run("core.settings-tab.nav", { page: "installed" });
+    await registry.run("core.settings-tab.filter", { filter: "updates" });
   });
 
   registry.command("core.card.focus", ({ card }) => { trace("action", { kind: "card.focus", card }); focusCard(card); });
