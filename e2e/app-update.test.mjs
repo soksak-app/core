@@ -96,8 +96,9 @@ for (const app of Object.values(APPS)) {
     assert.equal(listed.available.release, "https://127.0.0.1:9/soksak-app/core/releases/tag/v99.0.0");
 
     // The operation stops at the download of the release, reports the failed step, and the installation is unchanged.
+    // The command reports the failed step as its error and the status keeps the failure (docs/spec/settings.md).
     s.expectError(/application update 99\.0\.0: /);
-    await s.run("core.app.update");
+    await assert.rejects(s.run("core.app.update"), /application update 99\.0\.0: /);
     const failed = await s.until("core.app", (value) => value.operation?.state === "failed", "the operation did not report its failure");
     assert.equal(failed.operation.version, NEWER);
     assert.ok(failed.operation.error.length > 0);
@@ -113,8 +114,9 @@ for (const app of Object.values(APPS)) {
     await s.run("core.plugins.show-updates");
     await s.until("core.settings-tab", (value) => value?.page === "installed", "the settings tab did not show the installed page");
     assert.equal(listed.available.release, null, "a release without a published page offers no release link");
+    // The command reports the failed step as its error and the status keeps the failure (docs/spec/settings.md).
     s.expectError(/application update 99\.0\.0: /);
-    await s.run("core.app.update");
+    await assert.rejects(s.run("core.app.update"), /application update 99\.0\.0: /);
     const failed = await s.until("core.app", (value) => value.operation?.state === "failed", "the operation did not report its failure");
     assert.match(failed.operation.error, /application update/);
   });
