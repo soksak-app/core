@@ -76,8 +76,9 @@ func (s *Shell) drawSettingsChip(c *ui.Context) {
 		})
 	}
 	if front {
-		// A box paints its surface and border, which a row does not (the bell draws its count the same way).
-		ui.Box(c).Shrink(0).Height(s.frameLength(m.spaceTabH)).Margin(0, 0, 0, gap).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.radiusSmall()).Children(func() {
+		// A box paints its surface and border, which a row does not (the bell draws its count the same way). It is as high as the chip
+		// and its border, as .settings-chip[data-on=true] is, so the chip stands at the height it has behind.
+		ui.Box(c).Shrink(0).Margin(0, 0, 0, gap).Background(s.palette.Bg4).Border(s.palette.BorderWidth, s.palette.Line2).Radius(s.radiusSmall()).Children(func() {
 			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(chips)
 		})
 		return

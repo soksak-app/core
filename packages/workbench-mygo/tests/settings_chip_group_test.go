@@ -74,3 +74,18 @@ func TestTheSettingsChipKeepsItsWidthInFront(t *testing.T) {
 		t.Fatalf("the settings chip is %v wide in front and %v behind, want one width", front.W, behind.W)
 	}
 }
+
+// The group of the chip in front is as high as the chip and its border, as the page draws .settings-chip[data-on=true] around its chip,
+// so the chip stands at the same height in front and behind.
+func TestTheSettingsChipStandsAtOneHeightInFrontAndBehind(t *testing.T) {
+	f, alpha, _ := twoProjects(t)
+	f.run("core.settings.open", nil)
+	f.settle()
+	front := element(t, f.tester, "core.settings-tab.chip", "").Bounds
+	f.run("core.project.activate", map[string]any{"id": alpha})
+	f.settle()
+	behind := element(t, f.tester, "core.settings-tab.chip", "").Bounds
+	if front.Y != behind.Y {
+		t.Fatalf("the settings chip stands at y %v in front and %v behind, want one height", front.Y, behind.Y)
+	}
+}

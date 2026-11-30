@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The mygo settings chip stands at the same height in front and behind.
 - F1762: The mygo name of a hovered theme swatch keeps fg2, as the design gives it no hover color.
 - F1762: The web name of a theme swatch is fg2, as the design draws it.
 - F1762: A web account row and the control of a setup part are columns without the dashed box, which only the browse card takes.
