@@ -5,7 +5,12 @@ import test from "node:test";
 import { openSaveView } from "./support/debug-save.mjs";
 
 test("a save while one writes is refused and shown, and a failure of the write is shown", { timeout: 5000 }, async () => {
-  const { ui, wire, calls, flushEvents, close } = await openSaveView("debug-save-ui-refused");
+  // The first save writes 3000 bytes to the chosen file; the second save is refused by the page while the first one runs.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-1.json" } },
+    debugSaveAll: { result: { saved: "/d/soksak.tar.gz", total: 3000 } },
+  };
+  const { ui, wire, calls, flushEvents, close } = await openSaveView("debug-save-ui-refused", undefined, replies);
   try {
     await ui.saveDebugFiles();
     await assert.rejects(ui.saveDebugFiles(), /debug: a save of the logs folder is running: \/d\/soksak\.tar\.gz/);

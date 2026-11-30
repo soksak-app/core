@@ -6,7 +6,19 @@ import { openState, recordCalls } from "./support/debug-state.mjs";
 
 test("debug status exposes exact host-owned captures while fixture input changes only the listing", async () => {
   const captures = ["/config/logs/captures/still-main-1/window.png", "/config/logs/captures/still-project-2/window.png"];
-  const { ui, wire, close } = await openState("debug-state-ui-captures");
+  // Both recordings name the two captures of the host; the logs folder holds the state files of the recordings and the host files.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-2.json", captures } },
+    debugFiles: {
+      result: [
+        { path: "logs/state-1.json", size: 98, modified: 1 },
+        { path: "logs/state-2.json", size: 101, modified: 1 },
+        { path: "logs/host-a.stderr", size: 9, modified: 1 },
+        { path: "logs/host-a.crash", size: 12, modified: 1 },
+      ],
+    },
+  };
+  const { ui, wire, close } = await openState("debug-state-ui-captures", { replies });
   try {
     assert.deepEqual(ui.debugState().captures, captures);
     ui.setDebugFixtureEntries([{ path: "logs/fixture.log", size: 1, modified: 1 }]);

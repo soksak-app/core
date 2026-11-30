@@ -6,7 +6,12 @@ import test from "node:test";
 import { openSaveView, progressBar, saveButton } from "./support/debug-save.mjs";
 
 test("a save shows the progress that the host reports, shows the button disabled, and ends with the done event", { timeout: 5000 }, async () => {
-  const { ui, wire, calls, close } = await openSaveView("debug-save-ui-progress");
+  // The save writes 3000 bytes to the chosen file, which the host reports at the end of the operation.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-1.json" } },
+    debugSaveAll: { result: { saved: "/d/soksak.tar.gz", total: 3000 } },
+  };
+  const { ui, wire, calls, close } = await openSaveView("debug-save-ui-progress", undefined, replies);
   try {
     assert.deepEqual(await ui.saveDebugFiles(), { saved: "/d/soksak.tar.gz", total: 3000 });
     assert.deepEqual(ui.debugState().operation, { action: "save-all", path: "/d/soksak.tar.gz", state: "running", written: 0, total: 3000 });

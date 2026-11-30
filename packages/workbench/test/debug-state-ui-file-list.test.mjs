@@ -5,7 +5,22 @@ import test from "node:test";
 import { openState } from "./support/debug-state.mjs";
 
 test("the file list holds the raw stderr and crash files with a view button, and a state button only on state files", async () => {
-  const { ui, wire, close } = await openState("debug-state-ui-file-list");
+  // The logs folder holds two state files and two raw host files; the test views the crash file, whose text the host returns.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-2.json" } },
+    debugFiles: {
+      result: [
+        { path: "logs/state-1.json", size: 98, modified: 1 },
+        { path: "logs/state-2.json", size: 101, modified: 1 },
+        { path: "logs/host-a.stderr", size: 9, modified: 1 },
+        { path: "logs/host-a.crash", size: 12, modified: 1 },
+      ],
+    },
+    debugRead: {
+      result: { path: "logs/host-a.crash", size: 12, truncated: false, kind: "text", text: "fatal error\n" },
+    },
+  };
+  const { ui, wire, close } = await openState("debug-state-ui-file-list", { replies });
   try {
     const paths = ui.debugState().entries.map((entry) => entry.path);
     assert.ok(paths.includes("logs/host-a.stderr") && paths.includes("logs/host-a.crash"));

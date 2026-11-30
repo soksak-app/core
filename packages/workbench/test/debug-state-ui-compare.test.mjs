@@ -5,7 +5,39 @@ import test from "node:test";
 import { diffText, linesText, openState } from "./support/debug-state.mjs";
 
 test("a state file is shown as a tree and two state files are compared", async () => {
-  const { ui, wire, close } = await openState("debug-state-ui-compare");
+  // The logs folder holds the two state files that the test shows and compares; each file is read once, in the order of the test.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-2.json" } },
+    debugFiles: {
+      result: [
+        { path: "logs/state-1.json", size: 98, modified: 1 },
+        { path: "logs/state-2.json", size: 101, modified: 1 },
+        { path: "logs/host-a.stderr", size: 9, modified: 1 },
+        { path: "logs/host-a.crash", size: 12, modified: 1 },
+      ],
+    },
+    debugRead: [
+      {
+        result: {
+          path: "logs/state-1.json",
+          size: 98,
+          truncated: false,
+          kind: "text",
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10"},"windows":[],"workbench":{"modal":null}}',
+        },
+      },
+      {
+        result: {
+          path: "logs/state-2.json",
+          size: 101,
+          truncated: false,
+          kind: "text",
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.11"},"windows":[],"workbench":{"modal":"debug"}}',
+        },
+      },
+    ],
+  };
+  const { ui, wire, close } = await openState("debug-state-ui-compare", { replies });
   try {
     await ui.showDebugState("logs/state-1.json");
     assert.ok(linesText().some((line) => line.endsWith('core: "0.0.10"')));

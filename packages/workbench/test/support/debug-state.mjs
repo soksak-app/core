@@ -5,8 +5,8 @@ import { openDebugView } from "./debug-document.mjs";
 
 let store = null;
 /** Opens the debug view of the case and keeps the notice store of the page for shownText. */
-export const openState = async (name) => {
-  const view = await openDebugView(name);
+export const openState = async (name, options) => {
+  const view = await openDebugView(name, options);
   store = (await import("../../tab-reports.js")).notificationStore();
   return view;
 };

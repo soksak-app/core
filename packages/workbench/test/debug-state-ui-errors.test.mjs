@@ -6,7 +6,33 @@ import test from "node:test";
 import { openState, shownText } from "./support/debug-state.mjs";
 
 test("a state file that is not a state or a comparison without a shown state is an error that is shown", async () => {
-  const { ui, wire, calls, flushEvents, close } = await openState("debug-state-ui-errors");
+  // The logs folder holds three state files and host files. The host reads the two files that the test shows: state-3 holds the array [1],
+  // which is not a state object, and state-1 holds a state object.
+  const replies = {
+    debugRecord: { result: { path: "logs/state-2.json" } },
+    debugFiles: {
+      result: [
+        { path: "logs/state-1.json", size: 98, modified: 1 },
+        { path: "logs/state-2.json", size: 101, modified: 1 },
+        { path: "logs/host-a.stderr", size: 9, modified: 1 },
+        { path: "logs/host-a.crash", size: 12, modified: 1 },
+        { path: "logs/state-3.json", size: 3, modified: 1 },
+      ],
+    },
+    debugRead: [
+      { result: { path: "logs/state-3.json", size: 3, truncated: false, kind: "text", text: "[1]" } },
+      {
+        result: {
+          path: "logs/state-1.json",
+          size: 98,
+          truncated: false,
+          kind: "text",
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10"},"windows":[],"workbench":{"modal":null}}',
+        },
+      },
+    ],
+  };
+  const { ui, wire, calls, flushEvents, close } = await openState("debug-state-ui-errors", { replies });
   try {
     await assert.rejects(ui.compareDebugState("logs/state-2.json"), /the debug state is not shown/);
     await assert.rejects(ui.showDebugState("logs/state-3.json"), /logs\/state-3\.json: not a state object: \[1\]/);

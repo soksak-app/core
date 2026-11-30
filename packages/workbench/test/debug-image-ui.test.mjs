@@ -8,9 +8,24 @@ import { openDebugView } from "./support/debug-document.mjs";
 
 const IMAGE = "logs/captures/still-1/window.png";
 const places = (wire) => wire.calls.filter((call) => call.name === "overlayPlace");
+// The replies of the image file: a 1x1 PNG of 267300 bytes in the logs folder of the test.
+const IMAGE_REPLIES = Object.freeze({
+  debugRecord: { result: { path: "logs/state-1.json" } },
+  debugFiles: { result: [{ path: IMAGE, size: 267300, modified: 1 }] },
+  debugRead: {
+    result: {
+      path: IMAGE,
+      size: 267300,
+      truncated: false,
+      kind: "image",
+      text: "",
+      image: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    },
+  },
+});
 
 test("the modal is placed again with the height of the card when the image has loaded", async () => {
-  const { ui, wire, calls, close } = await openDebugView("debug-image-ui-load");
+  const { ui, wire, calls, close } = await openDebugView("debug-image-ui-load", { replies: IMAGE_REPLIES });
   try {
     const card = document.querySelector(".dbg-card");
     let loaded = false;
@@ -34,7 +49,7 @@ test("the modal is placed again with the height of the card when the image has l
 });
 
 test("an image that loads twice, or after the view closed, places the modal only while the view shows it", async () => {
-  const { ui, wire, calls, close } = await openDebugView("debug-image-ui-replaced");
+  const { ui, wire, calls, close } = await openDebugView("debug-image-ui-replaced", { replies: IMAGE_REPLIES });
   try {
     const card = document.querySelector(".dbg-card");
     card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 500 });
