@@ -26,8 +26,12 @@ func (s *Shell) showSettingsPage(page, filter string) error {
 	s.closeDebug()
 	s.closePicker()
 	w := &s.settingsTab
-	w.open = true
-	w.page, w.chosen, w.scroll = page, "", ui.ScrollState{}
+	// The page opens as core.settings.open and core.settings-tab.nav open it, as in packages/workbench/core-exposure.js: the tab comes to
+	// the front, also from behind the work screen (docs/spec/settings.md#opening-and-closing), and reads the stored state of each
+	// declared secret key (docs/spec/settings.md#secret-settings).
+	w.open, w.openedOnce, w.front = true, true, true
+	s.loadSecretStates()
+	w.page, w.chosen, w.scroll, w.revealGroup = page, "", ui.ScrollState{}, ""
 	if filter != "" {
 		w.filter = filter
 	}

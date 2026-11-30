@@ -90,3 +90,22 @@ func TestTheTitleBarRightPaddingIsTheDesignEight(t *testing.T) {
 		t.Fatalf("the bell ends %v points before the right edge of the title bar, want the design padding 8", right)
 	}
 }
+
+// core.plugins.browse and core.plugins.show-updates bring the settings tab to the front with the page Installed, also while the tab
+// is open behind the work screen, as core.settings.open does (docs/spec/settings.md#opening-and-closing).
+func TestBrowsingPluginsBringsTheSettingsTabBehindTheWorkScreenToTheFront(t *testing.T) {
+	for _, command := range []string{"core.plugins.browse", "core.plugins.show-updates"} {
+		t.Run(command, func(t *testing.T) {
+			f, first, _ := twoProjects(t)
+			f.run("core.settings.open", nil)
+			f.settle()
+			f.click("core.project-tab", first)
+			f.settle()
+			f.run(command, nil)
+			f.settle()
+			if !f.has("core.settings-tab", "") {
+				t.Fatalf("%s left the settings tab behind the work screen", command)
+			}
+		})
+	}
+}
