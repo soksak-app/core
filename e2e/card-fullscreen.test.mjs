@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, keepCommonSettings, open, recordingSummary } from "@soksak/window-check/app.mjs";
 import { fresh, startSidebars } from "./fixture.mjs";
+import { cardMetrics } from "./card-panel-checks.mjs";
 import { tabElementIndex } from "./input-probe.mjs";
 
 /** The card of the grid that holds the tab surface. */
@@ -56,8 +57,9 @@ for (const app of Object.values(APPS)) {
     assert.equal(nativeFacts.length, 1, "fullscreen left sibling native views visible");
     assert.equal(nativeFacts[0].id, tab.tab, "fullscreen presented the wrong native view");
     const native = surfaces.find((surface) => surface.surface === tab.tab);
-    assert.ok(Math.abs(native.applied.w - (shown.w - 2)) <= 1, `native fullscreen width: ${JSON.stringify(native)}`);
-    assert.ok(Math.abs(native.applied.h - (shown.h - 56)) <= 1, `native fullscreen height: ${JSON.stringify(native)}`);
+    const { border, head, foot } = await cardMetrics(s);
+    assert.ok(Math.abs(native.applied.w - (shown.w - 2 * border)) <= 1, `native fullscreen width: ${JSON.stringify(native)}`);
+    assert.ok(Math.abs(native.applied.h - (shown.h - 2 * border - head - foot)) <= 1, `native fullscreen height: ${JSON.stringify(native)}`);
     const icon = await s.rect("core.card.fullscreen", shown.pane);
     const close = await s.rect("core.card.close", shown.pane);
     assert.ok(icon.x + icon.width <= close.x && icon.y === close.y, "fullscreen icon does not precede close X");
@@ -79,8 +81,8 @@ for (const app of Object.values(APPS)) {
       assert.equal(resized.fullscreen, target.id);
       assert.deepEqual([resizedCard.x, resizedCard.y, resizedCard.w, resizedCard.h], [0, 0, resized.width, resized.height]);
       const resizedNative = (await s.get("core.surfaces")).find(surface => surface.surface === tab.tab);
-      assert.ok(Math.abs(resizedNative.applied.w - (resizedCard.w - 2)) <= 1);
-      assert.ok(Math.abs(resizedNative.applied.h - (resizedCard.h - 56)) <= 1);
+      assert.ok(Math.abs(resizedNative.applied.w - (resizedCard.w - 2 * border)) <= 1);
+      assert.ok(Math.abs(resizedNative.applied.h - (resizedCard.h - 2 * border - head - foot)) <= 1);
     } finally {
       await s.run("host.window.resize", { width: content.width, height: content.height });
       await s.until("core.grid", grid => grid.width === full.width && grid.height === full.height,
@@ -205,7 +207,7 @@ for (const app of Object.values(APPS)) {
     const grid = await s.until("core.grid", (value) => value.fullscreen === own, "the card did not become fullscreen");
     const acts = grid.cards.find((item) => item.id === own).acts;
     const enabled = Object.fromEntries(Object.entries(acts).filter(([, value]) => typeof value === "object").map(([key, value]) => [key, value.enabled]));
-    assert.deepEqual(enabled, { add: false, "split-x": false, "split-y": false, fullscreen: true, close: false },
+    assert.deepEqual(enabled, { add: false, "split-x": false, "split-y": false, "group-x": false, "group-y": false, fullscreen: true, close: false },
       `the tools of the fullscreen card: ${JSON.stringify(acts)}`);
     const refusal = new RegExp(`card ${own}: the layout does not change while card ${own} is fullscreen; restore the arrangement first`);
     await assert.rejects(s.run("core.card.split", { card: own, side: "right", plugin }), refusal);

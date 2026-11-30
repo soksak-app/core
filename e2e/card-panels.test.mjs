@@ -139,8 +139,9 @@ for (const app of Object.values(APPS)) {
     const panelsOf = (grid) => grid.cards.find((item) => item.id === card.id).sidebars;
     let grid = await s.until("core.grid", (value) => panelsOf(value).bottom?.autoCollapsed === true,
       "the bottom panel did not fold for lack of space");
-    const room = grid.cards.find((item) => item.id === card.id).h - 2 - 54 - 96;
-    assert.ok(room < 380 && room - 6 >= 120, `the fixture card must fit one 190-point side but not two: room ${room}`);
+    const metrics = await cardMetrics(s);
+    const room = grid.cards.find((item) => item.id === card.id).h - 2 * metrics.border - metrics.head - metrics.foot - metrics.minimum.height;
+    assert.ok(room < 380 && room - metrics.divider >= 120, `the fixture card must fit one 190-point side but not two: room ${room}`);
     assert.equal(panelsOf(grid).top.collapsed, false, "the top panel must open while the bottom folds");
     await s.presented();
     // core.card.sidebar.grip is the handle in the drawn order (top, bottom).
@@ -155,7 +156,7 @@ for (const app of Object.values(APPS)) {
     grid = await s.until("core.grid", (value) => panelsOf(value).bottom.collapsed === false,
       "a click on the bottom panel folded for lack of space did not open it");
     const opened = panelsOf(grid);
-    assert.ok(Math.abs(opened.bottom.shownSize - Math.min(190, room - 6)) <= 1.5, `bottom shown size ${opened.bottom.shownSize}`);
+    assert.ok(Math.abs(opened.bottom.shownSize - Math.min(190, room - metrics.divider)) <= 1.5, `bottom shown size ${opened.bottom.shownSize}`);
     assert.equal(opened.top.autoCollapsed, true, "the top panel must fold when the clicked bottom panel opens");
     assert.equal(opened.top.size, 190, "the stored size changed");
     await s.presented();
@@ -209,15 +210,16 @@ for (const app of Object.values(APPS)) {
       "the four panels did not appear in core.grid");
     const panels = grid.cards.find((item) => item.id === card0.id).sidebars;
     const assigned=grid.cards.find(item=>item.id===card0.id);
-    assert.ok(assigned.h-56-380<96,'the normal fixture must have insufficient height for two 190-point sides');
-    assert.ok(assigned.w-2-380>=96,'the normal fixture must retain sufficient width for two 190-point sides');
+    const metrics = await cardMetrics(s);
+    const room = assigned.h - 2 * metrics.border - metrics.head - metrics.foot - metrics.minimum.height;
+    assert.ok(room < 380, `the normal fixture must have insufficient height for two 190-point sides: room ${room}`);
+    assert.ok(assigned.w - 2 * metrics.border - 380 >= metrics.minimum.width, 'the normal fixture must retain sufficient width for two 190-point sides');
     const saved=storedCard(await s.get('core.layout'),card0.id).data.sidebars;
     // In this height two 190 panels do not fit even at the minimum size, so the top, which has priority before any manual operation, opens at the size that fits and only the bottom collapses
-    // (docs/spec/example-model.md). The height space is the card height minus 2 for the border, 54 for the head and foot, and 96 for the minimum content.
-    const room=assigned.h-2-54-96;
+    // (docs/spec/example-model.md). The height space is the card height minus the borders, the head and the foot, and the least content height (room above).
     for (const side of ["top", "bottom", "left", "right"]) {
       const autoCollapsed=side==='bottom';
-      const shownSize=side==='top'?Math.min(190,room-6):side==='bottom'?null:190;
+      const shownSize=side==='top'?Math.min(190,room-metrics.divider):side==='bottom'?null:190;
       // The drawn card height lies on the device pixel grid, so the visible size is compared within 1pt.
       const { shownSize: shown, ...panel } = panels[side];
       assert.deepEqual(panel, { set: set.id, size: 190, collapsed: autoCollapsed,

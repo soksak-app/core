@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { APPS, holdCovered, keepCommonSettings, open, recordingSummary } from "@soksak/window-check/app.mjs";
 import { fresh, joinedFailure } from "./fixture.mjs";
+import { cardMetrics } from "./card-panel-checks.mjs";
 import { turnOffCardSidebars } from "./card-sidebar-choices.mjs";
 import { storedCard } from "./stored-layout.mjs";
 
@@ -137,11 +138,12 @@ for (const app of Object.values(APPS))
         }
         const surface = (await s.surfaces()).find((item) => item.surface === probe.id);
         assert.ok(surface?.applied, `${label}: native surface absent`);
+        const { border, head, foot } = await cardMetrics(s);
         const expected = {
           x: grid.plane.x + current.x + 145,
-          y: grid.plane.y + current.y + 33,
+          y: grid.plane.y + current.y + border + head,
           w: current.w - 146,
-          h: current.h - 56,
+          h: current.h - 2 * border - head - foot,
         };
         for (const key of Object.keys(expected)) {
           near(surface.applied[key], expected[key], `${label}: native ${key}`);
