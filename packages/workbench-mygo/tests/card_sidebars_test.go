@@ -563,3 +563,25 @@ func TestTheSettingsHoldTheSetsAndLinksOfTheSidebars(t *testing.T) {
 		t.Fatalf("the settings hold the sets %v", status.Values.Sets)
 	}
 }
+
+// A top side divides its width equally among its sections, and a share that is not a whole point leaves each slot between device
+// pixels. The window declares each surface on the device pixels where it stands the view, and the verification compares the declared
+// rectangle with the drawn slot on the same device pixels, so V7a holds at every width of the window
+// (docs/spec/surface-composition.md, docs/spec/native-surfaces.md).
+func TestASectionOfAFractionalShareIsDeclaredWhereItIsDrawn(t *testing.T) {
+	stored := &surfaceHost{window: workbench.WindowView{Visible: true, Scale: 1, Width: 1000, Height: 760}}
+	f := surfaceShellOn(t, sidebarsInstalled, stored)
+	stored.elements = true
+	f.tester.SetScale(1)
+	card := f.tabbedCards()[0]
+	f.run("core.card.sidebar.set", map[string]string{"card": card, "side": "top", "set": "set-install"})
+	for width := 1000; width < 1006; width++ {
+		stored.window.Width = float64(width)
+		f.tester.SetSize(width, 760)
+		f.settle()
+		verify := status[workbench.VerifyStatus](t, f, "core.verify")
+		if row := verifyRow(t, verify, "V7a "); !row.OK {
+			t.Errorf("at a window width of %d core.verify V7a is %+v", width, row)
+		}
+	}
+}
