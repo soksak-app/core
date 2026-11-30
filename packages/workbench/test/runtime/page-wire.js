@@ -347,6 +347,10 @@ function knownReplies() {
   replies["workspace:tabSession"] = (sent) => ({ result: tabSessions.has(sent.payload.tab) ? structuredClone(tabSessions.get(sent.payload.tab)) : null });
   replies["workspace:tabSessions"] = () => ({ result: [...tabSessions.keys()].sort() });
   replies.overlayPlace ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
+  // A modal answers the rect that it is shown at, which the window aligns from the sent rect, as modals.go OverlayShow does.
+  replies.overlayShow ??= (sent) => ({ result: structuredClone(sent.payload.rect) });
+  // The focus of a surface returns only an error (bindings.go SurfaceFocus), so it answers null.
+  replies.surfaceFocus ??= { result: null };
   // The snapshot and the patch of a seeded recording: the seed is the stored workspace, and patch answers true only for a project of it, as
   // workspace.go answers (a patch of an unknown project is false). Without a seed, the reply of the source cases answers.
   // Without a seed the host holds an empty directory: snapshot returns the empty document of workspace.go snapshot, and a patch of any
