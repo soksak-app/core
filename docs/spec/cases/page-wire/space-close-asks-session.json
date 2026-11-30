@@ -4,281 +4,10 @@
   "replay": false,
   "reason": "The page start sends the theme of the window, and the project open sends the folder, the open and the shown project of the window, and the question about a modified tab shows a native modal, which the Go producer does not run; it runs only log and workspace without a window (docs/spec/cases/page-wire/README.md#producer-runs).",
   "variables": {
-    "theme": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#101117",
-          "--card": "#191b24",
-          "--fg": "#ececf5",
-          "--muted": "#8f92a4",
-          "--edge": "#2b2e3d",
-          "--rule": "#22242f",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px",
-          "--bg4": "#212331",
-          "--line2": "#33364c",
-          "--bg1": "#12141c",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b"
-        }
-      },
-      "source": "page"
-    },
-    "language": {
-      "type": "string",
-      "example": "en",
-      "source": "page"
-    },
-    "snapshot": {
-      "type": "object",
-      "example": {
-        "common": {
-          "diagnostics.log": {
-            "lifecycle": "info",
-            "call": "info"
-          }
-        },
-        "pluginData": {},
-        "projects": [
-          {
-            "id": "prj-one",
-            "root": "/work/one",
-            "identity": "1:1",
-            "title": "one",
-            "color": "#fff",
-            "named": 2,
-            "activeSpaceId": "spc-aaaaaa",
-            "spaces": [
-              {
-                "id": "spc-aaaaaa",
-                "title": "SPACE1",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main",
-                      "data": {
-                        "tabs": [
-                          {
-                            "id": "tab-bbbbbb",
-                            "plugin": "fixture-space-close",
-                            "title": "document",
-                            "role": null
-                          }
-                        ],
-                        "activeId": "tab-bbbbbb"
-                      }
-                    }
-                  },
-                  "leader": "main",
-                  "lastCard": 1,
-                  "focusedId": "main",
-                  "windowSidebars": {},
-                  "named": 0,
-                  "sidebars": {}
-                }
-              },
-              {
-                "id": "spc-bbbbbb",
-                "title": "SPACE2",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main",
-                      "data": {
-                        "tabs": [
-                          {
-                            "id": "tab-cccccc",
-                            "plugin": "fixture-space-close",
-                            "title": "document",
-                            "role": null
-                          }
-                        ],
-                        "activeId": "tab-cccccc"
-                      }
-                    }
-                  },
-                  "leader": "main",
-                  "lastCard": 1,
-                  "focusedId": "main",
-                  "windowSidebars": {},
-                  "named": 0,
-                  "sidebars": {}
-                }
-              },
-              {
-                "id": "spc-cccccc",
-                "title": "SPACE3",
-                "layout": {
-                  "state": {
-                    "root": {
-                      "card": "main",
-                      "data": {
-                        "tabs": [
-                          {
-                            "id": "tab-dddddd",
-                            "plugin": "fixture-space-close",
-                            "title": "document",
-                            "role": null
-                          }
-                        ],
-                        "activeId": "tab-dddddd"
-                      }
-                    }
-                  },
-                  "leader": "main",
-                  "lastCard": 1,
-                  "focusedId": "main",
-                  "windowSidebars": {},
-                  "named": 0,
-                  "sidebars": {}
-                }
-              }
-            ],
-            "settings": {}
-          }
-        ],
-        "open": []
-      },
-      "source": "host"
-    },
     "cid": {
       "type": "string",
-      "example": "p824054a1-cbc7-4f81-b949-7e6068f3a4df.1",
+      "example": "p5fca35ef-aadf-4b17-870b-3fda016a4c4b.1",
       "source": "page"
-    },
-    "clock-ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "host"
-    },
-    "clock-mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "host"
-    },
-    "ts-us": {
-      "type": "integer",
-      "example": 1791000000000456,
-      "source": "page"
-    },
-    "mono-ns": {
-      "type": "integer",
-      "example": 5000000789,
-      "source": "page"
-    },
-    "page-identity": {
-      "type": "string",
-      "example": "824054a1-cbc7-4f81-b949-7e6068f3a4df",
-      "source": "page"
-    },
-    "trip-us": {
-      "type": "integer",
-      "example": 5,
-      "source": "page"
-    },
-    "resolution-us": {
-      "type": "integer",
-      "example": 1,
-      "source": "page"
-    },
-    "ts-us-2": {
-      "type": "integer",
-      "example": 1790999999999973,
-      "source": "page"
-    },
-    "mono-ns-2": {
-      "type": "integer",
-      "example": 4999517289,
-      "source": "page"
-    },
-    "opened-at": {
-      "type": "integer",
-      "example": 1794619464520,
-      "source": "page"
-    },
-    "ts-us-3": {
-      "type": "integer",
-      "example": 1791000000134456,
-      "source": "page"
-    },
-    "mono-ns-3": {
-      "type": "integer",
-      "example": 5134000664,
-      "source": "page"
-    },
-    "ts-us-4": {
-      "type": "integer",
-      "example": 1791000000134449,
-      "source": "page"
-    },
-    "mono-ns-4": {
-      "type": "integer",
-      "example": 5133993830,
-      "source": "page"
-    },
-    "theme-1": {
-      "type": "object",
-      "example": {
-        "scheme": "dark",
-        "tokens": {
-          "--bg": "#0e0f15",
-          "--card": "#171923",
-          "--fg": "#ececef",
-          "--muted": "#888a96",
-          "--edge": "#33364d",
-          "--rule": "#232534",
-          "--rail": "#7b82ff",
-          "--acc-fg": "#ffffff",
-          "--focus": "#ffb36b",
-          "--no": "#ff6b6b",
-          "--fail": "#ff7cd3",
-          "--ok": "#4cc38a",
-          "--warn": "#f0a33a",
-          "--bg4": "#212331",
-          "--line2": "#33364d",
-          "--bg0": "#0b0b0f",
-          "--bg1": "#12141c",
-          "--bg2": "#171923",
-          "--line": "#232534",
-          "--fg2": "#afb1bb",
-          "--fg3": "#888a96",
-          "--acc-soft": "#7b82ff2b",
-          "--r": "10px",
-          "--half-gap": "6px",
-          "--bw": "1px",
-          "--font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--font-mono": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--set-preview-font": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--order-badge-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-head-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--sidebar-section-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--bar-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--card-tab-font-stack": "ui-monospace,SFMono-Regular,Menlo,monospace",
-          "--size": "13px"
-        }
-      },
-      "source": "page"
-    },
-    "appearance": {
-      "type": "object",
-      "example": {
-        "mode": "light"
-      },
-      "source": "host"
     },
     "tab-bytes": {
       "type": "number",
@@ -292,7 +21,7 @@
     },
     "generated-2": {
       "type": "string",
-      "example": "24f327c9-0c41-4381-a457-bb574967bf89",
+      "example": "5fca35ef-aadf-4b17-870b-3fda016a4c4b",
       "source": "page"
     }
   },
@@ -307,7 +36,7 @@
     {
       "reply": {
         "result": {
-          "root": "/work/a",
+          "root": "$root-prj-one",
           "identity": "1:1"
         }
       }
@@ -353,7 +82,7 @@
               "identity": "1:1",
               "title": "one",
               "color": "#fff",
-              "named": 2,
+              "named": "$tab-bytes",
               "activeSpaceId": "spc-aaaaaa",
               "spaces": [
                 {
@@ -454,13 +183,13 @@
             }
           ],
           "pluginData": {},
+          "open": [],
           "geometry": {
             "x": 1,
-            "y": 2,
+            "y": "$tab-bytes",
             "width": 300,
             "height": 200
-          },
-          "open": []
+          }
         }
       }
     },

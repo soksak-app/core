@@ -451,7 +451,8 @@ export function startCaseName(caseName, steps, variables) {
 }
 
 // The start case of the steps and the variables that the recording of the case caseName names before the mark. No name depends on the other
-// files of the folder, and a start case of other content under the same name is a hash collision.
+// files of the folder, and a start case of other content under the same name is a hash collision. The name is the hash of the canonical
+// content, so content is compared in its canonical form: a stored start case of equal content in another key order is kept as it is.
 function startCaseOf(directory, caseName, steps, variables, pendingStarts) {
   const stepText = JSON.stringify(steps);
   const used = Object.fromEntries(Object.entries(variables).filter(([variable]) => stepText.includes(`"$${variable}"`)));
@@ -463,9 +464,13 @@ function startCaseOf(directory, caseName, steps, variables, pendingStarts) {
   const kase = { name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.", replay: true, ...window, steps, ...variableMembers };
   const text = `${JSON.stringify(kase, null, 2)}\n`;
   const collision = `${name}: a start case of other content holds the name, which is the hash of its steps and variables; the hash collides`;
-  if (pendingStarts.has(name) && pendingStarts.get(name) !== text) throw new Error(collision);
+  const content = canonicalJson(kase);
+  if (pendingStarts.has(name) && canonicalJson(JSON.parse(pendingStarts.get(name))) !== content) throw new Error(collision);
   const file = new URL(`${name}.json`, directory);
-  if (existsSync(file) && readFileSync(file, "utf8") !== text) throw new Error(collision);
+  if (existsSync(file)) {
+    if (canonicalJson(JSON.parse(readFileSync(file, "utf8"))) !== content) throw new Error(collision);
+    return name;
+  }
   pendingStarts.set(name, text);
   return name;
 }

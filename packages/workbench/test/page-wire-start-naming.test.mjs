@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
-import { openPageWire } from "./runtime/page-wire.js";
+import { openPageWire, startCaseName } from "./runtime/page-wire.js";
 
 const PING = [{ call: { name: "ping", payload: {} } }, { reply: { result: "pong" } }];
 const PONG = [{ call: { name: "pong", payload: {} } }, { reply: { result: "ok" } }];
@@ -76,6 +76,23 @@ test("two cases with different start steps write two start files", async () => {
     const second = JSON.parse(readFileSync(join(dir, "own-c.json"), "utf8")).start;
     assert.notEqual(second, first);
     assert.ok(existsSync(join(dir, `${first}.json`)) && existsSync(join(dir, `${second}.json`)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The name of a start case is the hash of its canonical content, so a stored start case of that name with the same content in another
+// key order is the same start case: a recording keeps it, and only other content is a collision.
+test("a stored start case with the same content in another key order is no collision", async () => {
+  const { dir, url } = folder({ "own-a": [...PING, ...PONG] });
+  try {
+    const name = startCaseName("own-a", PING, {});
+    const reordered = `${JSON.stringify({ name, description: "The page start of the tests that compose it, written by PAGE_WIRE_RECORD.",
+      steps: [{ call: { payload: {}, name: "ping" } }, { reply: { result: "pong" } }], window: true, replay: true }, null, 2)}\n`;
+    writeFileSync(join(dir, `${name}.json`), reordered);
+    await record(url, "own-a", ["ping"], ["pong"]);
+    assert.equal(JSON.parse(readFileSync(join(dir, "own-a.json"), "utf8")).start, name);
+    assert.equal(readFileSync(join(dir, `${name}.json`), "utf8"), reordered, "the recording rewrote the stored start case");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
