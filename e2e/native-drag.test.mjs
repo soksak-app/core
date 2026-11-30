@@ -11,14 +11,14 @@ import test from "node:test";
 import { APPS, drag, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { displayPeriod, lastInputLatency } from "@soksak/window-check/layout-timing.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, rightSidebar } from "./fixture.mjs";
 
 const PLAN = Object.freeze({ axis: "x", line: 2, dx: -120, dy: 0, ms: 400, times: 2, native: true });
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: each round trip of a native drag presses once, moves at each step and releases once`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { log: { frame: "debug" }, reads: ["host.frame.step"] });
+    await fresh(s, { log: { frame: "debug" }, reads: ["host.frame.step"], settings: rightSidebar() });
     const offsets = currentEventOffsets(app.configDir);
     const result = await drag(s, PLAN);
     const steps = Array.isArray(result.steps) ? result.steps.length : result.steps;
@@ -41,7 +41,7 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: after the last input of a native drag its layout follows the layout pipeline and the views stand on their slots`,
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
-      await fresh(s);
+      await fresh(s, { settings: rightSidebar() });
       const period = displayPeriod((await s.get("host.window")).refreshRate);
       const result = await drag(s, PLAN);
       const latency = lastInputLatency(result.layouts, { lastInput: result.ticks.at(-1), period });

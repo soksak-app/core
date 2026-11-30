@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { contentAfterChange, contentCadence, contentConvergence } from "@soksak/window-check/layout-timing.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, rightSidebar } from "./fixture.mjs";
 import { dragAndWiden, openPlainView } from "./benchmark/cases/plain-view.mjs";
 
 for (const app of Object.values(APPS)) {
@@ -17,7 +17,7 @@ for (const app of Object.values(APPS)) {
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
-        () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"] }));
+        () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"], settings: rightSidebar() }));
       const traced = await dragAndWiden(t, s, opened);
       const { dragged, began, changed } = traced.action;
       const [from, end] = [dragged.ticks[0], dragged.ticks.at(-1)];

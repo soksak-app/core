@@ -9,7 +9,7 @@ import { startCasePlayer } from "@soksak/client/testing";
 import { Session } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets } from "@soksak/window-check/event-log.mjs";
 
-import { cardSidebar, paintProbeDocument, placeholderTabs, pluginChangeApplied, pluginChangeStarted, probeListSections, startSidebars, replacePlaceholders, restoreRegistry, settingsClosed, settingsShown, START_ENTRIES, START_PLUGIN, startTab, useRegistry } from "../fixture.mjs";
+import { cardSidebar, paintProbeDocument, placeholderTabs, pluginChangeApplied, pluginChangeStarted, probeListSections, rightSidebar, startSidebars, replacePlaceholders, restoreRegistry, settingsClosed, settingsShown, START_ENTRIES, START_PLUGIN, startTab, useRegistry } from "../fixture.mjs";
 
 /** A disposable configuration folder of an application; `log` is true for a check that reads its event log. */
 function configFolder(t, log = false) {
@@ -142,11 +142,10 @@ test("the start layout module names no real plugin and imports no terminal helpe
   assert.doesNotMatch(source, /["'](terminal|term|browser|files|editor|hwp)["'.]/);
 });
 
-test("the start state holds the sets of the layout probe and shows the set list on the left and the set tabs on the right", (t) => {
+test("the start state holds the sets of the layout probe and shows the set list in the left window sidebar", (t) => {
   const declared = JSON.parse(readFileSync(new URL("../fixtures/layout-probe/layoutprobe/plugin.json", import.meta.url), "utf8")).sidebars.sets;
-  assert.deepEqual(startSidebars(), { sets: declared, links: [
-    { place: "left", plugin: null, set: "list" }, { place: "right", plugin: null, set: "tabs" },
-  ] });
+  assert.deepEqual(startSidebars(), { sets: declared, links: [{ place: "left", plugin: null, set: "list" }] });
+  assert.deepEqual(rightSidebar(), { links: [{ place: "left", plugin: null, set: "list" }, { place: "right", plugin: null, set: "tabs" }] });
   assert.ok(startSidebars().sets.flatMap((set) => set.sections).every((section) => section.startsWith(`${START_PLUGIN}.`)),
     "a start set names a section of a plugin that the check run does not install");
   const folder = mkdtempSync(join(tmpdir(), "check-start-sidebars-"));
@@ -155,7 +154,7 @@ test("the start state holds the sets of the layout probe and shows the set list 
   writeFileSync(manifest, JSON.stringify({ sidebars: { sets: [{ id: "tabs", title: "t", layout: "tabs", sections: ["a.b"] }] } }));
   assert.throws(() => startSidebars(manifest), /declares no set list/);
   writeFileSync(manifest, JSON.stringify({ sidebars: { sets: [{ id: "list", title: "l", layout: "list", sections: ["a.b"] }] } }));
-  assert.throws(() => startSidebars(manifest), /declares no set tabs/);
+  assert.throws(() => rightSidebar(manifest), /declares no set tabs/);
 });
 
 test("the settings tab is shown while the status core.settings-tab is not null", async (t) => {

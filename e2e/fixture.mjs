@@ -61,15 +61,22 @@ export function probeListSections(path = LAYOUT_PROBE_MANIFEST) {
 }
 
 /**
- * The sidebar settings of the start state of a check: the sets that the layout probe declares, with their ids, and the two window
- * sidebars of the applications, the set `list` on the left and the set `tabs` on the right, whose boundary with the content the checks
- * drag. The sidebars of environment.json name sets of plugins that a check run does not install, which would show the warning of a
- * missing plugin in every check (docs/spec/plugins.md#missing-plugins).
+ * The sidebar settings of the start state of a check: the sets that the layout probe declares, with their ids, and one link, the set
+ * `list` in the left window sidebar. The sidebars of environment.json name sets of plugins that a check run does not install, which
+ * would show the warning of a missing plugin in every check (docs/spec/plugins.md#missing-plugins). A check that needs the right window
+ * sidebar declares it with rightSidebar, so the plane of every other check keeps its width.
  */
 export function startSidebars(path = LAYOUT_PROBE_MANIFEST) {
   const sets = JSON.parse(readFileSync(path, "utf8")).sidebars?.sets ?? [];
-  for (const id of ["list", "tabs"]) if (!sets.some((set) => set.id === id)) throw new Error(`${path} declares no set ${id}`);
-  return { sets, links: [{ place: "left", plugin: null, set: "list" }, { place: "right", plugin: null, set: "tabs" }] };
+  if (!sets.some((set) => set.id === "list")) throw new Error(`${path} declares no set list`);
+  return { sets, links: [{ place: "left", plugin: null, set: "list" }] };
+}
+
+/** The settings of a start state with the set `tabs` in the right window sidebar beside the set `list` on the left, for fresh. */
+export function rightSidebar(path = LAYOUT_PROBE_MANIFEST) {
+  const { sets, links } = startSidebars(path);
+  if (!sets.some((set) => set.id === "tabs")) throw new Error(`${path} declares no set tabs`);
+  return { links: [...links, { place: "right", plugin: null, set: "tabs" }] };
 }
 
 /**

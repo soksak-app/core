@@ -449,7 +449,7 @@ const FEATURE_LINKS = [
       { file: "e2e/fixture.mjs", symbol: "settings: { ...startSidebars(), ...options.settings }" },
     ],
     tests: [
-      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list on the left and the set tabs on the right" },
+      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list in the left window sidebar" },
     ],
     levels: ["unit"],
   },
@@ -19444,7 +19444,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/mygo/tests/framework_test.go", id: "TestAWindowGoesOnTheScreenWithTheFirstScreenOfItsWorkbench" },
       { file: "packages/workbench-mygo/tests/app_test.go", id: "TestAStartAtTheHomeShowsItsFirstScreenBeforeTheWindowIsReady" },
       { file: "packages/workbench-mygo/tests/shell_statuses_test.go", id: "TestFullscreenCoversThePlaneAndKeepsTheLayout" },
-      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list on the left and the set tabs on the right" },
+      { file: "e2e/test/fixture.test.mjs", id: "the start state holds the sets of the layout probe and shows the set list in the left window sidebar" },
       { file: "e2e/test/fixture.test.mjs", id: "the settings tab is shown while the status core.settings-tab is not null" },
       { file: "e2e/test/fixture.test.mjs", id: "a plugin change waits for the new start in the event log, reads the workbench only when the page is ready again and waits until that start is complete" },
       { file: "packages/workbench-mygo/tests/shell_sidebars_test.go", id: "TestAProjectWithAnUnknownSectionInItsSetsDoesNotOpen" },
