@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: web project home 행의 열림 badge가 acc tone으로 열림을 보여줘요. 이전에는 neutral tone의 빈 badge로 그려졌어요.
 - F1762: mygo project home 행이 web 행처럼 이름 button을 이름 너비로 그리고, pin과 × button을 `home-ra-gap` 간격으로 두고, 숨은 동안에도 자리를 지켜요.
 - F1762: web space row가 space tab 이름을 바꾸는 동안 높이를 지켜서 그 아래 plane이 움직이지 않아요.
 - F1762: 그려진 window sidebar에는 status line이 없으므로 mygo window sidebar의 set이 sidebar 아래 가장자리에서 끝나요.

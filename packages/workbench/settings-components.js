@@ -243,12 +243,12 @@ export function segmented({ key, options, now, icons = {}, disabled = false, com
   return box;
 }
 
-/** Badge: a tone (ok, warn, err, acc or neutral) and an optional declared icon before the text. */
+/** Badge: a tone (ok, warn, err, acc or neutral) and an optional declared icon before the text; `expose` null names no element. */
 export function badge({ text, tone = "neutral", icon = null, title = null, expose = "core.settings-tab.badge", key = null }) {
   if (!TONES.includes(tone)) throw new Error(`badge tone ${tone} is not one of ${TONES.join(", ")}`);
   const el = element("span", "set-badge", text);
   el.dataset.tone = tone;
-  el.dataset.expose = expose;
+  if (expose !== null) el.dataset.expose = expose;
   if (icon !== null) el.insertAdjacentHTML("afterbegin", designIcon(icon));
   if (key !== null) el.dataset.key = key;
   if (title !== null) el.title = title;

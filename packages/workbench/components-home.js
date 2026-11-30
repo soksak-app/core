@@ -165,7 +165,8 @@ export function homeRowName({ title, projectId, open }) {
 
 /** The badge that shows the project is open: the shared Badge component in the acc tone (design: UI.badge("Open", "acc")). */
 export function homeRowBadge() {
-  return badge("열림", "acc");
+  // The badge names no element: the open state is the status core.projects, and the badge is no badge of the settings tab.
+  return badge({ text: "열림", tone: "acc", expose: null });
 }
 
 /** The path line of a row, with the full path as its title. */

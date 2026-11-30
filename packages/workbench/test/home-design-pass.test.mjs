@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { JSDOM } from "jsdom";
 
 // The comments of the stylesheet are removed, so a comment before a selector is not read as part of it.
 const css = readFileSync(new URL("../home.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -34,10 +35,23 @@ for (const [name, selector, declaration] of cases) {
   });
 }
 
-test("the open badge is the shared Badge component in the acc tone, not a text style (.c-badge)", () => {
+test("the open badge is the shared Badge component in the acc tone, not a text style (.c-badge)", async () => {
   assert.match(components, /import \{[^}]*\bbadge\b[^}]*\} from "\.\/settings-components\.js"/, "components-home.js imports the shared badge");
-  assert.match(components, /badge\("열림", "acc"\)/, "the open badge is badge(열림, acc)");
   assert.doesNotMatch(css, /\.home-row__badge/, "home.css has no text style of the open badge");
+  // The drawn badge holds the text 열림 in the acc tone and names no element of the settings tab, as the native home draws it.
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.document = dom.window.document;
+  try {
+    const { homeRowBadge } = await import("../components-home.js");
+    const drawn = homeRowBadge();
+    assert.equal(drawn.className, "set-badge", "the open badge is not the shared Badge");
+    assert.equal(drawn.textContent, "열림", "the open badge does not show 열림");
+    assert.equal(drawn.dataset.tone, "acc", "the open badge is not in the acc tone");
+    assert.equal(drawn.dataset.expose, undefined, "the open badge of the project home names an element of the settings tab");
+  } finally {
+    delete globalThis.document;
+    dom.window.close();
+  }
 });
 
 test("the home brand draws the soksak logo of the title bar and no mark or name of the design", () => {
