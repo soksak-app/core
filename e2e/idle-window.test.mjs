@@ -10,9 +10,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
+import { currentEventOffsets, readEvents, untilEventLine } from "@soksak/window-check/event-log.mjs";
 import { alignClocks, clockNanoseconds, idleSpan } from "@soksak/window-check/idle-window.mjs";
-import { fresh } from "./fixture.mjs";
+import { fresh, recordCatalog } from "./fixture.mjs";
 
 /** The refreshes that the display delivers in the idle span. */
 const IDLE_REFRESHES = 120;
@@ -20,16 +20,27 @@ const IDLE_REFRESHES = 120;
 const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
 /**
  * The records that the check itself causes in the span. A record enters this list only when a run of the check shows that the check
- * caused it; none is shown yet, so the list is empty.
+ * caused it: the span starts at the answer of diagnostics.clock, whose call the host records when it answers, and the recording of the
+ * check writes its capture records (native.capture.lifecycle, and the count of its still requests).
  */
-const EXCLUSIONS = [];
+const EXCLUSIONS = [
+  { name: "the clock request of the check", matches: (event) => event.event === "host.endpoint.call" && event.fields?.name === "diagnostics.clock" },
+  { name: "the recording of the check", matches: (event) => event.event === "native.capture.lifecycle" ||
+    (event.event === "native.observe.counted" && event.fields?.source === "capture.requests") },
+];
 
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
 
 for (const app of Object.values(APPS)) {
   test(`${app.name}: an idle window writes no record over ${IDLE_REFRESHES} delivered display refreshes`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { log: LOG, measure: true, reads: ["host.frame.step", "host.frame.record"] });
+    const started = currentEventOffsets(app.configDir);
+    const reads = ["host.frame.step", "host.frame.record", "workbench.tab.session.stored"];
+    const { surface } = await fresh(s, { log: LOG, measure: true, reads });
+    // The document of the start tab commits its navigation, and core stores the session of the tab one second later
+    // (docs/spec/projects.md#persistence); the window is idle only after that store, so the span starts after it.
+    await untilEventLine(app.configDir, started, (line) => line.includes("workbench.tab.session.stored") && line.includes(`"tab":"${surface}"`),
+      { catalog: recordCatalog(app), records: ["workbench.tab.session.stored"], ended: s.client.ended });
     const window = await s.get("host.window");
     if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
       throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);
