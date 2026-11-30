@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1439: `@soksak/window-check` depends on the prebuilt release file of the fork `min-0-max/watcher` in place of the core patch of `@parcel/watcher`, and its release file holds it, so a consumer runs the fixed watcher without a build.
 - F1762: The web debug actions keep their own gap, as on mygo.
 - F1762: The debug card is at most the declared share of the window high on mygo, and its caption keeps its own gap and size on web.
 - F1762: The mygo page head stacks the scope control and the folder caption with no space, as the web head.

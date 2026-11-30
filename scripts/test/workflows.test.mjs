@@ -213,7 +213,7 @@ test('the linux-node job runs the headless owner tests on Linux after the locked
   assert.match(list[owners].text, /npm_config_offline: 'true'/);
   const tools = list.findIndex((step) => step.name === 'Install the system tools of the owners');
   assert.ok(tools >= 0 && tools < install, 'linux-node does not install the system tools of the owners before the locked install');
-  assert.match(list[tools].text, /sudo apt-get install --yes zsh clang pkg-config unzip build-essential python3$/m);
+  assert.match(list[tools].text, /sudo apt-get install --yes zsh clang pkg-config unzip$/m);
   assert.ok(list.some((step) => step.name === 'Reject lockfile changes'), 'linux-node does not reject lockfile changes');
   const gate = ciJob('required');
   assert.match(gate, /^ {6}- linux-node$/m, 'the required gate does not need linux-node');

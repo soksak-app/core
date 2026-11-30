@@ -4,23 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@parcel/watcher-android-arm64': '-'
-  '@parcel/watcher-darwin-arm64': '-'
-  '@parcel/watcher-darwin-x64': '-'
-  '@parcel/watcher-freebsd-x64': '-'
-  '@parcel/watcher-linux-arm-glibc': '-'
-  '@parcel/watcher-linux-arm-musl': '-'
-  '@parcel/watcher-linux-arm64-glibc': '-'
-  '@parcel/watcher-linux-arm64-musl': '-'
-  '@parcel/watcher-linux-x64-glibc': '-'
-  '@parcel/watcher-linux-x64-musl': '-'
-  '@parcel/watcher-win32-arm64': '-'
-  '@parcel/watcher-win32-x64': '-'
-
-patchedDependencies:
-  '@parcel/watcher@2.6.0': 6ef848fc6cd89af1a4cb952b3d3829cd7e856f2344b017f38afd5917e6187b9a
-
 importers:
 
   .:
@@ -174,8 +157,8 @@ importers:
   packages/window-check:
     dependencies:
       '@parcel/watcher':
-        specifier: 2.6.0
-        version: 2.6.0(patch_hash=6ef848fc6cd89af1a4cb952b3d3829cd7e856f2344b017f38afd5917e6187b9a)
+        specifier: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz
+        version: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz
       '@soksak/client':
         specifier: workspace:*
         version: link:../client
@@ -370,9 +353,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@parcel/watcher@2.6.0':
-    resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz':
+    resolution: {integrity: sha512-Eddl2uTZz8AWNVfPAEPPuu6kFp2a+oPg3M+8+Uw6MoLa/6JY/8qaqdFpWWPftSMAgUKAreRpj7j1KgXVnN+ppQ==, tarball: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz}
+    version: 2.6.0-soksak.1
     engines: {node: '>= 10.0.0'}
+    bundledDependencies:
+      - '@parcel/watcher-darwin-arm64'
+      - '@parcel/watcher-linux-arm64-glibc'
 
   '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.20/soksak-kit-0.0.20.tgz':
     resolution: {integrity: sha512-dXAEDIWhts385JhnbIKBBUs5CoYuam7Ci1LOF3EvO8H5wMpn8IzJJtytw9Xi1tnRiyAfv5XTAcbF2lolmgUxbQ==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.20/soksak-kit-0.0.20.tgz}
@@ -599,9 +586,6 @@ packages:
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
 
-  node-addon-api@7.1.1:
-    resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
-
   parse5@8.0.1:
     resolution: {integrity: sha512-z1e/HMG90obSGeidlli3hj7cbocou0/wa5HacvI3ASx34PecNjNQeaHNo5WIZpWofN9kgkqV1q5YvXe3F0FoPw==}
 
@@ -798,11 +782,10 @@ snapshots:
   '@koromix/koffi-win32-x64@3.3.7':
     optional: true
 
-  '@parcel/watcher@2.6.0(patch_hash=6ef848fc6cd89af1a4cb952b3d3829cd7e856f2344b017f38afd5917e6187b9a)':
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz':
     dependencies:
       detect-libc: 2.1.2
       is-glob: 4.0.3
-      node-addon-api: 7.1.1
       picomatch: 4.0.7
 
   '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.20/soksak-kit-0.0.20.tgz':
@@ -996,8 +979,6 @@ snapshots:
   lru-cache@11.5.2: {}
 
   mdn-data@2.27.1: {}
-
-  node-addon-api@7.1.1: {}
 
   parse5@8.0.1:
     dependencies:

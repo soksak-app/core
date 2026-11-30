@@ -8911,9 +8911,7 @@ const FEATURE_LINKS = [
   {
     id: "F724",
     implementation: [
-      { file: "patches/@parcel__watcher@2.6.0.patch", symbol: "void Backend::release() {" },
-      { file: "patches/@parcel__watcher@2.6.0.patch", symbol: "static std::mutex& getSharedWatchersMutex() {" },
-      { file: "patches/@parcel__watcher@2.6.0.patch", symbol: "state->rootRemoved = true;" },
+      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/platform/darwin/system/folder-wait-overlap.test.mjs", id: "waits whose watches end while the next watches start leave no stream open and the process continues" },

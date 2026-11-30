@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { packReleasePackages, RELEASE_PACKAGES, releaseClosure, releaseFileName, releaseManifest } from '../pack-release-packages.mjs';
+import { installedAddressed, packReleasePackages, RELEASE_PACKAGES, releaseClosure, releaseFileName, releaseManifest } from '../pack-release-packages.mjs';
 import { temporaryFolder } from '../temporary-folder.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -26,10 +26,27 @@ test('a workspace dependency of a published package is held by the release file 
   assert.throws(() => releaseManifest(peer, peer, new Map([['@soksak/window-check', peer], ['@soksak/client', {}]])), /peerDependencies @soksak\/client is a workspace package that the release file cannot hold/);
 });
 
+// A dependency named by an address, such as the prebuilt release file of a fork, is held as its installed copy, whose version the
+// release manifest names, and its registry dependencies become dependencies of the package.
+test('a dependency named by an address is held by the release file as its installed copy', { timeout: 1000 }, () => {
+  const address = 'https://example.org/releases/watcher-1.0.0-fork.1.tgz';
+  const source = { name: '@soksak/window-check', version: '0.0.41', dependencies: { '@parcel/watcher': address } };
+  const published = new Map([['@soksak/window-check', source]]);
+  const installed = new Map([['@parcel/watcher', { name: '@parcel/watcher', version: '1.0.0-fork.1', dependencies: { 'is-glob': '^4.0.3' } }]]);
+  const manifest = releaseManifest(structuredClone(source), source, published, installed);
+  assert.deepEqual(manifest.bundleDependencies, ['@parcel/watcher']);
+  assert.deepEqual(manifest.dependencies, { '@parcel/watcher': '1.0.0-fork.1', 'is-glob': '^4.0.3' });
+  assert.throws(() => releaseManifest(source, source, published), /dependencies @parcel\/watcher names the address https:\/\/example\.org\/releases\/watcher-1\.0\.0-fork\.1\.tgz, and no installed copy of it is given/);
+  const optional = { ...source, dependencies: {}, optionalDependencies: { '@parcel/watcher': address } };
+  assert.throws(() => releaseManifest(optional, optional, published, installed), /optionalDependencies @parcel\/watcher names an address/);
+});
+
 test('every workspace dependency of a release package is a package that the release publishes', { timeout: 1000 }, () => {
   const manifests = RELEASE_PACKAGES.map((folder) => JSON.parse(readFileSync(join(ROOT, folder, 'package.json'), 'utf8')));
   const published = new Map(manifests.map((manifest) => [manifest.name, manifest]));
-  for (const manifest of manifests) assert.doesNotThrow(() => releaseManifest(manifest, manifest, published));
+  for (const [index, manifest] of manifests.entries()) {
+    assert.doesNotThrow(() => releaseManifest(manifest, manifest, published, installedAddressed(ROOT, RELEASE_PACKAGES[index], manifest)));
+  }
   assert.equal(new Set(manifests.map((manifest) => manifest.version)).size, 1, 'the release packages declare different versions');
 });
 
@@ -77,10 +94,17 @@ test('the packed window check packages resolve from the core release and hold th
     assert.equal(execFileSync('tar', ['-xzOf', file, 'package/core-events.json'], { encoding: 'utf8' }),
       readFileSync(join(ROOT, 'docs/spec/events.json'), 'utf8'), 'the core catalog of @soksak/window-check differs from docs/spec/events.json');
     assert.equal(manifest.bin['sok-test-app'], './sok-test-app.mjs');
-    assert.deepEqual(manifest.bundleDependencies, ['@soksak/client', '@soksak/log-contract', '@soksak/plugin-api']);
+    // The file watcher is the prebuilt release file of the fork, which an address names, so the window check holds its installed copy
+    // with the platform packages that it holds in turn.
+    assert.deepEqual(manifest.bundleDependencies, ['@soksak/client', '@soksak/log-contract', '@soksak/plugin-api', '@parcel/watcher']);
     for (const name of manifest.bundleDependencies) {
       assert.ok(entries.has(`package/node_modules/${name}/package.json`), `@soksak/window-check does not hold ${name}`);
     }
+    const watcher = JSON.parse(execFileSync('tar', ['-xzOf', file, 'package/node_modules/@parcel/watcher/package.json'], { encoding: 'utf8' }));
+    assert.equal(manifest.dependencies['@parcel/watcher'], watcher.version);
+    assert.deepEqual(watcher.scripts, {}, 'the held file watcher runs an install script');
+    assert.ok(entries.has('package/node_modules/@parcel/watcher/node_modules/@parcel/watcher-darwin-arm64/watcher.node'), 'the held file watcher holds no macOS addon');
+    for (const [name, range] of Object.entries(watcher.dependencies)) assert.equal(manifest.dependencies[name], range, `@soksak/window-check does not depend on ${name} of the held file watcher`);
   }
 });
 
@@ -95,11 +119,11 @@ test('a pnpm project with the default settings installs the window check release
   const release = files.find((file) => file.endsWith(releaseFileName('@soksak/window-check', JSON.parse(readFileSync(join(ROOT, 'packages/window-check/package.json'), 'utf8')).version)));
   assert.ok(release, 'the window check release file is not packed');
   writeFileSync(join(project.path, 'package.json'), `${JSON.stringify({ name: 'consumer', private: true, type: 'module', devDependencies: { '@soksak/window-check': `file:${release}` } })}\n`);
-  // The settings of the consumer decide the install scripts of the two registry dependencies of the window check: @parcel/watcher runs its
-  // script, and koffi runs none, because its package holds the prebuilt binary of each platform; no security setting is lowered.
-  writeFileSync(join(project.path, 'pnpm-workspace.yaml'), "allowBuilds:\n  '@parcel/watcher': true\n  koffi: false\n");
+  // koffi runs no install script, because its package holds the prebuilt binary of each platform, and the held file watcher has none;
+  // no security setting is lowered.
+  writeFileSync(join(project.path, 'pnpm-workspace.yaml'), "allowBuilds:\n  koffi: false\n");
   execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: project.path, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', env: { ...process.env, npm_config_user_agent: '' } });
   const imported = execFileSync(process.execPath, ['--input-type=module', '-e',
-    "for (const m of ['catalog.mjs', 'start.mjs']) await import(`@soksak/window-check/${m}`); console.log('imported');"], { cwd: project.path, encoding: 'utf8' });
+    "for (const m of ['catalog.mjs', 'start.mjs', 'folder-wait.mjs']) await import(`@soksak/window-check/${m}`); console.log('imported');"], { cwd: project.path, encoding: 'utf8' });
   assert.equal(imported.trim(), 'imported');
 });

@@ -9,20 +9,21 @@
 // @parcel/watcher `subscribe` resolves after FSEventStreamStart returned, so a read after it sees every earlier change and
 // every later change notifies; its file events also report content appended to a file of the folder.
 //
-// The workspace builds @parcel/watcher 2.6.0 from its source with patches/@parcel__watcher@2.6.0.patch instead of using
-// its prebuilt binaries. The FSEvents backend of 2.6.0 assigns the tree of a new watch only after FSEventStreamStart
+// The package depends on the prebuilt release file of the fork min-0-max/watcher, release v2.6.0-soksak.1 of @parcel/watcher 2.6.0
+// with these fixes, each on its own branch from v2.6.0; the release file holds the addon for macOS and Linux arm64 and runs no
+// install script, and no release of @parcel/watcher after 2.6.0 holds the fixes. The FSEvents backend of 2.6.0 assigns the tree of a new watch only after FSEventStreamStart
 // returned, while the run loop thread already runs the callback of the started stream, so a change that arrives during
-// the start ends the process with SIGSEGV in DirTree::remove or DirTree::add; the patch assigns the tree before the stream
+// the start ends the process with SIGSEGV in DirTree::remove or DirTree::add; the fork assigns the tree before the stream
 // is scheduled (test/folder-wait-stream-start.test.mjs). Watcher::notify of 2.6.0 wakes the callbacks only for a list that
-// holds events, so a report of lost events in a batch that adds no event stays unseen until a later event; the patch wakes
+// holds events, so a report of lost events in a batch that adds no event stays unseen until a later event; the fork wakes
 // them for the report too (test/folder-wait-drop.test.mjs).
 // The end of a watch erased the shared backend from its map on a libuv worker thread while a start in flight had taken it,
 // and both threads used the maps of the backends and the watchers without a lock, so a watch that ends while the next ones
-// start left its stream open until no stream started; the patch keeps a backend in the map while a runner holds it and locks
+// start left its stream open until no stream started; the fork keeps a backend in the map while a runner holds it and locks
 // both maps (test/platform/darwin/system/folder-wait-overlap.test.mjs).
 // The callback of a stream whose root was removed stopped and released that stream on the run loop thread without the lock of
 // the backend, while the end of the watch stopped it on a libuv worker thread, so one of them used a released stream and the
-// process ended by SIGBUS, SIGSEGV or SIGTRAP; the patch leaves the stream to the end of the watch, and the two threads read
+// process ended by SIGBUS, SIGSEGV or SIGTRAP; the fork leaves the stream to the end of the watch, and the two threads read
 // and replace the state of a watch with the atomic operations of shared_ptr
 // (test/platform/darwin/system/folder-wait-root-removal.test.mjs).
 import { subscribe } from "@parcel/watcher";

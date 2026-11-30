@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1439: `@soksak/window-check`가 `@parcel/watcher`의 core patch 대신 fork `min-0-max/watcher`의 prebuilt release 파일에 의존하고, release 파일이 그것을 담아서 consumer가 build 없이 수정된 watcher를 실행해요.
 - F1762: web 디버그 동작 버튼이 mygo처럼 자기 간격을 지켜요.
 - F1762: mygo 디버그 카드 높이가 창 높이의 선언 비율을 넘지 않고, web caption이 자기 간격과 크기를 지켜요.
 - F1762: mygo 페이지 머리가 web 머리처럼 범위 컨트롤과 폴더 caption을 여백 없이 쌓아요.

@@ -4,9 +4,10 @@
 // package therefore holds every package of this workspace that it depends on inside its own release file: the dependency is a
 // `bundleDependencies` entry and the release file holds `node_modules/<name>` with the files of the release file of that package,
 // so a plugin repository installs it without core and with the default settings of pnpm, which refuses a dependency of a
-// dependency that a URL names (`blockExoticSubdeps`).
+// dependency that a URL names (`blockExoticSubdeps`). A dependency that the source manifest names by an address, such as the
+// prebuilt release file of a fork, is held the same way: the release file holds its installed copy at `node_modules/<name>`.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { temporaryFolder } from './temporary-folder.mjs';
@@ -33,23 +34,34 @@ export function releaseFileName(name, version) {
  * `workspace:` listed in `bundleDependencies`, which the release file holds. A `workspace:` dependency on a package that the
  * release does not publish is an error, because no release file holds it, and so is one in `optionalDependencies` or
  * `peerDependencies`, which a bundled copy does not serve. A `devDependencies` entry is not installed by a consumer and stays.
+ * A dependency named by an address (`https:`) is held too: `installed` maps its name to the manifest of its installed copy, whose
+ * version the published manifest names, and an address dependency without an installed copy, or outside `dependencies`, is an error.
  */
-export function releaseManifest(packed, source, published) {
+export function releaseManifest(packed, source, published, installed = new Map()) {
   // `published` maps the name of each published package to its source manifest.
   const manifest = structuredClone(packed);
   const bundled = [];
+  const addressed = [];
   for (const field of DEPENDENCY_FIELDS) {
     for (const [name, range] of Object.entries(source[field] ?? {})) {
+      if (/^https?:/.test(range)) {
+        if (field !== 'dependencies') throw new Error(`${source.name}: ${field} ${name} names an address, which the release file cannot hold outside dependencies`);
+        if (!installed.has(name)) throw new Error(`${source.name}: dependencies ${name} names the address ${range}, and no installed copy of it is given`);
+        addressed.push(name);
+        continue;
+      }
       if (!range.startsWith('workspace:')) continue;
       if (!published.has(name)) throw new Error(`${source.name}: ${field} ${name} is a workspace package that the release does not publish`);
       if (field !== 'dependencies') throw new Error(`${source.name}: ${field} ${name} is a workspace package that the release file cannot hold outside dependencies`);
       bundled.push(name);
     }
   }
-  if (bundled.length > 0) manifest.bundleDependencies = bundled;
+  for (const name of addressed) manifest.dependencies[name] = installed.get(name).version;
+  if (bundled.length + addressed.length > 0) manifest.bundleDependencies = [...bundled, ...addressed];
   // pnpm installs no dependency of a bundled package, so the registry dependencies of each held package become dependencies of this one.
-  for (const name of bundled) {
-    for (const [dependency, range] of Object.entries(published.get(name).dependencies ?? {})) {
+  const heldManifest = (name) => (bundled.includes(name) ? published.get(name) : installed.get(name));
+  for (const name of [...bundled, ...addressed]) {
+    for (const [dependency, range] of Object.entries(heldManifest(name).dependencies ?? {})) {
       if (range.startsWith('workspace:')) continue;
       if (manifest.dependencies[dependency] !== undefined && manifest.dependencies[dependency] !== range) {
         throw new Error(`${source.name}: dependencies ${dependency} is ${manifest.dependencies[dependency]} and ${range} in ${name}`);
@@ -72,6 +84,18 @@ function holdDependency(destination, work, name, version) {
   execFileSync('tar', ['-xzf', file, '-C', extracted]);
   mkdirSync(dirname(target), { recursive: true });
   renameSync(join(extracted, 'package'), target);
+}
+
+/** The manifests of the installed copies of the dependencies that the manifest `source` of the package in `folder` names by an address. */
+export function installedAddressed(root, folder, source) {
+  const installed = new Map();
+  for (const [name, range] of Object.entries(source.dependencies ?? {})) {
+    if (!/^https?:/.test(range)) continue;
+    const path = join(root, folder, 'node_modules', name, 'package.json');
+    if (!existsSync(path)) throw new Error(`${path}: ${source.name} names ${name} by the address ${range}, which is not installed`);
+    installed.set(name, readJson(path));
+  }
+  return installed;
 }
 
 /**
@@ -109,12 +133,19 @@ export function packReleasePackages({ root, destination, folders = RELEASE_PACKA
       execFileSync('tar', ['-xzf', packed, '-C', work.path]);
       const manifestPath = join(work.path, 'package', 'package.json');
       const before = readJson(manifestPath);
-      const after = releaseManifest(before, source, published);
+      const installed = installedAddressed(root, folder, source);
+      const after = releaseManifest(before, source, published, installed);
       if (JSON.stringify(after) === JSON.stringify(before)) {
         copyFileSync(packed, join(destination, name));
       } else {
         writeFileSync(manifestPath, `${JSON.stringify(after, null, 2)}\n`);
-        for (const dependency of after.bundleDependencies) holdDependency(destination, work.path, dependency, source.version);
+        for (const dependency of after.bundleDependencies) {
+          if (installed.has(dependency)) {
+            cpSync(realpathSync(join(root, folder, 'node_modules', dependency)), join(work.path, 'package', 'node_modules', dependency), { recursive: true });
+          } else {
+            holdDependency(destination, work.path, dependency, source.version);
+          }
+        }
         // `pnpm pack` refuses `bundleDependencies` with the isolated linker of this workspace (ERR_PNPM_BUNDLED_DEPENDENCIES_WITHOUT_HOISTED),
         // so the release file is the `tar` file of the folder that `pnpm pack` packed, with the held packages added.
         execFileSync('tar', ['-czf', join(destination, name), '-C', work.path, 'package'], { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, COPYFILE_DISABLE: '1' } });
