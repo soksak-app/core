@@ -11,6 +11,7 @@
 #import "webview_geometry.h"
 #import "window_facts.h"
 #import "support/event_wait.h"
+#import "support/records.h"
 
 static int failures = 0;
 
@@ -158,6 +159,25 @@ int main(void) { @autoreleasepool {
         check([viewMessages[0][@"message"][@"event"] isEqual:@"view.ready"]
             && [viewMessages[0][@"message"][@"document"] isEqual:@"doc-1"],
             [NSString stringWithFormat:@"the view receives the ready message: %@", viewMessages[0]]);
+        // A file of the page that failed to load has its cause beside the report: the outcome of each request of the page.
+        NSString *absent = @"soksak://probe/ui/absent.js";
+        NSUInteger beforeFailure = viewMessages.count;
+        NSArray<NSDictionary *> *failureEvents = capturedEvents(^{
+            NSString *script = [NSString stringWithFormat:@"{ const s = document.createElement('script'); s.src = '%@'; "
+                "s.onerror = () => window.webkit.messageHandlers['sok-view'].postMessage({event: 'view.error', plugin: 'probe', "
+                "reason: 'script %@ failed to load'}); document.head.append(s); }", absent, absent];
+            [(WKWebView *)view evaluateJavaScript:script completionHandler:nil];
+            eventWait(@"the view reports the file that failed to load", ^BOOL{ return viewMessages.count > beforeFailure; });
+        });
+        NSString *requests = nil;
+        for (NSDictionary *event in failureEvents) {
+            NSString *text = event[@"fields"][@"text"];
+            if ([event[@"name"] isEqual:@"native.record.error"] && [text containsString:@": requests of the page: "]) requests = text;
+        }
+        check([requests hasPrefix:[NSString stringWithFormat:@"script %@ failed to load: requests of the page: ", absent]] &&
+            [requests containsString:[absent stringByAppendingString:@" not found"]] &&
+            [requests containsString:@"soksak://probe/ui/page.html served "],
+            [NSString stringWithFormat:@"the report of a file that failed to load names the outcome of each request: %@", requests]);
         // A reload of the view, which the default context menu or the page itself starts, would replace the document whose
         // registrations the main page holds under the same source generation; the view keeps its first document.
         NSUInteger readyMessages = viewMessages.count;
@@ -188,6 +208,7 @@ int main(void) { @autoreleasepool {
     }
 
     @autoreleasepool {
+        NSUInteger viewMessageCount = viewMessages.count;
         void *region = sp_document_create(surface, store.fileSystemRepresentation, folder.fileSystemRepresentation, "probe", NULL,
             NULL, false, changed, NULL);
         check(region != NULL, @"a document region is created without a channel script");
@@ -198,7 +219,7 @@ int main(void) { @autoreleasepool {
         eventWait(@"the region page reports its handler", ^BOOL{ return [latest[@"title"] hasPrefix:@"handler"]; });
         check([latest[@"title"] isEqual:@"handler undefined"],
             [NSString stringWithFormat:@"the region page has no sok-view handler: %@", latest[@"title"]]);
-        check(viewMessages.count == 1, @"the region sends no message to a view receiver");
+        check(viewMessages.count == viewMessageCount, @"the region sends no message to a view receiver");
         [(id<WKNavigationDelegate>)region webViewWebContentProcessDidTerminate:(WKWebView *)region];
         check(viewEnded == 1, @"the end of a document region does not call the view ended receiver");
         sp_document_close(region);

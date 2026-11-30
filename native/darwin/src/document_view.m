@@ -503,6 +503,12 @@ static NSString *insertViewPage(NSString *html, NSString *map, NSString **reason
 @property BOOL allowsCoreRoot;
 // The path of the page that the view loaded last. The served page at this path receives the view import map.
 @property(copy) NSString *viewPage;
+// The outcome of each request of the current page and of the files it requested, by address: served, not found, refused, ended
+// before its length or stopped. A request of the view page starts the table again, so it holds the files of one page. The view
+// writes it to the log when its page reports a file that failed to load (reportViewMessage).
+@property(retain) NSMutableDictionary<NSString *, NSString *> *outcomes;
+- (void)note:(NSURL *)url outcome:(NSString *)outcome;
+- (NSString *)describeOutcomes;
 @end
 
 // The bytes of one didReceiveData of a document response. One message that carries a whole file raises the peak footprint of the
@@ -570,9 +576,25 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 }
 
 @implementation SPPluginScheme
+- (void)note:(NSURL *)url outcome:(NSString *)outcome {
+    if (!self.outcomes) self.outcomes = [NSMutableDictionary dictionary];
+    self.outcomes[url.absoluteString] = outcome;
+}
+
+- (NSString *)describeOutcomes {
+    NSMutableArray<NSString *> *parts = [NSMutableArray array];
+    for (NSString *address in [self.outcomes.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        [parts addObject:[NSString stringWithFormat:@"%@ %@", address, self.outcomes[address]]];
+    }
+    return parts.count ? [parts componentsJoinedByString:@", "] : @"none";
+}
+
 - (void)webView:(WKWebView *)view startURLSchemeTask:(id<WKURLSchemeTask>)task {
     (void)view;
     NSURL *url = task.request.URL;
+    if (self.allowsCoreRoot && [url.path isEqualToString:self.viewPage] && ![url.host isEqualToString:kCoreHost]) {
+        [self.outcomes removeAllObjects];
+    }
     if (self.allowsCoreRoot && [url.host isEqualToString:kCoreHost]) {
         [self answerCore:task];
         return;
@@ -593,6 +615,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     if (descriptor < 0 || fstat(descriptor, &facts) != 0 || !S_ISREG(facts.st_mode)) {
         if (descriptor >= 0) close(descriptor);
         sp_log_error("document view", [NSString stringWithFormat:@"plugin file not found: %@", url.absoluteString].UTF8String);
+        [self note:url outcome:@"not found"];
         [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorFileDoesNotExist
             userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ is not found", url.absoluteString] }]];
         return;
@@ -603,16 +626,19 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         NSData *source = [NSData dataWithContentsOfFile:file];
         NSData *page = source ? [self viewPageData:source url:url] : nil;
         if (!page) {
+            [self note:url outcome:@"refused"];
             [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCannotDecodeContentData
                 userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ is refused", url.absoluteString] }]];
             return;
         }
         [self respond:task status:200 type:pluginContentType(file) data:page];
+        [self note:url outcome:[NSString stringWithFormat:@"served %lu bytes", (unsigned long)page.length]];
         return;
     }
     NSHTTPURLResponse *response = [[[NSHTTPURLResponse alloc] initWithURL:url statusCode:200 HTTPVersion:@"HTTP/1.1"
         headerFields:@{ @"Content-Type": pluginContentType(file), @"Content-Length": @((unsigned long long)facts.st_size).stringValue }] autorelease];
     [task didReceiveResponse:response];
+    [self note:url outcome:@"started"];
     [self sendFile:descriptor length:(size_t)facts.st_size url:url task:task];
     close(descriptor);
 }
@@ -628,6 +654,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         if (count <= 0) {
             free(bytes);
             sp_log_error("document view", [NSString stringWithFormat:@"plugin file ended before its length: %@", url.absoluteString].UTF8String);
+            [self note:url outcome:@"ended before its length"];
             [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorCannotDecodeContentData
                 userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ ended before its length", url.absoluteString] }]];
             return;
@@ -636,6 +663,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
         remaining -= (size_t)count;
     }
     [task didFinish];
+    [self note:url outcome:[NSString stringWithFormat:@"served %zu bytes", length]];
 }
 
 // Returns the view page data with the view import map inserted (docs/spec/plugin-processes.md, rule 4). A refused page is logged
@@ -666,7 +694,10 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 }
 
 - (void)webView:(WKWebView *)view stopURLSchemeTask:(id<WKURLSchemeTask>)task {
-    (void)view; (void)task;
+    (void)view;
+    NSURL *url = task.request.URL;
+    NSString *before = self.outcomes[url.absoluteString];
+    [self note:url outcome:before ? [NSString stringWithFormat:@"stopped after %@", before] : @"stopped"];
 }
 
 // Answers a request of the core root of a view with the resolver of the application. A served file carries the header
@@ -678,6 +709,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     size_t length = 0;
     char *type = NULL;
     if (!coreRootResolver || !coreRootResolver(coreRootContext, self.plugin.UTF8String, url.path.UTF8String, &bytes, &length, &type)) {
+        [self note:url outcome:@"not found"];
         [task didFailWithError:[NSError errorWithDomain:NSURLErrorDomain code:NSURLErrorFileDoesNotExist
             userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"%@ is not found", url.absoluteString] }]];
         return;
@@ -691,6 +723,7 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     }] autorelease];
     [task didReceiveResponse:response];
     sendCoreBuffer(task, bytes, length);
+    [self note:url outcome:[NSString stringWithFormat:@"served %zu bytes", length]];
 }
 
 // Answers a request of the binary store. An upload answers {id, length}; a download answers the stored bytes and releases
@@ -750,7 +783,14 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
     sendBody(task, data);
 }
 
-- (void)dealloc { [_root release]; [_plugin release]; [_binaries release]; [super dealloc]; }
+- (void)dealloc {
+    [_root release];
+    [_plugin release];
+    [_binaries release];
+    [_viewPage release];
+    [_outcomes release];
+    [super dealloc];
+}
 @end
 
 @implementation SPDocumentScroll
@@ -915,6 +955,15 @@ static void sendCoreBuffer(id<WKURLSchemeTask> task, void *buffer, size_t length
 }
 
 - (void)reportViewMessage:(WKScriptMessage *)message {
+    // A file of the page that failed to load names no cause in the page, so the view writes the outcome of each request of the
+    // page beside it (docs/spec/native-surfaces.md#view-surfaces).
+    NSDictionary *body = [message.body isKindOfClass:NSDictionary.class] ? message.body : nil;
+    if ([body[@"event"] isEqual:@"view.error"] && [body[@"reason"] isKindOfClass:NSString.class] &&
+        [body[@"reason"] hasSuffix:@" failed to load"]) {
+        SPPluginScheme *scheme = (SPPluginScheme *)[self.configuration urlSchemeHandlerForURLScheme:kApplicationScheme];
+        NSString *requests = [scheme isKindOfClass:SPPluginScheme.class] ? [scheme describeOutcomes] : @"no plugin scheme";
+        sp_log_error("document view", [NSString stringWithFormat:@"%@: requests of the page: %@", body[@"reason"], requests].UTF8String);
+    }
     NSString *json = nil;
     if (!message.frameInfo.isMainFrame) {
         json = @"{\"error\":\"the view channel message comes from a frame that is not the main frame\"}";
