@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-49: The title bar logo and the 홈 entry bring the project home to the front of the settings tab, which stays open behind it.
 - F1774-48: The window snapshot lists no item of a surface that the window does not show, so a window with an inactive view tab answers it.
 
 ## 2026-11-30

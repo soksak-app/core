@@ -156,3 +156,23 @@ func TestTheAddButtonOfTheProjectTabsHasTheChipHeight(t *testing.T) {
 		t.Fatalf("the add button of the space tabs is %v high, want %v", spaceAdd.H, space)
 	}
 }
+
+// The title bar logo and the 홈 entry of the status bar show the project home while the settings tab is in front, as a press on a
+// project tab shows the work screen: the settings tab stays open behind the home (docs/spec/settings.md#opening-and-closing).
+func TestTheProjectHomeComesToTheFrontOfTheSettingsTab(t *testing.T) {
+	for _, command := range []string{"core.projects.browse", "core.home.show"} {
+		t.Run(command, func(t *testing.T) {
+			f, _, _ := twoProjects(t)
+			f.run("core.settings.open", nil)
+			f.settle()
+			f.run(command, nil)
+			f.settle()
+			if screen := status[map[string]any](t, f, "core.screen")["screen"]; screen != "home" {
+				t.Fatalf("%s with the settings tab in front shows the screen %v, want home", command, screen)
+			}
+			if tab := status[map[string]any](t, f, "core.settings-tab"); tab == nil {
+				t.Fatalf("%s closed the settings tab, want it open behind the home", command)
+			}
+		})
+	}
+}

@@ -844,8 +844,10 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   registry.command("core.debug.timeline.select", onDebug((screen, { row, selected }) => { screen.selectDebugRow(row, selected); }));
   registry.command("core.debug.timeline.context", onDebug((screen, { row }) => screen.contextDebugRow(row)));
   registry.command("core.debug.timeline.save", onDebug((screen) => screen.saveDebugRows()));
-  // Shows the project home in this window while keeping the current work.
-  registry.command("core.projects.browse", async () => { await projects.showHome(); });
+  // Shows the project home in this window while keeping the current work. The home comes to the front; an open settings tab stays
+  // open behind it, as a press on a project tab leaves it (docs/spec/settings.md#opening-and-closing).
+  const showHome = async () => { settingsScreen?.sendSettingsTabBack(); await projects.showHome(); };
+  registry.command("core.projects.browse", showHome);
   registry.command("core.projects.flush", async () => { await projects.flush(); });
   registry.command("core.project.open", ({ root, color = "#ffb36b" }) => {
     // The resize marker registered below covers the window size, and this command covers opening a project (V5-104).
@@ -1029,7 +1031,7 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
   // Escape in the native menu answers with this command (card.js). The menu is the picker, the only native menu.
   registry.command("core.modal.dismiss", () => { closePicker("dismiss"); });
 
-  registry.command("core.home.show", async () => { await projects.showHome(); });
+  registry.command("core.home.show", showHome);
   // The button back of the project home restores the work screen of the window (docs/spec/projects.md#project-home).
   registry.command("core.home.back", async () => {
     const back = projects.returnable();

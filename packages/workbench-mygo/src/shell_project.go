@@ -834,6 +834,9 @@ func (s *Shell) leavePlace() {
 // no project to show but the project to return to, so a new start of the workbench, such as the apply of a plugin change, starts at
 // the project home with the way back (docs/spec/installation.md#applying-a-change).
 func (s *Shell) browse() error {
+	// The project home comes to the front; an open settings tab stays open behind it, as a press on a project tab leaves it
+	// (docs/spec/settings.md#opening-and-closing).
+	s.settingsTab.front = false
 	s.keep()
 	s.leavePlace()
 	s.browsing = true

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-49: 제목 표시줄 로고와 홈 항목은 project home을 설정 탭 앞으로 가져오고, 설정 탭은 뒤에 열린 채 남는다.
 - F1774-48: window snapshot은 창이 보여 주지 않는 surface의 item을 나열하지 않으므로, 비활성 view tab이 있는 창도 응답한다.
 
 ## 2026-11-30
