@@ -3,17 +3,24 @@ package workbench_test
 import (
 	"strings"
 	"testing"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // A row of Installed starts with the Mark of its plugin: the square in the colour of the plugin id (docs/spec/projects.md#mark). The
-// sample lies 3 points inside the start of the row, at its middle, inside the square of 28 points.
+// sample lies 3 points inside the start of the row after its padding set-plugin-row-pad-x, at its middle, inside the square of 28 points.
 func TestAnInstalledRowStartsWithTheMarkOfItsPlugin(t *testing.T) {
 	f := categoryShell(t, enabledPlugins("card"), settingsWithTerminal)
 	f.clickQuiet("core.chrome.settings", "")
 	f.runQuiet("core.settings-tab.nav", map[string]any{"page": "installed"})
 	f.tester.Frame()
 	row := f.box("core.settings-tab.plugin-row", "card")
-	x, y := row.X+3, row.Y+row.H/2
+	declared, err := workbench.Declared()
+	if err != nil {
+		t.Fatal(err)
+	}
+	padX, _ := declared.Metric("set-plugin-row-pad-x")
+	x, y := row.X+float32(padX)+3, row.Y+row.H/2
 	got := f.pixelOf(x, y)
 	want := markRGB("card")
 	for channel, value := range []uint8{got.R, got.G, got.B} {

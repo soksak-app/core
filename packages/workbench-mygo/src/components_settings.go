@@ -73,6 +73,11 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 		line = ui.Row(c)
 	}
 	line.FillWidth().MinHeight(pane.rowMinHeight()).Gap(pane.columnGap).AlignItems(ui.Center)
+	if row.plugin != "" {
+		// A row of Installed is the grid of .set-plugin-row: the lead and the action column, set-plugin-row-gap apart, inside the padding
+		// set-plugin-row-pad-y and set-plugin-row-pad-x (docs/spec/settings.md#installed).
+		line.MinHeight(0).Gap(pane.pluginRowGap).Padding(pane.pluginRowPadY, pane.pluginRowPadX, pane.pluginRowPadY, pane.pluginRowPadX)
+	}
 	if marked {
 		line.Wrap()
 	}
@@ -82,13 +87,14 @@ func (s *Shell) drawSettingsRow(c *ui.Context, row settingsRow, pane settingsPan
 	}
 	line.Children(func() {
 		if row.plugin != "" {
-			// A row of Installed starts with the Mark of its plugin (docs/spec/projects.md#mark).
-			s.drawMark(c, row.plugin, row.name)
+			s.drawPluginLead(c, row, pane)
 		} else if row.markID != "" {
 			// A card row, a Browse row, the core row and an outdated sidecar row start with the Mark of their plugin or app (docs/spec/projects.md#mark).
 			s.drawMark(c, row.markID, row.markName)
 		}
-		s.drawLabelArea(c, row.name, row.description, pane)
+		if row.plugin == "" {
+			s.drawLabelArea(c, row.name, row.description, pane)
+		}
 		// The control area is 260 points at the end of the row, so the controls of every row start at the same x and end at its end. A
 		// disabled row takes no press in its control area. The reset marks of the project scope wrap inside it, so each mark stays inside
 		// the window.
@@ -157,6 +163,31 @@ func (s *Shell) drawWideRow(c *ui.Context, row settingsRow, pane settingsPane) {
 				}
 			})
 		}
+	})
+}
+
+// drawPluginLead draws the lead of a row of Installed (.set-plugin-row__lead): the Mark of the plugin (docs/spec/projects.md#mark), then
+// the head, space-2 apart. The head is the name line with the badges of the row, the meta line set-plugin-meta-gap under it, in the UI
+// mono font at set-text-xs in fg3 on one line that ends with an ellipsis, and the line of the operation of the plugin when it has one
+// (docs/spec/settings.md#installed).
+func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane) {
+	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
+		s.drawMark(c, row.plugin, row.name)
+		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
+			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(600).TextColor(s.palette.Fg)
+				for _, badge := range row.badges {
+					s.drawControl(c, badge, pane)
+				}
+			})
+			if row.description != "" {
+				ui.Text(c, row.description).SingleLine().Ellipsis("…").MinWidth(0).Margin(pane.pluginMetaGap, 0, 0, 0).
+					Font(s.settingsMono()).FontSize(s.settingsText("set-text-xs")).TextColor(s.palette.Fg3)
+			}
+			if row.operation != "" {
+				ui.Text(c, row.operation).Wrap().FontSize(pane.helpSize).TextColor(s.palette.Fg3)
+			}
+		})
 	})
 }
 
@@ -884,6 +915,11 @@ func (s *Shell) drawSettingsGroup(c *ui.Context, group settingsGroup, pane setti
 			for index, row := range group.rows {
 				if index > 0 {
 					ui.Box(c).FillWidth().Height(s.palette.BorderWidth).Shrink(0).Background(s.palette.Edge)
+				}
+				if row.plugin != "" {
+					// A row of Installed holds its own padding, so the element core.settings-tab.plugin-row is the whole row (.set-plugin-row).
+					s.drawSettingsRow(c, row, inner)
+					continue
 				}
 				ui.Column(c).FillWidth().Padding(pane.rowPadY, pane.rowPadX, pane.rowPadY, pane.rowPadX).Children(func() {
 					s.drawSettingsRow(c, row, inner)

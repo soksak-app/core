@@ -219,25 +219,25 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 	// The row is the element core.settings-tab.plugin-row of the plugin (docs/spec/settings.md#installed).
 	b.element("core.settings-tab.plugin-row", "", row.Name)
 	if row.Installed != nil && !row.Installed.Enabled {
-		content.controls = append(content.controls, pluginBadge(b, "꺼짐", "neutral"))
+		content.badges = append(content.badges, pluginBadge(b, "꺼짐", "neutral"))
 	}
 	if entry.update {
-		content.controls = append(content.controls, pluginBadge(b, "업데이트 "+*row.Latest, "acc"))
+		content.badges = append(content.badges, pluginBadge(b, "업데이트 "+*row.Latest, "acc"))
 	}
 	if entry.development {
-		content.controls = append(content.controls, pluginBadge(b, "개발 빌드", "warn"))
+		content.badges = append(content.badges, pluginBadge(b, "개발 빌드", "warn"))
 	}
 	for _, dependency := range entry.missing {
-		content.controls = append(content.controls, pluginBadge(b, dependency+" 필요", "warn"))
+		content.badges = append(content.badges, pluginBadge(b, dependency+" 필요", "warn"))
 	}
 	if row.State == "requires" {
-		content.controls = append(content.controls, pluginBadge(b, "필요한 플러그인 없음", "warn"))
+		content.badges = append(content.badges, pluginBadge(b, "필요한 플러그인 없음", "warn"))
 	}
 	if row.State == "reload" {
-		content.controls = append(content.controls, pluginBadge(b, "창을 다시 불러오면 적용", "warn"))
+		content.badges = append(content.badges, pluginBadge(b, "창을 다시 불러오면 적용", "warn"))
 	}
 	if row.State == "refused" {
-		content.controls = append(content.controls, pluginBadge(b, "불러오지 못함", "warn"))
+		content.badges = append(content.badges, pluginBadge(b, "불러오지 못함", "warn"))
 	}
 	for _, dependency := range entry.missing {
 		content.controls = append(content.controls, s.pluginAction(b, busy, row.ID, "install-dependency", dependency+" 설치", commands.install, map[string]any{"plugin": dependency}))
@@ -250,11 +250,8 @@ func (s *Shell) installedRows(b *settingsBuilder, entry pluginEntry, status Plug
 	}
 	content.controls = append(content.controls, iconControl(b.button("plugin:"+row.ID, "core.settings-tab.plugin", row.Name+" 정보와 설정",
 		commands.open, map[string]any{"plugin": row.ID}), "settings-right"))
-	rows := []settingsRow{content}
-	if line := s.pluginOperationLine(row.ID, status.Operation); line != "" {
-		rows = append(rows, settingsRow{description: line})
-	}
-	return rows
+	content.operation = s.pluginOperationLine(row.ID, status.Operation)
+	return []settingsRow{content}
 }
 
 // installedState is the state that the head and the list of Installed read: the operations of the plugins, whether one runs, and the

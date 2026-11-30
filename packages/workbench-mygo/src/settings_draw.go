@@ -89,6 +89,11 @@ type settingsPane struct {
 	// rowPadY and rowPadX are the padding of a row of a section box and of the card of a side list, the design's .c-row and .c-row.wide, and
 	// orderRowH the height of a row of the side list.
 	rowPadY, rowPadX, orderRowH float32
+	// pluginRowPadY, pluginRowPadX and pluginRowGap are the padding and the column gap of a row of Installed, and pluginMetaGap the space
+	// above its meta line (.set-plugin-row, .set-plugin-meta).
+	pluginRowPadY, pluginRowPadX, pluginRowGap, pluginMetaGap float32
+	// pluginLeadGap is the gap of the lead and of the name line of a row of Installed, space-2.
+	pluginLeadGap float32
 	// orderPadStart and orderPadEnd are the padding of a row, and orderN the width of its number.
 	orderPadStart, orderPadEnd, orderN float32
 	// sideN, sideNameW, sideRowMinH and sidePadY, sidePadEnd, sidePadStart are the columns, the height and the padding of a row of a
@@ -153,7 +158,8 @@ func (s *Shell) readSettingsPane() settingsPane {
 		numBoxPadEnd: metric("set-num-box-pad-end"), unitX: metric("set-unit-x"), textSm: metric("set-text-sm"), textXs: metric("set-text-xs"),
 		focusOutline: metric("focus-outline"), orderSelectW: metric("set-order-select-w"), accountKindW: metric("set-account-kind-w"), browseSortW: metric("set-browse-sort-w"),
 		chipCountSize: metric("set-cat-count-size"), chipOnBorderMix: share("set-cat-on-border-mix"),
-		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"), orderRowH: metric("set-order-row-h"),
+		rowPadY: metric("set-row-pad-y"), rowPadX: metric("set-row-pad-x"),
+		pluginRowPadY: metric("set-plugin-row-pad-y"), pluginRowPadX: metric("set-plugin-row-pad-x"), pluginRowGap: metric("set-plugin-row-gap"), pluginMetaGap: metric("set-plugin-meta-gap"), pluginLeadGap: metric("space-2"), orderRowH: metric("set-order-row-h"),
 		orderPadStart: metric("set-order-pad-start"), orderPadEnd: metric("set-order-pad-end"), orderN: metric("set-order-n"),
 		sideN: metric("set-side-n"), sideNameW: metric("set-side-name-w"), sideRowMinH: metric("set-side-row-min-h"), sidePadY: metric("set-side-pad-y"),
 		sidePadEnd: metric("set-side-pad-end"), sidePadStart: metric("set-side-pad-start"), grpDescW: metric("set-grp-d-w"),

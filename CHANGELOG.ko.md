@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: mygo의 Installed 행이 padding을 품고, badge를 이름 줄에, meta 줄을 mono 글꼴로 그려요.
 - F1650: fixture registry가 출시된 kit에서 GitHub releases stub을 읽어요.
 - F1452: host 파일 짝 검사가 Wails producer의 window recording test를 허용 차이로 나열하고 통과해요.
 - F1729: 작업이 진행하는 checklist 행만 active이고, 각 active 행은 남은 것을 적어요.
