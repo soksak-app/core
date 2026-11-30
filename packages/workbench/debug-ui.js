@@ -296,7 +296,7 @@ function cardRect() {
 
 function makeCard() {
   const el = debugCard(NAME);
-  el.querySelector(".set-actions").append(
+  el.querySelector(".dbg-card__actions").append(
     debugButton("save-all", "core.debug.save-all", "모두 저장", "core.debug.save-all", {}),
     debugButton("timeline", "core.debug.timeline", "타임라인", "core.debug.timeline", {}));
   el.querySelector(".dbg-card__view .dbg-card__bar").prepend(debugButton("list", "core.debug.list", "목록", "core.debug.list", {}));

@@ -596,6 +596,8 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
    follow it on the same line. */
 .dbg-card{width:var(--dbg-card-w)}
 /* The caption of the debug view, its own class: settings.css defines .set-caption for the settings tab after this file. */
+/* The actions of the debug view, their own class: settings.css sets the gap of .set-actions for the agent page. */
+.dbg-card__actions{display:flex;flex-wrap:wrap;gap:var(--set-actions-gap);margin:0 0 var(--set-actions-margin)}
 .dbg-card__caption{margin:0 0 var(--set-caption-gap);font-size:var(--text-small);line-height:var(--line-height);color:var(--muted)}
 /* The pane has no padding above, so the sticky bar of a shown file stays at its top edge. */
 .dbg-card__pane{flex:1 1 auto;min-height:0;padding:0 var(--dbg-pane-pad-x) var(--dbg-pane-pad-bottom);overflow:auto}

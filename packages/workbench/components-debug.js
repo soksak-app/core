@@ -105,7 +105,7 @@ export function debugCard(name) {
     '</header>' +
     '<div class="dbg-card__pane">' +
       '<p class="dbg-card__caption">애플리케이션의 모든 진단 파일이다. 결함을 알릴 때 모두 저장한 파일을 함께 보낸다.</p>' +
-      '<div class="set-actions"></div>' +
+      '<div class="dbg-card__actions"></div>' +
       '<div class="dbg-card__progress" hidden><progress data-expose="core.debug.progress" value="0" max="1"></progress><span class="dbg-card__progress-text"></span></div>' +
       '<div class="dbg-card__list"></div>' +
       '<div class="dbg-card__view" hidden>' +
