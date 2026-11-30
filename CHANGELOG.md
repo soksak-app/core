@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1729: Only the checklist rows that work advances are active, and each active row states what remains.
 - F1652: A failure in a test of the close-window file leaves the other tests of the file unchanged.
 - F1717: A temporary folder that the test runner cannot remove names the entries that it holds.
 - F1763: A still capture waits until the workbench presented the state of the call.
