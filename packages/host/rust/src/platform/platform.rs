@@ -1203,6 +1203,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     #[cfg(feature = "diagnostics")]
     /// Stops the record and returns the record of each transaction. Call it on the main thread.
     fn layout_trace_stop(&self) -> Result<Vec<LayoutRecord>, String>;
+    #[cfg(feature = "diagnostics")]
+    /// The settle state of the layout transactions as JSON: whether the shared hold is open, the open transaction of each window
+    /// and the stage of each settled wait that has not answered. Call it on the main thread.
+    fn settle_state(&self) -> Result<String, String>;
 
     #[cfg(feature = "diagnostics")]
     /// Creates or observes an ordinary text view for native keyboard comparison. Call on the main thread; completion runs once there.

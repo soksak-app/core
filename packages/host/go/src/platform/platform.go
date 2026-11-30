@@ -321,6 +321,9 @@ type Capturer interface {
 	// LayoutTraceRequested records the time at which the presentation of the open layout transaction was requested, and returns
 	// the function that records the time at which it was confirmed. Call both on the UI thread.
 	LayoutTraceRequested() (presented func())
+	// SettleState is the settle state of the layout transactions as JSON: whether the shared hold is open, the open transaction of
+	// each window and the stage of each settled wait that has not answered. It waits for the UI thread.
+	SettleState() string
 	// CaptureStill takes one picture of the window with the window server number windowNumber and its child windows, the same
 	// image as a still of a recording, without giving it focus, and writes it to path as PNG. It is observation material.
 	CaptureStill(windowNumber int, path string) error

@@ -35,6 +35,18 @@ unsafe extern "C" {
     );
     fn surfaceLayoutTraceStart();
     fn surfaceLayoutTraceStop(out: *mut f64, capacity: usize) -> usize;
+    fn surfaceLayoutSettleState() -> *mut c_char;
+    fn free(pointer: *mut std::ffi::c_void);
+}
+
+/// The settle state of the layout transactions as JSON (surfaceLayoutSettleState). Call it on the main thread.
+pub fn settle_state() -> String {
+    let state = unsafe { surfaceLayoutSettleState() };
+    let text = unsafe { CStr::from_ptr(state) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(state.cast()) };
+    text
 }
 
 extern "C" fn delivered(context: *mut std::ffi::c_void, json: *const c_char) {

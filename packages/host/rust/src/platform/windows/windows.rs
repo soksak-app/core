@@ -693,6 +693,10 @@ impl Platform for Windows {
         unsupported::layout_trace_stop()
     }
     #[cfg(feature = "diagnostics")]
+    fn settle_state(&self) -> Result<String, String> {
+        unsupported::settle_state()
+    }
+    #[cfg(feature = "diagnostics")]
     fn input_reference(
         &self,
         _window: Handle,

@@ -46,6 +46,9 @@ func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
 
 func (implementation) LayoutTraceRequested() func() { return func() {} }
 
+// SettleState answers the refusal as its text: Windows keeps no layout transactions here.
+func (implementation) SettleState() string { return "not implemented on windows" }
+
 // DeliveredNotifications answers text that is no list, so the request fails and names this: Windows has no list of them here.
 func (implementation) DeliveredNotifications(done func(json string)) {
 	done("delivered notifications are not implemented on windows")

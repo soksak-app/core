@@ -155,6 +155,12 @@ func (implementation) LayoutTraceRequested() (presented func()) {
 	return func() { diagnosticNative.MainSurfaceLayoutTracePresented(ticket) }
 }
 
+func (implementation) SettleState() string {
+	state := diagnosticNative.MainSurfaceLayoutSettleState()
+	defer native.Free(unsafe.Pointer(state))
+	return native.GoString(state)
+}
+
 func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
 	const capacity = 4096
 	values := make([]float64, capacity*abi.SURFACE_LAYOUT_TRACE_STAGES)

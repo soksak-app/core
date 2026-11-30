@@ -111,6 +111,16 @@ static void checkCancel(void) {
     [events removeAllObjects];
 }
 
+// Checks that the settle state (surfaceLayoutSettleState) holds each of parts.
+static void checkSettleState(NSArray<NSString *> *parts, NSString *what) {
+    char *state = surfaceLayoutSettleState();
+    NSString *text = [NSString stringWithUTF8String:state];
+    free(state);
+    BOOL holds = YES;
+    for (NSString *part in parts) if (![text containsString:part]) holds = NO;
+    check(holds, [NSString stringWithFormat:@"%@ (%@)", what, text]);
+}
+
 static void checkSettledWithBlock(NSWindow *window) {
     check(window.screen != nil, @"the window of the settled check lies on a screen, so its wait has a display refresh");
     __block int presentations = 0;
@@ -144,10 +154,14 @@ static void checkSettledWithBlock(NSWindow *window) {
     surfaceLayoutBegin(window, 10, readyRecorder(window));
     surfaceLayoutAfterSettled(window, present, ^(double at, const char *error) { settled = YES; });
     check(presentations == 0, @"the wait does not ask the block while a transaction of the window is open");
+    checkSettleState(@[@"\"holdOpen\":true", @"\"ticket\":10", @"\"stage\":\"transaction\""],
+        @"the settle state names the open hold, the open transaction and the wait that it holds");
     check(surfaceLayoutCommit(window, 10), @"the transaction of the window commits while another window holds the hold");
     check(presentations == 0, @"the wait does not ask the block while the hold of another window is open");
     check(surfaceLayoutCommit(firstWindow, 9), @"the transaction of the other window commits");
     check(presentations == 1, @"the wait asks the block when the hold commits");
+    checkSettleState(@[@"\"holdOpen\":false", @"\"layouts\":[]", @"\"stage\":\"presentation\""],
+        @"the settle state names the wait that waits for its block once the hold committed");
 
     // A transaction that opens while the block presents starts the wait again.
     surfaceLayoutBegin(window, 11, readyRecorder(window));
@@ -164,6 +178,7 @@ static void checkSettledWithBlock(NSWindow *window) {
     [presented release];
     presented = nil;
     if (askedAgain) eventWait(@"the settled wait ends after the block presents the newer transaction", ^BOOL { return settled; });
+    checkSettleState(@[@"\"waits\":[]"], @"an answered wait leaves the settle state");
     surfaceLayoutCancel(firstWindow);
     surfaceLayoutCancel(window);
 

@@ -46,6 +46,10 @@ void surfaceTransactionCommit(void);
 // Stops recording and writes SURFACE_LAYOUT_TRACE_STAGES values per transaction to out, at most capacity values.
 // A stage that did not occur is NaN. Returns the total number of transactions. The caller treats exceeding capacity as an error.
 size_t surfaceLayoutTraceStop(double *out, size_t capacity);
+// Diagnostics only. Returns the settle state as JSON, which the caller frees: holdOpen, the open layout transaction of each window
+// ({window, ticket, committing, joins, unresolved, waiting}) and each settled wait that has not answered ({window, stage, ms}),
+// where stage is transaction, presentation, modals, reveal or frame. Call it on the UI thread.
+char *surfaceLayoutSettleState(void);
 // Diagnostics only. Records the time at which the presentation of the open transaction was requested and returns its ticket.
 uint64_t surfaceLayoutTraceRequested(void);
 // Diagnostics only. Records the time at which the presentation of the transaction of the ticket was confirmed.

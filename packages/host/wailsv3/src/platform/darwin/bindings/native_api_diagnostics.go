@@ -48,6 +48,7 @@ func DiagnosticFunctions() abi.DiagnosticFunctions {
 			return bool(C.main_sp_input_person(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), C.double(a2), C.double(a3), (**C.char)(unsafe.Pointer(a4))))
 		},
 		MainSpInputSourceCurrent:        func() *byte { return (*byte)(unsafe.Pointer(C.main_sp_input_source_current())) },
+		MainSurfaceLayoutSettleState:    func() *byte { return (*byte)(unsafe.Pointer(C.main_surfaceLayoutSettleState())) },
 		MainSurfaceLayoutTracePresented: func(a0 uint64) { C.main_surfaceLayoutTracePresented(C.uint64_t(a0)) },
 		MainSurfaceLayoutTraceRequested: func() uint64 { return uint64(C.main_surfaceLayoutTraceRequested()) },
 		MainSurfaceLayoutTraceStart:     func() { C.main_surfaceLayoutTraceStart() },

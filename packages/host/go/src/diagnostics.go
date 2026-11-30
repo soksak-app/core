@@ -1541,7 +1541,9 @@ func diagnosticTestMark(e *Endpoint, _ *endpointConn, params json.RawMessage, _ 
 }
 
 // diagnosticStallDump stores the path of a stall dump that the window check wrote as an event with the running host calls and the
-// goroutine stacks, and replies with the position of its line and the running calls of the window of the request.
+// goroutine stacks, and replies with the position of its line and the running calls of the window of the request. The settle state
+// of the layout transactions follows as the event host.stall.settle once the UI thread reads it, so a UI thread that does not answer
+// holds only that event and not the reply.
 func diagnosticStallDump(e *Endpoint, _ *endpointConn, params json.RawMessage, _ *ReplyScope) (any, error) {
 	window, err := e.window(params)
 	if err != nil {
@@ -1551,7 +1553,18 @@ func diagnosticStallDump(e *Endpoint, _ *endpointConn, params json.RawMessage, _
 	if err != nil {
 		return nil, err
 	}
-	return StallDump(path, window, runningCalls, time.Now())
+	reply, err := StallDump(path, window, runningCalls, time.Now())
+	if err != nil {
+		return nil, err
+	}
+	capturer, ok := system.(platform.Capturer)
+	StallSettle(path, func() string {
+		if !ok {
+			return "the settle state is not implemented on this platform"
+		}
+		return capturer.SettleState()
+	})
+	return reply, nil
 }
 
 func parseInputReference(params json.RawMessage) (string, *string, error) {

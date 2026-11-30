@@ -500,6 +500,7 @@ pub fn passes_every_gate(event: &str) -> bool {
             | "host.stall"
             | "host.stall.sampled"
             | "host.stall.dump"
+            | "host.stall.settle"
             | "host.clone.end"
             | "host.clone.line"
             | "host.clone.start"

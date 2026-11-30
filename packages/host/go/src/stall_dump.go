@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"runtime/pprof"
 	"time"
+
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 // ParseStallDump reads the parameters of `diagnostics.stall.dump`: the absolute path of an existing file. Anything outside the
@@ -51,6 +53,18 @@ func StallDump(path, window string, calls *RunningCalls, now time.Time) (map[str
 		return nil, err
 	}
 	return map[string]any{"boot": boot, "seq": seq, "running": calls.Of(window, now)}, nil
+}
+
+// StallSettle stores the settle state that read returns as the event `host.stall.settle` with the path of the stall dump. read waits
+// for the UI thread, so it runs on a routine of its own and StallSettle returns at once; the returned channel closes once the event
+// is stored. A UI thread that does not answer holds only this event.
+func StallSettle(path string, read func() string) <-chan struct{} {
+	stored := make(chan struct{})
+	routine.Go("stall-settle", func() {
+		defer close(stored)
+		EmitHost(LevelWarn, "host.stall.settle", map[string]any{"path": path, "state": read()})
+	})
+	return stored
 }
 
 // writeGoroutineStacks writes the stack of every goroutine, each with its wait state, into the file at path.

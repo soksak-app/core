@@ -55,7 +55,7 @@ func DefaultLogPolicy() LogPolicy {
 // the records of a clone of the import form, which a diagnostic build keeps so that the event log holds every clone.
 func PassesEveryGate(event string) bool {
 	switch event {
-	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step":
+	case "workbench.start", "page.start", "workbench.log.clock", "page.log.clock", "host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle", "host.crash.found", "host.clone.start", "host.clone.line", "host.clone.end", "host.view.killed", "host.test.start", "host.test.end", "workbench.fixture.step":
 		return true
 	}
 	return false

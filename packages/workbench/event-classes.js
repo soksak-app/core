@@ -53,6 +53,7 @@ const EXACT = new Map([
   ["host.stall.dump", "lifecycle"],
   ["host.stall.resumed", "lifecycle"],
   ["host.stall.sampled", "lifecycle"],
+  ["host.stall.settle", "lifecycle"],
   ["host.surface.press", "input"],
   ["host.test.end", "lifecycle"],
   ["host.test.start", "lifecycle"],

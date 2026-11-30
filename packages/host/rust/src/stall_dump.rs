@@ -10,7 +10,7 @@ use serde_json::{Map, Value, json};
 
 use crate::endpoint::Failure;
 use crate::event_log::Level;
-use crate::event_record::emit_host_placed;
+use crate::event_record::{emit_host, emit_host_placed};
 use crate::running_calls::RunningCalls;
 
 /// Reads the parameters of `diagnostics.stall.dump`: the absolute path of an existing file. Anything outside the contract is an
@@ -47,4 +47,21 @@ pub fn stall_dump(
         json!({"path": path, "running": calls.all(now)}),
     )?;
     Ok(json!({"boot": boot, "seq": seq, "running": calls.of(window, now)}))
+}
+
+/// Stores the settle state that `read` returns as the event `host.stall.settle` with the path of the stall dump. `read` waits for
+/// the main thread, so it runs on a thread of its own and the call returns at once; the returned handle ends once the event is
+/// stored. A main thread that does not answer holds only this event.
+pub fn stall_settle(
+    path: String,
+    read: impl FnOnce() -> String + Send + 'static,
+) -> std::thread::JoinHandle<()> {
+    std::thread::spawn(move || {
+        let state = read();
+        emit_host(
+            Level::Warn,
+            "host.stall.settle",
+            json!({"path": path, "state": state}),
+        );
+    })
 }

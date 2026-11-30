@@ -20,14 +20,26 @@
 - (void)dealloc { [_ready release]; [super dealloc]; }
 @end
 
+// SPSettleWait is one settled wait from its request to its answer: its window, the step that it waits for and the time of its
+// request, which surfaceLayoutSettleState reports.
+@interface SPSettleWait : NSObject
+@property(nonatomic, assign) NSInteger window;
+@property(nonatomic, copy) NSString *stage;
+@property(nonatomic, assign) double started;
+@end
+@implementation SPSettleWait
+- (void)dealloc { [_stage release]; [super dealloc]; }
+@end
+
 // SPSettleRequest is a presentation wait for every layout transaction of the window to be settled.
 @interface SPSettleRequest : NSObject
 @property(nonatomic, retain) NSWindow *window;
 @property(nonatomic, copy) surfaceLayoutPresent present;
 @property(nonatomic, copy) void (^done)(double, const char *);
+@property(nonatomic, retain) SPSettleWait *wait;
 @end
 @implementation SPSettleRequest
-- (void)dealloc { [_window release]; [_present release]; [_done release]; [super dealloc]; }
+- (void)dealloc { [_window release]; [_present release]; [_done release]; [_wait release]; [super dealloc]; }
 @end
 
 // SPHeldInput is one piece of the input of a window that waits: an event of the window system or an injected call. key and press
@@ -118,6 +130,8 @@ static bool takeInputEnded(void *owner, uint64_t ticket) {
     return true;
 }
 static NSMutableArray<SPSettleRequest *> *settling;
+// The settled waits that have not answered, in the order of their requests.
+static NSMutableArray<SPSettleWait *> *settleWaits;
 static bool injectSettledFailure;
 static void (^layoutStarted)(void *);
 static void (^layoutEnded)(void *);
@@ -1054,12 +1068,14 @@ static void afterModalsPresented(NSWindow *window, void (^done)(void)) {
     dispatch_release(group);
 }
 
-static void settle(NSWindow *window, surfaceLayoutPresent present, void (^done)(double, const char *)) {
+static void settle(NSWindow *window, surfaceLayoutPresent present, SPSettleWait *wait, void (^done)(double, const char *)) {
     if (layoutOpen(window)) {
+        wait.stage = @"transaction";
         SPSettleRequest *request = [[SPSettleRequest new] autorelease];
         request.window = window;
         request.present = present;
         request.done = done;
+        request.wait = wait;
         if (!settling) settling = [[NSMutableArray alloc] init];
         [settling addObject:request];
         return;
@@ -1067,21 +1083,30 @@ static void settle(NSWindow *window, surfaceLayoutPresent present, void (^done)(
     surfaceLayoutPresent again = [[present copy] autorelease];
     void (^finish)(double, const char *) = [[done copy] autorelease];
     [window retain];
+    [wait retain];
+    wait.stage = @"presentation";
     present(^(const char *error) {
         if (error) {
             finish(0, error);
             [window release];
+            [wait release];
             return;
         }
+        wait.stage = @"modals";
         afterModalsPresented(window, ^{
             // When a new transaction opened while waiting for presentation, the wait starts again from the settlement of that transaction.
             if (layoutOpen(window)) {
-                settle(window, again, finish);
+                settle(window, again, wait, finish);
             } else {
                 // A window that waits for its reveal shows nothing, so the screen that shows its state is the frame after the reveal.
-                sp_window_after_reveal(window, ^{ afterNextFrame(window.screen, finish); });
+                wait.stage = @"reveal";
+                sp_window_after_reveal(window, ^{
+                    wait.stage = @"frame";
+                    afterNextFrame(window.screen, finish);
+                });
             }
             [window release];
+            [wait release];
         });
     });
 }
@@ -1091,7 +1116,7 @@ static void releaseSettled(void) {
         if (layoutOpen(request.window)) continue;
         [[request retain] autorelease];
         [settling removeObjectIdenticalTo:request];
-        settle(request.window, request.present, request.done);
+        settle(request.window, request.present, request.wait, request.done);
     }
 }
 
@@ -1125,7 +1150,41 @@ void surfaceLayoutAfterSettled(void *window, surfaceLayoutPresent present, void 
         done(0, "the settled wait has no presentation block");
         return;
     }
-    settle((NSWindow *)window, present, done);
+    SPSettleWait *wait = [[SPSettleWait new] autorelease];
+    wait.window = ((NSWindow *)window).windowNumber;
+    wait.started = CACurrentMediaTime();
+    if (!settleWaits) settleWaits = [[NSMutableArray alloc] init];
+    [settleWaits addObject:wait];
+    void (^answer)(double, const char *) = [[done copy] autorelease];
+    settle((NSWindow *)window, present, wait, ^(double displayed, const char *error) {
+        [settleWaits removeObjectIdenticalTo:wait];
+        answer(displayed, error);
+    });
+}
+
+char *surfaceLayoutSettleState(void) {
+    NSCAssert(NSThread.isMainThread, @"the settle state belongs to the UI thread");
+    double now = CACurrentMediaTime();
+    NSMutableArray *open = [NSMutableArray array];
+    for (SPWindowLayout *layout in layouts.allValues) {
+        NSUInteger pending = 0;
+        for (SPViewJoin *join in layout.joins) if (!join.resolved) pending++;
+        [open addObject:@{
+            @"window": @(((NSWindow *)layout.owner).windowNumber), @"ticket": @(layout.preparation),
+            @"committing": @(layout.committing), @"joins": @(layout.joins.count), @"unresolved": @(pending),
+            @"waiting": @(layout.waiting.count),
+        }];
+    }
+    NSMutableArray *waits = [NSMutableArray array];
+    for (SPSettleWait *wait in settleWaits) {
+        [waits addObject:@{ @"window": @(wait.window), @"stage": wait.stage ?: @"start", @"ms": @((now - wait.started) * 1000) }];
+    }
+    NSData *data = [NSJSONSerialization dataWithJSONObject:@{ @"holdOpen": @(holdOpen), @"layouts": open, @"waits": waits }
+        options:0 error:nil];
+    char *text = malloc(data.length + 1);
+    memcpy(text, data.bytes, data.length);
+    text[data.length] = 0;
+    return text;
 }
 
 void surfaceLayoutInjectSettledFailure(void) {

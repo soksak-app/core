@@ -26,6 +26,7 @@ type DiagnosticFunctions struct {
 	MainSpDocumentViewportMarker    func(unsafe.Pointer, bool, *uint8, *float64, **byte) bool
 	MainSpInputPerson               func(uintptr, *byte, float64, float64, **byte) bool
 	MainSpInputSourceCurrent        func() *byte
+	MainSurfaceLayoutSettleState    func() *byte
 	MainSurfaceLayoutTracePresented func(uint64)
 	MainSurfaceLayoutTraceRequested func() uint64
 	MainSurfaceLayoutTraceStart     func()
@@ -96,6 +97,9 @@ func (functions DiagnosticFunctions) Validate() error {
 	}
 	if functions.MainSpInputSourceCurrent == nil {
 		return fmt.Errorf("native API function is missing: main_sp_input_source_current")
+	}
+	if functions.MainSurfaceLayoutSettleState == nil {
+		return fmt.Errorf("native API function is missing: main_surfaceLayoutSettleState")
 	}
 	if functions.MainSurfaceLayoutTracePresented == nil {
 		return fmt.Errorf("native API function is missing: main_surfaceLayoutTracePresented")

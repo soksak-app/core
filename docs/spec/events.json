@@ -5177,6 +5177,28 @@
       },
       "description": "A host that did not answer has its threads sampled into the file at path; running names the host calls of each window that have not returned, and goroutines is the file of the goroutine stacks of a Go host."
     },
+    "host.stall.settle": {
+      "layer": "host",
+      "class": "lifecycle",
+      "level": "warn",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "state"
+        ]
+      },
+      "description": "The settle state of the layout transactions at the stall dump of path, read on the main thread after the dump: state is the JSON of whether the shared hold is open, the open transaction of each window and the stage of each settled wait that has not answered, or the reason that the platform has none."
+    },
     "host.crash.found": {
       "layer": "host",
       "class": "lifecycle",

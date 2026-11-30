@@ -360,7 +360,12 @@ fn the_stall_records_are_stored_under_a_policy_that_turns_lifecycle_off() {
     )
     .unwrap();
     log.set_policy(policy, "file");
-    let names = ["host.stall", "host.stall.sampled", "host.stall.dump"];
+    let names = [
+        "host.stall",
+        "host.stall.sampled",
+        "host.stall.dump",
+        "host.stall.settle",
+    ];
     for name in names {
         assert!(
             log.emit(Level::Warn, name, &json!({"late_ms": 1000})),

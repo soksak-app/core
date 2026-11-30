@@ -95,6 +95,32 @@ func TestAStallDumpIsAnEventThatNamesTheRunningCallsAndTheReplyNamesItsPosition(
 	}
 }
 
+// contract: diagnostics.stall-dump.settle-follows
+func TestTheSettleStateOfAStallDumpFollowsAsItsOwnEventWithoutHoldingTheReply(t *testing.T) {
+	log := support.UseEventLog(t)
+	release := make(chan struct{})
+	stored := host.StallSettle("/stall-10-7.txt", func() string {
+		<-release
+		return `{"holdOpen":true}`
+	})
+	// StallSettle returned while the read waits, so the reply of the dump does not wait for the UI thread.
+	close(release)
+	<-stored
+	if err := log.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	var found []map[string]any
+	for _, event := range readEventLog(t, log.Path()) {
+		if event["event"] == "host.stall.settle" {
+			found = append(found, event)
+		}
+	}
+	want := map[string]any{"path": "/stall-10-7.txt", "state": `{"holdOpen":true}`}
+	if len(found) != 1 || found[0]["level"] != "warn" || !reflect.DeepEqual(found[0]["fields"], want) {
+		t.Fatalf("events %v, want one warn event with fields %v", found, want)
+	}
+}
+
 // parkedInAStallDump is the function of a goroutine that a stall dump finds parked on its channel.
 func parkedInAStallDump(release <-chan struct{}, parked chan<- struct{}) {
 	close(parked)

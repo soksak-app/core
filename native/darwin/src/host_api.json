@@ -207,6 +207,7 @@
     "main_sp_document_viewport_marker",
     "main_sp_input_person",
     "main_sp_input_source_current",
+    "main_surfaceLayoutSettleState",
     "main_surfaceLayoutTracePresented",
     "main_surfaceLayoutTraceRequested",
     "main_surfaceLayoutTraceStart",

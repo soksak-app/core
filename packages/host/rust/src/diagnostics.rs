@@ -276,13 +276,22 @@ pub(crate) fn call(
         }
         "diagnostics.stall.dump" => {
             let path = crate::stall_dump::parse_stall_dump(&params)?;
-            crate::stall_dump::stall_dump(
+            let reply = crate::stall_dump::stall_dump(
                 &path,
                 window.label(),
                 &crate::running_calls::RUNNING_CALLS,
                 std::time::Instant::now(),
             )
-            .map_err(|error| Failure::new(crate::endpoint::HANDLER_FAILED, error))
+            .map_err(|error| Failure::new(crate::endpoint::HANDLER_FAILED, error))?;
+            // The settle state follows as host.stall.settle once the main thread reads it, so a main thread that does not answer
+            // holds only that event and not the reply.
+            let window = window.clone();
+            crate::stall_dump::stall_settle(path, move || {
+                platform::current()
+                    .and_then(|platform| on_main(&window, move || platform.settle_state()))
+                    .unwrap_or_else(|error| error)
+            });
+            Ok(reply)
         }
         "diagnostics.capture.still" => capture_still(window),
         "diagnostics.notifications" => delivered_notifications(window),

@@ -27,3 +27,4 @@ void main_surfaceLayoutTraceStart(void);
 size_t main_surfaceLayoutTraceStop(double *out, size_t capacity);
 uint64_t main_surfaceLayoutTraceRequested(void);
 void main_surfaceLayoutTracePresented(uint64_t ticket);
+char *main_surfaceLayoutSettleState(void);

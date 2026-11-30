@@ -108,6 +108,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "host.stall.dump" => Some(Class::Lifecycle),
         "host.stall.resumed" => Some(Class::Lifecycle),
         "host.stall.sampled" => Some(Class::Lifecycle),
+        "host.stall.settle" => Some(Class::Lifecycle),
         "host.surface.press" => Some(Class::Input),
         "host.test.end" => Some(Class::Lifecycle),
         "host.test.start" => Some(Class::Lifecycle),

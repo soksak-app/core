@@ -66,6 +66,7 @@ var eventClasses = map[string]Class{
 	"host.stall.dump":                        ClassLifecycle,
 	"host.stall.resumed":                     ClassLifecycle,
 	"host.stall.sampled":                     ClassLifecycle,
+	"host.stall.settle":                      ClassLifecycle,
 	"host.surface.press":                     ClassInput,
 	"host.test.end":                          ClassLifecycle,
 	"host.test.start":                        ClassLifecycle,

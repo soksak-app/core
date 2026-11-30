@@ -364,7 +364,7 @@ func TestTheStallRecordsAreStoredUnderAPolicyThatTurnsLifecycleOff(t *testing.T)
 		t.Fatal(err)
 	}
 	log.SetPolicy(policy, "file")
-	names := []string{"host.stall", "host.stall.sampled", "host.stall.dump"}
+	names := []string{"host.stall", "host.stall.sampled", "host.stall.dump", "host.stall.settle"}
 	for _, name := range names {
 		if !log.Emit(sok.LevelWarn, name, map[string]any{"late_ms": 1000}) {
 			t.Fatalf("%s was refused", name)
