@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1774-4: The start state of the window checks shows the set tabs in the right window sidebar.
 - F1774-3: `core.grid` reports the least size of a content card, and the card checks read the metrics of a card from the window.
 - F1774-2: A web tab close selects the next tab of its card before it tells the listeners of closed tabs.
 - F1774-1: The balance check makes both rows uneven before it arranges them.
