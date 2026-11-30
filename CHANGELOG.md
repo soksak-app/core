@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1762: The name and the badges of an Installed row stand in the middle of the name line on mygo.
 - F1762: The description of a web setting row is the help caption of the design.
 - F1772: The workbench bundles no font; each host draws the first family of a font list that the system has installed.
 - F1762: The mygo closed settings hint and its open button draw their text in the UI font.

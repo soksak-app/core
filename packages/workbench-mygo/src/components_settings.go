@@ -179,7 +179,9 @@ func (s *Shell) drawPluginLead(c *ui.Context, row settingsRow, pane settingsPane
 	ui.Row(c).Grow(1).Basis(0).MinWidth(0).Gap(pane.pluginLeadGap).AlignItems(ui.Center).Children(func() {
 		s.drawMark(c, row.plugin, row.name)
 		ui.Column(c).Grow(1).Basis(0).MinWidth(0).Children(func() {
-			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLabGap).MinHeight(pane.pluginLabMinH).AlignItems(ui.Center).Children(func() {
+			// The lines of the name line stretch to its height, as WebKit stretches the lines of a wrapping flex container
+			// (align-content: normal), so the name and the badges stand in the middle of the whole line.
+			ui.Row(c).FillWidth().Wrap().Gap(pane.pluginLabGap).MinHeight(pane.pluginLabMinH).AlignItems(ui.Center).AlignContent(ui.Stretch).Children(func() {
 				ui.Text(c, row.name).SingleLine().Ellipsis("…").MinWidth(0).FontSize(s.settingsText("set-text")).FontWeight(550).TextColor(s.palette.Fg)
 				for _, badge := range row.badges {
 					s.drawControl(c, badge, pane)
