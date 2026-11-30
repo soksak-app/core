@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1762: 설치됨 browse card의 web 찾아보기 button이 search icon을 그려요.
 - F1762: web 설치됨 목록이 plugin 행을 점선 box 안에 나란히 두지 않고 세로로 쌓아요.
 - F1762: mygo home 검색의 맞는 것 없음 안내가 web처럼 `set-text` 줄을 `home-empty-pad`로 둘러요.
 - F1762: web project home 행의 열림 badge가 acc tone으로 열림을 보여줘요. 이전에는 neutral tone의 빈 badge로 그려졌어요.

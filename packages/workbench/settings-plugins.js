@@ -283,7 +283,7 @@ export function installedListRows(commands) {
   const browse = commands[5];
   const list = installedList(sortedInstalled(), state.filter, state.query.trim().toLowerCase(), commands);
   const card = plugBrowseCard([plugBrowseText("플러그인 찾아보기", plugCaption(`카탈로그 ${catalogRows().length}개 중 ${catalogRows().filter((r) => r.state === "available").length}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다.`)),
-    button("찾아보기", { expose: "core.settings-tab.nav", command: browse, params: { page: "browse" }, variant: "primary" })]);
+    button("찾아보기", { expose: "core.settings-tab.nav", command: browse, params: { page: "browse" }, variant: "primary", icon: "search" })]);
   return [list, card];
 }
 

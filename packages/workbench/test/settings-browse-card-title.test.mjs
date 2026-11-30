@@ -44,3 +44,10 @@ test("the browse card names its title and says the text of the design with the c
   const text = card.querySelector(".set-caption")?.textContent ?? "";
   assert.match(text, /^카탈로그 \d+개 중 \d+개를 더 설치할 수 있다\. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다\.$/, `the card text is ${text}`);
 });
+
+test("the button of the browse card is the primary button 찾아보기 with the search icon", () => {
+  const open = document.querySelector('.set-browse-card [data-expose="core.settings-tab.nav"]');
+  assert.ok(open, "the browse card has no button that opens Browse");
+  assert.equal(open.textContent.trim(), "찾아보기", "the button is not 찾아보기");
+  assert.ok(open.querySelector("svg"), "the button draws no search icon");
+});
