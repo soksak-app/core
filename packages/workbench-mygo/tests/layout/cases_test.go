@@ -813,7 +813,7 @@ func sidebarCall(t *testing.T, id string, data *layout.CardData, sets map[string
 		arg(t, s, 0, &side)
 		arg(t, s, 1, &defaults)
 		arg(t, s, 2, &linked)
-		effective, err := layout.EffectiveSidebar(id, data, side, defaults, linkedID())
+		effective, err := layout.EffectiveSidebar(id, data, side, defaults, linkedID(), layout.HeldSets(sets))
 		return effective, err == nil, err
 	case "resolveSidebarSet":
 		arg(t, s, 0, &side)
@@ -838,14 +838,14 @@ func sidebarCall(t *testing.T, id string, data *layout.CardData, sets map[string
 		arg(t, s, 1, &defaults)
 		arg(t, s, 2, &linked)
 		arg(t, s, 3, &shownCollapsed)
-		return nil, false, layout.ToggleSidebar(id, data, side, defaults, linkedID(), shownCollapsed)
+		return nil, false, layout.ToggleSidebar(id, data, side, defaults, linkedID(), shownCollapsed, layout.HeldSets(sets))
 	case "sizeSidebar":
 		var size float64
 		arg(t, s, 0, &side)
 		arg(t, s, 1, &size)
 		arg(t, s, 2, &defaults)
 		arg(t, s, 3, &linked)
-		return nil, false, layout.SizeSidebar(id, data, side, size, defaults, linkedID())
+		return nil, false, layout.SizeSidebar(id, data, side, size, defaults, linkedID(), layout.HeldSets(sets))
 	}
 	t.Fatalf("no sidebar call %s", s.Call)
 	return nil, false, nil

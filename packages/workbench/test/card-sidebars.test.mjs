@@ -9,10 +9,10 @@ const card = () => ({ id: "fixture", data: {} });
 test("derived side layout stays independent of set assignment", () => {
   for (const side of model.SIDEBAR_SIDES) {
     const c = card();
-    model.sizeSidebar(c, side, 240, defaults, sets.first);
-    model.toggleSidebar(c, side, defaults, sets.first, false);
+    model.sizeSidebar(c, side, 240, defaults, sets.first, sets);
+    model.toggleSidebar(c, side, defaults, sets.first, false, sets);
     assert.equal(Object.hasOwn(c.data.sidebars[side], "set"), false);
-    assert.deepEqual(model.effectiveSidebar(c, side, defaults, sets.second), {
+    assert.deepEqual(model.effectiveSidebar(c, side, defaults, sets.second, sets), {
       set: "second", size: 240, collapsed: true,
     });
   }
@@ -21,11 +21,11 @@ test("derived side layout stays independent of set assignment", () => {
 test("explicit assignment, off, and inherit have distinct meanings", () => {
   const c = card();
   model.setSidebar(c, "left", "second", sets);
-  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first).set, "second");
+  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first, sets).set, "second");
   model.setSidebar(c, "left", "off", sets);
-  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first), null);
+  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first, sets), null);
   model.setSidebar(c, "left", "inherit", sets);
-  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first).set, "first");
+  assert.equal(model.effectiveSidebar(c, "left", defaults, sets.first, sets).set, "first");
 });
 
 test("invalid sidebar operations leave the card unchanged", () => {
@@ -35,18 +35,18 @@ test("invalid sidebar operations leave the card unchanged", () => {
   for (const run of [
     () => model.setSidebar(c, "middle", "first", sets),
     () => model.setSidebar(c, "right", "missing", sets),
-    () => model.sizeSidebar(c, "right", NaN, defaults, sets.first),
-    () => model.sizeSidebar(c, "right", 100, defaults, sets.first),
+    () => model.sizeSidebar(c, "right", NaN, defaults, sets.first, sets),
+    () => model.sizeSidebar(c, "right", 100, defaults, sets.first, sets),
   ]) {
     assert.throws(run);
     assert.deepEqual(c, before);
   }
 });
 
-test("a removed assigned set is an explicit error and remains assigned", () => {
+test("a removed assigned set opens nothing and remains assigned", () => {
   const c = card();
   model.setSidebar(c, "top", "first", sets);
-  assert.throws(() => model.resolveSidebarSet(c, "top", {}, defaults, null), /unknown sidebar set first/);
+  assert.equal(model.resolveSidebarSet(c, "top", {}, defaults, null), null);
   assert.equal(c.data.sidebars.top.set, "first");
 });
 
@@ -61,7 +61,7 @@ test("invalid persisted sidebar state and obsolete state are reported", () => {
     { panels: {} }, { sidebar: {} },
   ]) {
     const c = { id: "fixture", data };
-    assert.throws(() => model.effectiveSidebar(c, "left", defaults, sets.first),
+    assert.throws(() => model.effectiveSidebar(c, "left", defaults, sets.first, sets),
       /invalid|obsolete/, JSON.stringify(data));
   }
 });
@@ -186,15 +186,15 @@ test("a side beside a side folded by choice uses the room left by the divider", 
 test("a click opens a side shown folded and folds a side shown open", () => {
   const card = { id: "c", data: { sidebars: { top: { set: "first", collapsed: false } } } };
   const defaults = { size: 190, min: 120, max: 480 };
-  model.toggleSidebar(card, "top", defaults, null, true);
+  model.toggleSidebar(card, "top", defaults, null, true, sets);
   assert.equal(card.data.sidebars.top.collapsed, false, "a click on a side folded for lack of space must not store a fold");
-  model.toggleSidebar(card, "top", defaults, null, false);
+  model.toggleSidebar(card, "top", defaults, null, false, sets);
   assert.equal(card.data.sidebars.top.collapsed, true);
 });
 
 test("a drag stores an open choice with the size", () => {
   const card = { id: "c", data: { sidebars: { top: { set: "first", collapsed: true } } } };
-  model.sizeSidebar(card, "top", 150, { size: 190, min: 120, max: 480 }, null);
+  model.sizeSidebar(card, "top", 150, { size: 190, min: 120, max: 480 }, null, sets);
   assert.deepEqual(card.data.sidebars.top, { set: "first", collapsed: false, size: 150 });
 });
 

@@ -3,6 +3,7 @@ package workbench
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -61,6 +62,9 @@ func (s *Shell) spaceSections(project *projectRecord, space string, cards []layo
 		return nil, err
 	}
 	sections := s.sidebars.windowSurfaces(space, sets, links)
+	holdsSet := func(id string) bool {
+		return slices.ContainsFunc(sets, func(set SidebarSet) bool { return set.ID == id })
+	}
 	for _, card := range cards {
 		data, err := layout.DecodeCardData(card.Data)
 		if err != nil || data == nil {
@@ -69,7 +73,7 @@ func (s *Shell) spaceSections(project *projectRecord, space string, cards []layo
 		for _, side := range layout.SidebarSides {
 			held := map[string]bool{}
 			hold := func(linked *string) error {
-				current, err := layout.EffectiveSidebar(card.ID, data, side, s.sidebarSizes(), linked)
+				current, err := layout.EffectiveSidebar(card.ID, data, side, s.sidebarSizes(), linked, holdsSet)
 				if err != nil {
 					return err
 				}

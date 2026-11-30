@@ -1247,7 +1247,7 @@ export function cardSidebars(card, rect) {
   if (!card.data) return {};
   const report = {};
   for (const side of SIDEBAR_SIDES) {
-    const current = effectiveSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side));
+    const current = effectiveSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), sidebarSets());
     if (current !== null) report[side] = current;
   }
   const el = cardElement(card.id);
@@ -1276,13 +1276,13 @@ export function foldSidebar(id, side) {
   const shown = cardSidebars(card, presentedCardRect(card.id))[side];
   if (!shown) throw new Error(`card ${String(card.id)} has no ${String(side)} sidebar`);
   operateSidebar(card, side);
-  toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown.collapsed);
+  toggleSidebar(card, side, sidebarDefaults(), linkedCardSet(card, side), shown.collapsed, sidebarSets());
   settle();
 }
 export function resizeSidebar(id, side, size) {
   const card = sidebarCard(id);
   operateSidebar(card, side);
-  sizeSidebar(card, side, size, sidebarDefaults(), linkedCardSet(card, side));
+  sizeSidebar(card, side, size, sidebarDefaults(), linkedCardSet(card, side), sidebarSets());
   settle();
 }
 

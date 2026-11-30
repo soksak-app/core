@@ -366,6 +366,9 @@ func orEmptyList(value any) any {
 	return value
 }
 
+// holdsSet tells whether the settings hold the set id.
+func (s *Sidebars) holdsSet(id string) bool { return s.set(id) != nil }
+
 func (s *Sidebars) set(id string) *SidebarSet {
 	for i := range s.sets {
 		if s.sets[i].ID == id {

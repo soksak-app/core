@@ -33,7 +33,7 @@ function store(card, side, next) {
   card.data.sidebars ??= {};
   card.data.sidebars[side] = next;
 }
-export function effectiveSidebar(card, side, defaults, linked) {
+export function effectiveSidebar(card, side, defaults, linked, sets) {
   const own = state(card, side);
   if (Object.hasOwn(own, "size") && (own.size < defaults.min || own.size > defaults.max)) {
     throw new Error(`invalid sidebar size outside ${defaults.min} to ${defaults.max} points`);
@@ -41,14 +41,14 @@ export function effectiveSidebar(card, side, defaults, linked) {
   // default: without an explicit choice, the default link of the active plugin is used, and without that the side is off (docs/spec/example-model.md).
   const set = Object.hasOwn(own, "set") ? own.set : linked?.id ?? null;
   if (set === "off" || set === null) return null;
+  // A side whose set the settings do not hold opens nothing and keeps its choice, which applies again when the set returns (docs/spec/example-model.md).
+  if (!Object.hasOwn(sets, set)) return null;
   // default: an omitted size and collapsed are the declared default size and the expanded state (docs/spec/example-model.md).
   return { set, size: own.size ?? defaults.size, collapsed: own.collapsed ?? false };
 }
 export function resolveSidebarSet(card, side, sets, defaults, linked) {
-  const current = effectiveSidebar(card, side, defaults, linked);
-  if (current === null) return null;
-  if (!Object.hasOwn(sets, current.set)) throw new Error(`unknown sidebar set ${String(current.set)}`);
-  return sets[current.set];
+  const current = effectiveSidebar(card, side, defaults, linked, sets);
+  return current === null ? null : sets[current.set];
 }
 export function setSidebar(card, side, choice, sets) {
   const previous = state(card, side);
@@ -61,14 +61,14 @@ export function setSidebar(card, side, choice, sets) {
   store(card, side, next);
 }
 /** A click inverts the visible state: a side that is shown collapsed (shownCollapsed) opens, and a side that is shown open collapses. */
-export function toggleSidebar(card, side, defaults, linked, shownCollapsed) {
-  const current = effectiveSidebar(card, side, defaults, linked);
+export function toggleSidebar(card, side, defaults, linked, shownCollapsed, sets) {
+  const current = effectiveSidebar(card, side, defaults, linked, sets);
   if (current === null) throw new Error(`card ${String(card.id)} has no ${String(side)} sidebar`);
   if (typeof shownCollapsed !== "boolean") throw new Error(`card ${String(card.id)} has no shown ${String(side)} sidebar state`);
   store(card, side, { ...state(card, side), collapsed: !shownCollapsed });
 }
-export function sizeSidebar(card, side, size, defaults, linked) {
-  const current = effectiveSidebar(card, side, defaults, linked);
+export function sizeSidebar(card, side, size, defaults, linked, sets) {
+  const current = effectiveSidebar(card, side, defaults, linked, sets);
   if (current === null) throw new Error(`card ${String(card.id)} has no ${String(side)} sidebar`);
   if (!Number.isFinite(size) || size < defaults.min || size > defaults.max) {
     throw new Error(`sidebar size must be ${defaults.min} to ${defaults.max} points`);

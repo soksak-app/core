@@ -110,8 +110,9 @@ func storeSidebar(d *CardData, side Side, next map[string]json.RawMessage) error
 }
 
 // EffectiveSidebar is the effect of the choice of a side, nil for a side that is off. Without an explicit choice the set is linked, the id
-// of the default link of the active plugin, and without that the side is off (docs/spec/example-model.md).
-func EffectiveSidebar(id string, d *CardData, side Side, defaults SidebarDefaults, linked *string) (*Sidebar, error) {
+// of the default link of the active plugin, and without that the side is off (docs/spec/example-model.md). held tells whether the settings
+// hold a set: a side whose set they do not hold opens nothing and keeps its choice, which applies again when the set returns.
+func EffectiveSidebar(id string, d *CardData, side Side, defaults SidebarDefaults, linked *string, held func(string) bool) (*Sidebar, error) {
 	own, err := sidebarState(id, d, side)
 	if err != nil {
 		return nil, err
@@ -132,7 +133,7 @@ func EffectiveSidebar(id string, d *CardData, side Side, defaults SidebarDefault
 	} else if linked != nil {
 		effective.Set = *linked
 	}
-	if effective.Set == "" || effective.Set == "off" {
+	if effective.Set == "" || effective.Set == "off" || !held(effective.Set) {
 		return nil, nil
 	}
 	if raw, ok := own["collapsed"]; ok {
@@ -143,17 +144,21 @@ func EffectiveSidebar(id string, d *CardData, side Side, defaults SidebarDefault
 	return &effective, nil
 }
 
-// ResolveSidebarSet is the set of a side in sets, nil for a side that is off.
+// HeldSets tells whether sets holds a set.
+func HeldSets(sets map[string]json.RawMessage) func(string) bool {
+	return func(id string) bool {
+		_, ok := sets[id]
+		return ok
+	}
+}
+
+// ResolveSidebarSet is the set of a side in sets, nil for a side that is off or whose set sets do not hold.
 func ResolveSidebarSet(id string, d *CardData, side Side, sets map[string]json.RawMessage, defaults SidebarDefaults, linked *string) (json.RawMessage, error) {
-	current, err := EffectiveSidebar(id, d, side, defaults, linked)
+	current, err := EffectiveSidebar(id, d, side, defaults, linked, HeldSets(sets))
 	if err != nil || current == nil {
 		return nil, err
 	}
-	set, ok := sets[current.Set]
-	if !ok {
-		return nil, errors.New("unknown sidebar set " + current.Set)
-	}
-	return set, nil
+	return sets[current.Set], nil
 }
 
 // SetSidebar stores the choice of a set for a side: off turns the side off, and inherit returns it to the link.
@@ -178,8 +183,8 @@ func SetSidebar(id string, d *CardData, side Side, choice string, sets map[strin
 }
 
 // ToggleSidebar inverts the visible state: a side that is shown collapsed opens, and a side that is shown open collapses.
-func ToggleSidebar(id string, d *CardData, side Side, defaults SidebarDefaults, linked *string, shownCollapsed bool) error {
-	current, err := EffectiveSidebar(id, d, side, defaults, linked)
+func ToggleSidebar(id string, d *CardData, side Side, defaults SidebarDefaults, linked *string, shownCollapsed bool, held func(string) bool) error {
+	current, err := EffectiveSidebar(id, d, side, defaults, linked, held)
 	if err != nil {
 		return err
 	}
@@ -197,8 +202,8 @@ func ToggleSidebar(id string, d *CardData, side Side, defaults SidebarDefaults, 
 }
 
 // SizeSidebar stores the size of a side. A drag opens the side.
-func SizeSidebar(id string, d *CardData, side Side, size float64, defaults SidebarDefaults, linked *string) error {
-	current, err := EffectiveSidebar(id, d, side, defaults, linked)
+func SizeSidebar(id string, d *CardData, side Side, size float64, defaults SidebarDefaults, linked *string, held func(string) bool) error {
+	current, err := EffectiveSidebar(id, d, side, defaults, linked, held)
 	if err != nil {
 		return err
 	}

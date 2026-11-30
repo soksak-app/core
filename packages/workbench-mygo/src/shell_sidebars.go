@@ -129,7 +129,7 @@ func (s *Shell) sidebarSizes() layout.SidebarDefaults {
 func (s *Shell) presentCard(id string, data *layout.CardData, rect layout.Rect) (map[layout.Side]layout.PresentedSidebar, error) {
 	requested := map[layout.Side]layout.SidebarRequest{}
 	for _, side := range layout.SidebarSides {
-		current, err := layout.EffectiveSidebar(id, data, side, s.sidebarSizes(), s.linkedSide(data, side))
+		current, err := layout.EffectiveSidebar(id, data, side, s.sidebarSizes(), s.linkedSide(data, side), s.sidebars.holdsSet)
 		if err != nil {
 			return nil, err
 		}
@@ -164,11 +164,8 @@ func (s *Shell) cardSides(id string, data *layout.CardData, rect layout.Rect) (c
 		sides.owner.Tab, sides.owner.Plugin = active.ID, active.Plugin
 	}
 	for side, shown := range presented {
-		set := s.sidebars.set(*shown.Set)
-		if set == nil {
-			return cardSides{}, fmt.Errorf("unknown sidebar set %s", *shown.Set)
-		}
-		sides.shown[side] = cardSide{set: set, shown: shown}
+		// presentCard presents only the sides whose set the settings hold (layout.EffectiveSidebar).
+		sides.shown[side] = cardSide{set: s.sidebars.set(*shown.Set), shown: shown}
 	}
 	return sides, nil
 }
@@ -389,10 +386,10 @@ func (s *Shell) registerCardSidebars() {
 			return fmt.Errorf("card %s has no %s sidebar", id, value.Side)
 		}
 		s.operate(id, value.Side)
-		return layout.ToggleSidebar(id, data, value.Side, s.sidebarSizes(), s.linkedSide(data, value.Side), shown.Collapsed)
+		return layout.ToggleSidebar(id, data, value.Side, s.sidebarSizes(), s.linkedSide(data, value.Side), shown.Collapsed, s.sidebars.holdsSet)
 	})
 	change("core.card.sidebar.size", func(id string, data *layout.CardData, value cardSideParam) error {
 		s.operate(id, value.Side)
-		return layout.SizeSidebar(id, data, value.Side, value.Size, s.sidebarSizes(), s.linkedSide(data, value.Side))
+		return layout.SizeSidebar(id, data, value.Side, value.Size, s.sidebarSizes(), s.linkedSide(data, value.Side), s.sidebars.holdsSet)
 	})
 }

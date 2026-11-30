@@ -103,7 +103,8 @@ for (const kase of sidebars.cases) {
       // setSidebar and resolveSidebarSet take the sets of the case after the side, the first two arguments of a step.
       if (step.call === "setSidebar") return cardSidebars.setSidebar(card, args[0], args[1], kase.sets);
       if (step.call === "resolveSidebarSet") return cardSidebars.resolveSidebarSet(card, args[0], kase.sets, args[1], args[2]);
-      return cardSidebars[step.call](card, ...args);
+      // effectiveSidebar, toggleSidebar and sizeSidebar take the sets of the case after their arguments.
+      return cardSidebars[step.call](card, ...args, kase.sets ?? {});
     };
     kase.steps.forEach((step, i) => check(() => call(step), step, `step ${i + 1} ${step.call}`));
   });

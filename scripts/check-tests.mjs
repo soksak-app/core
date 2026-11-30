@@ -22172,6 +22172,19 @@ const FEATURE_LINKS = [
     levels: ["application"],
   },
   {
+    id: "F1774-5",
+    expected: "A card side whose set the effective sets do not hold opens nothing and keeps its choice, so the window draws.",
+    implementation: [
+      { file: "packages/workbench/card-sidebars.js", symbol: "if (!Object.hasOwn(sets, set)) return null;" },
+      { file: "packages/workbench-mygo/src/layout/sidebars.go", symbol: "!held(effective.Set)" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/layout/cases_test.go", id: "TestSidebarCases" },
+      { file: "packages/workbench/test/card-sidebars.test.mjs", id: "a removed assigned set opens nothing and remains assigned" },
+    ],
+    levels: ["unit"],
+  },
+  {
     id: "F1774-3",
     expected: "core.grid reports minimum {width, height}, the least size of a content card that the layout holds.",
     implementation: [
