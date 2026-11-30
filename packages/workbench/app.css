@@ -356,9 +356,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .card[data-focused=true] .tab[data-active=true]{box-shadow:inset 0 0 0 var(--bw) var(--focus)}
 .tab[data-dragging=true]{opacity:var(--tab-dragging-opacity)}
 .tab__name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-/* A tab with a notification reported by a surface and the tab list button of its card show a dot. */
-.tab[data-notice=true]::before,.chrome__ham[data-notice=true]::after,.picker__item[data-notice=true]::before{
-  content:"";width:var(--notice-dot);height:var(--notice-dot);border-radius:var(--circle);background:var(--focus);flex:0 0 auto}
 .chrome__ham{position:relative}
 /* The icon of an activity before the name of a tab, a group header, a space tab or a project tab (docs/spec/activity.md#drawing).
    The icon and its gap to the name are shares of the text size of the name, the same in every holder: the icon takes the text
@@ -373,7 +370,6 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 .activity[data-activity=failed]{color:var(--fail)}
 .activity[data-activity=running]{color:var(--rail)}
 .activity[data-activity=idle]{color:var(--muted)}
-.chrome__ham[data-notice=true]::after{position:absolute;top:var(--notice-dot-inset);right:var(--notice-dot-inset)}
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}

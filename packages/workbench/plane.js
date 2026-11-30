@@ -51,7 +51,7 @@ import { clearVisibleNotices, missingOriginRecords, onTabReports, recordOrigin, 
 import { cardNoticeLine } from "./notice-view.js";
 import { errorToasts, hideError, showError } from "./shown-errors.js";
 import { registry } from "./exposure.js";
-import { configureSystemNotifications, systemNotifications } from "./system-notifications.js";
+import { configureSystemNotifications } from "./system-notifications.js";
 import { active as activeProject, all as allProjects, initialProjectContextFailed, initialProjectContextReady, local as localProjects, storedTabTaken, waitForInitialProjectContext } from "./projects.js";
 
 const NEEDS = ["cards", "card", "insertAt", "moveTo", "standings", "moveBoundary", "zoneAt",
@@ -941,12 +941,8 @@ function openLayer(anchor, ask, items, pick, align = "right", groups = [{ headin
   pickerEl.setAttribute("aria-label", ask);
   // A list with group titles has many items, so it is drawn taller.
   pickerEl.classList.toggle("picker--grouped", groups.some((group) => group.heading));
-  const keys = fillPicker(pickerEl, ask, groups, (b, index, it) => {
+  const keys = fillPicker(pickerEl, ask, groups, (b, index) => {
     mark(b, "core.picker.pick", { index });
-    if (it.notice) {
-      b.dataset.notice = "true";
-      b.title = systemNotifications.tooltip(it.notice);
-    }
   });
   const host = plane.getBoundingClientRect();
   pickerEl.style.left = "0px";
@@ -2040,8 +2036,7 @@ setVisibleTab((id) => {
   return Boolean(card?.data) && activeTab(card)?.id === id;
 });
 
-// When a surface announces a tab title or a notification, only the tab name and the dot are rewritten. The layout does not change, so nothing is redrawn or stored.
-// When the system notification permission changes, the notification tooltip is rewritten too.
+// When a surface announces a tab title, only the tab name is rewritten. The layout does not change, so nothing is redrawn or stored.
 const redrawTabReports = () => {
   for (const el of document.querySelectorAll(".card[data-card-id]")) {
     const card = grid?.card(el.dataset.cardId);
@@ -2062,7 +2057,6 @@ const redrawTabReports = () => {
   }
 };
 onTabReports(redrawTabReports);
-systemNotifications.onChange(redrawTabReports);
 
 // The title of a system notification is the tab name, and a pressed notification selects that tab through a declared command.
 configureSystemNotifications({
