@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-11-29
+- F1410: settings와 surface view test가 자기 page-wire case 위에서 돌아요.
 - F1624: page-wire 기록이 key 순서만 다른 같은 내용의 저장된 시작 케이스를 그대로 두고, space close case가 그 test에서 기록돼요.
 - F1762: mygo settings tab 자리가 component예요.
 - F1762: settings 줄의 icon 버튼이 디자인 icon을 그리는 작은 ghost icon 전용 Button이에요.

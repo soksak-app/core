@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-11-29
+- F1410: The settings and surface view tests run on their page-wire cases.
 - F1624: A page-wire recording keeps a stored start case of equal content in another key order, and the space close case is recorded from its test.
 - F1762: The mygo place of the settings tab is a component.
 - F1762: The icon buttons of the settings rows are the small ghost icon-only Button with the design icons.
