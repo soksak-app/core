@@ -6,6 +6,7 @@
 // reason, that the suspension ends a wait for the input of the region, that a move, which waits for no handling, is sent, and that the main web view of the window, which renders while covered, still takes a move, a press and a release.
 #import <Cocoa/Cocoa.h>
 #import <WebKit/WebKit.h>
+#import <OSLog/OSLog.h>
 #import "input_inject.h"
 #import "input_virtual.h"
 #import "support/event_wait.h"
@@ -99,6 +100,27 @@ static void changed(void *context, const char *text) {
     (void)text;
 }
 
+// Prints the records of WebKit about the throttle of the processes of this application (the category ProcessSuspension), which
+// name why WebKit holds an assertion for a process, so a suspension that does not come names its cause in the output of the check.
+static void printThrottleRecords(void) {
+    NSError *error = nil;
+    OSLogStore *store = [OSLogStore storeWithScope:OSLogStoreCurrentProcessIdentifier error:&error];
+    if (!store) {
+        fprintf(stderr, "  the log of this process cannot be read: %s\n", error.localizedDescription.UTF8String);
+        return;
+    }
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"subsystem == 'com.apple.WebKit' AND category == 'ProcessSuspension'"];
+    OSLogEnumerator *entries = [store entriesEnumeratorWithOptions:0 position:nil predicate:predicate error:&error];
+    if (!entries) {
+        fprintf(stderr, "  the WebKit throttle records cannot be read: %s\n", error.localizedDescription.UTF8String);
+        return;
+    }
+    NSArray<OSLogEntry *> *all = entries.allObjects;
+    NSUInteger from = all.count > 120 ? all.count - 120 : 0;
+    fprintf(stderr, "  the last %lu of %lu WebKit throttle records:\n", (unsigned long)(all.count - from), (unsigned long)all.count);
+    for (NSUInteger index = from; index < all.count; index++) fprintf(stderr, "    %s\n", all[index].composedMessage.UTF8String);
+}
+
 static NSString *const kPage = @"<!doctype html><style>html,body{margin:0;height:100%}</style><body>page</body>";
 
 int main(void) { @autoreleasepool {
@@ -169,6 +191,7 @@ int main(void) { @autoreleasepool {
         return region._webProcessState == SPWebProcessStateSuspended;
     }, ^NSString *{ return [NSString stringWithFormat:@"state %ld", (long)region._webProcessState]; });
     check(suspension == nil, [NSString stringWithFormat:@"WebKit suspends the web process of the hidden region (%@)", suspension ?: @""]);
+    if (suspension) printThrottleRecords();
 
     NSString *ended = eventWaitUntil(@"the suspension ends the input wait of the region", 10, ^BOOL { return regionEnd != nil; },
         ^NSString *{ return @"no end"; });
