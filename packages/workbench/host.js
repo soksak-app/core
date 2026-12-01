@@ -998,7 +998,10 @@ export const surfaces = native ? {
               ticket: frame.ticket,
               placements: frame.placements,
               settled: request.settled,
-            }).then((placed) => {
+            });
+            // The request is sent, so the page may prepare the next layout (docs/spec/native-surfaces.md#placement-sequence).
+            record.requested?.();
+            const answered = reply.then((placed) => {
               presentedChrome = frame.chrome;
               tracePresentation(frame.ticket, times, "accepted");
               return placed;
@@ -1006,7 +1009,7 @@ export const surfaces = native ? {
               tracePresentation(frame.ticket, times, "rejected");
               throw error;
             });
-            return { posted, reply };
+            return { posted, reply: answered };
           });
           const presentedLayout = presentation.then(({ posted, reply }) => Promise.all([posted, reply]).then(([, placed]) => placed));
           // The next preparation goes to the host after the drawing notice of this layout, so the host holds it until this layout commits
@@ -1016,6 +1019,9 @@ export const surfaces = native ? {
           layoutPresented = true;
           layoutTurn = sent;
           sent.then(release);
+        } else {
+          // This placement sends no presentation request, so the page may prepare the next layout.
+          record.requested?.();
         }
         // Handles the synchronization and the display call together so that a new synchronization does not replace the native ticket
         // before the previous ticket is committed.

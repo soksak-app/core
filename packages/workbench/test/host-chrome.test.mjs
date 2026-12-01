@@ -215,12 +215,17 @@ test("the next preparation is sent after the drawing notice of the layout before
   try {
     await surfaces.place(record(false, 40));
     wire.holdNext("presentSurfaces");
-    const first = surfaces.place(record(true, 40));
+    // The drawn record names its presentation request when the request is sent, so the page prepares the next layout without waiting for
+    // the reply (docs/spec/native-surfaces.md#placement-sequence).
+    const requested = [];
+    const first = surfaces.place({ ...record(true, 40), requested: () => requested.push(names(wire)) });
     // The host holds a preparation that arrives after the drawing notice of the open one until that one commits, so the page sends it
     // without waiting for the presentation reply (docs/spec/native-surfaces.md#placement-sequence).
     await surfaces.place(record(false, 41));
     assert.deepEqual(names(wire), ["syncSurfaces", "presentSurfaces", "syncSurfaces"],
       "the next preparation waited for the presentation reply of the layout before it");
+    assert.deepEqual(requested, [["syncSurfaces", "presentSurfaces"]],
+      "the drawn placement did not name its presentation request once it was sent");
     assert.deepEqual(wire.drawn, [1], "the next preparation was sent before the drawing notice of the layout before it");
     wire.release();
     await first;

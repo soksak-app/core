@@ -263,6 +263,38 @@ test("the next layout prepares while the presentation before it waits and draws 
   assert.equal(await queue.wait(), true);
 });
 
+// The preparation of the next layout measures the document, and that work runs on the thread of the page: started before the presentation
+// request of the layout before it, it delays that request by its own time (docs/spec/native-surfaces.md#placement-sequence).
+test("the next layout prepares only after the presentation of the layout before it is requested", { timeout: 1000 }, async () => {
+  const queue = createLayoutQueue({ failed: assert.fail, superseded: assert.fail });
+  const calls = [];
+  const requested = Promise.withResolvers();
+  const presentation = Promise.withResolvers();
+  const secondPrepared = Promise.withResolvers();
+  const layout = (name, request, presented) => (turn) => drawPrepared({
+    ...turn,
+    epoch: 1, current: () => 1,
+    prepare: async () => { calls.push(`${name} prepare`); if (name === "second") secondPrepared.resolve(); },
+    draw: () => { calls.push(`${name} draw`); },
+    frame: async (work) => work(),
+    presented: () => { calls.push(`${name} present`); return presented; },
+    requested: () => request,
+    cancel: assert.fail,
+  });
+  const one = queue.run(layout("first", requested.promise, presentation.promise));
+  const two = queue.run(layout("second", Promise.resolve(), Promise.resolve()));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["first prepare", "first draw", "first present"],
+    "the next layout prepared before the presentation of the layout before it was requested");
+  requested.resolve();
+  await secondPrepared.promise;
+  assert.deepEqual(calls.slice(3), ["second prepare"], "the next layout did not prepare once the presentation before it was requested");
+  presentation.resolve();
+  await Promise.all([one, two]);
+  assert.deepEqual(calls.slice(3), ["second prepare", "second draw", "second present"]);
+  assert.equal(await queue.wait(), true);
+});
+
 test("the wait for the drawn layout includes the presentation of the newest layout", { timeout: 1000 }, async () => {
   const queue = createLayoutQueue({ failed: assert.fail, superseded: assert.fail });
   const presentation = Promise.withResolvers();

@@ -29,12 +29,12 @@ export function createLayoutQueue({ failed, superseded }) {
       }
     };
     // work receives the end of the presentation before it (after) and presenting, which it calls with the promise of its own presentation
-    // once that presentation is requested; the next layout then starts.
+    // and the promise of its presentation request; the next layout starts when that request is sent.
     const turn = {
       after: presentation,
-      presenting(presented) {
+      presenting(presented, requested) {
         presentation = Promise.resolve(presented).then(() => undefined, () => undefined);
-        next();
+        Promise.resolve(requested).then(next, next);
         return presented;
       },
     };
@@ -94,12 +94,15 @@ export function createLayoutQueue({ failed, superseded }) {
  *
  * after and presenting are the turn of the layout queue: the drawing waits for after, the end of the presentation before it, because the
  * presentation before it waits for the rendering update that shows its own drawing; presenting receives the presentation of this layout
- * once it is requested, so the next layout prepares while it waits (docs/spec/native-surfaces.md#placement-sequence).
+ * and its request (requested), so the next layout prepares once the request is sent, while the presentation waits; a preparation that
+ * started before the request would delay it by the measurement of the document (docs/spec/native-surfaces.md#placement-sequence).
  */
 // default: a layout that seats no surface (the first row of a window without a plane, the empty plane of a switch) always holds its seats.
 // default: a layout outside the queue has no presentation before it and nothing to start after its request.
+// default: a layout without a presentation request (requested) lets the next layout start when its presentation is called.
 export async function drawPrepared({
-  epoch, current, held = () => true, prepare, draw, frame, presented, cancel, after = Promise.resolve(), presenting = (p) => p,
+  epoch, current, held = () => true, prepare, draw, frame, presented, requested = () => undefined, cancel, after = Promise.resolve(),
+  presenting = (p) => p,
 }) {
   if (epoch !== current()) return;
   const live = () => epoch === current() && held();
@@ -128,7 +131,8 @@ export async function drawPrepared({
     await cancel({ handover: true });
     return;
   }
-  await presenting(presented());
+  const presentation = presented();
+  await presenting(presentation, requested());
 }
 
 /**

@@ -54,7 +54,7 @@ import {
 
 /* Simulates and reports the surfaces. The plane only records values on the slot elements, and measuring and reporting
    are done here. */
-import { cancelPrepared, latest, onCommit, onRun, placeCompositorRecord, publish, publishAhead } from "./compositor.js";
+import { cancelPrepared, latest, onCommit, onRun, placeCompositorRecord, presentationRequested, publish, publishAhead } from "./compositor.js";
 import { authorizeSurface, disposeSurfacesExcept, mountedSurface, onMountedChange, onSurfaceMounted, placeSurfaces, surfaceForTab, surfacePlacementsForHost, waitSurfaceCompositionAnswered } from "./surface-modules.js";
 import { prepareRetainedSurface, releaseRetainedSurfaceSlots } from "./retained-surface-mounts.js";
 import { memoryPlacement } from "./memory-placement.js";
@@ -412,7 +412,7 @@ onProgramError((tab, text) => (text === null ? withdrawError(`program ${tab}`) :
 const pageLayout = createPageLayout({
   document, showError, withdrawError, setVerify, log, surfaces: host,
   plane: { currentGrid, settle, clear },
-  compositor: { publishAhead, publish, cancelPrepared },
+  compositor: { publishAhead, publish, cancelPrepared, presentationRequested },
   textSize: () => value("textSize"),
   rendered: () => presented,
   waitSurfaceCompositionAnswered,

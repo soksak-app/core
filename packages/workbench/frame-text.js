@@ -66,9 +66,9 @@ export function measureAt(factor, read) {
  * The switch to the project home cancels the drawing of the plane prepared before it, so this layout is drawn with the current scale to avoid losing the scale of the canceled drawing,
  * and the project home screen is shown in the same drawing.
  *
- *   publishAhead(rects, seated, titlebar, grabs), publish(), cancelPrepared(options), frame(work)  functions of compositor.js and layout-queue.js
+ *   publishAhead(rects, seated, titlebar, grabs), publish(), cancelPrepared(options), requested(), frame(work)  functions of compositor.js and layout-queue.js
  */
-export function frameLayout({ factor, publishAhead, publish, cancelPrepared, frame, clearPlane = () => {}, show = () => {} }) {
+export function frameLayout({ factor, publishAhead, publish, cancelPrepared, requested, frame, clearPlane = () => {}, show = () => {} }) {
   const titlebar = chromeRow(factor);
   return {
     // A window without a plane has no divider.
@@ -80,6 +80,7 @@ export function frameLayout({ factor, publishAhead, publish, cancelPrepared, fra
     },
     frame,
     presented: publish,
+    requested,
     cancel: cancelPrepared,
   };
 }

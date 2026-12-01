@@ -43,6 +43,9 @@ let aheadRecord = null;
 /* Number of the commit published ahead. The ahead record exists only when a commit with that number is made. */
 let aheadSeq = -1;
 let aheadComplete = false;
+/* The presentation request of the newest drawn commit: it ends when the host placement of that commit has sent the request, or when the
+   placement ends without one (presentationRequested). */
+let drawnRequest = Promise.resolve();
 const drawn = new Map();
 const slotSurfaces = new WeakMap();
 
@@ -440,6 +443,15 @@ function placementAnswer(record, answer) {
   return placements;
 }
 
+/**
+ * The presentation request of the newest drawn commit, which ends when its host placement has sent the request or has ended. The layout
+ * queue starts the next layout at that point, so the preparation of that layout, which measures the document on the thread of the page,
+ * does not delay the request (docs/spec/native-surfaces.md#placement-sequence).
+ */
+export function presentationRequested() {
+  return drawnRequest;
+}
+
 /** Cancels the preparation that its draw did not reach; options.handover hands its open transaction to the next preparation. The next commit then prepares again. */
 export function cancelPrepared(options) {
   aheadRecord = null;
@@ -639,9 +651,17 @@ function commit(mine, snapshot, final, titlebar, grabs) {
   // This module does not decide what is sent to the host. The surfaces of this plane alone are not enough; the
   // surfaces of other spaces must stay alive too.
   //
+  // A drawn record carries requested, which its host placement calls once it has sent the presentation request; the end of the
+  // placement ends the wait too, so a placement that sends no presentation or fails holds no layout (presentationRequested).
+  const request = record.drawn ? Promise.withResolvers() : null;
+  if (request) {
+    record.requested = request.resolve;
+    drawnRequest = request.promise;
+  }
   // Returns the value of the listener as it is. The code that committed before rendering waits for this value.
   // default: a commit before a listener is registered has nowhere to report to.
   const answered = listener?.(record);
+  if (request) Promise.resolve(answered).then(request.resolve, request.resolve);
   if (answered && typeof answered.then === "function") {
     // A preparation reply is not a confirmation of display. Its holes are written into the clip only when a commit
     // drew the placement of this request. When the drawing commit equals this request and nothing was sent, that
