@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-69: The content cadence check of e2e/plain-view fails when other processes saturate the processors and passes when they do not; the 40 ms bound stays. Validation: e2e/plain-view with one `yes` process per processor failed on the three hosts and passed without them.
 - F1774-67: The event catalog lists the source framework of `log.closed` and its numbers windows and ready, so the audit accepts each exit request that the hosts store. Validation: packages/log-contract/test/log-closed.test.mjs.
 - Retired checklist entry `F1341`: it is tracked as F1349, which records the same development-link requirement.
 - Retired checklist entry `F1347`: it is tracked as F1351, which records the same synthetic pointer event cost.
