@@ -795,6 +795,10 @@ static void finishTransaction(void *owner, int path) {
         surfaceTransactionCommit();
     }
     for (NSNumber *sent in tickets) traceMark(sent.unsignedLongLongValue, 3);
+    // A hold that opened while the implicit transaction of the thread was open, which a layer change outside every explicit
+    // transaction opens, such as a drawable that presents with the transaction, nests in it; the system commits that transaction
+    // at a later update of the display, so the flush sends it, and the commit with it, now.
+    if (openTransactions == 0) [CATransaction flush];
     endDrawn(owner);
     if (layoutEnded) layoutEnded(owner);
     releaseWhenFree(owner);

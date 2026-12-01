@@ -1258,6 +1258,21 @@ int main(void) { @autoreleasepool {
     surfaceLayoutBegin(window, 104, ^(int allowed) {});
     check(surfaceLayoutCommit(window, 104) && surfaceLayoutTraceStop(trace, 4) == 0,
         @"a stopped trace records nothing");
+    // A layer change outside every explicit transaction opens the implicit transaction of the thread, as a drawable that presents
+    // with the transaction does, and the system commits that transaction at a later update of the display. The hold that opens
+    // after it nests in it, so the commit of the layout sends the implicit transaction at once.
+    surfaceLayoutTraceStart();
+    sameOrigin.layer.opacity = 0.99f;
+    surfaceLayoutBegin(window, 110, ^(int allowed) {});
+    check(surfaceLayoutCommit(window, 110), @"the layout that opened inside the implicit transaction commits");
+    double implicitEnded = CACurrentMediaTime() * 1000;
+    size_t implicitTraced = surfaceLayoutTraceStop(trace, 4);
+    check(implicitTraced == 1 && trace[0] == 110 && trace[3] <= trace[7] && trace[7] <= implicitEnded,
+        [NSString stringWithFormat:@"the commit of a layout that opened inside the implicit transaction of the thread sends that "
+            "transaction before the commit returns (%zu records: ticket %.0f, committed %.3f, flushed %.3f, returned %.3f)",
+            implicitTraced, trace[0], trace[3], trace[7], implicitEnded]);
+    sameOrigin.layer.opacity = 1;
+    [CATransaction flush];
     surfaceLayoutTraceStart();
     surfaceLayoutBegin(window, 105, ^(int allowed) {});
     check(surfaceLayoutCommit(window, 105), @"the first capacity fixture commits");
