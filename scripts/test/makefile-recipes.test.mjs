@@ -13,11 +13,12 @@ const root = resolve(import.meta.dirname, "../..");
 const BARE_PATH = "/usr/bin:/bin";
 
 // The cargo of the toolchain that rustup selects. A test links this real executable into the cargo folder that it names.
-// rustup is installed in $CARGO_HOME/bin (~/.cargo/bin when CARGO_HOME is not set), which a shell may leave off its PATH, so the
-// test runs rustup from that folder and not by its bare name.
+// rustup is found as the Makefile finds cargo: on the PATH with $CARGO_HOME/bin (~/.cargo/bin when CARGO_HOME is not set) in
+// front, because the rustup installer puts it in that folder, which a shell may leave off its PATH, and a package manager puts
+// it in a folder of the PATH.
 function realCargo() {
-  const rustup = join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "bin", "rustup");
-  return execFileSync(rustup, ["which", "cargo"], { encoding: "utf8" }).trim();
+  const cargoBin = join(process.env.CARGO_HOME ?? join(homedir(), ".cargo"), "bin");
+  return execFileSync("rustup", ["which", "cargo"], { encoding: "utf8", env: { ...process.env, PATH: `${cargoBin}:${process.env.PATH}` } }).trim();
 }
 
 test("managed mygo verification prepares declared native fixtures and selects CGO0", () => {

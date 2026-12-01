@@ -5,6 +5,7 @@
 
 ## 2026-12-01
 - F1774-70-2: e2e/plain-view states the stages of each layout transaction of the drag: the step before it, the window frame, the resize of the document and the commit. Validation: single-file runs of e2e/plain-view.
+- F1774-75: The Makefile recipe tests look rustup up on the PATH with the bin folder of CARGO_HOME in front, as the Makefile looks up cargo, so a rustup that a package manager installed is found. Validation: scripts/test/makefile-recipes.test.mjs.
 - F1774-74: The test of the runnable time and the CPU time on the performance cores of processes is a system test of darwin, so no common test file selects a platform. Validation: packages/window-check/test/platform/darwin/system/process-runnable.test.mjs and the platform audit of scripts/test/soksak-scripts.test.mjs.
 - F1774-73: The footprint subtest of the page memory measurement is a system test of darwin, so the linux test job reads no macOS footprint. Validation: scripts/test/measure-page-memory.test.mjs and scripts/test/platform/darwin/system/measure-page-memory.test.mjs.
 - F1774-72: The debug view writes file times in the Korean form of its text, and the page-wire runtime of the workbench tests declares one time zone, so the debug view tests pass under any system locale and time zone. Validation: packages/workbench/test/debug-image-ui.test.mjs and the other debug view tests with TZ=UTC and LANG=en_US.UTF-8.
