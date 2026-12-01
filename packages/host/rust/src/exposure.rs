@@ -27,7 +27,9 @@ use crate::event_log::Level;
 use crate::event_record::emit_host;
 use crate::platform;
 use crate::surfaces::label_for;
-use crate::windows::{self, NativeFailure, WindowData, window_data, with_native_owner};
+use crate::windows::{
+    self, NativeFailure, WindowData, window_data, with_native_owner, with_native_owner_facts,
+};
 
 pub use crate::platform::{
     ButtonHeld, Delivery, FrontmostApplication, Key, Pointer, PointerHeld, TextInput, TextPhase,
@@ -2247,12 +2249,13 @@ pub(crate) fn window_processes(
     let data = window_data(window)?;
     let documents = data.documents.names();
     let platform = platform::current()?;
-    let facts = with_native_owner(window, move |handle| platform.window_facts(handle)).map_err(
-        |failure| match failure {
-            NativeFailure::Closed => "project window is closed".to_string(),
-            NativeFailure::Failed(error) => error,
-        },
-    )?;
+    let (facts, ()) = with_native_owner_facts(window, move |handle| {
+        Ok((platform.window_facts_begin(handle)?, ()))
+    })
+    .map_err(|failure| match failure {
+        NativeFailure::Closed => "project window is closed".to_string(),
+        NativeFailure::Failed(error) => error,
+    })?;
     let page = facts["pageProcess"]
         .as_u64()
         .ok_or("window facts have no pageProcess")?;
@@ -2555,28 +2558,30 @@ fn window_activation_observation(facts: &Value) -> Result<Value, String> {
 fn window_status(window: &Window) -> Result<Value, Failure> {
     let platform = platform::current().map_err(internal)?;
     let target = window.clone();
-    let (context, facts, named, documents, regions) = with_native_owner(window, move |handle| {
-        // Destroyed deletes the registration, so it is read in this step, while the window is open.
-        let context = window_data(&target)?;
-        let facts = platform.window_facts(handle)?;
-        let named: HashMap<_, _> = context
-            .surface_hosts
-            .lock()
-            // default: a lock that a panicking thread poisoned still holds the surface registrations, which are only
-            // read; the panic hook records the panic.
-            .unwrap_or_else(PoisonError::into_inner)
-            .iter()
-            .map(|(id, handle)| (*handle, id.clone()))
-            .collect();
-        let documents = context.documents.names();
-        let mut regions = Vec::new();
-        for (handle, key) in context.images.names() {
-            let text = platform.image_facts(handle)?;
-            regions.push(window_region(&context.images, key, &text)?);
-        }
-        Ok((context, facts, named, documents, regions))
-    })
-    .map_err(native_failure(window.label(), -32603))?;
+    let (facts, (context, named, documents, regions)) =
+        with_native_owner_facts(window, move |handle| {
+            // Destroyed deletes the registration, so it is read in this step, while the window is open.
+            let context = window_data(&target)?;
+            let named: HashMap<_, _> = context
+                .surface_hosts
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the surface registrations, which are only
+                // read; the panic hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner)
+                .iter()
+                .map(|(id, handle)| (*handle, id.clone()))
+                .collect();
+            let documents = context.documents.names();
+            let mut regions = Vec::new();
+            for (handle, key) in context.images.names() {
+                let text = platform.image_facts(handle)?;
+                regions.push(window_region(&context.images, key, &text)?);
+            }
+            // The facts begin last, so a failure before them leaves no read to release.
+            let facts = platform.window_facts_begin(handle)?;
+            Ok((facts, (context, named, documents, regions)))
+        })
+        .map_err(native_failure(window.label(), -32603))?;
     let webviews = facts["webviews"]
         .as_array()
         .ok_or_else(|| internal("window facts missing webviews"))?;

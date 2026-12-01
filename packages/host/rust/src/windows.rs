@@ -755,6 +755,40 @@ pub(crate) fn with_native_owner<T: Send + 'static>(
     )
 }
 
+/// Runs work in one main-thread step of the window, as use_owner does, and finishes after the step the window facts read
+/// that work began, so the main thread does not wait for the window server for the order of the window.
+pub fn use_owner_facts<W: Send + 'static, T: Send + 'static>(
+    window: W,
+    on_main: impl FnOnce(MainStep) -> Result<(), String>,
+    owner: impl FnOnce(&W) -> Result<Option<Handle>, String> + Send + 'static,
+    work: impl FnOnce(Handle) -> Result<(platform::WindowFactsRead, T), String> + Send + 'static,
+    finish: impl FnOnce(platform::WindowFactsRead) -> Result<Value, String>,
+) -> Result<(Value, T), NativeFailure> {
+    let (read, value) = use_owner(window, on_main, owner, work)?;
+    Ok((finish(read).map_err(NativeFailure::Failed)?, value))
+}
+
+/// The window facts of the window with the values that work reads in the same main-thread step; the order of the window
+/// is read after the step.
+pub(crate) fn with_native_owner_facts<T: Send + 'static>(
+    window: &Window,
+    work: impl FnOnce(Handle) -> Result<(platform::WindowFactsRead, T), String> + Send + 'static,
+) -> Result<(Value, T), NativeFailure> {
+    let platform = platform::current().map_err(NativeFailure::Failed)?;
+    use_owner_facts(
+        window.clone(),
+        |step| {
+            crate::exposure::on_main(window, move || {
+                step();
+                Ok(())
+            })
+        },
+        open_owner,
+        work,
+        move |read| platform.window_facts_finish(read),
+    )
+}
+
 /// Cancels only the queued or active surface placement ticket of the window.
 pub(crate) fn cancel_window_layout_ticket(window: &Window, ticket: u64) -> Result<(), String> {
     let platform = platform::current()?;
@@ -2541,6 +2575,10 @@ mod removal_end_test;
 #[cfg(test)]
 #[path = "windows_ends_test.rs"]
 mod ends_test;
+
+#[cfg(test)]
+#[path = "windows_facts_test.rs"]
+mod facts_test;
 
 #[cfg(test)]
 #[path = "../tests/project_data_order/project_data_order_test.rs"]

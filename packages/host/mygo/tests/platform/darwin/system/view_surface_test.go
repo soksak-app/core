@@ -303,7 +303,11 @@ func (s *viewSession) rows(t *testing.T) []viewRow {
 	t.Helper()
 	var text string
 	var err error
-	mygo.RunOnMain(func() { text, err = s.system.WindowFacts(s.window.NativeWindow()) })
+	var begun platform.WindowFactsRead
+	mygo.RunOnMain(func() { begun, err = s.system.WindowFactsBegin(s.window.NativeWindow()) })
+	if err == nil {
+		text, err = s.system.WindowFactsFinish(begun)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

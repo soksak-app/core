@@ -640,25 +640,42 @@ func TestAShownWindowCountsItsFramesAndThenDrawsNone(t *testing.T) {
 }
 
 // A step of the workbench can read the scale after its window closed, when the framework holds no native window. Native code
-// receives no window then, because it records every such read as an error: the read gives the error of a closed window.
+// receives no window then, because it records every such read as an error: the read gives the error of a closed window. The read of
+// an open window begins in the step and finishes after it, so the main thread does not wait for the window server.
 // contract: mygo.framework.window-operations
 func TestAScaleOfAClosedWindowCallsNoNativeCode(t *testing.T) {
 	const native = platform.Window(1)
 	var read []platform.Window
-	facts := func(handle platform.Window) (string, error) {
+	inside := false
+	var finishedIn []bool
+	begin := func(handle platform.Window) (platform.WindowFactsRead, error) {
+		if !inside {
+			t.Fatal("the facts began outside a step of the main thread")
+		}
 		read = append(read, handle)
+		return platform.WindowFactsRead{}, nil
+	}
+	finish := func(platform.WindowFactsRead) (string, error) {
+		finishedIn = append(finishedIn, inside)
 		return `{"scale":2}`, nil
 	}
-	invoke := func(step func()) { step() }
-	scale, err := adapter.WindowScale(invoke, "main", func() platform.Window { return native }, facts)
+	invoke := func(step func()) {
+		inside = true
+		defer func() { inside = false }()
+		step()
+	}
+	scale, err := adapter.WindowScale(invoke, "main", func() platform.Window { return native }, begin, finish)
 	if err != nil || scale != 2 {
 		t.Fatalf("the open window has scale %v, error %v", scale, err)
 	}
-	_, err = adapter.WindowScale(invoke, "main", func() platform.Window { return 0 }, facts)
+	_, err = adapter.WindowScale(invoke, "main", func() platform.Window { return 0 }, begin, finish)
 	if !host.WindowClosed(err) {
 		t.Fatalf("the closed window gave %v", err)
 	}
 	if len(read) != 1 || read[0] != native {
 		t.Fatalf("native code received %v, want only the open window", read)
+	}
+	if !reflect.DeepEqual(finishedIn, []bool{false}) {
+		t.Fatalf("the facts finished in a step %v, want once after the step", finishedIn)
 	}
 }

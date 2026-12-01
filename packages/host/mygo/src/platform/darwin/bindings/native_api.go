@@ -982,14 +982,14 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpWindowEndSheetObservation, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_window_facts")
+		address, err := purego.Dlsym(library, "main_sp_window_facts_begin")
 		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts: %w", err)
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts_begin: %w", err)
 		}
 		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts: symbol has a null address")
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_facts_begin: symbol has a null address")
 		}
-		purego.RegisterFunc(&functions.MainSpWindowFacts, address)
+		purego.RegisterFunc(&functions.MainSpWindowFactsBegin, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_window_focus_workbench")
@@ -1740,6 +1740,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 			return abi.NativeFunctions{}, fmt.Errorf("native API sp_facts_free: symbol has a null address")
 		}
 		purego.RegisterFunc(&functions.SpFactsFree, address)
+	}
+	{
+		address, err := purego.Dlsym(library, "sp_window_facts_finish")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_window_facts_finish: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_window_facts_finish: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.SpWindowFactsFinish, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "sp_mono_ns")

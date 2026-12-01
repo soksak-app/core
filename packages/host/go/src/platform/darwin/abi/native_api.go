@@ -213,7 +213,7 @@ type NativeFunctions struct {
 	MainSpWindowContentSize                func(uintptr, *float64) bool
 	MainSpWindowEndResponderObservation    func(unsafe.Pointer)
 	MainSpWindowEndSheetObservation        func(unsafe.Pointer)
-	MainSpWindowFacts                      func(uintptr) *byte
+	MainSpWindowFactsBegin                 func(uintptr, *int64) unsafe.Pointer
 	MainSpWindowFocusWorkbench             func(uintptr)
 	MainSpWindowHit                        func(uintptr, float64, float64) *byte
 	MainSpWindowKeysDecided                func(uintptr)
@@ -289,6 +289,7 @@ type NativeFunctions struct {
 	SpEventTakeLoss                        func(uint8) SpEventRingLoss
 	SpEventWakeFd                          func() int32
 	SpFactsFree                            func(*byte)
+	SpWindowFactsFinish                    func(unsafe.Pointer, int64) *byte
 	SpMonoNs                               func() uint64
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()
@@ -599,8 +600,8 @@ func (functions NativeFunctions) Validate() error {
 	if functions.MainSpWindowEndSheetObservation == nil {
 		return fmt.Errorf("native API function is missing: main_sp_window_end_sheet_observation")
 	}
-	if functions.MainSpWindowFacts == nil {
-		return fmt.Errorf("native API function is missing: main_sp_window_facts")
+	if functions.MainSpWindowFactsBegin == nil {
+		return fmt.Errorf("native API function is missing: main_sp_window_facts_begin")
 	}
 	if functions.MainSpWindowFocusWorkbench == nil {
 		return fmt.Errorf("native API function is missing: main_sp_window_focus_workbench")
@@ -826,6 +827,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.SpFactsFree == nil {
 		return fmt.Errorf("native API function is missing: sp_facts_free")
+	}
+	if functions.SpWindowFactsFinish == nil {
+		return fmt.Errorf("native API function is missing: sp_window_facts_finish")
 	}
 	if functions.SpMonoNs == nil {
 		return fmt.Errorf("native API function is missing: sp_mono_ns")

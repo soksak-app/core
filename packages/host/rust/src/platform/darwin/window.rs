@@ -12,7 +12,7 @@ use objc2::runtime::AnyObject;
 use objc2::runtime::Bool;
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle};
+use super::super::{Frame, FullscreenResult, Handle, WindowFactsRead};
 
 /// Returns the NSWindow address of the window.
 pub fn handle(window: &Window) -> Result<Handle, String> {
@@ -135,7 +135,9 @@ pub fn refresh_rate(window: Handle) -> Result<Option<u64>, String> {
     match unsafe { sp_window_refresh_rate(window as *mut c_void) } {
         0 => Ok(None),
         rate if rate > 0 => Ok(Some(rate as u64)),
-        rate => Err(format!("window refresh rate: the native read answered {rate}")),
+        rate => Err(format!(
+            "window refresh rate: the native read answered {rate}"
+        )),
     }
 }
 
@@ -367,19 +369,60 @@ pub(super) fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String
     parsed
 }
 
-/// The frame, the active state, the window buttons and the webviews of the window.
-pub fn facts(window: Handle) -> Result<Value, String> {
+unsafe extern "C" {
+    fn sp_window_facts_finish(
+        facts: *mut c_void,
+        order_window: std::os::raw::c_long,
+    ) -> *mut c_char;
+}
+
+/// The facts of the window but its order, read on the main thread.
+pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
     unsafe extern "C" {
         fn sp_window_composition(window: *mut c_void) -> *mut c_void;
-        fn sp_window_facts(window: *mut c_void, view: *mut c_void) -> *mut c_char;
+        fn sp_window_facts_begin(
+            window: *mut c_void,
+            view: *mut c_void,
+            order_window: *mut std::os::raw::c_long,
+        ) -> *mut c_void;
     }
+    let mut order: std::os::raw::c_long = 0;
+    let read = unsafe {
+        let window = window as *mut c_void;
+        sp_window_facts_begin(window, sp_window_composition(window), &mut order)
+    };
+    if read.is_null() {
+        return Err("window state: the window is gone".to_string());
+    }
+    Ok(WindowFactsRead {
+        read: read as usize,
+        order,
+    })
+}
+
+/// The frame, the active state, the window buttons and the webviews of the window: the facts that facts_begin read with
+/// the order of the window, which the window server answers on the calling thread.
+pub fn facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
+    let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
     facts_value(
-        unsafe {
-            let window = window as *mut c_void;
-            sp_window_facts(window, sp_window_composition(window))
-        },
+        unsafe { sp_window_facts_finish(facts, read.order as std::os::raw::c_long) },
         "window state",
     )
+}
+
+/// Releases the native facts of a read that was not finished. The order 0 asks the window server nothing.
+pub fn release_facts(read: &mut WindowFactsRead) {
+    let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
+    if facts.is_null() {
+        return;
+    }
+    unsafe extern "C" {
+        fn sp_facts_free(text: *mut c_char);
+    }
+    let text = unsafe { sp_window_facts_finish(facts, 0) };
+    if !text.is_null() {
+        unsafe { sp_facts_free(text) };
+    }
 }
 
 /// Reads the AppKit backing color space and ICC fingerprint for one diagnostic query.

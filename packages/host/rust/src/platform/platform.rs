@@ -101,6 +101,22 @@ impl Drop for StopWatch {
     }
 }
 
+/// The facts of a window that window_facts_begin read in a main-thread step, without the order of the window, which
+/// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
+/// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
+/// dropped unfinished releases its native facts.
+pub struct WindowFactsRead {
+    pub(crate) read: usize,
+    pub(crate) order: i64,
+}
+
+#[cfg(target_os = "macos")]
+impl Drop for WindowFactsRead {
+    fn drop(&mut self) {
+        darwin::release_window_facts(self);
+    }
+}
+
 #[cfg(target_os = "macos")]
 #[path = "darwin/darwin.rs"]
 mod darwin;
@@ -668,9 +684,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String>;
     /// Returns the view at a point in window coordinates. Call it on the main thread.
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String>;
-    /// Returns the frame, the active state, the window buttons and the webviews of the window as JSON. The format is
-    /// the same as sp_window_facts of native/darwin/src/window_facts.h. Call it on the main thread.
-    fn window_facts(&self, window: Handle) -> Result<Value, String>;
+    /// Reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h. Call it on
+    /// the main thread, and window_facts_finish with its read after the main-thread step.
+    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String>;
+    /// Reads the order of the window from the window server on the calling thread and returns the frame, the active state,
+    /// the window buttons and the webviews of the window as JSON, the form of sp_window_facts of
+    /// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window
+    /// server.
+    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String>;
     /// Returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
     /// native/darwin/src/window_facts.h. Call it on the main thread.
     fn window_on_screen(&self, window: Handle) -> Result<bool, String>;

@@ -211,8 +211,17 @@ func facts(text *byte, what string) (string, error) {
 	return native.GoString(text), nil
 }
 
-func (implementation) WindowFacts(window platform.Window) (string, error) {
-	return facts(native.MainSpWindowFacts(uintptr(window)), "window state")
+func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
+	var order int64
+	read := native.MainSpWindowFactsBegin(uintptr(window), &order)
+	if read == nil {
+		return platform.WindowFactsRead{}, errors.New("window state: the window is gone")
+	}
+	return platform.WindowFactsRead{Read: read, Order: order}, nil
+}
+
+func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, error) {
+	return facts(native.SpWindowFactsFinish(read.Read, read.Order), "window state")
 }
 
 func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {

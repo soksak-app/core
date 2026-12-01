@@ -43,7 +43,11 @@ func TestTheNativeTestWindowWithAMainPageHasTheMainWebViewOfTheRealPlatform(t *t
 	}
 	var facts string
 	var factsErr error
-	runOnMainThread(func() { facts, factsErr = system.WindowFacts(window) })
+	var begun platform.WindowFactsRead
+	runOnMainThread(func() { begun, factsErr = system.WindowFactsBegin(window) })
+	if factsErr == nil {
+		facts, factsErr = system.WindowFactsFinish(begun)
+	}
 	if factsErr != nil {
 		t.Fatalf("the platform reads no facts of the window: %v", factsErr)
 	}

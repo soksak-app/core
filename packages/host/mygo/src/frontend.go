@@ -264,18 +264,24 @@ func (f *Frontend) Scale() (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return WindowScale(mygo.RunOnMain, f.name, f.NativeWindow, system.WindowFacts)
+	return WindowScale(mygo.RunOnMain, f.name, f.NativeWindow, system.WindowFactsBegin, system.WindowFactsFinish)
 }
 
-// WindowScale reads the backing scale of the window of name from its native facts in one step of the main thread. A step that finds
-// no native window calls no native code, because native code records a read without a window as an error.
-func WindowScale(invoke func(func()), name string, native func() platform.Window, read func(platform.Window) (string, error)) (float64, error) {
-	var text string
+// WindowScale reads the backing scale of the window of name from its native facts: begin in one step of the main thread and finish
+// after the step, so the main thread does not wait for the window server. A step that finds no native window calls no native code,
+// because native code records a read without a window as an error.
+func WindowScale(invoke func(func()), name string, native func() platform.Window, begin func(platform.Window) (platform.WindowFactsRead, error),
+	finish func(platform.WindowFactsRead) (string, error)) (float64, error) {
+	var begun platform.WindowFactsRead
 	err := host.UseNativeWindow(invoke, name, native, func(window platform.Window) error {
 		var err error
-		text, err = read(window)
+		begun, err = begin(window)
 		return err
 	})
+	if err != nil {
+		return 0, err
+	}
+	text, err := finish(begun)
 	if err != nil {
 		return 0, err
 	}

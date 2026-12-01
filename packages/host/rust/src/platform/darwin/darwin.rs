@@ -116,6 +116,11 @@ mod termination;
 mod webview;
 #[path = "window.rs"]
 mod window;
+
+/// Releases the native facts of a window facts read that was dropped unfinished.
+pub(super) fn release_window_facts(read: &mut super::WindowFactsRead) {
+    window::release_facts(read);
+}
 #[cfg(feature = "diagnostics")]
 #[path = "window_objects.rs"]
 mod window_objects;
@@ -257,8 +262,11 @@ impl Platform for Darwin {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         input::hit(window, x, y)
     }
-    fn window_facts(&self, window: Handle) -> Result<Value, String> {
-        window::facts(window)
+    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+        window::facts_begin(window)
+    }
+    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+        window::facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
         window::on_screen(window)

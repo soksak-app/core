@@ -66,6 +66,14 @@ type DocumentOptions struct {
 	SharesProcess bool
 }
 
+// WindowFactsRead is the part of the facts of a window that WindowFactsBegin read in a main-thread step: Read holds the native
+// facts until WindowFactsFinish, and Order is the number of the window whose order the window server holds, 0 for a window that the
+// system does not show.
+type WindowFactsRead struct {
+	Read  unsafe.Pointer
+	Order int64
+}
+
 // Window is the handle of a native window: the address of an NSWindow on macOS and an HWND on Windows. An HWND is a value that
 // the system owns and not an address, so a handle is an integer on every operating system, and only an implementation whose
 // handle is an address turns it into a pointer. The zero Window is no window.
@@ -427,9 +435,13 @@ type Platform interface {
 	SetTitlebarHeight(window Window, height float64) error
 	// WindowControls returns the region that the window buttons occupy in page coordinates.
 	WindowControls(window Window) (Rect, error)
-	// WindowFacts returns the frame, the active state, the window buttons and the web views of the window as JSON. The form is
-	// the same as sp_window_facts of native/darwin/src/window_facts.h. Call it on the UI thread.
-	WindowFacts(window Window) (string, error)
+	// WindowFactsBegin reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h.
+	// Call it in a main-thread step, and WindowFactsFinish once with its read after the step.
+	WindowFactsBegin(window Window) (WindowFactsRead, error)
+	// WindowFactsFinish reads the order of the window from the window server on the calling thread and returns the frame, the active
+	// state, the window buttons and the web views of the window as JSON, the form of sp_window_facts of
+	// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window server.
+	WindowFactsFinish(read WindowFactsRead) (string, error)
 	// WindowOnScreen returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
 	// native/darwin/src/window_facts.h. Call it on the UI thread.
 	WindowOnScreen(window Window) (bool, error)

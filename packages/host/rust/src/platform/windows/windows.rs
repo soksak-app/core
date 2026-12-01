@@ -150,8 +150,11 @@ impl Platform for Windows {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         unsupported::hit(window, x, y)
     }
-    fn window_facts(&self, window: Handle) -> Result<Value, String> {
-        unsupported::window_facts(window)
+    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+        unsupported::window_facts_begin(window)
+    }
+    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+        unsupported::window_facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
         unsupported::window_on_screen(window)

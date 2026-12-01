@@ -679,7 +679,11 @@ func (p *regionsProbe) documentBlurred(t *testing.T) bool {
 	t.Helper()
 	var facts string
 	var err error
-	runOnMainThread(func() { facts, err = system.WindowFacts(p.window) })
+	var begun platform.WindowFactsRead
+	runOnMainThread(func() { begun, err = system.WindowFactsBegin(p.window) })
+	if err == nil {
+		facts, err = system.WindowFactsFinish(begun)
+	}
 	if err != nil {
 		t.Fatalf("the facts of the window: %v", err)
 	}

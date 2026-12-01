@@ -186,8 +186,10 @@ func Functions() abi.NativeFunctions {
 		},
 		MainSpWindowEndResponderObservation: func(a0 unsafe.Pointer) { C.main_sp_window_end_responder_observation(a0) },
 		MainSpWindowEndSheetObservation:     func(a0 unsafe.Pointer) { C.main_sp_window_end_sheet_observation(a0) },
-		MainSpWindowFacts:                   func(a0 uintptr) *byte { return (*byte)(unsafe.Pointer(C.main_sp_window_facts(C.uintptr_t(a0)))) },
-		MainSpWindowFocusWorkbench:          func(a0 uintptr) { C.main_sp_window_focus_workbench(C.uintptr_t(a0)) },
+		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64) unsafe.Pointer {
+			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)))
+		},
+		MainSpWindowFocusWorkbench: func(a0 uintptr) { C.main_sp_window_focus_workbench(C.uintptr_t(a0)) },
 		MainSpWindowHit: func(a0 uintptr, a1 float64, a2 float64) *byte {
 			return (*byte)(unsafe.Pointer(C.main_sp_window_hit(C.uintptr_t(a0), C.double(a1), C.double(a2))))
 		},
@@ -325,8 +327,11 @@ func Functions() abi.NativeFunctions {
 			result := C.sp_event_take_loss(C.uint8_t(a0))
 			return abi.SpEventRingLoss{Events: uint64(result.events), Bytes: uint64(result.bytes)}
 		},
-		SpEventWakeFd:     func() int32 { return int32(C.sp_event_wake_fd()) },
-		SpFactsFree:       func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
+		SpEventWakeFd: func() int32 { return int32(C.sp_event_wake_fd()) },
+		SpFactsFree:   func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
+		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1))))
+		},
 		SpMonoNs:          func() uint64 { return uint64(C.sp_mono_ns()) },
 		SpObserveFlush:    func() { C.sp_observe_flush() },
 		SpStallAwaitAwake: func() { C.sp_stall_await_awake() },

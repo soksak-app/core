@@ -1737,26 +1737,35 @@ func (s *Surfaces) windowState() (WindowStatus, error) {
 	var named map[uint64]string
 	var documents map[uint64]DocumentKey
 	regions := []WindowRegion{}
-	text, err := s.nativeFactsText(func(window platform.Window) (string, error) {
+	// The step reads the AppKit facts; the order of the window is read from the window server after the step, so the main thread
+	// does not wait for the window list.
+	var begun platform.WindowFactsRead
+	err := s.useWindow(func(window platform.Window) error {
 		named = s.viewNames()
 		documents = s.documents.Names()
 		for _, key := range s.images.Names() {
 			handle, err := s.images.Get(key)
 			if err != nil {
-				return "", err
+				return err
 			}
 			text, err := system.FactsImage(handle)
 			if err != nil {
-				return "", fmt.Errorf("image %s/%s: %w", key.Surface, key.Name, err)
+				return fmt.Errorf("image %s/%s: %w", key.Surface, key.Name, err)
 			}
 			region, err := windowRegion(key, text, s.images)
 			if err != nil {
-				return "", err
+				return err
 			}
 			regions = append(regions, region)
 		}
-		return system.WindowFacts(window)
-	}, nil)
+		var err error
+		begun, err = system.WindowFactsBegin(window)
+		return err
+	})
+	if err != nil {
+		return WindowStatus{}, err
+	}
+	text, err := system.WindowFactsFinish(begun)
 	if err != nil {
 		return WindowStatus{}, err
 	}

@@ -685,7 +685,11 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn window_facts(_window: Handle) -> Result<Value, String> {
+pub fn window_facts_begin(_window: Handle) -> Result<super::super::WindowFactsRead, String> {
+    missing("window state")
+}
+
+pub fn window_facts_finish(_read: super::super::WindowFactsRead) -> Result<Value, String> {
     missing("window state")
 }
 

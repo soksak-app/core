@@ -77,7 +77,10 @@ func (implementation) WindowControls(platform.Window) (platform.Rect, error) {
 	return platform.Rect{}, unsupported("window controls")
 }
 
-func (implementation) WindowFacts(platform.Window) (string, error) {
+func (implementation) WindowFactsBegin(platform.Window) (platform.WindowFactsRead, error) {
+	return platform.WindowFactsRead{}, unsupported("window state")
+}
+func (implementation) WindowFactsFinish(platform.WindowFactsRead) (string, error) {
 	return "", unsupported("window state")
 }
 func (implementation) WindowOnScreen(platform.Window) (bool, error) {
