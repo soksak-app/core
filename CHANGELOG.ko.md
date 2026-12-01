@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-87: status를 바꾸지 않는 mount된 view의 redraw와 그려진 commit은 더 이상 변경을 알리지 않는다. 그 알림은 drag의 presentation 요청마다 앞서 모든 core status를 다시 읽었다. 검증: `image-detach-waits.test.mjs`와 `memory-saver.test.mjs`가 알림에서 실패했고 이제 통과한다. workbench test 2811개가 통과한다.
 - F1774-86: diagnostics.drag의 page와 native drag step은 읽은 rate 주기의 sleep 대신 창 display의 다음 refresh(nativeWindowAfterRefresh)를 기다린다. 검증: surface_layout_observe_test가 바로 답하는 기다림에서 실패했고 이제 통과한다. Go와 Rust drag test가 통과한다.
 - F1774-85: native library는 class frame이 debug event를 저장하는 동안 main run loop의 각 turn을 native.main.turn으로 저장한다. 검증: stall_watch_test가 바꾸기 전에 실패했고 이제 통과한다.
 - F1774-84: surface_layout_test의 commit frame drag는 전달되지 않은 press의 결과를 출력하고, move를 기다리지 않고 그 variant를 끝낸다. 검증: surface_layout_test가 단독으로 세 번 통과한다.

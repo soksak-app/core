@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-87: A redraw of a mounted view and a drawn commit that change no status no longer announce a change, which read every core status again before each presentation request of a drag. Validation: `image-detach-waits.test.mjs` and `memory-saver.test.mjs` failed on the announcements and pass; the 2811 workbench tests pass.
 - F1774-86: The page and native drag steps of diagnostics.drag wait for the next refresh of the display of the window (nativeWindowAfterRefresh) instead of a sleep of the period of the read rate. Validation: surface_layout_observe_test failed on a wait that answered at once and passes; the Go and Rust drag tests pass.
 - F1774-85: The native library stores each turn of the main run loop as native.main.turn while the class frame stores its debug events. Validation: stall_watch_test failed before the change and passes.
 - F1774-84: The commit frame drag of surface_layout_test prints the result of a press that was not delivered and ends that variant instead of waiting for its moves. Validation: surface_layout_test passes three times alone.

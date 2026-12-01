@@ -594,3 +594,23 @@ test("a surface first seen while the setting is off waits for the delay after th
   assert.equal(h.state("a"), "loaded");
   assert.equal(h.state("b"), "unloaded");
 });
+
+test("a commit that shows and hides the same tabs as the commit before announces no status change", () => {
+  // Each drawn commit observes and classifies its tabs; an announcement reads every core status again ahead of the placement of
+  // the drawing, so a commit that changes no part of the status announces nothing (F1774-87).
+  const h = harness();
+  h.observe(new Set(["x"]), tabs("x", "a"));
+  h.classify();
+  const before = h.status();
+  const changes = h.changes;
+  h.s.at += 8;
+  h.observe(new Set(["x"]), tabs("x", "a"));
+  h.classify();
+  assert.deepEqual(h.status(), before, "the repeated commit changed the status");
+  assert.equal(h.changes, changes, "a repeated commit announced a status change");
+  h.observe(new Set(["a"]), tabs("x", "a"));
+  const shown = h.changes;
+  assert.ok(shown > changes, "a commit that hides a shown tab announced no status change");
+  h.observe(new Set(["a"]), tabs("a"));
+  assert.ok(h.changes > shown, "a commit that leaves out a tab announced no status change");
+});

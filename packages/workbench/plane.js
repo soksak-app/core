@@ -488,10 +488,12 @@ function updateCard(el, card, rect) {
     onState: (state) => {
       slot.dataset.surfaceStatus = state.phase;
       setSurfaceStatus(status, shown.id, state);
-      surfaceStates.set(shown.id, {
-        phase: state.phase,
-        error: state.phase === "error" ? surfaceErrorText(state) : null,
-      });
+      const next = { phase: state.phase, error: state.phase === "error" ? surfaceErrorText(state) : null };
+      // A redraw of a mounted surface gives its current state again; an unchanged state announces nothing, because each
+      // announcement reads every core status again ahead of the placement of the drawing.
+      const previous = surfaceStates.get(shown.id);
+      if (previous?.phase === next.phase && previous.error === next.error) return;
+      surfaceStates.set(shown.id, next);
       surfaceStateChanged();
     },
   }).catch((error) => {

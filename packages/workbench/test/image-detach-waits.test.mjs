@@ -91,6 +91,13 @@ test("a held tab is neither mounted nor given a background session until its det
     assert.ok(mountedSurface(shown), "the end of the detach did not mount the shown tab");
     assert.equal(slot.dataset.nativeSurfaceId, shown);
     assert.equal(opens(hidden), 0, "the end of another tab opened the session of a tab still pending");
+    // A redraw of the mounted tab follows its current state and announces no surface state change while the state stays the same,
+    // because each announcement reads every core status again ahead of the placement of the drawing (F1774-87).
+    let announced = 0;
+    plane.onSurfaceState(() => { announced += 1; });
+    plane.settle();
+    plane.settle();
+    assert.equal(announced, 0, "a redraw of a mounted tab whose state did not change announced a surface state change");
 
     assert.equal(waits.imageDetachEnded({ surface: hidden, error: "image detach sidecar s surface t image v generation 1 request r rejected: staleGeneration" }), true);
     plane.settle();

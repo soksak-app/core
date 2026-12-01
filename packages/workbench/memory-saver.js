@@ -103,9 +103,12 @@ export function memorySaverCore({ declaration }) {
   // default: a tab without a deadline moved by the regions is due one delay after it was hidden.
   const deadline = (entry) => entry.unloadAt ?? entry.hiddenAt + delayMs();
 
-  /** Computes the next deadline after a show or a hide, a protection change and a setting change. */
-  function arm() {
-    emit({ type: "changed" });
+  /**
+   * Computes the next deadline after a show or a hide, a protection change and a setting change, and announces the change of the
+   * status unless the caller found that its call changed no part of the status.
+   */
+  function arm(announce = true) {
+    if (announce) emit({ type: "changed" });
     next = null;
     if (!input.enabled) return;
     let earliest = Infinity;
@@ -277,6 +280,9 @@ export function memorySaverCore({ declaration }) {
     observe: (shown, tabs, given) => call(given, () => {
       const time = input.at;
       const nextEntries = new Map();
+      // A commit that shows and hides the same tabs as the commit before changes no part of the status: the time of a show that
+      // continues is not a part of it. Each announcement reads every core status again ahead of the placement of the drawing.
+      let changed = false;
       for (const { id, plugin, kind, unload } of tabs) {
         // A dialog surface ends with its dialog and is never unloaded (docs/spec/plugins.md#memory-saver).
         if (kind === "dialog") continue;
@@ -286,7 +292,9 @@ export function memorySaverCore({ declaration }) {
         if (!entry) {
           entry = { id, plugin, kind, unload, state: "loaded", hiddenAt: isShown ? null : time, shownAt: isShown ? time : null,
             unloadAt: null, region: [], checkedAt: null, generation: 0, attempting: false, firstSeen: true };
+          changed = true;
         } else if (isShown && entry.hiddenAt !== null) {
+          changed = true;
           entry.hiddenAt = null;
           entry.shownAt = time;
           entry.unloadAt = null;
@@ -300,11 +308,13 @@ export function memorySaverCore({ declaration }) {
           entry.shownAt = time;
         } else if (entry.hiddenAt === null) {
           entry.hiddenAt = time;
+          changed = true;
         }
         nextEntries.set(id, entry);
       }
+      if (nextEntries.size !== entries.size || [...entries.keys()].some((id) => !nextEntries.has(id))) changed = true;
       entries = nextEntries;
-      arm();
+      arm(changed);
     }),
     /**
      * Classifies the surfaces first seen since the last call, at a drawn commit: while the setting is on, a hidden surface that
@@ -323,7 +333,8 @@ export function memorySaverCore({ declaration }) {
         emit({ type: "showLabel", tab: entry.id });
         started = true;
       }
-      arm();
+      // The classification changes the status only through the states that it sets, which announce themselves.
+      arm(false);
       if (started) emit({ type: "commit", classify: true });
     }),
     /** Takes a memory pressure report {level, seq} of the host. */
