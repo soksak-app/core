@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-70-8: Criterion (viii)(b) of a drag admits single missed rendering updates, at most one interval in eight rounded down, and fails two missed updates in a row and any interval over 2.5 rendering periods, with the measured phase variation of the layout transaction as its reason. Validation: packages/window-check/test/layout-timing.test.mjs failed on the new cases and passes; e2e/plain-view.test.mjs passes in wailsv3, tauriv2 and mygo in two runs.
 - F1774-70-7: A preparation measures the body of each section at the size of its card in the layout, writing that size to the card element and restoring it within one task, so a drag that narrows a tabs sidebar across the width at which its tab row takes a second row prepares each layout once instead of sending it again after the draw. Validation: packages/workbench/test/prediction-section-size.test.mjs failed with the section at y 33 instead of 54 and passes; the plain-view drags of wailsv3 and tauriv2 send no layout again.
 - F1774-79: The drop invariant checks of the generated mygo layouts judge each seed in four tests, which together judge every drop of the seed, so each test finishes within the limit of one test on a loaded runner. Validation: packages/workbench-mygo/tests/group_drop_invariants_test.go.
 - F1774-68-3: The stall watch wakes the main run loop once after it adds its observers, so a run loop that already waits when the watch starts reports its wait. Validation: the Rust, Go and native stall watch checks.

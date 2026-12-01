@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-70-8: drag의 기준 (viii)(b)는 하나씩 놓친 rendering update를 내림한 여덟 개 중 하나까지 허용하고, 두 번 연속 놓친 update와 2.5 rendering 주기를 넘는 간격은 실패시킨다. 이유는 측정한 layout transaction의 위상 변동이다. 검증: packages/window-check/test/layout-timing.test.mjs는 새 사례에서 실패했고 이제 통과한다. e2e/plain-view.test.mjs는 wailsv3, tauriv2, mygo에서 두 실행 모두 통과한다.
 - F1774-70-7: 준비는 각 섹션 본문을 배치의 카드 크기에서 잰다. 그 크기를 카드 요소에 쓰고 한 task 안에서 되돌리므로, tabs 사이드바를 탭 줄이 두 번째 줄을 차지하는 폭 너머로 좁히는 drag도 draw 뒤 배치를 다시 보내지 않고 배치마다 한 번 준비한다. 검증: packages/workbench/test/prediction-section-size.test.mjs는 섹션을 y 54 대신 33에 두어 실패했고 이제 통과한다. wailsv3와 tauriv2의 plain-view drag는 배치를 다시 보내지 않는다.
 - F1774-79: mygo 생성 layout의 drop invariant check는 각 seed를 테스트 네 개로 판정하고 네 테스트가 함께 seed의 모든 drop을 판정하므로, 부하가 있는 runner에서도 각 테스트가 테스트 하나의 제한 안에 끝난다. 검증: packages/workbench-mygo/tests/group_drop_invariants_test.go.
 - F1774-68-3: stall watch는 observer를 붙인 뒤 main run loop를 한 번 깨우므로, watch가 시작할 때 이미 대기 중인 run loop도 대기를 알린다. 검증: Rust, Go, native stall watch check.

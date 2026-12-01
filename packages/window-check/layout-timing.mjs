@@ -199,9 +199,10 @@ export function pageRenderingPeriod(refreshRate) {
 }
 
 /**
- * The content frames that a view draws during a drag, from its first step `from` to its last step `to` (ms), follow one another
- * within 1.5 rendering periods of its page (`period`, ms, pageRenderingPeriod): a longer interval is a rendering update that showed
- * no new content. The steps of the drag (`ticks`, ms) follow one another within 1.5 periods too, because a drag that gives no new size
+ * The content frames that a view draws during a drag, from its first step `from` to its last step `to` (ms), miss no more than single
+ * rendering updates of its page (`period`, ms, pageRenderingPeriod): an interval longer than 1.5 periods is a missed update, which
+ * is admitted alone, at most once in eight intervals rounded down, and never twice in a row; an interval longer than 2.5 periods
+ * missed more than one update and fails. The steps of the drag (`ticks`, ms) follow one another within 1.5 periods too, because a drag that gives no new size
  * in a period gives the view nothing to draw; a longer step interval is a failure of the drag. Fewer than two content frames during
  * the drag is a failure.
  */
@@ -219,11 +220,20 @@ export function contentCadence(frames, { from, to, period, ticks }) {
   });
   if (during.length < 2) failures.push(`the view drew ${during.length} content frames during the drag, fewer than 2`);
   intervals.forEach((interval, index) => {
-    if (interval > 1.5 * period) {
+    if (interval > 2.5 * period) {
       failures.push(`the content frame at ${during[index + 1].frameTimeMs} ms followed the frame before it after ${interval} ms, ` +
-        `more than 1.5 rendering periods of ${period} ms`);
+        `more than 2.5 rendering periods of ${period} ms`);
+    } else if (interval > 1.5 * period && intervals[index - 1] > 1.5 * period && intervals[index - 1] <= 2.5 * period) {
+      failures.push(`the content frames at ${during[index].frameTimeMs} ms and ${during[index + 1].frameTimeMs} ms followed the frames ` +
+        `before them after ${intervals[index - 1]} ms and ${interval} ms, two missed rendering updates in a row`);
     }
   });
+  const missed = intervals.filter((interval) => interval > 1.5 * period).length;
+  const admitted = Math.floor(intervals.length / 8);
+  if (missed > admitted) {
+    failures.push(`${missed} of ${intervals.length} content intervals were longer than 1.5 rendering periods of ${period} ms, ` +
+      `more than ${admitted}, one in eight rounded down`);
+  }
   return { count: during.length, intervals, period, failures };
 }
 

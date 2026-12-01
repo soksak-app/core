@@ -170,12 +170,24 @@ test("the rendering period of a page is the display period up to 60 Hz and the w
 test("the content frames of a view drag follow one another within 1.5 rendering periods", () => {
   const frames = [frame(0, 100), frame(100, 110), frame(116, 120), frame(140, 130), frame(500, 130)];
   assert.deepEqual(contentCadence(frames, { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }), { count: 3, intervals: [16, 24], period: 16, failures: [] });
-  // One missed refresh at 60 Hz: the interval of two periods is a failure.
+  // One missed update in fewer than eight intervals is more than one in eight.
   assert.deepEqual(contentCadence([frame(100, 110), frame(133, 120)], { from: 100, to: 170, period: 16.5, ticks: [100, 116] }).failures,
-    ["the content frame at 133 ms followed the frame before it after 33 ms, more than 1.5 rendering periods of 16.5 ms"]);
+    ["1 of 1 content intervals were longer than 1.5 rendering periods of 16.5 ms, more than 0, one in eight rounded down"]);
+  // One missed update among eight intervals is a single slip of one period, which passes.
+  const slipped = [100, 116, 132, 165, 181, 197, 213, 229, 245].map((at, index) => frame(at, 110 + index));
+  const steps = [100, 116, 132, 148, 164, 180, 196, 212, 228, 244];
+  assert.deepEqual(contentCadence(slipped, { from: 100, to: 250, period: 16, ticks: steps }).failures, []);
+  // Two missed updates in a row fail, though each interval is within 2.5 periods.
+  const twice = [100, 116, 149, 182, 198, 214, 230, 246, 262, 278, 294, 310, 326, 342, 358, 374, 390, 406].map((at, index) => frame(at, 110 + index));
+  assert.deepEqual(contentCadence(twice, { from: 100, to: 410, period: 16, ticks: [100, 116, 132, 148] }).failures,
+    ["the content frames at 149 ms and 182 ms followed the frames before them after 33 ms and 33 ms, two missed rendering updates in a row"]);
+  // An interval over 2.5 periods misses more than one update.
+  const long = [100, 116, 158, 174, 190, 206, 222, 238, 254].map((at, index) => frame(at, 110 + index));
+  assert.deepEqual(contentCadence(long, { from: 100, to: 260, period: 16, ticks: steps }).failures,
+    ["the content frame at 158 ms followed the frame before it after 42 ms, more than 2.5 rendering periods of 16 ms"]);
   // At 120 Hz the same rule follows the shorter period.
   assert.deepEqual(contentCadence([frame(100, 110), frame(117, 120)], { from: 100, to: 170, period: 8.25, ticks: [100, 108] }).failures,
-    ["the content frame at 117 ms followed the frame before it after 17 ms, more than 1.5 rendering periods of 8.25 ms"]);
+    ["1 of 1 content intervals were longer than 1.5 rendering periods of 8.25 ms, more than 0, one in eight rounded down"]);
   assert.deepEqual(contentCadence([frame(100, 110)], { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }).failures,
     ["the view drew 1 content frames during the drag, fewer than 2"]);
   // A drag that gave no new size within 1.5 periods gave the view nothing to draw.

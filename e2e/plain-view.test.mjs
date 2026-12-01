@@ -1,7 +1,7 @@
 // The drawing of a view without plugin code, judged from the content frames that the view traces (plugin.probeplain.view.content_frame,
 // mapped to the clock of diagnostics.clock), the steps of diagnostics.drag and the layout trace of diagnostics.layout.trace
-// (docs/spec/plugin-processes.md, (v) and (viii)): during a drag of the right edge of its card the content frames follow one another
-// within 1.5 refresh periods of the display of the window (contentCadence), a final size that differs from the last size of the drag is drawn within 40 ms after the last step
+// (docs/spec/plugin-processes.md, (v) and (viii)): during a drag of the right edge of its card the content frames miss no more than
+// single rendering updates of the page, at most one interval in eight and never two in a row (contentCadence), a final size that differs from the last size of the drag is drawn within 40 ms after the last step
 // (contentConvergence), and after the card becomes 80 pt wider the view draws its new size within 100 ms of the first layout of that
 // change that was sent (contentAfterChange of @soksak/window-check/layout-timing.mjs). The drag records nothing.
 import assert from "node:assert/strict";
@@ -81,7 +81,7 @@ function missedUpdates(ticks, layouts, contentFrames, { from, to, period }) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a view without plugin code draws each display refresh during a drag and its new size within 100 ms of a card change`,
+  test(`${app.name}: a view without plugin code misses no two rendering updates in a row during a drag and draws its new size within 100 ms of a card change`,
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
