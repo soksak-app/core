@@ -70,6 +70,22 @@ function slotSurface(slot) {
 /** Element of the card that owns the slot: the ancestor that has the data-card-id the plane wrote. */
 const cardEl = (slot) => slot.closest("[data-card-id]");
 
+/**
+ * Reads the document with read while the card element el has the size of rect, and restores its size. It writes and restores inside
+ * the same task, so the document renders nothing in between, as measureAt of frame-text.js does for the text scale.
+ */
+function sizedCard(el, rect, read) {
+  const { width, height } = el.style;
+  el.style.width = `${rect.w}px`;
+  el.style.height = `${rect.h}px`;
+  try {
+    return read();
+  } finally {
+    el.style.width = width;
+    el.style.height = height;
+  }
+}
+
 /** Returns the last commit record, or null when there is none. */
 export const latest = () => latestRecord;
 
@@ -496,11 +512,11 @@ export function publishAhead(rects, seated, titlebar, grabs) {
     }
     const card = el && rects.get(el.dataset.cardId);
     if (card && slot.parentElement !== el) {
-      // A section surface has no seat of its card. It keeps its measured offsets from the card, so the drawn commit of a
-      // layout that keeps them is the same request and the layout prepares once. The prediction holds only card surfaces.
+      // A section surface has no seat of its card. Its offsets from the card are measured at the size of the card in this layout,
+      // because the body of a section moves with that size (the tab row of a tabs sidebar takes a second row in a narrow card), so
+      // the drawn commit of the layout is the same request and the layout prepares once. The prediction holds only card surfaces.
       aheadComplete = false;
-      const box = el.getBoundingClientRect();
-      const body = slot.getBoundingClientRect();
+      const [box, body] = sizedCard(el, card, () => [el.getBoundingClientRect(), slot.getBoundingClientRect()]);
       const width = box.width - body.width;
       const height = box.height - body.height;
       // Offsets that do not fit the target card have no seat, so the surface is hidden like a card surface without a seat.

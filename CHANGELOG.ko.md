@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-70-7: 준비는 각 섹션 본문을 배치의 카드 크기에서 잰다. 그 크기를 카드 요소에 쓰고 한 task 안에서 되돌리므로, tabs 사이드바를 탭 줄이 두 번째 줄을 차지하는 폭 너머로 좁히는 drag도 draw 뒤 배치를 다시 보내지 않고 배치마다 한 번 준비한다. 검증: packages/workbench/test/prediction-section-size.test.mjs는 섹션을 y 54 대신 33에 두어 실패했고 이제 통과한다. wailsv3와 tauriv2의 plain-view drag는 배치를 다시 보내지 않는다.
 - F1774-79: mygo 생성 layout의 drop invariant check는 각 seed를 테스트 네 개로 판정하고 네 테스트가 함께 seed의 모든 drop을 판정하므로, 부하가 있는 runner에서도 각 테스트가 테스트 하나의 제한 안에 끝난다. 검증: packages/workbench-mygo/tests/group_drop_invariants_test.go.
 - F1774-68-3: stall watch는 observer를 붙인 뒤 main run loop를 한 번 깨우므로, watch가 시작할 때 이미 대기 중인 run loop도 대기를 알린다. 검증: Rust, Go, native stall watch check.
 - F1774-78-2: 숨겨진 region의 native check는 WebKit suspension delay를 1 s로 등록하므로, WebKit이 숨겨진 page를 기본 4분 동안 foreground로 잡는 processor core 4개 이하의 Mac에서도 check 안에 region이 suspend된다. 검증: native/darwin/tests/input_hidden_page_test.m.
