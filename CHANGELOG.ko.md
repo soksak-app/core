@@ -5,6 +5,7 @@
 
 ## 2026-12-01
 - F1774-70-2: e2e/plain-view는 drag의 각 layout transaction 단계(앞 step, window frame, 문서의 resize, commit)를 기록한다. 검증: e2e/plain-view 단일 파일 실행.
+- F1774-73: page memory 측정의 footprint subtest는 darwin의 system test이므로 linux test job은 macOS footprint를 읽지 않는다. 검증: scripts/test/measure-page-memory.test.mjs와 scripts/test/platform/darwin/system/measure-page-memory.test.mjs.
 - F1774-72: debug view는 파일 시각을 그 글자의 한국어 형식으로 쓰고, workbench test의 page-wire runtime은 하나의 time zone을 선언하므로, debug view test는 어떤 system locale과 time zone에서도 통과한다. 검증: TZ=UTC와 LANG=en_US.UTF-8에서 packages/workbench/test/debug-image-ui.test.mjs와 다른 debug view test.
 - F1774-71: mygo 창은 host의 appearance event를 알 수 없는 event로 기록하지 않고 남겨 둔다. 그 workbench는 application의 watch로 appearance를 따른다. 검증: packages/workbench-mygo/src/app_appearance_event_test.go.
 - F1774-70-1: process table은 `proc_pid_rusage` `RUSAGE_INFO_V6`으로 `runnableSeconds`와 `performanceCpuSeconds`를 읽고, e2e/plain-view는 drag 동안 host process와 CPU time을 가장 많이 쓴 process들의 CPU 사용을 밝힌다. 검증: packages/window-check/test/processes.test.mjs와 세 host의 e2e/plain-view.
