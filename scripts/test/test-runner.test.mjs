@@ -781,10 +781,14 @@ test("a temporary folder that the runner cannot remove fails the test and names 
     rmSync(dirname(dirname(made)), { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
   });
-  // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report.
+  // The folder of the run holds the folder of the test, so the run also fails to remove its own folder and rejects after the report
+  // with the error of that removal, which names the folder; the error code is the one of the system (ENOTEMPTY on macOS, EACCES on
+  // Linux).
   const lines = [];
-  await assert.rejects(runTests({ tests: [node("locked", locked, { env: { OUT: out } })], concurrency: 1, write: (line) => lines.push(line), heartbeatMs: 50 }), /ENOTEMPTY/);
+  const rejected = await runTests({ tests: [node("locked", locked, { env: { OUT: out } })], concurrency: 1, write: (line) => lines.push(line), heartbeatMs: 50 })
+    .then(() => null, (error) => error);
   const made = readFileSync(join(out, "made"), "utf8");
+  assert.ok(rejected?.message.includes(dirname(dirname(made))), `the run rejected with ${rejected?.message}`);
   const reported = lines.find((line) => line.startsWith("FAIL locked "));
   assert.match(reported ?? "", /could not remove its temporary folder: .*; it holds /, JSON.stringify(lines));
   assert.ok(reported.includes(`${basename(made)}/entry`), reported);
