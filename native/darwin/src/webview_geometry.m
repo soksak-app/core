@@ -1097,6 +1097,7 @@ void webviewSetFrame(void *handle, double x, double y, double width, double heig
         normalizeCoordinateBounds((SPSurfaceCoordinates *)placedView.superview);
     }
     NSRect placed = [placedView.superview convertRect:frame fromView:window.contentView];
+    BOOL moved = !NSEqualRects(placedView.frame, placed);
     surfaceTransactionBegin();
     [CATransaction setDisableActions:YES];
     placedView.frame = placed;
@@ -1111,6 +1112,9 @@ void webviewSetFrame(void *handle, double x, double y, double width, double heig
         notifyScale(host.nativePlane);
     }
     surfaceTransactionCommit();
+    // A join of the view in the open layout transaction ends with the first presentation of this frame.
+    WKWebView *drawn = host ? host.webview : ([view isKindOfClass:WKWebView.class] ? (WKWebView *)view : nil);
+    if (moved && drawn) surfaceLayoutViewFrameChanged(window, drawn);
 }
 
 void webviewGetFrame(void *handle, double *out) {
@@ -1210,6 +1214,11 @@ void webviewSetSurfaceHidden(void *handle, bool hidden) {
         surface.hidden = hidden;
         view.hidden = hidden;
     });
+    // A view that is hidden or shown draws again, so its join asks for its next presentation.
+    if (was != (BOOL)hidden) {
+        WKWebView *drawn = host ? host.webview : ([view isKindOfClass:WKWebView.class] ? (WKWebView *)view : nil);
+        if (drawn) surfaceLayoutViewShownChanged(window, drawn);
+    }
     if (restored && owner == window.firstResponder) owner = nil;
     if (held || window.firstResponder != first) recordHiddenKeyboard(hidden, was, first, window.firstResponder, view, surface, host, held, restored);
     if (owner) {

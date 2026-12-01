@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-96: 준비가 view web view의 frame을 바꾸면 native 계층은 곧바로 view에 다음 presentation을 요청하고, 같은 트랜잭션에서 그 view의 join은 그 presentation으로 끝난다. presentation이 join보다 먼저 왔어도 그러므로, commit은 view가 새 frame을 그린 뒤의 display refresh에서 한 번 더 그리기를 더 기다리지 않는다. 검증: `native/darwin/tests/surface_layout_test.m`(Red: `a join of a view that presented the frame of its preparation ends with that presentation`), webview_resize_cadence, window_titlebar_layout, document_pressure, e2e/workbench-capture 3회.
 - F1774-95: mygo host는 framework fork release v0.7.4-244-g4abb83d-soksak.29를 쓴다. 이 release의 Metal layer는 바뀐 것이 없는 frame에서 Core Animation transaction과 함께 표시하기를 끝내므로, 애플리케이션의 commit이 render server를 더 기다리지 않고 drag의 각 layout flush가 commit 시점에 끝난다. 검증: framework test TestAnUndamagedFrameEndsThePresentWithTheTransaction이 수정 전 `synced true`로 실패했고, 수정 뒤 metal, gpu, darwin package와 native view 및 창 크기 변경 end-to-end test와 함께 통과한다. e2e/workbench-capture 3회.
 - F1774-94: `workbench.trace.surface.present`는 drawing notice를 보낸 rendering update가 끝난 page 시각 `updated`를 기록하고(요청이 먼저 끝나면 `null`), frame trace는 표시를 그 update의 문서 작업과 그 뒤의 작업으로 나눈다. 검증: `placement-retained-views.test.mjs`와 `view-start-handoff.test.mjs`의 page-wire case(Red: `the page sent no field updated`), workbench 2820개 통과.
 - F1774-93: `make check-events`는 `docs/spec/events.json`과 다른 `packages/window-check/core-events.json`의 event catalog 사본을 보고하고, `native.main.turn`이 없던 사본을 다시 썼다. 검증: `scripts/test/check-events.test.mjs` 12개 통과(Red: 새 test가 사본이 다르다고 판정).

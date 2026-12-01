@@ -161,6 +161,13 @@ bool surfaceLayoutJoinView(void *owner, uint64_t ticket, void *viewWebview, void
 // the join without a call (docs/spec/native-surfaces.md#layout-transaction).
 bool surfaceLayoutJoinViewEnds(void *owner, uint64_t ticket, void *viewWebview, void (^presented)(void),
     void (^ended)(const char *reason));
+// Records that a preparation of the open transaction of owner changed the frame of the view webview and asks the view for its next
+// presentation, which ends a join of the view in that transaction (docs/spec/native-surfaces.md#view-surfaces). A later change
+// replaces the record. Does nothing when owner has no open transaction or the transaction is committing.
+void surfaceLayoutViewFrameChanged(void *owner, void *viewWebview);
+// Drops the record of surfaceLayoutViewFrameChanged when the view webview is hidden or shown, so its join asks for the next
+// presentation of the view.
+void surfaceLayoutViewShownChanged(void *owner, void *viewWebview);
 // Ends each join of the view webview in the turn of its close, because a view out of its window never presents.
 void surfaceLayoutViewClosed(void *viewWebview);
 // Ends the wait of the view webview for the transaction of owner without a presentation, so the deferred commit can finish.

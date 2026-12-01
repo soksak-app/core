@@ -933,6 +933,48 @@ static void checkCommitFrame(WKWebViewConfiguration *configuration, NSString *va
 }
 
 
+// A root webview whose frame the preparation of a transaction changed, and which presented that frame before its join, ends the
+// join with that presentation: the join asks WebKit for no later one, which WebKit would draw only at the display refresh after
+// the last commit of the view. The presentation reaches the join in a later turn of the main queue, before a block that the test
+// queues after the join, which no presentation that WebKit delivers could precede.
+static void checkFrameJoinUsesItsPresentation(WKWebViewConfiguration *configuration) {
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(160, 160, 400, 200)
+        styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    window.animationBehavior = NSWindowAnimationBehaviorNone;
+    WKWebView *main = page(window, configuration, NSMakeRect(0, 0, 400, 200), @"sptest://app/frame-join");
+    void *compositionSurface = sp_surface_create(sp_window_set_main_webview(window, main));
+    check(compositionSurface != NULL, @"the frame join fixture creates the native composition");
+    if (compositionSurface == NULL) { [window close]; [window release]; return; }
+    WKWebView *root = page(window, [[configuration copy] autorelease], NSZeroRect, @"sptest://plugin/frame-join");
+    check(SPPlaceSurfaceView(compositionSurface, root), @"the frame join root is placed in its surface");
+    webviewSetFrame(compositionSurface, 40, 40, 180, 100);
+    webviewSetSurfaceHidden(compositionSurface, false);
+    [window orderFrontRegardless];
+    __block BOOL shown = NO;
+    surfaceLayoutAfterPresentation(root, ^{ shown = YES; });
+    eventWait(@"the frame join root presents at its first frame", ^BOOL { return shown; });
+    __block BOOL prepared = NO;
+    surfaceLayoutBegin(window, 120, ^(int allowed) { prepared = allowed != 0; });
+    check(prepared, @"the frame join transaction starts");
+    webviewSetFrame(compositionSurface, 40, 40, 240, 100);
+    __block BOOL drawn = NO;
+    surfaceLayoutAfterPresentation(root, ^{ drawn = YES; });
+    eventWait(@"the frame join root presents its new frame", ^BOOL { return drawn; });
+    __block BOOL joinPresented = NO;
+    __block BOOL presentedFirst = NO;
+    __block BOOL queued = NO;
+    check(surfaceLayoutJoinView(window, 120, root, ^{ joinPresented = YES; }),
+        @"the frame join root joins its open layout transaction");
+    dispatch_async(dispatch_get_main_queue(), ^{ presentedFirst = joinPresented; queued = YES; });
+    eventWait(@"the frame join ends and the queued block runs", ^BOOL { return joinPresented && queued; });
+    check(presentedFirst, @"a join of a view that presented the frame of its preparation ends with that presentation");
+    check(surfaceLayoutCommit(window, 120), @"the frame join transaction commits");
+    surfaceLayoutCancel(window);
+    sp_surface_close(compositionSurface);
+    [window close]; [window release];
+}
+
 // A loaded root webview is prepared inside an open transaction while its surface is first shown: it joins the transaction, the
 // commit waits for both presentation barriers, and the keyboard owner stays, judged by the layout trace of the transaction. The
 // pending still and the recording are evidence of the publication and are not judged.
@@ -1168,6 +1210,7 @@ int main(void) { @autoreleasepool {
     checkCommitFrame([[configuration copy] autorelease], @"tab of its own process, an image region raster after two refreshes",
         YES, 2, YES);
     checkFirstShowPublication([[configuration copy] autorelease]);
+    checkFrameJoinUsesItsPresentation([[configuration copy] autorelease]);
     checkPressAttribution([[configuration copy] autorelease]);
     checkSettledWaitsForLayout(window, main);
     checkSettledWaitsForModal(window, main, [[configuration copy] autorelease]);

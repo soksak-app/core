@@ -83,6 +83,19 @@
 - (void)dealloc { [_view release]; [_ended release]; [super dealloc]; }
 @end
 
+// SPFrameDraw is the first presentation of a view web view after a preparation of the open transaction of its window changed its
+// frame (docs/spec/native-surfaces.md#view-surfaces, presentation wait). A join of that view in the transaction ends with it, also
+// when it came before the join: WebKit holds the next rendering update of a view until the display refresh that follows its last
+// commit, so a presentation asked for at the join would draw the view once more, a display refresh later. A later frame change
+// replaces the record, so a presentation of an earlier frame marks only its own record.
+@interface SPFrameDraw : NSObject
+@property(nonatomic, assign) BOOL presented;
+@property(nonatomic, retain) NSMutableArray *waiters;
+@end
+@implementation SPFrameDraw
+- (void)dealloc { [_waiters release]; [super dealloc]; }
+@end
+
 // SPWindowLayout is the open layout transaction of one window (docs/spec/native-surfaces.md#layout-transaction): its
 // preparation, whether its commit waits for its joined views, those views, and the preparations of the window that wait for that
 // commit. No transaction waits for the transaction of another window.
@@ -98,9 +111,11 @@
 // The earlier preparations of the open transaction that a later preparation took over: their changes are sent with the commit of
 // the transaction, so the trace records that commit for them too.
 @property(nonatomic, retain) NSMutableArray<NSNumber *> *carried;
+// The frame draw of each view web view whose frame a preparation of the transaction changed; it ends with the transaction.
+@property(nonatomic, retain) NSMapTable<WKWebView *, SPFrameDraw *> *frameDraws;
 @end
 @implementation SPWindowLayout
-- (void)dealloc { [_joins release]; [_waiting release]; [_carried release]; [super dealloc]; }
+- (void)dealloc { [_joins release]; [_waiting release]; [_carried release]; [_frameDraws release]; [super dealloc]; }
 @end
 
 // The preparation that started last, which the diagnostic trace names.
@@ -675,6 +690,7 @@ static void startLayout(SPLayoutRequest *request) {
         layout.joins = [NSMutableArray array];
         layout.waiting = [NSMutableArray array];
         layout.carried = [NSMutableArray array];
+        layout.frameDraws = [NSMapTable weakToStrongObjectsMapTable];
         if (!layouts) layouts = [[NSMutableDictionary alloc] init];
         layouts[key] = layout;
     }
@@ -1580,7 +1596,30 @@ void surfaceLayoutStartPage(void *owner, uint64_t ticket, double height, void (^
     });
 }
 
-// Joins the view webview to the open layout transaction of owner. The commit waits until the view presents or its join ends.
+void surfaceLayoutViewFrameChanged(void *owner, void *handle) {
+    NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
+    WKWebView *view = (WKWebView *)handle;
+    SPWindowLayout *layout = layoutOf(owner);
+    if (!view || !layout || layout.committing) return;
+    SPFrameDraw *draw = [[[SPFrameDraw alloc] init] autorelease];
+    draw.waiters = [NSMutableArray array];
+    [layout.frameDraws setObject:draw forKey:view];
+    [view _doAfterNextPresentationUpdate:^{
+        draw.presented = YES;
+        NSArray *waiters = [[draw.waiters copy] autorelease];
+        [draw.waiters removeAllObjects];
+        for (void (^waiter)(void) in waiters) waiter();
+    }];
+}
+
+void surfaceLayoutViewShownChanged(void *owner, void *handle) {
+    NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
+    SPWindowLayout *layout = layoutOf(owner);
+    if (handle && layout) [layout.frameDraws removeObjectForKey:(WKWebView *)handle];
+}
+
+// Joins the view webview to the open layout transaction of owner. The commit waits until the view presents or its join ends: the
+// frame draw of the view when a preparation of the transaction changed its frame, else the next presentation of the view.
 bool surfaceLayoutJoinViewEnds(void *owner, uint64_t ticket, void *handle, void (^presented)(void), void (^ended)(const char *reason)) {
     NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
     WKWebView *view = (WKWebView *)handle;
@@ -1592,11 +1631,20 @@ bool surfaceLayoutJoinViewEnds(void *owner, uint64_t ticket, void *handle, void 
     join.ended = ended;
     [layout.joins addObject:join];
     void (^finish)(void) = [[presented copy] autorelease];
-    [view _doAfterNextPresentationUpdate:^{
+    void (^done)(void) = ^{
         if (!detachViewJoin(join)) return;
         if (finish) finish();
         finishDeferredCommit(owner, SURFACE_LAYOUT_COMMIT_VIEW_JOIN);
-    }];
+    };
+    SPFrameDraw *draw = [layout.frameDraws objectForKey:view];
+    if (!draw) {
+        [view _doAfterNextPresentationUpdate:done];
+    } else if (draw.presented) {
+        // The join ends in a later turn, as one that WebKit answers does, so the caller has recorded the join first.
+        dispatch_async(dispatch_get_main_queue(), done);
+    } else {
+        [draw.waiters addObject:[[done copy] autorelease]];
+    }
     return true;
 }
 
