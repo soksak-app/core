@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-78-2: 숨겨진 region의 native check는 WebKit suspension delay를 1 s로 등록하므로, WebKit이 숨겨진 page를 기본 4분 동안 foreground로 잡는 processor core 4개 이하의 Mac에서도 check 안에 region이 suspend된다. 검증: native/darwin/tests/input_hidden_page_test.m.
 - F1774-72-1: debug view는 각 파일 시각을 날짜의 field로 만들므로, 그 글은 runtime의 ICU data에 따라 바뀌지 않는다. 검증: Node 26.11.1과 26.13.0에서 packages/workbench/test/debug-*.test.mjs.
 - F1774-70-4: plain view check는 drag의 content cadence를 고정 40 ms 상한 대신 60에 가까운 rendering update에 대한 WebKit 규칙으로 창 화면의 page rendering 주기로 판정하므로, 놓친 rendering update는 실패한다. 검증: packages/window-check/test/layout-timing.test.mjs.
 - F1774-70-2: e2e/plain-view는 drag의 각 layout transaction 단계(앞 step, window frame, 문서의 resize, commit)를 기록한다. 검증: e2e/plain-view 단일 파일 실행.

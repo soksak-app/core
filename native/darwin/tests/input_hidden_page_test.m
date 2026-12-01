@@ -124,6 +124,11 @@ static void printThrottleRecords(void) {
 static NSString *const kPage = @"<!doctype html><style>html,body{margin:0;height:100%}</style><body>page</body>";
 
 int main(void) { @autoreleasepool {
+    // On a Mac with at most four processor cores, WebKit holds the web process of a page that stopped being visible in the
+    // foreground for the suspension delay of the process pool, 4 minutes by default (WebProcessActivityState::dropVisibleActivity);
+    // with more cores it holds it in the background. The delay is registered as 1 s before WebKit reads it, so the region is suspended
+    // within the wait of the check whatever the number of cores of the machine.
+    [[NSUserDefaults standardUserDefaults] registerDefaults:@{@"DebugWebProcessSuspensionDelay": @1}];
     const int8_t everything[SP_CLASS_COUNT] = {SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE, SP_EVENT_TRACE};
     check(sp_event_set_policy(everything), @"the policy stores every level of every class");
     [NSApplication sharedApplication];

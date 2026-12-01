@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-78-2: The native check of a hidden region registers the WebKit suspension delay as 1 s, so a Mac with at most four processor cores, where WebKit holds a hidden page in the foreground for 4 minutes by default, suspends the region within the check. Validation: native/darwin/tests/input_hidden_page_test.m.
 - F1774-72-1: The debug view composes each file time from the fields of the date, so its text does not change with the ICU data of the runtime. Validation: packages/workbench/test/debug-*.test.mjs on Node 26.11.1 and 26.13.0.
 - F1774-70-4: The plain view check judges the content cadence of a drag in rendering periods of the page on the display of the window, by the rule of WebKit for rendering updates near 60 per second, instead of a fixed 40 ms ceiling, so a missed rendering update fails. Validation: packages/window-check/test/layout-timing.test.mjs.
 - F1774-70-2: e2e/plain-view states the stages of each layout transaction of the drag: the step before it, the window frame, the resize of the document and the commit. Validation: single-file runs of e2e/plain-view.
