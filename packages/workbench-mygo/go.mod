@@ -38,7 +38,7 @@ require (
 // to draw it after the commit, declares the cursor of its content as a
 // cursor rect so that a cursor that a page sets later yields to it, and
 // gives each element of its element tree its text content.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.27
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.28
 
 // The local modules of this repository, as go.work maps them. A module-only tidy reads these replacements, since go.work is not part of its module graph.
 replace github.com/soksak-app/core/packages/host/go => ../host/go
