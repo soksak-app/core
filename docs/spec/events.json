@@ -6167,6 +6167,18 @@
       },
       "description": "The selected keyboard input source changed."
     },
+    "native.screen.changed": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "description": "AppKit posted the change of the screen parameters (NSApplicationDidChangeScreenParametersNotification), which a change of the Dock or of a display makes; AppKit answers it in a turn of the main thread."
+    },
     "native.input.query": {
       "layer": "native",
       "class": "input",

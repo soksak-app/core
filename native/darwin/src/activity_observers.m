@@ -109,5 +109,10 @@ void sp_observe_activity(void) {
         sp_observe_notification("activity.input_source", SP_OBSERVE_STORED, NSTextInputContextKeyboardSelectionDidChangeNotification, nil, nil, ^(NSNotification *note) {
             emit(SP_CLASS_INPUT, @"native.input.source_changed", @{});
         });
+        // AppKit posts the change of the screen parameters, which a Dock change or a display change makes, and answers it in a
+        // turn of the main thread; the record tells that turn from the work of the application.
+        sp_observe_notification("activity.screen", SP_OBSERVE_STORED, NSApplicationDidChangeScreenParametersNotification, nil, nil, ^(NSNotification *note) {
+            emit(SP_CLASS_LIFECYCLE, @"native.screen.changed", @{});
+        });
     });
 }

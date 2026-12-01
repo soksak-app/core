@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-65: The native library records a change of the screen parameters, which a Dock change makes, as `native.screen.changed`, and the idle window check measures a span again when one falls in it. Validation: the native activity test, the event class tables test, and e2e/idle-window with a forced Dock change on the three hosts.
 - F1774-66: The idle window check waits for the release through recordings of at most 8 s each, below the 10 s bound of a window request. Validation: e2e/idle-window passes on the three hosts with no error record.
 - F1774-64: The covered capture check takes the visibility changes of the region document at its first visible report and judges the changes after it. Validation: e2e/capture-covered passes on the three hosts.
 - F1774-63: The idle window check starts its span 30 s after its preparation, after the termination watchdog of WebKit for closed web content processes. Validation: e2e/idle-window passes on wailsv3 and mygo; the tauriv2 run counted a Dock change, F1774-65.

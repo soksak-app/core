@@ -54,6 +54,15 @@ const EXCLUSIONS = [
       ["capture.requests", "capture.refreshes", "stall_watch.capture_turns"].includes(event.fields?.source)) },
 ];
 
+/**
+ * AppKit answers a change of the screen parameters, which a change of the Dock (an inserted tile, such as a Continuity suggestion)
+ * or of a display makes, in a turn of the main thread of every application; the native library records it as
+ * `native.screen.changed` (docs/spec/logging.md#entrances). That turn is no work of the application, and the turn starts before the
+ * record, so a span from whose start to the answer of the clock after its stop such a record falls is measured again, at most
+ * SPAN_ATTEMPTS times.
+ */
+const SPAN_ATTEMPTS = 3;
+
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
 
 for (const app of Object.values(APPS)) {
@@ -87,41 +96,53 @@ for (const app of Object.values(APPS)) {
       assert.notEqual(waiting.frames, null, "the recording that waits for the release did not start");
       assert.notEqual(await waiting.stop({ after: Number(until) / 1e6 }), null, "the recording that waits for the release did not stop");
     }
-    const window = await s.get("host.window");
-    if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
-      throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);
+    const measure = async () => {
+      const window = await s.get("host.window");
+      if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
+        throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);
+      }
+      // The recording plans twice the refreshes of the span at the rate of the display now; a display that delivers fewer fails the
+      // count below, whatever its rate.
+      const planMs = Math.ceil(2 * IDLE_REFRESHES * 1000 / window.refreshRate);
+      const before = await clock(s);
+      const recording = await s.record({ gap: 1000, seconds: Math.ceil(planMs / 1000) + 2 });
+      assert.notEqual(recording.frames, null, "the recording did not start");
+      const offsets = currentEventOffsets(app.configDir);
+      const notices = (await s.get("host.log")).notices;
+      // A summary of a counted source holds the deliveries since the summary before it, so the flush stores the deliveries before the
+      // span and a summary in the span counts only deliveries in the span (docs/spec/logging.md#entrances).
+      await s.flushLog();
+      const from = await clock(s);
+      const to = from + BigInt(planMs) * 1_000_000n;
+      // The stop waits on the host for the still at the end of the span, on the capture clock: the Mach clock in milliseconds.
+      const stop = await recording.stop({ after: Number(to) / 1e6 });
+      assert.notEqual(stop, null, "the recording did not stop");
+      const after = await clock(s);
+      await s.flushLog();
+      const { events } = readEvents(app.configDir, offsets);
+      const { refreshes, skewNs } = alignClocks(JSON.parse(readFileSync(stop.displayLink, "utf8")), { before, after });
+      const span = idleSpan({ refreshes, events, from, to, exclusions: EXCLUSIONS });
+      const published = (await s.get("host.log")).notices - notices;
+      t.diagnostic(`${app.name}: ${span.refreshes} refreshes in ${planMs} ms at ${window.refreshRate} Hz, clock skew ${skewNs} ns, ` +
+        `frame steps ${window.frames === null ? "not recorded by this host" : "recorded"}, ${published} notices published from the ` +
+        `start to the end of the measurement, work ${JSON.stringify(span.work)}, excluded ${JSON.stringify(span.excluded)}`);
+      assert.ok(span.refreshes >= IDLE_REFRESHES,
+        `the display delivered ${span.refreshes} refreshes in the span, fewer than the ${IDLE_REFRESHES} the check judges`);
+      for (const { afterNs, record, fields } of span.records) {
+        t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
+      }
+      const screen = events.filter((event) => event.event === "native.screen.changed" && BigInt(event.mono_ns) > from && BigInt(event.mono_ns) <= after);
+      return { span, screen };
+    };
+    let span;
+    for (let attempt = 1; ; attempt++) {
+      const result = await measure();
+      span = result.span;
+      if (result.screen.length === 0) break;
+      t.diagnostic(`${app.name}: the screen parameters changed in span ${attempt} (${result.screen.length} native.screen.changed), so the span is measured again`);
+      assert.ok(attempt < SPAN_ATTEMPTS, `the screen parameters changed in each of ${SPAN_ATTEMPTS} idle spans`);
     }
-    // The recording plans twice the refreshes of the span at the rate of the display now; a display that delivers fewer fails the
-    // count below, whatever its rate.
-    const planMs = Math.ceil(2 * IDLE_REFRESHES * 1000 / window.refreshRate);
-    const before = await clock(s);
-    const recording = await s.record({ gap: 1000, seconds: Math.ceil(planMs / 1000) + 2 });
-    assert.notEqual(recording.frames, null, "the recording did not start");
-    const offsets = currentEventOffsets(app.configDir);
-    const notices = (await s.get("host.log")).notices;
-    // A summary of a counted source holds the deliveries since the summary before it, so the flush stores the deliveries before the
-    // span and a summary in the span counts only deliveries in the span (docs/spec/logging.md#entrances).
-    await s.flushLog();
-    const from = await clock(s);
-    const to = from + BigInt(planMs) * 1_000_000n;
-    // The stop waits on the host for the still at the end of the span, on the capture clock: the Mach clock in milliseconds.
-    const stop = await recording.stop({ after: Number(to) / 1e6 });
     await releaseHold();
-    assert.notEqual(stop, null, "the recording did not stop");
-    const after = await clock(s);
-    await s.flushLog();
-    const { events } = readEvents(app.configDir, offsets);
-    const { refreshes, skewNs } = alignClocks(JSON.parse(readFileSync(stop.displayLink, "utf8")), { before, after });
-    const span = idleSpan({ refreshes, events, from, to, exclusions: EXCLUSIONS });
-    const published = (await s.get("host.log")).notices - notices;
-    t.diagnostic(`${app.name}: ${span.refreshes} refreshes in ${planMs} ms at ${window.refreshRate} Hz, clock skew ${skewNs} ns, ` +
-      `frame steps ${window.frames === null ? "not recorded by this host" : "recorded"}, ${published} notices published from the ` +
-      `start to the end of the measurement, work ${JSON.stringify(span.work)}, excluded ${JSON.stringify(span.excluded)}`);
-    assert.ok(span.refreshes >= IDLE_REFRESHES,
-      `the display delivered ${span.refreshes} refreshes in the span, fewer than the ${IDLE_REFRESHES} the check judges`);
-    for (const { afterNs, record, fields } of span.records) {
-      t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
-    }
     assert.deepEqual(span.work, {}, `${app.name} wrote records in an idle span of ${span.refreshes} refreshes`);
   });
 }

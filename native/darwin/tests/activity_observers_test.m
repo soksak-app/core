@@ -74,11 +74,12 @@ int main(void) { @autoreleasepool {
         [center postNotificationName:NSWindowDidBecomeMainNotification object:window];
         [center postNotificationName:NSWindowDidChangeOcclusionStateNotification object:window];
         [center postNotificationName:NSTextInputContextKeyboardSelectionDidChangeNotification object:nil];
+        [center postNotificationName:NSApplicationDidChangeScreenParametersNotification object:NSApp];
     });
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     for (NSDictionary *event in events) [names addObject:event[@"name"]];
     NSArray *want = @[@"native.app.activated", @"native.app.deactivated", @"native.window.key", @"native.window.resign_key",
-        @"native.window.main", @"native.window.occlusion", @"native.input.source_changed"];
+        @"native.window.main", @"native.window.occlusion", @"native.input.source_changed", @"native.screen.changed"];
     check([names isEqualToArray:want], [NSString stringWithFormat:@"the events are %@ (want %@)", names, want]);
     for (NSDictionary *event in events) check([event[@"level"] intValue] == 2, [NSString stringWithFormat:@"%@ is at the level info", event[@"name"]]);
     NSDictionary *deactivated = events.count > 1 ? events[1][@"fields"] : @{};

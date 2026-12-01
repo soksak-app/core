@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-65: native 라이브러리는 Dock 변화가 만드는 screen parameter 변화를 `native.screen.changed`로 기록하고, idle window check는 구간에 그것이 있으면 구간을 다시 잰다. 검증: native activity test, event class 표 test, 세 host에서 Dock 변화를 강제한 e2e/idle-window.
 - F1774-66: idle window check는 window request의 10 s 한도 아래인 각 최대 8 s의 recording들로 release를 기다린다. 검증: e2e/idle-window가 error 기록 없이 세 host에서 통과한다.
 - F1774-64: covered capture check는 region document의 visibility 변화 수를 첫 visible 보고에서 잡고 그 뒤의 변화를 판단한다. 검증: e2e/capture-covered가 세 host에서 통과한다.
 - F1774-63: idle window check는 준비 30 s 뒤, 닫힌 web content process에 대한 WebKit의 termination watchdog 뒤에 구간을 시작한다. 검증: e2e/idle-window가 wailsv3와 mygo에서 통과한다; tauriv2 실행은 Dock 변화를 셌다, F1774-65.
