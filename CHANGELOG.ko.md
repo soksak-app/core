@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-62: Rust surface test의 window는 `close_window`가 받는 `MainWindow` 값이므로, test에서 window를 닫는 데 unsafe 호출이 필요 없다. 검증: Rust format과 clippy check, `make test-tauriv2`가 통과한다.
 - F1774-61: Go와 Rust host의 `host.stall.sampled`는 system sample의 시간 `sample_ms`를 가진다. 검증: 두 host의 stall sample test가 그 field 없이 실패했고 그 field와 함께 통과한다.
 - F1774-60: hosts 명세는 C10 행에 Rust command line의 placed event test를 나열하고, mygo adapter test는 contract case를 부르고, tauriv2의 두 view test는 unsafe window close를 unsafe block에서 부른다. 검증: `check-host-files`, `test-mygo`와 두 view test가 통과한다.
 - F1774-59: footprint test는 darwin test 폴더로 옮기고, 주석은 보이는 한국어 text를 영어로 부르고, nullish default 11개는 이유를 말하고, native observe test의 window는 owner를 유지한다. 검증: check-platform-files, comment-language, fallbacks, native-windows, process table test와 `make -C native/darwin test`가 통과한다.

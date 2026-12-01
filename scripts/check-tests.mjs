@@ -2744,7 +2744,7 @@ const FEATURE_LINKS = [
   {
     id: "F1277",
     implementation: [
-      { file: "packages/host/rust/tests/support/platform/darwin/surface_drawing.rs", symbol: "pub unsafe fn close_window(window: *mut c_void) -> Result<(), String> {" },
+      { file: "packages/host/rust/tests/support/platform/darwin/surface_drawing.rs", symbol: "pub fn close_window(window: MainWindow) -> Result<(), String> {" },
     ],
     tests: [
       { file: "packages/host/rust/tests/surface_fixture_test.rs", id: "a_shown_surface_sends_the_drawing_state_of_its_region" },

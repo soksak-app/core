@@ -159,7 +159,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
     let (native, main) = platform::surface_drawing::create_main_window()?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
-        native as usize,
+        native.address(),
         main as usize,
         Ok(1),
     ));
@@ -218,20 +218,20 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
                 // The view restarts while the tab is hidden, which begins a new generation (documents.rs), and the layout selects the tab.
                 records.images.begin_generation(SURFACE);
                 surfaces::sync(&window, layout_request(true)?)?;
-                wait_for_drawing_state(config.path(), native as usize, 0, "selecting the hidden tab after its restart")?;
+                wait_for_drawing_state(config.path(), native.address(), 0, "selecting the hidden tab after its restart")?;
                 return Ok(());
             }
             // The layout that shows the surface sends the drawing state of its region. The sends run on a routine thread that
             // reports no event to the test, so the test waits for their lines in the requests of the echo sidecar.
             surfaces::sync(&window, layout_request(true)?)?;
-            wait_for_drawing_state(config.path(), native as usize, 0, "showing the surface")?;
+            wait_for_drawing_state(config.path(), native.address(), 0, "showing the surface")?;
             if phase == Phase::Mounted {
                 // The mounted page opens its document, which begins a new generation of the surface (documents.rs). A region that
                 // does not draw keeps its drawing flag, so the generation sends no new state while the window is occluded: the
                 // last state must still judge the platform occlusion state, and no event is waited for.
                 records.images.begin_generation(SURFACE);
                 surfaces::sync(&window, layout_request(true)?)?;
-                wait_for_drawing_state(config.path(), native as usize, 0, "the mounted page and the layout after it")?;
+                wait_for_drawing_state(config.path(), native.address(), 0, "the mounted page and the layout after it")?;
             }
             Ok(())
         })();
@@ -239,8 +239,7 @@ fn shown_surface_sends_drawing_state(phase: Phase) -> Result<(), String> {
         window.state::<WindowSidecars>().stop();
         checked
     });
-        // SAFETY: native is the window of create_main_window, which this test closes once.
-        let closed = unsafe { platform::surface_drawing::close_window(native) };
+        let closed = platform::surface_drawing::close_window(native);
         frontend.destroyed();
         // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
         platform::surface_drawing::drain_ui_queue();

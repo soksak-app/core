@@ -38,9 +38,20 @@ fn native_error(text: *const std::ffi::c_char) -> Result<(), String> {
     }
 }
 
+/// A window of create_main_window. Only create_main_window makes one and close_window takes it, so a value is a window that
+/// is open, and the window is closed at most once.
+pub struct MainWindow(*mut c_void);
+
+impl MainWindow {
+    /// The address of the native window, as the platform of the host names a window.
+    pub fn address(&self) -> usize {
+        self.0 as usize
+    }
+}
+
 /// A real window of 500 by 400 points with its main page loaded, and the main webview of that window. The platform of the
 /// host holds the main webview as the root of the window. It runs on the main thread, because the native layer does.
-pub fn create_main_window() -> Result<(*mut c_void, *mut c_void), String> {
+pub fn create_main_window() -> Result<(MainWindow, *mut c_void), String> {
     objc2::rc::autoreleasepool(|_| {
         let platform: &'static dyn Platform = platform::current()?;
         let mut window: *mut c_void = std::ptr::null_mut();
@@ -71,17 +82,14 @@ pub fn create_main_window() -> Result<(*mut c_void, *mut c_void), String> {
         wait.join()
             .map_err(|_| "the load wait panicked".to_string())??;
         platform.set_main_webview(window as usize, main as usize)?;
-        Ok((window, main))
+        Ok((MainWindow(window), main))
     })
 }
 
 /// Closes the window of create_main_window on the main thread.
-///
-/// # Safety
-///
-/// `window` is a window that create_main_window returned and that is not closed yet.
-pub unsafe fn close_window(window: *mut c_void) -> Result<(), String> {
-    objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window) }))
+pub fn close_window(window: MainWindow) -> Result<(), String> {
+    // SAFETY: a MainWindow is a window that create_main_window opened and that no call closed, because this call takes it.
+    objc2::rc::autoreleasepool(|_| native_error(unsafe { sp_host_test_window_close(window.0) }))
 }
 
 /// Runs the run loop of the main thread for one short turn, so the work that the platform delivers there, such as the

@@ -147,7 +147,7 @@ fn a_reload_records_each_live_view_with_its_surface() -> Result<(), String> {
     let (native, main) = platform::surface_drawing::create_main_window()?;
     let (app, framework) = test_framework::application_with_queue();
     let frontend = Arc::new(test_framework::FixtureFrontend::with_main_webview(
-        native as usize,
+        native.address(),
         main as usize,
         Ok(1),
     ));
@@ -211,8 +211,7 @@ fn a_reload_records_each_live_view_with_its_surface() -> Result<(), String> {
             Ok(())
         })()
     });
-        // SAFETY: native is the window of create_main_window, which this test closes once.
-        let closed = unsafe { platform::surface_drawing::close_window(native) };
+        let closed = platform::surface_drawing::close_window(native);
         frontend.destroyed();
         // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
         platform::surface_drawing::drain_ui_queue();
