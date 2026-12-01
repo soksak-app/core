@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-58: The idle window check waits for the release turns of WebKit and AppKit through a recording that stops after a still of the host, not through a fixed sleep. Validation: `check-app-tests` passes and e2e/idle-window passes on wailsv3, tauriv2 and mygo.
 - F1774-57: The steps of a drag of the main page of the Wails and Tauri hosts follow one another by one display period; the read of the refresh rate no longer lengthens each step.
 - F1774-6 to F1774-36: Validation: the window checks of these items pass in the full window check run and in the rerun of its failing files.
 - F1774-42: A closure step of the mygo host names the function of the host that called the framework adapter instead of the adapter, and a closure of a framework goroutine names that goroutine instead of the Go runtime (framework fork soksak.27).

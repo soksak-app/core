@@ -7,7 +7,6 @@
 // so it uses neither the pointer nor the focus of a person and does not depend on the frontmost application.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
 import test from "node:test";
 
 import { APPS, holdCovered, open } from "@soksak/window-check/app.mjs";
@@ -71,7 +70,13 @@ for (const app of Object.values(APPS)) {
     const release = [prepared + FRAME_CHANGE_UPDATE_NS, ...loads.map((event) => BigInt(event.mono_ns) + NETWORK_ACTIVITY_RELEASE_NS)]
       .reduce((latest, end) => (end > latest ? end : latest));
     const now = await clock(s);
-    if (release > now) await sleep(Number((release - now) / 1_000_000n) + 1);
+    if (release > now) {
+      // No event tells that these turns ran, so the check waits for the display: a recording that stops after the still that the
+      // host requested after the release ends after it, on the host clock (diagnostics.capture.stop with after).
+      const waiting = await s.record({ gap: 1000, seconds: Math.ceil(Number(release - now) / 1e9) + 2 });
+      assert.notEqual(waiting.frames, null, "the recording that waits for the release did not start");
+      assert.notEqual(await waiting.stop({ after: Number(release) / 1e6 }), null, "the recording that waits for the release did not stop");
+    }
     const window = await s.get("host.window");
     if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
       throw new Error(`host.window.refreshRate is ${JSON.stringify(window.refreshRate)}`);

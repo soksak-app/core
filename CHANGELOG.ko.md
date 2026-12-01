@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-58: idle window check는 WebKit과 AppKit의 해제 turn을 고정 sleep이 아니라 host의 still 뒤에 멈추는 녹화로 기다린다. 검증: `check-app-tests`가 통과하고 e2e/idle-window가 wailsv3, tauriv2, mygo에서 통과한다.
 - F1774-57: Wails와 Tauri host의 메인 페이지 drag 단계가 display period 하나 간격으로 이어진다. refresh rate 읽기가 더 이상 단계마다 간격을 늘이지 않는다.
 - F1774-6부터 F1774-36: 검증: 이 항목들의 window check가 전체 window check run과 그 실패 파일의 재실행에서 통과한다.
 - F1774-42: mygo host의 closure step은 adapter 대신 framework adapter를 호출한 host의 함수를 이름으로 쓰고, framework goroutine의 closure는 Go runtime 대신 그 goroutine을 이름으로 쓴다(framework fork soksak.27).
