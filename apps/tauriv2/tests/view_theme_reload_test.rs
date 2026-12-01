@@ -195,7 +195,8 @@ fn a_view_created_after_a_main_page_reload_applies_the_current_theme() -> Result
             Ok(())
         })()
     });
-        let closed = platform::surface_drawing::close_window(native);
+        // SAFETY: native is the window of create_main_window, which this test closes once.
+        let closed = unsafe { platform::surface_drawing::close_window(native) };
         frontend.destroyed();
         // The window close queues the close of its surfaces and documents on the UI thread; the store ends after that work ran.
         platform::surface_drawing::drain_ui_queue();

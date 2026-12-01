@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-60: hosts 명세는 C10 행에 Rust command line의 placed event test를 나열하고, mygo adapter test는 contract case를 부르고, tauriv2의 두 view test는 unsafe window close를 unsafe block에서 부른다. 검증: `check-host-files`, `test-mygo`와 두 view test가 통과한다.
 - F1774-59: footprint test는 darwin test 폴더로 옮기고, 주석은 보이는 한국어 text를 영어로 부르고, nullish default 11개는 이유를 말하고, native observe test의 window는 owner를 유지한다. 검증: check-platform-files, comment-language, fallbacks, native-windows, process table test와 `make -C native/darwin test`가 통과한다.
 - F1774-58: idle window check는 WebKit과 AppKit의 해제 turn을 고정 sleep이 아니라 host의 still 뒤에 멈추는 녹화로 기다린다. 검증: `check-app-tests`가 통과하고 e2e/idle-window가 wailsv3, tauriv2, mygo에서 통과한다.
 - F1774-57: Wails와 Tauri host의 메인 페이지 drag 단계가 display period 하나 간격으로 이어진다. refresh rate 읽기가 더 이상 단계마다 간격을 늘이지 않는다.

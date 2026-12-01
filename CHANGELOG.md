@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-60: The hosts specification lists the placed event test of the Rust command line in its C10 row, the mygo adapter test names its contract case, and two view tests of tauriv2 call the unsafe window close in an unsafe block. Validation: `check-host-files`, `test-mygo` and both view tests pass.
 - F1774-59: The footprint test moves to the darwin test folder, comments name visible Korean text in English, eleven nullish defaults state their reason, and a window of the native observe test keeps its owner. Validation: check-platform-files, comment-language, fallbacks, native-windows, the process table tests and `make -C native/darwin test` pass.
 - F1774-58: The idle window check waits for the release turns of WebKit and AppKit through a recording that stops after a still of the host, not through a fixed sleep. Validation: `check-app-tests` passes and e2e/idle-window passes on wailsv3, tauriv2 and mygo.
 - F1774-57: The steps of a drag of the main page of the Wails and Tauri hosts follow one another by one display period; the read of the refresh rate no longer lengthens each step.

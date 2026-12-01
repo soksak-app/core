@@ -167,6 +167,7 @@ func functionName(fn any) string { return runtime.FuncForPC(reflect.ValueOf(fn).
 
 // The step of a task that the host runs or posts through the adapter is named after the function of the host that called the adapter,
 // not after the adapter, so a recorded step names its source.
+// contract: mygo.framework.steps-are-named-after-their-caller
 func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
 	var mu sync.Mutex
