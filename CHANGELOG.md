@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- Retired checklist entry `F1341`: it is tracked as F1349, which records the same development-link requirement.
+- Retired checklist entry `F1347`: it is tracked as F1351, which records the same synthetic pointer event cost.
+- Retired checklist entry `F1469`: it duplicated F1462, which records the same page-wire case selection.
 - F1774-65: The native library records a change of the screen parameters, which a Dock change makes, as `native.screen.changed`, and the idle window check measures a span again when one falls in it. Validation: the native activity test, the event class tables test, and e2e/idle-window with a forced Dock change on the three hosts.
 - F1774-66: The idle window check waits for the release through recordings of at most 8 s each, below the 10 s bound of a window request. Validation: e2e/idle-window passes on the three hosts with no error record.
 - F1774-64: The covered capture check takes the visibility changes of the region document at its first visible report and judges the changes after it. Validation: e2e/capture-covered passes on the three hosts.
