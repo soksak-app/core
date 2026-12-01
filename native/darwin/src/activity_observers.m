@@ -114,5 +114,21 @@ void sp_observe_activity(void) {
         sp_observe_notification("activity.screen", SP_OBSERVE_STORED, NSApplicationDidChangeScreenParametersNotification, nil, nil, ^(NSNotification *note) {
             emit(SP_CLASS_LIFECYCLE, @"native.screen.changed", @{});
         });
+        // Launch Services sends a notification of the workspace to every application when any process starts, ends or changes its
+        // name, and AppKit answers it in a turn of the main thread; the record tells that turn from the work of the application.
+        sp_observe_workspace_notification("activity.workspace_notified", SP_OBSERVE_STORED, nil, ^(NSNotification *note) {
+            NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+            NSString *bundle = [app isKindOfClass:NSRunningApplication.class] ? app.bundleIdentifier : nil;
+            emit(SP_CLASS_LIFECYCLE, @"native.workspace.notified", @{@"name": note.name, @"bundle": bundle ?: NSNull.null});
+        });
+        // The window server reports a move of a window of the application in an AppKit event, and AppKit answers it with a timer
+        // that fires two seconds later in a turn of the main thread; the record tells that later turn from the work of the
+        // application.
+        sp_observe_local_monitor("activity.window_server_moved", SP_OBSERVE_STORED, NSEventMaskAppKitDefined, ^NSEvent *(NSEvent *event) {
+            if (event.subtype == NSEventSubtypeWindowMoved) {
+                emit(SP_CLASS_LIFECYCLE, @"native.window.server_moved", @{@"window": @(event.windowNumber)});
+            }
+            return event;
+        });
     });
 }

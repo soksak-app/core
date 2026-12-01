@@ -55,12 +55,18 @@ const EXCLUSIONS = [
 ];
 
 /**
- * AppKit answers a change of the screen parameters, which a change of the Dock (an inserted tile, such as a Continuity suggestion)
- * or of a display makes, in a turn of the main thread of every application; the native library records it as
- * `native.screen.changed` (docs/spec/logging.md#entrances). That turn is no work of the application, and the turn starts before the
- * record, so a span from whose start to the answer of the clock after its stop such a record falls is measured again, at most
- * SPAN_ATTEMPTS times.
+ * Other processes and the system make AppKit run turns of the main thread that are no work of the application, and the native library
+ * records what causes each (docs/spec/logging.md#entrances): a change of the screen parameters, which a change of the Dock or of a
+ * display makes (`native.screen.changed`), a notification of the workspace, which Launch Services posts when any process starts, ends
+ * or changes its name (`native.workspace.notified`), each answered in the turn of the record, and a move of a window that the window
+ * server reports (`native.window.server_moved`), which AppKit answers two seconds later. A span with such a turn, a record from the
+ * start of the span minus its delay to the answer of the clock after its stop, is measured again, at most SPAN_ATTEMPTS times.
  */
+const OUTSIDE = [
+  { event: "native.screen.changed", delayNs: 0n },
+  { event: "native.workspace.notified", delayNs: 0n },
+  { event: "native.window.server_moved", delayNs: 2_000_000_000n },
+];
 const SPAN_ATTEMPTS = 3;
 
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
@@ -131,16 +137,18 @@ for (const app of Object.values(APPS)) {
       for (const { afterNs, record, fields } of span.records) {
         t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
       }
-      const screen = events.filter((event) => event.event === "native.screen.changed" && BigInt(event.mono_ns) > from && BigInt(event.mono_ns) <= after);
-      return { span, screen };
+      const outside = events.filter((event) => OUTSIDE.some(({ event: name, delayNs }) => event.event === name &&
+        BigInt(event.mono_ns) + delayNs > from && BigInt(event.mono_ns) <= after));
+      return { span, outside };
     };
     let span;
     for (let attempt = 1; ; attempt++) {
       const result = await measure();
       span = result.span;
-      if (result.screen.length === 0) break;
-      t.diagnostic(`${app.name}: the screen parameters changed in span ${attempt} (${result.screen.length} native.screen.changed), so the span is measured again`);
-      assert.ok(attempt < SPAN_ATTEMPTS, `the screen parameters changed in each of ${SPAN_ATTEMPTS} idle spans`);
+      if (result.outside.length === 0) break;
+      t.diagnostic(`${app.name}: span ${attempt} holds turns of other processes or the system ` +
+        `(${result.outside.map((event) => `${event.event} ${JSON.stringify(event.fields)}`).join(", ")}), so the span is measured again`);
+      assert.ok(attempt < SPAN_ATTEMPTS, `each of ${SPAN_ATTEMPTS} idle spans holds turns of other processes or the system`);
     }
     await releaseHold();
     assert.deepEqual(span.work, {}, `${app.name} wrote records in an idle span of ${span.refreshes} refreshes`);

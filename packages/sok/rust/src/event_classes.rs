@@ -186,6 +186,8 @@ pub fn class_of(name: &str) -> Option<Class> {
         "native.window.occlusion" => Some(Class::Lifecycle),
         "native.window.resign_key" => Some(Class::Lifecycle),
         "native.window.resign_main" => Some(Class::Lifecycle),
+        "native.window.server_moved" => Some(Class::Lifecycle),
+        "native.workspace.notified" => Some(Class::Lifecycle),
         "page.log.clock" => Some(Class::Lifecycle),
         "page.log.dropped" => Some(Class::Lifecycle),
         "page.log.gated" => Some(Class::Lifecycle),

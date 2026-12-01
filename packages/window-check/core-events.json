@@ -6186,6 +6186,49 @@
       },
       "description": "AppKit posted the change of the screen parameters (NSApplicationDidChangeScreenParametersNotification), which a change of the Dock or of a display makes; AppKit answers it in a turn of the main thread."
     },
+    "native.workspace.notified": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bundle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "bundle"
+        ]
+      },
+      "description": "The workspace posted the notification name to the application, as Launch Services does when any process starts, ends or changes its name; bundle is the bundle identifier of the application that the notification names, null without one. AppKit answers it in a turn of the main thread."
+    },
+    "native.window.server_moved": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "window": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "window"
+        ]
+      },
+      "description": "The window server reported a move of the window, an AppKit event of the subtype NSEventSubtypeWindowMoved; AppKit answers it with a timer that fires two seconds later in a turn of the main thread."
+    },
     "native.input.query": {
       "layer": "native",
       "class": "input",

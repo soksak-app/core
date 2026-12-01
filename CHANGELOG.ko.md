@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-68-2: native 라이브러리는 `native.workspace.notified`와 `native.window.server_moved`를 기록하고, idle window check는 다른 process나 window server가 AppKit에 구간 안의 turn을 돌게 하면 구간을 다시 잰다. 검증: native/darwin/tests/activity_observers_test.m과 세 host에서 application을 띄운 e2e/idle-window.
 - F1774-68-1: stall watch heartbeat는 더 이상 main run loop를 깨우지 않아 idle 창에 turn을 더하지 않는다. 검증: native/darwin/tests/stall_watch_test.m.
 - F1774-69: e2e/plain-view의 content cadence check는 다른 process가 processor를 포화시키면 실패하고 그렇지 않으면 통과한다; 40 ms 한도는 그대로다. 검증: processor마다 `yes` process 하나를 둔 e2e/plain-view는 세 host에서 실패했고 없이는 통과했다.
 - F1774-67: event catalog가 `log.closed`의 source framework와 숫자 windows, ready를 나열해, audit이 host가 저장하는 각 exit request를 받아들인다. 검증: packages/log-contract/test/log-closed.test.mjs.

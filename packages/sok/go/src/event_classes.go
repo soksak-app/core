@@ -144,6 +144,8 @@ var eventClasses = map[string]Class{
 	"native.window.occlusion":                ClassLifecycle,
 	"native.window.resign_key":               ClassLifecycle,
 	"native.window.resign_main":              ClassLifecycle,
+	"native.window.server_moved":             ClassLifecycle,
+	"native.workspace.notified":              ClassLifecycle,
 	"page.log.clock":                         ClassLifecycle,
 	"page.log.dropped":                       ClassLifecycle,
 	"page.log.gated":                         ClassLifecycle,

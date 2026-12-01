@@ -118,5 +118,25 @@ int main(void) { @autoreleasepool {
     check([activated[@"previous_pid"] intValue] == previous.processIdentifier && [activated[@"previous_bundle"] isEqual:previous.bundleIdentifier],
         [NSString stringWithFormat:@"the activation names the application that was frontmost before it (%@, want %d %@)", activated,
             previous.processIdentifier, previous.bundleIdentifier]);
+
+    // A notification of the workspace, which another process causes when it starts a process or changes its name, and a window move
+    // that the window server reports in an AppKit event are recorded, so a check tells the turns that answer them from the work of
+    // the application.
+    NSEvent *moved = [NSEvent otherEventWithType:NSEventTypeAppKitDefined location:NSZeroPoint modifierFlags:0 timestamp:0
+        windowNumber:window.windowNumber context:nil subtype:NSEventSubtypeWindowMoved data1:0 data2:0];
+    NSArray<NSDictionary *> *outside = capturedEvents(^{
+        [NSWorkspace.sharedWorkspace.notificationCenter postNotificationName:@"NSWorkspaceApplicationNameDidChangeNotification"
+            object:NSWorkspace.sharedWorkspace userInfo:@{NSWorkspaceApplicationKey: previous}];
+        [NSApp sendEvent:moved];
+    });
+    NSDictionary *notified = nil, *serverMoved = nil;
+    for (NSDictionary *event in outside) {
+        if ([event[@"name"] isEqual:@"native.workspace.notified"]) notified = event[@"fields"];
+        if ([event[@"name"] isEqual:@"native.window.server_moved"]) serverMoved = event[@"fields"];
+    }
+    check([notified[@"name"] isEqual:@"NSWorkspaceApplicationNameDidChangeNotification"] && [notified[@"bundle"] isEqual:previous.bundleIdentifier],
+        [NSString stringWithFormat:@"a notification of the workspace is recorded with its name and the bundle of its application (%@)", notified]);
+    check([serverMoved[@"window"] intValue] == (int)window.windowNumber,
+        [NSString stringWithFormat:@"a window move that the window server reports is recorded with the window (%@)", serverMoved]);
     return failures == 0 ? 0 : 1;
 } }

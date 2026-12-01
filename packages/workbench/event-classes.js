@@ -131,6 +131,8 @@ const EXACT = new Map([
   ["native.window.occlusion", "lifecycle"],
   ["native.window.resign_key", "lifecycle"],
   ["native.window.resign_main", "lifecycle"],
+  ["native.window.server_moved", "lifecycle"],
+  ["native.workspace.notified", "lifecycle"],
   ["page.log.clock", "lifecycle"],
   ["page.log.dropped", "lifecycle"],
   ["page.log.gated", "lifecycle"],
