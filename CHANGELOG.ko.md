@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-92-2: `registry.surfaceDeclarations()`는 surface document의 entry만 나열하므로, view surface의 commit은 버리던 등록을 계산하려고 core element마다 main document를 검색하지 않는다. 검증: `exposure.test.mjs`가 변경 전 실패하고 변경 후 workbench unit test와 함께 통과한다. wailsv3의 e2e/workbench-capture 8회에 늦은 commit이 없었다.
 - F1774-92-1: native surface의 paint clip을 style node의 text 대신 `body::before`를 대신하는 애플리케이션 배경 element `.app-background`의 inline style에 쓴다. style sheet의 변경은 divider drag의 step마다 WebKit이 main page의 style resolver를 다시 만들고 모든 element의 style을 다시 계산하게 했다. 검증: `native-paint-clip.test.mjs`가 변경 전 실패하고 변경 후 workbench unit test와 함께 통과한다. `benchmark-page-layers`는 모든 변형의 graphics memory를 유지한다. wailsv3의 e2e/workbench-capture 8회에 늦은 commit이 없었다.
 - F1774-89: layout queue는 앞 배치의 표시 요청을 보낸 뒤 다음 배치를 시작한다. 이전에는 그 표시를 호출할 때 시작했다. 다음 배치의 준비는 페이지의 thread에서 문서를 측정하고, 요청 전에 시작하면 view drag에서 요청을 2~3 ms 늦춰 join된 view가 display frame 하나 늦게 표시됐다. 그려진 commit은 compositor의 `presentationRequested`로 요청을 알리고, host placement는 `presentSurfaces`를 보내거나 보내지 않을 때 그것을 끝내며, placement의 끝도 그것을 끝낸다. 검증: `layout-queue.test.mjs`, `host-chrome.test.mjs`, `compositor-presentation-request.test.mjs`는 이전 모듈에서 실패했고 통과한다.
 - F1774-89: `workbench.trace.surface.present`는 끝난 표시 요청마다 그 ticket과, 요청을 보낸 때, drawing notice를 보낸 때, 요청이 끝난 때의 page 시각을 기록하므로, frame trace는 layout step을 그리기, 표시 요청, drawing notice로 나눈다. 검증: page-wire case `placement-retained-views-retained`와 `view-start-handoff-file-open`은 기록이 없는 page에서 실패했고 통과한다. workbench 단위 테스트는 통과한다.

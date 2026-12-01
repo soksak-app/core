@@ -449,11 +449,15 @@ export function createRegistry({ call = null, report = null } = {}) {
       .flatMap(([key, kind]) => listed[key].filter((entry) => !entry.registered).map(({ name }) => ({ kind, name })));
   }
 
-  /** List in the declaration format. registered is added to each entry. */
-  function list() {
+  /**
+   * List in the declaration format. registered is added to each entry. With chosen, only the entries whose name it accepts are listed,
+   * so no other entry is read: the registration of a core element is a search of the main document.
+   */
+  function list(chosen = () => true) {
     const out = { status: [], commands: [], element: [] };
     const keyOf = Object.fromEntries(Object.entries(EXPOSE_KINDS).map(([key, kind]) => [kind, key]));
     for (const [key, { kind, declaration }] of declared) {
+      if (!chosen(declaration.name)) continue;
       out[keyOf[kind]].push({
         ...declaration,
         registered: surfaceName(declaration.name)
@@ -835,15 +839,8 @@ export function createRegistry({ call = null, report = null } = {}) {
     }),
 
     list,
-    surfaceDeclarations() {
-      const listed = list();
-      const onlySurface = (entry) => surfaceDocumentEntry(entry.name);
-      return {
-        status: listed.status.filter(onlySurface),
-        commands: listed.commands.filter(onlySurface),
-        element: listed.element.filter(onlySurface),
-      };
-    },
+    // Each commit of a view surface hands these declarations to the host, so they list only the entries of a surface document.
+    surfaceDeclarations: () => list(surfaceDocumentEntry),
   };
 }
 

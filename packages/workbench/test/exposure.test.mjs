@@ -343,6 +343,30 @@ test("the surface menu command is owned by the main document", { timeout: 5000 }
   assert.deepEqual(made.surfaceDeclarations().commands, [], "the menu was handed to the view document");
 });
 
+test("the declarations of a surface document read no element of the main document", { timeout: 5000 }, () => {
+  const made = createRegistry();
+  made.declare("core", coreExposes());
+  made.element("core.fixture.button");
+  made.element("core.fixture.row");
+  // Each commit of a view surface hands these declarations to the host, so in a divider drag a read of every core element of the
+  // main document ran in every step (F1774-92).
+  const selectors = [];
+  const original = document.querySelectorAll;
+  document.querySelectorAll = function (selector) { selectors.push(selector); return original.call(this, selector); };
+  let declarations;
+  try {
+    declarations = made.surfaceDeclarations();
+  } finally {
+    document.querySelectorAll = original;
+  }
+  assert.deepEqual(selectors, [], "the declarations of a surface document read the elements of the main document");
+  assert.deepEqual(declarations, {
+    status: [{ name: "core.surface.document", description: "Registered by surface pages.", schema: {}, registered: false }],
+    commands: [],
+    element: [],
+  });
+});
+
 test("a view rectangle uses the selected surface's current applied origin once", { timeout: 5000 }, async () => {
   const local = { x: 12, y: 24, width: 80, height: 30 };
   const made = coreRegistry(open("exposure-registry-view-rectangle"));
