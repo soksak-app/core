@@ -124,10 +124,17 @@ function sizeText(size) {
 }
 
 /**
- * A modification time in milliseconds since the epoch as text in the local time zone. The view writes its text in Korean, so the
- * time takes the Korean form, whatever the locale of the system.
+ * A modification time in milliseconds since the epoch as text in the local time zone, in the Korean form of the text of the view:
+ * `year/month/day 오전|오후 hour:minute:second` with a 12-hour clock. The view composes the text from the fields of the date because
+ * the ko-KR form of Intl.DateTimeFormat changes with the ICU data of the runtime (ICU 78 writes `1970. 1. 1.`, ICU 79 `1970/1/1`).
  */
-const timeText = (modified) => new Date(modified).toLocaleString("ko-KR");
+function timeText(modified) {
+  const date = new Date(modified);
+  const two = (value) => String(value).padStart(2, "0");
+  const hours = date.getHours();
+  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()} ${hours < 12 ? "오전" : "오후"} ${hours % 12 || 12}:` +
+    `${two(date.getMinutes())}:${two(date.getSeconds())}`;
+}
 
 /** Draws the list and, while the view is open, updates the view of the host. */
 function draw() {
