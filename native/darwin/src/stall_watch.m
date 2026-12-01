@@ -63,11 +63,12 @@ static void observeRunLoop(void) {
     });
 }
 
-// Sends the block of a heartbeat to the main run loop and wakes it, and returns whether the run loop waited right before the wake.
-// A send that the watch decided while it read the run loop awake reaches a wait when the run loop starts its wait between that
-// read and the wake, which no ordering of the two threads rules out; that send is no send into a wait, because the watch sent
-// nothing to a run loop that it read waiting. Only a send that the watch decides in a wait (countInWait) is counted as one.
-static bool sendHeartbeat(bool countInWait) {
+// Sends the block of a heartbeat to the main run loop and returns whether the run loop waited right before the send. A heartbeat
+// that the watch decided while it read the run loop awake does not wake the run loop: a run loop that turns runs the block in that
+// turn or the next, and a run loop that started its wait between the read and the send runs it at its next wake, so the heartbeat
+// adds no turn to an idle run loop, and the next heartbeat reads the wait. Only the fault injection of the checks, a send that the
+// watch decides in a wait (inWaitInjection), wakes the run loop and is counted as a send into a wait.
+static bool sendHeartbeat(bool inWaitInjection) {
     CFRunLoopRef loop = CFRunLoopGetMain();
     CFRunLoopPerformBlock(loop, kCFRunLoopCommonModes, ^{
         atomic_store(&lastAnswer, sp_mono_ns());
@@ -75,8 +76,10 @@ static bool sendHeartbeat(bool countInWait) {
     });
     atomic_fetch_add(&heartbeatsSent, 1);
     bool inWait = atomic_load(&runLoopWaits);
-    if (countInWait && inWait) atomic_fetch_add(&heartbeatsSentInWait, 1);
-    CFRunLoopWakeUp(loop);
+    if (inWaitInjection) {
+        if (inWait) atomic_fetch_add(&heartbeatsSentInWait, 1);
+        CFRunLoopWakeUp(loop);
+    }
     return inWait;
 }
 

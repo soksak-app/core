@@ -43,6 +43,10 @@ static dispatch_semaphore_t waitStarted;
 
 static void awaitSignal(dispatch_semaphore_t semaphore) { dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER); }
 
+// wakeArmed makes the next wake of the main run loop signal woke.
+static _Atomic int wakeArmed;
+static dispatch_semaphore_t woke;
+
 // watchBlocked is signaled each time the watch is counted as blocked in sp_stall_await_awake, before it blocks: no event of the
 // system tells that a thread blocks, so the watch calls the hook of the check (docs/spec/logging.md, stalls).
 static dispatch_semaphore_t watchBlocked;
@@ -65,6 +69,10 @@ int main(void) { @autoreleasepool {
     waitStarted = dispatch_semaphore_create(0);
     sp_observe_run_loop("stall_watch_test.waits", SP_OBSERVE_COUNT, CFRunLoopGetMain(), kCFRunLoopBeforeWaiting, true, LONG_MAX, ^{
         if (atomic_exchange(&waitArmed, 0)) dispatch_semaphore_signal(waitStarted);
+    });
+    woke = dispatch_semaphore_create(0);
+    sp_observe_run_loop("stall_watch_test.wakes", SP_OBSERVE_COUNT, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{
+        if (atomic_exchange(&wakeArmed, 0)) dispatch_semaphore_signal(woke);
     });
 
     // The run loop waits, and a thread sends 16 heartbeats from the start of the wait. The stop of the run is its one wake, and the
@@ -225,6 +233,7 @@ int main(void) { @autoreleasepool {
     // started, which the observer of the check after the observer of the watch signals.
     dispatch_semaphore_t mainAwake = dispatch_semaphore_create(0);
     heartbeatHeld = dispatch_semaphore_create(0);
+    __block BOOL heartbeatWoke = NO;
     uint64_t raceSentBefore = 0, raceSentInWaitBefore = 0, raceAnsweredBefore = 0;
     sp_stall_counts(&raceSentBefore, &raceSentInWaitBefore, &raceAnsweredBefore);
     atomic_store(&waitArmed, 0);
@@ -237,12 +246,18 @@ int main(void) { @autoreleasepool {
     onWorker(^{
         awaitSignal(mainAwake);
         sp_stall_set_send_hook_for_test(holdHeartbeat);
+        atomic_store(&wakeArmed, 1);
         uint64_t a = 0, b = 0;
         sp_stall_heartbeat(&a, &b);
         sp_stall_set_send_hook_for_test(NULL);
+        // No event tells that a wake did not come, so the worker waits one second for the wake that the send would cause; a run
+        // loop that the system schedules late can only make the wait end without the wake.
+        heartbeatWoke = dispatch_semaphore_wait(woke, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC)) == 0;
+        atomic_store(&wakeArmed, 0);
         stopMain();
     });
     check(runUntilStopped(), @"the heartbeat that read an awake run loop ends with the stop of the run");
+    check(!heartbeatWoke, @"a heartbeat that read an awake run loop does not wake the run loop that started to wait before the send");
     uint64_t raceSent = 0, raceSentInWait = 0, raceAnswered = 0;
     sp_stall_counts(&raceSent, &raceSentInWait, &raceAnswered);
     check(raceSent - raceSentBefore == 1 && raceSentInWait == raceSentInWaitBefore,
