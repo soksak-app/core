@@ -36,6 +36,8 @@ const FRAME_CHANGE_UPDATE_NS = 5_000_000_000n;
  * preparation ends, so the span starts this long after the preparation ended.
  */
 const WEB_CONTENT_TERMINATION_WATCHDOG_NS = 30_000_000_000n;
+/** The longest wait of one recording that waits for the release, below the 10 s bound of a window request. */
+const WAIT_STEP_NS = 8_000_000_000n;
 /** The policy of the check stores every class at the level debug, so a record of any work in the span is stored. */
 const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
 /**
@@ -76,13 +78,14 @@ for (const app of Object.values(APPS)) {
     const loads = readEvents(app.configDir, started).events.filter((event) => event.event === "native.document.load_ended");
     const release = [prepared + FRAME_CHANGE_UPDATE_NS, prepared + WEB_CONTENT_TERMINATION_WATCHDOG_NS, ...loads.map((event) => BigInt(event.mono_ns) + NETWORK_ACTIVITY_RELEASE_NS)]
       .reduce((latest, end) => (end > latest ? end : latest));
-    const now = await clock(s);
-    if (release > now) {
-      // No event tells that these turns ran, so the check waits for the display: a recording that stops after the still that the
-      // host requested after the release ends after it, on the host clock (diagnostics.capture.stop with after).
-      const waiting = await s.record({ gap: 1000, seconds: Math.ceil(Number(release - now) / 1e9) + 2 });
+    // No event tells that these turns ran, so the check waits for the display: a recording that stops after the still that the
+    // host requested after the release ends after it, on the host clock (diagnostics.capture.stop with after). A window request
+    // without a result for 10 s is an error record (docs/spec/endpoint.md), so each recording waits at most WAIT_STEP_NS.
+    for (let now = await clock(s); release > now; now = await clock(s)) {
+      const until = release - now > WAIT_STEP_NS ? now + WAIT_STEP_NS : release;
+      const waiting = await s.record({ gap: 1000, seconds: Math.ceil(Number(until - now) / 1e9) + 2 });
       assert.notEqual(waiting.frames, null, "the recording that waits for the release did not start");
-      assert.notEqual(await waiting.stop({ after: Number(release) / 1e6 }), null, "the recording that waits for the release did not stop");
+      assert.notEqual(await waiting.stop({ after: Number(until) / 1e6 }), null, "the recording that waits for the release did not stop");
     }
     const window = await s.get("host.window");
     if (!(Number.isFinite(window.refreshRate) && window.refreshRate > 0)) {
