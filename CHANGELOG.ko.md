@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-83: Wails adapter는 recording이 도는 동안 상한 있는 queue로 step 기록을 보고하고, queue가 가득 찬 기록은 lost로 센다. 검증: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests가 바꾸기 전에는 한도에서 끝났고 이제 통과한다.
 - F1774-82: Wails adapter는 host가 main thread에 넘긴 각 step을 host.frame.step으로 기록하고, platform clock은 첫 읽기 전에 native library를 올린다. 검증: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests가 바꾸기 전에 실패했고 이제 통과한다.
 - F1774-81: Go host는 앞에 둔 창을, 그 front 전에 열려 나중에 show되는 창 위에 유지한다(window_order.go). 그래서 첫 화면 뒤에 show되는 mygo 창이 나중 요청의 앞을 더는 가져가지 않는다. 검증: TestALateFirstShowLeavesTheWindowThatTheHostFrontedAfterItInFront가 바꾸기 전에 실패했고 이제 통과한다.
 - F1774-70-12: diagnostics.drag는 각 단계를 맞춘 refresh rate인 `rates`를 답하고, e2e/plain-view와 그 benchmark의 content cadence는 화면 rate가 바뀐 drag를 실패시키는 대신 각 간격을 그 순간의 rendering 주기로 판정한다(`periods`를 받는 contentCadence, periodAt). 검증: layout-timing.test.mjs는 바꾸기 전 module에서 load되지 않았고, 이제 60, 120, 50 Hz 화면을 오가는 drag를 포함해 14 test를 통과한다. Go와 Rust drag test가 통과한다.

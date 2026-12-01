@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-83: The Wails adapter reports its step records through a bounded queue while the recording runs, and counts a record that finds the queue full as lost. Validation: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests ended at its limit before the change and passes.
 - F1774-82: The Wails adapter records each step that the host hands to the main thread as host.frame.step, and the platform clock loads the native library before its first read. Validation: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests failed before the change and passes.
 - F1774-81: The Go host keeps the window that it put in front above a window that opened before that front and shows later (window_order.go), so a mygo window, which shows after its first screen, no longer takes the front from a later request. Validation: TestALateFirstShowLeavesTheWindowThatTheHostFrontedAfterItInFront failed before the change and passes.
 - F1774-70-12: diagnostics.drag answers `rates`, the refresh rate that paced each step, and the content cadence of e2e/plain-view and its benchmark judges each interval by the rendering period of its moment (contentCadence with `periods`, periodAt) instead of failing a drag whose display rate changed. Validation: layout-timing.test.mjs failed to load on the unchanged module and passes 14 tests, including drags across 60, 120 and 50 Hz displays; the Go and Rust drag tests pass.
