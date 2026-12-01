@@ -18,9 +18,7 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     const opened = await openPlainView(s,
       () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"] }));
-    const { refreshRate } = await s.get("host.window");
     const traced = await dragAndWiden(t, s, opened, { capture: true });
-    assert.equal((await s.get("host.window")).refreshRate, refreshRate, "the refresh rate of the display of the window changed during the drag");
     const run = traced.action.dragged;
     const summary = sourceIntervalSummary(traced.contentFrames, run.ticks[0], run.ticks.at(-1));
     const directory = join(app.configDir, "logs", "plain-view-benchmark");
@@ -29,7 +27,8 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: source intervals ${JSON.stringify(summary)}, recording ${run.frameDir}`);
     assert.ok(summary.count > 1, "the gesture has too few source frames");
     const [from, end] = [run.ticks[0], run.ticks.at(-1)];
-    const cadence = contentCadence(traced.contentFrames, { from, to: end, period: pageRenderingPeriod(refreshRate), ticks: run.ticks });
+    // Each interval is judged by the rendering period of the refresh rate that the host read at the step of its moment.
+    const cadence = contentCadence(traced.contentFrames, { from, to: end, ticks: run.ticks, periods: run.rates.map(pageRenderingPeriod) });
     const { began } = traced.action;
     const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null || timeRange.upperMs < began),
       { end });

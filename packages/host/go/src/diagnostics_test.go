@@ -742,20 +742,21 @@ func TestARecordedDragTellsWhatFailedOfItsRecording(t *testing.T) {
 	window := 7
 	traced := []map[string]any{{"ticket": 1}}
 	ticks := []float64{1, 2}
+	rates := []int{60, 120}
 	cases := []struct {
 		name     string
 		recorded dragRecording
 		want     map[string]any
 	}{
 		{"a drag without a recording", dragRecording{},
-			map[string]any{"took": 100, "ticks": ticks, "layouts": traced}},
+			map[string]any{"took": 100, "ticks": ticks, "rates": rates, "layouts": traced}},
 		{"a recording that did not start", dragRecording{failure: "the recording did not start: no window"},
-			map[string]any{"took": 100, "ticks": ticks, "layouts": traced, "captureError": "the recording did not start: no window"}},
+			map[string]any{"took": 100, "ticks": ticks, "rates": rates, "layouts": traced, "captureError": "the recording did not start: no window"}},
 		{"a recording that started", dragRecording{frames: "/frames", window: &window},
-			map[string]any{"took": 100, "ticks": ticks, "layouts": traced, "frames": "/frames", "window": 7}},
+			map[string]any{"took": 100, "ticks": ticks, "rates": rates, "layouts": traced, "frames": "/frames", "window": 7}},
 	}
 	for _, c := range cases {
-		got := recordedDragResult(map[string]any{"took": 100}, ticks, traced, c.recorded)
+		got := recordedDragResult(map[string]any{"took": 100}, ticks, rates, traced, c.recorded)
 		if !reflect.DeepEqual(got, c.want) {
 			t.Fatalf("%s: result %#v, want %#v", c.name, got, c.want)
 		}
@@ -837,6 +838,10 @@ func TestPageLegsPaceEachStepByTheRefreshRateReadAtThatStep(t *testing.T) {
 	for i, tick := range ticks {
 		if tick.Error != "" {
 			t.Fatalf("step %d failed: %s", i, tick.Error)
+		}
+		// Each step carries the rate that it was paced by, which the result of the drag reports with its time.
+		if want := map[bool]int{true: 60, false: 120}[i < 3]; tick.rate != want {
+			t.Fatalf("step %d carries the rate %d, want %d, the rate read at that step", i, tick.rate, want)
 		}
 		if tick.Last {
 			lasts++

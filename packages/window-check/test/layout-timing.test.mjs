@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, pageRenderingPeriod, dragTrips, lastInputLatency, sentAt,
+  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, pageRenderingPeriod, periodAt, dragTrips, lastInputLatency, sentAt,
   stepCommitDelays,
 } from "../layout-timing.mjs";
 
@@ -168,32 +168,54 @@ test("the rendering period of a page is the display period up to 60 Hz and the w
 });
 
 test("the content frames of a view drag follow one another within 1.5 rendering periods", () => {
+  const each = (ticks, period) => ({ ticks, periods: ticks.map(() => period) });
   const frames = [frame(0, 100), frame(100, 110), frame(116, 120), frame(140, 130), frame(500, 130)];
-  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }), { count: 3, intervals: [16, 24], period: 16, failures: [] });
+  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, ...each([100, 116, 132], 16) }),
+    { count: 3, intervals: [16, 24], periods: [16, 16], failures: [] });
   // One missed update in fewer than eight intervals is more than one in eight.
-  assert.deepEqual(contentCadence([frame(100, 110), frame(133, 120)], { from: 100, to: 170, period: 16.5, ticks: [100, 116] }).failures,
-    ["1 of 1 content intervals were longer than 1.5 rendering periods of 16.5 ms, more than 0, one in eight rounded down"]);
+  assert.deepEqual(contentCadence([frame(100, 110), frame(133, 120)], { from: 100, to: 170, ...each([100, 116], 16.5) }).failures,
+    ["1 of 1 content intervals were longer than 1.5 rendering periods of their moment, more than 0, one in eight rounded down"]);
   // One missed update among eight intervals is a single slip of one period, which passes.
   const slipped = [100, 116, 132, 165, 181, 197, 213, 229, 245].map((at, index) => frame(at, 110 + index));
   const steps = [100, 116, 132, 148, 164, 180, 196, 212, 228, 244];
-  assert.deepEqual(contentCadence(slipped, { from: 100, to: 250, period: 16, ticks: steps }).failures, []);
+  assert.deepEqual(contentCadence(slipped, { from: 100, to: 250, ...each(steps, 16) }).failures, []);
   // Two missed updates in a row fail, though each interval is within 2.5 periods.
   const twice = [100, 116, 149, 182, 198, 214, 230, 246, 262, 278, 294, 310, 326, 342, 358, 374, 390, 406].map((at, index) => frame(at, 110 + index));
-  assert.deepEqual(contentCadence(twice, { from: 100, to: 410, period: 16, ticks: [100, 116, 132, 148] }).failures,
+  assert.deepEqual(contentCadence(twice, { from: 100, to: 410, ...each([100, 116, 132, 148], 16) }).failures,
     ["the content frames at 149 ms and 182 ms followed the frames before them after 33 ms and 33 ms, two missed rendering updates in a row"]);
   // An interval over 2.5 periods misses more than one update.
   const long = [100, 116, 158, 174, 190, 206, 222, 238, 254].map((at, index) => frame(at, 110 + index));
-  assert.deepEqual(contentCadence(long, { from: 100, to: 260, period: 16, ticks: steps }).failures,
+  assert.deepEqual(contentCadence(long, { from: 100, to: 260, ...each(steps, 16) }).failures,
     ["the content frame at 158 ms followed the frame before it after 42 ms, more than 2.5 rendering periods of 16 ms"]);
   // At 120 Hz the same rule follows the shorter period.
-  assert.deepEqual(contentCadence([frame(100, 110), frame(117, 120)], { from: 100, to: 170, period: 8.25, ticks: [100, 108] }).failures,
-    ["1 of 1 content intervals were longer than 1.5 rendering periods of 8.25 ms, more than 0, one in eight rounded down"]);
-  assert.deepEqual(contentCadence([frame(100, 110)], { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }).failures,
+  assert.deepEqual(contentCadence([frame(100, 110), frame(117, 120)], { from: 100, to: 170, ...each([100, 108], 8.25) }).failures,
+    ["1 of 1 content intervals were longer than 1.5 rendering periods of their moment, more than 0, one in eight rounded down"]);
+  assert.deepEqual(contentCadence([frame(100, 110)], { from: 100, to: 170, ...each([100, 116, 132], 16) }).failures,
     ["the view drew 1 content frames during the drag, fewer than 2"]);
   // A drag that gave no new size within 1.5 periods gave the view nothing to draw.
-  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, period: 16, ticks: [100, 130] }).failures,
+  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, ...each([100, 130], 16) }).failures,
     ["the step of the drag at 130 ms followed the step before it after 30 ms, more than 1.5 rendering periods of 16 ms"]);
-  assert.throws(() => contentCadence(frames, { from: 100, to: 170 }), /the rendering period undefined is not a positive number/);
+  assert.throws(() => contentCadence(frames, { from: 100, to: 170, ticks: [100, 116] }),
+    /the rendering periods undefined are not one positive number for each of the 2 steps/);
+  assert.throws(() => contentCadence(frames, { from: 100, to: 170, ticks: [100, 116], periods: [16] }),
+    /the rendering periods \[16\] are not one positive number for each of the 2 steps/);
+});
+
+test("each content interval of a drag is judged by the rendering period at its moment, also when the display changes", () => {
+  // The window moves from a 60 Hz display to a 120 Hz display at 148 ms: the steps before it are paced by 16.7 ms, the steps after it
+  // by 8.33 ms, and the page renders at 16.7 ms on both (pageRenderingPeriod).
+  const ticks = [100, 116.7, 133.3, 150, 158.3, 166.7, 175, 183.3, 191.7, 200];
+  const periods = ticks.map((tick) => (tick < 148 ? pageRenderingPeriod(60) : pageRenderingPeriod(120)));
+  const steady = [100, 116.7, 133.3, 150, 166.7, 183.3, 200].map((at, index) => frame(at, 110 + index));
+  assert.deepEqual(contentCadence(steady, { from: 100, to: 200, ticks, periods }).failures, []);
+  // A display of 240 Hz renders the page at 16.7 ms too; a display of 50 Hz at 20 ms, so after a change to it an interval of 20 ms is
+  // one update, which an interval of 16.7 ms would judge as a slip.
+  const slower = ticks.map((tick) => (tick < 148 ? pageRenderingPeriod(60) : pageRenderingPeriod(50)));
+  const fiftyHz = [100, 116.7, 133.3, 150, 170, 190, 210].map((at, index) => frame(at, 110 + index));
+  assert.deepEqual(contentCadence(fiftyHz, { from: 100, to: 210, ticks: [...ticks.slice(0, 4), 170, 190, 210],
+    periods: [...slower.slice(0, 4), 20, 20, 20] }).failures, []);
+  assert.equal(periodAt(ticks, periods, 90), periods[0], "a time before the first step has the period of the first step");
+  assert.equal(periodAt(ticks, periods, 160), pageRenderingPeriod(120));
 });
 
 test("the view draws its final size within 40 ms after the drag when that size differs from the last size of the drag", () => {

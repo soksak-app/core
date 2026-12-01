@@ -9,7 +9,7 @@ import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
-import { contentAfterChange, contentCadence, contentConvergence, pageRenderingPeriod } from "@soksak/window-check/layout-timing.mjs";
+import { contentAfterChange, contentCadence, contentConvergence, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
 import { fresh, rightSidebar } from "./fixture.mjs";
 import { dragAndWiden, openPlainView } from "./benchmark/cases/plain-view.mjs";
 
@@ -64,10 +64,11 @@ function transactionStages(ticks, layouts, contentFrames) {
  * commits of the layout transactions (`begun`, `presented`, `committed`), the content frames (`content`, at the middle of their
  * interval) and the resizes that the document of the view observed for them (`resized`), so a missed rendering update tells which stage of the chain left its period without new content.
  */
-function missedUpdates(ticks, layouts, contentFrames, { from, to, period }) {
+function missedUpdates(ticks, layouts, contentFrames, { from, to, periods }) {
   const at = ({ timeRange }) => (timeRange.lowerMs + timeRange.upperMs) / 2;
   const during = contentFrames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
   return during.slice(1).flatMap((frame, index) => {
+    const period = periodAt(ticks, periods, frame.frameTimeMs);
     if (frame.frameTimeMs - during[index].frameTimeMs <= 1.5 * period) return [];
     const [start, end] = [at(during[index]), at(frame)];
     const events = [
@@ -88,15 +89,15 @@ for (const app of Object.values(APPS)) {
         () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"], settings: rightSidebar() }));
       const before = processes(USAGE);
       const startedMs = performance.now();
-      // The display period of the window, read before and after the drag: a display change during the drag changes the period.
-      const { refreshRate } = await s.get("host.window");
       const traced = await dragAndWiden(t, s, opened);
-      assert.equal((await s.get("host.window")).refreshRate, refreshRate, "the refresh rate of the display of the window changed during the drag");
       t.diagnostic(`${app.name}: over the drag and the card change (${Math.round(performance.now() - startedMs)} ms), ` +
         usageOver(before, processes(USAGE), s.client.endpoint.pid));
       const { dragged, began, changed } = traced.action;
       const [from, end] = [dragged.ticks[0], dragged.ticks.at(-1)];
-      const cadence = contentCadence(traced.contentFrames, { from, to: end, period: pageRenderingPeriod(refreshRate), ticks: dragged.ticks });
+      // Each step carries the refresh rate of the display of the window at that step, so each interval is judged by the rendering
+      // period of its moment, also when the window changes display during the drag.
+      const periods = dragged.rates.map(pageRenderingPeriod);
+      const cadence = contentCadence(traced.contentFrames, { from, to: end, ticks: dragged.ticks, periods });
       // The frames of the card change, from the beginning of its first layout, are not frames of the drag: the view can draw the new
       // size before that layout is sent.
       const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null
@@ -104,10 +105,10 @@ for (const app of Object.values(APPS)) {
       t.diagnostic(`${app.name}: the transactions of the drag as [step to beginning, then from the beginning to the window frame, to ` +
         `the resize of the document and to the commit] ms: ${JSON.stringify(transactionStages(dragged.ticks, dragged.layouts, traced.contentFrames))}`);
       for (const missed of missedUpdates(dragged.ticks, dragged.layouts, traced.contentFrames,
-        { from, to: end, period: pageRenderingPeriod(refreshRate) })) {
+        { from, to: end, periods })) {
         t.diagnostic(`${app.name}: a missed rendering update, in ms from the content frame before it: ${missed}`);
       }
-      t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${refreshRate} Hz; final size ` +
+      t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${JSON.stringify([...new Set(dragged.rates)])} Hz; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
       assert.deepEqual([...cadence.failures, ...converged.failures], [], "the content frames of the drag");
       assert.ok(changed !== null, "the card size change sent no layout");

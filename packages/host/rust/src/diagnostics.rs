@@ -1543,7 +1543,7 @@ fn drag(
     let ticking = window.clone();
     // The layout trace and the time of each step are the record of every drag, on the clock of diagnostics.clock, so a check
     // judges the drag by them. A trace that does not start or end fails the drag.
-    let sent = std::sync::Arc::new(std::sync::Mutex::new(Vec::<f64>::new()));
+    let sent: SentSteps = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
     let traced = (|| {
         let clock = platform::current().map_err(internal)?;
         let run = Arc::new(LayoutTraceRun { endpoint: false });
@@ -1594,12 +1594,12 @@ fn drag(
                 |previous| {
                     // The period is read from the display that shows the window at the moment of the step, so a window
                     // that moves between a 60 Hz and a 120 Hz display follows the display it is on.
-                    let period =
-                        step_period(exposure::window_refresh_rate(window).map_err(internal)?)?;
+                    let rate = exposure::window_refresh_rate(window).map_err(internal)?;
+                    let period = step_period(rate)?;
                     let taken = next_step(previous, period, start.elapsed(), std::thread::sleep);
                     if let Some(platform) = clock {
                         match (platform.capture_clock(), recorded.lock()) {
-                            (Ok(now), Ok(mut ticks)) => ticks.push(now),
+                            (Ok(now), Ok(mut ticks)) => ticks.push((now, rate)),
                             (Err(error), _) => log_error("drag tick clock", error),
                             (_, Err(error)) => log_error("drag tick clock", error),
                         }
@@ -1654,9 +1654,14 @@ fn drag(
             Value::Null => Map::new(),
             _ => return Err(internal("the page drag result is not an object")),
         };
-        // default: a lock that a panicking thread poisoned still holds the pointer ticks of the drag, which are
-        // only read; the panic hook records the panic.
-        let ticks = sent.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        let (ticks, rates) = sent
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the pointer ticks of the drag, which are
+            // only read; the panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .iter()
+            .copied()
+            .unzip();
         let recording = frames.as_ref().map(|(frames, recorded)| DragRecording {
             frames: frames.to_string_lossy().into_owned(),
             window: json!(recorded),
@@ -1664,6 +1669,7 @@ fn drag(
         Ok(Value::Object(recorded_drag_result(
             merged,
             ticks,
+            rates,
             layouts,
             recording,
             capture_error.take(),
@@ -1692,17 +1698,20 @@ struct DragRecording {
     window: Value,
 }
 
-/// Adds to the result of a drag the time of each step, its layout trace and its recording: a recording that started adds frames
-/// and window, and captureError tells what failed of the recording. The recording is the log of the drag, so the drag does not
+/// Adds to the result of a drag the time of each step, the refresh rate that paced each step (rates, in the order of ticks),
+/// its layout trace and its recording: a recording that started adds frames and window, and captureError tells what failed of
+/// the recording. The recording is the log of the drag, so the drag does not
 /// fail on it.
 fn recorded_drag_result(
     mut result: Map<String, Value>,
     ticks: Vec<f64>,
+    rates: Vec<Option<u64>>,
     layouts: Value,
     recording: Option<DragRecording>,
     capture_error: Option<String>,
 ) -> Map<String, Value> {
     result.insert("ticks".into(), json!(ticks));
+    result.insert("rates".into(), json!(rates));
     result.insert("layouts".into(), layouts);
     if let Some(recording) = recording {
         result.insert("frames".into(), Value::String(recording.frames));
@@ -1835,6 +1844,9 @@ fn stop_after_settled<T, L>(
     (settled, stop())
 }
 
+/// The capture clock time of each step of a drag and the refresh rate that paced it.
+type SentSteps = std::sync::Arc<std::sync::Mutex<Vec<(f64, Option<u64>)>>>;
+
 /// Sends the steps of the 2 × times one-way legs of a drag of ms milliseconds to the page as diagnostics-tick events. Each
 /// leg runs until ms has passed on the clock of the drag. Each step comes one display period after the one before, the
 /// period the window has at the moment of the step, so the length of a step follows the display the window is on. A failed
@@ -1844,7 +1856,7 @@ fn tick(
     times: u64,
     ms: f64,
     clock: Option<&'static dyn platform::Platform>,
-    sent: std::sync::Arc<std::sync::Mutex<Vec<f64>>>,
+    sent: SentSteps,
 ) {
     crate::routine::spawn_named("diagnostics-ticks", move || {
         let began = Instant::now();
@@ -1856,10 +1868,10 @@ fn tick(
             || began.elapsed(),
             |step| {
                 let payload = match step {
-                    Ok((fraction, last)) => {
+                    Ok((fraction, last, rate)) => {
                         if let Some(platform) = clock {
                             match (platform.capture_clock(), sent.lock()) {
-                                (Ok(now), Ok(mut ticks)) => ticks.push(now),
+                                (Ok(now), Ok(mut ticks)) => ticks.push((now, rate)),
                                 (Err(error), _) => log_error("drag tick clock", error),
                                 (_, Err(error)) => log_error("drag tick clock", error),
                             }
@@ -1881,8 +1893,8 @@ fn tick(
 }
 
 /// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step is due one display period after the
-/// step before, the period of the window at the moment of the step, and then calls send with its fraction and whether it ends
-/// the leg; the time of the read of the rate is part of that period, and a step that was sent late is the start of the period
+/// step before, the period of the window at the moment of the step, and then calls send with its fraction, whether it ends
+/// the leg and the rate that paced it; the time of the read of the rate is part of that period, and a step that was sent late is the start of the period
 /// of the next. A failed read calls send with the error and ends the drag. send returns false when the window can no longer receive, which ends the run.
 fn send_legs(
     times: u64,
@@ -1890,17 +1902,19 @@ fn send_legs(
     mut refresh_rate: impl FnMut() -> Result<Option<u64>, String>,
     mut wait: impl FnMut(Duration),
     clock: impl Fn() -> Duration,
-    mut send: impl FnMut(Result<(f64, bool), String>) -> bool,
+    mut send: impl FnMut(Result<(f64, bool, Option<u64>), String>) -> bool,
 ) {
     let span = ms / 1000.0;
     for _ in 0..2 * times {
         let began = clock();
         let mut due = began;
         loop {
-            let period = match refresh_rate()
-                .and_then(|rate| step_period(rate).map_err(|error| error.message))
-            {
-                Ok(period) => period,
+            let (period, rate) = match refresh_rate().and_then(|rate| {
+                step_period(rate)
+                    .map(|period| (period, rate))
+                    .map_err(|error| error.message)
+            }) {
+                Ok(paced) => paced,
                 Err(message) => {
                     send(Err(message));
                     return;
@@ -1916,7 +1930,7 @@ fn send_legs(
             let elapsed = (clock() - began).as_secs_f64();
             let last = elapsed >= span;
             let fraction = if last { 1.0 } else { elapsed / span };
-            if !send(Ok((fraction, last))) {
+            if !send(Ok((fraction, last, rate))) {
                 return;
             }
             if last {

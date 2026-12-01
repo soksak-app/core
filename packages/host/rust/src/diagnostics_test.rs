@@ -324,13 +324,23 @@ fn send_legs_paces_each_step_by_the_refresh_rate_read_at_that_step() {
         .iter()
         .map(|step| step.as_ref().expect("a step").1)
         .collect();
+    let paced: Vec<Option<u64>> = sends
+        .borrow()
+        .iter()
+        .map(|step| step.as_ref().expect("a step").2)
+        .collect();
+    assert_eq!(
+        paced,
+        [Some(120), Some(60), Some(60), Some(60)],
+        "each step carries the rate that paced it, which the result of the drag reports"
+    );
     assert_eq!(
         lasts,
         [false, true, false, true],
         "the last step of each leg"
     );
     for (index, step) in sends.borrow().iter().enumerate() {
-        let (fraction, last) = *step.as_ref().expect("a step");
+        let (fraction, last, _) = *step.as_ref().expect("a step");
         assert!(
             if last {
                 fraction == 1.0
@@ -515,27 +525,30 @@ fn a_recorded_drag_tells_what_failed_of_its_recording() {
         Value::Object(recorded_drag_result(
             took(),
             vec![1.0, 2.0],
+            vec![Some(60), Some(120)],
             traced(),
             None,
             None
         )),
-        json!({"took": 100, "ticks": [1.0, 2.0], "layouts": [{"ticket": 1}]})
+        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "layouts": [{"ticket": 1}]})
     );
     assert_eq!(
         Value::Object(recorded_drag_result(
             took(),
             vec![1.0, 2.0],
+            vec![Some(60), Some(120)],
             traced(),
             None,
             Some("the recording did not start: no window".into())
         )),
-        json!({"took": 100, "ticks": [1.0, 2.0], "layouts": [{"ticket": 1}],
+        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "layouts": [{"ticket": 1}],
             "captureError": "the recording did not start: no window"})
     );
     assert_eq!(
         Value::Object(recorded_drag_result(
             took(),
             vec![1.0],
+            vec![Some(120)],
             traced(),
             Some(DragRecording {
                 frames: "/frames".into(),
@@ -543,7 +556,7 @@ fn a_recorded_drag_tells_what_failed_of_its_recording() {
             }),
             None
         )),
-        json!({"took": 100, "ticks": [1.0], "layouts": [{"ticket": 1}], "frames": "/frames", "window": 7})
+        json!({"took": 100, "ticks": [1.0], "rates": [120], "layouts": [{"ticket": 1}], "frames": "/frames", "window": 7})
     );
 }
 
