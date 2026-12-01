@@ -86,8 +86,9 @@ static SPInputViewEnd *observeViewEnd(WKWebView *view, void (^ended)(SPInputView
 @interface SPInputWait : NSObject
 @property(nonatomic, copy) NSString *type;
 @property(nonatomic, copy) void (^done)(BOOL);
-// The receipts of the view, which hold the wait until it ends.
-@property(nonatomic, assign) SPInputReceipts *receipts;
+// The receipts of the view, which hold the wait until it ends. The wait retains them, because WebKit can report the end of its
+// mouse handling for the wait after the view released them with its registration and content controller.
+@property(nonatomic, retain) SPInputReceipts *receipts;
 @property(nonatomic, retain) WKWebView *view;
 @property(nonatomic, retain) SPInputViewEnd *viewEnd;
 // Whether the event of the wait was given to the view. A receipt before it is the receipt of an earlier event of the same type, such
@@ -95,7 +96,7 @@ static SPInputViewEnd *observeViewEnd(WKWebView *view, void (^ended)(SPInputView
 @property(nonatomic) BOOL sent;
 @end
 @implementation SPInputWait
-- (void)dealloc { [_type release]; [_done release]; [_view release]; [_viewEnd release]; [super dealloc]; }
+- (void)dealloc { [_type release]; [_done release]; [_receipts release]; [_view release]; [_viewEnd release]; [super dealloc]; }
 @end
 
 // The receipt waits of one web view. The user content controller retains this object.

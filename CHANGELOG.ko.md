@@ -5,6 +5,7 @@
 
 ## 2026-12-01
 - F1774-70-2: e2e/plain-view는 drag의 각 layout transaction 단계(앞 step, window frame, 문서의 resize, commit)를 기록한다. 검증: e2e/plain-view 단일 파일 실행.
+- F1774-77: receipt wait는 web view의 receipts를 retain하므로 view가 닫힌 뒤 WebKit이 보고하는 mouse handling 끝은 해제된 object를 읽지 않는다. 검증: native/darwin/tests/webview_input_late_drain_test.m.
 - F1774-76: 지울 수 없는 temporary folder의 test는 system이 주는 error code와 상관없이 run이 자기 folder를 이름 붙인 error로 거절하는지 판정한다. 검증: scripts/test/test-runner.test.mjs.
 - F1774-75: Makefile recipe test는 Makefile이 cargo를 찾듯 CARGO_HOME의 bin 폴더를 앞에 둔 PATH에서 rustup을 찾으므로 package manager가 설치한 rustup도 찾는다. 검증: scripts/test/makefile-recipes.test.mjs.
 - F1774-74: process의 runnable time과 performance core CPU time test는 darwin의 system test이므로 어떤 공통 test 파일도 platform을 고르지 않는다. 검증: packages/window-check/test/platform/darwin/system/process-runnable.test.mjs와 scripts/test/soksak-scripts.test.mjs의 platform audit.

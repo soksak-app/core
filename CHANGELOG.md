@@ -5,6 +5,7 @@
 
 ## 2026-12-01
 - F1774-70-2: e2e/plain-view states the stages of each layout transaction of the drag: the step before it, the window frame, the resize of the document and the commit. Validation: single-file runs of e2e/plain-view.
+- F1774-77: A receipt wait retains the receipts of its web view, so the end of the mouse handling that WebKit reports after the view closed reads no released object. Validation: native/darwin/tests/webview_input_late_drain_test.m.
 - F1774-76: The test of an unremovable temporary folder judges that the run rejects with the error that names its own folder, whatever error code the system gives. Validation: scripts/test/test-runner.test.mjs.
 - F1774-75: The Makefile recipe tests look rustup up on the PATH with the bin folder of CARGO_HOME in front, as the Makefile looks up cargo, so a rustup that a package manager installed is found. Validation: scripts/test/makefile-recipes.test.mjs.
 - F1774-74: The test of the runnable time and the CPU time on the performance cores of processes is a system test of darwin, so no common test file selects a platform. Validation: packages/window-check/test/platform/darwin/system/process-runnable.test.mjs and the platform audit of scripts/test/soksak-scripts.test.mjs.

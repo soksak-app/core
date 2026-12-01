@@ -306,6 +306,7 @@ NATIVE_TESTS = observe_test \
   input_reference_test \
   mouse_buttons_test \
   webview_input_receipts_test \
+  webview_input_late_drain_test \
   webview_input_records_test \
   window_facts_test \
   window_occlusion_test \
