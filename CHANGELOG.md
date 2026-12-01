@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1208-3: The Go host endpoint announces the application version 0.0.61, and the version audit reads a `const` application version declaration. Validation: the version audit test failed on a `const` declaration of another version before the change and passes after it; `node scripts/check-versions.mjs` passes.
 - F1774-62: The window of the Rust surface tests is a `MainWindow` value that `close_window` takes, so closing it needs no unsafe call in a test. Validation: the Rust format and clippy checks and `make test-tauriv2` pass.
 - F1774-61: `host.stall.sampled` carries `sample_ms`, the time of the system sample, on the Go and Rust hosts. Validation: the stall sample tests of both hosts failed without the field and pass with it.
 - F1774-60: The hosts specification lists the placed event test of the Rust command line in its C10 row, the mygo adapter test names its contract case, and two view tests of tauriv2 call the unsafe window close in an unsafe block. Validation: `check-host-files`, `test-mygo` and both view tests pass.

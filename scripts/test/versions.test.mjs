@@ -46,7 +46,12 @@ test("version audit rejects a Go host whose application version is another versi
   assert.deepEqual(auditVersions([
     { path: "packages/host/a/src/host.go", text: 'package a\n\nvar (\n\tapplicationVersion = "0.0.0"\n)\n' },
     { path: "packages/host/b/src/host.go", text: `package b\n\nvar applicationVersion = "${RELEASE}"\n` },
-  ]), [`packages/host/a/src/host.go: version "0.0.0" must be ${RELEASE}`]);
+    { path: "packages/host/c/src/host.go", text: 'package c\n\nconst applicationVersion = "0.0.1"\n' },
+    { path: "packages/host/d/src/host.go", text: `package d\n\nconst applicationVersion = "${RELEASE}"\n` },
+  ]), [
+    `packages/host/a/src/host.go: version "0.0.0" must be ${RELEASE}`,
+    `packages/host/c/src/host.go: version "0.0.1" must be ${RELEASE}`,
+  ]);
 });
 
 test("Cargo version reading ignores dependency versions outside [package]", { timeout: 1000 }, () => {

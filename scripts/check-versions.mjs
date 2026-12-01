@@ -38,7 +38,7 @@ export function goCoreVersion(text) {
 
 /** The applicationVersion declared by Go host.go. It is the application version used by the endpoint. undefined if absent. */
 export function goApplicationVersion(text) {
-  return text.match(/^\s*(?:var\s+)?applicationVersion\s*=\s*"([^"]*)"\s*$/m)?.[1];
+  return text.match(/^\s*(?:(?:var|const)\s+)?applicationVersion\s*=\s*"([^"]*)"\s*$/m)?.[1];
 }
 
 /** The string that key declares in Info.plist. undefined if absent. */
