@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { auditLogDirectories, catalogOf, installedSidecarCatalogs } from '../check-events.mjs';
+import { auditLogDirectories, catalogCopyFindings, catalogOf, installedSidecarCatalogs } from '../check-events.mjs';
 
 const fieldSchema = (properties = {}, required = Object.keys(properties)) => ({
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -231,4 +231,20 @@ test('the event catalog declares the removal of a native local monitor with its 
   assert.equal(removed.class, 'lifecycle');
   assert.equal(removed.level, 'info');
   assert.deepEqual(removed.fields.required, ['source', 'kind', 'mode', 'removals']);
+});
+
+test('the copy of the catalog that the window checks read equals the catalog, and a copy that differs is a finding that names the command', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'events-copy-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs', 'spec'), { recursive: true });
+  mkdirSync(join(root, 'packages', 'window-check'), { recursive: true });
+  writeFileSync(join(root, 'docs', 'spec', 'events.json'), JSON.stringify(catalog, null, 2));
+  writeFileSync(join(root, 'packages', 'window-check', 'core-events.json'), JSON.stringify(catalog, null, 2));
+  assert.deepEqual(catalogCopyFindings(root), []);
+  const stale = { ...catalog, events: { ...catalog.events } };
+  delete stale.events['host.window.event'];
+  writeFileSync(join(root, 'packages', 'window-check', 'core-events.json'), JSON.stringify(stale, null, 2));
+  assert.deepEqual(catalogCopyFindings(root),
+    ['packages/window-check/core-events.json: differs from docs/spec/events.json; run make create-events']);
+  assert.deepEqual(catalogCopyFindings(join(import.meta.dirname, '..', '..')), [], 'the copy of this repository');
 });

@@ -21,6 +21,16 @@ const CATALOG = 'docs/spec/events.json';
 // The event source declaration of this repository: its emitters, its excluded paths and its entrances (docs/spec/logging.md#event-sources).
 const EVENT_SOURCES = 'scripts/event-sources.json';
 
+// The copy of the catalog that the window checks read (packages/window-check/catalog.mjs), which `make create-events` writes.
+const CATALOG_COPY = 'packages/window-check/core-events.json';
+
+/** The finding that the copy of the catalog under root differs from the catalog, or none. */
+export function catalogCopyFindings(root) {
+  const catalog = readFileSync(join(root, CATALOG), 'utf8');
+  const copy = readFileSync(join(root, CATALOG_COPY), 'utf8');
+  return copy === catalog ? [] : [`${CATALOG_COPY}: differs from ${CATALOG}; run make create-events`];
+}
+
 /** The text of the tracked sources of this repository that can emit events, by path. */
 export const repositorySources = () => trackedSources(ROOT);
 
@@ -62,6 +72,7 @@ function main(argv) {
     return findings.length === 0 ? 0 : 1;
   }
   const { findings, declared, sites } = catalogReport(ROOT, CATALOG, EVENT_SOURCES);
+  findings.push(...catalogCopyFindings(ROOT));
   for (const finding of findings) process.stderr.write(`${finding}\n`);
   process.stdout.write(findings.length === 0 ? `Event catalog checks passed: ${declared} declared events, emit sites: ${sites}\n` : `Event catalog checks failed: ${findings.length} findings, emit sites: ${sites}\n`);
   return findings.length === 0 ? 0 : 1;
