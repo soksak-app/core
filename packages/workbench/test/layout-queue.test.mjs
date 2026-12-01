@@ -234,3 +234,73 @@ test("a failed cancellation is reported with the failure of the draw", { timeout
     cancel: async () => { throw new Error("cancel refused"); },
   }), /draw failed; cancelling layout: cancel refused/);
 });
+
+// The next layout prepares while the presentation before it waits for its drawing, and draws only after that presentation ends, so the
+// rendering update that the presentation waits for shows the drawing of its own layout (docs/spec/native-surfaces.md#placement-sequence).
+test("the next layout prepares while the presentation before it waits and draws after that presentation", { timeout: 1000 }, async () => {
+  const queue = createLayoutQueue({ failed: assert.fail, superseded: assert.fail });
+  const calls = [];
+  const first = Promise.withResolvers();
+  const secondPrepared = Promise.withResolvers();
+  const layout = (name, presented) => (turn) => drawPrepared({
+    ...turn,
+    epoch: 1, current: () => 1,
+    prepare: async () => { calls.push(`${name} prepare`); if (name === "second") secondPrepared.resolve(); },
+    draw: () => { calls.push(`${name} draw`); },
+    frame: async (work) => work(),
+    presented: () => { calls.push(`${name} present`); return presented; },
+    cancel: assert.fail,
+  });
+  const one = queue.run(layout("first", first.promise));
+  const two = queue.run(layout("second", Promise.resolve()));
+  await secondPrepared.promise;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls, ["first prepare", "first draw", "first present", "second prepare"],
+    "the next layout did not prepare while the presentation before it waited, or drew before that presentation ended");
+  first.resolve();
+  await Promise.all([one, two]);
+  assert.deepEqual(calls.slice(4), ["second draw", "second present"]);
+  assert.equal(await queue.wait(), true);
+});
+
+test("the wait for the drawn layout includes the presentation of the newest layout", { timeout: 1000 }, async () => {
+  const queue = createLayoutQueue({ failed: assert.fail, superseded: assert.fail });
+  const presentation = Promise.withResolvers();
+  let presented = false;
+  queue.run((turn) => drawPrepared({
+    ...turn,
+    epoch: 1, current: () => 1,
+    prepare: async () => {},
+    draw: () => {},
+    frame: async (work) => work(),
+    presented: () => presentation.promise.then(() => { presented = true; }),
+    cancel: assert.fail,
+  }));
+  const waited = queue.wait();
+  await new Promise((resolve) => setImmediate(resolve));
+  presentation.resolve();
+  assert.equal(await waited, true);
+  assert.equal(presented, true, "the wait ended before the presentation of the newest layout");
+});
+
+test("a failed presentation is reported while the next layout runs", { timeout: 1000 }, async () => {
+  const reported = [];
+  const queue = createLayoutQueue({ failed: (error) => reported.push(error.message), superseded: assert.fail });
+  const presentation = Promise.withResolvers();
+  const step = (presented) => (turn) => drawPrepared({
+    ...turn,
+    epoch: 1, current: () => 1,
+    prepare: async () => {},
+    draw: () => {},
+    frame: async (work) => work(),
+    presented: () => presented,
+    cancel: assert.fail,
+  });
+  const one = queue.run(step(presentation.promise));
+  const two = queue.run(step(Promise.resolve()));
+  presentation.reject(new Error("the presentation failed"));
+  assert.deepEqual(await one, { status: "failed" });
+  await two;
+  assert.equal(await queue.wait(), true);
+  assert.deepEqual(reported, ["the presentation failed"]);
+});

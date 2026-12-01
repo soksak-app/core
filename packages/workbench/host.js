@@ -625,8 +625,9 @@ let heldStarts = new Map();
 let themeReply = null;
 // The view surfaces that the last placement deferred because they had not declared their composition.
 const waitingDeclaration = new Set();
-// Layout preparation and display form one transaction. The native compositor has only one active ticket per window,
-// so no next preparation is sent to the host between the two calls.
+// Layout preparation and display form one transaction. The native compositor has only one active ticket per window, so the next
+// preparation is sent only after the drawing notice and the presentation request of the layout before it: the host then holds that
+// preparation until the presentation before it commits (docs/spec/native-surfaces.md#layout-transaction).
 let layoutTurn = Promise.resolve();
 const layoutTurnStart = layoutTurn;
 let layoutFrame = layoutTurn;
@@ -665,11 +666,14 @@ async function syncSurfaces(request, surfaceModules, declarationBytes) {
   }
 }
 
+/* Runs operation after the placement operations before it. operation receives release, which lets the next placement operation run
+   before operation ends: a drawn placement releases its turn once its presentation request is sent, so the next preparation is sent
+   while that presentation waits for its drawing (docs/spec/native-surfaces.md#placement-sequence). */
 function orderedSurfacePlacement(operation) {
   const previous = surfacePlacementTurn;
   let release;
   surfacePlacementTurn = new Promise((resolve) => { release = resolve; });
-  return previous.then(operation).finally(release);
+  return previous.then(() => operation(release)).finally(release);
 }
 let layoutPresented = false;
 /* The keyboard calls (surfaceFocus) that the host has not answered, by their surface: each entry ends when the host answered or
@@ -835,7 +839,7 @@ export const surfaces = native ? {
     menuLanguage: (language) => tellInTurn("setMenuLanguage", language),
 
     place(record) {
-      return orderedSurfacePlacement(async () => {
+      return orderedSurfacePlacement(async (release) => {
         const viewRecords = record.surfaces.filter(({ surface }) => surface?.composition?.kind === "view");
         const surfaceModules = viewRecords.length ? await import("./surface-modules.js") : null;
         const mountedSurface = surfaceModules?.mountedSurface;
@@ -971,12 +975,12 @@ export const surfaces = native ? {
         }
         if (record.drawn && !layoutPresented) {
           const preparedLayout = Promise.all([layoutResult, layoutFrame]).then(([, frame]) => frame);
-          const presentedLayout = preparedLayout.then((frame) => {
+          const presentation = preparedLayout.then((frame) => {
             // The drawing of this layout is in the document and the reply of its preparation came, so the next rendering update shows
             // the drawing: the host presents this layout at the presentation of that update, which the drawing notice names
-            // (docs/spec/native-surfaces.md#drawing-presentation).
-            bridge.drawn(frame.ticket);
-            return tell("presentSurfaces", {
+            // (docs/spec/native-surfaces.md#drawing-presentation). posted ends when the page has posted the notice.
+            const posted = Promise.resolve(bridge.drawn(frame.ticket));
+            const reply = tell("presentSurfaces", {
               ticket: frame.ticket,
               placements: frame.placements,
               settled: request.settled,
@@ -984,10 +988,16 @@ export const surfaces = native ? {
               presentedChrome = frame.chrome;
               return placed;
             });
+            return { posted, reply };
           });
+          const presentedLayout = presentation.then(({ posted, reply }) => Promise.all([posted, reply]).then(([, placed]) => placed));
+          // The next preparation goes to the host after the drawing notice of this layout, so the host holds it until this layout commits
+          // instead of taking over the transaction that this drawing presents.
+          const sent = layoutStepEnd(presentation.then(({ posted }) => posted));
           layoutResult = presentedLayout;
           layoutPresented = true;
-          layoutTurn = layoutStepEnd(presentedLayout);
+          layoutTurn = sent;
+          sent.then(release);
         }
         // Handles the synchronization and the display call together so that a new synchronization does not replace the native ticket
         // before the previous ticket is committed.

@@ -1,4 +1,4 @@
-// Checks the order in which the surface synchronization places the window cover and starts the layout, and that a layout that started is not left when it fails.
+// Checks the order in which the surface synchronization places the window cover in the begun layout before its title bar and surfaces, and that a layout that started is not left when it fails.
 package host_test
 
 import (
@@ -11,17 +11,39 @@ import (
 )
 
 // contract: surfaces.sync.failure-leaves-no-begun-layout
-func TestRefusedWindowOverlayLeavesNoBegunLayout(t *testing.T) {
+func TestRefusedWindowOverlayCancelsTheBegunLayout(t *testing.T) {
 	var calls []string
-	err := host.RunLayout(func() error {
+	err := host.ApplyOrCancel(host.OverlaysThenTitlebar(func() error {
 		calls = append(calls, "overlays")
 		return errors.New("overlay refused")
+	}, func() (func() error, error) {
+		calls = append(calls, "titlebar")
+		return func() error { return nil }, nil
+	}), func() error {
+		calls = append(calls, "steps")
+		return nil
 	}, func() error {
-		calls = append(calls, "begin")
+		calls = append(calls, "cancel")
 		return nil
 	})
-	if err == nil || err.Error() != "overlay refused" || !reflect.DeepEqual(calls, []string{"overlays"}) {
-		t.Fatalf("RunLayout = %v, calls %v", err, calls)
+	if err == nil || err.Error() != "overlay refused" || !reflect.DeepEqual(calls, []string{"overlays", "cancel"}) {
+		t.Fatalf("a refused overlay in the begun layout = %v, calls %v", err, calls)
+	}
+	calls = nil
+	if err := host.ApplyOrCancel(host.OverlaysThenTitlebar(func() error {
+		calls = append(calls, "overlays")
+		return nil
+	}, func() (func() error, error) {
+		calls = append(calls, "titlebar")
+		return func() error { return nil }, nil
+	}), func() error {
+		calls = append(calls, "steps")
+		return nil
+	}, func() error {
+		t.Fatal("a successful layout cancelled")
+		return nil
+	}); err != nil || !reflect.DeepEqual(calls, []string{"overlays", "titlebar", "steps"}) {
+		t.Fatalf("the overlays of the begun layout = %v, calls %v", err, calls)
 	}
 }
 

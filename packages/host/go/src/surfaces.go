@@ -1302,9 +1302,7 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 				return err
 			}
 		}
-		began = RunLayout(func() error {
-			return setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays)
-		}, func() error {
+		began = func() error {
 			s.lastPreparation++
 			prepared.Ticket = s.lastPreparation
 			noteLayoutViewport(prepared.Ticket, req.Viewport)
@@ -1320,11 +1318,13 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 					var restore func() error
 					var gone []string
 					var placements []Placement
-					err := ApplyOrCancel(func() (func() error, error) {
+					err := ApplyOrCancel(OverlaysThenTitlebar(func() error {
+						return setWindowOverlays(framework.MainPage(), win.NativeWindow(), windowOverlays)
+					}, func() (func() error, error) {
 						var err error
 						chrome, restore, err = titlebarChrome(win.NativeWindow(), req.Titlebar)
 						return restore, err
-					}, func() error {
+					}), func() error {
 						var err error
 						gone, placements, err = s.apply(win, req)
 						return err
@@ -1337,7 +1337,7 @@ func (s *Surfaces) syncSurfaces(req SyncRequest) (PreparedSurfaces, error) {
 					done <- applyResult{chrome: chrome, restore: restore, gone: gone, placements: placements, err: err}
 				})
 			})
-		})
+		}()
 		return began
 	})
 	if began != nil {
@@ -1393,13 +1393,16 @@ func PrepareRasterUpdate(refresh, cancel func() error) error {
 	return nil
 }
 
-// RunLayout starts the surface layout transaction after it places the window cover. The cover is placed before the layout, so when the cover is rejected,
-// no layout was started.
-func RunLayout(overlays, begin func() error) error {
-	if err := overlays(); err != nil {
-		return err
+// OverlaysThenTitlebar places the window overlays and then sets the title bar, as the first step of the ready callback of a begun
+// layout: a preparation that waits for the commit of an earlier one places its overlays when its own transaction begins, not over
+// the layout that the screen still shows, and a refused overlay cancels the transaction like a refused title bar.
+func OverlaysThenTitlebar(overlays func() error, titlebar func() (restore func() error, err error)) func() (func() error, error) {
+	return func() (func() error, error) {
+		if err := overlays(); err != nil {
+			return nil, err
+		}
+		return titlebar()
 	}
-	return begin()
 }
 
 // ApplyOrCancel sets the window title bar in the started layout and then fits the surfaces, and cancels the layout when either of them fails. When the title bar

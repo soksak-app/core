@@ -1,6 +1,8 @@
 import { errorText } from "./error-text.js";
 
-// Runs presentations one at a time, and after that lets only the newest layout wait.
+// Runs layouts one at a time up to their presentation request, and after that lets only the newest layout wait. A layout whose drawing
+// is in the document and whose presentation is requested lets the next layout prepare while that presentation waits for the rendering
+// update that shows the drawing; the next layout draws only after that presentation ends (drawPrepared).
 // One presentation takes at least one screen frame, so pointer input can arrive faster than presentations.
 // If every waiting layout ran in turn, the screen would lag behind the pointer by the number of queued layouts.
 // The newest layout holds all earlier input, so it replaces the waiting earlier layout, and the
@@ -12,23 +14,37 @@ export function createLayoutQueue({ failed, superseded }) {
   let active = null;
   let pending = null;
   let latest = Promise.resolve();
+  // The end of the newest requested presentation, fulfilled on failure too: failed reports that failure.
+  let presentation = Promise.resolve();
 
   function start(item) {
     active = item;
+    const next = () => {
+      if (active !== item) return;
+      active = null;
+      if (pending) {
+        const waiting = pending;
+        pending = null;
+        start(waiting);
+      }
+    };
+    // work receives the end of the presentation before it (after) and presenting, which it calls with the promise of its own presentation
+    // once that presentation is requested; the next layout then starts.
+    const turn = {
+      after: presentation,
+      presenting(presented) {
+        presentation = Promise.resolve(presented).then(() => undefined, () => undefined);
+        next();
+        return presented;
+      },
+    };
     Promise.resolve()
-      .then(item.work)
+      .then(() => item.work(turn))
       .then(item.resolve, (error) => {
         failed(error);
         item.resolve({ status: "failed" });
       })
-      .finally(() => {
-        active = null;
-        if (pending) {
-          const next = pending;
-          pending = null;
-          start(next);
-        }
-      });
+      .finally(next);
   }
 
   return {
@@ -69,20 +85,28 @@ export function createLayoutQueue({ failed, superseded }) {
  * Draws one layout. After the native preparation reply (prepare) confirms the start and the application of the transaction, it draws the DOM (draw). If the preparation were confirmed
  * by the start of the request alone, the new DOM would be shown first under the earlier native region. The drawing runs in the next task after the preparation
  * (frame(work), nextTask). The microtask checkpoint where the preparation reply was fulfilled can belong to a ResizeObserver callback, and
- * a task runs outside the observation round (F43). After drawing, it waits for the host presentation (presented) so that the next layout cannot
- * replace the DOM first. If current() differs from epoch while preparing or while waiting to draw, it does not draw and hands the open transaction to the
+ * a task runs outside the observation round (F43). After drawing, it waits for the host presentation (presented); the next layout draws
+ * only after that presentation (after), so it cannot replace the DOM first. If current() differs from epoch while preparing or while waiting to draw, it does not draw and hands the open transaction to the
  * next layout (cancel({ handover: true })). The plane draws its current model, so a layout whose prepared seats no longer name the tab and the
  * dimming that each card shows (held() is false) does not draw either: it would draw other surfaces than the ones it placed, and the change
  * that moved the seats has queued the next layout, which takes over the transaction. A preparation that fails or whose draw fails is
  * cancelled (cancel({ handover: false })), which also ends a transaction that an earlier layout handed over.
+ *
+ * after and presenting are the turn of the layout queue: the drawing waits for after, the end of the presentation before it, because the
+ * presentation before it waits for the rendering update that shows its own drawing; presenting receives the presentation of this layout
+ * once it is requested, so the next layout prepares while it waits (docs/spec/native-surfaces.md#placement-sequence).
  */
 // default: a layout that seats no surface (the first row of a window without a plane, the empty plane of a switch) always holds its seats.
-export async function drawPrepared({ epoch, current, held = () => true, prepare, draw, frame, presented, cancel }) {
+// default: a layout outside the queue has no presentation before it and nothing to start after its request.
+export async function drawPrepared({
+  epoch, current, held = () => true, prepare, draw, frame, presented, cancel, after = Promise.resolve(), presenting = (p) => p,
+}) {
   if (epoch !== current()) return;
   const live = () => epoch === current() && held();
   let drawn = false;
   try {
     await prepare();
+    await after;
     if (live()) {
       await frame(() => {
         if (!live()) return;
@@ -104,7 +128,7 @@ export async function drawPrepared({ epoch, current, held = () => true, prepare,
     await cancel({ handover: true });
     return;
   }
-  await presented();
+  await presenting(presented());
 }
 
 /**

@@ -172,7 +172,7 @@ export function createPageLayout({
         factor: textSize(), publishAhead: compositor.publishAhead, publish: compositor.publish, cancelPrepared: compositor.cancelPrepared,
         frame: nextTask, clearPlane: plane.clear, show,
       });
-      layouts.run(() => drawPrepared({ epoch, current: () => layoutEpoch, ...layout }));
+      layouts.run((turn) => drawPrepared({ ...turn, epoch, current: () => layoutEpoch, ...layout }));
       // If the layout that cleared the plane fails, failed of the queue has already shown the failure.
       await layouts.wait();
     },
@@ -188,8 +188,8 @@ export function createPageLayout({
       const id = ++layoutTraceId;
       const mark = (phase) => trace("layout", { phase, id, t: performance.now() });
       mark("queued");
-      layouts.run(() => drawPrepared({
-        epoch, current: () => layoutEpoch, held,
+      layouts.run((turn) => drawPrepared({
+        ...turn, epoch, current: () => layoutEpoch, held,
         prepare: async () => {
           mark("prepare");
           const result = await compositor.publishAhead(made, seated, titlebar, grabs);
@@ -224,7 +224,7 @@ export function createPageLayout({
       const layout = frameLayout({
         factor: textSize(), publishAhead: compositor.publishAhead, publish: compositor.publish, cancelPrepared: compositor.cancelPrepared, frame: nextTask,
       });
-      layouts.run(() => drawPrepared({ epoch, current: () => layoutEpoch, ...layout }));
+      layouts.run((turn) => drawPrepared({ ...turn, epoch, current: () => layoutEpoch, ...layout }));
     },
     /**
      * Draw order of the plane. A core command that changed the layout replies after waiting for it. The slots are read after the newest layout is drawn,

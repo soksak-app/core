@@ -3,9 +3,10 @@
 
 use std::cell::RefCell;
 
-use soksak_host::surfaces::{apply_or_cancel, run_layout};
+use soksak_host::surfaces::{apply_or_cancel, overlays_then_titlebar};
 
-/// The order of a sync: the ready callback of the begun layout sets the title bar and fits the surfaces.
+/// The order of a sync: the ready callback of the begun layout places the window overlays, sets the title bar and fits the
+/// surfaces.
 fn layout<C, T>(
     overlays: impl FnOnce() -> Result<(), String>,
     begin: impl FnOnce() -> Result<(), String>,
@@ -14,8 +15,13 @@ fn layout<C, T>(
     restore: impl FnOnce(C) -> Result<(), String>,
     cancel: impl FnOnce(),
 ) -> Result<(T, C), String> {
-    run_layout(overlays, begin)?;
-    apply_or_cancel(titlebar, steps, restore, cancel)
+    begin()?;
+    apply_or_cancel(
+        overlays_then_titlebar(overlays, titlebar),
+        steps,
+        restore,
+        cancel,
+    )
 }
 
 fn run(
@@ -57,11 +63,11 @@ fn begun_layout_ends(calls: &[&str]) -> bool {
 
 // contract: surfaces.sync.failure-leaves-no-begun-layout
 #[test]
-fn a_refused_window_overlay_leaves_no_begun_layout() {
+fn a_refused_window_overlay_cancels_the_begun_layout() {
     let (result, calls) = run(Err("overlay refused".into()), Ok(1));
     assert_eq!(result, Err("overlay refused".to_string()));
     assert!(begun_layout_ends(&calls), "calls {calls:?}");
-    assert!(!calls.contains(&"steps"), "calls {calls:?}");
+    assert_eq!(calls, vec!["begin", "overlays", "cancel"]);
 }
 
 // contract: surfaces.sync.failure-leaves-no-begun-layout
@@ -119,7 +125,7 @@ fn the_titlebar_is_set_in_the_begun_layout_before_the_surfaces() {
     );
     assert_eq!(
         calls.take(),
-        vec!["overlays", "begin", "titlebar", "surfaces"]
+        vec!["begin", "overlays", "titlebar", "surfaces"]
     );
     let refused = "the window has no standard buttons or content view for a title bar";
     assert_eq!(
@@ -128,7 +134,7 @@ fn the_titlebar_is_set_in_the_begun_layout_before_the_surfaces() {
     );
     assert_eq!(
         calls.take(),
-        vec!["overlays", "begin", "titlebar", "cancel"]
+        vec!["begin", "overlays", "titlebar", "cancel"]
     );
     assert_eq!(
         attempt(Ok(54.0), Err("surface failed".into()), Ok(())),
@@ -137,7 +143,7 @@ fn the_titlebar_is_set_in_the_begun_layout_before_the_surfaces() {
     assert_eq!(
         calls.take(),
         vec![
-            "overlays", "begin", "titlebar", "surfaces", "restore", "cancel"
+            "begin", "overlays", "titlebar", "surfaces", "restore", "cancel"
         ]
     );
     assert_eq!(

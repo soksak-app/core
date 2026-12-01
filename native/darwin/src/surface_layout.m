@@ -90,6 +90,9 @@
 @property(nonatomic, assign) void *owner;
 @property(nonatomic, assign) uint64_t preparation;
 @property(nonatomic, assign) BOOL committing;
+// The page of the window posted the drawing notice of the preparation: its drawing is in the document and its presentation
+// follows, so a later preparation waits for the commit instead of taking it over.
+@property(nonatomic, assign) BOOL presenting;
 @property(nonatomic, retain) NSMutableArray<SPViewJoin *> *joins;
 @property(nonatomic, retain) NSMutableArray<SPLayoutRequest *> *waiting;
 // The earlier preparations of the open transaction that a later preparation took over: their changes are sent with the commit of
@@ -695,20 +698,64 @@ void surfaceLayoutObserve(void (^started)(void *), void (^ended)(void *)) {
     layoutEnded = [ended copy];
 }
 
+// The preparations of each window whose transaction ended and that start in the next turn of the main queue, in their order.
+static NSMutableDictionary<NSValue *, NSMutableArray<SPLayoutRequest *> *> *starting;
+
+static void beginRequest(SPLayoutRequest *request) {
+    SPWindowLayout *layout = layoutOf(request.owner);
+    // A preparation that arrives while the commit of its window waits for joined views, or while the page presents the drawing of
+    // the open preparation, starts after that transaction ends, because it would otherwise commit with the views of the earlier
+    // ticket or take over a preparation whose drawing is in the document.
+    if (!layout || (!layout.committing && !layout.presenting)) {
+        startLayout(request);
+        return;
+    }
+    [layout.waiting addObject:request];
+}
+
 void surfaceLayoutBegin(void *owner, uint64_t ticket, void (^ready)(int)) {
     NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
     SPLayoutRequest *request = [[[SPLayoutRequest alloc] init] autorelease];
     request.owner = owner;
     request.ticket = ticket;
     request.ready = ready;
-    SPWindowLayout *layout = layoutOf(owner);
-    // A preparation that arrives while the commit of its window waits for joined views starts when that commit ends, because it
-    // would otherwise commit with the views of the earlier ticket.
-    if (!layout || !layout.committing) {
-        startLayout(request);
+    NSMutableArray<SPLayoutRequest *> *queued = starting[[NSValue valueWithPointer:owner]];
+    if (queued) {
+        [queued addObject:request];
         return;
     }
-    [layout.waiting addObject:request];
+    beginRequest(request);
+}
+
+// Starts the preparations of owner that waited for the end of its transaction. They start in the turn after that end, which can
+// be the delivery of a press that ends the hold or a call inside the commit of the host, so the press is delivered under the
+// committed layout and the commit of the host returns before the next preparation applies its layout.
+static void startWaiting(void *owner, NSArray<SPLayoutRequest *> *requests) {
+    if (requests.count == 0) return;
+    NSValue *key = [NSValue valueWithPointer:owner];
+    if (!starting) starting = [[NSMutableDictionary alloc] init];
+    NSMutableArray<SPLayoutRequest *> *queued = starting[key];
+    if (queued) {
+        [queued addObjectsFromArray:requests];
+        return;
+    }
+    starting[key] = [NSMutableArray arrayWithArray:requests];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSArray<SPLayoutRequest *> *next = [[starting[key] retain] autorelease];
+        [starting removeObjectForKey:key];
+        for (SPLayoutRequest *request in next) beginRequest(request);
+        releaseSettled();
+    });
+}
+
+// Refuses the preparations of owner that wait for the turn after the end of its transaction; with a ticket, only that one.
+static void refuseStarting(void *owner, bool exact, uint64_t ticket) {
+    NSMutableArray<SPLayoutRequest *> *queued = starting[[NSValue valueWithPointer:owner]];
+    for (SPLayoutRequest *request in [[queued copy] autorelease]) {
+        if (exact && request.ticket != ticket) continue;
+        [queued removeObjectIdenticalTo:request];
+        request.ready(false);
+    }
 }
 
 // Ends the open transaction of owner through path (SURFACE_LAYOUT_COMMIT_*). The hold commits when no other transaction is open,
@@ -735,8 +782,7 @@ static void finishTransaction(void *owner, int path) {
     endDrawn(owner);
     if (layoutEnded) layoutEnded(owner);
     releaseWhenFree(owner);
-    NSArray<SPLayoutRequest *> *next = [[layout.waiting copy] autorelease];
-    for (SPLayoutRequest *request in next) surfaceLayoutBegin(request.owner, request.ticket, request.ready);
+    startWaiting(owner, [[layout.waiting copy] autorelease]);
     releaseSettled();
 }
 
@@ -942,6 +988,7 @@ static void refuseWaiting(SPWindowLayout *layout, bool exact, uint64_t ticket) {
 void surfaceLayoutCancel(void *owner) {
     NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
     [inputEnded removeObjectForKey:[NSValue valueWithPointer:owner]];
+    refuseStarting(owner, false, 0);
     SPWindowLayout *layout = layoutOf(owner);
     if (layout) {
         refuseWaiting(layout, false, 0);
@@ -954,6 +1001,7 @@ void surfaceLayoutCancel(void *owner) {
 void surfaceLayoutCancelTicket(void *owner, uint64_t ticket) {
     NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
     takeInputEnded(owner, ticket);
+    refuseStarting(owner, true, ticket);
     SPWindowLayout *layout = layoutOf(owner);
     if (layout) {
         refuseWaiting(layout, true, ticket);
@@ -1252,6 +1300,8 @@ static void endDrawn(void *owner) {
 static void drawnMarked(void *owner, uint64_t ticket) {
     // A notice that comes after its transaction ended, before the page asked for the presentation, is kept for that request.
     drawnWait(owner, ticket, YES).marked = YES;
+    SPWindowLayout *layout = layoutOf(owner);
+    if (layout.preparation == ticket) layout.presenting = YES;
 }
 
 // Removes the registration of the main page of a closing window and its waits; a request that waits fails.
@@ -1289,7 +1339,7 @@ void surfaceLayoutAfterDrawn(void *window, uint64_t ticket, void (^done)(const c
 // Returns whether a change of the window owner can reach the screen only later: while the hold is open, no change of any window
 // reaches the screen, and the waiting preparations of a window lie inside its open transaction.
 static bool layoutOpen(void *owner) {
-    return holdOpen || layoutOf(owner) != nil;
+    return holdOpen || layoutOf(owner) != nil || starting[[NSValue valueWithPointer:owner]] != nil;
 }
 
 // Runs done after every shown modal has presented. A modal is the only web view placed directly in the content view

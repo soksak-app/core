@@ -204,6 +204,34 @@ test("a release during an open preparation presents that preparation as settled 
   await wire.finish();
 });
 
+test("the next preparation is sent after the drawing notice of the layout before it, while that presentation waits", { timeout: 5000 }, async () => {
+  const wire = selectPageWire("host-chrome-next-preparation");
+  wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [])]);
+  wire.declareReply("presentSurfaces", [presented([]), presented([])]);
+  const dom = new JSDOM('<div id="plane"></div>');
+  globalThis.document = dom.window.document;
+  const { surfaces } = await import("../host.js?next-preparation");
+  const record = (drawn, titlebar) => ({ grabs: [], surfaces: [], settled: false, drawn, titlebar });
+  try {
+    await surfaces.place(record(false, 40));
+    wire.holdNext("presentSurfaces");
+    const first = surfaces.place(record(true, 40));
+    // The host holds a preparation that arrives after the drawing notice of the open one until that one commits, so the page sends it
+    // without waiting for the presentation reply (docs/spec/native-surfaces.md#placement-sequence).
+    await surfaces.place(record(false, 41));
+    assert.deepEqual(names(wire), ["syncSurfaces", "presentSurfaces", "syncSurfaces"],
+      "the next preparation waited for the presentation reply of the layout before it");
+    assert.deepEqual(wire.drawn, [1], "the next preparation was sent before the drawing notice of the layout before it");
+    wire.release();
+    await first;
+    await surfaces.place(record(true, 41));
+    assert.deepEqual(wire.drawn, [1, 2]);
+  } finally {
+    dom.window.close();
+  }
+  await wire.finish();
+});
+
 test("a cancelled preparation sends its ticket once and the next equal request is sent again", { timeout: 5000 }, async () => {
   const wire = selectPageWire("host-chrome-cancelled");
   wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [])]);

@@ -338,6 +338,7 @@ static void checkViewJoin(WKWebViewConfiguration *configuration) {
     check(!replacementStarted, @"the replacement ticket waits for the original joined view");
     check(surfaceLayoutAbandonView(window, view), @"abandoning the original ticket releases its last join");
     surfaceLayoutCancelTicket(window, 305);
+    eventWait(@"the replacement ticket starts in the turn after the end of the original transaction", ^BOOL { return replacementStarted; });
     check(replacementStarted && surfaceLayoutCommit(window, 306),
         @"cancelling the original ticket after abandonment preserves the replacement ticket");
 
@@ -391,7 +392,8 @@ static void checkQueuedTicketCancel(WKWebViewConfiguration *configuration) {
     check(canceledAllowed == 0, @"canceling a waiting exact ticket resolves that request as denied");
     check(!targetTicketStarted, @"the other waiting ticket of the window waits for the deferred commit of its window");
     check(surfaceLayoutAbandonView(window, view), @"the abandon ends the deferred commit of the window");
-    check(targetTicketStarted, @"the preserved ticket of the window starts when its deferred commit ends");
+    check(!targetTicketStarted, @"the preserved ticket of the window does not start in the turn of the end of its deferred commit");
+    eventWait(@"the preserved ticket of the window starts after its deferred commit ends", ^BOOL { return targetTicketStarted; });
     check(surfaceLayoutCommit(window, 403), @"the preserved ticket of the canceled owner commits");
     check(surfaceLayoutCommit(&activeOwner, 401), @"the other owner commits");
     check(surfaceLayoutCommit(&otherOwner, 404), @"the third owner commits");
@@ -474,6 +476,39 @@ static void checkDrawnPresentation(WKWebViewConfiguration *configuration) {
     check(markedBefore > 0 && endedAt == markedBefore, [NSString stringWithFormat:@"the drawing presentation that is asked before the"
         " drawing ends in the update that names it (%ld), at %ld", markedBefore, endedAt]);
     check(surfaceLayoutCommit(window, 602), @"the second drawing fixture commits");
+
+    // A preparation that arrives after the drawing notice of the open preparation waits for its commit and starts in a later
+    // main-thread turn than that commit (docs/spec/native-surfaces.md#layout-transaction).
+    endedAt = 0;
+    updates.marked = 0;
+    __block int nextAllowed = -1;
+    surfaceLayoutBegin(window, 605, ^(int allowed) { check(allowed, @"the presenting fixture starts"); });
+    [view evaluateJavaScript:draw(605, @"rgb(10, 30, 20)") completionHandler:nil];
+    eventWait(@"the page names the presenting drawing", ^BOOL { return updates.marked > 0; });
+    surfaceLayoutBegin(window, 606, ^(int allowed) { nextAllowed = allowed; });
+    check(nextAllowed == -1, @"a preparation that arrives after the drawing notice of the open preparation waits");
+    surfaceLayoutAfterDrawn(window, 605, ^(const char *error) { failed = error != NULL; endedAt = updates.last; });
+    eventWait(@"the presenting drawing presents", ^BOOL { return endedAt > 0; });
+    check(surfaceLayoutCommit(window, 605), @"the presenting preparation commits, not taken over by the waiting one");
+    check(nextAllowed == -1, @"the waiting preparation does not start in the turn of the commit");
+    eventWait(@"the waiting preparation starts after the commit", ^BOOL { return nextAllowed != -1; });
+    check(nextAllowed == 1, @"the waiting preparation starts");
+    check(surfaceLayoutCommit(window, 606), @"the waiting preparation commits");
+
+    // A cancel of a preparation that waits for the turn after the commit refuses it.
+    updates.marked = 0;
+    __block int cancelledAllowed = -1;
+    surfaceLayoutBegin(window, 607, ^(int allowed) { check(allowed, @"the cancel fixture starts"); });
+    [view evaluateJavaScript:draw(607, @"rgb(30, 10, 20)") completionHandler:nil];
+    eventWait(@"the page names the cancel drawing", ^BOOL { return updates.marked > 0; });
+    surfaceLayoutBegin(window, 608, ^(int allowed) { cancelledAllowed = allowed; });
+    check(surfaceLayoutCommit(window, 607), @"the cancel fixture commits");
+    surfaceLayoutCancelTicket(window, 608);
+    check(cancelledAllowed == 0, @"a cancel refuses a preparation that waits for the turn after the commit");
+    __block BOOL turned = NO;
+    dispatch_async(dispatch_get_main_queue(), ^{ turned = YES; });
+    eventWait(@"the main queue runs the turn after the commit", ^BOOL { return turned; });
+    check(cancelledAllowed == 0 && !surfaceLayoutIsPreparing(window), @"a refused waiting preparation opens no transaction");
 
     [view evaluateJavaScript:@"window.stopped = true;" completionHandler:nil];
     surfaceLayoutCancel(window);

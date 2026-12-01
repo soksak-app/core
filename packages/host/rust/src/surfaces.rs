@@ -1613,18 +1613,17 @@ fn check_resolved_sync_request(
         .collect()
 }
 
-/// Places the window covers, starts the surface placement transaction, then sets the window title bar and fits the
-/// surfaces. The window covers are placed before the placement starts, so no placement has started when a cover is
-/// rejected. If the title bar cannot be set, the surfaces are not fitted and the placement is canceled. If the surfaces
-/// cannot be fitted, the previous title bar is restored with restore and then the placement is canceled. A cancel
-/// commits the transaction, so without the restore the new title bar would be shown together with the previous rows.
-/// steps reads the answer of titlebar and returns that answer together when it succeeds.
-pub fn run_layout(
+/// Places the window overlays and then sets the title bar, as the first step of the ready callback of a begun layout: a
+/// preparation that waits for the commit of an earlier one places its overlays when its own transaction begins, not over the
+/// layout that the screen still shows, and a refused overlay cancels the transaction like a refused title bar.
+pub fn overlays_then_titlebar<C>(
     overlays: impl FnOnce() -> Result<(), String>,
-    begin: impl FnOnce() -> Result<(), String>,
-) -> Result<(), String> {
-    overlays()?;
-    begin()
+    titlebar: impl FnOnce() -> Result<C, String>,
+) -> impl FnOnce() -> Result<C, String> {
+    move || {
+        overlays()?;
+        titlebar()
+    }
 }
 
 /// Sets the title bar in the started layout and then fits the surfaces. A title bar that cannot be set does not fit the
@@ -1924,7 +1923,6 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
         // every transaction that it reports.
         note_layout_viewport(ticket, request.viewport);
         surface_dispatch_result(dispatch, || {
-            let scale = backing_scale(turn_window.scale_factor().map_err(|e| e.to_string())?)?;
             let main = crate::windows::root_view(&turn_window)
                 .ok_or_else(|| "the main webview is gone".to_string())?;
             let (handle_tx, handle_rx) = mpsc::channel::<Result<Handle, String>>();
@@ -1940,42 +1938,58 @@ pub fn sync(window: &Window, request: SyncRequest) -> Result<PreparedSurfaces, S
             .map_err(|e| e.to_string())?;
             let main_handle = handle_rx.recv().map_err(|e| e.to_string())??;
             let begin_window = turn_window.clone();
-            run_layout(
-                || platform.set_window_overlays(main_handle, &overlays),
-                move || {
-                    with_native_owner(&begin_window.clone(), move |owner| {
-                        let callback_dispatch = surface_dispatch(
-                            &begin_window,
-                            Some(ticket),
-                            "sync",
-                            "sync-layout-ready-callback",
-                        );
-                        begin_and_apply_layout(
-                            ticket,
-                            |ticket, ready| platform.begin_layout(owner, ticket, ready),
-                            move |allowed| {
-                                let turn = LayoutTurn {
-                                    window: begin_window,
-                                    context: turn_context,
-                                    platform,
-                                    scale,
-                                    ticket,
-                                };
-                                let outcome = surface_dispatch_result(callback_dispatch, || {
-                                    apply_layout(&turn, &request, allowed)
-                                });
-                                if applied_tx.send(outcome).is_err() {
-                                    crate::application_log::log_info(
-                                        "surface",
-                                        "surface preparation result arrived after its request ended",
-                                    );
+            with_native_owner(&begin_window.clone(), move |owner| {
+                let callback_dispatch = surface_dispatch(
+                    &begin_window,
+                    Some(ticket),
+                    "sync",
+                    "sync-layout-ready-callback",
+                );
+                begin_and_apply_layout(
+                    ticket,
+                    |ticket, ready| platform.begin_layout(owner, ticket, ready),
+                    move |allowed| {
+                        let outcome = surface_dispatch_result(callback_dispatch, || {
+                            // The scale is read when the transaction begins, which can be later than the request
+                            // when the preparation waited for the commit of an earlier one.
+                            let scale = match begin_window
+                                .scale_factor()
+                                .map_err(|e| e.to_string())
+                                .and_then(backing_scale)
+                            {
+                                Ok(scale) => scale,
+                                Err(error) => {
+                                    if allowed {
+                                        enqueue_layout_cancel(&begin_window, platform, ticket);
+                                    }
+                                    return AppliedLayout {
+                                        prepared: Err(error),
+                                        opened: Vec::new(),
+                                        removed: HashSet::new(),
+                                    };
                                 }
-                            },
-                        )
-                    })
-                    .map_err(|e| e.to_string())
-                },
-            )
+                            };
+                            let turn = LayoutTurn {
+                                window: begin_window,
+                                context: turn_context,
+                                platform,
+                                scale,
+                                ticket,
+                            };
+                            apply_layout(&turn, &request, allowed, || {
+                                platform.set_window_overlays(main_handle, &overlays)
+                            })
+                        });
+                        if applied_tx.send(outcome).is_err() {
+                            crate::application_log::log_info(
+                                "surface",
+                                "surface preparation result arrived after its request ended",
+                            );
+                        }
+                    },
+                )
+            })
+            .map_err(|e| e.to_string())
         })
     })?;
     let AppliedLayout {
@@ -2032,7 +2046,12 @@ fn begin_and_apply_layout(
 }
 
 /// The ready callback of a layout transaction: sets the title bar and fits the surfaces on the main thread.
-fn apply_layout(turn: &LayoutTurn, request: &ResolvedSyncRequest, allowed: bool) -> AppliedLayout {
+fn apply_layout(
+    turn: &LayoutTurn,
+    request: &ResolvedSyncRequest,
+    allowed: bool,
+    overlays: impl FnOnce() -> Result<(), String>,
+) -> AppliedLayout {
     let LayoutTurn {
         window,
         platform,
@@ -2045,10 +2064,10 @@ fn apply_layout(turn: &LayoutTurn, request: &ResolvedSyncRequest, allowed: bool)
     let prepared = if allowed {
         let titlebar = request.titlebar;
         apply_or_cancel(
-            || {
+            overlays_then_titlebar(overlays, || {
                 with_native_owner(window, move |owner| titlebar_chrome(owner, titlebar))
                     .map_err(|e| e.to_string())
-            },
+            }),
             |change: &TitlebarChange| {
                 let placements = apply_surfaces(turn, request, &mut opened, &mut removed)?;
                 // A dialog surface that the placement shows or hides changes the blur of the window.

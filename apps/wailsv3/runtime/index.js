@@ -164,12 +164,21 @@ export const host = {
   reload: () => mainCalls.settle().then(() => location.reload()),
   on: listen,
   // The drawing notice: names the preparation ticket, whose drawing is in the document, in the animation frame of the next rendering
-  // update, which shows that drawing. The native layer of the window registers the handler and presents the layout of the ticket at
-  // the presentation of that update (docs/spec/native-surfaces.md#drawing-presentation).
+  // update, which shows that drawing, and ends when the notice is posted. The native layer of the window registers the handler and
+  // presents the layout of the ticket at the presentation of that update (docs/spec/native-surfaces.md#drawing-presentation).
   drawn(ticket) {
     const handler = globalThis.webkit?.messageHandlers?.surfaceDrawn;
     if (!handler) throw new Error("the main page has no handler of the drawing notice");
-    requestAnimationFrame(() => handler.postMessage(ticket));
+    return new Promise((resolve, reject) => {
+      requestAnimationFrame(() => {
+        try {
+          handler.postMessage(ticket);
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      });
+    });
   },
   // The title bar is transparent and the content extends under it, so this document
   // specifies the drag area.
