@@ -777,6 +777,25 @@
       },
       "description": "The outcome of a complete surface synchronization request, recorded only if the frame log gate is open when the host call settles, independently of the performance trace switch. The declaration byte counters compare only the UTF-8 JSON values of declarations repeated inline across view starts with the UTF-8 JSON encoding of the request-local declaration table; they exclude the rest of the request and transport overhead. Normalization retains each serialized value and its request-local reference count; byte lengths are computed once per distinct value at completion only when the gate is open. A closed completion gate creates no fields, reads no mount metadata, and computes no byte lengths. `views` names the exact view surfaces and their page-local mount attempts. `sent` and `answered` are the `performance.now()` readings of the workbench document when the page handed the request to its runtime and when the request settled, and an accepted request carries the `ticket` of its preparation."
     },
+    "workbench.trace.surface.present": {
+      "layer": "workbench",
+      "class": "frame",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "ticket": { "type": "integer", "minimum": 1 },
+          "outcome": { "enum": ["accepted", "rejected"] },
+          "sent": { "type": "number", "minimum": 0 },
+          "posted": { "type": ["number", "null"], "minimum": 0 },
+          "answered": { "type": "number", "minimum": 0 },
+          "jsHeapMB": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["ticket", "outcome", "sent", "posted", "answered"]
+      },
+      "description": "The settled presentation request of a preparation, recorded only if the frame log gate is open when it settles. `sent`, `posted` and `answered` are the `performance.now()` readings of the workbench document when the page handed the request to its runtime, when it posted the drawing notice of the ticket (`null` when the request settled first), and when the request settled."
+    },
     "workbench.trace.surface.resend": {
       "layer": "workbench",
       "class": "frame",

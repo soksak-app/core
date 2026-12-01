@@ -240,6 +240,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "workbench.trace.layout" => Some(Class::Frame),
         "workbench.trace.modal.answer" => Some(Class::Call),
         "workbench.trace.picker.close" => Some(Class::Call),
+        "workbench.trace.surface.present" => Some(Class::Frame),
         "workbench.trace.surface.resend" => Some(Class::Frame),
         "workbench.trace.surface.sync" => Some(Class::Frame),
         "workbench.update.operation" => Some(Class::Call),

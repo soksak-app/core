@@ -6,17 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "9ecb31d4-9bfe-457b-b978-11e8282e5c09",
+      "example": "5f2edd58-054c-4bf5-83bf-2b7df156428f",
       "source": "page"
     },
     "main-surface": {
       "type": "string",
-      "example": "tab-wt55qx",
+      "example": "tab-uvhpdb",
       "source": "page"
     },
     "opened-surface": {
       "type": "string",
-      "example": "tab-qr3oei",
+      "example": "tab-ulsjdd",
       "source": "page"
     },
     "authorization": {
@@ -25,12 +25,12 @@
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796020216830000,
+      "example": 1796152945340000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 416163042,
+      "example": 376911458,
       "source": "page"
     },
     "theme-1": {
@@ -418,6 +418,35 @@
               "ts_us": "$ts-us-2",
               "mono_ns": "$mono-ns-2",
               "start": "$page-identity",
+              "level": "debug",
+              "event": "workbench.trace.surface.present",
+              "fields": {
+                "ticket": 1,
+                "outcome": "accepted",
+                "sent": "<measured>",
+                "posted": "<measured>",
+                "answered": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
               "level": "info",
               "event": "workbench.log.gated",
               "fields": {
@@ -562,6 +591,35 @@
             "h": 0
           }
         ]
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "debug",
+              "event": "workbench.trace.surface.present",
+              "fields": {
+                "ticket": 2,
+                "outcome": "accepted",
+                "sent": "<measured>",
+                "posted": "<measured>",
+                "answered": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     },
     {

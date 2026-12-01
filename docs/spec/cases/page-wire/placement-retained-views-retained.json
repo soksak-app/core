@@ -6,17 +6,17 @@
   "variables": {
     "page-identity": {
       "type": "string",
-      "example": "eef20632-d39d-4805-af97-ae50650a7cdd",
+      "example": "98c292df-d18e-4226-9546-adf3156abc9b",
       "source": "page"
     },
     "ts-us-2": {
       "type": "integer",
-      "example": 1796020158460000,
+      "example": 1796152944295000,
       "source": "page"
     },
     "mono-ns-2": {
       "type": "integer",
-      "example": 334701584,
+      "example": 309709292,
       "source": "page"
     },
     "theme-1": {
@@ -337,6 +337,35 @@
     },
     {
       "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "debug",
+              "event": "workbench.trace.surface.present",
+              "fields": {
+                "ticket": 1,
+                "outcome": "accepted",
+                "sent": "<measured>",
+                "posted": "<measured>",
+                "answered": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
         "name": "syncSurfaces",
         "payload": {
           "settled": false,
@@ -580,6 +609,35 @@
             "h": 20
           }
         ]
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "$ts-us-2",
+              "mono_ns": "$mono-ns-2",
+              "start": "$page-identity",
+              "level": "debug",
+              "event": "workbench.trace.surface.present",
+              "fields": {
+                "ticket": 3,
+                "outcome": "accepted",
+                "sent": "<measured>",
+                "posted": "<measured>",
+                "answered": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
       }
     }
   ]

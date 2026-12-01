@@ -641,6 +641,14 @@ let nextSurfaceSyncRequestId = 0;
  */
 const layoutStepEnd = (step) => step.then(() => undefined, () => undefined);
 
+/* Records the settled presentation of ticket while the frame log gate stores it: sent is the page time at which the presentation request
+   was handed to the runtime, posted the page time at which the drawing notice was posted (null before it), and answered the time at which
+   the request settled. */
+function tracePresentation(ticket, { sent, posted }, outcome) {
+  if (!logGate.enabled("frame", "debug")) return;
+  trace("surface.present", { ticket, outcome, sent, posted, answered: performance.now() });
+}
+
 async function syncSurfaces(request, surfaceModules, declarationBytes) {
   // The times of the page clock at which the request was handed to the runtime and at which it settled, so a trace places the
   // transport and the host of each preparation against the layout trace (docs/spec/performance-trace.md).
@@ -983,14 +991,20 @@ export const surfaces = native ? {
             // The drawing of this layout is in the document and the reply of its preparation came, so the next rendering update shows
             // the drawing: the host presents this layout at the presentation of that update, which the drawing notice names
             // (docs/spec/native-surfaces.md#drawing-presentation). posted ends when the page has posted the notice.
-            const posted = Promise.resolve(bridge.drawn(frame.ticket));
+            // The page times of the presentation, which the frame trace records when it settles (docs/spec/performance-trace.md).
+            const times = { sent: performance.now(), posted: null };
+            const posted = Promise.resolve(bridge.drawn(frame.ticket)).then(() => { times.posted = performance.now(); });
             const reply = tell("presentSurfaces", {
               ticket: frame.ticket,
               placements: frame.placements,
               settled: request.settled,
             }).then((placed) => {
               presentedChrome = frame.chrome;
+              tracePresentation(frame.ticket, times, "accepted");
               return placed;
+            }, (error) => {
+              tracePresentation(frame.ticket, times, "rejected");
+              throw error;
             });
             return { posted, reply };
           });

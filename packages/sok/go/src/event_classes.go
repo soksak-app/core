@@ -198,6 +198,7 @@ var eventClasses = map[string]Class{
 	"workbench.trace.layout":                 ClassFrame,
 	"workbench.trace.modal.answer":           ClassCall,
 	"workbench.trace.picker.close":           ClassCall,
+	"workbench.trace.surface.present":        ClassFrame,
 	"workbench.trace.surface.resend":         ClassFrame,
 	"workbench.trace.surface.sync":           ClassFrame,
 	"workbench.update.operation":             ClassCall,
