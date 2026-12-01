@@ -248,6 +248,9 @@
                   }
                 ],
                 "outcome": "accepted",
+                "sent": "<measured>",
+                "answered": "<measured>",
+                "ticket": 1,
                 "declarationInlineBytes": 120,
                 "declarationTableBytes": 42
               }
@@ -408,6 +411,9 @@
                   }
                 ],
                 "outcome": "accepted",
+                "sent": "<measured>",
+                "answered": "<measured>",
+                "ticket": 2,
                 "declarationInlineBytes": 0,
                 "declarationTableBytes": 2
               }
@@ -525,6 +531,9 @@
                   }
                 ],
                 "outcome": "accepted",
+                "sent": "<measured>",
+                "answered": "<measured>",
+                "ticket": 3,
                 "declarationInlineBytes": 0,
                 "declarationTableBytes": 2
               }

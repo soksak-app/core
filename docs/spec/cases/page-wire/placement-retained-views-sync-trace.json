@@ -168,6 +168,8 @@
                   }
                 ],
                 "outcome": "rejected",
+                "sent": "<measured>",
+                "answered": "<measured>",
                 "declarationInlineBytes": 40,
                 "declarationTableBytes": 42
               }
@@ -248,6 +250,8 @@
                   }
                 ],
                 "outcome": "rejected",
+                "sent": "<measured>",
+                "answered": "<measured>",
                 "declarationInlineBytes": 40,
                 "declarationTableBytes": 42
               }

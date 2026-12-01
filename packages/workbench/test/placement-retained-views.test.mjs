@@ -50,6 +50,13 @@ const names = () => wire.calls.map(({ name }) => name);
 const syncs = () => wire.calls.filter(({ name }) => name === "syncSurfaces").map(({ payload }) => payload);
 const syncEvents = () => wire.calls.filter(({ name, payload }) => name === "log" && payload.action === "batch")
   .flatMap(({ payload }) => payload.events).filter(({ event }) => event === "workbench.trace.surface.sync");
+// The fields of a surface sync record without its times, after checking that the request settled at or after it was sent on the page
+// clock.
+function withoutTimes({ sent, answered, ...fields }) {
+  assert.ok(Number.isFinite(sent) && Number.isFinite(answered) && answered >= sent && sent >= 0,
+    `the surface sync record has no page times of its request: sent ${sent}, answered ${answered}`);
+  return fields;
+}
 
 /** A page document with a plane, and the origins that the mounts of ids need. */
 function pageOf(ids) {
@@ -113,8 +120,8 @@ test("a host placement retains mounted dormant views and excludes cold dormant v
     assert.ok(document.querySelector('[data-retained-surface-mounts] [data-surface="cold-view"]')?.closest("[hidden]"),
       "a retained view was not mounted in the hidden slot");
     await flushEvents();
-    assert.deepEqual(syncEvents()[0].fields, {
-      page: pageIdentity, requestId: 1, views: [
+    assert.deepEqual(withoutTimes(syncEvents()[0].fields), {
+      page: pageIdentity, requestId: 1, ticket: 1, views: [
         { surface: "visible-view", attempt: 1 },
         { surface: "retained-view", attempt: 2 },
         { surface: "cold-view", attempt: 3 },
@@ -261,7 +268,7 @@ test("surface sync traces its result only while the frame log gate is open", { t
     assert.equal(syncEvents().length, 2, "a gate closed while sync was pending still recorded its completed request");
     // The records of the two requests whose gate was open at their completion are the only ones in the log: a request that completed
     // while the gate was closed left no record, and the request ids count the recorded requests.
-    assert.deepEqual(syncEvents().map(({ fields }) => fields), [1, 2].map((requestId) => ({
+    assert.deepEqual(syncEvents().map(({ fields }) => withoutTimes(fields)), [1, 2].map((requestId) => ({
       page: pageIdentity, requestId, views: [{ surface: view.id, attempt }], outcome: "rejected",
       declarationInlineBytes: declarationBytes, declarationTableBytes: declarationBytes + 2,
     })), "a rejected native sync was not recorded with its exact request view and mount attempt, or a closed gate recorded a request");

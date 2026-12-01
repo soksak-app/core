@@ -642,8 +642,12 @@ let nextSurfaceSyncRequestId = 0;
 const layoutStepEnd = (step) => step.then(() => undefined, () => undefined);
 
 async function syncSurfaces(request, surfaceModules, declarationBytes) {
-  const record = (outcome) => {
+  // The times of the page clock at which the request was handed to the runtime and at which it settled, so a trace places the
+  // transport and the host of each preparation against the layout trace (docs/spec/performance-trace.md).
+  const sent = performance.now();
+  const record = (outcome, ticket) => {
     if (!logGate.enabled("frame", "debug")) return;
+    const answered = performance.now();
     const requestId = ++nextSurfaceSyncRequestId;
     const views = request.surfaces
       .filter(({ composition }) => composition?.kind === "view")
@@ -651,14 +655,14 @@ async function syncSurfaces(request, surfaceModules, declarationBytes) {
       .map(({ id }) => ({ surface: id, attempt: surfaceModules.mountedSurface(id)?.mountRegistration?.attempt ?? null }));
     const bytes = declarationBytes();
     trace("surface.sync", {
-      page: pageIdentity, requestId, views, outcome,
+      page: pageIdentity, requestId, views, outcome, sent, answered, ...(ticket === undefined ? {} : { ticket }),
       declarationInlineBytes: bytes.declarationInlineBytes,
       declarationTableBytes: bytes.declarationTableBytes,
     });
   };
   try {
     const answer = await tell("syncSurfaces", request);
-    record("accepted");
+    record("accepted", answer.ticket);
     return answer;
   } catch (error) {
     record("rejected");
