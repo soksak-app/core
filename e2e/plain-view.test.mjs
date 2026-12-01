@@ -58,6 +58,28 @@ function transactionStages(ticks, layouts, contentFrames) {
   });
 }
 
+/**
+ * For each content interval of the drag longer than 1.5 rendering periods, the events of the drag clock from 1.5 periods before its
+ * first frame up to its second frame, relative to the first frame: the steps (`step`), the beginnings, window presentations and
+ * commits of the layout transactions (`begun`, `presented`, `committed`), the content frames (`content`, at the middle of their
+ * interval) and the resizes that the document of the view observed for them (`resized`), so a missed rendering update tells which stage of the chain left its period without new content.
+ */
+function missedUpdates(ticks, layouts, contentFrames, { from, to, period }) {
+  const at = ({ timeRange }) => (timeRange.lowerMs + timeRange.upperMs) / 2;
+  const during = contentFrames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
+  return during.slice(1).flatMap((frame, index) => {
+    if (frame.frameTimeMs - during[index].frameTimeMs <= 1.5 * period) return [];
+    const [start, end] = [at(during[index]), at(frame)];
+    const events = [
+      ...ticks.map((time) => ["step", time]),
+      ...layouts.flatMap(({ begun, presented, committed }) => [["begun", begun], ["presented", presented], ["committed", committed]]),
+      ...contentFrames.map((content) => ["content", at(content)]),
+      ...contentFrames.map((content) => ["resized", at(content) - (content.frameTimeMs - content.resizeAtMs)]),
+    ].filter(([, time]) => time > 0 && time >= start - 1.5 * period && time <= end).sort((a, b) => a[1] - b[1]);
+    return [events.map(([name, time]) => `${name} ${Math.round((time - start) * 10) / 10}`).join(", ")];
+  });
+}
+
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a view without plugin code draws each display refresh during a drag and its new size within 100 ms of a card change`,
     { timeout: 120000 }, async (t) => {
@@ -81,6 +103,10 @@ for (const app of Object.values(APPS)) {
         || timeRange.upperMs < began), { end });
       t.diagnostic(`${app.name}: the transactions of the drag as [step to beginning, then from the beginning to the window frame, to ` +
         `the resize of the document and to the commit] ms: ${JSON.stringify(transactionStages(dragged.ticks, dragged.layouts, traced.contentFrames))}`);
+      for (const missed of missedUpdates(dragged.ticks, dragged.layouts, traced.contentFrames,
+        { from, to: end, period: pageRenderingPeriod(refreshRate) })) {
+        t.diagnostic(`${app.name}: a missed rendering update, in ms from the content frame before it: ${missed}`);
+      }
       t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${refreshRate} Hz; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
       assert.deepEqual([...cadence.failures, ...converged.failures], [], "the content frames of the drag");
