@@ -41,6 +41,23 @@ function usageOver(before, after, hostPid) {
     top.map((row) => `${row.name} ${row.pid} ${ms(row.cpu)} ms (waited ${ms(row.waited)} ms)`).join(", ");
 }
 
+/**
+ * The layout transactions of the drag whose window frame presented: for each, the milliseconds from the step before its beginning to
+ * its beginning, and from its beginning to the presentation of the frame of the window, to the resize that the document of the view
+ * observed and to the commit, which waits for the view, so a drag whose content frames came late tells which stage of which
+ * transaction took the time. The resize of the document is mapped to the clock of the drag at the middle of the interval of its frame.
+ */
+function transactionStages(ticks, layouts, contentFrames) {
+  const ms = (value) => (Number.isFinite(value) ? Math.round(value * 10) / 10 : null);
+  const resizes = contentFrames.map(({ timeRange, frameTimeMs, resizeAtMs }) =>
+    (timeRange.lowerMs + timeRange.upperMs) / 2 - (frameTimeMs - resizeAtMs));
+  return layouts.filter(({ presented }) => presented > 0).map(({ begun, presented, committed }) => {
+    const step = ticks.filter((tick) => tick <= begun).at(-1);
+    const resized = resizes.find((time) => time >= begun) ?? NaN;
+    return [ms(begun - step), ms(presented - begun), ms(resized - begun), ms(committed - begun)];
+  });
+}
+
 for (const app of Object.values(APPS)) {
   test(`${app.name}: a view without plugin code draws within 40 ms during a drag and its new size within 100 ms of a card change`,
     { timeout: 120000 }, async (t) => {
@@ -59,6 +76,8 @@ for (const app of Object.values(APPS)) {
       // size before that layout is sent.
       const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null
         || timeRange.upperMs < began), { end });
+      t.diagnostic(`${app.name}: the transactions of the drag as [step to beginning, then from the beginning to the window frame, to ` +
+        `the resize of the document and to the commit] ms: ${JSON.stringify(transactionStages(dragged.ticks, dragged.layouts, traced.contentFrames))}`);
       t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
       assert.deepEqual([...cadence.failures, ...converged.failures], [], "the content frames of the drag");
