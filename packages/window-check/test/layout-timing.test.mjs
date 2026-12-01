@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, dragTrips, lastInputLatency, sentAt,
+  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, pageRenderingPeriod, dragTrips, lastInputLatency, sentAt,
   stepCommitDelays,
 } from "../layout-timing.mjs";
 
@@ -155,13 +155,33 @@ test("a maximise or restore catches up with the window within 150 ms of its firs
   assert.deepEqual(catchUp(layouts, []).failures, ["the gesture has no window resize"]);
 });
 
-test("the content frames of a view drag follow one another within 40 ms", () => {
-  const frames = [frame(0, 100), frame(100, 110), frame(130, 120), frame(165, 130), frame(500, 130)];
-  assert.deepEqual(contentCadence(frames, { from: 100, to: 170 }), { count: 3, intervals: [30, 35], limit: 40, failures: [] });
-  assert.deepEqual(contentCadence([frame(100, 110), frame(150, 120)], { from: 100, to: 170 }).failures,
-    ["the content frame at 150 ms followed the frame before it after 50 ms, more than 40 ms"]);
-  assert.deepEqual(contentCadence([frame(100, 110)], { from: 100, to: 170 }).failures,
+test("the rendering period of a page is the display period up to 60 Hz and the whole fraction nearest to 60 Hz above it", () => {
+  assert.equal(pageRenderingPeriod(60), 1000 / 60);
+  assert.equal(pageRenderingPeriod(50), 20);
+  assert.equal(pageRenderingPeriod(120), 1000 * 2 / 120);
+  assert.equal(pageRenderingPeriod(144), 1000 * 2 / 144);
+  // 90 Hz is 1.5 times 60 Hz; a fractional part of 0.5 rounds down, so a page renders every refresh.
+  assert.equal(pageRenderingPeriod(90), 1000 / 90);
+  // 100 Hz is 1.67 times 60 Hz, nearer to two refreshes than to one, so a page renders every second refresh.
+  assert.equal(pageRenderingPeriod(100), 20);
+  assert.throws(() => pageRenderingPeriod(0), /the refresh rate 0 of the display is not a positive number/);
+});
+
+test("the content frames of a view drag follow one another within 1.5 rendering periods", () => {
+  const frames = [frame(0, 100), frame(100, 110), frame(116, 120), frame(140, 130), frame(500, 130)];
+  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }), { count: 3, intervals: [16, 24], period: 16, failures: [] });
+  // One missed refresh at 60 Hz: the interval of two periods is a failure.
+  assert.deepEqual(contentCadence([frame(100, 110), frame(133, 120)], { from: 100, to: 170, period: 16.5, ticks: [100, 116] }).failures,
+    ["the content frame at 133 ms followed the frame before it after 33 ms, more than 1.5 rendering periods of 16.5 ms"]);
+  // At 120 Hz the same rule follows the shorter period.
+  assert.deepEqual(contentCadence([frame(100, 110), frame(117, 120)], { from: 100, to: 170, period: 8.25, ticks: [100, 108] }).failures,
+    ["the content frame at 117 ms followed the frame before it after 17 ms, more than 1.5 rendering periods of 8.25 ms"]);
+  assert.deepEqual(contentCadence([frame(100, 110)], { from: 100, to: 170, period: 16, ticks: [100, 116, 132] }).failures,
     ["the view drew 1 content frames during the drag, fewer than 2"]);
+  // A drag that gave no new size within 1.5 periods gave the view nothing to draw.
+  assert.deepEqual(contentCadence(frames, { from: 100, to: 170, period: 16, ticks: [100, 130] }).failures,
+    ["the step of the drag at 130 ms followed the step before it after 30 ms, more than 1.5 rendering periods of 16 ms"]);
+  assert.throws(() => contentCadence(frames, { from: 100, to: 170 }), /the rendering period undefined is not a positive number/);
 });
 
 test("the view draws its final size within 40 ms after the drag when that size differs from the last size of the drag", () => {

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
-import { contentAfterChange, contentCadence, contentConvergence } from "@soksak/window-check/layout-timing.mjs";
+import { contentAfterChange, contentCadence, contentConvergence, pageRenderingPeriod } from "@soksak/window-check/layout-timing.mjs";
 import { fresh } from "../fixture.mjs";
 import { dragAndWiden, openPlainView, sourceIntervalSummary } from "./cases/plain-view.mjs";
 
@@ -18,7 +18,9 @@ for (const app of Object.values(APPS)) {
     const s = await open(t, app);
     const opened = await openPlainView(s,
       () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"] }));
+    const { refreshRate } = await s.get("host.window");
     const traced = await dragAndWiden(t, s, opened, { capture: true });
+    assert.equal((await s.get("host.window")).refreshRate, refreshRate, "the refresh rate of the display of the window changed during the drag");
     const run = traced.action.dragged;
     const summary = sourceIntervalSummary(traced.contentFrames, run.ticks[0], run.ticks.at(-1));
     const directory = join(app.configDir, "logs", "plain-view-benchmark");
@@ -27,7 +29,7 @@ for (const app of Object.values(APPS)) {
     t.diagnostic(`${app.name}: source intervals ${JSON.stringify(summary)}, recording ${run.frameDir}`);
     assert.ok(summary.count > 1, "the gesture has too few source frames");
     const [from, end] = [run.ticks[0], run.ticks.at(-1)];
-    const cadence = contentCadence(traced.contentFrames, { from, to: end });
+    const cadence = contentCadence(traced.contentFrames, { from, to: end, period: pageRenderingPeriod(refreshRate), ticks: run.ticks });
     const { began } = traced.action;
     const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null || timeRange.upperMs < began),
       { end });

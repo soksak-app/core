@@ -184,21 +184,47 @@ export function catchUp(layouts, resizes, { limit = 150 } = {}) {
 const framesIn = (frames, from, to) => frames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
 
 /**
- * The content frames that a view draws during a drag, from its first step `from` to its last step `to` (ms), follow one another
- * within `limit` ms (40) on the clock of the view. Fewer than two content frames during the drag is a failure.
+ * The period (ms) of the rendering updates of a page on a display of `refreshRate` Hz (host.window.refreshRate, the nominal rate of
+ * the screen). WebKit prefers rendering updates near 60 per second (PreferPageRenderingUpdatesNear60FPSEnabled, on by default on
+ * macOS): a page renders at the rate of the display up to 60 Hz, and above it at the display rate divided by the ratio of the display
+ * rate to 60, rounded down when its fractional part is at most 0.5 and up otherwise, as framesPerSecondNearestFullSpeed of
+ * WebCore/platform/graphics/AnimationFrameRate.cpp computes it.
  */
-export function contentCadence(frames, { from, to, limit = 40 }) {
+export function pageRenderingPeriod(refreshRate) {
+  assert.ok(Number.isFinite(refreshRate) && refreshRate > 0, `the refresh rate ${refreshRate} of the display is not a positive number`);
+  if (refreshRate <= 60) return 1000 / refreshRate;
+  const ratio = refreshRate / 60;
+  const divisor = ratio - Math.floor(ratio) <= 0.5 ? Math.floor(ratio) : Math.ceil(ratio);
+  return 1000 * divisor / refreshRate;
+}
+
+/**
+ * The content frames that a view draws during a drag, from its first step `from` to its last step `to` (ms), follow one another
+ * within 1.5 rendering periods of its page (`period`, ms, pageRenderingPeriod): a longer interval is a rendering update that showed
+ * no new content. The steps of the drag (`ticks`, ms) follow one another within 1.5 periods too, because a drag that gives no new size
+ * in a period gives the view nothing to draw; a longer step interval is a failure of the drag. Fewer than two content frames during
+ * the drag is a failure.
+ */
+export function contentCadence(frames, { from, to, period, ticks }) {
+  assert.ok(Number.isFinite(period) && period > 0, `the rendering period ${period} is not a positive number`);
+  assert.ok(Array.isArray(ticks) && ticks.length > 0, `the drag has no step times: ${JSON.stringify(ticks)}`);
   const during = framesIn(frames, from, to);
   const intervals = during.slice(1).map((frame, index) => frame.frameTimeMs - during[index].frameTimeMs);
   const failures = [];
-  if (during.length < 2) failures.push(`the view drew ${during.length} content frames during the drag, fewer than 2`);
-  intervals.forEach((interval, index) => {
-    if (interval > limit) {
-      failures.push(`the content frame at ${during[index + 1].frameTimeMs} ms followed the frame before it after ${interval} ms, ` +
-        `more than ${limit} ms`);
+  ticks.slice(1).forEach((tick, index) => {
+    if (tick - ticks[index] > 1.5 * period) {
+      failures.push(`the step of the drag at ${tick} ms followed the step before it after ${tick - ticks[index]} ms, more than 1.5 ` +
+        `rendering periods of ${period} ms`);
     }
   });
-  return { count: during.length, intervals, limit, failures };
+  if (during.length < 2) failures.push(`the view drew ${during.length} content frames during the drag, fewer than 2`);
+  intervals.forEach((interval, index) => {
+    if (interval > 1.5 * period) {
+      failures.push(`the content frame at ${during[index + 1].frameTimeMs} ms followed the frame before it after ${interval} ms, ` +
+        `more than 1.5 rendering periods of ${period} ms`);
+    }
+  });
+  return { count: during.length, intervals, period, failures };
 }
 
 /**
