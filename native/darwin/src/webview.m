@@ -92,6 +92,18 @@ static bool nativeWindowAfterPresentationOnMain(void *handle, uintptr_t callback
     return true;
 }
 
+static bool nativeWindowAfterDrawnOnMain(void *handle, uint64_t ticket, uintptr_t callback) {
+    if (!sp_window_main_webview(handle)) return false;
+    surfaceLayoutAfterDrawn(handle, ticket, ^(const char *failure) {
+        char *copied = failure ? strdup(failure) : NULL;
+        hostRunOnWorker(^{
+            sp_host_callback_native_drawn_done(callback, copied);
+            free(copied);
+        });
+    });
+    return true;
+}
+
 // nativeWindowJoinView joins the view webview to the layout transaction of window. callback runs once: with no reason when the
 // view presents, or with the reason of an end that the host did not ask for (docs/spec/native-surfaces.md#layout-transaction).
 static bool nativeWindowJoinViewOnMain(void *window, uint64_t ticket, void *view, uintptr_t callback) {
@@ -305,6 +317,9 @@ static void *nativeWindowObserveSheetOnMain(void *handle, uintptr_t callback) {
 // thread through hostRunOnMain (docs/spec/hosts.md, main thread of the Wails host).
 bool nativeWindowAfterPresentation(uintptr_t handle, uintptr_t callback) {
     return ON_MAIN(bool, nativeWindowAfterPresentationOnMain((void *)handle, callback));
+}
+bool nativeWindowAfterDrawn(uintptr_t handle, uint64_t ticket, uintptr_t callback) {
+    return ON_MAIN(bool, nativeWindowAfterDrawnOnMain((void *)handle, ticket, callback));
 }
 bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr_t callback) {
     return ON_MAIN(bool, nativeWindowJoinViewOnMain((void *)window, ticket, view, callback));

@@ -718,6 +718,10 @@ type Platform interface {
 	StartPageTitlebar(window Window, ticket uint64, height float64, ready func(error)) error
 	// AfterPresentation checks the display readiness of the app document before the open layout is committed.
 	AfterPresentation(window Window, done func()) error
+	// AfterDrawn calls done on the worker after the main page of window presented the rendering update that shows the drawing of
+	// the preparation ticket, with the failure of the wait (docs/spec/native-surfaces.md#drawing-presentation). Call it on the UI
+	// thread.
+	AfterDrawn(window Window, ticket uint64, done func(error)) error
 	// MainPresentation makes the block of the main web view of window, which reads the document and waits for the presentation
 	// update after that read. The caller owns the block until it passes the block to AfterSettled.
 	MainPresentation(window Window) (unsafe.Pointer, error)

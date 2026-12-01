@@ -269,6 +269,9 @@ func Functions() abi.NativeFunctions {
 		NativeWebviewNavigate: func(a0 unsafe.Pointer, a1 *byte) bool {
 			return bool(C.nativeWebviewNavigate(a0, (*C.char)(unsafe.Pointer(a1))))
 		},
+		NativeWindowAfterDrawn: func(a0 uintptr, a1 uint64, a2 uintptr) bool {
+			return bool(C.nativeWindowAfterDrawn(C.uintptr_t(a0), C.uint64_t(a1), C.uintptr_t(a2)))
+		},
 		NativeWindowAfterPresentation: func(a0 uintptr, a1 uintptr) bool {
 			return bool(C.nativeWindowAfterPresentation(C.uintptr_t(a0), C.uintptr_t(a1)))
 		},

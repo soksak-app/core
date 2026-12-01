@@ -163,6 +163,28 @@ pub fn after_presentation(view: &PlatformWebview, done: Box<dyn Fn()>) {
     unsafe { surfaceLayoutAfterPresentation(view.inner().cast(), &done) }
 }
 
+/// Calls done after the main page of window presented the rendering update that shows the drawing of the preparation
+/// ticket, or with the failure of the wait.
+pub fn after_drawn(window: Handle, ticket: u64, done: Box<dyn Fn(Result<(), String>)>) {
+    unsafe extern "C" {
+        fn surfaceLayoutAfterDrawn(
+            window: *mut c_void,
+            ticket: u64,
+            done: &Block<dyn Fn(*const c_char)>,
+        );
+    }
+    let done = RcBlock::new(move |failure: *const c_char| {
+        if failure.is_null() {
+            done(Ok(()));
+        } else {
+            done(Err(unsafe { CStr::from_ptr(failure) }
+                .to_string_lossy()
+                .into_owned()));
+        }
+    });
+    unsafe { surfaceLayoutAfterDrawn(window as *mut c_void, ticket, &done) }
+}
+
 /// Makes the block of the main web view. The block crosses main-thread steps in the hands of the caller, so it is a copy
 /// that `after_settled` releases.
 pub fn main_presentation(view: &PlatformWebview) -> Handle {

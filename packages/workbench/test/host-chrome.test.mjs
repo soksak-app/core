@@ -181,7 +181,11 @@ test("a release during an open preparation presents that preparation as settled 
   const record = (drawn, settled) => ({ grabs: [], surfaces: [], settled, drawn, titlebar: 40 });
   try {
     await surfaces.place(record(false, false));
+    // The page names a preparation in the drawing notice once its layout is drawn, not at the preparation, so the host presents the
+    // layout at the rendering update that shows the drawing (docs/spec/native-surfaces.md#drawing-presentation).
+    assert.deepEqual(wire.drawn, [], "the preparation named a drawing before its layout was drawn");
     await surfaces.place(record(true, true));
+    assert.deepEqual(wire.drawn, [1], "the drawn layout did not name the ticket of its preparation once");
     assert.deepEqual(calls.map((c) => c.name), ["syncSurfaces", "presentSurfaces"],
       "the settled value alone sent a second synchronization of an open preparation");
     assert.deepEqual([calls[1].payload.ticket, calls[1].payload.settled], [1, true],
@@ -193,6 +197,7 @@ test("a release during an open preparation presents that preparation as settled 
     assert.deepEqual(calls.map((c) => c.name), ["syncSurfaces", "presentSurfaces"],
       "a release after the presentation of an equal placement did not end the run");
     assert.equal(calls[1].payload.settled, true);
+    assert.deepEqual(wire.drawn, [1, 2, 3], "each presented preparation was not named once in the order of its drawing");
   } finally {
     dom.window.close();
   }
@@ -500,3 +505,4 @@ test("a call without an argument is sent in its turn and returns the reply of th
   }
   await wire.finish();
 });
+

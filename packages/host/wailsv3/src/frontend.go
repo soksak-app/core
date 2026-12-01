@@ -110,6 +110,15 @@ func (f Frontend) AfterPresentation(done func(err error)) error {
 	return system.AfterPresentation(f.NativeWindow(), func() { done(nil) })
 }
 
+// AfterDrawn is the drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
+func (f Frontend) AfterDrawn(ticket uint64, done func(err error)) error {
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	return system.AfterDrawn(f.NativeWindow(), ticket, done)
+}
+
 // AfterInput is the input notice of the main page: the receipt of the platform answered the delivery after the page received the
 // input, so done runs at once.
 func (f Frontend) AfterInput(done func(err error)) error {

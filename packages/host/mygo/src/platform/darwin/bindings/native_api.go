@@ -1472,6 +1472,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.NativeWebviewNavigate, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterDrawn")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterDrawn: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterDrawn: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterDrawn, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "nativeWindowAfterPresentation")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterPresentation: %w", err)

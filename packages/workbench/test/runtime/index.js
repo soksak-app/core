@@ -85,7 +85,9 @@ after(async () => {
 export function selectPageWire(name) {
   const wire = openPageWire(name);
   selected.push(wire);
-  const mine = { call: wire.call, on: wire.on };
+  // The drawing notices of the page: the ticket of each preparation that the page named as drawn, in order.
+  const drawn = [];
+  const mine = { call: wire.call, on: wire.on, drawn: (ticket) => { drawn.push(ticket); } };
   host = mine;
   windows = hostWindows(host);
   return {
@@ -97,6 +99,7 @@ export function selectPageWire(name) {
     declareNextSnapshotReply: wire.declareNextSnapshotReply,
     writeStoredWorkspace: wire.writeStoredWorkspace,
     calls: wire.calls,
+    drawn,
     unsubscribed: wire.unsubscribed,
     markStart: wire.markStart,
     release: wire.release,

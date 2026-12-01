@@ -971,15 +971,20 @@ export const surfaces = native ? {
         }
         if (record.drawn && !layoutPresented) {
           const preparedLayout = Promise.all([layoutResult, layoutFrame]).then(([, frame]) => frame);
-          const presentedLayout = preparedLayout.then((frame) =>
-            tell("presentSurfaces", {
+          const presentedLayout = preparedLayout.then((frame) => {
+            // The drawing of this layout is in the document and the reply of its preparation came, so the next rendering update shows
+            // the drawing: the host presents this layout at the presentation of that update, which the drawing notice names
+            // (docs/spec/native-surfaces.md#drawing-presentation).
+            bridge.drawn(frame.ticket);
+            return tell("presentSurfaces", {
               ticket: frame.ticket,
               placements: frame.placements,
               settled: request.settled,
             }).then((placed) => {
               presentedChrome = frame.chrome;
               return placed;
-            }));
+            });
+          });
           layoutResult = presentedLayout;
           layoutPresented = true;
           layoutTurn = layoutStepEnd(presentedLayout);

@@ -218,6 +218,20 @@ impl port::Frontend for Frontend {
         })
     }
 
+    /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
+    fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
+        let window = self.native_window()?;
+        soksak_host::platform::current()
+            .and_then(|platform| {
+                platform.after_drawn(
+                    window as soksak_host::platform::Handle,
+                    ticket,
+                    Box::new(move |presented| done(presented)),
+                )
+            })
+            .map_err(port::Error::from)
+    }
+
     /// The settled presentation of the main page: the block of its main web view.
     fn settled_presentation(&self) -> port::Result<*mut c_void> {
         self.with_main_webview(|view| soksak_host::platform::current()?.main_presentation(view))

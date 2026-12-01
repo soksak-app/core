@@ -123,6 +123,26 @@ func (implementation) AfterPresentation(window platform.Window, done func()) err
 	return nil
 }
 
+func (implementation) AfterDrawn(window platform.Window, ticket uint64, done func(error)) error {
+	handle := handles.NewHandle(done)
+	if !bool(native.NativeWindowAfterDrawn(uintptr(window), ticket, uintptr(handle))) {
+		handle.Delete()
+		return errors.New("the window has no main page")
+	}
+	return nil
+}
+
+func goHost_native_drawn_done(value uintptr, failure *byte) {
+	handle := handles.Handle(value)
+	done := handle.Value().(func(error))
+	handle.Delete()
+	if failure == nil {
+		done(nil)
+		return
+	}
+	done(errors.New(native.GoString(failure)))
+}
+
 func goHost_native_presentation_done(value uintptr) {
 	handle := handles.Handle(value)
 	done := handle.Value().(func())

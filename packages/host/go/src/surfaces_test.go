@@ -1199,11 +1199,19 @@ func TestHybridCompositionIsRefusedWithThePluginAndTheField(t *testing.T) {
 type noticeFrontend struct {
 	frontendRecord
 	notices chan func(error)
+	// drawn holds the ticket of each drawing notice that the library asked for, in order; the main thread writes it.
+	drawn []uint64
 }
 
 func (*noticeFrontend) NativeWindow() platform.Window { return 1 }
 
 func (f *noticeFrontend) AfterPresentation(done func(error)) error {
+	f.notices <- done
+	return nil
+}
+
+func (f *noticeFrontend) AfterDrawn(ticket uint64, done func(error)) error {
+	f.drawn = append(f.drawn, ticket)
 	f.notices <- done
 	return nil
 }
@@ -1294,6 +1302,22 @@ func presentPrepared(t *testing.T, s *Surfaces, window *openFrontend) (func(erro
 // callback of the notice and the commit hand their result on before their end, where they write their record (returned_ns,
 // docs/spec/performance-trace.md), so the order of the records in the buffer, and their presence when the present answers, are
 // not the order of the stages; entered_ns is.
+// The presentation of a ticket waits for the drawing notice of that ticket, the rendering update of the page that shows the drawing
+// of its preparation (docs/spec/native-surfaces.md#drawing-presentation).
+func TestThePresentationWaitsForTheDrawingNoticeOfItsTicket(t *testing.T) {
+	s, window, _ := realLayoutSurfaces(t)
+	notice, ticket, finished := presentPrepared(t, s, window)
+	notice(nil)
+	if err := <-finished; err != nil {
+		t.Fatalf("the present failed: %v", err)
+	}
+	var drawn []uint64
+	runOnMainThread(func() { drawn = slices.Clone(window.drawn) })
+	if !slices.Equal(drawn, []uint64{ticket}) {
+		t.Fatalf("the presentation of the ticket %d asked for the drawing notices %v, want that ticket once", ticket, drawn)
+	}
+}
+
 func TestAPresentationRecordsEachOfItsStagesInOrder(t *testing.T) {
 	isolateTraceRecords(t)
 	performanceOn.Store(false)

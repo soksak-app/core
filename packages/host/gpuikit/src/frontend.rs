@@ -380,6 +380,20 @@ impl port::Frontend for Frontend {
         answered.map_err(port::Error::from)
     }
 
+    /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
+    fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
+        let window = self.record.window_handle() as usize;
+        let answered = service::on_main(move || {
+            soksak_host::platform::current()?.after_drawn(
+                window as soksak_host::platform::Handle,
+                ticket,
+                Box::new(move |presented| done(presented)),
+            )
+        })
+        .map_err(port::Error::from)?;
+        answered.map_err(port::Error::from)
+    }
+
     /// The settled presentation of the main page: the block of its main web view.
     fn settled_presentation(&self) -> port::Result<*mut c_void> {
         let view = self.record.webview(&self.record.label)? as usize;

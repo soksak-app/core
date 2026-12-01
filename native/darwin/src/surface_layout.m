@@ -653,6 +653,9 @@ static void releaseInput(void *owner) {
 
 static void observeWindowClose(void);
 
+static void startDrawn(void *owner, uint64_t ticket);
+static void endDrawn(void *owner);
+
 static void startLayout(SPLayoutRequest *request) {
     watchInput();
     observeWindowClose();
@@ -677,6 +680,7 @@ static void startLayout(SPLayoutRequest *request) {
     layout.preparation = request.ticket;
     preparation = request.ticket;
     traceMark(request.ticket, 1);
+    startDrawn(request.owner, request.ticket);
     if (layoutStarted) layoutStarted(request.owner);
     request.ready(true);
 }
@@ -728,6 +732,7 @@ static void finishTransaction(void *owner, int path) {
         surfaceTransactionCommit();
     }
     for (NSNumber *sent in tickets) traceMark(sent.unsignedLongLongValue, 3);
+    endDrawn(owner);
     if (layoutEnded) layoutEnded(owner);
     releaseWhenFree(owner);
     NSArray<SPLayoutRequest *> *next = [[layout.waiting copy] autorelease];
@@ -962,11 +967,16 @@ void surfaceLayoutCancelTicket(void *owner, uint64_t ticket) {
 
 // The will-close of a window cancels its transactions in that turn, so a window that closes leaves no transaction and no
 // waiting preparation behind.
+static void forgetDrawnPage(void *window);
+
 static void observeWindowClose(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         sp_observe_notification("surface_layout.window_close", SP_OBSERVE_RECORD, NSWindowWillCloseNotification, nil, nil,
-            ^(NSNotification *note) { surfaceLayoutCancel(note.object); });
+            ^(NSNotification *note) {
+                surfaceLayoutCancel(note.object);
+                forgetDrawnPage(note.object);
+            });
     });
 }
 
@@ -1017,18 +1027,23 @@ void surfaceLayoutAfterRefresh(void *window, void (^done)(double, const char *))
 // waits for the next presentation of the app DOM (_doAfterNextPresentationUpdate), so even on a 120 Hz display the
 // layout is limited to a 60 Hz cycle and during a drag the screen lags the pointer by two or more cycles. This feature is turned on and off with the feature flag list of WebKit (_WKFeature).
 // The list does not change in a process, and each read of it allocates every feature in the WebKit heap of the process, so the
-// feature is looked up once: a status watcher reads the window facts for each frame of a region.
-static _WKFeature *near60FPSFeature(void) {
-    static _WKFeature *near60;
+// list is read once for every feature that this file uses: a status watcher reads the window facts for each frame of a region.
+static _WKFeature *near60;
+// The feature AllowMultipleCommitLayerTreePending, which the drawing presentation of the main page turns off.
+static _WKFeature *multipleCommits;
+
+static void readFeatures(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         for (_WKFeature *feature in [WKPreferences _features]) {
-            if ([feature.key isEqualToString:@"PreferPageRenderingUpdatesNear60FPSEnabled"]) {
-                near60 = [feature retain];
-                break;
-            }
+            if ([feature.key isEqualToString:@"PreferPageRenderingUpdatesNear60FPSEnabled"]) near60 = [feature retain];
+            if ([feature.key isEqualToString:@"AllowMultipleCommitLayerTreePending"]) multipleCommits = [feature retain];
         }
     });
+}
+
+static _WKFeature *near60FPSFeature(void) {
+    readFeatures();
     return near60;
 }
 
@@ -1060,6 +1075,215 @@ void surfaceLayoutAfterPresentation(void *handle, void (^done)(void)) {
         surfaceLayoutTracePresented(ticket);
         finish();
     }];
+}
+
+// The main page of each registered window, keyed by the window, and the window of each main page, keyed by the page. The close
+// of a window removes both.
+static NSMutableDictionary<NSValue *, NSValue *> *drawnPages;
+static NSMutableDictionary<NSValue *, NSValue *> *drawnOwners;
+
+// Marks a user content controller that holds the handler surfaceDrawn.
+static const char drawnHandlerKey;
+
+static WKWebView *drawnPage(void *owner) {
+    return drawnPages[[NSValue valueWithPointer:owner]].nonretainedObjectValue;
+}
+
+// Receives the message surfaceDrawn of a main page: its body is the ticket of the preparation whose drawing the rendering
+// update of the message shows.
+@interface SPDrawnHandler : NSObject <WKScriptMessageHandler>
+@end
+
+static void drawnMarked(void *owner, uint64_t ticket);
+
+@implementation SPDrawnHandler
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    NSValue *owner = drawnOwners[[NSValue valueWithNonretainedObject:message.webView]];
+    if (!owner) {
+        sp_log_error("surface layout", "a drawing notice came from a web view that is no registered main page");
+        return;
+    }
+    id body = message.body;
+    if (![body isKindOfClass:NSNumber.class] || [body doubleValue] < 1 || [body doubleValue] != floor([body doubleValue])) {
+        sp_log_error("surface layout", "a drawing notice names no preparation ticket");
+        return;
+    }
+    drawnMarked(owner.pointerValue, [body unsignedLongLongValue]);
+}
+@end
+
+const char *surfaceLayoutWatchDrawn(void *window, void *handle) {
+    NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
+    WKWebView *main = (WKWebView *)handle;
+    NSValue *key = [NSValue valueWithPointer:window];
+    WKWebView *registered = drawnPages[key].nonretainedObjectValue;
+    if (registered == main) return NULL;
+    if (registered) return "the window already has another main page";
+    readFeatures();
+    if (!multipleCommits) return "WebKit has no feature AllowMultipleCommitLayerTreePending";
+    // The drawing presentation judges a presentation update by the order of the drawing notice and the commits of the web
+    // content process: with this feature the UI process lets that process begin a rendering update while an earlier commit is
+    // still pending, so a notice could precede the commit of an update that does not show the drawing.
+    [main.configuration.preferences _setEnabled:NO forFeature:multipleCommits];
+    // Web views of one configuration share its controller, which takes one handler of a name; the handler finds the window of each
+    // message by its web view.
+    WKUserContentController *controller = main.configuration.userContentController;
+    if (!objc_getAssociatedObject(controller, &drawnHandlerKey)) {
+        [controller addScriptMessageHandler:[[SPDrawnHandler new] autorelease] name:@"surfaceDrawn"];
+        objc_setAssociatedObject(controller, &drawnHandlerKey, @YES, OBJC_ASSOCIATION_RETAIN);
+    }
+    if (!drawnPages) drawnPages = [[NSMutableDictionary alloc] init];
+    if (!drawnOwners) drawnOwners = [[NSMutableDictionary alloc] init];
+    drawnPages[key] = [NSValue valueWithNonretainedObject:main];
+    drawnOwners[[NSValue valueWithNonretainedObject:main]] = key;
+    return NULL;
+}
+
+// SPDrawnWait is the drawing presentation of one preparation of a window. Its chain keeps one presentation update callback of
+// the main page outstanding from the start of the preparation: a callback that runs before the drawing notice of the ticket
+// belongs to a rendering update that does not show the drawing and asks again inside the callback, which the UI process runs
+// before it lets the web content process begin its next rendering update; the first callback after the notice belongs to the
+// rendering update that shows the drawing.
+@interface SPDrawnWait : NSObject
+@property(nonatomic, assign) void *owner;
+@property(nonatomic, assign) uint64_t ticket;
+@property(nonatomic, assign) BOOL marked;
+@property(nonatomic, assign) BOOL armed;
+@property(nonatomic, assign) BOOL presented;
+@property(nonatomic, assign) BOOL ended;
+@property(nonatomic, copy) NSString *failure;
+@property(nonatomic, retain) NSMutableArray<void (^)(const char *)> *dones;
+@end
+@implementation SPDrawnWait
+- (void)dealloc { [_failure release]; [_dones release]; [super dealloc]; }
+@end
+
+static NSMutableArray<SPDrawnWait *> *drawnWaits;
+
+static SPDrawnWait *drawnWait(void *owner, uint64_t ticket, BOOL create) {
+    for (SPDrawnWait *wait in drawnWaits) {
+        if (wait.owner == owner && wait.ticket == ticket) return wait;
+    }
+    if (!create) return nil;
+    SPDrawnWait *wait = [[[SPDrawnWait alloc] init] autorelease];
+    wait.owner = owner;
+    wait.ticket = ticket;
+    wait.dones = [NSMutableArray array];
+    if (!drawnWaits) drawnWaits = [[NSMutableArray alloc] init];
+    [drawnWaits addObject:wait];
+    return wait;
+}
+
+// Calls every done of wait with its result. A wait whose transaction ended has no further request and is removed.
+static void deliverDrawn(SPDrawnWait *wait) {
+    NSArray<void (^)(const char *)> *dones = [[wait.dones copy] autorelease];
+    [wait.dones removeAllObjects];
+    const char *failure = wait.failure.UTF8String;
+    for (void (^done)(const char *) in dones) done(failure);
+    if (wait.ended) [drawnWaits removeObject:wait];
+}
+
+static void armDrawn(SPDrawnWait *wait);
+
+static void drawnUpdate(SPDrawnWait *wait) {
+    wait.armed = NO;
+    if (![drawnWaits containsObject:wait]) return;
+    if (wait.marked) {
+        wait.presented = YES;
+        traceMark(wait.ticket, 2);
+        deliverDrawn(wait);
+        return;
+    }
+    // A transaction that ended before its page asked for the presentation of its drawing needs no presentation.
+    if (wait.ended && wait.dones.count == 0) {
+        [drawnWaits removeObject:wait];
+        return;
+    }
+    armDrawn(wait);
+}
+
+static void armDrawn(SPDrawnWait *wait) {
+    WKWebView *main = drawnPage(wait.owner);
+    if (!main) {
+        wait.failure = @"the window has no registered main page";
+        deliverDrawn(wait);
+        return;
+    }
+    wait.armed = YES;
+    // WebKit runs the callback at once when the page has no running web content process; a callback inside this call is that
+    // case, and the chain fails instead of asking again without end.
+    __block BOOL returned = NO;
+    __block BOOL inside = NO;
+    [main _doAfterNextPresentationUpdate:^{
+        if (!returned) {
+            inside = YES;
+            return;
+        }
+        drawnUpdate(wait);
+    }];
+    returned = YES;
+    if (inside) {
+        wait.armed = NO;
+        wait.failure = @"the main page has no running web content process";
+        deliverDrawn(wait);
+    }
+}
+
+// Starts the chain of the preparation ticket of owner when owner has a registered main page; a wait of an earlier preparation of
+// owner that no request waits for ends.
+static void startDrawn(void *owner, uint64_t ticket) {
+    if (!drawnPage(owner)) return;
+    for (SPDrawnWait *wait in [[drawnWaits copy] autorelease]) {
+        if (wait.owner == owner && wait.ticket != ticket && wait.dones.count == 0) [drawnWaits removeObject:wait];
+    }
+    SPDrawnWait *wait = drawnWait(owner, ticket, YES);
+    if (!wait.armed && !wait.presented) armDrawn(wait);
+}
+
+// Ends the chains of owner with its transaction; a chain that a request waits for continues until the drawing presents.
+static void endDrawn(void *owner) {
+    for (SPDrawnWait *wait in [[drawnWaits copy] autorelease]) {
+        if (wait.owner != owner) continue;
+        wait.ended = YES;
+        if (wait.dones.count == 0) [drawnWaits removeObject:wait];
+    }
+}
+
+static void drawnMarked(void *owner, uint64_t ticket) {
+    // A notice that comes after its transaction ended, before the page asked for the presentation, is kept for that request.
+    drawnWait(owner, ticket, YES).marked = YES;
+}
+
+// Removes the registration of the main page of a closing window and its waits; a request that waits fails.
+static void forgetDrawnPage(void *window) {
+    NSValue *key = [NSValue valueWithPointer:window];
+    NSValue *main = drawnPages[key];
+    if (!main) return;
+    [drawnOwners removeObjectForKey:main];
+    [drawnPages removeObjectForKey:key];
+    for (SPDrawnWait *wait in [[drawnWaits copy] autorelease]) {
+        if (wait.owner != window) continue;
+        wait.ended = YES;
+        wait.failure = @"the window closed before the drawing presented";
+        deliverDrawn(wait);
+        [drawnWaits removeObject:wait];
+    }
+}
+
+void surfaceLayoutAfterDrawn(void *window, uint64_t ticket, void (^done)(const char *error)) {
+    NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
+    if (!drawnPage(window)) {
+        done("the window has no registered main page");
+        return;
+    }
+    traceMark(ticket, 4);
+    SPDrawnWait *wait = drawnWait(window, ticket, YES);
+    if (wait.presented || wait.failure) {
+        done(wait.failure.UTF8String);
+        return;
+    }
+    [wait.dones addObject:[[done copy] autorelease]];
+    if (!wait.armed) armDrawn(wait);
 }
 
 // Returns whether a change of the window owner can reach the screen only later: while the hold is open, no change of any window

@@ -8,6 +8,9 @@
 void nativeWindowLayoutBegin(uintptr_t window, uint64_t ticket, uintptr_t callback);
 void nativeWindowStartPage(uintptr_t window, uint64_t ticket, double height, uintptr_t callback);
 bool nativeWindowAfterPresentation(uintptr_t window, uintptr_t callback);
+// Calls back through native_drawn_done after the main page of window presented the rendering update that shows the drawing of
+// the preparation ticket, with no failure or with the failure (docs/spec/native-surfaces.md#drawing-presentation).
+bool nativeWindowAfterDrawn(uintptr_t window, uint64_t ticket, uintptr_t callback);
 bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr_t callback);
 void *nativeWindowMainPresentation(uintptr_t window);
 void nativeWindowAfterSettled(uintptr_t window, void *present, uintptr_t callback);

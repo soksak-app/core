@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-02
+- F1774-88: host는 그려진 layout을 그 그림을 보이는 첫 rendering update의 presentation에서 commit한다. native layer는 각 preparation 시작에서 presentation을 요청하고 page의 drawing notice가 ticket을 알릴 때까지 다시 요청하며, main page의 AllowMultipleCommitLayerTreePending을 끈다. 검증: surface_layout_test, TestThePresentationWaitsForTheDrawingNoticeOfItsTicket, host-chrome.test.mjs가 변경 전 실패했고 이제 통과한다. workbench test 2811개가 통과한다.
+
 ## 2026-12-01
 - F1774-87: status를 바꾸지 않는 mount된 view의 redraw와 그려진 commit은 더 이상 변경을 알리지 않는다. 그 알림은 drag의 presentation 요청마다 앞서 모든 core status를 다시 읽었다. 검증: `image-detach-waits.test.mjs`와 `memory-saver.test.mjs`가 알림에서 실패했고 이제 통과한다. workbench test 2811개가 통과한다.
 - F1774-86: diagnostics.drag의 page와 native drag step은 읽은 rate 주기의 sleep 대신 창 display의 다음 refresh(nativeWindowAfterRefresh)를 기다린다. 검증: surface_layout_observe_test가 바로 답하는 기다림에서 실패했고 이제 통과한다. Go와 Rust drag test가 통과한다.

@@ -146,6 +146,7 @@
     "nativeWebviewEval",
     "nativeWebviewHidden",
     "nativeWebviewNavigate",
+    "nativeWindowAfterDrawn",
     "nativeWindowAfterPresentation",
     "nativeWindowAfterRefresh",
     "nativeWindowAfterSettled",

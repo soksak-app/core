@@ -615,6 +615,10 @@ func (implementation) AfterPresentation(platform.Window, func()) error {
 	return unsupported("native presentation")
 }
 
+func (implementation) AfterDrawn(platform.Window, uint64, func(error)) error {
+	return unsupported("native presentation")
+}
+
 func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {
 	return nil, unsupported("native shapes")
 }

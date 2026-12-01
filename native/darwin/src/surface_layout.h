@@ -110,6 +110,15 @@ bool surfaceLayoutHoldCall(void *owner, bool press, double x, double y, void (^c
 bool surfaceLayoutHoldKey(void *owner, void (^call)(void), void (^dropped)(void));
 // Checks that the single app DOM is ready to present before committing an open layout.
 void surfaceLayoutAfterPresentation(void *mainWebview, void (^done)(void));
+// Registers mainWebview as the main page of window for the drawing presentation of its preparations
+// (docs/spec/native-surfaces.md#drawing-presentation): it adds the script message handler surfaceDrawn, through which the page
+// names each preparation whose drawing a rendering update shows, and turns off the WebKit feature
+// AllowMultipleCommitLayerTreePending. It returns NULL, or the reason that the registration failed. A second registration of
+// the same pair does nothing.
+const char *surfaceLayoutWatchDrawn(void *window, void *mainWebview);
+// Calls done once on the main thread after the main page of window presented the rendering update that shows the drawing of
+// the preparation ticket, with NULL, or with the failure.
+void surfaceLayoutAfterDrawn(void *window, uint64_t ticket, void (^done)(const char *error));
 // A block that brings the content of a window to the screen in its current state. It calls presented once on the main thread
 // with NULL, or with the failure.
 typedef void (^surfaceLayoutPresent)(void (^presented)(const char *error));

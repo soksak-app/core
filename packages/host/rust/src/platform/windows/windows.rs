@@ -556,6 +556,14 @@ impl Platform for Windows {
     ) -> Result<(), String> {
         unsupported::after_presentation(view, done)
     }
+    fn after_drawn(
+        &self,
+        window: Handle,
+        ticket: u64,
+        done: Box<dyn Fn(Result<(), String>)>,
+    ) -> Result<(), String> {
+        unsupported::after_drawn(window, ticket, done)
+    }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
         unsupported::create_shape(window, frame)

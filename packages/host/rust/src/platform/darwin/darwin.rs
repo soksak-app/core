@@ -722,6 +722,15 @@ impl Platform for Darwin {
         layout::after_presentation(view, done);
         Ok(())
     }
+    fn after_drawn(
+        &self,
+        window: Handle,
+        ticket: u64,
+        done: Box<dyn Fn(Result<(), String>)>,
+    ) -> Result<(), String> {
+        layout::after_drawn(window, ticket, done);
+        Ok(())
+    }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
         Ok(shapes::create(window, frame))

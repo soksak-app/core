@@ -485,6 +485,12 @@ func (f *Frontend) AfterPresentation(done func(err error)) error {
 // AfterInput is the input notice of the workbench: the workbench reads a pointer input in the next frame that it builds, so done
 // runs after a frame of the window built after the call presented; a frame that the window holds, as a layout transaction holds it,
 // is asked for again after the release (docs/spec/exposure.md#methods).
+// AfterDrawn is the drawing notice of the workbench. The workbench draws the preparation of the open transaction in the one frame
+// of the window in that transaction, so the presentation notice of that frame is the presentation of the drawing of ticket.
+func (f *Frontend) AfterDrawn(ticket uint64, done func(err error)) error {
+	return f.AfterPresentation(done)
+}
+
 func (f *Frontend) AfterInput(done func(err error)) error {
 	return f.presented(true, done)
 }

@@ -43,6 +43,13 @@ void *sp_window_set_main_webview(void *handle, void *mainHandle) {
         sp_log_error("window facts", "the main web view cannot render at the display rate");
         return NULL;
     }
+    // The layout transaction waits for the rendering update of this web view that shows the drawing of each preparation
+    // (docs/spec/native-surfaces.md#drawing-presentation).
+    const char *drawn = surfaceLayoutWatchDrawn(window, main);
+    if (drawn) {
+        sp_log_error("window facts", drawn);
+        return NULL;
+    }
     // For the same reason this web view renders while the window is occluded, so that the layout indicator of an
     // occluded window and the commands that wait for it finish.
     if (!sp_webview_render_occluded(main, true)) {

@@ -423,6 +423,12 @@ impl Frontend for FixtureFrontend {
             .map_err(|error| Error::from(error.to_string()))
     }
 
+    fn after_drawn(&self, _ticket: u64, done: PresentationDone) -> Result<()> {
+        self.notices
+            .send(done)
+            .map_err(|error| Error::from(error.to_string()))
+    }
+
     fn settled_presentation(&self) -> Result<*mut c_void> {
         self.presentation
             .clone()

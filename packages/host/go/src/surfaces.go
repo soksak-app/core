@@ -1649,7 +1649,7 @@ func (s *Surfaces) PresentSurfaces(req PresentRequest) ([]Placement, error) {
 			var waiting error
 			waiting = runSurfaceDispatch(now, mainThreadStep, win.Name(), &req.Ticket, "present", "present-dom-register-ui", func() error {
 				queued, trace := surfaceDispatchClock(now)
-				waiting = win.AfterPresentation(func(failure error) {
+				waiting = win.AfterDrawn(req.Ticket, func(failure error) {
 					observeSurfaceCallback(now, win.Name(), &req.Ticket, "present", "present-dom-callback", queued, trace, func() { domReady <- failure })
 				})
 				return waiting

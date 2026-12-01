@@ -2219,7 +2219,7 @@ fn ask_presentation_notice(
                 let failed = ready.clone();
                 let callback_dispatch =
                     surface_dispatch(&target, Some(ticket), "present", "present-dom-callback");
-                let outcome = target.after_presentation(move |presented| {
+                let outcome = target.after_drawn(ticket, move |presented| {
                     let sent = surface_dispatch_result(callback_dispatch.clone(), || {
                         ready.send(presented)
                     });

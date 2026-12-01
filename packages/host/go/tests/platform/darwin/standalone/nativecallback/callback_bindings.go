@@ -54,6 +54,9 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 	if callbacks.NativeJoinEnded == nil {
 		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: native_join_ended")
 	}
+	if callbacks.NativeDrawnDone == nil {
+		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: native_drawn_done")
+	}
 	if callbacks.NativeSettledPresent == nil {
 		return abi.CallbackTable{}, fmt.Errorf("native callback is missing: native_settled_present")
 	}
@@ -165,6 +168,7 @@ func Bind(callbacks abi.Callbacks) (abi.CallbackTable, error) {
 		purego.NewCallback(callbacks.NativeLayoutReady),
 		purego.NewCallback(callbacks.NativePresentationDone),
 		purego.NewCallback(callbacks.NativeJoinEnded),
+		purego.NewCallback(callbacks.NativeDrawnDone),
 		purego.NewCallback(callbacks.NativeSettledPresent),
 		purego.NewCallback(callbacks.NativeSettledPresentEnded),
 		purego.NewCallback(callbacks.NativeLayoutStarted),

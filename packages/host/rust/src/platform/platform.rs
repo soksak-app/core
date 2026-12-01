@@ -1032,6 +1032,15 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Checks the presentation readiness of the app document before the open placement is committed.
     fn after_presentation(&self, view: &PlatformWebview, done: Box<dyn Fn()>)
     -> Result<(), String>;
+    /// Calls done on the UI thread after the main page of window presented the rendering update that shows the drawing of
+    /// the preparation ticket, or with the failure of the wait (docs/spec/native-surfaces.md#drawing-presentation). Call it
+    /// on the UI thread.
+    fn after_drawn(
+        &self,
+        window: Handle,
+        ticket: u64,
+        done: Box<dyn Fn(Result<(), String>)>,
+    ) -> Result<(), String>;
     /// Makes the block of the main web view, which reads the document and waits for the presentation update after that
     /// read. The caller owns the block until it passes the block to `after_settled`.
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String>;

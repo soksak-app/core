@@ -450,6 +450,14 @@ pub fn after_presentation(_view: &PlatformWebview, _done: Box<dyn Fn()>) -> Resu
     missing("native presentation")
 }
 
+pub fn after_drawn(
+    _window: Handle,
+    _ticket: u64,
+    _done: Box<dyn Fn(Result<(), String>)>,
+) -> Result<(), String> {
+    missing("native presentation")
+}
+
 pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
     missing("native shapes")
 }

@@ -404,6 +404,83 @@ static void checkQueuedTicketCancel(WKWebViewConfiguration *configuration) {
     [window release];
 }
 
+// Records the rendering updates of a page: the page posts the number of each update to the handler frames from its animation
+// frame, and the negative number of the update in which it posts a drawing notice.
+@interface SPUpdates : NSObject <WKScriptMessageHandler>
+@property long last;
+@property long marked;
+@end
+@implementation SPUpdates
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    long value = [message.body longValue];
+    if (value < 0) self.marked = -value;
+    else self.last = value;
+}
+@end
+
+// The drawing presentation of a preparation (docs/spec/native-surfaces.md#drawing-presentation) ends in the application of the
+// commit of the first rendering update that shows the drawing: neither at an earlier commit, when the wait was asked before the
+// page drew, nor at a later one, when it was asked after that rendering update had begun. The page numbers its rendering updates
+// from its animation frames, so each check reads the update of the end without a time.
+static void checkDrawnPresentation(WKWebViewConfiguration *configuration) {
+    configuration.userContentController = [[WKUserContentController new] autorelease];
+    SPUpdates *updates = [[SPUpdates new] autorelease];
+    [configuration.userContentController addScriptMessageHandler:updates name:@"frames"];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(120, 520, 400, 200)
+        styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    window.releasedWhenClosed = NO;
+    WKWebView *view = page(window, configuration, NSMakeRect(0, 0, 400, 200), @"sptest://app/drawn");
+    [window orderFrontRegardless];
+    const char *watched = surfaceLayoutWatchDrawn(window, view);
+    check(watched == NULL, [NSString stringWithFormat:@"the main page registers for the drawing presentation: %s", watched ?: "registered"]);
+    check(surfaceLayoutWatchDrawn(window, view) == NULL, @"a second registration of the same main page does nothing");
+    [view evaluateJavaScript:@"window.update = 0; const tick = () => { if (window.stopped) return; window.update += 1; webkit.messageHandlers.frames.postMessage(window.update);"
+        " requestAnimationFrame(tick); }; requestAnimationFrame(tick);" completionHandler:nil];
+    eventWait(@"the page counts its rendering updates", ^BOOL { return updates.last > 2; });
+    // The page draws the preparation and names it in the animation frame of the next rendering update.
+    NSString *(^draw)(uint64_t, NSString *) = ^NSString *(uint64_t ticket, NSString *color) {
+        return [NSString stringWithFormat:@"document.body.style.background = '%@'; requestAnimationFrame(() => {"
+            " webkit.messageHandlers.frames.postMessage(-window.update); webkit.messageHandlers.surfaceDrawn.postMessage(%llu); });",
+            color, ticket];
+    };
+
+    // The wait is asked when the drawing notice arrives, after the rendering update of the drawing began.
+    __block long endedAt = 0;
+    __block BOOL failed = NO;
+    updates.marked = 0;
+    surfaceLayoutBegin(window, 601, ^(int allowed) { check(allowed, @"the first drawing fixture starts"); });
+    [view evaluateJavaScript:draw(601, @"rgb(10, 20, 30)") completionHandler:nil];
+    eventWait(@"the page names the first drawing", ^BOOL { return updates.marked > 0; });
+    long markedAt = updates.marked;
+    surfaceLayoutAfterDrawn(window, 601, ^(const char *error) { failed = error != NULL; endedAt = updates.last; });
+    eventWait(@"the first drawing presents", ^BOOL { return endedAt > 0; });
+    check(!failed, @"the drawing presentation that is asked after its rendering update began succeeds");
+    check(endedAt == markedAt, [NSString stringWithFormat:@"the drawing presentation that is asked after its rendering update began ends"
+        " in that update (%ld), not in a later one (%ld)", markedAt, endedAt]);
+    check(surfaceLayoutCommit(window, 601), @"the first drawing fixture commits");
+
+    // The wait is asked before the page draws, while rendering updates without the drawing commit.
+    endedAt = 0;
+    updates.marked = 0;
+    __block long markedBefore = -1;
+    surfaceLayoutBegin(window, 602, ^(int allowed) { check(allowed, @"the second drawing fixture starts"); });
+    surfaceLayoutAfterDrawn(window, 602, ^(const char *error) { failed = error != NULL; markedBefore = updates.marked; endedAt = updates.last; });
+    long asked = updates.last;
+    eventWait(@"the page renders two updates without the drawing", ^BOOL { return updates.last >= asked + 2; });
+    check(endedAt == 0, @"the drawing presentation does not end at an update before the drawing");
+    [view evaluateJavaScript:draw(602, @"rgb(30, 20, 10)") completionHandler:nil];
+    eventWait(@"the second drawing presents", ^BOOL { return endedAt > 0; });
+    check(!failed, @"the drawing presentation that is asked before the drawing succeeds");
+    check(markedBefore > 0 && endedAt == markedBefore, [NSString stringWithFormat:@"the drawing presentation that is asked before the"
+        " drawing ends in the update that names it (%ld), at %ld", markedBefore, endedAt]);
+    check(surfaceLayoutCommit(window, 602), @"the second drawing fixture commits");
+
+    [view evaluateJavaScript:@"window.stopped = true;" completionHandler:nil];
+    surfaceLayoutCancel(window);
+    [window close];
+    [window release];
+}
+
 // Whether refresh names the same display refresh as other or an earlier one. A refresh of the trace is computed on the grid of a
 // refresh callback and another refresh is read from another callback, so two times of one refresh can differ by the rounding of
 // that computation; refreshes lie a period apart, so a time less than half a period after other names the refresh of other.
@@ -1061,6 +1138,7 @@ int main(void) { @autoreleasepool {
     checkSettledWaitsForModal(window, main, [[configuration copy] autorelease]);
     checkViewJoin([[configuration copy] autorelease]);
     checkQueuedTicketCancel([[configuration copy] autorelease]);
+    checkDrawnPresentation([[configuration copy] autorelease]);
     checkRootViewResizeJoin([[configuration copy] autorelease]);
 
     // In an open transaction, the new layout confirmation of the web process must also complete before the wait can

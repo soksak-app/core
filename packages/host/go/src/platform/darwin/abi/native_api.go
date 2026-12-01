@@ -262,6 +262,7 @@ type NativeFunctions struct {
 	NativeWebviewEval                      func(unsafe.Pointer, *byte)
 	NativeWebviewHidden                    func(unsafe.Pointer, bool)
 	NativeWebviewNavigate                  func(unsafe.Pointer, *byte) bool
+	NativeWindowAfterDrawn                 func(uintptr, uint64, uintptr) bool
 	NativeWindowAfterPresentation          func(uintptr, uintptr) bool
 	NativeWindowAfterRefresh               func(uintptr, uintptr)
 	NativeWindowAfterSettled               func(uintptr, unsafe.Pointer, uintptr)
@@ -747,6 +748,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.NativeWebviewNavigate == nil {
 		return fmt.Errorf("native API function is missing: nativeWebviewNavigate")
+	}
+	if functions.NativeWindowAfterDrawn == nil {
+		return fmt.Errorf("native API function is missing: nativeWindowAfterDrawn")
 	}
 	if functions.NativeWindowAfterPresentation == nil {
 		return fmt.Errorf("native API function is missing: nativeWindowAfterPresentation")

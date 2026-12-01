@@ -3,6 +3,9 @@
 
 [한국어](CHANGELOG.ko.md)
 
+## 2026-12-02
+- F1774-88: The host commits a drawn layout at the presentation of the first rendering update that shows its drawing: the native layer asks for the presentation at the start of each preparation and again until the drawing notice of the page names the ticket, and turns off AllowMultipleCommitLayerTreePending for the main page. Validation: surface_layout_test, TestThePresentationWaitsForTheDrawingNoticeOfItsTicket and host-chrome.test.mjs failed before the change and pass; the 2811 workbench tests pass.
+
 ## 2026-12-01
 - F1774-87: A redraw of a mounted view and a drawn commit that change no status no longer announce a change, which read every core status again before each presentation request of a drag. Validation: `image-detach-waits.test.mjs` and `memory-saver.test.mjs` failed on the announcements and pass; the 2811 workbench tests pass.
 - F1774-86: The page and native drag steps of diagnostics.drag wait for the next refresh of the display of the window (nativeWindowAfterRefresh) instead of a sleep of the period of the read rate. Validation: surface_layout_observe_test failed on a wait that answered at once and passes; the Go and Rust drag tests pass.
