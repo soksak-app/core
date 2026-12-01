@@ -5,6 +5,10 @@ import { closeOpenRecordings, closeOpenWires, openPageWire, openWireMark } from 
 
 // A test closes the cases that it opened and did not finish, so a failed test cannot block the next recording. A case that a file
 // opens outside a test is kept open until the test that holds it finishes it.
+// The page shows times in the local time zone, such as the file times of the debug view. The cases record them in one declared
+// zone, so the result of a test does not depend on the zone of the machine that runs it.
+process.env.TZ = "Asia/Seoul";
+
 let mark = 0;
 beforeEach(() => {
   mark = openWireMark();

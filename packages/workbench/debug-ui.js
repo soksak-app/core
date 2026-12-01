@@ -123,8 +123,11 @@ function sizeText(size) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** A modification time in milliseconds since the epoch as local text. */
-const timeText = (modified) => new Date(modified).toLocaleString();
+/**
+ * A modification time in milliseconds since the epoch as text in the local time zone. The view writes its text in Korean, so the
+ * time takes the Korean form, whatever the locale of the system.
+ */
+const timeText = (modified) => new Date(modified).toLocaleString("ko-KR");
 
 /** Draws the list and, while the view is open, updates the view of the host. */
 function draw() {
