@@ -164,6 +164,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "native.input.virtual" => Some(Class::Lifecycle),
         "native.keyboard.wait_dropped" => Some(Class::Input),
         "native.log.gated" => Some(Class::Lifecycle),
+        "native.main.turn" => Some(Class::Frame),
         "native.memory.pressure" => Some(Class::Lifecycle),
         "native.observe.counted" => Some(Class::Frame),
         "native.observe.delivered" => Some(Class::Input),

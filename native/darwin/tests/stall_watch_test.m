@@ -10,6 +10,7 @@
 #include "event_ring.h"
 #include "observe.h"
 #include "stall_watch.h"
+#include "support/records.h"
 
 static int failures = 0;
 
@@ -317,6 +318,36 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"a turn of other work is no capture turn, got %llu", sp_observe_count("stall_watch.capture_turns") - captureBefore]);
     check(sp_observe_count("stall_watch.turns") > turnsBetween && turnsBetween >= turnsBefore,
         [NSString stringWithFormat:@"a turn of other work is a turn, got %llu", sp_observe_count("stall_watch.turns") - turnsBetween]);
+    // Each turn of the main run loop that started at a wake is stored as `native.main.turn` from its wake to its wait while the class
+    // frame stores its debug events, so the log tells the work that AppKit and WebKit ran on the main thread from the steps of a host.
+    const int8_t frameDebug[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_DEBUG};
+    const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    check(sp_event_set_policy(frameDebug), @"the policy stores the debug events of the class frame");
+    __block uint64_t workStart = 0, workEnd = 0;
+    NSArray<NSDictionary *> *turnEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{
+                workStart = sp_mono_ns();
+                volatile uint64_t work = 0;
+                for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < 2000000;) work++;
+                workEnd = sp_mono_ns();
+                atomic_store(&waitArmed, 1);
+            });
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the recorded work ends with the stop of the run");
+    });
+    check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
+    BOOL holdsWork = NO;
+    for (NSDictionary *event in turnEvents) {
+        if (![event[@"name"] isEqualToString:@"native.main.turn"]) continue;
+        unsigned long long entry = [event[@"fields"][@"entry_ns"] longLongValue], back = [event[@"fields"][@"return_ns"] longLongValue];
+        if ([event[@"class"] intValue] == SP_CLASS_FRAME && entry <= workStart && back >= workEnd) holdsWork = YES;
+    }
+    check(holdsWork, [NSString stringWithFormat:@"a turn that ran 2 ms of work is stored from its wake to its wait around that work, got %@",
+        [turnEvents valueForKey:@"name"]]);
     // A heartbeat that the watch sends while the run loop runs a turn is answered by that turn and wakes the run loop no more: the
     // run loop wakes once for the block of the worker and once for the stop, which is sent after the answer.
     unsigned long long heartbeatWakesBefore = sp_observe_count("stall_watch.wakes");

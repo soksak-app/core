@@ -40,6 +40,20 @@ static atomic_bool captureWork;
 
 void sp_stall_mark_capture_work(void) { atomic_store(&captureWork, true); }
 
+// The time of the wake that started the current turn of the main run loop, or 0 before the first wake that the watch observed.
+static _Atomic uint64_t turnEntry;
+
+// Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its debug events
+// (docs/spec/logging.md#entrances), so the log tells the work that the system frameworks run on the main thread from the steps of a host.
+static void storeTurn(uint64_t waited) {
+    uint64_t entry = atomic_exchange(&turnEntry, 0);
+    if (entry == 0 || !sp_event_gate(SP_CLASS_FRAME, SP_EVENT_DEBUG)) return;
+    char fields[96];
+    snprintf(fields, sizeof fields, "{\"entry_ns\":\"%llu\",\"return_ns\":\"%llu\"}", (unsigned long long)entry,
+        (unsigned long long)waited);
+    sp_event(SP_CLASS_FRAME, SP_EVENT_DEBUG, "native.main.turn", fields);
+}
+
 static void observeRunLoop(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -51,12 +65,16 @@ static void observeRunLoop(void) {
         // The orders put the wait between every other observer of the turn, because a commit of Core Animation runs before the wait
         // and a blocked commit is a stall, and so is whatever runs right after a wake.
         sp_observe_run_loop("stall_watch.waits", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopBeforeWaiting, true, LONG_MAX, ^{
-            atomic_store(&lastAnswer, sp_mono_ns());
+            uint64_t now = sp_mono_ns();
+            atomic_store(&lastAnswer, now);
             atomic_store(&runLoopWaits, true);
+            storeTurn(now);
             sp_observe_delivered(atomic_exchange(&captureWork, false) ? "stall_watch.capture_turns" : "stall_watch.turns");
         });
         sp_observe_run_loop("stall_watch.wakes", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{
-            atomic_store(&lastAnswer, sp_mono_ns());
+            uint64_t now = sp_mono_ns();
+            atomic_store(&lastAnswer, now);
+            atomic_store(&turnEntry, now);
             atomic_store(&runLoopWaits, false);
             wakeBlockedThreads();
         });
