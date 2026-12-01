@@ -504,8 +504,10 @@ func eventBody[T any](name string, data []any) (T, error) {
 	return body, nil
 }
 
-// eventsLeft are the events of the host that a window of this workbench leaves, because nothing it draws reads them.
-var eventsLeft = map[string]bool{"diagnostics-tick": true, "diagnostics-unlistened": true, "document-event": true,
+// eventsLeft are the events of the host that a window of this workbench leaves, because nothing it draws reads them. The event
+// appearance is left because the workbench follows the application appearance through the watch of the application
+// (ObserveAppearance).
+var eventsLeft = map[string]bool{"appearance": true, "diagnostics-tick": true, "diagnostics-unlistened": true, "document-event": true,
 	"document-message": true, "document-state": true, "document-stream": true, "exit-request": true, "exposure-registered": true,
 	"image-event": true, "log-policy": true, "memory-pressure": true, "modal-content": true,
 	"modal-position": true, "modal-rendered": true, "motion": true, "overlay-pick": true, "page-ready": true, "plugins-changed": true, "project-activate": true,
