@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-64: The covered capture check takes the visibility changes of the region document at its first visible report and judges the changes after it. Validation: e2e/capture-covered passes on the three hosts.
 - F1774-63: The idle window check starts its span 30 s after its preparation, after the termination watchdog of WebKit for closed web content processes. Validation: e2e/idle-window passes on wailsv3 and mygo; the tauriv2 run counted a Dock change, F1774-65.
 - F1208-3: The Go host endpoint announces the application version 0.0.61, and the version audit reads a `const` application version declaration. Validation: the version audit test failed on a `const` declaration of another version before the change and passes after it; `node scripts/check-versions.mjs` passes.
 - F1774-62: The window of the Rust surface tests is a `MainWindow` value that `close_window` takes, so closing it needs no unsafe call in a test. Validation: the Rust format and clippy checks and `make test-tauriv2` pass.

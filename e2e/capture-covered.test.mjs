@@ -42,8 +42,11 @@ for (const app of Object.values(APPS)) {
     await s.registered(surface, ["command layoutprobe.document.color", "status layoutprobe.document"]);
     await s.until("layoutprobe.document", (at) => at.reported, "the region document did not report", { surface });
     await s.run("layoutprobe.document.color", { color: hex(RED) }, surface);
-    await s.until("layoutprobe.document", (at) => at.color === css(RED) && at.document === "visible" && at.changes === 0,
-      "the region document did not report itself visible and red", { surface });
+    // The host creates a region hidden and shows it at its first placement (docs/spec/native-surfaces.md#document-regions), and
+    // the document loads independently of that placement, so a document that loaded before it counts the visibilitychange that
+    // made it visible. The check judges the changes after the document showed.
+    const { changes: shownChanges } = await s.until("layoutprobe.document",
+      (at) => at.color === css(RED) && at.document === "visible", "the region document did not report itself visible and red", { surface });
     await s.presented();
     // A capture activates nothing: the check judges that the activation of the application did not change, not whether the
     // application is active, which a person who brings it forward changes (docs/spec/hosts.md#launch-activation).
@@ -85,7 +88,7 @@ for (const app of Object.values(APPS)) {
     await s.presented();
     await still(s, t, folders);
     const shown = await s.get("layoutprobe.document", surface);
-    assert.deepEqual([shown.document, shown.changes], ["visible", 0], "the document of the covered window was hidden");
+    assert.deepEqual([shown.document, shown.changes], ["visible", shownChanges], "the document of the covered window was hidden");
 
     // Still C: a change of the theme and of the document while covered reaches the document. The fixture starts from the default theme
     // (diagnostics.fixture, docs/spec/endpoint.md), so the change is to the other mode of the active theme, whose colors differ.
@@ -95,7 +98,7 @@ for (const app of Object.values(APPS)) {
     assert.notDeepEqual(palettes?.[other], palettes?.[mode], `the theme ${theme} has the same colors in ${mode} and ${other}`);
     await s.run("core.settings.theme", { name: theme, mode: other });
     await s.run("layoutprobe.document.color", { color: hex(BLUE) }, surface);
-    await s.until("layoutprobe.document", (at) => at.color === css(BLUE) && at.document === "visible" && at.changes === 0,
+    await s.until("layoutprobe.document", (at) => at.color === css(BLUE) && at.document === "visible" && at.changes === shownChanges,
       "the region document of the covered window did not report itself visible and blue", { surface });
     await s.presented();
     await still(s, t, folders);
