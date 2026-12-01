@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-90: docs/spec/native-surfaces.md의 placement sequence는 draw의 rendering update를 WebKit에 요청하던 presentation 요청 대신 drawing notice와 drawing presentation을 설명한다. 검증: `make check-docs`가 통과한다.
 - F1774-88: host는 그려진 layout을 그 그림을 보이는 첫 rendering update의 presentation에서 commit한다. native layer는 각 preparation 시작에서 presentation을 요청하고 page의 drawing notice가 ticket을 알릴 때까지 다시 요청하며, main page의 AllowMultipleCommitLayerTreePending을 끈다. 검증: surface_layout_test, TestThePresentationWaitsForTheDrawingNoticeOfItsTicket, host-chrome.test.mjs가 변경 전 실패했고 이제 통과한다. workbench test 2811개가 통과한다.
 
 ## 2026-12-01

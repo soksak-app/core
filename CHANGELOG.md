@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-90: The placement sequence of docs/spec/native-surfaces.md describes the drawing notice and the drawing presentation instead of the presentation request that asked WebKit for the rendering update of the draw. Validation: `make check-docs` passes.
 - F1774-88: The host commits a drawn layout at the presentation of the first rendering update that shows its drawing: the native layer asks for the presentation at the start of each preparation and again until the drawing notice of the page names the ticket, and turns off AllowMultipleCommitLayerTreePending for the main page. Validation: surface_layout_test, TestThePresentationWaitsForTheDrawingNoticeOfItsTicket and host-chrome.test.mjs failed before the change and pass; the 2811 workbench tests pass.
 
 ## 2026-12-01
