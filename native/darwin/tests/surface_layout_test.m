@@ -730,9 +730,13 @@ static void checkCommitFrame(WKWebViewConfiguration *configuration, NSString *va
     PointerDone press = {NO, SP_INPUT_REJECTED};
     sp_input_pointer_then(window, SP_INPUT_POINTER_MAIN, 20, 100, 1, 0, 0, 0, 1, pointerDone, &press);
     eventWait(@"the press of the drag is delivered", ^BOOL { return press.done; });
-    check(press.result == SP_INPUT_DELIVERED, @"the press of the drag is delivered to the main page");
+    BOOL pressed = press.result == SP_INPUT_DELIVERED;
+    check(pressed, [NSString stringWithFormat:@"%@: the press of the drag is delivered to the main page (result %d, buttons %llu, "
+        "frontmost %d %s, virtual key window %d)", variant, (int)press.result, press.mask, press.pid, press.front,
+        (int)sp_input_virtual_any()]);
     double timeline[SURFACE_LAYOUT_TRACE_STAGES] = {0};
-    const int moves = 4;
+    // The moves draw only after a delivered press, so a press that was not delivered ends the variant instead of waiting for them.
+    const int moves = pressed ? 4 : 0;
     for (int move = 0; move < moves; move++) {
         double x = 160 + 20 * move;
         uint64_t ticket = 108 + move;
@@ -799,9 +803,9 @@ static void checkCommitFrame(WKWebViewConfiguration *configuration, NSString *va
         free(stillError);
     }
     PointerDone release = {NO, SP_INPUT_REJECTED};
-    sp_input_pointer_then(window, SP_INPUT_POINTER_MAIN, 220, 100, 3, 0, 0, 0, 1, pointerDone, &release);
-    eventWait(@"the release of the drag is delivered", ^BOOL { return release.done; });
-    check(release.result == SP_INPUT_DELIVERED, [NSString stringWithFormat:@"%@: the release of the drag is delivered to the main page "
+    if (pressed) sp_input_pointer_then(window, SP_INPUT_POINTER_MAIN, 220, 100, 3, 0, 0, 0, 1, pointerDone, &release);
+    if (pressed) eventWait(@"the release of the drag is delivered", ^BOOL { return release.done; });
+    if (pressed) check(release.result == SP_INPUT_DELIVERED, [NSString stringWithFormat:@"%@: the release of the drag is delivered to the main page "
         "(result %d, buttons %llu, frontmost %d %s, virtual key window %d)", variant, (int)release.result, release.mask, release.pid,
         release.front, (int)sp_input_virtual_any()]);
     if (started) {

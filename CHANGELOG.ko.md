@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-84: surface_layout_test의 commit frame drag는 전달되지 않은 press의 결과를 출력하고, move를 기다리지 않고 그 variant를 끝낸다. 검증: surface_layout_test가 단독으로 세 번 통과한다.
 - F1774-83: Wails adapter는 recording이 도는 동안 상한 있는 queue로 step 기록을 보고하고, queue가 가득 찬 기록은 lost로 센다. 검증: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests가 바꾸기 전에는 한도에서 끝났고 이제 통과한다.
 - F1774-82: Wails adapter는 host가 main thread에 넘긴 각 step을 host.frame.step으로 기록하고, platform clock은 첫 읽기 전에 native library를 올린다. 검증: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests가 바꾸기 전에 실패했고 이제 통과한다.
 - F1774-81: Go host는 앞에 둔 창을, 그 front 전에 열려 나중에 show되는 창 위에 유지한다(window_order.go). 그래서 첫 화면 뒤에 show되는 mygo 창이 나중 요청의 앞을 더는 가져가지 않는다. 검증: TestALateFirstShowLeavesTheWindowThatTheHostFrontedAfterItInFront가 바꾸기 전에 실패했고 이제 통과한다.
