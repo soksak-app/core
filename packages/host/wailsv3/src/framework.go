@@ -19,9 +19,6 @@ func (Framework) ApplicationName() string { return "wailsv3" }
 // DisplayName is the end of a window title.
 func (Framework) DisplayName() string { return "Wails v3" }
 
-// RecordSteps records nothing: the framework hands no callback of the main thread to a worker.
-func (Framework) RecordSteps(func(host.StepRecord), func(uint64)) (func(), func()) { return nil, nil }
-
 // RegisteredCallbacks is 0: the framework registers no callback that it never frees.
 func (Framework) RegisteredCallbacks() int64 { return 0 }
 
@@ -37,14 +34,14 @@ var running atomic.Bool
 // so the step is task itself.
 func (Framework) Step(task func()) {
 	if !running.Load() {
-		task()
+		recorded(task)()
 		return
 	}
-	application.InvokeSync(task)
+	application.InvokeSync(recorded(task))
 }
 
 // Post runs task as a later step of the main thread.
-func (Framework) Post(task func()) { application.InvokeAsync(task) }
+func (Framework) Post(task func()) { application.InvokeAsync(recorded(task)) }
 
 // Quit ends the application.
 func (Framework) Quit() { application.Get().Quit() }

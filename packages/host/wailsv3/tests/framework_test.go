@@ -3,6 +3,7 @@ package adapter_test
 // Checks the framework port of the Wails framework adapter (docs/spec/hosts.md#mygo-host).
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -64,5 +65,32 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 		if got := adapter.WailsWindowEvent(event); got != want {
 			t.Errorf("window event %d is the Wails event %d, want %d", event, got, want)
 		}
+	}
+}
+
+// The fork of Wails runs every step of the main thread on a worker while the main thread waits, so a step that the host requests holds
+// the main thread from its entry to its return; the adapter records each such step, named after the host function that requested
+// it, while a recording runs.
+// contract: wailsv3.framework.records-the-steps-of-the-host
+func TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests(t *testing.T) {
+	var records []host.StepRecord
+	lost := uint64(0)
+	flush, stop := (adapter.Framework{}).RecordSteps(func(record host.StepRecord) { records = append(records, record) },
+		func(count uint64) { lost += count })
+	(adapter.Framework{}).Step(func() {})
+	flush()
+	if len(records) != 1 || lost != 0 {
+		t.Fatalf("one step gave %d records and %d lost, want one record", len(records), lost)
+	}
+	step := records[0]
+	if step.Kind != "closure" || !strings.HasSuffix(step.Callback, ".TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests") ||
+		step.Return < step.Entry || step.Wait != step.Return-step.Entry {
+		t.Fatalf("the step was recorded as %+v, want a closure named after the test that requested it, its main thread held from entry to return", step)
+	}
+	stop()
+	(adapter.Framework{}).Step(func() {})
+	flush()
+	if len(records) != 1 {
+		t.Fatalf("a step after the recording stopped was recorded: %+v", records)
 	}
 }

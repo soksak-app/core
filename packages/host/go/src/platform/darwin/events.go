@@ -35,6 +35,10 @@ func (implementation) SetNativeEventPolicy(levels [5]int8) error {
 }
 
 func (implementation) MonotonicNanos() (uint64, error) {
+	// A framework adapter may time a step of the main thread before host preparation selects the platform.
+	if err := ensureNative(); err != nil {
+		return 0, err
+	}
 	return uint64(native.SpMonoNs()), nil
 }
 
