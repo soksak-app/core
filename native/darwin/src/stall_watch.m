@@ -60,6 +60,10 @@ static void observeRunLoop(void) {
             atomic_store(&runLoopWaits, false);
             wakeBlockedThreads();
         });
+        // The observers are added from the thread of the watch, and a run loop that already waits reports no wait until its next
+        // turn; a heartbeat wakes no run loop that it reads awake, so the watch wakes the run loop once, and its turn ends in a wait
+        // that the observer of the waits reads.
+        CFRunLoopWakeUp(CFRunLoopGetMain());
     });
 }
 
