@@ -363,6 +363,7 @@ export function select({ key, options, now, label = null, disabled = false, comm
   // chosen option sends the event settings-choose with its value to the box, which runs the command with that value. The press of the
   // box opens the list and runs nothing. The status reports the command with the params that every option shares, as the mygo shell
   // does (docs/spec/settings.md#status).
+  // default: a box without its own params runs the command with the key and the scope of its setting.
   const shared = params ?? { key, scope };
   bind(box, command, (e) => ({ ...shared, [valueName]: e.detail }), { event: "settings-choose" });
   box.dataset.selectCommand = command;

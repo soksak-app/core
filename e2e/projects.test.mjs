@@ -73,7 +73,7 @@ async function closeSettings(s) {
 }
 
 /** The settings scope buttons: label, whether selected, and index. */
-// The scope control reads 전역 and <project name> · <n>, where n is the number of settings of the page that the project overrides
+// The scope control reads the global label and <project name> · <n>, where n is the number of settings of the page that the project overrides
 // (docs/spec/settings.md#page-head).
 async function scopeLabels(s, project) {
   const { title } = (await s.get("core.projects")).find((item) => item.id === project.id);
@@ -241,7 +241,7 @@ for (const app of Object.values(APPS)) {
     assert.equal(read(join(second.root, ".soksak/settings.json")).mode, "light");
     assert.equal(read(join(config, "settings.json")).mode, "dark");
     const commonWidth = read(join(config, "settings.json")).sidebarWidth;
-    // The sidebar sizes are global: the project scope disables their sliders and writes no project value. They are on the page 작업 공간
+    // The sidebar sizes are global: the project scope disables their sliders and writes no project value. They are on the workspace page
     // (docs/spec/settings.md#workspace).
     await press(child, "core.settings-tab.nav", "nav:sets");
     await press(child, "core.settings-tab.nav", "nav:workspace");
@@ -263,7 +263,7 @@ for (const app of Object.values(APPS)) {
       "the Global tab mode control must show and write the common value of mode");
     await control(child, "core.settings-tab.applied", "applied:mode", () => true,
       "the Global tab did not mark the project value of mode");
-    // The page 작업 공간 holds the global settings projectOpening and sidebarWidth.
+    // The workspace page holds the global settings projectOpening and sidebarWidth.
     await press(child, "core.settings-tab.nav", "nav:workspace");
     await control(child, "core.settings-tab.choice", "projectOpening", () => true,
       "Global tab did not display the global setting");

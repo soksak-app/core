@@ -15,7 +15,7 @@ test("the sets page draws no group title 세트 and keeps the button 새 세트"
   assert.ok(buttons.includes("새 세트"), "the sets page has no button 새 세트");
 });
 
-// The set rows stand on the page without the card of a group, and the button 새 세트 stands at its own width at the start of the line under
+// The set rows stand on the page without the card of a group, and the new set button stands at its own width at the start of the line under
 // them, as the design's .sets (docs/spec/settings.md#sidebar-sets).
 test("the set rows stand outside a card and the button 새 세트 keeps its own width", () => {
   const sets = document.querySelector(".sets");

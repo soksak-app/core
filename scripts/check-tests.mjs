@@ -21064,7 +21064,7 @@ const FEATURE_LINKS = [
   {
     id: "F212.14-5-4",
     implementation: [{ file: "packages/window-check/platform/darwin/processes.mjs", symbol: "function rusage(pid)" }],
-    tests: [{ file: "packages/window-check/test/processes.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
+    tests: [{ file: "packages/window-check/test/platform/darwin/system/process-footprint.test.mjs", id: "the physical footprint and its lifetime peak of a process grow by the memory that it touched" }],
     expected: "The process table reads the physical footprint of the requested process from the kernel.",
     levels: ["unit"],
   },

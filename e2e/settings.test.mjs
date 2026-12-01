@@ -193,7 +193,7 @@ for (const app of Object.values(APPS)) {
     await section(s, "installed");
     await press(s, "core.settings-tab.plugin", `plugin:${plugin}`);
     const page = await s.until("core.settings-tab", (tab) => tab.plugin === plugin, `the ${plugin} page did not open`);
-    // The row 사용 of an installed plugin holds its switch, which disables the enabled plugin; the page runs no other plugin operation
+    // The use row of an installed plugin holds its switch, which disables the enabled plugin; the page runs no other plugin operation
     // (Plugin page in docs/spec/settings.md).
     assert.deepEqual(page.controls.filter((c) => c.command?.name.startsWith("core.plugins."))
       .map((c) => ({ name: c.name, command: c.command.name, plugin: c.command.params?.plugin })),
@@ -232,7 +232,7 @@ for (const app of Object.values(APPS)) {
 
     // The section select adds the chosen registered section and appends it to the set (docs/spec/settings.md#stored-sets-and-links).
     const addControl = (await s.get("core.settings-tab")).controls.find((c) => c.name === "core.settings-tab.add");
-    // The status lists the option values of the select; the first option is the 섹션 추가… prompt, and the registered sections follow,
+    // The status lists the option values of the select; the first option is the prompt to add a section, and the registered sections follow,
     // grouped by plugin in plugin order (docs/spec/settings.md#status).
     assert.equal(addControl.options[0], "", "the first option of the select is not its prompt");
     const registered = addControl.options.slice(1);
@@ -380,7 +380,7 @@ for (const app of Object.values(APPS)) {
     await assert.rejects(s.run("core.settings.set", { patch: { cardSidebar: "inset" }, scope: "common" }), /Unknown setting: cardSidebar/);
     await s.run("core.settings.open");
     s.cleanup(() => s.run("core.settings.close"));
-    // The sidebar choices are on the page 작업 공간 (docs/spec/settings.md#menu), which shows no card sidebar position.
+    // The sidebar choices are on the workspace page (docs/spec/settings.md#menu), which shows no card sidebar position.
     await section(s, "workspace");
     assert.deepEqual((await controls(s)).filter((c) => c.key === "cardSidebar"), [], "작업 공간 shows a card sidebar position");
   });

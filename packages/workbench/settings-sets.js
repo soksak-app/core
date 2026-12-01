@@ -22,6 +22,7 @@ function usesOf(setId) {
     names.push(linkName(link));
   }
   const common = writeScope() === "common";
+  // default: a project without stored settings overrides no set, so the common links cover it.
   const covered = projects.all().filter((project) => (common ? !Object.hasOwn(project.settings ?? {}, "sets") : project.id === settingProject()));
   for (const use of cardChoices(covered, setId)) {
     names.push(`${common ? `${use.projectTitle} · ` : ""}${use.spaceTitle} 카드 ${use.cards}개`);

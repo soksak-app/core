@@ -16,7 +16,7 @@ func TestTheAddSectionSelectIsDisabledWhenTheSetHoldsEverySection(t *testing.T) 
 				options = control.Options
 			}
 		}
-		// The first option is the prompt 섹션 추가… with the empty value, and the registered sections follow (docs/spec/settings.md#status).
+		// The first option is the prompt to add a section with the empty value, and the registered sections follow (docs/spec/settings.md#status).
 		if len(options) == 0 || options[0] != "" {
 			t.Fatalf("the options of 섹션 추가… are %q, want the empty prompt first", options)
 		}

@@ -79,8 +79,8 @@ func TestThePageInstalledIsDrawnFromItsDeclaration(t *testing.T) {
 	}
 }
 
-// The card below the rows of Installed is the browse card of the specification: titled 플러그인 찾아보기, with the text that names the
-// catalog count, the plugins left to install, the filters and the check before an install, and the primary button 찾아보기 with the
+// The card below the rows of Installed is the browse card of the specification: titled with the browse label, with the text that names the
+// catalog count, the plugins left to install, the filters and the check before an install, and the primary browse button with the
 // search icon (docs/spec/settings.md#installed).
 func TestTheBrowseCardOfInstalledIsTheSpecifiedCard(t *testing.T) {
 	groups := installedModel(t, func(map[string]any) {})

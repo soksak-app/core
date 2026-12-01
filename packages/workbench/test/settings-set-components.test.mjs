@@ -50,7 +50,7 @@ test("the set list draws a row per set, the editor under the edited row, and 새
   const { setList } = await import("../settings-components.js");
   const sets = [{ ...SET, id: "set-1", title: "작업" }, { ...SET, id: "set-2", title: "보조", sections: [] }];
   const list = setList({ sets, editingId: "set-2", usedBy: () => [], remainingOf: () => REMAINING, scope: "common" });
-  // The button 새 세트 stands in its own line, the block .sets__new, where it keeps its own width (docs/spec/settings.md#sidebar-sets).
+  // The new set button stands in its own line, the block .sets__new, where it keeps its own width (docs/spec/settings.md#sidebar-sets).
   assert.deepEqual([...list.children].map((el) => el.className.split(" ")[0]), ["set-set", "set-set", "set-edit", "sets__new"]);
   assert.equal(list.lastElementChild.firstElementChild.className.split(" ")[0], "set-btn");
   assert.equal(list.lastElementChild.textContent, "새 세트");

@@ -157,7 +157,7 @@ func TestTheAddButtonOfTheProjectTabsHasTheChipHeight(t *testing.T) {
 	}
 }
 
-// The title bar logo and the 홈 entry of the status bar show the project home while the settings tab is in front, as a press on a
+// The title bar logo and the home entry of the status bar show the project home while the settings tab is in front, as a press on a
 // project tab shows the work screen: the settings tab stays open behind the home (docs/spec/settings.md#opening-and-closing).
 func TestTheProjectHomeComesToTheFrontOfTheSettingsTab(t *testing.T) {
 	for _, command := range []string{"core.projects.browse", "core.home.show"} {

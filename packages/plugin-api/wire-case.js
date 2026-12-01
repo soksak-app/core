@@ -78,6 +78,7 @@ function checkCase(kase, name, file, shape) {
   // default: a shape without hostReplies places no host variable.
   const hostReplies = shape.hostReplies ?? {};
   const replyKeyOf = (call) => {
+    // default: a call names its reply by the action of its params, and a call whose params hold no action by their kind.
     const discriminator = call[shape.params]?.action ?? call[shape.params]?.kind;
     return discriminator === undefined ? call[shape.identity] : `${call[shape.identity]}:${discriminator}`;
   };
@@ -384,12 +385,14 @@ export function createWire(name, kase, shape) {
   // The declared page variable that each value of a run binds, by scope, path, type and value.
   const declaredOf = new Map();
   // The first page variable that the case declares at the path and that this recording has not bound yet.
+  // default: a path where the case declares no page variable has none free.
   const freeDeclared = (scope, path) => [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])].find((candidate) => recordedVariables[candidate] === undefined);
   // The page variable that names a value of this run at a path where the case declares page variables: the first free declared one, or,
   // when this run already bound each of them, a new variable of the kind of the first declared one (ts-us-2 after ts-us-1), so each value
   // of the place is a variable whose example a producer sends.
   // default: a path where the case declares no page variable has no variable.
   const variableAt = (scope, path) => {
+    // default: a path where the case declares no page variable has an empty list.
     const declared = [...(declaredVariables.get(`${scope}\u0000${path}`) ?? [])];
     if (declared.length === 0) return undefined;
     const free = declared.find((candidate) => recordedVariables[candidate] === undefined);
@@ -421,6 +424,7 @@ export function createWire(name, kase, shape) {
       if (!declaredOf.has(key)) {
         const declaredHere = variableAt(scope, path);
         if (declaredHere !== undefined) {
+          // default: a new variable after the declared ones of the path takes the kind of the first declared one (variableAt).
           const spec = variables[declaredHere] ?? variables[[...declaredVariables.get(`${scope}\u0000${path}`)][0]];
           declaredOf.set(key, declaredHere);
           recordedVariables[declaredHere] = { ...spec, example: value };

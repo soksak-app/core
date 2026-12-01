@@ -342,7 +342,7 @@ func (s *Shell) installedListRows(b *settingsBuilder, commands []string) ([]sett
 			missing++
 		}
 	}
-	// The browse card below the rows: its title, its text and the primary button 찾아보기 with the search icon (docs/spec/settings.md#installed).
+	// The browse card below the rows: its title, its text and the primary browse button with the search icon (docs/spec/settings.md#installed).
 	open := b.button("nav:browse", "core.settings-tab.nav", "찾아보기", commands[5], map[string]any{"page": "browse"})
 	open.Primary, open.Icon = true, "search"
 	browse := settingsRow{browse: true, name: "플러그인 찾아보기",

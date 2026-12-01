@@ -311,6 +311,7 @@ int main(void) { @autoreleasepool {
     // A display link is recorded when it is made for its window, with the window as its target; a link without a window is refused.
     NSWindow *linked = [[[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 40, 40) styleMask:NSWindowStyleMaskBorderless
         backing:NSBackingStoreBuffered defer:NO] autorelease];
+    linked.releasedWhenClosed = NO;
     __block CADisplayLink *link = nil;
     NSArray<NSDictionary *> *linking = capturedEvents(^{
         link = sp_observe_display_link("test.display_link", SP_OBSERVE_COUNT, linked, target, @selector(notified:));

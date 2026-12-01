@@ -15,6 +15,7 @@ export function cardChoices(projects, setId) {
   const out = [];
   for (const project of projects) {
     for (const space of project.spaces) {
+      // default: a card without stored sidebars chooses no set.
       const cards = stateCards(space.layout.state).filter((card) => Object.values(card.data?.sidebars ?? {}).some((side) => side.set === setId)).length;
       if (cards > 0) out.push({ project: project.id, projectTitle: project.title, space: space.id, spaceTitle: space.title, cards });
     }
@@ -27,7 +28,8 @@ function chosenSets(projects) {
   const chosen = new Set();
   for (const project of projects) {
     for (const space of project.spaces) {
-      for (const card of stateCards(space.layout.state)) for (const side of Object.values(card.data?.sidebars ?? {})) if (side.set !== undefined) chosen.add(side.set);
+    // default: a card without stored sidebars chooses no set.
+    for (const card of stateCards(space.layout.state)) for (const side of Object.values(card.data?.sidebars ?? {})) if (side.set !== undefined) chosen.add(side.set);
     }
   }
   return chosen;

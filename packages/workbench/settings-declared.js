@@ -365,6 +365,7 @@ function itemParts(item) {
   if (drawn.rows !== undefined) {
     // default: a component that draws its own rows draws nothing before or after the box unless it names those parts.
     const before = drawn.before ?? [];
+    // default: as before, a component draws nothing after the box unless it names that part.
     const after = drawn.after ?? [];
     for (const el of [...before, ...drawn.rows, ...after]) el.dataset.component = item.component;
     return { before, rows: drawn.rows, after };
@@ -401,6 +402,7 @@ export function declaredPage(page, { plugin = null } = {}) {
     // default: a section without a description draws none (docs/spec/settings.md#declarations).
     // A section with rules draws the line of its violated rule and the fix button of the rule, as the core pages do (docs/spec/settings.md#controls).
     const after = [...parts.flatMap((part) => part.after), ...(section.rules === undefined ? [] : ruleAfter(section))];
+    // default: a section without a description draws none (docs/spec/settings.md#declarations).
     return set.section({ id: section.id, label: section.label, description: section.description ?? null, rows, before, after });
   });
 }

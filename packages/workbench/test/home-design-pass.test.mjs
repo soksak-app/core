@@ -38,7 +38,7 @@ for (const [name, selector, declaration] of cases) {
 test("the open badge is the shared Badge component in the acc tone, not a text style (.c-badge)", async () => {
   assert.match(components, /import \{[^}]*\bbadge\b[^}]*\} from "\.\/settings-components\.js"/, "components-home.js imports the shared badge");
   assert.doesNotMatch(css, /\.home-row__badge/, "home.css has no text style of the open badge");
-  // The drawn badge holds the text 열림 in the acc tone and names no element of the settings tab, as the native home draws it.
+  // The drawn badge holds the open label in the acc tone and names no element of the settings tab, as the native home draws it.
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
   globalThis.document = dom.window.document;
   try {
