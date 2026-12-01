@@ -14,7 +14,7 @@ const gesture = (on) => {
 const place = (record) => ({ placements: record.surfaces.map((surface) => ({ id: surface.id, ...surface.applied })), deferred: [] });
 
 before(async () => {
-  const dom = new JSDOM(`<div id="plane"><div class="sp-divider"></div><div data-card-id="card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div class="sp-divider"></div><div data-card-id="card">
     <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;

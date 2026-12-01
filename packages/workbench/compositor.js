@@ -9,7 +9,7 @@ import { native, surfaces as app } from "./host.js";
 import { gridScale } from "./device-grid.js";
 import { chromeRow, drawnFrameText } from "./frame-text.js";
 import { onRunEnd, runActive, setRunActive } from "./run-state.js";
-import { emptySlot, nativeSurfaceElement, paintClipElement, setSurfaceLabel, standInElement } from "./components-cards.js";
+import { emptySlot, nativeSurfaceElement, setSurfaceLabel, standInElement } from "./components-cards.js";
 
 const plane = document.getElementById("plane");
 
@@ -145,10 +145,15 @@ const settled = () => plane.querySelector(".sp-divider[data-dragging]") === null
 const slots = () =>
   plane.querySelectorAll("[data-native-surface][data-native-surface-id]");
 
-/* Style node that holds the paint clip. body::before is not an element, so inline style cannot clip it; a
-   literal path is written into a style node of the document. Passing it through a custom property makes WebKit
-   draw the clip of body::before wrongly and the whole document disappears. */
-let paintClip = null;
+/* The paint clip is a literal path in the inline style of the application background element. A change of a style
+   sheet makes WebKit rebuild the style resolver of the document and resolve the style of every element again
+   (Style::Scope::didChangeStyleSheetContents), while an inline style change resolves the style of that element only.
+   Passing the path through a custom property makes WebKit draw the clip wrongly and the whole document disappears. */
+const background = () => {
+  const el = document.querySelector(".app-background");
+  if (!el) throw new Error("the page has no application background element .app-background");
+  return el;
+};
 /** Sequence number of the placement record last written into the paint clip. */
 let clippedSeq = 0;
 /** Placement request last sent to the host: the holes of the answer (rects, null before the answer) and the sequence number of the commit that drew it (drawnSeq). */
@@ -198,8 +203,7 @@ onRunEnd(writeHolesNextFrame);
 /** Excludes only the rectangles of the shown native surfaces from the app background as holes in actual pixels. */
 function syncNativePaintClip(rects) {
   if (!native) {
-    paintClip?.remove();
-    paintClip = null;
+    background().style.removeProperty("clip-path");
     return;
   }
   const width = Math.max(1, window.innerWidth);
@@ -211,17 +215,13 @@ function syncNativePaintClip(rects) {
     `M${rect.x},${rect.y}v${rect.h}h${rect.w}v${-rect.h}Z`).join("");
   // Creating a new data URL for every commit makes the web process keep a decoded image per URL, so memory grows
   // from window resizing alone (V5-96-14-6-4-7). A path creates no image resource, so rewriting it on every
-  // commit leaves nothing behind. Path coordinates refer to the border box of the element, and body::before is
-  // fixed with inset:0, so viewport coordinates are used as they are.
-  // The clip is applied only to body::before. The background is painted only there, and unlike a mask,
+  // commit leaves nothing behind. Path coordinates refer to the border box of the element, and the background
+  // element fills the body, which fills the window, so viewport coordinates are used as they are.
+  // The clip is applied only to the background element. The background is painted only there, and unlike a mask,
   // clip-path also blocks pointer events in the clipped area, so clipping body would interrupt a drag over a hole.
-  const rule = `body::before{clip-path:path("M0,0H${width}V${height}H0Z${holes}")}`;
-  if (!paintClip) {
-    // The modal document copies the styles of the main document but does not copy this clip (docs/spec/native-modals.md).
-    paintClip = paintClipElement();
-    document.head.appendChild(paintClip);
-  }
-  paintClip.textContent = rule;
+  // The modal document copies the style sheets of the main document, so it receives neither this element nor its clip
+  // (docs/spec/native-modals.md).
+  background().style.setProperty("clip-path", `path("M0,0H${width}V${height}H0Z${holes}")`);
 }
 
 /**

@@ -747,6 +747,8 @@ addEventListener("pagehide", () => endNotices());
 </script>
 </head>
 <body data-screen="home">
+<!-- The application background. compositor.js cuts the rectangles of the native surfaces out of it. -->
+<div class="app-background" aria-hidden="true"></div>
 <section id="home" aria-label="프로젝트 홈"></section>
 
 

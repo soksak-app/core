@@ -1,11 +1,11 @@
 // The native paint clip of the main document is not copied to the dialog document (docs/spec/native-modals.md). The clip changes in the frame after a commit,
-// so copying it would make the request depend on that timing (F40).
+// so copying it would make the request depend on that timing (F40). The clip is the inline style of the background element, which the style sheets do not carry.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { JSDOM } from "jsdom";
 import { selectPageWire } from "@soksak/runtime";
 
-const dom = new JSDOM('<head><style>.card{color:red}</style><style data-native-paint-clip>body::before{clip-path:path("M0,0H10V10H0Z")}</style></head><body><div id="plane"></div><div id="settings" data-native-modal="dialog" aria-label="설정">x</div></body>');
+const dom = new JSDOM('<head><style>.card{color:red}</style></head><body><div class="app-background" style="clip-path:path(&quot;M0,0H10V10H0Z&quot;)"></div><div id="plane"></div><div id="settings" data-native-modal="dialog" aria-label="설정">x</div></body>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);

@@ -25,7 +25,7 @@ test("a layout published before drawing waits for the host's placement answer", 
   wire.holdNext("syncSurfaces");
   wire.holdNext("syncSurfaces");
   wire.holdNext("syncSurfaces");
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
     <div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -123,7 +123,7 @@ test("a surface in a hidden fullscreen sibling stays mounted and becomes invisib
     { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 0 }] },
     { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
   ]);
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="hidden-card" hidden>
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="hidden-card" hidden>
     <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
   </div></div>`, { pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -178,7 +178,7 @@ test("a hidden tab selected after a restart publishes its surface visible", asyn
     { result: [{ id: "hidden-surface", visible: false, x: 0, y: 0, w: 100, h: 100 }] },
     { result: [{ id: "hidden-surface", visible: true, scale: 2, x: 0, y: 0, w: 100, h: 100 }] },
   ]);
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="hidden-card" hidden>
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="hidden-card" hidden>
     <div data-native-surface data-native-surface-id="hidden-surface" data-native-plugin="fullscreen-probe" data-native-layer="0"></div>
   </div></div>`, { pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -206,7 +206,7 @@ test("a hidden tab selected after a restart publishes its surface visible", asyn
 });
 
 test("a deferred preparation is not recorded as an applied or predicted view", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
     <div data-native-surface data-native-surface-id="deferred-view" data-native-plugin="deferred-probe" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -250,7 +250,7 @@ test("a deferred preparation is not recorded as an applied or predicted view", a
 });
 
 test("a retained dormant view is validated with the host superset and projected off the compositor record", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="visible-card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="visible-card">
     <div data-native-surface data-native-surface-id="visible-view" data-native-plugin="placement-superset-probe" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -347,7 +347,7 @@ test("a retained dormant view is validated with the host superset and projected 
 });
 
 test("placement results reject missing, extra, and duplicate surfaces, and a drawn placement defers a view", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
     <div data-native-surface data-native-surface-id="contract-view" data-native-plugin="placement-contract" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -382,7 +382,7 @@ test("placement results reject missing, extra, and duplicate surfaces, and a dra
 });
 
 test("a visible native placement carries the scale that seated it, and the seat records that scale", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="card">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="card">
     <div data-native-surface data-native-surface-id="scale-view" data-native-plugin="scale-contract" data-native-layer="0"></div>
   </div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
   globalThis.window = dom.window;
@@ -415,7 +415,7 @@ test("a visible native placement carries the scale that seated it, and the seat 
 });
 
 test("a preparation hides a section surface whose offsets do not fit the target card", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="place"><div class="set">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="place"><div class="set">
     <div data-native-surface="view" data-native-surface-id="section" data-native-plugin="small-section-probe" data-native-layer="10"
       data-native-title="Section" data-native-dim="false"></div>
   </div></div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
@@ -452,7 +452,7 @@ test("a preparation hides a section surface whose offsets do not fit the target 
 });
 
 test("a preparation places a section surface without a box like its drawn commit, so the layout prepares once", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="place"><div class="set" hidden>
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="place"><div class="set" hidden>
     <div data-native-surface="view" data-native-surface-id="section" data-native-plugin="boxless-section-probe" data-native-layer="10"
       data-native-title="Section" data-native-dim="false"></div>
   </div></div></div>`, { url: "https://example.test/", pretendToBeVisual: true });
@@ -492,7 +492,7 @@ test("a preparation places a section surface without a box like its drawn commit
 });
 
 test("a preparation keeps a section surface at its offsets, so the drawn commit of a width change is the same request", async (t) => {
-  const dom = new JSDOM(`<div id="plane"><div data-card-id="place"><div class="set">
+  const dom = new JSDOM(`<div class="app-background"></div><div id="plane"><div data-card-id="place"><div class="set">
     <div data-native-surface="view" data-native-surface-id="section" data-native-plugin="section-probe" data-native-layer="10"
       data-native-title="Section" data-native-dim="false"></div>
   </div></div></div>`, { url: "https://example.test/", pretendToBeVisual: true });

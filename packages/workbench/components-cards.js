@@ -90,13 +90,6 @@ export function nativeSurfaceElement(id) {
   return el;
 }
 
-/** Creates the style element that holds the paint clip of the native surfaces; the modal document does not copy it. */
-export function paintClipElement() {
-  const style = document.createElement("style");
-  style.dataset.nativePaintClip = "";
-  return style;
-}
-
 /** Sets the label markup of a native surface element. */
 export function setSurfaceLabel(el, label) {
   el.innerHTML = label;

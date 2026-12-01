@@ -20,23 +20,23 @@ enum { kSamples = 3 };
 typedef struct {
     const char *name;
     const char *label;
-    BOOL transparent; // body is transparent and body::before paints the fixed full-window background
+    BOOL transparent; // body is transparent and the background element paints the fixed full-window background
     BOOL isolated;    // body has isolation:isolate
-    BOOL clipped;     // the paint clip of compositor.js cuts the card rectangles out of body::before
+    BOOL clipped;     // the paint clip of compositor.js cuts the card rectangles out of the background element
     BOOL rail;        // a full-size absolute SVG overlay
     BOOL spinner;     // one running spinner animation
-    BOOL absolute;    // body::before is absolute instead of fixed
+    BOOL absolute;    // the background element is absolute instead of fixed
 } Variant;
 
 static const Variant kVariants[] = {
     { "A", "opaque page, no fixed background (baseline)", NO, NO, NO, NO, NO, NO },
-    { "B", "transparent body and fixed body::before background", YES, YES, NO, NO, NO, NO },
+    { "B", "transparent body and fixed background element", YES, YES, NO, NO, NO, NO },
     { "C", "B and the paint clip of three card rectangles", YES, YES, YES, NO, NO, NO },
     { "D", "C and a full-size rail SVG overlay", YES, YES, YES, YES, NO, NO },
     { "E", "D and one running spinner animation", YES, YES, YES, YES, YES, NO },
     { "F", "B without isolation:isolate", YES, NO, NO, NO, NO, NO },
     { "G", "opaque page and the rail SVG overlay", NO, NO, NO, YES, NO, NO },
-    { "H", "D with an absolute body::before", YES, YES, YES, YES, NO, YES },
+    { "H", "D with an absolute background element", YES, YES, YES, YES, NO, YES },
 };
 
 static double nowSeconds(void) {
@@ -94,8 +94,8 @@ static NSString *pageFor(const Variant *variant) {
         [html appendString:@"body{background:transparent"];
         if (variant->isolated) [html appendString:@";isolation:isolate"];
         [html appendString:@"}"
-            "body::before{content:\"\";inset:0;z-index:-1;pointer-events:none;background:#1b1d21}"];
-        [html appendString:variant->absolute ? @"body{position:relative}body::before{position:absolute}" : @"body::before{position:fixed}"];
+            ".app-background{inset:0;z-index:-1;pointer-events:none;background:#1b1d21}"];
+        [html appendString:variant->absolute ? @"body{position:relative}.app-background{position:absolute}" : @".app-background{position:fixed}"];
     } else {
         [html appendString:@"body{background:#1b1d21}"];
     }
@@ -108,18 +108,20 @@ static NSString *pageFor(const Variant *variant) {
             "border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite}"
             "@keyframes spin{to{transform:rotate(360deg)}}"];
     }
-    [html appendString:@"</style>"];
-    if (variant->clipped) {
-        // The same form as compositor.js: each hole is a subpath wound opposite to the outer rectangle, and the clip
-        // rule is applied to body::before only.
-        NSMutableString *holes = [NSMutableString string];
-        for (int i = 0; i < 3; i++) {
-            [holes appendFormat:@"M%d,%dv%dh%dv%dZ", kCards[i][0], kCards[i][1], kCards[i][3], kCards[i][2], -kCards[i][3]];
+    [html appendString:@"</style><body>"];
+    if (variant->transparent) {
+        [html appendString:@"<div class=\"app-background\""];
+        if (variant->clipped) {
+            // The same form as compositor.js: each hole is a subpath wound opposite to the outer rectangle, and the clip
+            // is the inline style of the background element only.
+            NSMutableString *holes = [NSMutableString string];
+            for (int i = 0; i < 3; i++) {
+                [holes appendFormat:@"M%d,%dv%dh%dv%dZ", kCards[i][0], kCards[i][1], kCards[i][3], kCards[i][2], -kCards[i][3]];
+            }
+            [html appendFormat:@" style='clip-path:path(\"M0,0H%dV%dH0Z%@\")'", (int)kWidth, (int)kHeight, holes];
         }
-        [html appendFormat:@"<style data-native-paint-clip>body::before{clip-path:path(\"M0,0H%dV%dH0Z%@\")}</style>",
-            (int)kWidth, (int)kHeight, holes];
+        [html appendString:@"></div>"];
     }
-    [html appendString:@"<body>"];
     if (variant->rail) {
         [html appendString:@"<svg class=\"rail\" width=\"1200\" height=\"760\" viewBox=\"0 0 1200 760\">"
             "<path d=\"M20,60H580V400H20Z M600,60H1180V400H600Z M20,420H1180V740H20Z\"/></svg>"];

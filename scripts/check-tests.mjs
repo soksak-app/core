@@ -16607,7 +16607,7 @@ const FEATURE_LINKS = [
   {
     id: "F40",
     implementation: [
-      { file: "packages/workbench/host.js", symbol: "data-native-paint-clip" },
+      { file: "packages/workbench/compositor.js", symbol: "background().style.setProperty(\"clip-path\"" },
     ],
     tests: [
       { file: "packages/workbench/test/overlay-paint-clip.test.mjs", id: "the dialog document receives the page styles without the native paint clip" },

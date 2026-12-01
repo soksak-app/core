@@ -11,7 +11,7 @@ const seatedAt = (placement) => (placement.visible === true ? { ...placement, sc
 
 async function fixture(name) {
   const wire = selectPageWire(`native-paint-clip-${name}`);
-  const dom = new JSDOM('<div id="plane"><div data-card-id="card"><div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div></div></div>');
+  const dom = new JSDOM('<div class="app-background"></div><div id="plane"><div data-card-id="card"><div data-native-surface data-native-surface-id="surface" data-native-plugin="probe" data-native-layer="0"></div></div></div>');
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   const callbacks = [];
@@ -44,9 +44,23 @@ async function fixture(name) {
     });
   };
   const frame = () => { for (const callback of callbacks.splice(0)) callback(); };
-  const clip = () => document.head.querySelector("style")?.textContent ?? null;
+  // default: a background without a clip has no clip-path in its inline style.
+  const clip = () => document.querySelector(".app-background").style.clipPath || null;
   return { dom, wire, compositor, requests, callbacks, answer, frame, clip, state, resize: next => { width = next; } };
 }
+
+test("writing the background holes changes no style sheet of the document", async () => {
+  const f = await fixture("style-sheets");
+  try {
+    const initial = f.compositor.publish();
+    f.answer(); await initial; f.frame();
+    // A change of a style sheet makes WebKit rebuild the style resolver of the document and resolve the style of every
+    // element again, which the main page paid in every step of a divider drag (F1774-92).
+    assert.equal(document.styleSheets.length, 0, "the background holes were written into a style sheet");
+    assert.match(document.querySelector(".app-background").style.clipPath, /M20,25v100h200v-100Z/,
+      "the application background does not cut the hole of the surface");
+  } finally { f.dom.window.close(); await f.wire.finish(); }
+});
 
 test("native preparation does not change the presented background holes", async () => {
   const f = await fixture("preparation");
@@ -88,7 +102,7 @@ test("paint holes retain acknowledged native alignment and visibility", async ()
     assert.match(f.clip(), /M20.5,25.5v99.5h199.5v-99.5Z/);
     const hidden = f.compositor.publish();
     f.answer({ visible: false }); await hidden; f.frame();
-    assert.equal(f.clip(), `body::before{clip-path:path("M0,0H${window.innerWidth}V${window.innerHeight}H0Z")}`);
+    assert.equal(f.clip(), `path("M0,0H${window.innerWidth}V${window.innerHeight}H0Z")`);
   } finally { f.dom.window.close(); await f.wire.finish(); }
 });
 

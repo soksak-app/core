@@ -92,9 +92,9 @@ function drawing(el) {
     title: el.getAttribute("aria-label") || "",
     className: el.className,
     html: el.innerHTML,
-    // The native paint clip of the main document follows the surfaces of the main document and is not copied into the dialog document (docs/spec/native-modals.md).
+    // The native paint clip of the main document is the inline style of its background element, so the style sheets carry no clip into the dialog document (docs/spec/native-modals.md).
     css: [...document.styleSheets]
-      .filter((sheet) => !document.adoptedStyleSheets.includes(sheet) && !sheet.ownerNode?.hasAttribute("data-native-paint-clip"))
+      .filter((sheet) => !document.adoptedStyleSheets.includes(sheet))
       .map((sheet) => [...sheet.cssRules].map((rule) => rule.cssText).join("\n"))
       .join("\n"),
     border: over(style.borderTopColor, style.backgroundColor),
