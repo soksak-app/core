@@ -67,6 +67,13 @@ const OUTSIDE = [
   { event: "native.workspace.notified", delayNs: 0n },
   { event: "native.window.server_moved", delayNs: 2_000_000_000n },
 ];
+/**
+ * A person who uses the computer while the check runs presses buttons in other applications, and AppKit runs a turn of the main thread
+ * for each press that a global event monitor of the native library receives (docs/spec/logging.md#entrances). The library records
+ * those deliveries in a summary of its counted source that it writes at a later flush, so a summary after the start of the span, up to
+ * the last record that the measurement read, makes the span one with input and it is measured again.
+ */
+const PERSON = ["mouse_buttons.global", "webview_geometry.press_release_elsewhere"];
 const SPAN_ATTEMPTS = 3;
 
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
@@ -138,7 +145,8 @@ for (const app of Object.values(APPS)) {
         t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
       }
       const outside = events.filter((event) => OUTSIDE.some(({ event: name, delayNs }) => event.event === name &&
-        BigInt(event.mono_ns) + delayNs > from && BigInt(event.mono_ns) <= after));
+        BigInt(event.mono_ns) + delayNs > from && BigInt(event.mono_ns) <= after) ||
+        (event.event === "native.observe.delivered" && PERSON.includes(event.fields?.source) && BigInt(event.mono_ns) > from));
       return { span, outside };
     };
     let span;
@@ -146,9 +154,9 @@ for (const app of Object.values(APPS)) {
       const result = await measure();
       span = result.span;
       if (result.outside.length === 0) break;
-      t.diagnostic(`${app.name}: span ${attempt} holds turns of other processes or the system ` +
+      t.diagnostic(`${app.name}: span ${attempt} holds turns of other processes, the system or the input of a person ` +
         `(${result.outside.map((event) => `${event.event} ${JSON.stringify(event.fields)}`).join(", ")}), so the span is measured again`);
-      assert.ok(attempt < SPAN_ATTEMPTS, `each of ${SPAN_ATTEMPTS} idle spans holds turns of other processes or the system`);
+      assert.ok(attempt < SPAN_ATTEMPTS, `each of ${SPAN_ATTEMPTS} idle spans holds turns of other processes, the system or the input of a person`);
     }
     await releaseHold();
     assert.deepEqual(span.work, {}, `${app.name} wrote records in an idle span of ${span.refreshes} refreshes`);
