@@ -29,6 +29,13 @@ const NETWORK_ACTIVITY_RELEASE_NS = 3_000_000_000n;
  * the preparation ended.
  */
 const FRAME_CHANGE_UPDATE_NS = 5_000_000_000n;
+/**
+ * When a web view closes, WebKit tears down the web content process of its page and runs a termination watchdog in a turn of the
+ * main thread thirty seconds later (AuxiliaryProcessProxy::platformStartConnectionTerminationWatchdog of WebKit, dispatchAfter(30_s)),
+ * and no event tells that the watchdog ran. The earlier checks and the preparation of this check close web views before the
+ * preparation ends, so the span starts this long after the preparation ended.
+ */
+const WEB_CONTENT_TERMINATION_WATCHDOG_NS = 30_000_000_000n;
 /** The policy of the check stores every class at the level debug, so a record of any work in the span is stored. */
 const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
 /**
@@ -67,7 +74,7 @@ for (const app of Object.values(APPS)) {
     // updated its automatic termination state for the frame changes of the preparation.
     await s.flushLog();
     const loads = readEvents(app.configDir, started).events.filter((event) => event.event === "native.document.load_ended");
-    const release = [prepared + FRAME_CHANGE_UPDATE_NS, ...loads.map((event) => BigInt(event.mono_ns) + NETWORK_ACTIVITY_RELEASE_NS)]
+    const release = [prepared + FRAME_CHANGE_UPDATE_NS, prepared + WEB_CONTENT_TERMINATION_WATCHDOG_NS, ...loads.map((event) => BigInt(event.mono_ns) + NETWORK_ACTIVITY_RELEASE_NS)]
       .reduce((latest, end) => (end > latest ? end : latest));
     const now = await clock(s);
     if (release > now) {

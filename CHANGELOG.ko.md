@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-63: idle window check는 준비 30 s 뒤, 닫힌 web content process에 대한 WebKit의 termination watchdog 뒤에 구간을 시작한다. 검증: e2e/idle-window가 wailsv3와 mygo에서 통과한다; tauriv2 실행은 Dock 변화를 셌다, F1774-65.
 - F1208-3: Go host endpoint는 application version 0.0.61을 알리고, version audit는 `const` application version 선언을 읽는다. 검증: version audit test가 변경 전에 다른 version의 `const` 선언에서 실패했고 변경 후 통과한다. `node scripts/check-versions.mjs`가 통과한다.
 - F1774-62: Rust surface test의 window는 `close_window`가 받는 `MainWindow` 값이므로, test에서 window를 닫는 데 unsafe 호출이 필요 없다. 검증: Rust format과 clippy check, `make test-tauriv2`가 통과한다.
 - F1774-61: Go와 Rust host의 `host.stall.sampled`는 system sample의 시간 `sample_ms`를 가진다. 검증: 두 host의 stall sample test가 그 field 없이 실패했고 그 field와 함께 통과한다.
