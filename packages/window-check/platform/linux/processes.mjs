@@ -29,6 +29,8 @@ function statFields(stat) {
 export function processes(fields = {}) {
   // The physical footprint is a figure of the macOS kernel; procfs gives none.
   if (fields.footprintBytes || fields.peakFootprintBytes) throw new Error("the fields footprintBytes and peakFootprintBytes are not implemented on linux");
+  // The runnable time and the CPU time on the performance cores are figures of rusage_info_v6 of the macOS kernel.
+  if (fields.runnableSeconds || fields.performanceCpuSeconds) throw new Error("the fields runnableSeconds and performanceCpuSeconds are not implemented on linux");
   const rows = [];
   for (const entry of readdirSync("/proc")) {
     if (!/^\d+$/.test(entry)) continue;

@@ -2,7 +2,7 @@
 // (docs/spec/verification.md#process-table). Node has no process table interface, so koffi calls the C functions of libSystem:
 // sysctl(3) with KERN_PROC_ALL for the table, as ps reads it, and with KERN_PROCARGS2 for the arguments of a process,
 // proc_pidinfo and proc_pidpath of libproc.h for the task, the working directory and the executable of a process, proc_pid_rusage for
-// the physical footprint and its lifetime peak, which the footprint tool prints as phys_footprint and phys_footprint_peak, and
+// the physical footprint and its lifetime peak, the time that the threads were runnable and the CPU time on the performance cores, which the footprint tool prints as phys_footprint and phys_footprint_peak, and
 // mach_timebase_info for the unit of the CPU times. The structure offsets are those of sys/sysctl.h, sys/proc.h, sys/proc_info.h and
 // sys/resource.h of the macOS SDK.
 import koffi from "koffi";
@@ -23,10 +23,12 @@ const SZOMB = 5;
 const PROC_PIDTASKINFO = 4;
 const TASKINFO_SIZE = 96;
 const TASK = { resident: 8, user: 16, system: 24 };
-// sys/resource.h: struct rusage_info_v4 and the offsets of ri_phys_footprint and ri_lifetime_max_phys_footprint.
-const RUSAGE_INFO_V4 = 4;
-const RUSAGE_V4_SIZE = 296;
-const RUSAGE = { footprint: 72, peakFootprint: 240 };
+// sys/resource.h: struct rusage_info_v6 and the offsets of ri_user_time, ri_system_time, ri_phys_footprint,
+// ri_lifetime_max_phys_footprint, ri_runnable_time (the time that the threads of the process were runnable: running on a CPU or waiting for one), ri_user_ptime and
+// ri_system_ptime (the CPU time on the performance cores). The times count Mach absolute time.
+const RUSAGE_INFO_V6 = 6;
+const RUSAGE_V6_SIZE = 464;
+const RUSAGE = { user: 16, system: 24, footprint: 72, peakFootprint: 240, runnable: 288, userP: 304, systemP: 312 };
 const PROC_PIDVNODEPATHINFO = 9;
 const VNODEPATHINFO_SIZE = 2352;
 const CDIR_PATH = 152;
@@ -131,7 +133,9 @@ function commandOf(pid, name) {
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and with `command`
  * (the arguments joined by spaces), `executable` (the path that the process executes, or null), `residentKb`, `cpuSeconds`,
- * `footprintBytes` and `peakFootprintBytes` when `fields` names them. A size that the system does not give to
+ * `footprintBytes`, `peakFootprintBytes`, `runnableSeconds` (the time that its threads were runnable, running or waiting for a CPU, so the
+ * time of waiting is `runnableSeconds` minus `cpuSeconds`) and `performanceCpuSeconds`
+ * (its CPU time on the performance cores) when `fields` names them. A size that the system does not give to
  * this user, or of a process that ended while the table was read, is absent from its row.
  */
 export function processes(fields = {}) {
@@ -164,12 +168,15 @@ export function processes(fields = {}) {
         }
       }
     }
-    if ((fields.footprintBytes || fields.peakFootprintBytes) && row.state !== "zombie") {
+    if ((fields.footprintBytes || fields.peakFootprintBytes || fields.runnableSeconds || fields.performanceCpuSeconds) && row.state !== "zombie") {
       const usage = rusage(pid);
       if (usage !== null) {
         const figures = new DataView(usage.buffer);
         if (fields.footprintBytes) row.footprintBytes = Number(figures.getBigUint64(RUSAGE.footprint, true));
         if (fields.peakFootprintBytes) row.peakFootprintBytes = Number(figures.getBigUint64(RUSAGE.peakFootprint, true));
+        const seconds = (...offsets) => Number(offsets.reduce((sum, offset) => sum + figures.getBigUint64(offset, true), 0n)) * nanosecondsPerTick() / 1e9;
+        if (fields.runnableSeconds) row.runnableSeconds = seconds(RUSAGE.runnable);
+        if (fields.performanceCpuSeconds) row.performanceCpuSeconds = seconds(RUSAGE.userP, RUSAGE.systemP);
       }
     }
     rows.push(row);
@@ -177,13 +184,13 @@ export function processes(fields = {}) {
   return rows;
 }
 
-/** The rusage_info_v4 of pid, or null when the process ended or belongs to another user. */
+/** The rusage_info_v6 of pid, or null when the process ended or belongs to another user. */
 function rusage(pid) {
-  const buffer = new Uint8Array(RUSAGE_V4_SIZE);
-  if (proc_pid_rusage(pid, RUSAGE_INFO_V4, buffer) === 0) return buffer;
+  const buffer = new Uint8Array(RUSAGE_V6_SIZE);
+  if (proc_pid_rusage(pid, RUSAGE_INFO_V6, buffer) === 0) return buffer;
   const errno = koffi.errno();
   if (errno === ESRCH || errno === EPERM) return null;
-  throw new Error(`proc_pid_rusage(${pid}, ${RUSAGE_INFO_V4}) failed (errno ${errno})`);
+  throw new Error(`proc_pid_rusage(${pid}, ${RUSAGE_INFO_V6}) failed (errno ${errno})`);
 }
 
 /** The working directory of pid, or null when the process ended. */

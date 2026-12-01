@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-70-1: The process table reads `runnableSeconds` and `performanceCpuSeconds` through `proc_pid_rusage` `RUSAGE_INFO_V6`, and e2e/plain-view states the CPU use of the host process and of the processes that used the most CPU time over the drag. Validation: packages/window-check/test/processes.test.mjs and e2e/plain-view on the three hosts.
 - F1774-68-2: The native library records `native.workspace.notified` and `native.window.server_moved`, and the idle window check measures a span again when other processes or the window server make AppKit run a turn in it. Validation: native/darwin/tests/activity_observers_test.m and e2e/idle-window with a launched application on the three hosts.
 - F1774-68-1: The stall watch heartbeat no longer wakes the main run loop, so it adds no turn to an idle window. Validation: native/darwin/tests/stall_watch_test.m.
 - F1774-69: The content cadence check of e2e/plain-view fails when other processes saturate the processors and passes when they do not; the 40 ms bound stays. Validation: e2e/plain-view with one `yes` process per processor failed on the three hosts and passed without them.
