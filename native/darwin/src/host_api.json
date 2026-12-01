@@ -147,6 +147,7 @@
     "nativeWebviewHidden",
     "nativeWebviewNavigate",
     "nativeWindowAfterPresentation",
+    "nativeWindowAfterRefresh",
     "nativeWindowAfterSettled",
     "nativeWindowConfigureMain",
     "nativeWindowFullscreen",

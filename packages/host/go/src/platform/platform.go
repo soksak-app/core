@@ -729,6 +729,9 @@ type Platform interface {
 	// the screen, in a state in which the window has no open surface layout transaction. displayed is the time (ms, mach absolute
 	// time) at which that screen is displayed.
 	AfterSettled(window Window, present unsafe.Pointer, done func(displayed float64, err error)) error
+	// AfterRefresh calls done once at the next refresh of the display of window with the target time of the refresh after it (ms,
+	// mach absolute time), so a caller paces work by the display frames of the window; a window on no screen answers an error.
+	AfterRefresh(window Window, done func(refreshed float64, err error)) error
 	// ObserveLayout registers the observer of the layout transactions of the process, in place of the earlier one: started runs on
 	// the worker when a preparation of the window starts, and ended when the transaction of the window ends. Call it on the UI thread.
 	ObserveLayout(started, ended func(window Window)) error

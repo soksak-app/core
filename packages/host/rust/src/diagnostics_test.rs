@@ -9,12 +9,10 @@ fn stopped_clock() -> Duration {
     Duration::ZERO
 }
 
-/// The step of a native drag on the clock now of a check: it waits one period after previous, the step before it, with
-/// next_step, moving now by the wait, and answers the time of the step.
+/// The step of a native drag on the clock now of a check, a display that refreshes one period after previous, the step before
+/// it: it moves now to that refresh, or keeps now when the step before outlasted the period, and answers the time of the step.
 fn periodic_step(now: &Cell<Duration>, previous: Duration, period: Duration) -> Duration {
-    let taken = next_step(previous, period, now.get(), |wait| {
-        now.set(now.get() + wait)
-    });
+    let taken = now.get().max(previous + period);
     now.set(taken);
     taken
 }
@@ -22,32 +20,7 @@ fn periodic_step(now: &Cell<Duration>, previous: Duration, period: Duration) -> 
 // contract: diagnostics.drag.native-delivers-pointer-gesture
 #[test]
 fn a_native_drag_step_follows_the_step_before_it_by_one_period() {
-    // The period runs from the step before, so a wait inside it is no longer than what is left of it, and a step whose
-    // time passed is taken at once, from which the next period runs.
     let ms = Duration::from_millis;
-    let slept = RefCell::new(Vec::new());
-    assert_eq!(
-        next_step(ms(100), ms(16), ms(105), |wait| slept
-            .borrow_mut()
-            .push(wait)),
-        ms(116),
-        "a step 5 ms into its period"
-    );
-    assert_eq!(
-        *slept.borrow(),
-        [ms(11)],
-        "the wait of a step 5 ms into its period"
-    );
-    slept.borrow_mut().clear();
-    assert_eq!(
-        next_step(ms(100), ms(16), ms(120), |wait| slept
-            .borrow_mut()
-            .push(wait)),
-        ms(120),
-        "a step whose time passed"
-    );
-    assert!(slept.borrow().is_empty(), "a step whose time passed waits");
-
     // Each input takes 5 ms to deliver. Every round trip is a press, two legs of 32 ms whose steps come 16 ms apart, the
     // out leg from the time of the press and the back leg from the time of the last step of the out leg, the last step of
     // the back leg delivered 5 ms after its time, and a release, which is outside took as the page leaves its release out:
@@ -249,75 +222,83 @@ fn step_period_follows_the_refresh_rate_and_assumes_none() {
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
 #[test]
-fn a_page_step_is_due_one_period_after_the_step_before_also_when_the_read_of_the_rate_takes_time() {
+fn a_page_step_is_sent_at_the_next_display_refresh_after_the_step_before() {
+    // The refreshes come at uneven times, as on a display whose rate changes or whose callback came late, and the read of the
+    // rate takes time: each step is sent at its refresh and at no other time.
+    let ms = Duration::from_millis;
+    let refreshes = [ms(8), ms(25), ms(33), ms(50), ms(58), ms(66)];
     let now = Cell::new(Duration::ZERO);
+    let waited = Cell::new(0usize);
     let sent = RefCell::new(Vec::new());
     send_legs(
         1,
         50.0,
         || {
-            // The read of the rate takes 3 ms, as a read on a busy main thread does.
-            now.set(now.get() + Duration::from_millis(3));
-            Ok(Some(120))
+            now.set(
+                refreshes
+                    .get(waited.get())
+                    .copied()
+                    .unwrap_or(now.get() + ms(8)),
+            );
+            waited.set(waited.get() + 1);
+            Ok(())
         },
-        |left| now.set(now.get() + left),
+        || Ok(Some(120)),
         || now.get(),
         |_| {
             sent.borrow_mut().push(now.get());
             true
         },
     );
-    let period = Duration::from_nanos(8_333_333);
-    let want: Vec<Duration> = (1..=sent.borrow().len() as u32)
-        .map(|step| period * step)
-        .collect();
+    assert_eq!(sent.borrow().len(), waited.get(), "one step per refresh");
     assert_eq!(
-        *sent.borrow(),
-        want,
-        "each step is due one period after the step before"
+        sent.borrow()[..refreshes.len()],
+        refreshes,
+        "each step is sent at its refresh"
     );
 }
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
 #[test]
-fn send_legs_paces_each_step_by_the_refresh_rate_read_at_that_step() {
+fn send_legs_carries_the_refresh_rate_read_at_each_step() {
     let rates = RefCell::new(std::collections::VecDeque::from([
         Some(120),
         Some(60),
         Some(60),
         Some(60),
     ]));
+    let refreshes = RefCell::new(std::collections::VecDeque::from([
+        Duration::from_nanos(8_333_333),
+        Duration::from_nanos(16_666_666),
+        Duration::from_nanos(16_666_666),
+        Duration::from_nanos(16_666_666),
+    ]));
     let now = Cell::new(Duration::ZERO);
-    let waits = RefCell::new(Vec::new());
     let sends = RefCell::new(Vec::new());
     send_legs(
         1,
         20.0,
+        || {
+            now.set(
+                now.get()
+                    + refreshes
+                        .borrow_mut()
+                        .pop_front()
+                        .expect("a refresh for each step"),
+            );
+            Ok(())
+        },
         || {
             Ok(rates
                 .borrow_mut()
                 .pop_front()
                 .expect("a rate for each step"))
         },
-        |period| {
-            waits.borrow_mut().push(period);
-            now.set(now.get() + period);
-        },
         || now.get(),
         |step| {
             sends.borrow_mut().push(step);
             true
         },
-    );
-    assert_eq!(
-        *waits.borrow(),
-        [
-            Duration::from_nanos(8_333_333),
-            Duration::from_nanos(16_666_666),
-            Duration::from_nanos(16_666_666),
-            Duration::from_nanos(16_666_666),
-        ],
-        "each step waits the period of the rate read at that step"
     );
     let lasts: Vec<bool> = sends
         .borrow()
@@ -332,7 +313,7 @@ fn send_legs_paces_each_step_by_the_refresh_rate_read_at_that_step() {
     assert_eq!(
         paced,
         [Some(120), Some(60), Some(60), Some(60)],
-        "each step carries the rate that paced it, which the result of the drag reports"
+        "each step carries the rate read after its refresh, which the result of the drag reports"
     );
     assert_eq!(
         lasts,
@@ -352,33 +333,44 @@ fn send_legs_paces_each_step_by_the_refresh_rate_read_at_that_step() {
     }
 
     let rates = RefCell::new(std::collections::VecDeque::from([Some(120), None]));
-    let now = Cell::new(Duration::ZERO);
-    let waits = RefCell::new(Vec::new());
     let sends = RefCell::new(Vec::new());
     send_legs(
         1,
         20.0,
+        || Ok(()),
         || {
             Ok(rates
                 .borrow_mut()
                 .pop_front()
                 .expect("a rate for each step"))
         },
-        |period| {
-            waits.borrow_mut().push(period);
-            now.set(now.get() + period);
-        },
-        || now.get(),
+        || Duration::ZERO,
         |step| {
             sends.borrow_mut().push(step);
             true
         },
     );
-    assert_eq!(*waits.borrow(), [Duration::from_nanos(8_333_333)]);
     assert_eq!(
         sends.borrow()[1],
         Err("the window is on no display with a refresh rate".to_string()),
-        "a missing rate sends one error and ends the drag"
+    );
+
+    let sends = RefCell::new(Vec::new());
+    send_legs(
+        1,
+        20.0,
+        || Err("the window is on no screen".to_string()),
+        || panic!("a failed refresh wait must not read the rate"),
+        || Duration::ZERO,
+        |step| {
+            sends.borrow_mut().push(step);
+            true
+        },
+    );
+    assert_eq!(
+        *sends.borrow(),
+        [Err("the window is on no screen".to_string())],
+        "a failed refresh wait sends one error step"
     );
 }
 
@@ -1099,15 +1091,18 @@ fn an_answered_capture_operation_takes_back_its_ends() {
 #[test]
 fn a_page_drag_sends_every_step() {
     // A display of 125 Hz has a period of 8 ms, so a round trip of 32 ms legs takes 4 steps each way. The clock advances only
-    // by the waits, so the count does not depend on the machine.
+    // by the refreshes, so the count does not depend on the machine.
     let run = |refuse_after: Option<usize>| {
         let now = std::cell::Cell::new(Duration::ZERO);
         let mut sent = 0;
         send_legs(
             1,
             32.0,
+            || {
+                now.set(now.get() + Duration::from_millis(8));
+                Ok(())
+            },
             || Ok(Some(125)),
-            |period| now.set(now.get() + period),
             || now.get(),
             |step| {
                 assert!(

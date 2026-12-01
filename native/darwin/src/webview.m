@@ -120,6 +120,14 @@ static void nativeWindowAfterSettledOnMain(void *handle, void *present, uintptr_
     Block_release(present);
 }
 
+// The refresh wait answers through the callback of the settled wait, which carries a time and an error.
+static void nativeWindowAfterRefreshOnMain(void *handle, uintptr_t callback) {
+    surfaceLayoutAfterRefresh(handle, ^(double refreshed, const char *error) {
+        char *copy = error ? strdup(error) : NULL;
+        hostRunOnWorker(^{ sp_host_callback_native_settled_done(callback, refreshed, copy); });
+    });
+}
+
 
 // Holds the Go function of a presentation block: the block retains this object, so the function ends with the last copy of the block.
 @interface SPFunctionPresentation : NSObject
@@ -356,6 +364,9 @@ void *nativeWindowMainPresentation(uintptr_t handle) {
 }
 void nativeWindowAfterSettled(uintptr_t handle, void *present, uintptr_t callback) {
     hostRunOnMain(^{ nativeWindowAfterSettledOnMain((void *)handle, present, callback); });
+}
+void nativeWindowAfterRefresh(uintptr_t handle, uintptr_t callback) {
+    hostRunOnMain(^{ nativeWindowAfterRefreshOnMain((void *)handle, callback); });
 }
 void *nativeFunctionPresentation(uintptr_t present) {
     return ON_MAIN(void *, nativeFunctionPresentationOnMain(present));

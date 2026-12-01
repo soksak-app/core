@@ -1482,6 +1482,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.NativeWindowAfterPresentation, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "nativeWindowAfterRefresh")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterRefresh: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterRefresh: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.NativeWindowAfterRefresh, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "nativeWindowAfterSettled")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API nativeWindowAfterSettled: %w", err)

@@ -1422,23 +1422,6 @@ fn native_drag(
     }))
 }
 
-/// Waits with sleep until one period after previous, the host time of the step before, and answers the host time of the
-/// step: that time, or now when the delivery of the step before outlasted the period, so a late step does not bring the
-/// steps after it closer than one period.
-fn next_step(
-    previous: Duration,
-    period: Duration,
-    now: Duration,
-    sleep: impl FnOnce(Duration),
-) -> Duration {
-    let at = previous + period;
-    if at <= now {
-        return now;
-    }
-    sleep(at - now);
-    at
-}
-
 /// The length of one step at refresh_rate, the refresh rate of the display that shows the window at the moment the step is
 /// taken. A missing rate is an error: no step length is assumed.
 fn step_period(refresh_rate: Option<u64>) -> Result<Duration, Failure> {
@@ -1591,12 +1574,13 @@ fn drag(
                 from,
                 || start.elapsed(),
                 |pointer| host.input_pointer(window, pointer).map(|_| ()),
-                |previous| {
-                    // The period is read from the display that shows the window at the moment of the step, so a window
-                    // that moves between a 60 Hz and a 120 Hz display follows the display it is on.
+                |_| {
+                    // The step comes at the next refresh of the display of the window, so the steps follow its display
+                    // frames; the rate read after that refresh is the rate that the result reports for the step.
+                    exposure::window_after_refresh(window).map_err(internal)?;
                     let rate = exposure::window_refresh_rate(window).map_err(internal)?;
-                    let period = step_period(rate)?;
-                    let taken = next_step(previous, period, start.elapsed(), std::thread::sleep);
+                    step_period(rate)?;
+                    let taken = start.elapsed();
                     if let Some(platform) = clock {
                         match (platform.capture_clock(), recorded.lock()) {
                             (Ok(now), Ok(mut ticks)) => ticks.push((now, rate)),
@@ -1848,9 +1832,9 @@ fn stop_after_settled<T, L>(
 type SentSteps = std::sync::Arc<std::sync::Mutex<Vec<(f64, Option<u64>)>>>;
 
 /// Sends the steps of the 2 × times one-way legs of a drag of ms milliseconds to the page as diagnostics-tick events. Each
-/// leg runs until ms has passed on the clock of the drag. Each step comes one display period after the one before, the
-/// period the window has at the moment of the step, so the length of a step follows the display the window is on. A failed
-/// read sends one error tick and ends the drag.
+/// leg runs until ms has passed on the clock of the drag. Each step comes at the next refresh of the display of the window
+/// after the one before, so the steps follow the display frames of the window. A failed wait or read sends one error tick and
+/// ends the drag.
 fn tick(
     window: Window,
     times: u64,
@@ -1863,8 +1847,8 @@ fn tick(
         send_legs(
             times,
             ms,
+            || exposure::window_after_refresh(&window),
             || exposure::window_refresh_rate(&window),
-            std::thread::sleep,
             || began.elapsed(),
             |step| {
                 let payload = match step {
@@ -1892,41 +1876,34 @@ fn tick(
     });
 }
 
-/// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step is due one display period after the
-/// step before, the period of the window at the moment of the step, and then calls send with its fraction, whether it ends
-/// the leg and the rate that paced it; the time of the read of the rate is part of that period, and a step that was sent late is the start of the period
-/// of the next. A failed read calls send with the error and ends the drag. send returns false when the window can no longer receive, which ends the run.
+/// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step is sent at the next refresh of the
+/// display of the window after the step before (refresh), so the steps follow the display frames of the window and no step
+/// length is assumed, and calls send with its fraction, whether it ends the leg and the rate read after its refresh. A failed
+/// wait or read calls send with the error and ends the drag. send returns false when the window can no longer receive, which
+/// ends the run.
 fn send_legs(
     times: u64,
     ms: f64,
+    mut refresh: impl FnMut() -> Result<(), String>,
     mut refresh_rate: impl FnMut() -> Result<Option<u64>, String>,
-    mut wait: impl FnMut(Duration),
     clock: impl Fn() -> Duration,
     mut send: impl FnMut(Result<(f64, bool, Option<u64>), String>) -> bool,
 ) {
     let span = ms / 1000.0;
     for _ in 0..2 * times {
         let began = clock();
-        let mut due = began;
         loop {
-            let (period, rate) = match refresh_rate().and_then(|rate| {
+            let rate = match refresh().and_then(|()| refresh_rate()).and_then(|rate| {
                 step_period(rate)
-                    .map(|period| (period, rate))
+                    .map(|_| rate)
                     .map_err(|error| error.message)
             }) {
-                Ok(paced) => paced,
+                Ok(rate) => rate,
                 Err(message) => {
                     send(Err(message));
                     return;
                 }
             };
-            due += period;
-            let now = clock();
-            if due > now {
-                wait(due - now);
-            } else {
-                due = now;
-            }
             let elapsed = (clock() - began).as_secs_f64();
             let last = elapsed >= span;
             let fraction = if last { 1.0 } else { elapsed / span };

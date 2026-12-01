@@ -263,8 +263,8 @@ func TestARefusedSurfaceHoldReleasesNothing(t *testing.T) {
 func TestAPageDragSendsEveryStep(t *testing.T) {
 	now := time.Duration(0)
 	var ticks []dragTick
-	sendLegs(dragPlan{MS: 10, Times: 2}, func() (*int, error) { rate := 1000; return &rate, nil },
-		func() time.Duration { return now }, func(d time.Duration) { now += d },
+	sendLegs(dragPlan{MS: 10, Times: 2}, func() error { now += time.Millisecond; return nil },
+		func() (*int, error) { rate := 1000; return &rate, nil }, func() time.Duration { return now },
 		func(tick dragTick) { ticks = append(ticks, tick) })
 	lasts := 0
 	for _, tick := range ticks {

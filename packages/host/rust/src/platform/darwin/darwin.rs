@@ -702,6 +702,14 @@ impl Platform for Darwin {
         layout::after_settled(window, present, done);
         Ok(())
     }
+    fn after_refresh(
+        &self,
+        window: Handle,
+        done: Box<dyn Fn(Result<f64, String>)>,
+    ) -> Result<(), String> {
+        layout::after_refresh(window, done);
+        Ok(())
+    }
     fn inject_settled_failure(&self) -> Result<(), String> {
         layout::inject_settled_failure();
         Ok(())

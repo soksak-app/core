@@ -11,6 +11,7 @@ bool nativeWindowAfterPresentation(uintptr_t window, uintptr_t callback);
 bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr_t callback);
 void *nativeWindowMainPresentation(uintptr_t window);
 void nativeWindowAfterSettled(uintptr_t window, void *present, uintptr_t callback);
+void nativeWindowAfterRefresh(uintptr_t window, uintptr_t callback);
 void *nativeFunctionPresentation(uintptr_t present);
 void nativeLayoutObserve(void);
 void main_sp_host_presentation_complete(void *completion, const char *failure);

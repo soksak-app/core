@@ -143,6 +143,12 @@ func (implementation) AfterSettled(window platform.Window, present unsafe.Pointe
 	return nil
 }
 
+func (implementation) AfterRefresh(window platform.Window, done func(refreshed float64, err error)) error {
+	// The refresh wait answers through the callback of the settled wait (goHost_native_settled_done).
+	native.NativeWindowAfterRefresh(uintptr(window), uintptr(handles.NewHandle(done)))
+	return nil
+}
+
 func (implementation) FunctionPresentation(present func(func(error)) error) (unsafe.Pointer, error) {
 	return native.NativeFunctionPresentation(uintptr(handles.NewHandle(present))), nil
 }

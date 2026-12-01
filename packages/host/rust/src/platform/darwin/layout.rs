@@ -200,6 +200,25 @@ pub fn after_settled(window: Handle, present: Handle, done: Box<dyn Fn(Result<f6
     }
 }
 
+/// Calls done at the next refresh of the display of window with the target time of the refresh after it (ms), or with the error
+/// of a window on no screen.
+pub fn after_refresh(window: Handle, done: Box<dyn Fn(Result<f64, String>)>) {
+    unsafe extern "C" {
+        fn surfaceLayoutAfterRefresh(window: *mut c_void, done: &Block<dyn Fn(f64, *const c_char)>);
+    }
+    let done = RcBlock::new(move |refreshed: f64, error: *const c_char| {
+        if error.is_null() {
+            done(Ok(refreshed));
+        } else {
+            let message = unsafe { CStr::from_ptr(error) }
+                .to_string_lossy()
+                .into_owned();
+            done(Err(message));
+        }
+    });
+    unsafe { surfaceLayoutAfterRefresh(window as *mut c_void, &done) }
+}
+
 pub fn inject_settled_failure() {
     unsafe extern "C" {
         fn surfaceLayoutInjectSettledFailure();

@@ -664,6 +664,37 @@ static void resetOwners(void) {
     endedInOpenTransaction = NO;
 }
 
+// A refresh wait ends at the next refresh of the display of the window and reports the target time of the refresh after it, so a
+// caller paces work by the display frames of the window; a window on no screen has no refresh and answers an error at once.
+static void checkAfterRefresh(NSWindow *window) {
+    check(window.screen != nil, @"the window of the refresh check lies on a screen");
+    __block BOOL refreshed = NO;
+    __block double at = 0;
+    __block const char *failure = "no answer";
+    double called = CACurrentMediaTime() * 1000;
+    surfaceLayoutAfterRefresh(window, ^(double time, const char *error) {
+        at = time;
+        failure = error;
+        refreshed = YES;
+    });
+    check(!refreshed, @"the refresh wait does not end before the next display refresh");
+    eventWait(@"the refresh wait ends at the next display refresh", ^BOOL { return refreshed; });
+    check(failure == NULL && at > called, [NSString stringWithFormat:@"the refresh wait reports a refresh after the call without "
+        "an error (%f, called %f, error %s)", at, called, failure ? failure : "none"]);
+    NSWindow *away = [[NSWindow alloc] initWithContentRect:NSMakeRect(-100000, -100000, 200, 100)
+        styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+    away.releasedWhenClosed = NO;
+    __block NSString *awayError = nil;
+    surfaceLayoutAfterRefresh(away, ^(double time, const char *error) {
+        awayError = error ? [[NSString alloc] initWithUTF8String:error] : @"";
+    });
+    check(away.screen == nil && [awayError isEqualToString:@"the window is on no screen"], [NSString stringWithFormat:
+        @"a window on no screen answers its refresh wait at once with the error (screen %@, error %@)", away.screen, awayError]);
+    [awayError release];
+    [away close];
+    [away release];
+}
+
 int main(void) { @autoreleasepool {
     hostInstallMainThread(runInline, runInline);
     [NSApplication sharedApplication];
@@ -691,6 +722,7 @@ int main(void) { @autoreleasepool {
     [view removeFromSuperview];
     resetOwners();
     checkSettledWithBlock(second);
+    checkAfterRefresh(second);
     NSWindow *third = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, 200, 100) styleMask:NSWindowStyleMaskBorderless
         backing:NSBackingStoreBuffered defer:NO];
     third.releasedWhenClosed = NO;

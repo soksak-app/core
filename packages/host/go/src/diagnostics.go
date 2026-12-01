@@ -594,18 +594,6 @@ func nativeDrag(plan dragPlan, from point, clock func() time.Duration, deliver f
 		"deliveries": deliveries}, nil
 }
 
-// nextStep waits with sleep until one period after previous, the host time of the step before, and answers the host time of
-// the step: that time, or now when the delivery of the step before outlasted the period, so a late step does not bring the
-// steps after it closer than one period.
-func nextStep(previous, period, now time.Duration, sleep func(time.Duration)) time.Duration {
-	at := previous + period
-	if at <= now {
-		return now
-	}
-	sleep(at - now)
-	return at
-}
-
 // stepPeriod is the length of one step at refreshRate, the refresh rate of the display that shows the window at the
 // moment the step is taken. A missing rate is an error: no step length is assumed.
 func stepPeriod(refreshRate *int) (time.Duration, error) {
@@ -626,6 +614,17 @@ func (s *Surfaces) refreshRate() (*int, error) {
 		return err
 	})
 	return rate, err
+}
+
+// afterRefresh returns at the next refresh of the display of the window, or with the error of a window on no screen.
+func (s *Surfaces) afterRefresh() error {
+	refreshed := make(chan error, 1)
+	if err := s.useWindow(func(window platform.Window) error {
+		return system.AfterRefresh(window, func(_ float64, err error) { refreshed <- err })
+	}); err != nil {
+		return err
+	}
+	return <-refreshed
 }
 
 // recording is a recording in progress.
@@ -1024,30 +1023,26 @@ type dragTick struct {
 	rate int
 }
 
-// sendLegs sends the steps of the 2 × plan.Times one-way legs of plan. Each leg runs until plan.MS has passed on clock. Each step
-// is due one display period after the step before, the period the window has at the moment of the step (stepPeriod), so the length
-// of a step follows the display the window is on; the time of the read of the rate is part of that period, and a step that was
-// sent late is the start of the period of the next. A failed read sends one error tick and ends the drag.
-func sendLegs(plan dragPlan, refreshRate func() (*int, error), clock func() time.Duration, wait func(time.Duration), send func(dragTick)) {
+// sendLegs sends the steps of the 2 × plan.Times one-way legs of plan. Each leg runs until plan.MS has passed on clock. Each step is
+// sent at the next refresh of the display of the window after the step before (refresh), so the steps follow the display frames of
+// the window and no step length is assumed; the step carries the refresh rate read after its refresh. A failed wait or read sends
+// one error tick and ends the drag.
+func sendLegs(plan dragPlan, refresh func() error, refreshRate func() (*int, error), clock func() time.Duration, send func(dragTick)) {
 	span := time.Duration(plan.MS) * time.Millisecond
 	for leg := 0; leg < 2*plan.Times; leg++ {
 		began := clock()
-		due := began
 		for {
+			if err := refresh(); err != nil {
+				send(dragTick{Error: err.Error()})
+				return
+			}
 			rate, err := refreshRate()
-			var period time.Duration
 			if err == nil {
-				period, err = stepPeriod(rate)
+				_, err = stepPeriod(rate)
 			}
 			if err != nil {
 				send(dragTick{Error: err.Error()})
 				return
-			}
-			due += period
-			if left := due - clock(); left > 0 {
-				wait(left)
-			} else {
-				due = clock()
 			}
 			elapsed := clock() - began
 			last := elapsed >= span
@@ -1072,7 +1067,7 @@ func pageDrag(ctx context.Context, h *Host, s *Surfaces, plan dragPlan, sent fun
 		s.window.Emit("exposure-request", map[string]any{"id": id, "method": "diagnostics.drag", "params": plan})
 		began := time.Now()
 		routine.Go("diagnostics-ticks", func() {
-			sendLegs(plan, s.refreshRate, func() time.Duration { return time.Since(began) }, time.Sleep, func(tick dragTick) {
+			sendLegs(plan, s.afterRefresh, s.refreshRate, func() time.Duration { return time.Since(began) }, func(tick dragTick) {
 				if tick.Error == "" {
 					sent(tick.rate)
 				}
@@ -1157,20 +1152,21 @@ func nativeDragPresented(ctx context.Context, h *Host, s *Surfaces, plan dragPla
 	start := time.Now()
 	clock := func() time.Duration { return time.Since(start) }
 	result, err := nativeDrag(plan, from, clock, func(input PointerInput) error { return backend.Pointer(s.name, input) },
-		func(previous time.Duration) (time.Duration, error) {
-			// The period is read from the display of the window at the moment of the step, so a window that moves
-			// between a 60 Hz and a 120 Hz display follows the display it is on.
+		func(time.Duration) (time.Duration, error) {
+			// The step comes at the next refresh of the display of the window, so the steps follow its display frames; the rate
+			// read after that refresh is the rate that the result reports for the step.
+			if err := s.afterRefresh(); err != nil {
+				return 0, err
+			}
 			rate, err := s.refreshRate()
+			if err == nil {
+				_, err = stepPeriod(rate)
+			}
 			if err != nil {
 				return 0, err
 			}
-			period, err := stepPeriod(rate)
-			if err != nil {
-				return 0, err
-			}
-			taken := nextStep(previous, period, clock(), time.Sleep)
 			sent(*rate)
-			return taken, nil
+			return clock(), nil
 		}, func() error {
 			_, err := s.presented(ctx)
 			return err

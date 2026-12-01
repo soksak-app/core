@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-86: The page and native drag steps of diagnostics.drag wait for the next refresh of the display of the window (nativeWindowAfterRefresh) instead of a sleep of the period of the read rate. Validation: surface_layout_observe_test failed on a wait that answered at once and passes; the Go and Rust drag tests pass.
 - F1774-85: The native library stores each turn of the main run loop as native.main.turn while the class frame stores its debug events. Validation: stall_watch_test failed before the change and passes.
 - F1774-84: The commit frame drag of surface_layout_test prints the result of a press that was not delivered and ends that variant instead of waiting for its moves. Validation: surface_layout_test passes three times alone.
 - F1774-83: The Wails adapter reports its step records through a bounded queue while the recording runs, and counts a record that finds the queue full as lost. Validation: TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests ended at its limit before the change and passes.

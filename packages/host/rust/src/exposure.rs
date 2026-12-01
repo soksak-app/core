@@ -2297,6 +2297,29 @@ pub(crate) fn window_refresh_rate(window: &Window) -> Result<Option<u64>, String
     )
 }
 
+/// Returns at the next refresh of the display of the window, or with the error of a window on no screen. It is called from a
+/// thread that is not the main thread.
+#[cfg(feature = "diagnostics")]
+pub(crate) fn window_after_refresh(window: &Window) -> Result<(), String> {
+    let platform = platform::current()?;
+    let (refreshed, wait) = mpsc::channel();
+    with_native_owner(window, move |handle| {
+        platform.after_refresh(
+            handle,
+            Box::new(move |result| match refreshed.send(result.map(|_| ())) {
+                Ok(()) => {}
+                Err(error) => log_error("drag refresh wait", error),
+            }),
+        )
+    })
+    .map_err(|failure| match failure {
+        NativeFailure::Closed => "project window is closed".to_string(),
+        NativeFailure::Failed(error) => error,
+    })?;
+    wait.recv()
+        .map_err(|error| format!("drag refresh wait: {error}"))?
+}
+
 /// Calculates the host.window value of a window. It is called from a thread that is not the main thread.
 /// The first responder of the window as host.window reports it, without its class: `{owner, surface, document}`.
 pub(crate) fn window_responder(window: &Window) -> Result<Value, String> {

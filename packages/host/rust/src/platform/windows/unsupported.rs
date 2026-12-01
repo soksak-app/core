@@ -435,6 +435,13 @@ pub fn after_settled(
     missing("native presentation")
 }
 
+pub fn after_refresh(
+    _window: Handle,
+    _done: Box<dyn Fn(Result<f64, String>)>,
+) -> Result<(), String> {
+    missing("display refresh wait")
+}
+
 pub fn inject_settled_failure() -> Result<(), String> {
     missing("native presentation")
 }

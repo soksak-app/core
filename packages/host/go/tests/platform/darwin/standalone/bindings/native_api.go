@@ -272,6 +272,7 @@ func Functions() abi.NativeFunctions {
 		NativeWindowAfterPresentation: func(a0 uintptr, a1 uintptr) bool {
 			return bool(C.nativeWindowAfterPresentation(C.uintptr_t(a0), C.uintptr_t(a1)))
 		},
+		NativeWindowAfterRefresh: func(a0 uintptr, a1 uintptr) { C.nativeWindowAfterRefresh(C.uintptr_t(a0), C.uintptr_t(a1)) },
 		NativeWindowAfterSettled: func(a0 uintptr, a1 unsafe.Pointer, a2 uintptr) {
 			C.nativeWindowAfterSettled(C.uintptr_t(a0), a1, C.uintptr_t(a2))
 		},

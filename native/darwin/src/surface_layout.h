@@ -121,6 +121,10 @@ surfaceLayoutPresent surfaceLayoutMainPresentation(void *mainWebview);
 // (ms, mach absolute time) at which that presentation appears on the screen. When the window is not on the screen, it is the time
 // of the call.
 void surfaceLayoutAfterSettled(void *window, surfaceLayoutPresent present, void (^done)(double displayed, const char *error));
+// Calls done once on the main thread at the next refresh of the display of window, with the target time of the refresh after it (ms, mach absolute
+// time), so a caller paces work by the display frames of the window and assumes no refresh rate. A window on no screen has no
+// refresh: done receives the error at once. Call it on the main thread.
+void surfaceLayoutAfterRefresh(void *window, void (^done)(double refreshed, const char *error));
 // Registers the observer of the layout transactions of the process and replaces the earlier one. started(window) runs on the
 // main thread when a preparation of the window starts, before its ready. ended(window) runs on the main thread when the
 // transaction of the window ends by its commit, deferred or not, by its cancel, by the close of the window or by a press or key

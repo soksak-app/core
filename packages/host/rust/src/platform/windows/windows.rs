@@ -539,6 +539,13 @@ impl Platform for Windows {
     ) -> Result<(), String> {
         unsupported::after_settled(window, present, done)
     }
+    fn after_refresh(
+        &self,
+        window: Handle,
+        done: Box<dyn Fn(Result<f64, String>)>,
+    ) -> Result<(), String> {
+        unsupported::after_refresh(window, done)
+    }
     fn inject_settled_failure(&self) -> Result<(), String> {
         unsupported::inject_settled_failure()
     }

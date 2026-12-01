@@ -548,33 +548,20 @@ func TestNativeDragDeliversThePressTheStepsAndTheReleaseOfEachRoundTrip(t *testi
 	}
 }
 
-// periodicStep is the step of a native drag on the clock now of a check: it runs each, then waits one period after the step
-// before it with nextStep, moving now by the wait.
+// periodicStep is the step of a native drag on the clock now of a check, a display that refreshes one period after the step before:
+// it runs each, then moves now to that refresh, or keeps now when the step before outlasted the period.
 func periodicStep(now *time.Duration, period time.Duration, each func()) func(time.Duration) (time.Duration, error) {
 	return func(previous time.Duration) (time.Duration, error) {
 		if each != nil {
 			each()
 		}
-		*now = nextStep(previous, period, *now, func(wait time.Duration) { *now += wait })
+		*now = max(*now, previous+period)
 		return *now, nil
 	}
 }
 
 // contract: diagnostics.drag.native-delivers-pointer-gesture
 func TestANativeDragStepFollowsTheStepBeforeItByOnePeriod(t *testing.T) {
-	// The period runs from the step before, so a wait inside it is no longer than what is left of it, and a step whose time
-	// passed is taken at once, from which the next period runs.
-	var slept []time.Duration
-	sleep := func(wait time.Duration) { slept = append(slept, wait) }
-	if at := nextStep(100*time.Millisecond, 16*time.Millisecond, 105*time.Millisecond, sleep); at != 116*time.Millisecond ||
-		!reflect.DeepEqual(slept, []time.Duration{11 * time.Millisecond}) {
-		t.Fatalf("a step 5 ms into its period was taken at %v after the waits %v, want 116ms after one wait of 11ms", at, slept)
-	}
-	slept = nil
-	if at := nextStep(100*time.Millisecond, 16*time.Millisecond, 120*time.Millisecond, sleep); at != 120*time.Millisecond || slept != nil {
-		t.Fatalf("a step whose time passed was taken at %v after the waits %v, want 120ms without a wait", at, slept)
-	}
-
 	// Each input takes 5 ms to deliver. Every round trip is a press, two legs of 32 ms whose steps come 16 ms apart, the out
 	// leg from the time of the press and the back leg from the time of the last step of the out leg, the last step of the
 	// back leg delivered 5 ms after its time, and a release, which is outside took as the page leaves its release out: 32 +
@@ -785,27 +772,38 @@ func TestTheEndOfTheConnectionEndsTheCaptureWaitsOnlyWhileItsRequestRuns(t *test
 }
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
-func TestAPageStepIsDueOnePeriodAfterTheStepBeforeAlsoWhenTheReadOfTheRateTakesTime(t *testing.T) {
+func TestAPageStepIsSentAtTheNextDisplayRefreshAfterTheStepBefore(t *testing.T) {
+	// The refreshes come at uneven times, as on a display whose rate changes or whose callback came late, and the read of the rate
+	// takes time: each step is sent at its refresh and at no other time.
+	refreshes := []time.Duration{8 * time.Millisecond, 25 * time.Millisecond, 33 * time.Millisecond, 50 * time.Millisecond,
+		58 * time.Millisecond, 66 * time.Millisecond}
 	now := time.Duration(0)
-	rateOf := func() (*int, error) {
-		// The read of the rate takes 3 ms, as a read on a busy main thread does.
-		now += 3 * time.Millisecond
-		rate := 120
-		return &rate, nil
+	waited := 0
+	refresh := func() error {
+		if waited < len(refreshes) {
+			now = refreshes[waited]
+		} else {
+			now += 8 * time.Millisecond
+		}
+		waited++
+		return nil
 	}
+	rateOf := func() (*int, error) { rate := 120; return &rate, nil }
 	var sent []time.Duration
-	sendLegs(dragPlan{MS: 50, Times: 1}, rateOf, func() time.Duration { return now }, func(d time.Duration) { now += d },
+	sendLegs(dragPlan{MS: 50, Times: 1}, refresh, rateOf, func() time.Duration { return now },
 		func(tick dragTick) { sent = append(sent, now) })
-	period := time.Second / 120
-	for i, at := range sent {
-		if want := time.Duration(i+1) * period; at != want {
-			t.Fatalf("step %d was sent at %v, want %v: each step is due one period after the step before (%v)", i, at, want, sent)
+	if len(sent) != waited {
+		t.Fatalf("%d steps for %d refresh waits, want one step per refresh", len(sent), waited)
+	}
+	for i, at := range sent[:len(refreshes)] {
+		if at != refreshes[i] {
+			t.Fatalf("step %d was sent at %v, want its refresh %v (%v)", i, at, refreshes[i], sent)
 		}
 	}
 }
 
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
-func TestPageLegsPaceEachStepByTheRefreshRateReadAtThatStep(t *testing.T) {
+func TestPageLegsCarryTheRefreshRateReadAtEachStep(t *testing.T) {
 	reads := 0
 	rateOf := func() (*int, error) {
 		reads++
@@ -816,30 +814,27 @@ func TestPageLegsPaceEachStepByTheRefreshRateReadAtThatStep(t *testing.T) {
 		return &rate, nil
 	}
 	now := time.Duration(0)
-	var waits []time.Duration
-	var ticks []dragTick
-	sendLegs(dragPlan{MS: 50, Times: 1}, rateOf, func() time.Duration { return now }, func(d time.Duration) {
-		waits = append(waits, d)
-		now += d
-	}, func(tick dragTick) { ticks = append(ticks, tick) })
-	if len(waits) != len(ticks) || len(waits) < 4 {
-		t.Fatalf("%d waits for %d ticks; want one wait per tick and a leg longer than three steps", len(waits), len(ticks))
+	refresh := func() error {
+		// The display refreshes at the rate that the next read answers.
+		if reads >= 3 {
+			now += time.Second / 120
+		} else {
+			now += time.Second / 60
+		}
+		return nil
 	}
-	for i, wait := range waits {
-		want := time.Second / 60
-		if i >= 3 {
-			want = time.Second / 120
-		}
-		if wait != want {
-			t.Fatalf("step %d waited %v, want %v for the refresh rate read at that step", i, wait, want)
-		}
+	var ticks []dragTick
+	sendLegs(dragPlan{MS: 50, Times: 1}, refresh, rateOf, func() time.Duration { return now },
+		func(tick dragTick) { ticks = append(ticks, tick) })
+	if len(ticks) < 4 {
+		t.Fatalf("%d ticks, want a leg longer than three steps", len(ticks))
 	}
 	lasts := 0
 	for i, tick := range ticks {
 		if tick.Error != "" {
 			t.Fatalf("step %d failed: %s", i, tick.Error)
 		}
-		// Each step carries the rate that it was paced by, which the result of the drag reports with its time.
+		// Each step carries the rate read after its refresh, which the result of the drag reports with its time.
 		if want := map[bool]int{true: 60, false: 120}[i < 3]; tick.rate != want {
 			t.Fatalf("step %d carries the rate %d, want %d, the rate read at that step", i, tick.rate, want)
 		}
@@ -856,18 +851,24 @@ func TestPageLegsPaceEachStepByTheRefreshRateReadAtThatStep(t *testing.T) {
 		t.Fatalf("%d steps ended a leg, want one per leg of the round trip (2)", lasts)
 	}
 
+	var failedWait []dragTick
+	sendLegs(dragPlan{MS: 50, Times: 1}, func() error { return errors.New("the window is on no screen") },
+		func() (*int, error) { t.Fatal("a failed refresh wait must not read the rate"); return nil, nil },
+		func() time.Duration { return 0 }, func(tick dragTick) { failedWait = append(failedWait, tick) })
+	if len(failedWait) != 1 || failedWait[0].Error != "the window is on no screen" {
+		t.Fatalf("ticks after a failed refresh wait %v, want one error tick carrying the wait error", failedWait)
+	}
+
 	var failed []dragTick
-	sendLegs(dragPlan{MS: 50, Times: 1}, func() (*int, error) { return nil, errors.New("no window facts") },
-		func() time.Duration { return 0 }, func(time.Duration) { t.Fatal("a failed read must not wait") },
-		func(tick dragTick) { failed = append(failed, tick) })
+	sendLegs(dragPlan{MS: 50, Times: 1}, func() error { return nil }, func() (*int, error) { return nil, errors.New("no window facts") },
+		func() time.Duration { return 0 }, func(tick dragTick) { failed = append(failed, tick) })
 	if len(failed) != 1 || failed[0].Error != "no window facts" {
 		t.Fatalf("ticks after a failed read %v, want one error tick carrying the read error", failed)
 	}
 
 	var unpaced []dragTick
-	sendLegs(dragPlan{MS: 50, Times: 1}, func() (*int, error) { return nil, nil },
-		func() time.Duration { return 0 }, func(time.Duration) { t.Fatal("a missing rate must not wait") },
-		func(tick dragTick) { unpaced = append(unpaced, tick) })
+	sendLegs(dragPlan{MS: 50, Times: 1}, func() error { return nil }, func() (*int, error) { return nil, nil },
+		func() time.Duration { return 0 }, func(tick dragTick) { unpaced = append(unpaced, tick) })
 	if len(unpaced) != 1 || unpaced[0].Error != "the window is on no display with a refresh rate" {
 		t.Fatalf("ticks without a refresh rate %v, want one error tick naming the missing display rate", unpaced)
 	}

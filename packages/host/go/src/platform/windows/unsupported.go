@@ -590,6 +590,10 @@ func (implementation) AfterSettled(platform.Window, unsafe.Pointer, func(float64
 	return unsupported("native presentation")
 }
 
+func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
+	return unsupported("display refresh wait")
+}
+
 func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Pointer, error) {
 	return nil, unsupported("native presentation")
 }

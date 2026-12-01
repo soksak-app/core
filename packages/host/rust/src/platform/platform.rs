@@ -1043,6 +1043,14 @@ pub trait Platform: CoreRootHost + Send + Sync {
         present: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String>;
+    /// Calls done once at the next refresh of the display of window with the target time of the refresh after it (ms, mach
+    /// absolute time), so a caller paces work by the display frames of the window; a window on no screen answers an error. Call
+    /// it on the main thread.
+    fn after_refresh(
+        &self,
+        window: Handle,
+        done: Box<dyn Fn(Result<f64, String>)>,
+    ) -> Result<(), String>;
     /// Makes the next wait for a settled presentation fail once, for diagnostic purposes.
     fn inject_settled_failure(&self) -> Result<(), String>;
 

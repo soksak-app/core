@@ -1002,6 +1002,17 @@ static void afterNextFrame(NSScreen *screen, void (^done)(double, const char *))
     [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
+void surfaceLayoutAfterRefresh(void *window, void (^done)(double, const char *)) {
+    NSCAssert(NSThread.isMainThread, @"a refresh wait requires the main thread");
+    NSScreen *screen = ((NSWindow *)window).screen;
+    if (screen == nil) {
+        done(0, "the window is on no screen");
+        return;
+    }
+    // The callback of the link runs at a refresh, and the time is the target time of the refresh after it.
+    afterNextFrame(screen, done);
+}
+
 // On macOS, WebKit enables by default the feature that limits page rendering updates to about 60 fps. One layout
 // waits for the next presentation of the app DOM (_doAfterNextPresentationUpdate), so even on a 120 Hz display the
 // layout is limited to a 60 Hz cycle and during a drag the screen lags the pointer by two or more cycles. This feature is turned on and off with the feature flag list of WebKit (_WKFeature).
