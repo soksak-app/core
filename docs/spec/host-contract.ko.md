@@ -1304,6 +1304,7 @@ fn invalid_json_closes_connection() {
 | `project.open.registers-owner-without-commit` | 새 project를 열 때 owner는 등록하지만 workbench가 표시된 project를 알릴 때까지 기존 commit 상태를 유지하고 project를 게시하지 않는다. | all |
 | `project.open.staged-until-shown` | project owner는 project를 여는 동안 staged 상태로 남고, workbench가 표시된 project를 알린 뒤에만 commit된다. | all |
 | `project.open.other-owner-is-shown-without-activation` | 다른 창이 가진 project를 열면 응용의 활성화를 요청하지 않은 채 그 창을 보인다. | all |
+| `project.open.later-front-stays-above-a-late-first-show` | host가 다른 창을 앞에 둔 뒤에 첫 show가 오는 새 창은 그 창을 앞에 남긴다. show는 새 창을 application의 모든 창 위에 두고 나중 요청이 앞을 가지므로, host는 첫 show 뒤에 그 창을 다시 show한다. | wailsv3, mygo only: Go language host library가 순서를 가지며, Tauri 창은 만들어질 때 화면에 올라가므로 첫 show가 나중의 front 뒤에 오지 않는다 |
 | `project.open.front-is-recorded` | project owner의 창을 보이게 하면 event `host.project.front`를 level `info`로 저장한다. 필드는 `window`, `project`, `key`(보이게 한 뒤 그 창이 key window인지)와 `app_active`(응용이 활성 상태인지, 그 상태를 읽지 못하면 null)다. | all |
 | `projects.clone.clones-the-address-into-the-target` | 주소의 clone은 repository를 target folder에 쓰고, 그 folder를 identity와 함께 돌려준다. | all |
 | `projects.clone.refuses-an-existing-target-and-keeps-it` | 이미 있는 target은 clone을 시작하기 전에 그 이름을 적은 오류로 거부하며, 내용은 그대로 남는다. | all |

@@ -365,6 +365,15 @@ func (h *Host) WindowClose(ctx context.Context) error {
 // framework (docs/spec/hosts.md#launch-activation). The show asks for the registered platform: a framework shows a window
 // whether or not the start of the host selected one.
 func ShowWindow(window platform.Window) {
+	showNativeWindow(window)
+	// A first show that came after the host put another window in front leaves that window in front (window_order.go).
+	if front := order.shown(window); front != nil {
+		front.fronts.Show()
+	}
+}
+
+// showNativeWindow puts the native window on the screen through the platform; a test replaces it.
+var showNativeWindow = func(window platform.Window) {
 	current, err := platform.Current()
 	if err != nil {
 		fatalError("window show", err)
@@ -493,6 +502,7 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 	h.mu.Lock()
 	h.windows[win.ID()] = s
 	h.mu.Unlock()
+	order.open(s, win.NativeWindow())
 	PerformanceWindowAdd(name, s.performanceProcesses)
 	routine.Go("windows-changed", h.windowsChanged)
 	// The native view is placed over the DOM, so the page handles a dropped file based on the DOM element at that point.
@@ -695,6 +705,7 @@ func (h *Host) newWindow(name, url string) *Surfaces {
 // that its page kept (windowCloseKept) does not close and is not removed. The caller holds h.mu.
 func (h *Host) removeWindowRecords(s *Surfaces, id uint) bool {
 	delete(h.windows, id)
+	order.closed(s)
 	PerformanceWindowRemove(s.name)
 	for project := range s.projects {
 		delete(h.owners, project)

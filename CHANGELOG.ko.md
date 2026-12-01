@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-81: Go host는 앞에 둔 창을, 그 front 전에 열려 나중에 show되는 창 위에 유지한다(window_order.go). 그래서 첫 화면 뒤에 show되는 mygo 창이 나중 요청의 앞을 더는 가져가지 않는다. 검증: TestALateFirstShowLeavesTheWindowThatTheHostFrontedAfterItInFront가 바꾸기 전에 실패했고 이제 통과한다.
 - F1774-70-12: diagnostics.drag는 각 단계를 맞춘 refresh rate인 `rates`를 답하고, e2e/plain-view와 그 benchmark의 content cadence는 화면 rate가 바뀐 drag를 실패시키는 대신 각 간격을 그 순간의 rendering 주기로 판정한다(`periods`를 받는 contentCadence, periodAt). 검증: layout-timing.test.mjs는 바꾸기 전 module에서 load되지 않았고, 이제 60, 120, 50 Hz 화면을 오가는 drag를 포함해 14 test를 통과한다. Go와 Rust drag test가 통과한다.
 - F1774-70-11: Go, mygo, Rust host는 창 facts를 두 부분으로 읽는다. AppKit facts는 main-thread step에서(main_sp_window_facts_begin), 창 순서는 step 뒤에 window server에서(sp_window_facts_finish) 읽는다. 그래서 host.window, WebContent process, scale 읽기가 window server의 응답 동안 main thread를 잡지 않는다. 검증: case exposure.window.order-read-after-the-main-thread-step의 Go test와 Rust test가 step 안의 읽기에서 실패했고 이제 통과한다.
 - F1774-70-10: diagnostics.drag의 drag 단계는 Go host와 Rust host에서 창 display의 refresh rate를 sp_window_refresh_rate로 읽는다. 이 함수는 screen의 최대 frame rate만 읽고 window server에는 아무것도 묻지 않는다. 전에는 창의 facts로 읽었고, 그 window list 읽기가 단계마다 main thread를 최대 12 ms 잡아 drag의 layout preparation 응답을 늦췄다. 검증: window_facts_test는 facts를 통한 rate 읽기에서 window list 읽기 한 번을, sp_window_refresh_rate에서는 0번을 셌다. 세 host를 차례로 돌린 e2e/plain-view는 여섯 실행에서 host마다 drag의 rendering update를 많아야 하나 놓쳤다.

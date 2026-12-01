@@ -160,6 +160,7 @@ func (h *Host) ProjectOpen(ctx context.Context, reqJSON json.RawMessage) (Projec
 			// The window comes in front of the other windows of the application as the key window; it does not activate the
 			// application, whose activation the system may refuse (docs/spec/projects.md).
 			owner.fronts.Show()
+			order.fronted(owner)
 			recordProjectFront(owner.name, req.ID, owner.fronts)
 		}
 		return ProjectOpened{Local: local, Staged: staged}, nil
