@@ -227,6 +227,7 @@ type NativeFunctions struct {
 	MainSpWindowOnScreen                   func(uintptr) bool
 	MainSpWindowPlaceNew                   func(uintptr, **byte) bool
 	MainSpWindowRaise                      func(uintptr) bool
+	MainSpWindowRefreshRate                func(uintptr) int64
 	MainSpWindowReleaseDialogs             func(unsafe.Pointer)
 	MainSpWindowRevealAfterLoad            func(uintptr, **byte) bool
 	MainSpWindowShow                       func(uintptr)
@@ -639,6 +640,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.MainSpWindowRaise == nil {
 		return fmt.Errorf("native API function is missing: main_sp_window_raise")
+	}
+	if functions.MainSpWindowRefreshRate == nil {
+		return fmt.Errorf("native API function is missing: main_sp_window_refresh_rate")
 	}
 	if functions.MainSpWindowReleaseDialogs == nil {
 		return fmt.Errorf("native API function is missing: main_sp_window_release_dialogs")

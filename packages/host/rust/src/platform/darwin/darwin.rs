@@ -263,6 +263,9 @@ impl Platform for Darwin {
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
         window::on_screen(window)
     }
+    fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
+        window::refresh_rate(window)
+    }
 
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String> {

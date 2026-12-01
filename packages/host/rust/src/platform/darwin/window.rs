@@ -123,6 +123,22 @@ pub fn fullscreen(
     }
 }
 
+/// The maximum frame rate of the screen that holds the window, or None when the window is on no screen.
+pub fn refresh_rate(window: Handle) -> Result<Option<u64>, String> {
+    unsafe extern "C" {
+        fn sp_window_refresh_rate(window: *mut c_void) -> std::os::raw::c_long;
+    }
+    if window == 0 {
+        return Err("window refresh rate: the window is gone".into());
+    }
+    // The native read answers 0 for a window on no screen and a positive rate otherwise.
+    match unsafe { sp_window_refresh_rate(window as *mut c_void) } {
+        0 => Ok(None),
+        rate if rate > 0 => Ok(Some(rate as u64)),
+        rate => Err(format!("window refresh rate: the native read answered {rate}")),
+    }
+}
+
 /// Whether some part of the window is visible on screen (NSWindowOcclusionStateVisible).
 pub fn on_screen(window: Handle) -> Result<bool, String> {
     unsafe extern "C" {

@@ -4,6 +4,7 @@
 #import <WebKit/WebKit.h>
 #import "webview_geometry.h"
 #import "window_facts.h"
+#import "observe.h"
 #import "input_virtual.h"
 #import "support/event_wait.h"
 #import <CommonCrypto/CommonDigest.h>
@@ -217,6 +218,22 @@ int main(void) { @autoreleasepool {
     check(window.screen != nil && [facts[@"refreshRate"] isKindOfClass:NSNumber.class]
         && [facts[@"refreshRate"] integerValue] == window.screen.maximumFramesPerSecond && [facts[@"refreshRate"] integerValue] > 0,
         [NSString stringWithFormat:@"the refresh rate of the window's screen is reported: %@", facts[@"refreshRate"]]);
+    // The step of a drag reads the refresh rate at every step on the main thread (sp_window_refresh_rate). The read asks the window
+    // server nothing: the facts of a shown window read its order from the window list of the window server, which a read on the
+    // main thread waits for.
+    [window orderFrontRegardless];
+    check(window.isVisible, @"the window of the refresh rate reads is shown");
+    unsigned long long orders = sp_observe_count("window_facts.order");
+    sp_facts_free(sp_window_facts(window, sp_window_composition(window)));
+    check(sp_observe_count("window_facts.order") == orders + 1, @"the facts of a shown window read its order from the window list");
+    orders = sp_observe_count("window_facts.order");
+    long rate = sp_window_refresh_rate(window);
+    check(rate == window.screen.maximumFramesPerSecond && rate > 0,
+        [NSString stringWithFormat:@"the refresh rate read is the maximum frame rate of the window's screen: %ld", rate]);
+    check(sp_observe_count("window_facts.order") == orders,
+        [NSString stringWithFormat:@"the refresh rate read asks the window server nothing: %llu reads of the window list",
+            sp_observe_count("window_facts.order") - orders]);
+    [window orderOut:nil];
     // The WebContent process in which the app page is drawn. The memory check measures only this process. The process
     // may not exist before the page is read, so the check measures after the page is read.
     __block BOOL pageLoaded = NO;

@@ -615,14 +615,17 @@ func stepPeriod(refreshRate *int) (time.Duration, error) {
 	return time.Second / time.Duration(*refreshRate), nil
 }
 
-// refreshRate reads the refresh rate of the display that shows the window now, or nil when the window is on no screen.
+// refreshRate reads the refresh rate of the display that shows the window now, or nil when the window is on no screen. The step of
+// a drag reads it at every step in a main-thread step, so it reads the rate alone: the facts of the window also ask the window server
+// for the order of the window, which holds the main thread for milliseconds.
 func (s *Surfaces) refreshRate() (*int, error) {
-	var facts windowFacts
-	err := s.nativeFacts(func(window platform.Window) (string, error) { return system.WindowFacts(window) }, &facts, nil)
-	if err != nil {
-		return nil, err
-	}
-	return facts.RefreshRate, nil
+	var rate *int
+	err := s.useWindow(func(window platform.Window) error {
+		var err error
+		rate, err = system.WindowRefreshRate(window)
+		return err
+	})
+	return rate, err
 }
 
 // recording is a recording in progress.

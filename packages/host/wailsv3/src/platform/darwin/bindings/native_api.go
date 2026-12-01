@@ -206,6 +206,7 @@ func Functions() abi.NativeFunctions {
 			return bool(C.main_sp_window_place_new(C.uintptr_t(a0), (**C.char)(unsafe.Pointer(a1))))
 		},
 		MainSpWindowRaise:          func(a0 uintptr) bool { return bool(C.main_sp_window_raise(C.uintptr_t(a0))) },
+		MainSpWindowRefreshRate:    func(a0 uintptr) int64 { return int64(C.main_sp_window_refresh_rate(C.uintptr_t(a0))) },
 		MainSpWindowReleaseDialogs: func(a0 unsafe.Pointer) { C.main_sp_window_release_dialogs(a0) },
 		MainSpWindowRevealAfterLoad: func(a0 uintptr, a1 **byte) bool {
 			return bool(C.main_sp_window_reveal_after_load(C.uintptr_t(a0), (**C.char)(unsafe.Pointer(a1))))

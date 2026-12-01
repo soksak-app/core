@@ -433,6 +433,10 @@ type Platform interface {
 	// WindowOnScreen returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
 	// native/darwin/src/window_facts.h. Call it on the UI thread.
 	WindowOnScreen(window Window) (bool, error)
+	// WindowRefreshRate returns the maximum frame rate of the screen that holds the window, the refreshRate of WindowFacts, or nil
+	// when the window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window
+	// server nothing. Call it on the UI thread.
+	WindowRefreshRate(window Window) (*int, error)
 	// WindowContentSize returns the width and the height of the content view of the window in points, the same as
 	// sp_window_content_size of native/darwin/src/window_facts.h. Call it in a main-thread step. A window that is gone is an error.
 	WindowContentSize(window Window) (width, height float64, err error)

@@ -156,6 +156,9 @@ impl Platform for Windows {
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
         unsupported::window_on_screen(window)
     }
+    fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
+        unsupported::window_refresh_rate(window)
+    }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         unsupported::process_footprint(pid)
     }

@@ -102,6 +102,11 @@ bool sp_dock_select(const char *title);
 
 void sp_facts_free(char *text);
 
+// Returns the maximum frame rate of the screen that holds the window, the refreshRate of sp_window_facts, or 0 when the window is
+// on no screen or there is no window. It asks the window server nothing, so a read on the main thread waits for no other process:
+// the step of a drag reads it at every step (docs/spec/endpoint.md). Call it on the main thread.
+long sp_window_refresh_rate(void *window);
+
 // Returns whether some part of the window is visible on screen: AppKit reports neither a window that other windows
 // cover completely nor a minimized or hidden window as visible (NSWindowOcclusionStateVisible). An image region draws
 // only while this is true (docs/spec/native-surfaces.md#image-regions). Returns false when there is no window.

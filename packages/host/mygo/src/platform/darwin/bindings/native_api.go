@@ -1122,6 +1122,16 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpWindowRaise, address)
 	}
 	{
+		address, err := purego.Dlsym(library, "main_sp_window_refresh_rate")
+		if err != nil {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_refresh_rate: %w", err)
+		}
+		if address == 0 {
+			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_refresh_rate: symbol has a null address")
+		}
+		purego.RegisterFunc(&functions.MainSpWindowRefreshRate, address)
+	}
+	{
 		address, err := purego.Dlsym(library, "main_sp_window_release_dialogs")
 		if err != nil {
 			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_window_release_dialogs: %w", err)

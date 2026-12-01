@@ -674,6 +674,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
     /// native/darwin/src/window_facts.h. Call it on the main thread.
     fn window_on_screen(&self, window: Handle) -> Result<bool, String>;
+    /// Returns the maximum frame rate of the screen that holds the window, the refreshRate of window_facts, or None when the
+    /// window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window server
+    /// nothing. Call it on the main thread.
+    fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String>;
     /// Reads the AppKit backing color space and ICC fingerprint for one diagnostic query.
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String>;

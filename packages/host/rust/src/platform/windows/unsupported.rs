@@ -693,6 +693,10 @@ pub fn window_on_screen(_window: Handle) -> Result<bool, String> {
     missing("window on screen")
 }
 
+pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
+    missing("window refresh rate")
+}
+
 pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
     missing("process footprint")
 }

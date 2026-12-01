@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-70-10: diagnostics.drag의 drag 단계는 Go host와 Rust host에서 창 display의 refresh rate를 sp_window_refresh_rate로 읽는다. 이 함수는 screen의 최대 frame rate만 읽고 window server에는 아무것도 묻지 않는다. 전에는 창의 facts로 읽었고, 그 window list 읽기가 단계마다 main thread를 최대 12 ms 잡아 drag의 layout preparation 응답을 늦췄다. 검증: window_facts_test는 facts를 통한 rate 읽기에서 window list 읽기 한 번을, sp_window_refresh_rate에서는 0번을 셌다. 세 host를 차례로 돌린 e2e/plain-view는 여섯 실행에서 host마다 drag의 rendering update를 많아야 하나 놓쳤다.
 - F1774-70-9: mygo host는 framework fork release v0.7.4-244-g4abb83d-soksak.28을 쓴다. 그 Metal layer는 만들 때부터 drawable 세 개를 허용해서, 창이 key가 되며 그린 frame들 뒤 drag의 첫 layout transaction이 main thread에서 22~27 ms 기다리지 않고 빈 drawable을 쓴다. 검증: framework test TestALayerAllowsThreeDrawables는 drawable 두 개에서 실패했고 이제 통과한다. 세 host를 차례로 돌린 e2e/plain-view에서 mygo는 여섯 실행 모두 통과했다.
 - F1774-80: idle window check는 구간 시작 뒤 native 라이브러리가 다른 app에서 사람의 누름을 전달하면 그 구간을 다시 잰다. 검증: e2e/idle-window는 다른 app의 활성화로 tauriv2 구간을, 사람의 누름으로 mygo 구간을 다시 쟀고 wailsv3와 tauriv2에서 통과했다.
 - F1774-70-8: drag의 기준 (viii)(b)는 하나씩 놓친 rendering update를 내림한 여덟 개 중 하나까지 허용하고, 두 번 연속 놓친 update와 2.5 rendering 주기를 넘는 간격은 실패시킨다. 이유는 측정한 layout transaction의 위상 변동이다. 검증: packages/window-check/test/layout-timing.test.mjs는 새 사례에서 실패했고 이제 통과한다. e2e/plain-view.test.mjs는 wailsv3, tauriv2, mygo에서 두 실행 모두 통과한다.

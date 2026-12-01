@@ -215,6 +215,17 @@ func (implementation) WindowFacts(window platform.Window) (string, error) {
 	return facts(native.MainSpWindowFacts(uintptr(window)), "window state")
 }
 
+func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {
+	if window == 0 {
+		return nil, errors.New("window refresh rate: the window is gone")
+	}
+	rate := int(native.MainSpWindowRefreshRate(uintptr(window)))
+	if rate == 0 {
+		return nil, nil
+	}
+	return &rate, nil
+}
+
 func (implementation) WindowOnScreen(window platform.Window) (bool, error) {
 	if window == 0 {
 		return false, errors.New("window on screen: the window is gone")

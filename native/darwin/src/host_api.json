@@ -111,6 +111,7 @@
     "main_sp_window_on_screen",
     "main_sp_window_place_new",
     "main_sp_window_raise",
+    "main_sp_window_refresh_rate",
     "main_sp_window_release_dialogs",
     "main_sp_window_reveal_after_load",
     "main_sp_window_show",

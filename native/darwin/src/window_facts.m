@@ -257,6 +257,10 @@ NSArray<NSDictionary *> *sp_window_in_front(NSInteger number) {
 // window that AppKit does not show). It reads the window list of the window server, on any thread.
 static id orderFact(long number) {
     if (number <= 0) return NSNull.null;
+    // Each read of the window list is counted, so a check tells the reads that ask the window server from those that do not.
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ sp_observe_counter("window_facts.order", SP_OBSERVE_COUNT, "the reads of the window list for the order of a window"); });
+    sp_observe_delivered("window_facts.order");
     NSArray *windows = CFBridgingRelease(CGWindowListCopyWindowInfo(
         kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     return sp_window_order_in(windows, number, getpid()) ?: (id)NSNull.null;
@@ -409,6 +413,11 @@ char *sp_window_facts(void *handle, void *surfaceView) {
     long orderWindow = 0;
     void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow);
     return sp_window_facts_finish(read, orderWindow);
+}
+
+long sp_window_refresh_rate(void *handle) {
+    NSWindow *window = (NSWindow *)handle;
+    return window.screen ? (long)window.screen.maximumFramesPerSecond : 0;
 }
 
 char *sp_window_color_space_facts(void *handle) {
