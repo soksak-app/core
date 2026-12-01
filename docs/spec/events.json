@@ -789,12 +789,13 @@
           "outcome": { "enum": ["accepted", "rejected"] },
           "sent": { "type": "number", "minimum": 0 },
           "posted": { "type": ["number", "null"], "minimum": 0 },
+          "updated": { "type": ["number", "null"], "minimum": 0 },
           "answered": { "type": "number", "minimum": 0 },
           "jsHeapMB": { "type": "integer", "minimum": 0 }
         },
-        "required": ["ticket", "outcome", "sent", "posted", "answered"]
+        "required": ["ticket", "outcome", "sent", "posted", "updated", "answered"]
       },
-      "description": "The settled presentation request of a preparation, recorded only if the frame log gate is open when it settles. `sent`, `posted` and `answered` are the `performance.now()` readings of the workbench document when the page handed the request to its runtime, when it posted the drawing notice of the ticket (`null` when the request settled first), and when the request settled."
+      "description": "The settled presentation request of a preparation, recorded only if the frame log gate is open when it settles. `sent`, `posted`, `updated` and `answered` are the `performance.now()` readings of the workbench document when the page handed the request to its runtime, when it posted the drawing notice of the ticket (`null` when the request settled first), when the rendering update that posted the notice ended (`null` when the request settled first), and when the request settled."
     },
     "workbench.trace.surface.resend": {
       "layer": "workbench",

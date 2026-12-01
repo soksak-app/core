@@ -425,6 +425,7 @@
                 "outcome": "accepted",
                 "sent": "<measured>",
                 "posted": "<measured>",
+                "updated": null,
                 "answered": "<measured>"
               }
             }
@@ -610,6 +611,7 @@
                 "outcome": "accepted",
                 "sent": "<measured>",
                 "posted": "<measured>",
+                "updated": null,
                 "answered": "<measured>"
               }
             }

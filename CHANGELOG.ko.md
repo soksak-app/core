@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-94: `workbench.trace.surface.present`는 drawing notice를 보낸 rendering update가 끝난 page 시각 `updated`를 기록하고(요청이 먼저 끝나면 `null`), frame trace는 표시를 그 update의 문서 작업과 그 뒤의 작업으로 나눈다. 검증: `placement-retained-views.test.mjs`와 `view-start-handoff.test.mjs`의 page-wire case(Red: `the page sent no field updated`), workbench 2820개 통과.
 - F1774-93: `make check-events`는 `docs/spec/events.json`과 다른 `packages/window-check/core-events.json`의 event catalog 사본을 보고하고, `native.main.turn`이 없던 사본을 다시 썼다. 검증: `scripts/test/check-events.test.mjs` 12개 통과(Red: 새 test가 사본이 다르다고 판정).
 - F1774-92-2: `registry.surfaceDeclarations()`는 surface document의 entry만 나열하므로, view surface의 commit은 버리던 등록을 계산하려고 core element마다 main document를 검색하지 않는다. 검증: `exposure.test.mjs`가 변경 전 실패하고 변경 후 workbench unit test와 함께 통과한다. wailsv3의 e2e/workbench-capture 8회에 늦은 commit이 없었다.
 - F1774-92-1: native surface의 paint clip을 style node의 text 대신 `body::before`를 대신하는 애플리케이션 배경 element `.app-background`의 inline style에 쓴다. style sheet의 변경은 divider drag의 step마다 WebKit이 main page의 style resolver를 다시 만들고 모든 element의 style을 다시 계산하게 했다. 검증: `native-paint-clip.test.mjs`가 변경 전 실패하고 변경 후 workbench unit test와 함께 통과한다. `benchmark-page-layers`는 모든 변형의 graphics memory를 유지한다. wailsv3의 e2e/workbench-capture 8회에 늦은 commit이 없었다.

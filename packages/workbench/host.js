@@ -642,11 +642,11 @@ let nextSurfaceSyncRequestId = 0;
 const layoutStepEnd = (step) => step.then(() => undefined, () => undefined);
 
 /* Records the settled presentation of ticket while the frame log gate stores it: sent is the page time at which the presentation request
-   was handed to the runtime, posted the page time at which the drawing notice was posted (null before it), and answered the time at which
-   the request settled. */
-function tracePresentation(ticket, { sent, posted }, outcome) {
+   was handed to the runtime, posted the page time at which the drawing notice was posted (null before it), updated the page time at
+   which the rendering update that posted the notice ended (null before it), and answered the time at which the request settled. */
+function tracePresentation(ticket, { sent, posted, updated }, outcome) {
   if (!logGate.enabled("frame", "debug")) return;
-  trace("surface.present", { ticket, outcome, sent, posted, answered: performance.now() });
+  trace("surface.present", { ticket, outcome, sent, posted, updated, answered: performance.now() });
 }
 
 async function syncSurfaces(request, surfaceModules, declarationBytes) {
@@ -992,8 +992,20 @@ export const surfaces = native ? {
             // the drawing: the host presents this layout at the presentation of that update, which the drawing notice names
             // (docs/spec/native-surfaces.md#drawing-presentation). posted ends when the page has posted the notice.
             // The page times of the presentation, which the frame trace records when it settles (docs/spec/performance-trace.md).
-            const times = { sent: performance.now(), posted: null };
-            const posted = Promise.resolve(bridge.drawn(frame.ticket)).then(() => { times.posted = performance.now(); });
+            const times = { sent: performance.now(), posted: null, updated: null };
+            const posted = Promise.resolve(bridge.drawn(frame.ticket)).then(() => {
+              times.posted = performance.now();
+              // The notice is posted in the animation frame of a rendering update, and no task runs inside a rendering update, so a
+              // task posted here runs when that update has ended: updated divides the presentation into the work of the update in
+              // the document and the work after it. The trace reads it only while the frame log gate stores it.
+              if (!logGate.enabled("frame", "debug")) return;
+              const channel = new MessageChannel();
+              channel.port1.onmessage = () => {
+                times.updated = performance.now();
+                channel.port1.close();
+              };
+              channel.port2.postMessage(null);
+            });
             const reply = tell("presentSurfaces", {
               ticket: frame.ticket,
               placements: frame.placements,
