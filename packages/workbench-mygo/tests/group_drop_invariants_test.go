@@ -418,8 +418,10 @@ func (f *tabShell) dropAt(t *testing.T, source dropSource, hit dropHit) []string
 // distinct target of the points of the window, the preview of the drop is its result (I3), the drop keeps every tab (I5), a drop on
 // the vacated slot changes nothing (I6) and the command of the release is idempotent (I9) (docs/spec/groups.md#invariants). The grid
 // of points is read once, by the drag of the first tab and of the first group card; each source reads its distinct targets at the
-// points that select a target for either of them, and each drop starts from a new shell of the layout.
-func checkDrops(t *testing.T, seed uint32) {
+// points that select a target for either of them, and each drop starts from a new shell of the layout. The drawn sources are judged
+// in dropShards tests, the sources whose index has the remainder shard: the drops of one seed take more than the limit of one test
+// on a loaded runner, and the shards of a seed together judge every drop of it.
+func checkDrops(t *testing.T, seed uint32, shard int) {
 	made := generatedLayout(t, seed)
 	f := dropShell(t, made.stored)
 	drawn := []dropSource{}
@@ -442,7 +444,10 @@ func checkDrops(t *testing.T, seed uint32) {
 		}
 	}
 	failures, drops := []string{}, 0
-	for _, source := range drawn {
+	for index, source := range drawn {
+		if index%dropShards != shard {
+			continue
+		}
 		hits := dropShell(t, made.stored).distinctHits(t, source, points)
 		drops += len(hits)
 		for _, hit := range hits {
@@ -450,7 +455,7 @@ func checkDrops(t *testing.T, seed uint32) {
 		}
 	}
 	if drops == 0 {
-		t.Fatal("no drop was judged")
+		t.Fatalf("no drop was judged among the %d sources of shard %d", len(drawn), shard)
 	}
 	if len(failures) > 0 {
 		t.Fatalf("%d failures over %d drops of %d sources (%d generated steps refused):\n%s", len(failures), drops, len(drawn),
@@ -458,11 +463,56 @@ func checkDrops(t *testing.T, seed uint32) {
 	}
 }
 
-func TestDropsOverTheGeneratedLayoutOfSeed1HoldTheirInvariants(t *testing.T) { checkDrops(t, 1) }
+// dropShards is the number of tests that judge the drops of one seed.
+const dropShards = 4
 
-func TestDropsOverTheGeneratedLayoutOfSeed2HoldTheirInvariants(t *testing.T) { checkDrops(t, 2) }
+func TestDropsOverTheGeneratedLayoutOfSeed1Shard1HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 1, 0)
+}
 
-func TestDropsOverTheGeneratedLayoutOfSeed3HoldTheirInvariants(t *testing.T) { checkDrops(t, 3) }
+func TestDropsOverTheGeneratedLayoutOfSeed1Shard2HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 1, 1)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed1Shard3HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 1, 2)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed1Shard4HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 1, 3)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed2Shard1HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 2, 0)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed2Shard2HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 2, 1)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed2Shard3HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 2, 2)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed2Shard4HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 2, 3)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed3Shard1HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 3, 0)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed3Shard2HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 3, 1)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed3Shard3HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 3, 2)
+}
+
+func TestDropsOverTheGeneratedLayoutOfSeed3Shard4HoldTheirInvariants(t *testing.T) {
+	checkDrops(t, 3, 3)
+}
 
 // requiredTargets are the targets that I4 requires of the drag of source over the stored layout (docs/spec/groups.md#invariants):
 // every side of every node of the tree, a card by its id, a group card by the id of its box and a cut by its members, its window

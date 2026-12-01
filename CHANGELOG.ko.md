@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-79: mygo 생성 layout의 drop invariant check는 각 seed를 테스트 네 개로 판정하고 네 테스트가 함께 seed의 모든 drop을 판정하므로, 부하가 있는 runner에서도 각 테스트가 테스트 하나의 제한 안에 끝난다. 검증: packages/workbench-mygo/tests/group_drop_invariants_test.go.
 - F1774-68-3: stall watch는 observer를 붙인 뒤 main run loop를 한 번 깨우므로, watch가 시작할 때 이미 대기 중인 run loop도 대기를 알린다. 검증: Rust, Go, native stall watch check.
 - F1774-78-2: 숨겨진 region의 native check는 WebKit suspension delay를 1 s로 등록하므로, WebKit이 숨겨진 page를 기본 4분 동안 foreground로 잡는 processor core 4개 이하의 Mac에서도 check 안에 region이 suspend된다. 검증: native/darwin/tests/input_hidden_page_test.m.
 - F1774-72-1: debug view는 각 파일 시각을 날짜의 field로 만들므로, 그 글은 runtime의 ICU data에 따라 바뀌지 않는다. 검증: Node 26.11.1과 26.13.0에서 packages/workbench/test/debug-*.test.mjs.
