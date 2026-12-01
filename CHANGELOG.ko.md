@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-01
+- F1774-67: event catalog가 `log.closed`의 source framework와 숫자 windows, ready를 나열해, audit이 host가 저장하는 각 exit request를 받아들인다. 검증: packages/log-contract/test/log-closed.test.mjs.
 - 체크리스트 항목 `F1341` 폐기: 같은 개발 link 요구를 기록하는 F1349로 추적한다.
 - 체크리스트 항목 `F1347` 폐기: 같은 합성 pointer event 비용을 기록하는 F1351로 추적한다.
 - 체크리스트 항목 `F1469` 폐기: 같은 page-wire case 선택을 기록하는 F1462와 중복이었다.

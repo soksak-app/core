@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-01
+- F1774-67: The event catalog lists the source framework of `log.closed` and its numbers windows and ready, so the audit accepts each exit request that the hosts store. Validation: packages/log-contract/test/log-closed.test.mjs.
 - Retired checklist entry `F1341`: it is tracked as F1349, which records the same development-link requirement.
 - Retired checklist entry `F1347`: it is tracked as F1351, which records the same synthetic pointer event cost.
 - Retired checklist entry `F1469`: it duplicated F1462, which records the same page-wire case selection.

@@ -59,8 +59,15 @@
               "apple-event",
               "signal",
               "host",
-              "menu"
+              "menu",
+              "framework"
             ]
+          },
+          "windows": {
+            "type": "number"
+          },
+          "ready": {
+            "type": "number"
           },
           "sender_pid": {
             "type": "number"
