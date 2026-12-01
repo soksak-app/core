@@ -5120,13 +5120,17 @@
           },
           "error": {
             "type": "string"
+          },
+          "sample_ms": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
           "path"
         ]
       },
-      "description": "The file in the logs folder with the stacks of the threads of the host during a stall of its main thread; error states why the file was not written."
+      "description": "The file in the logs folder with the stacks of the threads of the host during a stall of its main thread; error states why the file was not written, and sample_ms is the time of the system sample when it ran."
     },
     "host.stall.resumed": {
       "layer": "host",

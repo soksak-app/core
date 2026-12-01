@@ -322,9 +322,21 @@ pub fn start_stall_watch(mut options: StallWatchOptions) -> impl FnOnce() {
                         let emit = Arc::clone(&options.emit_host);
                         let running = Arc::clone(&sampling);
                         end.sample = Some(crate::routine::spawn_named("stall sample", move || {
-                            let fields = match fault::sample_fault().and_then(|()| sample(&path)) {
-                                Ok(()) => json!({"path": path}),
+                            // sample_ms is the time of the system sample alone, so a record states how long the sample of a
+                            // stall took.
+                            let fields = match fault::sample_fault() {
                                 Err(error) => json!({"path": path, "error": error}),
+                                Ok(()) => {
+                                    let began = Instant::now();
+                                    let sampled = sample(&path);
+                                    let sample_ms = began.elapsed().as_millis() as u64;
+                                    match sampled {
+                                        Ok(()) => json!({"path": path, "sample_ms": sample_ms}),
+                                        Err(error) => {
+                                            json!({"path": path, "error": error, "sample_ms": sample_ms})
+                                        }
+                                    }
+                                }
                             };
                             emit(Level::Warn, "host.stall.sampled", fields);
                             running.store(false, Ordering::Release);

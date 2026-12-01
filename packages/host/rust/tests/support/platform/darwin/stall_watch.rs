@@ -449,6 +449,13 @@ impl Record {
         if let Some(failure) = self.fields.get("error") {
             return Err(format!("the sample reports {failure}"));
         }
+        // The system sample samples the threads for one second.
+        let sampled = self.milliseconds("sample_ms")?;
+        if sampled < 1000 {
+            return Err(format!(
+                "sample_ms {sampled} of a sample of one second, want 1000 or more"
+            ));
+        }
         std::fs::metadata(path).map_err(|error| format!("the sample file: {error}"))?;
         Ok(())
     }

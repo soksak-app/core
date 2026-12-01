@@ -247,15 +247,18 @@ func StartStallWatch(options StallWatchOptions) func() {
 				routine.Go("stall-sample", func() {
 					defer samples.Done()
 					defer sampling.Store(false)
-					err := stallSampleFault()
-					if err == nil {
-						err = options.Sample(path)
-					}
-					if err != nil {
+					if err := stallSampleFault(); err != nil {
 						options.EmitHost(LevelWarn, "host.stall.sampled", map[string]any{"path": path, "error": err.Error()})
-					} else {
-						options.EmitHost(LevelWarn, "host.stall.sampled", map[string]any{"path": path})
+						return
 					}
+					// sample_ms is the time of the system sample alone, so a record states how long the sample of a stall took.
+					began := time.Now()
+					err := options.Sample(path)
+					fields := map[string]any{"path": path, "sample_ms": time.Since(began).Milliseconds()}
+					if err != nil {
+						fields["error"] = err.Error()
+					}
+					options.EmitHost(LevelWarn, "host.stall.sampled", fields)
 				})
 			}
 			if decision.awaitAwake {

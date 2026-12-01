@@ -242,7 +242,8 @@ func (r stallRecord) requireLate(t *testing.T) {
 	}
 }
 
-// requireSample requires the record of a sample that ended without an error and wrote its file.
+// requireSample requires the record of a sample that ended without an error and wrote its file, with the time of the system
+// sample, which samples the threads for one second.
 func (r stallRecord) requireSample(t *testing.T) {
 	t.Helper()
 	path, _ := r.fields["path"].(string)
@@ -251,6 +252,9 @@ func (r stallRecord) requireSample(t *testing.T) {
 	}
 	if failure, failed := r.fields["error"]; failed {
 		t.Fatalf("the sample reports %v", failure)
+	}
+	if sampled := r.milliseconds(t, "sample_ms"); sampled < 1000 {
+		t.Fatalf("sample_ms %d of a sample of one second, want 1000 or more", sampled)
 	}
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("the sample file: %v", err)
