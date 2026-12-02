@@ -6249,6 +6249,28 @@
       },
       "description": "AppKit posted the change of the screen parameters (NSApplicationDidChangeScreenParametersNotification), which a change of the Dock or of a display makes; AppKit answers it in a turn of the main thread."
     },
+    "native.services.changed": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "point": {
+            "type": "string",
+            "enum": [
+              "com.apple.services",
+              "com.apple.ui-services"
+            ]
+          }
+        },
+        "required": [
+          "point"
+        ]
+      },
+      "description": "The system called the watcher of the extensions of the extension point point, at the start of the watcher and at each change of the extensions of the system. WebKit watches the same points in each process with a web view and queries the sharing services one second later, in turns of the main thread."
+    },
     "native.workspace.notified": {
       "layer": "native",
       "class": "lifecycle",

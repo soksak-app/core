@@ -121,6 +121,19 @@ void sp_observe_activity(void) {
             NSString *bundle = [app isKindOfClass:NSRunningApplication.class] ? app.bundleIdentifier : nil;
             emit(SP_CLASS_LIFECYCLE, @"native.workspace.notified", @{@"name": note.name, @"bundle": bundle ?: NSNull.null});
         });
+        // The system reports each change of its extensions to every watcher of the extension points, and WebKit, which watches the
+        // points com.apple.services and com.apple.ui-services in each process with a web view (ServicesController of WebKit), queries
+        // the sharing services one second later; each query and its end run in turns of the main thread. The record of the same
+        // change tells those later turns from the work of the application. The system also calls each watcher once at its start.
+        static id servicesRequests[2];
+        NSArray<NSString *> *points = @[@"com.apple.services", @"com.apple.ui-services"];
+        for (NSUInteger index = 0; index < points.count; index++) {
+            NSString *point = points[index];
+            servicesRequests[index] = [sp_observe_extension_matching("activity.services", SP_OBSERVE_STORED,
+                @{@"NSExtensionPointName": point}, ^{
+                    emit(SP_CLASS_LIFECYCLE, @"native.services.changed", @{@"point": point});
+                }) retain];
+        }
         // The window server reports a move of a window of the application in an AppKit event, and AppKit answers it with a timer
         // that fires two seconds later in a turn of the main thread; the record tells that later turn from the work of the
         // application.

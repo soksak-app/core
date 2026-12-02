@@ -41,8 +41,27 @@ int main(void) { @autoreleasepool {
     NSDictionary *unregistered = activationObservation(window);
     check([unregistered[@"registered"] isEqual:@NO] && [unregistered[@"count"] isEqual:@"0"],
         @"before activity installation, zero count is explicitly unregistered");
-    sp_observe_activity();
-    sp_observe_activity();  // a second call installs nothing more
+    // The system calls each watcher of the extensions once at its start, on a queue of its own and in the order of the watchers, so
+    // a watcher of the check that starts after the installation is called after the watchers of the installation.
+    dispatch_semaphore_t matched = dispatch_semaphore_create(0);
+    NSArray<NSDictionary *> *installed = capturedEvents(^{
+        sp_observe_activity();
+        sp_observe_activity();  // a second call installs nothing more
+        id request = sp_observe_extension_matching("check.services", SP_OBSERVE_STORED, @{@"NSExtensionPointName": @"com.apple.ui-services"}, ^{
+            dispatch_semaphore_signal(matched);
+        });
+        check(request != nil, @"the watcher of the check starts");
+        check(dispatch_semaphore_wait(matched, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0,
+            @"the system calls the watcher of the check within 10 s of its start");
+    });
+    NSMutableSet<NSString *> *points = [NSMutableSet set];
+    for (NSDictionary *event in installed) {
+        if ([event[@"name"] isEqual:@"native.services.changed"]) [points addObject:event[@"fields"][@"point"] ?: @"(none)"];
+    }
+    NSSet *wantPoints = [NSSet setWithArray:@[@"com.apple.services", @"com.apple.ui-services"]];
+    check([points isEqualToSet:wantPoints], [NSString stringWithFormat:
+        @"the start of the watchers of the extension points that WebKit watches records native.services.changed for each point (%@)", points]);
+    check(sp_observe_count("activity.services") >= 2, @"the watchers of the extension points count their deliveries");
     NSDictionary *registered = activationObservation(window);
     id capability = registered[@"registered"];
     check(capability && CFGetTypeID((__bridge CFTypeRef)capability) == CFBooleanGetTypeID() && [capability boolValue],

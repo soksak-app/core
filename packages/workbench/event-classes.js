@@ -118,6 +118,7 @@ const EXACT = new Map([
   ["native.observe.removed", "lifecycle"],
   ["native.process.exit_wait_ended", "lifecycle"],
   ["native.screen.changed", "lifecycle"],
+  ["native.services.changed", "lifecycle"],
   ["native.surface.hidden", "input"],
   ["native.surface.key_kept", "input"],
   ["native.surface.keys_delivered", "input"],

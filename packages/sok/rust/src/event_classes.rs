@@ -173,6 +173,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "native.observe.removed" => Some(Class::Lifecycle),
         "native.process.exit_wait_ended" => Some(Class::Lifecycle),
         "native.screen.changed" => Some(Class::Lifecycle),
+        "native.services.changed" => Some(Class::Lifecycle),
         "native.surface.hidden" => Some(Class::Input),
         "native.surface.key_kept" => Some(Class::Input),
         "native.surface.keys_delivered" => Some(Class::Input),

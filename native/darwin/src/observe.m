@@ -5,6 +5,7 @@
 #import <stdatomic.h>
 #import <time.h>
 #import "event_ring.h"
+#import "private/foundation.h"
 
 // One record for each source. The table has a fixed size, so a delivery never allocates; the records are never removed, so a pointer
 // to one stays valid for the process.
@@ -201,6 +202,27 @@ id sp_observe_workspace_notification(const char *source, sp_observe_mode mode, N
     return [NSWorkspace.sharedWorkspace.notificationCenter addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
         deliver(record);
         handler(note);
+    }];
+}
+
+id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void)) {
+    if (!handler || attributes.count == 0) {
+        fail(source, "extension_matching", @"the handler or the attributes are missing");
+        return nil;
+    }
+    // The class is no exported symbol of Foundation, so it is looked up by its name.
+    Class extension = NSClassFromString(@"NSExtension");
+    if (![extension respondsToSelector:@selector(beginMatchingExtensionsWithAttributes:completion:)]) {
+        fail(source, "extension_matching", @"NSExtension has no beginMatchingExtensionsWithAttributes:completion:");
+        return nil;
+    }
+    NSData *json = [NSJSONSerialization dataWithJSONObject:attributes options:NSJSONWritingSortedKeys error:nil];
+    NSString *target = json ? [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease] : attributes.description;
+    source_record *record = recordRegistration(source, mode, "extension_matching", target);
+    if (!record) return nil;
+    return [extension beginMatchingExtensionsWithAttributes:attributes completion:^(NSArray *extensions, NSError *error) {
+        deliver(record);
+        handler();
     }];
 }
 

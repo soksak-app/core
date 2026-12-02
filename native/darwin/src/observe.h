@@ -42,6 +42,12 @@ id sp_observe_notification(const char *source, sp_observe_mode mode, NSNotificat
 // activations of every application. Returns the token of that center, or nil after the event `native.observe.failed`.
 id sp_observe_workspace_notification(const char *source, sp_observe_mode mode, NSNotificationName name, void (^handler)(NSNotification *));
 
+// Registers a block for the extensions of the system that match `attributes` (+[NSExtension beginMatchingExtensionsWithAttributes:
+// completion:], private/foundation.h). The system calls it once with the extensions that match now and again each time the extensions
+// of the system change, on a queue of its own. Returns the request, or nil after the event `native.observe.failed` when the handler or
+// the attributes are missing or the platform has no such method.
+id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void));
+
 // Registers the selector of an observer for a notification. The selector calls sp_observe_delivered(source). Returns false after
 // the event `native.observe.failed` when the observer or the selector is missing.
 bool sp_observe_notification_selector(const char *source, sp_observe_mode mode, id observer, SEL selector, NSNotificationName name, id object);
