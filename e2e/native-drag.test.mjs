@@ -18,7 +18,7 @@ const PLAN = Object.freeze({ axis: "x", line: 2, dx: -120, dy: 0, ms: 400, times
 for (const app of Object.values(APPS)) {
   test(`${app.name}: each round trip of a native drag presses once, moves at each step and releases once`, { timeout: 120000 }, async (t) => {
     const s = await open(t, app);
-    await fresh(s, { log: { frame: "debug" }, reads: ["host.frame.step"], settings: rightSidebar() });
+    await fresh(s, { log: { frame: "trace" }, reads: ["host.frame.step"], settings: rightSidebar() });
     const offsets = currentEventOffsets(app.configDir);
     const result = await drag(s, PLAN);
     const steps = Array.isArray(result.steps) ? result.steps.length : result.steps;

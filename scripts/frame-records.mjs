@@ -4,7 +4,8 @@
 // milliseconds. `make measure-app-usage STEP=pointer` and the e2e benchmarks of G8 read their records through this module.
 
 /**
- * The events of the U7 records, as the U7 row of docs/spec/hosts.md names them, all of the class frame at the level debug:
+ * The events of the U7 records, as the U7 row of docs/spec/hosts.md names them, all of the class frame, `step` at the level trace and the
+ * others at the level debug:
  * `frame`, one for each frame {window, start_ns, request_ns (null when the frame requested no presentation), end_ns, damage, nodes,
  * drawable_wait_ns, outcome, command_buffer, commit_ns (null when the frame committed no command buffer), asks_frame, animates, repaints,
  * timer}; `commit`, one for each command buffer committed outside a frame {window, kind, commit_ns}; `complete`, one for each command

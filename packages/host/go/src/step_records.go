@@ -15,16 +15,20 @@ type StepRecord struct {
 	Entry, Return, Forwarded, Wait uint64
 }
 
+// stepRecordsStored reports whether the policy of log stores the step records. A step runs for each callback of the main thread,
+// several times in each display refresh of a drawing window, so its record is a trace event (docs/spec/logging.md#entrances).
+func stepRecordsStored(log *EventLog) bool { return log.Enabled(ClassFrame, LevelTrace) }
+
 // writeStepRecord writes the event of one step.
 func writeStepRecord(record StepRecord) {
-	if !GateEvent(ClassFrame, LevelDebug) {
+	if !GateEvent(ClassFrame, LevelTrace) {
 		return
 	}
 	var window any
 	if record.Window != "" {
 		window = record.Window
 	}
-	EmitHost(LevelDebug, "host.frame.step", map[string]any{
+	EmitHost(LevelTrace, "host.frame.step", map[string]any{
 		"window": window, "kind": record.Kind, "callback": record.Callback,
 		"entry_ns": strconv.FormatUint(record.Entry, 10), "return_ns": strconv.FormatUint(record.Return, 10),
 		"forwarded": record.Forwarded, "wait_ns": strconv.FormatUint(record.Wait, 10),

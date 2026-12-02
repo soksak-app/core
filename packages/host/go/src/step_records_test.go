@@ -138,3 +138,28 @@ func TestAFlushOfTheStepRecordingDrainsTheRecordedSteps(t *testing.T) {
 		t.Fatalf("a flush after the recording stopped drained %d times, want 1", recorder.flushes)
 	}
 }
+
+// A framework step runs for each callback of the main thread, several times in each display refresh of a drawing window, so its
+// record is a trace event: a policy that stores the debug events of the class frame records no step, and one that stores its trace
+// events records each.
+// contract: window.frames.steps-reach-the-class-frame
+func TestStepRecordsAreTraceEvents(t *testing.T) {
+	log, err := StartHostEventLog(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { log.Close() })
+	for _, c := range []struct {
+		frame string
+		want  bool
+	}{{"debug", false}, {"trace", true}} {
+		policy, err := ParseLogPolicy("step record test policy", []byte(`{"schema":1,"classes":{"lifecycle":"error","input":"error","call":"error","io":"error","frame":"`+c.frame+`"}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		log.SetPolicy(policy, "file")
+		if got := stepRecordsStored(log); got != c.want {
+			t.Fatalf("the steps are recorded under the class frame at %s: %t, want %t", c.frame, got, c.want)
+		}
+	}
+}

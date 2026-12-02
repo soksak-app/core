@@ -23,14 +23,15 @@ export function parseTrace(text, states = [0, 1]) {
 }
 
 /**
- * The settings of a trace state: 0, 1 or FRAME_RECORDS; any other value is an error that names it. The performance trace stores its events in the class `call` at the level `debug`
+ * The settings of a trace state: 0, 1 or FRAME_RECORDS; any other value is an error that names it. FRAME_RECORDS stores the class
+ * `frame` at `trace`, the level of the step records of the U7 records (scripts/frame-records.mjs). The performance trace stores its events in the class `call` at the level `debug`
  * (docs/spec/events.json), so the trace on also stores that class at `debug`, as the window checks do (prepareFixture of
  * @soksak/window-check); the value `{}` of `diagnostics.log` is the default policy (docs/spec/settings.md).
  */
 export function traceSettings(trace) {
   if (trace === 0) return { "diagnostics.log": {}, "diagnostics.performance": false };
   if (trace === 1) return { "diagnostics.log": { call: "debug", frame: "debug" }, "diagnostics.performance": true };
-  if (trace === FRAME_RECORDS) return { "diagnostics.log": { frame: "debug" }, "diagnostics.performance": false };
+  if (trace === FRAME_RECORDS) return { "diagnostics.log": { frame: "trace" }, "diagnostics.performance": false };
   throw new Error(`the trace state must be 0, 1 or FRAME_RECORDS (${JSON.stringify(FRAME_RECORDS)}), not ${JSON.stringify(trace)}`);
 }
 
