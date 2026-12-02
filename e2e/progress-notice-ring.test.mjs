@@ -48,6 +48,17 @@ for (const app of Object.values(APPS)) for (const reduced of [true, false]) {
         await s.until("core.notices", (value) => value.filter === "progress", "the notice center did not show the progress filter");
         const rect = await s.rect("core.notices.ring", 0);
         assert.ok(rect.height > 0 && rect.width > 0, `the progress ring has no drawn size: ${JSON.stringify(rect)}`);
+        // The notice center fades from the earlier list to the filtered list, and the mygo host draws that fade also under the reduced
+        // motion override, because a fade moves nothing on the screen. With the override true the ring is still, so the window settles
+        // once the fade ends: the check waits for a frame that shows the filter and then for `settled` of host.window, so the first
+        // still shows the filtered list alone. The Wails and Tauri hosts report `settled` as null, because WebKit draws their workbench.
+        if (reduced) {
+          await s.presented();
+          const before = (await s.get("host.window")).settled;
+          const waitedFrom = performance.now();
+          await s.until("host.window", (value) => value.settled !== false, "the window did not settle after the filter of the notice center");
+          t.diagnostic(`${app.name}: settled ${before} at the first frame of the filter, settled after ${(performance.now() - waitedFrom).toFixed(1)} ms`);
+        }
 
         // Each still is taken at one refresh of the window, so the recording paces by the display and not by a fixed frame time.
         const recording = await s.record({ frames: RECORDED_STILLS });
