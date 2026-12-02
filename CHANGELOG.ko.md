@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-127: class frame 이 trace event 를 저장하는 동안 stall watch 가 1 ms 이상의 turn 마다 main thread 의 stack 을 읽어 `native.main.sample` 로 저장한다.
 - F1774-126: native drag check 가 frame class 를 trace 로 저장하고 늦은 layout 의 기록을 출력한다.
 - F1774-125: 숨김이 키보드를 창에 남긴 채 닫히는 surface 가 키보드를 workbench 에 줘서, placement 가 surface 를 제거한 뒤 친 키가 명령을 실행한다.
 - F1774-124: surface layout test 의 drawing page 가 drawing 알림을 update 번호보다 먼저 보내서, test 의 다음 preparation 이 알림 뒤에 온다.

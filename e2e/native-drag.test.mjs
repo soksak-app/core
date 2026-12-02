@@ -54,7 +54,11 @@ for (const app of Object.values(APPS)) {
         const to = latency.sent ?? from + 8 * period;
         for (const event of readEvents(app.configDir, offsets).events) {
           const at = event.mono_ns / 1e6;
-          if (at >= from && at <= to) t.diagnostic(`record ${(at - from).toFixed(3)} ms ${event.event} ${JSON.stringify(event.fields).slice(0, 240)}`);
+          // A sample of the main thread names its functions from the innermost, so its record is printed whole.
+          const text = JSON.stringify(event.fields);
+          if (at >= from && at <= to) {
+            t.diagnostic(`record ${(at - from).toFixed(3)} ms ${event.event} ${event.event === "native.main.sample" ? text : text.slice(0, 240)}`);
+          }
         }
       }
       t.diagnostic(`last input at ${result.ticks.at(-1)} ms, in flight ticket ${latency.inFlight}, ` +

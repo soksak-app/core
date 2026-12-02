@@ -122,6 +122,7 @@ var eventClasses = map[string]Class{
 	"native.input.virtual":                   ClassLifecycle,
 	"native.keyboard.wait_dropped":           ClassInput,
 	"native.log.gated":                       ClassLifecycle,
+	"native.main.sample":                     ClassFrame,
 	"native.main.turn":                       ClassFrame,
 	"native.memory.pressure":                 ClassLifecycle,
 	"native.observe.counted":                 ClassFrame,

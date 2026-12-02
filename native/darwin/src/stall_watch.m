@@ -1,6 +1,11 @@
 #import <Foundation/Foundation.h>
+#include <dlfcn.h>
 #include <errno.h>
 #include <libproc.h>
+#include <mach/mach.h>
+#include <pthread.h>
+#include <ptrauth.h>
+#include <time.h>
 #include <limits.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -56,10 +61,126 @@ static void storeTurn(uint64_t waited, bool capture) {
     sp_event(SP_CLASS_FRAME, SP_EVENT_TRACE, "native.main.turn", fields);
 }
 
+// The sampler of the main thread. No event of the system tells what a running thread executes, so while the class frame stores its
+// trace events a thread of the watch reads the stack of the main thread once each millisecond of a turn that has run at least one
+// millisecond, and stores each read as `native.main.sample` with the wake of its turn, so a check that finds a late turn reads the
+// functions that ran in it. execinfo's backtrace reads only the calling thread, so the sampler suspends the main thread, reads its
+// registers with thread_get_state and walks the frame records within the bounds of the main stack, and resumes it before it names
+// the addresses with dladdr, which takes the lock of the loader that the suspended thread can hold. The thread blocks while the run
+// loop waits and while the class frame stores no trace event, so an idle process and a release policy run no sample.
+enum { kSampleFrames = 24 };
+static const uint64_t kSampleIntervalNs = 1000000;
+static dispatch_semaphore_t sampleWake;
+
+// The main thread and the bounds of its stack, which the observer of the wakes notes on the main thread before it wakes the sampler.
+static thread_act_t mainThread;
+static uintptr_t mainStackLow, mainStackHigh;
+
+static void noteMainThread(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        pthread_t thread = pthread_self();
+        mainThread = pthread_mach_thread_np(thread);
+        mainStackHigh = (uintptr_t)pthread_get_stackaddr_np(thread);
+        mainStackLow = mainStackHigh - pthread_get_stacksize_np(thread);
+    });
+}
+
+static int readMainStack(uintptr_t *frames) {
+    thread_act_t main = mainThread;
+    uintptr_t low = mainStackLow, high = mainStackHigh;
+    if (thread_suspend(main) != KERN_SUCCESS) return -1;
+    arm_thread_state64_t state;
+    mach_msg_type_number_t count = ARM_THREAD_STATE64_COUNT;
+    int depth = -1;
+    if (thread_get_state(main, ARM_THREAD_STATE64, (thread_state_t)&state, &count) == KERN_SUCCESS) {
+        depth = 0;
+        frames[depth++] = (uintptr_t)ptrauth_strip((void *)arm_thread_state64_get_pc(state), ptrauth_key_return_address);
+        uintptr_t fp = arm_thread_state64_get_fp(state);
+        // A frame record is two words, the caller's frame record and the return address, and each lies above the one it links from.
+        while (depth < kSampleFrames && fp >= low && fp + 2 * sizeof(uintptr_t) <= high && fp % sizeof(uintptr_t) == 0) {
+            uintptr_t *record = (uintptr_t *)fp;
+            uintptr_t back = (uintptr_t)ptrauth_strip((void *)record[1], ptrauth_key_return_address);
+            if (back == 0) break;
+            frames[depth++] = back;
+            if (record[0] <= fp) break;
+            fp = record[0];
+        }
+    }
+    thread_resume(main);
+    return depth;
+}
+
+static void storeSample(uint64_t entry, uint64_t at, const uintptr_t *frames, int depth) {
+    @autoreleasepool {
+        NSMutableArray<NSString *> *names = [NSMutableArray arrayWithCapacity:(NSUInteger)depth];
+        for (int index = 0; index < depth; index++) {
+            Dl_info info;
+            if (dladdr((void *)frames[index], &info) && info.dli_sname) {
+                const char *image = info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
+                [names addObject:[NSString stringWithFormat:@"%s %s+%lu", image ? image + 1 : "?", info.dli_sname,
+                    (unsigned long)(frames[index] - (uintptr_t)info.dli_saddr)]];
+            } else {
+                [names addObject:[NSString stringWithFormat:@"0x%lx", (unsigned long)frames[index]]];
+            }
+        }
+        NSDictionary *fields = @{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
+            @"at_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)at], @"frames": names};
+        NSError *error = nil;
+        NSData *json = [NSJSONSerialization dataWithJSONObject:fields options:0 error:&error];
+        if (!json) {
+            sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed",
+                "{\"source\":\"stall_watch.samples\",\"kind\":\"sample\",\"reason\":\"the sample cannot be serialized\"}");
+            return;
+        }
+        NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
+        sp_event(SP_CLASS_FRAME, SP_EVENT_TRACE, "native.main.sample", text.UTF8String);
+    }
+}
+
+static void *sampleMainThread(void *unused) {
+    (void)unused;
+    pthread_setname_np("soksak.stall_watch.samples");
+    uintptr_t frames[kSampleFrames];
+    for (;;) {
+        dispatch_semaphore_wait(sampleWake, DISPATCH_TIME_FOREVER);
+        for (;;) {
+            struct timespec pause = {0, (long)kSampleIntervalNs};
+            nanosleep(&pause, NULL);
+            if (atomic_load(&runLoopWaits) || !sp_event_enabled(SP_CLASS_FRAME, SP_EVENT_TRACE)) break;
+            uint64_t entry = atomic_load(&turnEntry);
+            uint64_t now = sp_mono_ns();
+            if (entry == 0 || now - entry < kSampleIntervalNs) continue;
+            int depth = readMainStack(frames);
+            // The turn can end while the stack is read; a sample of the next wait or the next turn belongs to no open turn.
+            if (atomic_load(&turnEntry) != entry || atomic_load(&runLoopWaits)) continue;
+            if (depth < 0) {
+                sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed",
+                    "{\"source\":\"stall_watch.samples\",\"kind\":\"sample\",\"reason\":\"thread_suspend or thread_get_state of the main thread failed\"}");
+                continue;
+            }
+            storeSample(entry, now, frames, depth);
+            sp_observe_delivered("stall_watch.samples");
+        }
+    }
+    return NULL;
+}
+
 static void observeRunLoop(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         runLoopWoke = dispatch_semaphore_create(0);
+        sampleWake = dispatch_semaphore_create(0);
+        sp_observe_counter("stall_watch.samples", SP_OBSERVE_COUNT, "the stacks of the main thread read in turns of at least one millisecond");
+        pthread_t sampler;
+        int started = pthread_create(&sampler, NULL, sampleMainThread, NULL);
+        if (started == 0) {
+            pthread_detach(sampler);
+        } else {
+            char reason[96];
+            snprintf(reason, sizeof reason, "{\"source\":\"stall_watch.samples\",\"kind\":\"thread\",\"reason\":\"pthread_create %d\"}", started);
+            sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed", reason);
+        }
         // Each turn that ends in a wait is counted once, as a turn of the recording of a check or as another turn, so the records
         // tell the wakes that a recording causes from the wakes of work; the wakes and the waits themselves are only counted.
         sp_observe_counter("stall_watch.turns", SP_OBSERVE_COUNT, "the turns of the main run loop that ran no work of a recording");
@@ -80,6 +201,10 @@ static void observeRunLoop(void) {
             atomic_store(&turnEntry, now);
             atomic_store(&runLoopWaits, false);
             wakeBlockedThreads();
+            if (sp_event_enabled(SP_CLASS_FRAME, SP_EVENT_TRACE)) {
+                noteMainThread();
+                dispatch_semaphore_signal(sampleWake);
+            }
         });
         // The observers are added from the thread of the watch, and a run loop that already waits reports no wait until its next
         // turn; a heartbeat wakes no run loop that it reads awake, so the watch wakes the run loop once, and its turn ends in a wait

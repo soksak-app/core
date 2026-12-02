@@ -61,6 +61,12 @@ static void holdHeartbeat(void) {
     awaitSignal(waitStarted);
 }
 
+// The work of a sampled turn: it runs for the given CPU time on the main thread, and its name is in the symbols that the sampler reads.
+__attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint64_t cpuNs) {
+    volatile uint64_t work = 0;
+    for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < cpuNs;) work++;
+}
+
 int main(void) { @autoreleasepool {
     CFRunLoopTimerRef far = CFRunLoopTimerCreateWithHandler(NULL, CFAbsoluteTimeGetCurrent() + 3600, 0, 0, 0, ^(CFRunLoopTimerRef t) {});
     CFRunLoopAddTimer(CFRunLoopGetMain(), far, kCFRunLoopCommonModes);
@@ -327,15 +333,22 @@ int main(void) { @autoreleasepool {
     const int8_t frameTrace[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_TRACE};
     const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
     check(sp_event_set_policy(frameDebug), @"the policy stores the debug events of the class frame");
+    unsigned long long samplesBefore = sp_observe_count("stall_watch.samples");
     NSArray<NSDictionary *> *debugEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);
         onWorker(^{
-            sendToMain(^{ atomic_store(&waitArmed, 1); });
+            sendToMain(^{
+                stallWatchSampledWork(4000000);
+                atomic_store(&waitArmed, 1);
+            });
             awaitSignal(waitStarted);
             stopMain();
         });
         check(runUntilStopped(), @"the turn under the debug policy ends with the stop of the run");
     });
+    check(sp_observe_count("stall_watch.samples") == samplesBefore,
+        [NSString stringWithFormat:@"a policy that stores the debug events of the class frame reads no stack of a turn of 4 ms, got %llu reads",
+        sp_observe_count("stall_watch.samples") - samplesBefore]);
     check(![[debugEvents valueForKey:@"name"] containsObject:@"native.main.turn"],
         [NSString stringWithFormat:@"a policy that stores the debug events of the class frame stores no turn, got %@", [debugEvents valueForKey:@"name"]]);
     check(sp_event_set_policy(frameTrace), @"the policy stores the trace events of the class frame");
@@ -378,6 +391,39 @@ int main(void) { @autoreleasepool {
         });
         check(runUntilStopped(), @"the turn of the recorded work ends with the stop of the run");
     });
+    // A turn that runs for milliseconds is read by the sampler of the main thread once each millisecond after its first one, and each
+    // read names the functions on the stack of the main thread with the wake of the turn, so a check reads what ran in a late turn.
+    __block uint64_t sampledStart = 0;
+    NSArray<NSDictionary *> *sampleEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{
+                sampledStart = sp_mono_ns();
+                stallWatchSampledWork(8000000);
+                atomic_store(&waitArmed, 1);
+            });
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the sampled turn ends with the stop of the run");
+    });
+    NSUInteger namedSamples = 0;
+    NSMutableArray *sampleFrames = [NSMutableArray array];
+    for (NSDictionary *event in sampleEvents) {
+        if (![event[@"name"] isEqualToString:@"native.main.sample"]) continue;
+        unsigned long long entry = [event[@"fields"][@"entry_ns"] longLongValue], at = [event[@"fields"][@"at_ns"] longLongValue];
+        NSArray<NSString *> *frames = event[@"fields"][@"frames"];
+        [sampleFrames addObject:frames.count ? frames[0] : @"none"];
+        if (entry > sampledStart || at < entry + 1000000) continue;
+        for (NSString *frame in frames) {
+            if ([frame containsString:@"stallWatchSampledWork"]) {
+                namedSamples++;
+                break;
+            }
+        }
+    }
+    check(namedSamples >= 3, [NSString stringWithFormat:@"a turn of 8 ms of work has at least 3 samples that name the function of the work "
+        "at least 1 ms after the wake of the turn, got %lu of %@", (unsigned long)namedSamples, sampleFrames]);
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
     BOOL holdsWork = NO;
     for (NSDictionary *event in turnEvents) {
