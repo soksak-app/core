@@ -448,14 +448,16 @@ func commitLayout(window platform.Window, ticket uint64) bool {
 
 // contract: view.presentation-wait.cancel-clears-ticket, surface-layout.page-cancels-preparation
 // The cancel of a ticket abandons the native join of its view before it cancels the native transaction of that ticket and no other: the
-// commit of the cancelled ticket waits for the joined view, the preparation that waits behind that commit starts when the cancel ended
-// the transaction and is not refused, and the host reports no presentation abandonment.
+// commit of the cancelled ticket waits for the joined view, the preparation that waits behind that commit starts in the turn of the main
+// queue after the cancel ended the transaction and is not refused, and the host reports no presentation abandonment.
 func TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment(t *testing.T) {
 	s, window := realJoinSurfaces(t)
 	events := recordWindowEvents(s)
 	placement := Placement{ID: "probe-surface", Rect: Rect{X: 1, Y: 2, W: 300, H: 160}, Visible: true}
 	request := PresentRequest{Ticket: 42, Placements: []Placement{placement}}
 	var failure string
+	later := &[]bool{}
+	answered := make(chan struct{}, 1)
 	runOnMainThread(func() {
 		first, err := beginLayout(window, request.Ticket)
 		if err != nil || !slices.Equal(*first, []bool{true}) {
@@ -474,7 +476,13 @@ func TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment(t *testin
 			failure = "the commit of ticket 42 was refused, want it deferred until the joined view presents"
 			return
 		}
-		later, err := beginLayout(window, 43)
+		err = system.BeginLayout(window, 43, func(allowed bool) {
+			*later = append(*later, allowed)
+			select {
+			case answered <- struct{}{}:
+			default:
+			}
+		})
 		if err != nil || len(*later) != 0 {
 			failure = fmt.Sprintf("the preparation of ticket 43 was answered %v, %v while the commit of ticket 42 waits", *later, err)
 			return
@@ -488,12 +496,25 @@ func TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment(t *testin
 			failure = fmt.Sprintf("canceled ticket left wait or pending state: waits=%v pending=%v", s.presentation.waiting, s.presentation.pending)
 			return
 		}
-		if !slices.Equal(*later, []bool{true}) {
-			failure = fmt.Sprintf("the cancel of ticket 42 left the preparation of ticket 43 answered %v, want it started and not refused", *later)
+		if len(*later) != 0 {
+			failure = fmt.Sprintf("the cancel of ticket 42 answered the preparation of ticket 43 with %v in its own turn, want it started in the next turn", *later)
 			return
 		}
 		if system.CommitLayout(window, request.Ticket) {
 			failure = "the native layer took the commit of ticket 42 after its cancel"
+		}
+	})
+	if failure != "" {
+		t.Fatal(failure)
+	}
+	select {
+	case <-answered:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the preparation of ticket 43 was not answered within 10 s after the cancel of ticket 42")
+	}
+	runOnMainThread(func() {
+		if !slices.Equal(*later, []bool{true}) {
+			failure = fmt.Sprintf("the cancel of ticket 42 left the preparation of ticket 43 answered %v, want it started and not refused", *later)
 			return
 		}
 		if !system.CommitLayout(window, 43) {
