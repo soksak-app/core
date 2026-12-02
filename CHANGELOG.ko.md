@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F745, F744, F735: 다시 통과하는 단위 테스트로 완료했다. window check는 release 전의 전체 window 실행에서 돈다.
 - F1253: 완료로 검증했다. benchmark target은 native library를 먼저 빌드하며, CI benchmark step 조건은 어떤 workflow에도 없는 step을 가리켰다.
 - F1233: 완료로 검증했다. 재정비된 테스트를 포함한 CI 실행에서 `macos-wailsv3` 작업의 `Wails host tests` 단계가 통과했다.
 - F1283, F1283-2, F1282: 완료로 검증했다. 문서 검사는 missing heading을 보고하지 않고, linux-node CI 작업은 F1282의 변경을 포함한 실행에서 통과했다.
