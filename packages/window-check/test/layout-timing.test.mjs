@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, pageRenderingPeriod, periodAt, dragTrips, lastInputLatency, sentAt,
-  stepCommitDelays,
+  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, lateLinks, pageRenderingPeriod, periodAt, dragTrips,
+  lastInputLatency, sentAt, stepCommitDelays,
 } from "../layout-timing.mjs";
 
 /**
@@ -246,4 +246,41 @@ test("a content frame of a card change drawn before its first layout was sent be
   // That frame is not a frame of the drag that ended at 10: the drag kept its last size.
   assert.deepEqual(contentConvergence(frames.filter(({ timeRange }) => timeRange.upperMs < 20), { end: 10 }),
     { applicable: false, took: null, limit: 40, failures: [] });
+});
+
+test("each late step and content interval of a drag names the link of the chain from the display refresh that took the time", () => {
+  const periods = [16, 16, 16];
+  const steps = (refreshes, ticks, turns = []) => lateLinks({ ticks, periods, refreshes, layouts: [], resizes: [], contentFrames: [],
+    turns, from: 100, to: 200 }).map(({ late, link }) => `${late} ${link}`);
+  // The refresh that paced the step came two periods after the refresh before it, and no turn of the main thread covered the
+  // refresh between: the display link delivered no refresh.
+  assert.deepEqual(steps([[116, 100.5], [132, 116.5], [166, 150.2]], [100.6, 116.6, 150.3]), ["step refresh"]);
+  // A turn of the main thread longer than a period held the callback of the refresh between.
+  assert.deepEqual(steps([[116, 100.5], [132, 116.5], [166, 150.2]], [100.6, 116.6, 150.3], [{ entry: 118, ret: 145 }]),
+    ["step main-turn"]);
+  // The refresh came on time and its callback ran more than half a period after it.
+  assert.deepEqual(steps([[116, 100.5], [132, 116.5], [148, 141]], [100.6, 116.6, 141.2]), ["step callback"]);
+  // The callback ran on time and the step was sent more than half a period after it.
+  assert.deepEqual(steps([[116, 100.5], [132, 116.5], [148, 132.5]], [100.6, 116.6, 142]), ["step send"]);
+  assert.deepEqual(steps([[116, 100.5], [132, 116.5], [148, 132.5]], [100.6, 116.6, 132.7]), []);
+
+  const onTime = { ticks: [100.6, 116.6, 132.6], periods, refreshes: [[116, 100.5], [132, 116.5], [148, 132.5]], turns: [], from: 100,
+    to: 200 };
+  const frames = [frame(110, 100), frame(127, 110), frame(160, 120)];
+  // The steps and the transaction were on time and the document of the view resized late: the page rendered late.
+  assert.deepEqual(lateLinks({ ...onTime, contentFrames: frames, layouts: [layout(1, 133, 158)], resizes: [157] })
+    .map(({ late, link }) => `${late} ${link}`), ["content page-resize"]);
+  // The document resized on time and the transaction committed late.
+  assert.deepEqual(lateLinks({ ...onTime, contentFrames: frames, layouts: [layout(1, 133, 158)], resizes: [135] })
+    .map(({ late, link }) => `${late} ${link}`), ["content transaction"]);
+  // The transaction resized the document and committed on time, and the page drew no frame of that size within the interval.
+  assert.deepEqual(lateLinks({ ...onTime, contentFrames: frames, layouts: [layout(1, 133, 140)], resizes: [135] })
+    .map(({ late, link }) => `${late} ${link}`), ["content page-frame"]);
+  assert.deepEqual(lateLinks({ ...onTime, contentFrames: frames, layouts: [], resizes: [] })
+    .map(({ late, link }) => `${late} ${link}`), ["content unexplained"]);
+  // A content interval that holds a late step follows that step.
+  assert.deepEqual(lateLinks({ ...onTime, ticks: [100.6, 116.6, 150.3], refreshes: [[116, 100.5], [132, 116.5], [166, 150.2]],
+    contentFrames: frames, layouts: [], resizes: [] }).map(({ late, link }) => `${late} ${link}`), ["step refresh", "content step"]);
+  assert.throws(() => lateLinks({ ...onTime, refreshes: [[116, 100.5]], contentFrames: [], layouts: [], resizes: [] }),
+    /the drag has 3 steps and 1 refreshes/);
 });

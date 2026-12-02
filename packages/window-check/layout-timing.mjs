@@ -286,3 +286,81 @@ export function contentAfterChange(frames, { began, changedAt, limit = 100 }) {
   const failures = took > limit ? [`the view drew its new size ${took} ms after the change, more than ${limit} ms`] : [];
   return { took, limit, failures };
 }
+
+/**
+ * The link of the chain from the display refresh to the content frame that took the time of each late step and each late content
+ * interval of a drag (ms on the drag clock). A step is late when it followed the step before it after more than 1.5 rendering periods
+ * of its moment (`periods`, one for each step of `ticks`); each step carries the refresh that paced it, `[target, callback]` of
+ * `refreshes`, whose refresh came one period before `target`. Its link is `refresh` when that refresh came more than 1.5 periods
+ * after the refresh of the step before, so the display link delivered no refresh between, or `main-turn` when a turn of the main run
+ * loop (`turns`, `{entry, ret}`) longer than a period covered that gap and held the callback; `callback` when the callback ran more
+ * than half a period after its refresh; and `send` when the step was sent more than half a period after the callback. A content
+ * interval of the drag (`contentFrames` from `from` to `to`) is late when it is longer than 1.5 periods; its link is `step` when a
+ * late step lies in it, `page-resize` when a layout transaction begun in it saw the document of the view resize (`resizes`) more
+ * than a period after its beginning, `transaction` when such a transaction committed more than a period after its beginning, and
+ * `page-frame` when the transactions begun in it resized the document and committed within a period, so the page drew no frame of
+ * the size it had. Each entry is `{late, at, link, detail}`, `late` being `step` or `content`; a late step that none of the links
+ * explains has the link `unexplained`, and so does a late content interval in which no transaction began.
+ */
+export function lateLinks({ ticks, periods, refreshes, layouts, resizes, contentFrames, turns, from, to }) {
+  assert.ok(Array.isArray(refreshes) && refreshes.length === ticks.length,
+    `the drag has ${ticks.length} steps and ${Array.isArray(refreshes) ? refreshes.length : refreshes} refreshes`);
+  const ms = (value) => Math.round(value * 10) / 10;
+  const links = [];
+  const lateSteps = [];
+  ticks.slice(1).forEach((tick, before) => {
+    const index = before + 1;
+    const period = periods[index];
+    if (tick - ticks[before] <= 1.5 * period) return;
+    lateSteps.push(tick);
+    const refresh = refreshes[index][0] - period;
+    const earlier = refreshes[before][0] - periods[before];
+    const callback = refreshes[index][1];
+    let link;
+    let detail;
+    if (refresh - earlier > 1.5 * period) {
+      const held = turns.filter(({ entry, ret }) => entry < refresh && ret > earlier && ret - entry > period)
+        .sort((a, b) => (b.ret - b.entry) - (a.ret - a.entry))[0];
+      link = held ? "main-turn" : "refresh";
+      detail = `the refresh came ${ms(refresh - earlier)} ms after the refresh before it` +
+        (held ? `, while a turn of the main thread ran ${ms(held.ret - held.entry)} ms` : ", with no turn of the main thread longer than a period");
+    } else if (callback - refresh > 0.5 * period) {
+      link = "callback";
+      detail = `the callback ran ${ms(callback - refresh)} ms after its refresh`;
+    } else if (tick - callback > 0.5 * period) {
+      link = "send";
+      detail = `the step was sent ${ms(tick - callback)} ms after the callback`;
+    } else {
+      link = "unexplained";
+      detail = `refresh ${ms(refresh - earlier)} ms after the one before, callback ${ms(callback - refresh)} ms, send ${ms(tick - callback)} ms`;
+    }
+    links.push({ late: "step", at: tick, link, detail: `${detail}, ${ms(tick - ticks[before])} ms after the step before` });
+  });
+  const during = contentFrames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
+  during.slice(1).forEach((frame, before) => {
+    const period = periodAt(ticks, periods, frame.frameTimeMs);
+    const interval = frame.frameTimeMs - during[before].frameTimeMs;
+    if (interval <= 1.5 * period) return;
+    const [start, end] = [during[before].timeRange.lowerMs, frame.timeRange.upperMs];
+    const transactions = layouts.filter(({ begun }) => begun !== null && begun >= start && begun <= end);
+    const resizeOf = ({ begun }) => resizes.find((time) => time >= begun) ?? null;
+    const step = lateSteps.find((tick) => tick > start && tick <= end);
+    const page = transactions.find((layout) => resizeOf(layout) !== null && resizeOf(layout) - layout.begun > period);
+    const slow = transactions.find(({ begun, committed }) => committed !== null && committed - begun > period);
+    let link;
+    let detail;
+    if (step !== undefined) {
+      [link, detail] = ["step", `it holds the late step at ${step} ms`];
+    } else if (page) {
+      [link, detail] = ["page-resize", `the document resized ${ms(resizeOf(page) - page.begun)} ms after the transaction began`];
+    } else if (slow) {
+      [link, detail] = ["transaction", `the transaction committed ${ms(slow.committed - slow.begun)} ms after it began`];
+    } else if (transactions.length > 0) {
+      [link, detail] = ["page-frame", `${transactions.length} transactions began in it, resized the document and committed within a period`];
+    } else {
+      [link, detail] = ["unexplained", "no transaction began in it"];
+    }
+    links.push({ late: "content", at: frame.frameTimeMs, link, detail: `${detail}, an interval of ${ms(interval)} ms` });
+  });
+  return links;
+}

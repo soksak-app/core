@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-109-3: e2e/plain-view names for each late step and content interval of the drag the link of the chain from the display refresh to the content frame that took the time, so a failure of a full run tells where to look without another run.
 - F1774-109-2: Each step of `diagnostics.drag` carries the refresh that paced it, `[target, callback]`, which the drag answers as `refreshes`, in the Go and Rust hosts, so a late step tells a late refresh of the display from a late callback on the main thread and a late send. Validation: the contract tests of both hosts failed to build before the change and pass after it.
 - F1774-109-1: e2e/plain-view states the turns of the main run loop of the host in each late step and content interval of the drag (their number, time, the three longest and the longest wait), so a late frame tells whether a long turn of the main thread held it. Validation: before the change the check stated no turn; with eleven busy processes it stated each late span on wailsv3 and mygo.
 - F1774-107: The host test end of a data store writes its refusal into a buffer of the caller instead of one static buffer, so ends on several threads at once each report their own refusal. Validation: `host_test_regions_test` Red/Green and `TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved`.

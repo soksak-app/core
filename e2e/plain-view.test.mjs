@@ -10,7 +10,7 @@ import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
-import { contentAfterChange, contentCadence, contentConvergence, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
+import { contentAfterChange, contentCadence, contentConvergence, lateLinks, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
 import { fresh, rightSidebar } from "./fixture.mjs";
 import { dragAndWiden, openPlainView } from "./benchmark/cases/plain-view.mjs";
 
@@ -56,49 +56,6 @@ function transactionStages(ticks, layouts, contentFrames) {
     const step = ticks.filter((tick) => tick <= begun).at(-1);
     const resized = resizes.find((time) => time >= begun) ?? NaN;
     return [ms(begun - step), ms(presented - begun), ms(resized - begun), ms(committed - begun)];
-  });
-}
-
-/**
- * The late spans of the drag: each interval between two steps longer than 1.5 rendering periods of the later step, and each content
- * interval longer than 1.5 rendering periods, from the start of the earlier content frame to the end of the later one (ms on the drag
- * clock).
- */
-function lateSpans(ticks, contentFrames, { from, to, periods }) {
-  const spans = [];
-  ticks.slice(1).forEach((tick, index) => {
-    if (tick - ticks[index] > 1.5 * periods[index + 1]) spans.push({ what: `step at ${tick} ms`, start: ticks[index], end: tick });
-  });
-  const during = contentFrames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
-  during.slice(1).forEach((frame, index) => {
-    if (frame.frameTimeMs - during[index].frameTimeMs > 1.5 * periodAt(ticks, periods, frame.frameTimeMs)) {
-      spans.push({ what: `content frame at ${frame.frameTimeMs} ms`, start: during[index].timeRange.lowerMs, end: frame.timeRange.upperMs });
-    }
-  });
-  return spans;
-}
-
-/**
- * For each late span (lateSpans), the turns of the main run loop of the host that overlap it (`native.main.turn`, on the host event
- * clock, which is the Mach clock in nanoseconds like the drag clock in milliseconds): their number, the time they ran, the three
- * longest with their start relative to the span and whether they ran work of a recording, and the longest wait of the run loop in
- * the span, so a late step or update tells whether a long turn of the main thread or a wait of the main thread held it.
- */
-function turnsOf(spans, turns) {
-  const ms = (value) => Math.round(value * 100) / 100;
-  return spans.map(({ what, start, end }) => {
-    const overlapping = turns.filter(({ entry, ret }) => entry < end && ret > start).sort((a, b) => a.entry - b.entry);
-    const ran = overlapping.reduce((sum, { entry, ret }) => sum + Math.min(ret, end) - Math.max(entry, start), 0);
-    const longest = [...overlapping].sort((a, b) => (b.ret - b.entry) - (a.ret - a.entry)).slice(0, 3)
-      .map(({ entry, ret, capture }) => `${ms(entry - start)}+${ms(ret - entry)}${capture ? " capture" : ""}`);
-    let wait = 0;
-    let previous = start;
-    for (const { entry, ret } of [...overlapping, { entry: end, ret: end }]) {
-      wait = Math.max(wait, entry - previous);
-      previous = Math.max(previous, ret);
-    }
-    return `${what}, span ${ms(end - start)} ms: ${overlapping.length} turns ran ${ms(ran)} ms, longest [start+length ms] ` +
-      `${longest.join(", ") || "none"}, longest wait ${ms(wait)} ms`;
   });
 }
 
@@ -156,9 +113,13 @@ for (const app of Object.values(APPS)) {
       await s.flushLog();
       const turns = readEvents(app.configDir, offsets).events.filter((event) => event.event === "native.main.turn").map(({ fields }) =>
         ({ entry: Number(fields.entry_ns) / 1e6, ret: Number(fields.return_ns) / 1e6, capture: fields.capture }));
-      for (const line of turnsOf(lateSpans(dragged.ticks, traced.contentFrames, { from, to: end, periods }), turns)) {
-        t.diagnostic(`${app.name}: late ${line}`);
-      }
+      // Each late step and content interval names the link of the chain from the display refresh to the content frame that took its
+      // time, so a failure tells where to look without another run.
+      const resizes = traced.contentFrames.map(({ timeRange, frameTimeMs, resizeAtMs }) =>
+        (timeRange.lowerMs + timeRange.upperMs) / 2 - (frameTimeMs - resizeAtMs)).sort((a, b) => a - b);
+      const links = lateLinks({ ticks: dragged.ticks, periods, refreshes: dragged.refreshes, layouts: dragged.layouts, resizes,
+        contentFrames: traced.contentFrames, turns, from, to: end });
+      for (const { late, at, link, detail } of links) t.diagnostic(`${app.name}: late ${late} at ${at} ms, link ${link}: ${detail}`);
       t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${JSON.stringify([...new Set(dragged.rates)])} Hz; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
       assert.deepEqual([...cadence.failures, ...converged.failures], [], "the content frames of the drag");
