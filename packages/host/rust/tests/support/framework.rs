@@ -194,6 +194,8 @@ type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 pub struct FixtureFrontend {
     notices: Sender<PresentationDone>,
     asked: Mutex<Receiver<PresentationDone>>,
+    /// The ticket of each drawing notice that the library asked for, in order.
+    drawn: Mutex<Vec<u64>>,
     presentation: std::result::Result<usize, String>,
     native: std::result::Result<usize, String>,
     /// The listeners of the window events that the application registers for the window.
@@ -218,6 +220,7 @@ impl FixtureFrontend {
         Self {
             notices,
             asked: Mutex::new(asked),
+            drawn: Mutex::new(Vec::new()),
             presentation,
             native: Ok(WINDOW),
             page: false,
@@ -288,6 +291,14 @@ impl FixtureFrontend {
             native: Err(error.to_string()),
             ..Self::new(Ok(1))
         }
+    }
+
+    /// The ticket of each drawing notice that the library asked for, in order.
+    pub fn drawn(&self) -> Vec<u64> {
+        self.drawn
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     /// Waits for the next presentation notice that the library asks for.
@@ -423,7 +434,11 @@ impl Frontend for FixtureFrontend {
             .map_err(|error| Error::from(error.to_string()))
     }
 
-    fn after_drawn(&self, _ticket: u64, done: PresentationDone) -> Result<()> {
+    fn after_drawn(&self, ticket: u64, done: PresentationDone) -> Result<()> {
+        self.drawn
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(ticket);
         self.notices
             .send(done)
             .map_err(|error| Error::from(error.to_string()))

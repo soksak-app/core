@@ -202,7 +202,8 @@ func TestNativeCallbacksPreserveTheDeclaredABI(t *testing.T) {
 
 	wantOrder := []string{
 		"NativeCommitted", "NativeTerminated", "NativeMessage", "FileDropped", "FileDropReleased", "ImageReleased", "ImageChanged",
-		"NativeStartPageReady", "NativeLayoutReady", "NativePresentationDone", "NativeJoinEnded", "NativeSettledPresent", "NativeSettledPresentEnded",
+		"NativeStartPageReady", "NativeLayoutReady", "NativePresentationDone", "NativeJoinEnded", "NativeDrawnDone", "NativeSettledPresent",
+		"NativeSettledPresentEnded",
 		"NativeLayoutStarted", "NativeLayoutEnded", "NativeSettledDone", "NotificationEvent", "QuitRequest", "NativeUiRun",
 		"NativeResponderChanged", "NativeCursorChanged", "NativeSheetChanged", "NativeDialogRequested", "NativeDialogAnswered",
 		"NativeFullscreenDone", "SurfacePressed", "SurfacePoint", "InputDelivered", "InputActivated",

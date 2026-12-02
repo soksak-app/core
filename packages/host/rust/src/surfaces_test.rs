@@ -1382,6 +1382,33 @@ fn an_image_region_declaration_keeps_the_keys_of_its_surface() {
     );
 }
 
+// contract: surface-layout.presentation-waits-for-the-drawing-notice-of-its-ticket
+// The presentation of a ticket waits for the drawing notice of that ticket, the rendering update of the page that shows the drawing
+// of its preparation (docs/spec/native-surfaces.md#drawing-presentation).
+#[test]
+fn the_presentation_waits_for_the_drawing_notice_of_its_ticket() {
+    use super::{ask_presentation_notice, await_presentation_notice};
+    use crate::test_framework::{FixtureFrontend, application};
+    const TICKET: u64 = 11;
+    let frontend = Arc::new(FixtureFrontend::new(Ok(1)));
+    let window = application().window_of(frontend.clone());
+    let (ready_tx, ready_rx) = mpsc::channel();
+    let worker = thread::spawn(move || -> Result<(), String> {
+        ask_presentation_notice(&window, TICKET, ready_tx, crate::images::Images::default())?;
+        await_presentation_notice(&ready_rx)
+    });
+    // The Frontend holds the notice once the presentation asked for it, and the result is read after it calls back, so no check
+    // depends on time.
+    let notice = frontend.notice();
+    notice(Ok(()));
+    assert_eq!(worker.join().unwrap(), Ok(()));
+    assert_eq!(
+        frontend.drawn(),
+        vec![TICKET],
+        "the presentation asked for the drawing notice of its ticket once"
+    );
+}
+
 // contract: performance.surface.dispatch-records-the-raster-wait
 // The raster stage of a presentation records when its refresh started, when its wait started and when the wait ended, also for a
 // wait that fails, and a refresh that fails starts no wait and records nothing.

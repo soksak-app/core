@@ -1296,12 +1296,7 @@ func presentPrepared(t *testing.T, s *Surfaces, window *openFrontend) (func(erro
 	return nil, 0, nil
 }
 
-// contract: performance.surface.dispatch-records-the-raster-wait
-// A presentation records each of its stages with its ticket, and the entries of the stages follow the order in which they run: the
-// preparation of the views, the registration and the callback of the presentation notice, the raster wait, and the commit. The
-// callback of the notice and the commit hand their result on before their end, where they write their record (returned_ns,
-// docs/spec/performance-trace.md), so the order of the records in the buffer, and their presence when the present answers, are
-// not the order of the stages; entered_ns is.
+// contract: surface-layout.presentation-waits-for-the-drawing-notice-of-its-ticket
 // The presentation of a ticket waits for the drawing notice of that ticket, the rendering update of the page that shows the drawing
 // of its preparation (docs/spec/native-surfaces.md#drawing-presentation).
 func TestThePresentationWaitsForTheDrawingNoticeOfItsTicket(t *testing.T) {
@@ -1318,6 +1313,12 @@ func TestThePresentationWaitsForTheDrawingNoticeOfItsTicket(t *testing.T) {
 	}
 }
 
+// contract: performance.surface.dispatch-records-the-raster-wait
+// A presentation records each of its stages with its ticket, and the entries of the stages follow the order in which they run: the
+// preparation of the views, the registration and the callback of the presentation notice, the raster wait, and the commit. The
+// callback of the notice and the commit hand their result on before their end, where they write their record (returned_ns,
+// docs/spec/performance-trace.md), so the order of the records in the buffer, and their presence when the present answers, are
+// not the order of the stages; entered_ns is.
 func TestAPresentationRecordsEachOfItsStagesInOrder(t *testing.T) {
 	isolateTraceRecords(t)
 	performanceOn.Store(false)
