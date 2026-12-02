@@ -41,10 +41,22 @@ for (const app of Object.values(APPS)) {
   test(`${app.name}: after the last input of a native drag its layout follows the layout pipeline and the views stand on their slots`,
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
-      await fresh(s, { settings: rightSidebar() });
+      // The frame class at trace records the steps of each layout and the turns of the main thread, so a late layout names what
+      // ran between its start and its send.
+      await fresh(s, { log: { frame: "trace" }, settings: rightSidebar() });
       const period = displayPeriod((await s.get("host.window")).refreshRate);
+      const offsets = currentEventOffsets(app.configDir);
       const result = await drag(s, PLAN);
       const latency = lastInputLatency(result.layouts, { lastInput: result.ticks.at(-1), period });
+      if (latency.failures.length > 0) {
+        await s.flushLog();
+        const from = result.layouts.find((layout) => layout.ticket === latency.inFlight)?.begun ?? result.ticks.at(-1);
+        const to = latency.sent ?? from + 8 * period;
+        for (const event of readEvents(app.configDir, offsets).events) {
+          const at = event.mono_ns / 1e6;
+          if (at >= from && at <= to) t.diagnostic(`record ${(at - from).toFixed(3)} ms ${event.event} ${JSON.stringify(event.fields).slice(0, 240)}`);
+        }
+      }
       t.diagnostic(`last input at ${result.ticks.at(-1)} ms, in flight ticket ${latency.inFlight}, ` +
         `pipeline from ${latency.from} ms, layout of the last input ticket ${latency.ticket} begun at ${latency.begun} ms ` +
         `and sent at ${latency.sent} ms, ${latency.delay} ms later (limit ${latency.limit} ms, display period ${period} ms), ` +
