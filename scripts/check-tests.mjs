@@ -2781,7 +2781,7 @@ const FEATURE_LINKS = [
       { file: "native/darwin/src/host_callbacks.m", symbol: "const char *sp_host_callbacks_install(" },
     ],
     tests: [
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 44 base and 7 diagnostic callbacks" },
+      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
     ],
     expected: "The native test of the host callbacks counts the 42 base callbacks that host_callbacks.h declares, document_boxed included.",
     levels: ["native"],
@@ -9672,7 +9672,7 @@ const FEATURE_LINKS = [
       { file: "scripts/check-host-callbacks.mjs", symbol: "export function createHostCallbacks(" },
     ],
     tests: [
-      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 44 base and 7 diagnostic callbacks" },
+      { file: "native/darwin/tests/host_callbacks_test.m", id: "the native ABI declares 45 base and 7 diagnostic callbacks" },
       { file: "native/darwin/tests/host_callbacks_test.m", id: "the native owner copies the table and passes the owner and pointer arguments" },
       { file: "native/darwin/tests/host_callbacks_test.m", id: "the diagnostic owner copies its table and dispatches the registered callback" },
       { file: "native/darwin/tests/host_callbacks_test.m", id: "a rejected diagnostic replacement preserves its installed callback" },
