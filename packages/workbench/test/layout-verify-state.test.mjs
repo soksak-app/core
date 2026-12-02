@@ -241,8 +241,8 @@ test("with no plane shown, a failure that is still current is the only row", asy
 
 test("with a plane shown, the verification rows and the current failure are reported", () => {
   const pass = { name: "V1", ok: true, note: "" };
-  assert.deepEqual(verificationRows({ drawn: true, rows: () => [pass], failure: null }), [pass]);
-  assert.deepEqual(verificationRows({ drawn: true, rows: () => [pass], failure: new Error(TIMEOUT) }), [
+  assert.deepEqual(verificationRows({ drawn: true, requested() {}, rows: () => [pass], failure: null }), [pass]);
+  assert.deepEqual(verificationRows({ drawn: true, requested() {}, rows: () => [pass], failure: new Error(TIMEOUT) }), [
     pass, { name: "Surface presentation", ok: false, note: TIMEOUT },
   ]);
 });

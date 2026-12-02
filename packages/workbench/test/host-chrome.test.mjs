@@ -87,7 +87,7 @@ test("the preparation carries the title bar height and the presented chrome is t
       surface: { module: "surface-module", composition: { kind: "dom" } },
       applied: { x: 1, y: 2, w: 3, h: 4 },
     }],
-    grabs: [], settled: true, drawn, titlebar, viewport,
+    grabs: [], settled: true, drawn, requested() {}, titlebar, viewport,
   });
   try {
     assert.equal("titlebar" in chrome, false, "the page has no title bar request apart from the preparation");
@@ -178,7 +178,7 @@ test("a release during an open preparation presents that preparation as settled 
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?release");
   const calls = wire.calls;
-  const record = (drawn, settled) => ({ grabs: [], surfaces: [], settled, drawn, titlebar: 40 });
+  const record = (drawn, settled) => ({ grabs: [], surfaces: [], settled, drawn, requested() {}, titlebar: 40 });
   try {
     await surfaces.place(record(false, false));
     // The page names a preparation in the drawing notice once its layout is drawn, not at the preparation, so the host presents the
@@ -211,7 +211,7 @@ test("the next preparation is sent after the drawing notice of the layout before
   const dom = new JSDOM('<div id="plane"></div>');
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?next-preparation");
-  const record = (drawn, titlebar) => ({ grabs: [], surfaces: [], settled: false, drawn, titlebar });
+  const record = (drawn, titlebar) => ({ grabs: [], surfaces: [], settled: false, drawn, requested() {}, titlebar });
   try {
     await surfaces.place(record(false, 40));
     wire.holdNext("presentSurfaces");
@@ -246,7 +246,7 @@ test("a cancelled preparation sends its ticket once and the next equal request i
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?cancel");
   const calls = wire.calls;
-  const record = (drawn) => ({ surfaces: [], grabs: [], settled: true, drawn, titlebar: 40 });
+  const record = (drawn) => ({ surfaces: [], grabs: [], settled: true, drawn, requested() {}, titlebar: 40 });
   try {
     await surfaces.cancelPrepared({ handover: false });
     assert.deepEqual(calls, [], "no preparation is open");
@@ -284,7 +284,7 @@ test("a handed-over preparation sends no cancel and only a failed or cancelled n
   globalThis.document = dom.window.document;
   const { surfaces } = await import("../host.js?handover");
   const calls = wire.calls;
-  const record = (drawn, titlebar = 40) => ({ surfaces: [], grabs: [], settled: true, drawn, titlebar });
+  const record = (drawn, titlebar = 40) => ({ surfaces: [], grabs: [], settled: true, drawn, requested() {}, titlebar });
   const names = () => calls.map((c) => c.name);
   try {
     await surfaces.place(record(false));
@@ -394,7 +394,7 @@ test("native view placement defers a view whose surface was disposed before its 
   modules.authorizeSurface("view-disposed");
   await drained();
   assert.deepEqual(names(wire), ["setTheme", "compositionDeclare"], "the view did not send its declaration");
-  const placement = surfaces.place({ surfaces: [view("view-disposed")], grabs: [], settled: true, drawn: true, titlebar: 40 });
+  const placement = surfaces.place({ surfaces: [view("view-disposed")], grabs: [], settled: true, drawn: true, requested() {}, titlebar: 40 });
   await drained();
   const disposing = modules.disposeSurface("view-disposed");
   wire.release();
@@ -416,7 +416,7 @@ test("an initial placement defers an unmounted view until its drawn commit", asy
   wire.declareReply("syncSurfaces", [prepared(1, []), prepared(2, [mountOrder])]);
   wire.declareReply("presentSurfaces", [presented([mountOrder])]);
   const { surfaces, modules, mount } = await openViews(t);
-  const record = (drawn) => ({ surfaces: [view("view-mount-order", { x: 1, y: 2, w: 30, h: 40 })], grabs: [], settled: true, drawn, titlebar: 40 });
+  const record = (drawn) => ({ surfaces: [view("view-mount-order", { x: 1, y: 2, w: 30, h: 40 })], grabs: [], settled: true, drawn, requested() {}, titlebar: 40 });
   const first = await surfaces.place(record(false));
   assert.deepEqual(first, { placements: [], deferred: ["view-mount-order"] },
     "the unmounted view must be explicitly deferred without a fabricated placement");
@@ -490,8 +490,8 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
     const removeLatePrepared = onSurfacePrepared((placements) => latePrepared.push(placements.map(({ id }) => id)));
     assert.deepEqual(latePrepared, [["shown", "hidden"]], "a listener added after the preparation did not receive it");
     removeLatePrepared();
-    await surfaces.place({ ...record, drawn: true });
-    await surfaces.place({ ...record, drawn: true });
+    await surfaces.place({ ...record, drawn: true, requested() {} });
+    await surfaces.place({ ...record, drawn: true, requested() {} });
     assert.deepEqual(placing().map(({ name }) => name), ["syncSurfaces", "presentSurfaces"], "a prepared ticket was presented twice");
     const presented = placing()[1].payload;
     assert.equal(presented.ticket, 1);
@@ -504,7 +504,7 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
         await assert.rejects(surfaces.place(changed), /surface "shown" changed its composition declaration/);
       } else {
         await surfaces.place(changed);
-        await assert.rejects(surfaces.place({ ...changed, drawn: true }), /surface "shown" closed before presentation/);
+        await assert.rejects(surfaces.place({ ...changed, drawn: true, requested() {} }), /surface "shown" closed before presentation/);
       }
       // The page log that host.js loaded relays the records of the turn; a record of the rejection would be among them.
       await (await import("../page-log.js")).flushEvents();
@@ -512,7 +512,7 @@ test("a view preparation notifies its prepared listeners, presents each ticket o
         `the ${stage} rejection that the placing caller received was written again`);
       calls.length = 0;
       await surfaces.place(changed);
-      await surfaces.place({ ...changed, drawn: true });
+      await surfaces.place({ ...changed, drawn: true, requested() {} });
       assert.deepEqual(placing().map(({ name }) => name), ["syncSurfaces", "presentSurfaces"],
         `the ${stage} rejection was reused for the next request at the same geometry`);
     }

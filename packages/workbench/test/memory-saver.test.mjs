@@ -561,22 +561,22 @@ test("a drawn placement starts unloaded every surface that it first holds hidden
   const marks = { id: "spc-aaaaaa/left/probe.marks", plugin: "fixture", kind: "section" };
   const tab = { id: "a", plugin: "fixture", kind: "tab" };
   // The project home draws no surface.
-  assert.deepEqual((await place({ drawn: true, surfaces: [] }, [], [])).surfaces, []);
+  assert.deepEqual((await place({ drawn: true, requested() {}, surfaces: [] }, [], [])).surfaces, []);
   // A preparation before the draw of the plane has no complete seats, so it classifies nothing.
   await place({ drawn: false, surfaces: [] }, [tab, marks], [tab.id]);
   assert.equal(h.state(marks.id), "loaded");
   // The first drawn record of the project classifies its hidden section, so the placement never holds it.
-  const { surfaces } = await place({ drawn: true, surfaces: [] }, [tab, tree, marks], [tab.id, tree.id]);
+  const { surfaces } = await place({ drawn: true, requested() {}, surfaces: [] }, [tab, tree, marks], [tab.id, tree.id]);
   assert.deepEqual(surfaces.map(({ id }) => id), [tab.id, tree.id]);
   assert.equal(h.state(marks.id), "unloaded");
   assert.equal(h.state(tree.id), "loaded");
   // A section that a set linked later shows hidden has never been seen either, so it starts the same way.
   const later = { id: "spc-aaaaaa/left/probe.later", plugin: "fixture", kind: "section" };
-  const next = await place({ drawn: true, surfaces: [] }, [tab, tree, marks, later], [tab.id, tree.id]);
+  const next = await place({ drawn: true, requested() {}, surfaces: [] }, [tab, tree, marks, later], [tab.id, tree.id]);
   assert.deepEqual(next.surfaces.map(({ id }) => id), [tab.id, tree.id]);
   assert.equal(h.state(later.id), "unloaded");
   // A surface that lost its show stays until the delay: it is no longer first seen.
-  const hidden = await place({ drawn: true, surfaces: [] }, [tab, tree, marks, later], [tab.id]);
+  const hidden = await place({ drawn: true, requested() {}, surfaces: [] }, [tab, tree, marks, later], [tab.id]);
   assert.deepEqual(hidden.surfaces.map(({ id }) => id), [tab.id, tree.id]);
   assert.equal(h.state(tree.id), "loaded");
 });

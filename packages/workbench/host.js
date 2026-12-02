@@ -1011,8 +1011,9 @@ export const surfaces = native ? {
               placements: frame.placements,
               settled: request.settled,
             });
-            // The request is sent, so the page may prepare the next layout (docs/spec/native-surfaces.md#placement-sequence).
-            record.requested?.();
+            // The request is sent, so the page may prepare the next layout (docs/spec/native-surfaces.md#placement-sequence). A drawn
+            // record carries requested (placeCompositorRecord of compositor.js).
+            record.requested();
             const answered = reply.then((placed) => {
               presentedChrome = frame.chrome;
               tracePresentation(frame.ticket, times, "accepted");
@@ -1033,6 +1034,8 @@ export const surfaces = native ? {
           sent.then(release);
         } else {
           // This placement sends no presentation request, so the page may prepare the next layout.
+          // default: a record that drew nothing carries no requested, because no layout waits for its presentation request
+          // (placeCompositorRecord of compositor.js).
           record.requested?.();
         }
         // Handles the synchronization and the display call together so that a new synchronization does not replace the native ticket

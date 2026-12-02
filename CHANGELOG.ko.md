@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-118: workbench의 host placement는 drawn 기록의 `requested`를 직접 부르고, 아무것도 그리지 않은 기록에 그것이 없는 이유를 적는다. 검증: fallback 검사가 변경 전 두 optional call에서 실패했고 변경 후 통과한다.
 - F1774-117: Go host는 `host.frame.step`을 trace level로 저장하므로, main thread의 step을 읽는 check와 측정만 그것을 저장한다. 검증: `TestStepRecordsAreTraceEvents`가 변경 전 debug 정책에서 실패했고 변경 후 통과한다.
 - F1774-115: 닫힌 창은 main page와 그 page의 user content controller를 해제한다. drawing presentation의 등록은 page를 weak으로 가지고, 창을 닫을 때 handler `surfaceDrawn`을 제거한다. 검증: native window release 테스트가 변경 전 끝없이 기다렸고 변경 후 통과한다.
 - F1774-113: native callback 테스트는 `native_drawn_done` 이후 ABI가 선언하는 base callback 45개를 기대한다. 검증: 테스트가 변경 전 개수에서 실패했고 변경 후 통과한다.
