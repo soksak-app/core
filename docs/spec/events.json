@@ -5587,9 +5587,6 @@
             "type": "string",
             "pattern": "^[1-9][0-9]*$"
           },
-          "described": {
-            "type": "boolean"
-          },
           "timers": {
             "type": "array",
             "items": {
@@ -5599,12 +5596,11 @@
         },
         "required": [
           "entry_ns",
-          "described",
           "timers"
         ],
         "additionalProperties": false
       },
-      "description": "The timers of the main run loop whose fire time had come at the wake of a turn, stored at the end of that turn while the class lifecycle stores its trace events (docs/spec/logging.md#entrances): entry_ns is the wake of the turn, as in native.main.turn, timers the names of their callouts from the description of the main run loop copied at the start of the wait before the turn, and described false when the run loop woke before that copy ended, so the record names no timer."
+      "description": "The timers of the main run loop whose fire time had come at the wake of a turn, stored at the end of that turn while the class lifecycle stores its trace events (docs/spec/logging.md#entrances): entry_ns is the wake of the turn, as in native.main.turn, and timers the names of their callouts from the description of the main run loop that the main thread copied at the start of the wait before the turn."
     },
     "native.main.sample": {
       "layer": "native",

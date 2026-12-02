@@ -455,12 +455,45 @@ int main(void) { @autoreleasepool {
         });
         check(runUntilStopped(), @"the turn of the timer ends with the stop of the run");
     });
+    // The description of the run loop is copied while the main thread adds and removes timers in many short turns; a copy that read a
+    // timer that the main thread released at the same time ended the process.
+    unsigned long long churnDescriptions = sp_observe_count("stall_watch.descriptions");
+    capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        __block int rounds = 0;
+        __block void (^churn)(void) = nil;
+        churn = [^{
+            for (int index = 0; index < 50; index++) {
+                CFRunLoopTimerContext context = {0};
+                CFRunLoopTimerRef timer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + 60, 0, 0, 0, stallWatchTimerFired, &context);
+                CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
+                CFRunLoopRemoveTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
+                CFRelease(timer);
+            }
+            if (++rounds < 2000) {
+                CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, churn);
+                CFRunLoopWakeUp(CFRunLoopGetMain());
+            } else {
+                atomic_store(&waitArmed, 1);
+            }
+        } copy];
+        onWorker(^{
+            sendToMain(churn);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turns that add and remove timers end with the stop of the run");
+        [churn release];
+    });
+    check(sp_observe_count("stall_watch.descriptions") - churnDescriptions >= 100,
+        [NSString stringWithFormat:@"the description is copied at the waits between 2000 rounds that add and remove timers, at least 100, got %llu",
+        sp_observe_count("stall_watch.descriptions") - churnDescriptions]);
     NSMutableArray *dueRecords = [NSMutableArray array];
     BOOL namedTimer = NO;
     for (NSDictionary *event in dueEvents) {
         if (![event[@"name"] isEqualToString:@"native.main.due"]) continue;
         [dueRecords addObject:event[@"fields"]];
-        if ([event[@"fields"][@"described"] isEqual:@YES] && [event[@"fields"][@"timers"] containsObject:@"stallWatchTimerFired"]) namedTimer = YES;
+        if ([event[@"fields"][@"timers"] containsObject:@"stallWatchTimerFired"]) namedTimer = YES;
     }
     check(namedTimer, [NSString stringWithFormat:@"the turn that a timer woke names its callout, got %@", dueRecords]);
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
