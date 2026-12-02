@@ -101,6 +101,10 @@ The waits inside a presentation request end by events, and none of them ends by 
 
 A run of the host, an update that continues such as a divider drag, ends with the transaction of its ticket: its settled presentation, a failed presentation, the cancel of its ticket, the start of a new page or workbench of the window and the close of the window end it in that turn, and each wait for the presented state that waited for the run ends then.
 
+### Layout replies
+
+The reply of a preparation (`syncSurfaces`) and of a presentation request (`presentSurfaces`) leaves the host from the main thread. The page waits for each reply before the next step of the transaction, so the time between the end of the host work and the arrival of the reply is part of each layout of a drag. The Tauri host sends its replies through the custom-protocol responder of wry, which calls the response, the data and the end of a reply on its calling thread; WebKit runs each of these calls on the main thread and makes the calling thread wait for it. A reply sent from a runtime task waits for a runtime worker to wake and for three turns of the main thread, and a trace of a divider drag showed such a reply arriving at the page 5 ms after the main thread had finished the preparation. The Tauri host therefore runs these two commands outside its command table: the preparation runs on a blocking thread, because it waits for the ready callback of its transaction on the main thread, the presentation request runs as a runtime task, because it awaits the presentation mark, and each sends its reply in one turn of the main thread.
+
 ## Title bar height
 
 The window title bar joins the layout transaction, so the window buttons move in the presented frame that draws the page's first row ([window buttons](hosts.md#window-buttons)).

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-98: Tauri host는 `sync_surfaces`와 `present_surfaces`를 command table 밖에서 실행하고 그 응답을 main thread에서 보내므로, custom-protocol responder는 runtime worker와 main thread turn 세 번을 기다리지 않고 응답의 response, data, end를 main thread의 한 turn에서 실행한다. 검증: `packages/host/tauriv2/tests/surface_layout/bindings_test.rs` (Red: `the_layout_commands_reply_from_the_main_thread_and_not_from_a_runtime_task`), Tauri host의 library test와 host contract case check.
 - F1774-88-1: Tauri와 gpuikit host의 drawing notice는 완료를 platform에 바로 넘기므로 workspace가 clippy를 통과한다. 검증: `make check-rust-clippy`와 `make check-rust-format`.
 - F1774-97: hold가 끝나면 라이브러리는 UI 스레드의 Core Animation 트랜잭션을 flush하므로, renderer frame이 연 implicit 트랜잭션 안에서 열린 hold는 display의 다음 update가 아니라 그 커밋의 turn에서 보내진다. 검증: `native/darwin/tests/surface_layout_test.m`(Red: `the commit of a layout that opened inside the implicit transaction of the thread sends that transaction before the commit returns`), webview_resize_cadence, window_titlebar_layout, window_show_hold.
 - F1774-96: 준비가 view web view의 frame을 바꾸면 native 계층은 곧바로 view에 다음 presentation을 요청하고, 같은 트랜잭션에서 그 view의 join은 그 presentation으로 끝난다. presentation이 join보다 먼저 왔어도 그러므로, commit은 view가 새 frame을 그린 뒤의 display refresh에서 한 번 더 그리기를 더 기다리지 않는다. 검증: `native/darwin/tests/surface_layout_test.m`(Red: `a join of a view that presented the frame of its preparation ends with that presentation`), webview_resize_cadence, window_titlebar_layout, document_pressure, e2e/workbench-capture 3회.

@@ -26,10 +26,7 @@ use soksak_host::motion;
 use soksak_host::projects::{self, CloneProject, CreateProject, Folder};
 use soksak_host::shapes::{self, ShapeRequest};
 use soksak_host::sidecars::WindowSidecars;
-use soksak_host::surfaces::{
-    self, CancelRequest, FocusRequest, Placement, PreparedSurfaces, PresentRequest, Rect,
-    SyncRequest,
-};
+use soksak_host::surfaces::{self, CancelRequest, FocusRequest, PresentRequest, Rect, SyncRequest};
 use soksak_host::theme::{self, Theme};
 use soksak_host::windows::{self, Geometry, OpenProject, ProjectShown};
 use soksak_host::workspace;
@@ -62,6 +59,9 @@ pub(crate) const SURFACE_COMMANDS: &[&str] = &[
     "overlay_pick",
 ];
 
+/// The commands of the layout transaction whose reply leaves from the main thread (docs/spec/native-surfaces.md#layout-replies).
+pub(crate) const MAIN_REPLY_COMMANDS: &[&str] = &["sync_surfaces", "present_surfaces"];
+
 /// Decides whether the webview of the label may call the command before the command runs. A webview of a surface, whose label
 /// starts with `surface-`, is served only the commands of SURFACE_COMMANDS; any other webview keeps every command.
 pub(crate) fn served_to_surface(label: &str, command: &str) -> Result<(), String> {
@@ -73,17 +73,19 @@ pub(crate) fn served_to_surface(label: &str, command: &str) -> Result<(), String
 
 /// Defines the commands that the page calls and generates their registration. Every command takes a [`BindingCall`] as its
 /// first argument and finishes it with its result, so each call is the event `host.binding.call`
-/// (docs/spec/logging.md#entrances). The registration `handler` lists the commands defined here and no other, so a command
-/// is registered only through this macro. A command returns a `Result`, and its arguments are the parameters that the page
-/// sends by name.
+/// (docs/spec/logging.md#entrances). The registration `handler` lists the commands defined here and the commands of
+/// MAIN_REPLY_COMMANDS, which `main_reply` runs, and no other. A command returns a `Result`, and its arguments are the
+/// parameters that the page sends by name.
 macro_rules! bindings {
     (@commands [$($registered:ident,)*]) => {
         /// Returns the handler that registers every command. A call from a surface webview is decided by `served_to_surface`
-        /// before the command runs, and a refused call is rejected with its text.
+        /// before the command runs, and a refused call is rejected with its text. A command of MAIN_REPLY_COMMANDS runs
+        /// through `main_reply`.
         pub(crate) fn handler() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
             let dispatch: Box<dyn Fn(Invoke) -> bool + Send + Sync> = Box::new(tauri::generate_handler![$($registered),*]);
             move |invoke: Invoke| {
                 match served_to_surface(invoke.message.webview_ref().label(), invoke.message.command()) {
+                    Ok(()) if MAIN_REPLY_COMMANDS.contains(&invoke.message.command()) => main_reply(invoke),
                     Ok(()) => dispatch(invoke),
                     Err(error) => {
                         invoke.resolver.reject(error);
@@ -332,29 +334,6 @@ async fn project_clone(app: AppHandle, window: Window, request: Argument<ClonePr
         projects::project_clone(&app, &window, request)
     })
     .await
-}
-
-/// Fits the child webview of a window to the surface that the page declared.
-#[tauri::command]
-async fn sync_surfaces(
-    window: Window,
-    request: Argument<SyncRequest>,
-) -> Result<PreparedSurfaces, String> {
-    let Argument(request) = request;
-    blocking(move || {
-        surfaces::sync(&window, request)
-    })
-    .await
-}
-
-/// Checks the presentation mark of a surface preparation that the DOM drew.
-#[tauri::command]
-async fn present_surfaces(
-    window: Window,
-    request: Argument<PresentRequest>,
-) -> Result<Vec<Placement>, String> {
-    let Argument(request) = request;
-    surfaces::present(window.0, request).await
 }
 
 /// Gives the keyboard of the window to a surface or to the workbench.
@@ -1486,6 +1465,96 @@ async fn clipboard_persist_png(
     })
     .await
 }
+}
+
+/// Runs a command of MAIN_REPLY_COMMANDS and sends its reply from the main thread. The custom-protocol responder of wry
+/// calls the response, the data and the end of a reply on its calling thread, and WebKit runs each of the three calls on the
+/// main thread and makes the calling thread wait for it. A reply that a runtime task sends therefore waits for a runtime
+/// worker to wake and then for three turns of the main thread; a reply that the main thread sends runs its three calls in
+/// one turn. `sync_surfaces` runs on a blocking thread because it waits for the ready callback of its layout transaction,
+/// which runs on the main thread; `present_surfaces` runs as a runtime task because it awaits the presentation mark.
+fn main_reply(invoke: Invoke) -> bool {
+    let Invoke {
+        message,
+        resolver,
+        acl,
+    } = invoke;
+    let app = message.webview().app_handle().clone();
+    match message.command() {
+        "sync_surfaces" => {
+            let item = |key| CommandItem {
+                plugin: None,
+                name: "sync_surfaces",
+                key,
+                message: &message,
+                acl: &acl,
+            };
+            let parsed = (|| {
+                Ok::<_, InvokeError>((
+                    BindingCall::from_command(item("call"))?,
+                    Window::from_command(item("window"))?,
+                    Argument::<SyncRequest>::from_command(item("request"))?,
+                ))
+            })();
+            match parsed {
+                Ok((call, window, Argument(request))) => {
+                    tauri::async_runtime::spawn_blocking(move || {
+                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            surfaces::sync(&window, request)
+                        }))
+                        // The panic hook records the message of the panic; the reply tells the page that the command ended
+                        // without a result.
+                        .unwrap_or_else(|_| Err("sync_surfaces panicked".to_string()));
+                        call.finish(&["window", "request"], &result);
+                        reply_on_main(&app, resolver, result);
+                    });
+                }
+                Err(error) => resolver.invoke_error(error),
+            }
+        }
+        "present_surfaces" => {
+            let item = |key| CommandItem {
+                plugin: None,
+                name: "present_surfaces",
+                key,
+                message: &message,
+                acl: &acl,
+            };
+            let parsed = (|| {
+                Ok::<_, InvokeError>((
+                    BindingCall::from_command(item("call"))?,
+                    Window::from_command(item("window"))?,
+                    Argument::<PresentRequest>::from_command(item("request"))?,
+                ))
+            })();
+            match parsed {
+                Ok((call, window, Argument(request))) => {
+                    tauri::async_runtime::spawn(async move {
+                        let result = surfaces::present(window.0, request).await;
+                        call.finish(&["window", "request"], &result);
+                        reply_on_main(&app, resolver, result);
+                    });
+                }
+                Err(error) => resolver.invoke_error(error),
+            }
+        }
+        command => resolver.reject(format!("{command} is not a command of MAIN_REPLY_COMMANDS")),
+    }
+    true
+}
+
+/// Sends the reply of a command from the main thread. When the event loop has ended, the reply cannot be sent and the
+/// failure is an error line of the application log.
+fn reply_on_main<T: serde::Serialize + Send + 'static>(
+    app: &tauri::AppHandle,
+    resolver: tauri::ipc::InvokeResolver,
+    result: Result<T, String>,
+) {
+    if let Err(error) =
+        app.run_on_main_thread(move || resolver.respond(result.map_err(InvokeError::from)))
+    {
+        soksak_host::application_log::log_error("binding reply", error);
+    }
 }
 
 /// The host library application that the commands reach: the application that run gave Tauri as its state.

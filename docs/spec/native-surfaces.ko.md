@@ -103,6 +103,10 @@ turn을 넘어 열려 있는 배치 트랜잭션은 그 owner의 다음 event �
 
 divider drag처럼 이어지는 갱신인 호스트의 run은 그 ticket의 트랜잭션과 함께 끝난다: settled 표시, 실패한 표시, 그 ticket의 취소, 창의 새 페이지나 workbench의 시작, 창의 닫기가 그 turn에서 run을 끝내고, run을 기다린 표시 상태의 각 기다림은 그때 끝난다.
 
+### Layout 응답
+
+preparation(`syncSurfaces`)과 presentation request(`presentSurfaces`)의 응답은 main thread에서 host를 떠난다. page는 transaction의 다음 단계 전에 각 응답을 기다리므로, host 작업이 끝난 때부터 응답이 도착할 때까지의 시간은 drag의 각 layout에 포함된다. Tauri host는 wry의 custom-protocol responder로 응답을 보내는데, 이 responder는 응답의 response, data, end를 호출한 thread에서 호출한다. WebKit은 이 호출을 각각 main thread에서 실행하고 호출한 thread를 기다리게 한다. runtime task가 보낸 응답은 runtime worker가 깨어나기를 기다리고 main thread의 turn 세 번을 기다리며, divider drag의 trace에서 그런 응답은 main thread가 preparation을 마친 뒤 5 ms에 page에 도착했다. 그래서 Tauri host는 이 두 command를 command table 밖에서 실행한다: preparation은 main thread에서 transaction의 ready callback을 기다리므로 blocking thread에서 실행하고, presentation request는 presentation mark를 await하므로 runtime task로 실행하며, 각각 main thread의 한 turn에서 응답을 보낸다.
+
 ## 제목줄 높이
 
 창 제목줄은 배치 트랜잭션에 들어가므로, 창 단추는 페이지의 첫 행을 그리는 표시 프레임에서 함께 움직인다([창 단추](hosts.ko.md#창-단추)).
