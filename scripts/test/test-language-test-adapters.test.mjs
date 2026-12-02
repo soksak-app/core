@@ -169,7 +169,8 @@ for (const [name, events, expected, status] of [
 }
 
 test('a case builds before its test runs, so the limit of the case measures only the test', { timeout: 300_000 }, async (t) => {
-  // The build script of the cold-build crate sleeps 3 seconds, so a cold build of it is longer than the limit of the test (2 seconds).
+  // The build script of the cold-build crate sleeps 30 seconds, so a cold build of it is longer than the limit of the test (20 seconds),
+  // which a run of the built test meets on a loaded machine.
   const target = await mkdtemp(join(tmpdir(), 'soksak-language-cold-'));
   t.after(() => rm(target, { recursive: true, force: true }));
   const previous = process.env.CARGO_TARGET_DIR;
@@ -182,7 +183,7 @@ test('a case builds before its test runs, so the limit of the case measures only
   const cargo = cargoCommand();
   const events = [];
   const cases = discoverLanguageCases({ cases: [{ id: 'cold-build', language: 'rust', command: cargo, args: ['test', '--locked'], cwd: crate,
-    timeoutMs: 2000, expectedTests: 1, build: { command: cargo, args: ['test', '--locked', '--no-run'], cwd: crate, timeoutMs: 120_000 } }] });
+    timeoutMs: 20_000, expectedTests: 1, build: { command: cargo, args: ['test', '--locked', '--no-run'], cwd: crate, timeoutMs: 120_000 } }] });
   const result = await runLanguageCases(cases, { onEvent: (event) => events.push(event) });
   assert.equal(result.status, 'pass', JSON.stringify(result.cases[0].errors));
   // The build takes longer than the limit of the test, so a limit that included the build would end the case as a timeout.

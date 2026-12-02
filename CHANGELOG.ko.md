@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-122, F1774-123: test inventory 가 이날 완료한 항목을 연결하고, event class table 이 새 native record 두 개를 포함하고, language adapter test 의 cold-build case 는 build 를 load 가 높은 기계도 지키는 test limit 보다 길게 둔다.
 - F745, F744, F735: 다시 통과하는 단위 테스트로 완료했다. window check는 release 전의 전체 window 실행에서 돈다.
 - F1253: 완료로 검증했다. benchmark target은 native library를 먼저 빌드하며, CI benchmark step 조건은 어떤 workflow에도 없는 step을 가리켰다.
 - F1233: 완료로 검증했다. 재정비된 테스트를 포함한 CI 실행에서 `macos-wailsv3` 작업의 `Wails host tests` 단계가 통과했다.

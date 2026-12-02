@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-122, F1774-123: The test inventory links the items completed on this day, the event class tables include the two new native records, and the cold-build case of the language adapter test keeps its build longer than a test limit that a loaded machine meets.
 - F745, F744, F735: Completed by their unit tests, which pass again; their window checks run in the full window run before the release.
 - F1253: Verified as complete: the benchmark targets build the native library first, and the condition of a CI benchmark step named a step that no workflow has.
 - F1233: Verified as complete: the step `Wails host tests` of the `macos-wailsv3` job passed in a CI run that holds the rewritten test.
