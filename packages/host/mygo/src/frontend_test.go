@@ -1,6 +1,9 @@
 package adapter
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // A held window that closes is never released, so what waits for its release asks again at the close and hears that the window
 // closed: a settled wait that a closing window holds ends, and the views that it keeps go with the window.
@@ -19,5 +22,49 @@ func TestAWaitForTheReleaseOfAWindowEndsWhenTheWindowCloses(t *testing.T) {
 	f.WhenReleased(func() { asked++ })
 	if asked != 2 {
 		t.Fatalf("a wait for the release of a closed window did not ask again at once")
+	}
+}
+
+// The view of the workbench reads the scale of its window in each frame on the main-thread worker, whose wait for the window server
+// holds every callback of the main thread: the native facts give the scale once, a change of the scale makes the next read read them
+// again, a read that a change overtook holds no scale, and a closed window gives its error while a scale is held.
+// contract: mygo.framework.window-operations
+func TestTheScaleOfAWindowIsReadFromTheNativeFactsOnceUntilItChanges(t *testing.T) {
+	var cache scaleCache
+	reads := 0
+	scale := 2.0
+	open := func() error { return nil }
+	var change func()
+	facts := func() (float64, error) {
+		reads++
+		if change != nil {
+			change()
+			change = nil
+		}
+		return scale, nil
+	}
+	for range 3 {
+		if got, err := cache.read(open, facts); err != nil || got != 2 {
+			t.Fatalf("the scale is %v, error %v, want 2", got, err)
+		}
+	}
+	if reads != 1 {
+		t.Fatalf("three reads read the native facts %d times, want 1", reads)
+	}
+	cache.changed()
+	scale = 1
+	if got, _ := cache.read(open, facts); got != 1 || reads != 2 {
+		t.Fatalf("the read after a change gave %v after %d reads of the facts, want 1 after 2", got, reads)
+	}
+	cache.changed()
+	change = cache.changed
+	cache.read(open, facts)
+	cache.read(open, facts)
+	if reads != 4 {
+		t.Fatalf("a read that a change overtook held its scale: %d reads of the facts, want 4", reads)
+	}
+	closed := errors.New("the window closed")
+	if _, err := cache.read(func() error { return closed }, facts); !errors.Is(err, closed) {
+		t.Fatalf("a closed window with a held scale gave %v", err)
 	}
 }

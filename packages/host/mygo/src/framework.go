@@ -136,6 +136,7 @@ func (f *Framework) NewWindow(options host.WindowOptions) host.Frontend {
 			TitleBarStyle: mygo.TitleBarHidden, BackgroundColor: backgroundColor(options), DrawWhileOccluded: true,
 			Content: frontend.content,
 		})
+		frontend.window.OnScaleChange(func(float64) { frontend.scale.changed() })
 		frontend.placeNativeView()
 		frontend.started()
 		f.mu.Lock()

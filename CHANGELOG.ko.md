@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-103: mygo host는 window의 backing scale을 들고 있다가, mygo가 scale 변경을 알린 뒤에만 window의 native facts를 다시 읽는다. 그래서 workbench의 view가 main-thread worker에서 frame마다 window server를 기다리지 않고, 그 대기가 main thread의 display link를 막아 drag step을 늦추던 일이 없어진다. 검증: `TestTheScaleOfAWindowIsReadFromTheNativeFactsOnceUntilItChanges` Red/Green, e2e/plain-view의 System Trace, mygo e2e/plain-view 8번 모두 통과.
 - F1774-85-1: `native.main.turn`은 그 turn이 check의 recording 일을 했는지(`capture`)를 적고, idle window check는 `stall_watch.capture_turns`를 빼듯 그 turn을 뺀다. 검증: `stall_watch_test`(변경 전 Red), `make check-events`, recording의 turn이 더 세어지지 않는 세 host의 e2e/idle-window.
 - F1774-101: covered capture check는 cover를 둔 직후 상태를 읽는 대신 window server가 자기 window를 가려졌다고 보고할 때까지 run loop를 돌리므로, 화면에서 window의 자리를 무엇이 덮는지에 더는 기대지 않는다. 검증: window를 앞에 둔 상태(변경 전 Red)와 다른 window 뒤에 둔 상태에서 `make -C native/darwin repeat TEST=capture_covered_test COUNT=2`.
 - F1774-100: mygo framework는 각 frame을 IOSurface에 그리고 현재 Core Animation 트랜잭션에서 layer의 contents로 넣으므로 application의 어떤 commit도 render server를 기다리지 않으며, host는 더 이상 frame 주위에 트랜잭션을 열고 commit하지 않는다. 검증: fork의 test와 main-stack check가 통과하며, main-stack check에서 live resize의 window 크기 변경 하나는 main thread로 19개 호출을 넘긴다.

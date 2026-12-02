@@ -29,6 +29,8 @@ type Frontend struct {
 	content *ui.Content
 	// view is the view of the current workbench of the window.
 	view atomic.Pointer[func(c *ui.Context)]
+	// scale holds the backing scale of the window (Scale).
+	scale scaleCache
 
 	// frames counts the frames of the workbench of the window (U7).
 	frames *host.WindowFrames
@@ -258,13 +260,59 @@ func (f *Frontend) ContentSize() (width, height float64) {
 // Visible tells whether the window shows, which it does not while it is minimized or not shown.
 func (f *Frontend) Visible() bool { return f.window.IsVisible() && !f.window.IsMinimized() }
 
-// Scale is the backing scale of the window, from its native facts. A window that closed gives the error of a closed window.
+// Scale is the backing scale of the window. A window that closed gives the error of a closed window. The view of the workbench reads
+// it in each frame on the main-thread worker, whose wait for the window server holds every callback of the main thread, so the
+// scale is read from the native facts once and again only after mygo reports a change of the scale (scaleCache).
 func (f *Frontend) Scale() (float64, error) {
-	system, err := platform.Current()
+	return f.scale.read(func() error {
+		return host.UseNativeWindow(func(use func()) { use() }, f.name, f.NativeWindow, func(platform.Window) error { return nil })
+	}, func() (float64, error) {
+		system, err := platform.Current()
+		if err != nil {
+			return 0, err
+		}
+		return WindowScale(mygo.RunOnMain, f.name, f.NativeWindow, system.WindowFactsBegin, system.WindowFactsFinish)
+	})
+}
+
+// scaleCache holds the backing scale of a window that its native facts gave, until a change of the scale makes it stale.
+type scaleCache struct {
+	mu    sync.Mutex
+	scale float64
+	known bool
+	// changes counts the changes of the scale, so a read that a change overtook holds no scale.
+	changes uint64
+}
+
+// read gives the held scale after open confirms that the window is open, or reads it with facts when no scale is held.
+func (c *scaleCache) read(open func() error, facts func() (float64, error)) (float64, error) {
+	c.mu.Lock()
+	scale, known, changes := c.scale, c.known, c.changes
+	c.mu.Unlock()
+	if known {
+		if err := open(); err != nil {
+			return 0, err
+		}
+		return scale, nil
+	}
+	scale, err := facts()
 	if err != nil {
 		return 0, err
 	}
-	return WindowScale(mygo.RunOnMain, f.name, f.NativeWindow, system.WindowFactsBegin, system.WindowFactsFinish)
+	c.mu.Lock()
+	if c.changes == changes {
+		c.scale, c.known = scale, true
+	}
+	c.mu.Unlock()
+	return scale, nil
+}
+
+// changed makes the held scale stale, so the next read reads the native facts.
+func (c *scaleCache) changed() {
+	c.mu.Lock()
+	c.known = false
+	c.changes++
+	c.mu.Unlock()
 }
 
 // WindowScale reads the backing scale of the window of name from its native facts: begin in one step of the main thread and finish
