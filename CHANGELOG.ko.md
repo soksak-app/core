@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1777-2: web home 행의 × 버튼이 mygo처럼 design의 16 point 격자 close 아이콘을 그린다.
 - F1777-1: mygo project home의 키 안내 줄이 design처럼 목록 아래에 서고 목록과 함께 스크롤된다. design-hosts가 project home capture를 남긴다.
 - F1762-1: design-hosts가 모든 host에 fixture root `soksak-check-design/test-project` 하나를 주고, 세 앱에서 check가 통과한다.
 - F1774-136: 진단 build가 `--system-notifications off`를 받는다. 이 옵션은 알림 센터를 시작하지 않고 authorization `off`를 알린다. window check는 check 앱을 이 옵션으로 시작하므로 어떤 check도 알림 권한을 묻지 않는다.

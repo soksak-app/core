@@ -18394,6 +18394,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1777",
+    implementation: [
+      { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeKeys(c)" },
+      { file: "packages/workbench/home.js", symbol: "iconName: 'row-close'" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeKeyHintFollowsTheListWhenItScrolls" },
+      { file: "packages/workbench/test/home-row-buttons.test.mjs", id: "the remove button of a row draws the design's close icon of the 16-point grid" },
+    ],
+    expected: "The key hint line of the mygo home follows the list, and the web home row draws the close icon of the 16-point grid.",
+    levels: ["unit"],
+  },
+  {
     id: "F1773",
     implementation: [{ file: "native/darwin/src/document_view.m", symbol: "requests of the page" }],
     tests: [{ file: "native/darwin/tests/view_channel_test.m", id: "the report of a file that failed to load names the outcome of each request" }],

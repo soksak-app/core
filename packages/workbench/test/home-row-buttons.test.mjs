@@ -28,3 +28,13 @@ test("the row button icons stroke with home-icon-stroke of the design (1.6), not
   assert.match(ruleOf(".home-row .home-row__pin svg"), /stroke-width:var\(--home-icon-stroke\)/);
   assert.match(ruleOf(".home-row .home-row__remove svg"), /stroke-width:var\(--home-icon-stroke\)/);
 });
+
+// The design draws the remove button with its close icon of the 16-point grid (settings-36 11.html, icon close
+// `M4.5 4.5l7 7M11.5 4.5l-7 7`), which the declared icons name row-close; the declared close is drawn on the 24-point grid, so the
+// home icon box of 16 points cut it and moved it to the lower right.
+test("the remove button of a row draws the design's close icon of the 16-point grid", () => {
+  const home = readFileSync(new URL("../home.js", import.meta.url), "utf8");
+  const remove = home.match(/className: 'home-row__remove act', iconName: '([^']+)'/);
+  assert.ok(remove, "home.js draws the remove button of a row with a declared icon");
+  assert.equal(remove[1], "row-close");
+});
