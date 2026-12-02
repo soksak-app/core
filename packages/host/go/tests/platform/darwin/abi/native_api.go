@@ -30,7 +30,7 @@ type NativeFunctions struct {
 	SpHostTestSetSendInNextWait          func(bool)
 	SpHostTestInstallProductionFunctions func(uintptr, uintptr, uintptr, uintptr, uintptr, uintptr, uintptr) *byte
 	SpHostTestEmitEvent                  func(uint8, uint8, *byte, *byte) *byte
-	SpHostTestDocumentStoreClose         func(*byte) *byte
+	SpHostTestDocumentStoreClose         func(*byte, *byte, uint64) *byte
 	SpHostTestDocumentStoreIsOpen        func(*byte) bool
 	SpHostTestSamplerCaptureMain         func() int32
 	SpHostTestSamplerStart               func() int32

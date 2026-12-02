@@ -35,7 +35,8 @@ static char *endStore(const char *directory) {
     __block char *failure = NULL;
     __block atomic_bool returned = false;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        const char *refusal = sp_host_test_document_store_close(directory);
+        char buffer[1024];
+        const char *refusal = sp_host_test_document_store_close(directory, buffer, sizeof buffer);
         failure = refusal ? strdup(refusal) : NULL;
         atomic_store(&returned, true);
         // The block on the main queue is the source whose handling ends the run of the loop below after the return.
@@ -43,6 +44,30 @@ static char *endStore(const char *directory) {
     });
     while (!atomic_load(&returned)) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1e10, true);
     return failure;
+}
+
+// Ends the data stores of first and second at once from two threads that are not the main thread, as the Go host tests end the stores
+// of a folder, and runs the main run loop until both calls returned. Each refusal is read only after both calls returned, so a refusal
+// that a later call overwrote names the directory of the other call. Returns the two refusals as copies that the caller releases with free.
+static void endStoresAtOnce(const char *first, const char *second, char **firstFailure, char **secondFailure) {
+    __block const char *firstRefusal = NULL, *secondRefusal = NULL;
+    char *firstBuffer = malloc(1024), *secondBuffer = malloc(1024);
+    __block atomic_int returned = 0;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        firstRefusal = sp_host_test_document_store_close(first, firstBuffer, 1024);
+        atomic_fetch_add(&returned, 1);
+        dispatch_async(dispatch_get_main_queue(), ^{});
+    });
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        secondRefusal = sp_host_test_document_store_close(second, secondBuffer, 1024);
+        atomic_fetch_add(&returned, 1);
+        dispatch_async(dispatch_get_main_queue(), ^{});
+    });
+    while (atomic_load(&returned) < 2) CFRunLoopRunInMode(kCFRunLoopDefaultMode, 1e10, true);
+    *firstFailure = firstRefusal ? strdup(firstRefusal) : NULL;
+    *secondFailure = secondRefusal ? strdup(secondRefusal) : NULL;
+    free(firstBuffer);
+    free(secondBuffer);
 }
 
 static void released(void *context, uint64_t generation, uint64_t raster, int sequence) {
@@ -129,7 +154,9 @@ int main(int argc, char **argv) { @autoreleasepool {
         @"the key wait read refuses a missing window and a missing address");
 
     // The end of a data store.
-    check(sp_host_test_document_store_close("/tmp") != NULL, @"the end of a data store refuses the main thread, which runs the end");
+    char refusal[1024];
+    check(sp_host_test_document_store_close("/tmp", refusal, sizeof refusal) != NULL,
+        @"the end of a data store refuses the main thread, which runs the end");
     NSString *template = [NSTemporaryDirectory() stringByAppendingPathComponent:@"soksak-host-test-store-XXXXXX"];
     char *store = strdup(template.fileSystemRepresentation);
     check(mkdtemp(store) != NULL, @"the folder of the data store is created");
@@ -142,6 +169,18 @@ int main(int argc, char **argv) { @autoreleasepool {
         check(failure != NULL && strstr(failure, "a document of the directory is open") != NULL,
             [NSString stringWithFormat:@"the end of a data store with an open document reports the refusal: %s", failure ?: "none"]);
         free(failure);
+        // Two ends that refuse at once each report the refusal of their own directory.
+        char *parent = strdup(store);
+        *strrchr(parent, '/') = 0;
+        char *storeFailure = NULL, *parentFailure = NULL;
+        endStoresAtOnce(store, parent, &storeFailure, &parentFailure);
+        BOOL own = storeFailure && strstr(storeFailure, "a document of the directory is open") && !strstr(storeFailure, "no data store")
+            && parentFailure && strstr(parentFailure, "no data store of the directory") && !strstr(parentFailure, "a document of");
+        check(own, [NSString stringWithFormat:@"two ends at once report their own refusals: %s | %s", storeFailure ?: "none",
+            parentFailure ?: "none"]);
+        free(storeFailure);
+        free(parentFailure);
+        free(parent);
         sp_document_close(document);
     }
     failure = endStore(store);

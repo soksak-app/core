@@ -166,7 +166,9 @@ func EndDocumentStore(directory string) error {
 		return err
 	}
 	path := append([]byte(directory), 0)
-	return testlibrary.Error(functions.SpHostTestDocumentStoreClose(&path[0]))
+	// The refusal is written into a buffer of this call, so ends that run at once on several goroutines each read their own.
+	refusal := make([]byte, 4096)
+	return testlibrary.Error(functions.SpHostTestDocumentStoreClose(&path[0], &refusal[0], uint64(len(refusal))))
 }
 
 // DocumentStoreIsOpen reports whether the native library holds a persistent data store for directory, the directory of the documents

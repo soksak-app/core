@@ -28,8 +28,8 @@ func Functions() abi.NativeFunctions {
 		SpHostTestEmitEvent: func(a0 uint8, a1 uint8, a2 *byte, a3 *byte) *byte {
 			return (*byte)(unsafe.Pointer(C.sp_host_test_emit_event(C.uint8_t(a0), C.uint8_t(a1), (*C.char)(unsafe.Pointer(a2)), (*C.char)(unsafe.Pointer(a3)))))
 		},
-		SpHostTestDocumentStoreClose: func(a0 *byte) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_host_test_document_store_close((*C.char)(unsafe.Pointer(a0)))))
+		SpHostTestDocumentStoreClose: func(a0 *byte, a1 *byte, a2 uint64) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_host_test_document_store_close((*C.char)(unsafe.Pointer(a0)), (*C.char)(unsafe.Pointer(a1)), C.size_t(a2))))
 		},
 		SpHostTestDocumentStoreIsOpen:      func(a0 *byte) bool { return bool(C.sp_host_test_document_store_is_open((*C.char)(unsafe.Pointer(a0)))) },
 		SpHostTestSamplerCaptureMain:       func() int32 { return int32(C.sp_host_test_sampler_capture_main()) },

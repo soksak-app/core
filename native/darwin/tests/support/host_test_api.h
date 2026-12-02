@@ -34,10 +34,11 @@ const char *sp_host_test_install_production_functions(uintptr_t keys_wait_state,
 // Ends the persistent data store of directory through the installed sp_document_store_close on the main queue and waits until the store
 // ended, so that no WebKit process writes into the directory afterward and its folder can be removed. Every document of the directory
 // must be closed first. It waits on a thread that is not the main thread, because the main thread runs the end. Returns NULL, or an
-// error message that stays valid until the next call: for the main thread, a missing directory, functions that are not installed, and
-// each refusal of the end (a directory that is not an absolute path, a store that is already ending, an open document of the
-// directory, a WebKit process that did not end).
-const char *sp_host_test_document_store_close(const char *directory);
+// error message: for the main thread, a missing directory, a missing refusal buffer, functions that are not installed, and each
+// refusal of the end (a directory that is not an absolute path, a store that is already ending, an open document of the directory, a
+// WebKit process that did not end). A refusal of the end is written into refusal, a buffer of size bytes of the caller, so calls on
+// several threads at once each return their own refusal; a refusal longer than the buffer ends in "...".
+const char *sp_host_test_document_store_close(const char *directory, char *refusal, size_t size);
 // Reports whether a persistent data store of directory is open, through the installed sp_document_store_is_open on the main queue.
 // It returns false when the production functions are not installed or the calling thread is the main thread.
 bool sp_host_test_document_store_is_open(const char *directory);

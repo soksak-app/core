@@ -630,8 +630,6 @@ static void storeEnded(void *context, const char *error) {
     dispatch_semaphore_signal(end->ended);
 }
 
-static char storeRefusal[512];
-
 bool sp_host_test_document_store_is_open(const char *directory) {
     if (pthread_main_np()) return false;
     if (!productionFunctionsInstalled || !directory) return false;
@@ -641,10 +639,11 @@ bool sp_host_test_document_store_is_open(const char *directory) {
     return open;
 }
 
-const char *sp_host_test_document_store_close(const char *directory) {
+const char *sp_host_test_document_store_close(const char *directory, char *refusal, size_t size) {
     if (pthread_main_np()) return "host test data store end requires a thread that is not the main thread";
     if (!productionFunctionsInstalled) return "host test production functions are not installed";
     if (!directory) return "host test data store directory is missing";
+    if (!refusal || size < 4) return "host test data store refusal buffer is missing or shorter than 4 bytes";
     StoreEnd end = { dispatch_semaphore_create(0), NULL };
     StoreEnd *pointer = &end;
     // The production function copies the directory before it returns, and the wait keeps the text alive until then.
@@ -652,9 +651,11 @@ const char *sp_host_test_document_store_close(const char *directory) {
     dispatch_semaphore_wait(end.ended, DISPATCH_TIME_FOREVER);
     dispatch_release(end.ended);
     if (!end.failure) return NULL;
-    snprintf(storeRefusal, sizeof storeRefusal, "the data store of %s did not end: %s", directory, end.failure);
+    int length = snprintf(refusal, size, "the data store of %s did not end: %s", directory, end.failure);
     free(end.failure);
-    return storeRefusal;
+    // A refusal longer than the buffer of the caller ends in "..." so the cut is visible.
+    if (length < 0 || (size_t)length >= size) memcpy(refusal + size - 4, "...", 4);
+    return refusal;
 }
 
 static char eventRefusal[160];
