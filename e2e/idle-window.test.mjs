@@ -60,13 +60,16 @@ const EXCLUSIONS = [
  * Other processes and the system make AppKit run turns of the main thread that are no work of the application, and the native library
  * records what causes each (docs/spec/logging.md#entrances): a change of the screen parameters, which a change of the Dock or of a
  * display makes (`native.screen.changed`), a notification of the workspace, which Launch Services posts when any process starts, ends
- * or changes its name (`native.workspace.notified`), each answered in the turn of the record, and a move of a window that the window
+ * or changes its name (`native.workspace.notified`), a change of the keyboard input source of the system, which a person or another
+ * application makes and which AppKit answers by updating the key equivalents of the menus for the new layout
+ * (`native.input.source_changed`), each answered in the turns around the record, and a move of a window that the window
  * server reports (`native.window.server_moved`), which AppKit answers two seconds later. A span with such a turn, a record from the
  * start of the span minus its delay to the answer of the clock after its stop, is measured again, at most SPAN_ATTEMPTS times.
  */
 const OUTSIDE = [
   { event: "native.screen.changed", delayNs: 0n },
   { event: "native.workspace.notified", delayNs: 0n },
+  { event: "native.input.source_changed", delayNs: 0n },
   { event: "native.window.server_moved", delayNs: 2_000_000_000n },
 ];
 /**
