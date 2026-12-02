@@ -20156,7 +20156,7 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "@node scripts/test-app.mjs --script test-app --native test-app" },
     ],
     tests: [
-      { file: "scripts/test/test-app.test.mjs", id: "each run gets a new empty configuration root under target/e2e" },
+      { file: "scripts/test/test-app.test.mjs", id: "each run gets a new configuration root under target/e2e that names only its runner" },
       { file: "scripts/test/test-app.test.mjs", id: "the plan prepares, starts the three applications, checks and quits them in this order" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed preparation skips the checks, runs the cleanup and names the failed step" },
       { file: "scripts/test/test-app.test.mjs", id: "a failed check does not skip the next check" },

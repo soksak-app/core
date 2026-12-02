@@ -13,7 +13,7 @@
 // first. Each step prints `running`, then `passed` or `failed` with its elapsed time, or `skipped` with the failed step that skipped it.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -36,11 +36,40 @@ const QUIT_LIMIT_MS = 60_000;
 
 const configDir = (configRoot, app) => join(configRoot, `soksak-check-${app}`);
 
-/** A new empty configuration root of one run, `<root>/target/e2e/<time>-<random>`. */
+/** A new configuration root of one run, `<root>/target/e2e/<time>-<random>`, which holds only runner.json. */
 export function newConfigRoot(root) {
   const base = join(root, 'target', 'e2e');
   mkdirSync(base, { recursive: true });
-  return mkdtempSync(join(base, `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}-`));
+  const folder = mkdtempSync(join(base, `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}-`));
+  // The pid of the runner tells a later run whether this run still runs (endEndedRuns).
+  writeFileSync(join(folder, 'runner.json'), JSON.stringify({ pid: process.pid }));
+  return folder;
+}
+
+/**
+ * Ends the persistent services of each earlier run under `base` whose runner no longer runs. A run that a signal ended without its
+ * cleanup, such as SIGKILL of its group, leaves its services running with parent 1, because a service outlives its application and
+ * exits when its folder is removed (docs/spec/persistent-services.md); this run removes the `services` folder of each configuration
+ * folder of such a run and writes each removal. A runner runs while the process table lists its pid with `scripts/test-app.mjs` in
+ * its arguments, so a pid that another program reuses ends the run. A root without runner.json names no runner and is refused.
+ */
+export async function endEndedRuns(base, current, write, processes = listProcesses) {
+  const table = await processes();
+  for (const name of readdirSync(base)) {
+    const folder = join(base, name);
+    if (folder === current) continue;
+    const file = join(folder, 'runner.json');
+    if (!existsSync(file)) throw new Error(`${file} does not exist, so the run of ${folder} names no runner`);
+    const { pid } = JSON.parse(readFileSync(file, 'utf8'));
+    if (!Number.isInteger(pid) || pid <= 0) throw new Error(`${file}: pid is ${JSON.stringify(pid)}, not a process identifier`);
+    if (table.some((row) => row.pid === pid && row.arguments.includes('scripts/test-app.mjs'))) continue;
+    for (const config of readdirSync(folder)) {
+      const services = join(folder, config, 'services');
+      if (!existsSync(services)) continue;
+      rmSync(services, { recursive: true });
+      write(`removed ${services}: the runner ${pid} of its run no longer runs`);
+    }
+  }
 }
 
 /**
@@ -542,6 +571,7 @@ async function main(argv) {
   }
   const configRoot = newConfigRoot(ROOT);
   write(`run ${configRoot}`);
+  await endEndedRuns(join(ROOT, 'target', 'e2e'), configRoot, write);
   const failures = await runPlan(await e2ePlan({ root: ROOT, configRoot, script: values.script, native: values.native, only: values.only,
     defaults: values.defaults ?? [] }), { write, interrupted: interrupt.signal });
   finishRoot(configRoot, failures, write);

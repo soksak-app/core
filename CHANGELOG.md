@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-111: Each window check run records its runner in `runner.json` and removes at its start the services folders of earlier runs whose runner no longer runs, so their persistent services exit.
 - F1774-131: After an interrupt, the quit step of an application that the interrupt ended takes its exit status as the quit instead of waiting for a replacement.
 - F1774-108: A sok test that a signal ends names the time from the start of the sok to its end and the bytes of its standard output.
 - F1774-110: e2e/progress-notice-ring waits under the reduced motion override for the window to settle after the filter of the notice center before it records.
