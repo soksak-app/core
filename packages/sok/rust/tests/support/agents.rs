@@ -5,6 +5,7 @@
 #![allow(dead_code)]
 
 use std::os::unix::fs::PermissionsExt;
+use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -126,7 +127,14 @@ pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
     }
     let output = command.output().expect("run sok");
     Run {
-        code: output.status.code().expect("exit status"),
+        // A sok that a signal ended has no exit status; the failure names the signal, so the cause of the end is known.
+        code: output.status.code().unwrap_or_else(|| {
+            panic!(
+                "sok {args:?} ended by the signal {:?} without an exit status; standard error: {}",
+                output.status.signal(),
+                String::from_utf8_lossy(&output.stderr)
+            )
+        }),
         stdout: String::from_utf8(output.stdout).expect("stdout"),
         stderr: String::from_utf8(output.stderr).expect("stderr"),
     }
