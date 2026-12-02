@@ -548,9 +548,8 @@ func TestTheLayoutObserverReportsTheTransactionOfAWindow(t *testing.T) {
 	}
 }
 
-// A frame that presents with the transaction keeps its drawable until the commit, and the frames after it wait for the commit. So the
-// preparation holds the frames of its window until it asks for the frame of the transaction, or a frame drawn meanwhile would take
-// the drawable of the transaction and the frame of the transaction would wait for the commit that waits for it.
+// A frame shows with the open transaction. So the preparation holds the frames of its window until it asks for the frame of the
+// transaction, or a frame drawn meanwhile would place the native views of the window before the preparation applied its geometry.
 // contract: mygo.framework.frame-reports-reach-the-counters
 func TestAPreparationHoldsTheFramesOfItsWindowUntilItAsksForItsFrame(t *testing.T) {
 	framework, workbench, window := support.Open(t, "prepared")

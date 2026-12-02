@@ -141,9 +141,8 @@ func (f *Framework) NewWindow(options host.WindowOptions) host.Frontend {
 		f.mu.Lock()
 		f.frontends[frontend.window] = frontend
 		f.mu.Unlock()
-		// The Core Animation transaction of the main thread holds every frame that presents with it, the frame of a new window among them.
+		// The Core Animation transaction of the main thread holds every frame that shows with it, the frame of a new window among them.
 		if f.transaction {
-			frontend.window.TransactionOpened()
 			frontend.hold()
 		}
 	})
@@ -163,11 +162,9 @@ func (f *Framework) ObserveLayout() error {
 // layoutStarted holds the frames of every window from the start of a preparation of window. The preparation releases the hold of
 // window when it asks for its frame (AfterPresentation).
 //
-// The transaction stays open across passes of the run loop, and a frame of any window presents with it, so every window learns
-// of it: a frame presented meanwhile keeps its drawable until the commit, and a later frame waits for the commit instead of
-// waiting on the main thread for a drawable that only the commit returns. A frame of window drawn before the preparation asks
-// for its frame would take the drawable of the transaction and place the native views of window in it, so the frame of the
-// transaction would wait for the commit that waits for it, and the native views would show the frames after it at the commit.
+// The transaction stays open across passes of the run loop, and a frame of any window shows with it. A frame of window drawn
+// before the preparation asks for its frame would place the native views of window in the transaction before the preparation
+// applied its geometry, so the native views would show that frame at the commit instead of the frame of the transaction.
 //
 // A transaction that the frame being built of window opens (OpenLayout) has that frame for its frame: the frame presents in it, and
 // the window holds its frames from the report of that frame (openedInFrame).
@@ -178,7 +175,6 @@ func (f *Framework) layoutStarted(owner platform.Window) {
 	f.open[owner] = true
 	f.transaction = true
 	for _, frontend := range f.windows() {
-		frontend.window.TransactionOpened()
 		if frontend.opensLayout(owner) {
 			frontend.openedInFrame()
 			continue
@@ -196,7 +192,6 @@ func (f *Framework) layoutEnded(owner platform.Window) {
 	}
 	f.transaction = false
 	for _, frontend := range f.windows() {
-		frontend.window.TransactionCommitted()
 		frontend.opening, frontend.framed, frontend.transacted = false, false, false
 		frontend.release()
 	}

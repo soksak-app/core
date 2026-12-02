@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-100: The mygo framework draws each frame into an IOSurface and sets it as the contents of its layer in the current Core Animation transaction, so no commit of the application waits for the render server, and the host no longer opens and commits a transaction around a frame. Validation: the tests and the main-stack check of the fork pass, the latter with 19 calls forwarded to the main thread per window size change of a live resize.
 - F1774-88-2: The host contract has the case `surface-layout.presentation-waits-for-the-drawing-notice-of-its-ticket`, which a Go and a Rust test declare, and the callback ABI test of the mygo host lists `NativeDrawnDone`. Validation: the ABI test, the Go test and the Rust test pass; the Rust test failed with `[12]` when the presentation asked for the notice of another ticket.
 - F1774-91-1: The cancel test of the Go host reads the answer of the waiting preparation after the next turn of the main queue, where F1774-91 starts it. Validation: `TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment` passes three times.
 - F1774-98-2: The host parity check counts a command of `MAIN_REPLY_COMMANDS` that `main_reply` answers as a handler of the Tauri host, so `make check-hosts-same` passes again after F1774-98. Validation: `node --test scripts/test/check-hosts-same.test.mjs` and `make check-hosts-same`.
