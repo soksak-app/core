@@ -68,6 +68,11 @@ bool sp_event_cids(uint8_t eventClass, uint8_t level, const char *name, const ch
 // and the other levels are refused and counted as gated. The host sets it from the policy file.
 bool sp_event_set_policy(const int8_t *levels);
 
+// Adds a function that sp_event_set_policy calls, on its thread, after each policy that it sets, so a source of a state can store
+// the state in force when the policy opens its class. The functions are kept for the life of the process; at most 8 exist, and a
+// further one returns false.
+bool sp_event_on_policy(void (*report)(void));
+
 // Whether an event of the class and the level is stored under the policy. It counts nothing. A class or a level outside the
 // enumeration answers true, because sp_event refuses and counts it.
 bool sp_event_enabled(uint8_t eventClass, uint8_t level);

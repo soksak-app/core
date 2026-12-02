@@ -32,6 +32,35 @@ static NSDictionary *windowFields(NSNotification *note) {
     return @{@"window": @(window.windowNumber), @"first_responder": NSStringFromClass([window.firstResponder class])};
 }
 
+// The window modification state of the application connection, and whether the class lifecycle stored info at the last policy.
+static _Atomic bool modificationsStopped;
+static _Atomic bool modificationsKnown;
+static _Atomic bool lifecycleOpen;
+
+static void emitModifications(void) {
+    emit(SP_CLASS_LIFECYCLE, @"native.window_server.modifications",
+        @{@"stopped": @(atomic_load_explicit(&modificationsStopped, memory_order_acquire))});
+}
+
+static void emitPower(void) {
+    NSProcessInfo *process = NSProcessInfo.processInfo;
+    NSArray *thermal = @[@"nominal", @"fair", @"serious", @"critical"];
+    NSUInteger state = (NSUInteger)process.thermalState;
+    emit(SP_CLASS_LIFECYCLE, @"native.power.state", @{@"lowPower": @(process.lowPowerModeEnabled),
+        @"thermal": state < thermal.count ? thermal[state] : [NSString stringWithFormat:@"unknown %lu", (unsigned long)state]});
+}
+
+// A policy that opens the class lifecycle stores the states in force, so a reader that opens the class after the start reads them.
+static void reportStatesOnPolicy(void) {
+    bool open = sp_event_enabled(SP_CLASS_LIFECYCLE, SP_EVENT_INFO);
+    bool wasOpen = atomic_exchange_explicit(&lifecycleOpen, open, memory_order_acq_rel);
+    if (!open || wasOpen) return;
+    @autoreleasepool {
+        if (atomic_load_explicit(&modificationsKnown, memory_order_acquire)) emitModifications();
+        emitPower();
+    }
+}
+
 void sp_observe_activity(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -139,20 +168,21 @@ void sp_observe_activity(void) {
         // tell a throttled page from a page that rendered late for another cause. Each is recorded at the start and at each change.
         bool stopped = false;
         if (sp_observe_window_modifications("activity.window_server", SP_OBSERVE_STORED, ^(bool now) {
-                emit(SP_CLASS_LIFECYCLE, @"native.window_server.modifications", @{@"stopped": @(now)});
+                atomic_store_explicit(&modificationsStopped, now, memory_order_release);
+                emitModifications();
             }, &stopped)) {
-            emit(SP_CLASS_LIFECYCLE, @"native.window_server.modifications", @{@"stopped": @(stopped)});
+            atomic_store_explicit(&modificationsStopped, stopped, memory_order_release);
+            atomic_store_explicit(&modificationsKnown, true, memory_order_release);
+            emitModifications();
         }
-        void (^power)(void) = ^{
-            NSProcessInfo *process = NSProcessInfo.processInfo;
-            NSArray *thermal = @[@"nominal", @"fair", @"serious", @"critical"];
-            NSUInteger state = (NSUInteger)process.thermalState;
-            emit(SP_CLASS_LIFECYCLE, @"native.power.state", @{@"lowPower": @(process.lowPowerModeEnabled),
-                @"thermal": state < thermal.count ? thermal[state] : [NSString stringWithFormat:@"unknown %lu", (unsigned long)state]});
-        };
-        power();
-        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoPowerStateDidChangeNotification, nil, nil, ^(NSNotification *note) { power(); });
-        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoThermalStateDidChangeNotification, nil, nil, ^(NSNotification *note) { power(); });
+        emitPower();
+        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoPowerStateDidChangeNotification, nil, nil, ^(NSNotification *note) { emitPower(); });
+        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoThermalStateDidChangeNotification, nil, nil, ^(NSNotification *note) { emitPower(); });
+        atomic_store_explicit(&lifecycleOpen, sp_event_enabled(SP_CLASS_LIFECYCLE, SP_EVENT_INFO), memory_order_release);
+        if (!sp_event_on_policy(reportStatesOnPolicy)) {
+            sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed",
+                "{\"source\":\"activity.policy\",\"kind\":\"policy_report\",\"reason\":\"the policy reports are full, so the states are stored only at their changes\"}");
+        }
         // The window server reports a move of a window of the application in an AppKit event, and AppKit answers it with a timer
         // that fires two seconds later in a turn of the main thread; the record tells that later turn from the work of the
         // application.

@@ -79,6 +79,22 @@ int main(void) { @autoreleasepool {
         @"the start records the low power mode and the thermal state of the process (%@)", power]);
     check(sp_observe_count("activity.window_server") == 0 && sp_observe_count("activity.power") == 0,
         @"the start reads the states without a delivery of a change");
+    // A policy that opens the class lifecycle after the start, as a check does when it declares its policy, stores the states again,
+    // so a reader that opens the class later reads the states in force.
+    const int8_t closed[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    const int8_t *closing = closed, *opening = everything;
+    NSArray<NSDictionary *> *reopened = capturedEvents(^{
+        check(sp_event_set_policy(closing), @"the policy closes the class lifecycle");
+        check(sp_event_set_policy(opening), @"the policy opens the class lifecycle again");
+    });
+    NSMutableArray<NSString *> *states = [NSMutableArray array];
+    for (NSDictionary *event in reopened) {
+        if ([event[@"name"] isEqual:@"native.window_server.modifications"] || [event[@"name"] isEqual:@"native.power.state"]) {
+            [states addObject:event[@"name"]];
+        }
+    }
+    check([states isEqualToArray:@[@"native.window_server.modifications", @"native.power.state"]], [NSString stringWithFormat:
+        @"the policy that opens the class lifecycle stores each state once, and the policy that closes it stores none (%@)", states]);
     NSDictionary *registered = activationObservation(window);
     id capability = registered[@"registered"];
     check(capability && CFGetTypeID((__bridge CFTypeRef)capability) == CFBooleanGetTypeID() && [capability boolValue],

@@ -265,6 +265,21 @@ void sp_event_test_set_gated_schedule(void (*schedule)(uint64_t wait_ns, void (*
 }
 
 
+// The functions that each set policy calls (sp_event_on_policy); a function is published after its slot is written.
+static void (*policyReports[8])(void);
+static _Atomic int policyReportCount;
+
+bool sp_event_on_policy(void (*report)(void)) {
+    if (!report) return false;
+    int index = atomic_fetch_add_explicit(&policyReportCount, 1, memory_order_acq_rel);
+    if (index >= 8) {
+        atomic_fetch_sub_explicit(&policyReportCount, 1, memory_order_acq_rel);
+        return false;
+    }
+    policyReports[index] = report;
+    return true;
+}
+
 bool sp_event_set_policy(const int8_t *levels) {
     if (!levels) return false;
     for (int index = 0; index < SP_CLASS_COUNT; index++) {
@@ -272,6 +287,10 @@ bool sp_event_set_policy(const int8_t *levels) {
     }
     for (int index = 0; index < SP_CLASS_COUNT; index++) {
         atomic_store_explicit(&policyOffset[index], (int8_t)(levels[index] - SP_EVENT_TRACE), memory_order_relaxed);
+    }
+    int reports = atomic_load_explicit(&policyReportCount, memory_order_acquire);
+    for (int index = 0; index < reports && index < 8; index++) {
+        if (policyReports[index]) policyReports[index]();
     }
     return true;
 }
