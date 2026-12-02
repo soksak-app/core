@@ -1,6 +1,7 @@
 // Checks that the window configuration turns off the cursor rect management of the window and keeps it off after
-// common changes to the window. The content view places an arrow cursor rect over its whole area, like tao of Tauri
-// (docs/features.md F95). The check does not activate the application.
+// common changes to the window, and that it turns off moving the window by its background. The content view places an
+// arrow cursor rect over its whole area, like tao of Tauri (docs/features.md F95). The check does not activate the
+// application.
 #import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
 #import <WebKit/WebKit.h>
@@ -61,10 +62,13 @@ int main(void) { @autoreleasepool {
     [window orderFrontRegardless];
     afterDisplayCycle(window);
     check(window.areCursorRectsEnabled, @"a new window manages cursor rectangles");
+    // Wails makes its windows move by their background.
+    window.movableByWindowBackground = YES;
 
     void *surface = sp_surface_create(sp_window_set_main_webview(main.window, main));
     check(surface != NULL, @"the window composition is created");
     check(!window.areCursorRectsEnabled, @"the window composition turns cursor rectangles off");
+    check(!window.movableByWindowBackground, @"the window composition turns moving by the window background off");
 
     NSArray<NSArray *> *changes = @[
         @[@"a resize", ^{ [window setFrame:NSMakeRect(80, 80, 520, 360) display:YES]; }],

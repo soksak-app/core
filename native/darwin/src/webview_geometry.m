@@ -504,6 +504,12 @@ void *sp_webview_window_composition(void *mainHandle) {
     // (tao of Tauri places an arrow rect on the whole content), AppKit overwrites the cursor that the page set with the arrow each time it reapplies the rects
     // (docs/features.md F95). This window does not use cursor rects, so that management is turned off.
     [main.window disableCursorRects];
+    // The window moves only through its declared drag regions, which start the move with performWindowDragWithEvent:, and never
+    // by its background. In a window that moves by its background, each frame size change of a view that does not move the
+    // window, such as a web view, makes AppKit send the drag shape of the window to the window server at the next commit, which
+    // ties each layout commit to a window-server transaction whose fence the commit waits for
+    // (docs/spec/native-surfaces.md#layout-transaction).
+    main.window.movableByWindowBackground = NO;
     return composition;
 }
 

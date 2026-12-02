@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-99: window composition이 창 배경으로 움직이기를 끄므로, web view의 frame 변경이 더 이상 layout 커밋에서 AppKit이 창의 drag shape를 window server에 보내게 하지 않고, 커밋은 window-server fence를 기다리지 않는다. 검증: `native/darwin/tests/window_cursor_rects_test.m` (Red: `the window composition turns moving by the window background off`)와 wailsv3 view drag의 lldb 기록.
 - F1774-98: Tauri host는 `sync_surfaces`와 `present_surfaces`를 command table 밖에서 실행하고 그 응답을 main thread에서 보내므로, custom-protocol responder는 runtime worker와 main thread turn 세 번을 기다리지 않고 응답의 response, data, end를 main thread의 한 turn에서 실행한다. 검증: `packages/host/tauriv2/tests/surface_layout/bindings_test.rs` (Red: `the_layout_commands_reply_from_the_main_thread_and_not_from_a_runtime_task`), Tauri host의 library test와 host contract case check.
 - F1774-88-1: Tauri와 gpuikit host의 drawing notice는 완료를 platform에 바로 넘기므로 workspace가 clippy를 통과한다. 검증: `make check-rust-clippy`와 `make check-rust-format`.
 - F1774-97: hold가 끝나면 라이브러리는 UI 스레드의 Core Animation 트랜잭션을 flush하므로, renderer frame이 연 implicit 트랜잭션 안에서 열린 hold는 display의 다음 update가 아니라 그 커밋의 turn에서 보내진다. 검증: `native/darwin/tests/surface_layout_test.m`(Red: `the commit of a layout that opened inside the implicit transaction of the thread sends that transaction before the commit returns`), webview_resize_cadence, window_titlebar_layout, window_show_hold.
