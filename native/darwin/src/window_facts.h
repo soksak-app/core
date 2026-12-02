@@ -9,6 +9,9 @@
 // not guessed from the drawing order. Returns the window composition, the view that a host passes to sp_surface_create,
 // to sp_window_facts and to sp_window_hit. Returns NULL when the web view is not attached to the window, is its content view,
 // or another main view is already registered. A second call with the registered web view returns the same composition.
+// sp_window_register_main_webview sets *failure to the reason of a NULL result, a text that the caller does not free;
+// sp_window_set_main_webview writes that reason to the application log.
+void *sp_window_register_main_webview(void *window, void *main, const char **failure);
 void *sp_window_set_main_webview(void *window, void *main);
 
 // Returns only the registered app DOM web view. A window that is not registered gives NULL.

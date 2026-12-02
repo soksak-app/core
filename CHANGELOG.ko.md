@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-104: main web view 등록이 실패하면, Go와 Rust host 모두 모든 실패에 같은 한 문장 대신 실패한 native library 단계를 담은 `the main web view was not registered: <cause>` 오류를 낸다. 검증: Go와 Rust case의 Red/Green, `main_webview_input_test`.
 - F1227-4-3: native darwin library의 keychain store는 main thread 대신 호출한 thread에서 실행된다. 그래서 host 호출이 security daemon의 답을 기다리는 동안 main thread를 붙잡지 않고, 그 테스트는 store를 main thread가 아닌 thread에서 실행한다. 검증: diagnostics 유무 각각의 `TestSecretItemIsWrittenReadOverwrittenAndRemoved` Red/Green.
 - F1774-103: mygo host는 window의 backing scale을 들고 있다가, mygo가 scale 변경을 알린 뒤에만 window의 native facts를 다시 읽는다. 그래서 workbench의 view가 main-thread worker에서 frame마다 window server를 기다리지 않고, 그 대기가 main thread의 display link를 막아 drag step을 늦추던 일이 없어진다. 검증: `TestTheScaleOfAWindowIsReadFromTheNativeFactsOnceUntilItChanges` Red/Green, e2e/plain-view의 System Trace, mygo e2e/plain-view 8번 모두 통과.
 - F1774-85-1: `native.main.turn`은 그 turn이 check의 recording 일을 했는지(`capture`)를 적고, idle window check는 `stall_watch.capture_turns`를 빼듯 그 turn을 뺀다. 검증: `stall_watch_test`(변경 전 Red), `make check-events`, recording의 turn이 더 세어지지 않는 세 host의 e2e/idle-window.

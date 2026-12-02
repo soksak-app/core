@@ -303,7 +303,7 @@ func Functions() abi.NativeFunctions {
 			return C.nativeWindowObserveSheet(C.uintptr_t(a0), C.uintptr_t(a1))
 		},
 		NativeWindowPrepare:        func(a0 uintptr) { C.nativeWindowPrepare(C.uintptr_t(a0)) },
-		NativeWindowSetMainWebview: func(a0 uintptr) bool { return bool(C.nativeWindowSetMainWebview(C.uintptr_t(a0))) },
+		NativeWindowSetMainWebview: func(a0 uintptr) *byte { return (*byte)(unsafe.Pointer(C.nativeWindowSetMainWebview(C.uintptr_t(a0)))) },
 		NativeWindowStartPage: func(a0 uintptr, a1 uint64, a2 float64, a3 uintptr) {
 			C.nativeWindowStartPage(C.uintptr_t(a0), C.uint64_t(a1), C.double(a2), C.uintptr_t(a3))
 		},

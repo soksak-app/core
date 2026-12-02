@@ -195,11 +195,15 @@ static bool nativeWindowConfigureMainOnMain(void *handle, bool dark) {
 
 // The main web view takes the input registration when it is set, as the main web view of the Tauri host does, so a press or
 // release into the main page answers after the document received it (docs/spec/exposure.md#methods).
-static bool nativeWindowSetMainWebviewOnMain(void *handle) {
+static char *nativeWindowSetMainWebviewOnMain(void *handle) {
     NSWindow *window = (NSWindow *)handle;
-    if (sp_window_main_webview(handle)) return true;
+    if (sp_window_main_webview(handle)) return NULL;
     WKWebView *root = mainWebview(window.contentView);
-    return root && sp_window_set_main_webview(window, root) != NULL && webviewInputRegister(root);
+    if (!root) return strdup("the window holds no main web view in its content view");
+    const char *failure = NULL;
+    if (!sp_window_register_main_webview(window, root, &failure)) return strdup(failure);
+    if (!webviewInputRegister(root)) return strdup("the main web view takes no input registration");
+    return NULL;
 }
 
 static void nativeWebviewBoundsOnMain(void *handle, double x, double y, double width, double height) {
@@ -398,8 +402,8 @@ void nativeWindowPrepare(uintptr_t handle) {
 bool nativeWindowConfigureMain(uintptr_t handle, bool dark) {
     return ON_MAIN(bool, nativeWindowConfigureMainOnMain((void *)handle, dark));
 }
-bool nativeWindowSetMainWebview(uintptr_t handle) {
-    return ON_MAIN(bool, nativeWindowSetMainWebviewOnMain((void *)handle));
+char *nativeWindowSetMainWebview(uintptr_t handle) {
+    return ON_MAIN(char *, nativeWindowSetMainWebviewOnMain((void *)handle));
 }
 void nativeWebviewBounds(void *handle, double x, double y, double width, double height) {
     hostRunOnMain(^{ nativeWebviewBoundsOnMain(handle, x, y, width, height); });

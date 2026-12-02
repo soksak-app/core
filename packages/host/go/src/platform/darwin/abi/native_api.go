@@ -276,7 +276,7 @@ type NativeFunctions struct {
 	NativeWindowObserveResponder           func(uintptr, uintptr) unsafe.Pointer
 	NativeWindowObserveSheet               func(uintptr, uintptr) unsafe.Pointer
 	NativeWindowPrepare                    func(uintptr)
-	NativeWindowSetMainWebview             func(uintptr) bool
+	NativeWindowSetMainWebview             func(uintptr) *byte
 	NativeWindowStartPage                  func(uintptr, uint64, float64, uintptr)
 	ShapeCreate                            func(uintptr, float64, float64, float64, float64) unsafe.Pointer
 	ShapeDestroy                           func(unsafe.Pointer)

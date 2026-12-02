@@ -24,13 +24,23 @@ pub fn handle(window: &Window) -> Result<Handle, String> {
 
 pub fn set_main_webview(window: Handle, main: Handle) -> Result<(), String> {
     unsafe extern "C" {
-        fn sp_window_set_main_webview(window: *mut c_void, main: *mut c_void) -> *mut c_void;
+        fn sp_window_register_main_webview(
+            window: *mut c_void,
+            main: *mut c_void,
+            failure: *mut *const c_char,
+        ) -> *mut c_void;
     }
-    if unsafe { sp_window_set_main_webview(window as *mut c_void, main as *mut c_void) }.is_null() {
-        Err("the main webview is not in the window hierarchy".into())
-    } else {
-        Ok(())
+    let mut failure: *const c_char = std::ptr::null();
+    if !unsafe {
+        sp_window_register_main_webview(window as *mut c_void, main as *mut c_void, &mut failure)
     }
+    .is_null()
+    {
+        return Ok(());
+    }
+    // The failure is a static text of the native library.
+    let reason = unsafe { CStr::from_ptr(failure) }.to_string_lossy();
+    Err(format!("the main web view was not registered: {reason}"))
 }
 
 pub fn show_window(window: Handle) -> Result<(), String> {

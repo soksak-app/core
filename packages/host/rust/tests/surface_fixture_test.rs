@@ -34,6 +34,10 @@ const TESTS: &[main_thread::MainTest] = &[
         "a_hidden_tab_selected_after_a_restart_sends_its_drawing_state",
         a_hidden_tab_selected_after_a_restart_sends_its_drawing_state,
     ),
+    (
+        "a_failed_registration_of_the_main_web_view_names_its_cause",
+        a_failed_registration_of_the_main_web_view_names_its_cause,
+    ),
 ];
 
 const SURFACE: &str = "probe-surface";
@@ -126,6 +130,28 @@ enum Phase {
     Mounted,
     /// The tab is hidden, its view restarts while it is hidden, and the layout that selects the tab shows the surface.
     Hidden,
+}
+
+/// The main web view of one window registered for another window fails, and the error names that cause instead of a failure
+/// that any step of the registration could have given.
+// contract: application.window.main-web-view-failure-names-its-cause
+fn a_failed_registration_of_the_main_web_view_names_its_cause() -> Result<(), String> {
+    let (first, _) = platform::surface_drawing::create_main_window()?;
+    let second = platform::surface_drawing::create_main_window();
+    let answer = second.and_then(|(second, main)| {
+        let answer =
+            soksak_host::platform::current()?.set_main_webview(first.address(), main as usize);
+        platform::surface_drawing::close_window(second)?;
+        Ok(answer)
+    });
+    platform::surface_drawing::close_window(first)?;
+    let want = "the main web view was not registered: the main web view to register is missing or belongs to another window";
+    match answer? {
+        Err(error) if error == want => Ok(()),
+        other => Err(format!(
+            "the registration of the main web view of another window answered {other:?}, want Err({want:?})"
+        )),
+    }
 }
 
 // contract: images.drawing.shown-surface

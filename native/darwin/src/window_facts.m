@@ -23,50 +23,64 @@
 
 static const char mainWebviewKey;
 
-void *sp_window_set_main_webview(void *handle, void *mainHandle) {
+void *sp_window_register_main_webview(void *handle, void *mainHandle, const char **failure) {
     NSCAssert(NSThread.isMainThread, @"window registration requires the UI thread");
     NSWindow *window = (NSWindow *)handle;
     WKWebView *main = (WKWebView *)mainHandle;
     if (!window || ![main isKindOfClass:WKWebView.class] || main.window != window) {
-        sp_log_error("window facts", "the main web view to register is missing or belongs to another window");
+        *failure = "the main web view to register is missing or belongs to another window";
         return NULL;
     }
     NSValue *registered = objc_getAssociatedObject(window, &mainWebviewKey);
     if (registered && registered.nonretainedObjectValue != main) {
-        sp_log_error("window facts", "the window already has another main web view");
+        *failure = "the window already has another main web view";
         return NULL;
     }
-    if (registered) return sp_webview_window_composition(main);
+    if (registered) {
+        void *composition = sp_webview_window_composition(main);
+        if (!composition) *failure = "the registered main web view has no window composition";
+        return composition;
+    }
     // The layout indicator waits for the next presentation of this web view, so this web view must
     // render at the display refresh rate.
     if (!surfaceLayoutRenderAtDisplayRate(main)) {
-        sp_log_error("window facts", "the main web view cannot render at the display rate");
+        *failure = "the main web view cannot render at the display rate";
         return NULL;
     }
     // The layout transaction waits for the rendering update of this web view that shows the drawing of each preparation
     // (docs/spec/native-surfaces.md#drawing-presentation).
     const char *drawn = surfaceLayoutWatchDrawn(window, main);
     if (drawn) {
-        sp_log_error("window facts", drawn);
+        *failure = drawn;
         return NULL;
     }
     // For the same reason this web view renders while the window is occluded, so that the layout indicator of an
     // occluded window and the commands that wait for it finish.
     if (!sp_webview_render_occluded(main, true)) {
-        sp_log_error("window facts", "the main web view cannot render while its window is occluded");
+        *failure = "the main web view cannot render while its window is occluded";
         return NULL;
     }
     // Open the new document of the main frame in a new process so that a reload and a page change do
     // not keep the previous document.
     if (!sp_webview_replace_documents_in_new_process(main)) {
-        sp_log_error("window facts", "the main web view cannot open its documents in a new process");
+        *failure = "the main web view cannot open its documents in a new process";
         return NULL;
     }
     // The main web view of a host is registered for input only when its first modal opens, so its dialogs are routed here.
     sp_webview_route_dialogs(main);
     void *composition = sp_webview_window_composition(main);
-    if (!composition) return NULL;
+    if (!composition) {
+        *failure = "the main web view is the content view of its window, so no window composition can wrap it";
+        return NULL;
+    }
     objc_setAssociatedObject(window, &mainWebviewKey, [NSValue valueWithNonretainedObject:main], OBJC_ASSOCIATION_RETAIN);
+    return composition;
+}
+
+void *sp_window_set_main_webview(void *handle, void *mainHandle) {
+    const char *failure = NULL;
+    void *composition = sp_window_register_main_webview(handle, mainHandle, &failure);
+    if (!composition) sp_log_error("window facts", failure);
     return composition;
 }
 

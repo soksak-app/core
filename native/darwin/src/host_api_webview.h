@@ -16,7 +16,8 @@ void nativeWebviewBackground(void *view, bool enabled);
 void nativeWebviewEval(void *view, const char *script);
 void nativeWebviewClose(void *view);
 bool nativeWindowConfigureMain(uintptr_t window, bool dark);
-bool nativeWindowSetMainWebview(uintptr_t window);
+// Registers the main web view of window; NULL, or the reason of the failure, which the caller frees.
+char *nativeWindowSetMainWebview(uintptr_t window);
 void *main_sp_window_main_webview(uintptr_t window);
 bool main_sp_webview_collect_garbage(void *view);
 void main_webviewGetFrame(void *view, double *out);

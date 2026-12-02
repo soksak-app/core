@@ -317,6 +317,22 @@ func TestAClosedWindowPlacesNoMainWebView(t *testing.T) {
 	}
 }
 
+// A window whose content view holds no web view has no main web view to register, and the error names that cause instead of a
+// failure that any step of the registration could have given.
+// contract: application.window.main-web-view-failure-names-its-cause
+func TestAFailedRegistrationOfTheMainWebViewNamesItsCause(t *testing.T) {
+	window := support.TitledWindow(t, runOnMainThread, 300, 200)
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	runOnMainThread(func() { err = current.SetMainWebview(window) })
+	const want = "the main web view was not registered: the window holds no main web view in its content view"
+	if err == nil || err.Error() != want {
+		t.Fatalf("the registration of a window without a web view answered %v, want %q", err, want)
+	}
+}
+
 // rasterReads reports each read of the placement of an image, the first step of a raster refresh. The read goes on to the platform of the
 // operating system.
 type rasterReads struct {

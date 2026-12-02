@@ -98,7 +98,9 @@ int main(void) { @autoreleasepool {
     [window orderBack:nil];
 
     long before = sp_window_objects_count().inputRegistrations;
-    check(nativeWindowSetMainWebview((uintptr_t)window), @"the main web view of the window is set");
+    char *failure = nativeWindowSetMainWebview((uintptr_t)window);
+    check(!failure, [NSString stringWithFormat:@"the main web view of the window is set (%s)", failure ? failure : "no failure"]);
+    free(failure);
     long after = sp_window_objects_count().inputRegistrations;
     check(after == before + 1, [NSString stringWithFormat:@"the main web view takes an input registration (%ld before, %ld after)",
         before, after]);

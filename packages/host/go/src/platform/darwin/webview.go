@@ -103,10 +103,12 @@ func (implementation) FileDrop(main unsafe.Pointer, dropped func(json string)) e
 }
 
 func (implementation) SetMainWebview(window platform.Window) error {
-	if bool(native.NativeWindowSetMainWebview(uintptr(window))) {
+	failure := native.NativeWindowSetMainWebview(uintptr(window))
+	if failure == nil {
 		return nil
 	}
-	return fmt.Errorf("the main webview is not in the window hierarchy")
+	defer native.Free(unsafe.Pointer(failure))
+	return fmt.Errorf("the main web view was not registered: %s", native.GoString(failure))
 }
 
 func (implementation) MainWebview(window platform.Window) (unsafe.Pointer, error) {
