@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1253: 완료로 검증했다. benchmark target은 native library를 먼저 빌드하며, CI benchmark step 조건은 어떤 workflow에도 없는 step을 가리켰다.
 - F1233: 완료로 검증했다. 재정비된 테스트를 포함한 CI 실행에서 `macos-wailsv3` 작업의 `Wails host tests` 단계가 통과했다.
 - F1283, F1283-2, F1282: 완료로 검증했다. 문서 검사는 missing heading을 보고하지 않고, linux-node CI 작업은 F1282의 변경을 포함한 실행에서 통과했다.
 - F1774-109-5: drag의 늦은 content 간격마다 그 안에서 유효한 WebKit의 절반 속도 입력과 기록이 없는 입력을 적는다(window-check layout timing의 `halfSpeedStates`와 `lateLinks`). e2e/plain-view는 이를 위해 window modification, power, 가려짐 상태를 읽는다. 검증: layout timing 단위 테스트가 변경 전 `halfSpeedStates`를 import하지 못했고 변경 후 통과한다.

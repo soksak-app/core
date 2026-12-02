@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1253: Verified as complete: the benchmark targets build the native library first, and the condition of a CI benchmark step named a step that no workflow has.
 - F1233: Verified as complete: the step `Wails host tests` of the `macos-wailsv3` job passed in a CI run that holds the rewritten test.
 - F1283, F1283-2, F1282: Verified as complete: the documents check reports no missing heading, and the linux-node CI job passed on a run that holds the change of F1282.
 - F1774-109-5: Each late content interval of a drag states the half-speed inputs of WebKit in force in it and the inputs without a record (`halfSpeedStates` and `lateLinks` of the window-check layout timing), and e2e/plain-view reads the window modification, power and occlusion states for it. Validation: the layout timing unit test failed to import `halfSpeedStates` before the change and passes after it.
