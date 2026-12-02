@@ -18394,6 +18394,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1773",
+    implementation: [{ file: "native/darwin/src/document_view.m", symbol: "requests of the page" }],
+    tests: [{ file: "native/darwin/tests/view_channel_test.m", id: "the report of a file that failed to load names the outcome of each request" }],
+    expected: "A view page that fails to load a file reports the outcome of each request of the page.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1290",
+    implementation: [{ file: "scripts/check-components.mjs", symbol: "export function auditDuplicateComponents(modules) {" }],
+    tests: [{ file: "scripts/test/check-components.test.mjs", id: "a web module function that creates an element is a finding at its line, named by its declaration" }],
+    expected: "A check fails on a visible element that a settings module creates outside a component of the set and names its file and line.",
+    levels: ["unit"],
+  },
+  {
     id: "F1774-136",
     implementation: [
       { file: "packages/host/go/src/diagnostics.go", symbol: "--system-notifications must be off" },
