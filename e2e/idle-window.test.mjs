@@ -44,14 +44,16 @@ const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", fr
  * The records that the check itself causes in the span. A record enters this list only when a run of the check shows that the check
  * caused it: the span starts at the answer of diagnostics.clock, whose call the host records when it answers, and the recording of the
  * check writes its capture records (native.capture.lifecycle, and the counts of its still requests and of its display-link callbacks),
- * and the main thread counts each turn that ran work of the recording as `stall_watch.capture_turns`
- * (docs/spec/logging.md#entrances), so every other counted turn of the main run loop is work of the application.
+ * and the main thread counts each turn that ran work of the recording as `stall_watch.capture_turns` and stores it as
+ * `native.main.turn` with capture true (docs/spec/logging.md#entrances), so every other turn of the main run loop is work of the
+ * application.
  */
 const EXCLUSIONS = [
   { name: "the clock request of the check", matches: (event) => event.event === "host.endpoint.call" && event.fields?.name === "diagnostics.clock" },
   { name: "the recording of the check", matches: (event) => event.event === "native.capture.lifecycle" ||
     (event.event === "native.observe.counted" &&
-      ["capture.requests", "capture.refreshes", "stall_watch.capture_turns"].includes(event.fields?.source)) },
+      ["capture.requests", "capture.refreshes", "stall_watch.capture_turns"].includes(event.fields?.source)) ||
+    (event.event === "native.main.turn" && event.fields?.capture === true) },
 ];
 
 /**

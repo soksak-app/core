@@ -320,9 +320,34 @@ int main(void) { @autoreleasepool {
         [NSString stringWithFormat:@"a turn of other work is a turn, got %llu", sp_observe_count("stall_watch.turns") - turnsBetween]);
     // Each turn of the main run loop that started at a wake is stored as `native.main.turn` from its wake to its wait while the class
     // frame stores its debug events, so the log tells the work that AppKit and WebKit ran on the main thread from the steps of a host.
+    // The record names whether the turn ran work of the recording of a check (capture), so a check that records an idle window tells
+    // the turns that its recording causes from the turns of work.
     const int8_t frameDebug[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_DEBUG};
     const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
     check(sp_event_set_policy(frameDebug), @"the policy stores the debug events of the class frame");
+    __block uint64_t captureStart = 0, captureEnd = 0;
+    NSArray<NSDictionary *> *captureEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{
+                captureStart = sp_mono_ns();
+                sp_stall_mark_capture_work();
+                captureEnd = sp_mono_ns();
+                atomic_store(&waitArmed, 1);
+            });
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the recording ends with the stop of the run");
+    });
+    BOOL capturedTurn = NO;
+    for (NSDictionary *event in captureEvents) {
+        if (![event[@"name"] isEqualToString:@"native.main.turn"]) continue;
+        unsigned long long entry = [event[@"fields"][@"entry_ns"] longLongValue], back = [event[@"fields"][@"return_ns"] longLongValue];
+        if (entry <= captureStart && back >= captureEnd && [event[@"fields"][@"capture"] isEqual:@YES]) capturedTurn = YES;
+    }
+    check(capturedTurn, [NSString stringWithFormat:@"the turn that ran work of the recording is stored with capture true, got %@",
+        [captureEvents valueForKey:@"fields"]]);
     __block uint64_t workStart = 0, workEnd = 0;
     NSArray<NSDictionary *> *turnEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);
@@ -344,9 +369,11 @@ int main(void) { @autoreleasepool {
     for (NSDictionary *event in turnEvents) {
         if (![event[@"name"] isEqualToString:@"native.main.turn"]) continue;
         unsigned long long entry = [event[@"fields"][@"entry_ns"] longLongValue], back = [event[@"fields"][@"return_ns"] longLongValue];
-        if ([event[@"class"] intValue] == SP_CLASS_FRAME && entry <= workStart && back >= workEnd) holdsWork = YES;
+        if ([event[@"class"] intValue] == SP_CLASS_FRAME && entry <= workStart && back >= workEnd && [event[@"fields"][@"capture"] isEqual:@NO]) {
+            holdsWork = YES;
+        }
     }
-    check(holdsWork, [NSString stringWithFormat:@"a turn that ran 2 ms of work is stored from its wake to its wait around that work, got %@",
+    check(holdsWork, [NSString stringWithFormat:@"a turn that ran 2 ms of work is stored from its wake to its wait around that work with capture false, got %@",
         [turnEvents valueForKey:@"name"]]);
     // A heartbeat that the watch sends while the run loop runs a turn is answered by that turn and wakes the run loop no more: the
     // run loop wakes once for the block of the worker and once for the stop, which is sent after the answer.

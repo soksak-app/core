@@ -5590,15 +5590,19 @@
           "return_ns": {
             "type": "string",
             "pattern": "^[1-9][0-9]*$"
+          },
+          "capture": {
+            "type": "boolean"
           }
         },
         "required": [
           "entry_ns",
-          "return_ns"
+          "return_ns",
+          "capture"
         ],
         "additionalProperties": false
       },
-      "description": "A turn of the main run loop that started at a wake and ended in a wait, stored while the class frame stores its debug events (docs/spec/logging.md#entrances): the times of that wake and that wait on the monotonic clock of the records."
+      "description": "A turn of the main run loop that started at a wake and ended in a wait, stored while the class frame stores its debug events (docs/spec/logging.md#entrances): the times of that wake and that wait on the monotonic clock of the records, and capture, whether the turn ran work of the recording of a check."
     },
     "native.memory.pressure": {
       "layer": "native",

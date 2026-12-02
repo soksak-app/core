@@ -45,12 +45,13 @@ static _Atomic uint64_t turnEntry;
 
 // Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its debug events
 // (docs/spec/logging.md#entrances), so the log tells the work that the system frameworks run on the main thread from the steps of a host.
-static void storeTurn(uint64_t waited) {
+// capture says that the turn ran work of the recording of a check, which a check that records an idle window tells from work.
+static void storeTurn(uint64_t waited, bool capture) {
     uint64_t entry = atomic_exchange(&turnEntry, 0);
     if (entry == 0 || !sp_event_gate(SP_CLASS_FRAME, SP_EVENT_DEBUG)) return;
-    char fields[96];
-    snprintf(fields, sizeof fields, "{\"entry_ns\":\"%llu\",\"return_ns\":\"%llu\"}", (unsigned long long)entry,
-        (unsigned long long)waited);
+    char fields[112];
+    snprintf(fields, sizeof fields, "{\"entry_ns\":\"%llu\",\"return_ns\":\"%llu\",\"capture\":%s}", (unsigned long long)entry,
+        (unsigned long long)waited, capture ? "true" : "false");
     sp_event(SP_CLASS_FRAME, SP_EVENT_DEBUG, "native.main.turn", fields);
 }
 
@@ -68,8 +69,9 @@ static void observeRunLoop(void) {
             uint64_t now = sp_mono_ns();
             atomic_store(&lastAnswer, now);
             atomic_store(&runLoopWaits, true);
-            storeTurn(now);
-            sp_observe_delivered(atomic_exchange(&captureWork, false) ? "stall_watch.capture_turns" : "stall_watch.turns");
+            bool capture = atomic_exchange(&captureWork, false);
+            storeTurn(now, capture);
+            sp_observe_delivered(capture ? "stall_watch.capture_turns" : "stall_watch.turns");
         });
         sp_observe_run_loop("stall_watch.wakes", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{
             uint64_t now = sp_mono_ns();
