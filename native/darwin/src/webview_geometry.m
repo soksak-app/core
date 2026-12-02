@@ -681,6 +681,8 @@ void sp_view_give_up_keyboard(void *handle) {
     if ([first isKindOfClass:NSView.class] && [(NSView *)first isDescendantOf:view]) [window makeFirstResponder:window.contentView];
 }
 
+static void giveUpHiddenKeyboard(NSView *surface, NSWindow *window);
+
 void sp_surface_close(void *handle) {
     NSCAssert(NSThread.isMainThread, @"surface closure requires the UI thread");
     SPSurfaceHost *surface = (SPSurfaceHost *)handle;
@@ -691,6 +693,7 @@ void sp_surface_close(void *handle) {
     SPKeyboardMove *move = window ? objc_getAssociatedObject(window, &keyboardMoveKey) : nil;
     if (move.surface == surface) move.surface = nil;
     sp_view_give_up_keyboard(surface);
+    if (window) giveUpHiddenKeyboard(surface, window);
     [surface removeFromSuperview];
     [surface release];
 }
@@ -1156,6 +1159,17 @@ void webviewGetFrame(void *handle, double *out) {
 @end
 
 static const char hiddenResponderKey;
+
+// A hide that left the first responder of a surface in a hidden view leaves the keyboard with the window, where a key is delivered to
+// no view, and the surface takes it back when it shows. A close ends that surface, so the workbench takes the keyboard in that turn,
+// unless a move waits for the release of a press, which decides where the keyboard goes.
+static void giveUpHiddenKeyboard(NSView *surface, NSWindow *window) {
+    SPHiddenResponder *held = objc_getAssociatedObject(surface, &hiddenResponderKey);
+    if (!held || window.firstResponder != window) return;
+    objc_setAssociatedObject(surface, &hiddenResponderKey, nil, OBJC_ASSOCIATION_RETAIN);
+    if (objc_getAssociatedObject(window, &keyboardPendingKey)) return;
+    giveKeyboardAfterPress(window, ^{ focusWorkbenchNow(window); });
+}
 
 // Records a visibility change of a surface that held the keyboard or that moved the keyboard as native.surface.hidden: whether the
 // surface was hidden before, the classes of the first responder before and after the change, of the view of the handle and of the

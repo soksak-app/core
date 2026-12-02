@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-125: A surface that closes while its hide left the keyboard with the window gives the keyboard to the workbench, so a key typed after a placement removed it runs its command.
 - F1774-124: The drawing page of the surface layout test posts its drawing notice before the number of its update, so the next preparation of the test arrives after the notice.
 
 ## 2026-12-02
