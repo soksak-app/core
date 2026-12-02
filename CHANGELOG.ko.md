@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1773-1, F1773-2: 실패한 파일의 request 기록을 확인하고 닫았다; scheme handler가 각 task에 시작 때 답하므로 request stop log 항목은 닫았다.
 - F1776-1: tab notice 점 제거를 main에서 확인하고 닫았다; mygo의 tab notice(F1776)는 main에서 통과한다.
 - F1774-116-2: Go host에서 layout의 preparation과 presentation은 surface native 작업을 step 안의 step 없이 실행한다.
 - F1774-116-1: Go host에서 surface native view 읽기는 main thread step을 실행하지 않는다.
