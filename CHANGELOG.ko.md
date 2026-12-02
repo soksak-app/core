@@ -3,6 +3,9 @@
 
 [English](CHANGELOG.md)
 
+## 2026-12-03
+- F1774-124: surface layout test 의 drawing page 가 drawing 알림을 update 번호보다 먼저 보내서, test 의 다음 preparation 이 알림 뒤에 온다.
+
 ## 2026-12-02
 - F1774-122, F1774-123: test inventory 가 이날 완료한 항목을 연결하고, event class table 이 새 native record 두 개를 포함하고, language adapter test 의 cold-build case 는 build 를 load 가 높은 기계도 지키는 test limit 보다 길게 둔다.
 - F745, F744, F735: 다시 통과하는 단위 테스트로 완료했다. window check는 release 전의 전체 window 실행에서 돈다.

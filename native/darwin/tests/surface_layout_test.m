@@ -439,10 +439,12 @@ static void checkDrawnPresentation(WKWebViewConfiguration *configuration) {
     [view evaluateJavaScript:@"window.update = 0; const tick = () => { if (window.stopped) return; window.update += 1; webkit.messageHandlers.frames.postMessage(window.update);"
         " requestAnimationFrame(tick); }; requestAnimationFrame(tick);" completionHandler:nil];
     eventWait(@"the page counts its rendering updates", ^BOOL { return updates.last > 2; });
-    // The page draws the preparation and names it in the animation frame of the next rendering update.
+    // The page draws the preparation and names it in the animation frame of the next rendering update. It posts the drawing notice
+    // before the number of the update, and the messages of a page arrive in their order, so a check that has read the number has
+    // also delivered the notice: a preparation that the check starts then arrives after the notice.
     NSString *(^draw)(uint64_t, NSString *) = ^NSString *(uint64_t ticket, NSString *color) {
         return [NSString stringWithFormat:@"document.body.style.background = '%@'; requestAnimationFrame(() => {"
-            " webkit.messageHandlers.frames.postMessage(-window.update); webkit.messageHandlers.surfaceDrawn.postMessage(%llu); });",
+            " webkit.messageHandlers.surfaceDrawn.postMessage(%llu); webkit.messageHandlers.frames.postMessage(-window.update); });",
             color, ticket];
     };
 
