@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1762-1: design-hosts gives every host the one fixture root `soksak-check-design/test-project`, and the check passes on the three applications.
 - F1774-136: A diagnostic build accepts `--system-notifications off`, which starts no notification center and reports the authorization `off`; the window checks start the check applications with it, so no check asks for a notification permission.
 - F1774-134: The main page registers on a WebKit without `AllowMultipleCommitLayerTreePending`, such as the one of macOS 15, which keeps the order of commits without it.
 - F1762-1: `diagnostics.fixture` takes an optional absolute `root`, and design-hosts gives every host a root of the same length, so the settings show paths of the same text length.

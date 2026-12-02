@@ -6,8 +6,9 @@
 // hosts under the style of the computer and reads no style.
 import assert from "node:assert/strict";
 import { readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
 
 import { APPS, holdCovered, open, requiresAll } from "@soksak/window-check/app.mjs";
 import { DESIGN_TOLERANCE, designDifferences } from "@soksak/window-check/design-rects.mjs";
@@ -100,17 +101,15 @@ async function walk(t, s, states) {
   // fresh deliberately reloads the workbench. Install the shared diagnostic
   // provider afterwards, preserving the public settings of that preparation.
   const settings = (await s.get("core.settings")).common;
-  // The settings show the root of the project, so every host opens a root of the same text length: a folder beside the
-  // configuration folders whose name differs only in the digit of the host (docs/spec/endpoint.md).
-  const root = join(dirname(s.app.configDir), `soksak-check-design-${Object.keys(APPS).indexOf(s.app.name)}`);
-  await s.request("diagnostics.fixture", { settings, debugEntries: DEBUG_ENTRIES, root });
+  // The settings show the root of the project and its name, so every host opens the same root, which the file removes after its
+  // tests (docs/spec/endpoint.md).
+  await s.request("diagnostics.fixture", { settings, debugEntries: DEBUG_ENTRIES, root: DESIGN_ROOT });
   s.cleanupSteps(
     async () => {
       await s.run("core.debug.close");
     },
     async () => {
       await s.request("diagnostics.fixture", { settings });
-      rmSync(root, { recursive: true, force: true });
     },
   );
   // The fixture opened the project again on the new-space layout, whose tabs are placeholders, so the walk puts the layout probe
@@ -202,6 +201,11 @@ async function walk(t, s, states) {
   await read("card sidebar");
   await shown("at the end");
 }
+
+// The root of the fixture project of every host: one folder beside the configuration folders, removed after every host returned to its
+// own fixture project.
+const DESIGN_ROOT = join(process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), "soksak-check-design", "test-project");
+after(() => rmSync(dirname(DESIGN_ROOT), { recursive: true, force: true }));
 
 if (requiresAll(process.env)) test("every host places each workbench element of each state at the same place", { timeout: 900000 }, async (t) => {
   const readings = {};
