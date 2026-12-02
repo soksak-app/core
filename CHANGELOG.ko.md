@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-113: native callback 테스트는 `native_drawn_done` 이후 ABI가 선언하는 base callback 45개를 기대한다. 검증: 테스트가 변경 전 개수에서 실패했고 변경 후 통과한다.
 - F1774-112: native 라이브러리는 `native.main.turn`을 trace level로 저장한다. 그래서 main run loop의 turn을 읽는 check만 그것을 저장하고, window check run의 class frame은 볼륨 예산 안에 머문다. 검증: native stall watch 테스트가 변경 전 debug 정책에서 저장된 turn으로 실패했고 변경 후 통과한다.
 - F1774-109-3: e2e/plain-view는 드래그의 늦은 단계와 content interval마다 display refresh부터 content frame까지의 고리 중 시간을 쓴 곳을 적는다. 그래서 풀 실행의 실패만으로 다시 실행하지 않고 볼 곳을 알 수 있다.
 - F1774-109-2: Go와 Rust host에서 `diagnostics.drag`의 각 단계는 그 단계를 맞춘 refresh `[target, callback]`을 싣고, 드래그는 그것을 `refreshes`로 답한다. 그래서 늦은 단계가 display refresh가 늦은 것인지, main thread callback이 늦은 것인지, 전송이 늦은 것인지 구분된다. 검증: 두 host의 contract 테스트가 변경 전 build에 실패했고 변경 후 통과한다.

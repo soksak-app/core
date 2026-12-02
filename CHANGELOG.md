@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-113: The native callback test expects the 45 base callbacks that the ABI declares since `native_drawn_done`. Validation: the test failed on the count before the change and passes after it.
 - F1774-112: The native library stores `native.main.turn` at the level trace, so only the checks that read the turns of the main run loop store them, and the class frame of a window check run stays within its budget of the volume. Validation: the native stall watch test failed on a turn stored under the debug policy before the change and passes after it.
 - F1774-109-3: e2e/plain-view names for each late step and content interval of the drag the link of the chain from the display refresh to the content frame that took the time, so a failure of a full run tells where to look without another run.
 - F1774-109-2: Each step of `diagnostics.drag` carries the refresh that paced it, `[target, callback]`, which the drag answers as `refreshes`, in the Go and Rust hosts, so a late step tells a late refresh of the display from a late callback on the main thread and a late send. Validation: the contract tests of both hosts failed to build before the change and pass after it.
