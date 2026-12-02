@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-134: The main page registers on a WebKit without `AllowMultipleCommitLayerTreePending`, such as the one of macOS 15, which keeps the order of commits without it.
 - F1762-1: `diagnostics.fixture` takes an optional absolute `root`, and design-hosts gives every host a root of the same length, so the settings show paths of the same text length.
 - F1774-133: The test of a `sok` run that a signal ends declares the contract case `cli.test-run.signal-names-time-and-output`.
 - F1774-132: The test of the end of the services of ended runs moves to the macOS tests, since it reads the process table of macOS.

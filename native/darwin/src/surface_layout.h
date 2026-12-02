@@ -113,7 +113,7 @@ void surfaceLayoutAfterPresentation(void *mainWebview, void (^done)(void));
 // Registers mainWebview as the main page of window for the drawing presentation of its preparations
 // (docs/spec/native-surfaces.md#drawing-presentation): it adds the script message handler surfaceDrawn, through which the page
 // names each preparation whose drawing a rendering update shows, and turns off the WebKit feature
-// AllowMultipleCommitLayerTreePending. It returns NULL, or the reason that the registration failed. A second registration of
+// AllowMultipleCommitLayerTreePending where WebKit has it. It returns NULL, or the reason that the registration failed. A second registration of
 // the same pair does nothing.
 const char *surfaceLayoutWatchDrawn(void *window, void *mainWebview);
 // Calls done once on the main thread after the main page of window presented the rendering update that shows the drawing of

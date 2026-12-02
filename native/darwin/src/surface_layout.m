@@ -1209,11 +1209,12 @@ const char *surfaceLayoutWatchDrawn(void *window, void *handle) {
     if (registered == main) return NULL;
     if (registered) return "the window already has another main page";
     readFeatures();
-    if (!multipleCommits) return "WebKit has no feature AllowMultipleCommitLayerTreePending";
     // The drawing presentation judges a presentation update by the order of the drawing notice and the commits of the web
     // content process: with this feature the UI process lets that process begin a rendering update while an earlier commit is
-    // still pending, so a notice could precede the commit of an update that does not show the drawing.
-    [main.configuration.preferences _setEnabled:NO forFeature:multipleCommits];
+    // still pending, so a notice could precede the commit of an update that does not show the drawing. A WebKit without the
+    // feature, such as the one of macOS 15, predates it and starts no rendering update before the UI process received the
+    // previous commit, so it keeps that order with nothing to turn off.
+    if (multipleCommits) [main.configuration.preferences _setEnabled:NO forFeature:multipleCommits];
     // Web views of one configuration share its controller, which takes one handler of a name; the handler finds the window of each
     // message by its web view.
     WKUserContentController *controller = main.configuration.userContentController;
