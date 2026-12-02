@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1233: Verified as complete: the step `Wails host tests` of the `macos-wailsv3` job passed in a CI run that holds the rewritten test.
 - F1283, F1283-2, F1282: Verified as complete: the documents check reports no missing heading, and the linux-node CI job passed on a run that holds the change of F1282.
 - F1774-109-5: Each late content interval of a drag states the half-speed inputs of WebKit in force in it and the inputs without a record (`halfSpeedStates` and `lateLinks` of the window-check layout timing), and e2e/plain-view reads the window modification, power and occlusion states for it. Validation: the layout timing unit test failed to import `halfSpeedStates` before the change and passes after it.
 - F1774-109-6: A policy that opens the class lifecycle after a policy that closed it stores the window modification state and the power state in force again (`sp_event_on_policy`), so a check that declares its policy after the start reads them. Validation: the native activity observer test found no state record after the policy that opened the class before the change and reads each state once after it.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1233: 완료로 검증했다. 재정비된 테스트를 포함한 CI 실행에서 `macos-wailsv3` 작업의 `Wails host tests` 단계가 통과했다.
 - F1283, F1283-2, F1282: 완료로 검증했다. 문서 검사는 missing heading을 보고하지 않고, linux-node CI 작업은 F1282의 변경을 포함한 실행에서 통과했다.
 - F1774-109-5: drag의 늦은 content 간격마다 그 안에서 유효한 WebKit의 절반 속도 입력과 기록이 없는 입력을 적는다(window-check layout timing의 `halfSpeedStates`와 `lateLinks`). e2e/plain-view는 이를 위해 window modification, power, 가려짐 상태를 읽는다. 검증: layout timing 단위 테스트가 변경 전 `halfSpeedStates`를 import하지 못했고 변경 후 통과한다.
 - F1774-109-6: class lifecycle을 닫은 policy 뒤에 그것을 여는 policy는 유효한 window modification 상태와 power 상태를 다시 저장한다(`sp_event_on_policy`). 그래서 시작 뒤에 policy를 선언하는 check도 그것을 읽는다. 검증: native activity observer 테스트가 변경 전 class를 여는 policy 뒤에 상태 기록을 찾지 못했고 변경 후 각 상태를 한 번 읽는다.
