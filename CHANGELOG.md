@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-115: A closed window releases its main page and the user content controller of the page: the registration of the drawing presentation holds the page weakly and removes the handler `surfaceDrawn` at the close of the window. Validation: the native window release test waited without end before the change and passes after it.
 - F1774-113: The native callback test expects the 45 base callbacks that the ABI declares since `native_drawn_done`. Validation: the test failed on the count before the change and passes after it.
 - F1774-112: The native library stores `native.main.turn` at the level trace, so only the checks that read the turns of the main run loop store them, and the class frame of a window check run stays within its budget of the volume. Validation: the native stall watch test failed on a turn stored under the debug policy before the change and passes after it.
 - F1774-109-3: e2e/plain-view names for each late step and content interval of the drag the link of the chain from the display refresh to the content frame that took the time, so a failure of a full run tells where to look without another run.

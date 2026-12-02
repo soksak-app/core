@@ -1145,16 +1145,34 @@ void surfaceLayoutAfterPresentation(void *handle, void (^done)(void)) {
     }];
 }
 
-// The main page of each registered window, keyed by the window, and the window of each main page, keyed by the page. The close
-// of a window removes both.
-static NSMutableDictionary<NSValue *, NSValue *> *drawnPages;
-static NSMutableDictionary<NSValue *, NSValue *> *drawnOwners;
+// The registration of the main page of a window: the page, held weakly because the framework that created the window releases it,
+// which can come before the close of its window, and the user content controller of the page, which holds the handler surfaceDrawn
+// until the close of the window removes the handler.
+@interface SPDrawnPage : NSObject {
+    id _page;
+}
+@property(nonatomic, retain) WKUserContentController *controller;
+- (WKWebView *)page;
+- (void)setPage:(WKWebView *)page;
+@end
+@implementation SPDrawnPage
+- (WKWebView *)page { return objc_loadWeak(&_page); }
+- (void)setPage:(WKWebView *)page { objc_storeWeak(&_page, page); }
+- (void)dealloc {
+    objc_storeWeak(&_page, nil);
+    [_controller release];
+    [super dealloc];
+}
+@end
+
+// The registration of the main page of each registered window, keyed by the window. The close of a window removes it.
+static NSMutableDictionary<NSValue *, SPDrawnPage *> *drawnPages;
 
 // Marks a user content controller that holds the handler surfaceDrawn.
 static const char drawnHandlerKey;
 
 static WKWebView *drawnPage(void *owner) {
-    return drawnPages[[NSValue valueWithPointer:owner]].nonretainedObjectValue;
+    return [drawnPages[[NSValue valueWithPointer:owner]] page];
 }
 
 // Receives the message surfaceDrawn of a main page: its body is the ticket of the preparation whose drawing the rendering
@@ -1166,7 +1184,10 @@ static void drawnMarked(void *owner, uint64_t ticket);
 
 @implementation SPDrawnHandler
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    NSValue *owner = drawnOwners[[NSValue valueWithNonretainedObject:message.webView]];
+    NSValue *owner = nil;
+    for (NSValue *window in drawnPages) {
+        if ([drawnPages[window] page] == message.webView) owner = window;
+    }
     if (!owner) {
         sp_log_error("surface layout", "a drawing notice came from a web view that is no registered main page");
         return;
@@ -1184,7 +1205,7 @@ const char *surfaceLayoutWatchDrawn(void *window, void *handle) {
     NSCAssert(NSThread.isMainThread, @"surface layout requires the UI thread");
     WKWebView *main = (WKWebView *)handle;
     NSValue *key = [NSValue valueWithPointer:window];
-    WKWebView *registered = drawnPages[key].nonretainedObjectValue;
+    WKWebView *registered = [drawnPages[key] page];
     if (registered == main) return NULL;
     if (registered) return "the window already has another main page";
     readFeatures();
@@ -1201,9 +1222,10 @@ const char *surfaceLayoutWatchDrawn(void *window, void *handle) {
         objc_setAssociatedObject(controller, &drawnHandlerKey, @YES, OBJC_ASSOCIATION_RETAIN);
     }
     if (!drawnPages) drawnPages = [[NSMutableDictionary alloc] init];
-    if (!drawnOwners) drawnOwners = [[NSMutableDictionary alloc] init];
-    drawnPages[key] = [NSValue valueWithNonretainedObject:main];
-    drawnOwners[[NSValue valueWithNonretainedObject:main]] = key;
+    SPDrawnPage *registration = [[[SPDrawnPage alloc] init] autorelease];
+    registration.page = main;
+    registration.controller = controller;
+    drawnPages[key] = registration;
     return NULL;
 }
 
@@ -1327,10 +1349,20 @@ static void drawnMarked(void *owner, uint64_t ticket) {
 // Removes the registration of the main page of a closing window and its waits; a request that waits fails.
 static void forgetDrawnPage(void *window) {
     NSValue *key = [NSValue valueWithPointer:window];
-    NSValue *main = drawnPages[key];
-    if (!main) return;
-    [drawnOwners removeObjectForKey:main];
+    SPDrawnPage *registration = [[drawnPages[key] retain] autorelease];
+    if (!registration) return;
     [drawnPages removeObjectForKey:key];
+    // The controller holds the handler until it is removed, and WebKit keeps a controller with a handler, so the handler of the
+    // controller of the closing window is removed when no other registered window shares that controller.
+    WKUserContentController *controller = registration.controller;
+    BOOL shared = NO;
+    for (SPDrawnPage *other in drawnPages.allValues) {
+        if (other.controller == controller) shared = YES;
+    }
+    if (!shared) {
+        [controller removeScriptMessageHandlerForName:@"surfaceDrawn"];
+        objc_setAssociatedObject(controller, &drawnHandlerKey, nil, OBJC_ASSOCIATION_RETAIN);
+    }
     for (SPDrawnWait *wait in [[drawnWaits copy] autorelease]) {
         if (wait.owner != window) continue;
         wait.ended = YES;

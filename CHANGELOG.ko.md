@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-115: 닫힌 창은 main page와 그 page의 user content controller를 해제한다. drawing presentation의 등록은 page를 weak으로 가지고, 창을 닫을 때 handler `surfaceDrawn`을 제거한다. 검증: native window release 테스트가 변경 전 끝없이 기다렸고 변경 후 통과한다.
 - F1774-113: native callback 테스트는 `native_drawn_done` 이후 ABI가 선언하는 base callback 45개를 기대한다. 검증: 테스트가 변경 전 개수에서 실패했고 변경 후 통과한다.
 - F1774-112: native 라이브러리는 `native.main.turn`을 trace level로 저장한다. 그래서 main run loop의 turn을 읽는 check만 그것을 저장하고, window check run의 class frame은 볼륨 예산 안에 머문다. 검증: native stall watch 테스트가 변경 전 debug 정책에서 저장된 turn으로 실패했고 변경 후 통과한다.
 - F1774-109-3: e2e/plain-view는 드래그의 늦은 단계와 content interval마다 display refresh부터 content frame까지의 고리 중 시간을 쓴 곳을 적는다. 그래서 풀 실행의 실패만으로 다시 실행하지 않고 볼 곳을 알 수 있다.
