@@ -387,7 +387,7 @@ impl port::Frontend for Frontend {
             soksak_host::platform::current()?.after_drawn(
                 window as soksak_host::platform::Handle,
                 ticket,
-                Box::new(move |presented| done(presented)),
+                done,
             )
         })
         .map_err(port::Error::from)?;

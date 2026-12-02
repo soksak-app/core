@@ -223,11 +223,7 @@ impl port::Frontend for Frontend {
         let window = self.native_window()?;
         soksak_host::platform::current()
             .and_then(|platform| {
-                platform.after_drawn(
-                    window as soksak_host::platform::Handle,
-                    ticket,
-                    Box::new(move |presented| done(presented)),
-                )
+                platform.after_drawn(window as soksak_host::platform::Handle, ticket, done)
             })
             .map_err(port::Error::from)
     }
