@@ -319,12 +319,26 @@ int main(void) { @autoreleasepool {
     check(sp_observe_count("stall_watch.turns") > turnsBetween && turnsBetween >= turnsBefore,
         [NSString stringWithFormat:@"a turn of other work is a turn, got %llu", sp_observe_count("stall_watch.turns") - turnsBetween]);
     // Each turn of the main run loop that started at a wake is stored as `native.main.turn` from its wake to its wait while the class
-    // frame stores its debug events, so the log tells the work that AppKit and WebKit ran on the main thread from the steps of a host.
-    // The record names whether the turn ran work of the recording of a check (capture), so a check that records an idle window tells
-    // the turns that its recording causes from the turns of work.
+    // frame stores its trace events, so the log tells the work that AppKit and WebKit ran on the main thread from the steps of a host.
+    // A turn runs at each display refresh of a drawing window, so the record is a trace event and a policy that stores the debug events
+    // of the class frame stores no turn. The record names whether the turn ran work of the recording of a check (capture), so a check
+    // that records an idle window tells the turns that its recording causes from the turns of work.
     const int8_t frameDebug[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_DEBUG};
+    const int8_t frameTrace[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_TRACE};
     const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
     check(sp_event_set_policy(frameDebug), @"the policy stores the debug events of the class frame");
+    NSArray<NSDictionary *> *debugEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        onWorker(^{
+            sendToMain(^{ atomic_store(&waitArmed, 1); });
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn under the debug policy ends with the stop of the run");
+    });
+    check(![[debugEvents valueForKey:@"name"] containsObject:@"native.main.turn"],
+        [NSString stringWithFormat:@"a policy that stores the debug events of the class frame stores no turn, got %@", [debugEvents valueForKey:@"name"]]);
+    check(sp_event_set_policy(frameTrace), @"the policy stores the trace events of the class frame");
     __block uint64_t captureStart = 0, captureEnd = 0;
     NSArray<NSDictionary *> *captureEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);

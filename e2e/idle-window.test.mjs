@@ -38,8 +38,12 @@ const FRAME_CHANGE_UPDATE_NS = 5_000_000_000n;
 const WEB_CONTENT_TERMINATION_WATCHDOG_NS = 30_000_000_000n;
 /** The longest wait of one recording that waits for the release, below the 10 s bound of a window request. */
 const WAIT_STEP_NS = 8_000_000_000n;
-/** The policy of the check stores every class at the level debug, so a record of any work in the span is stored. */
-const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "debug" };
+/**
+ * The policy of the check stores every class at the level debug, so a record of any work in the span is stored, and the class frame at
+ * the level trace, which stores each turn of the main run loop (`native.main.turn`), so a turn of work that writes no other record is
+ * stored too.
+ */
+const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "trace" };
 /**
  * The records that the check itself causes in the span. A record enters this list only when a run of the check shows that the check
  * caused it: the span starts at the answer of diagnostics.clock, whose call the host records when it answers, and the recording of the

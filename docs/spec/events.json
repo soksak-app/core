@@ -5578,7 +5578,7 @@
     "native.main.turn": {
       "layer": "native",
       "class": "frame",
-      "level": "debug",
+      "level": "trace",
       "fields": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",

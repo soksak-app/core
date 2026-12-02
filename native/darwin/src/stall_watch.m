@@ -43,16 +43,17 @@ void sp_stall_mark_capture_work(void) { atomic_store(&captureWork, true); }
 // The time of the wake that started the current turn of the main run loop, or 0 before the first wake that the watch observed.
 static _Atomic uint64_t turnEntry;
 
-// Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its debug events
+// Stores the turn that ends in a wait as `native.main.turn`, from its wake to its wait, while the class frame stores its trace events
 // (docs/spec/logging.md#entrances), so the log tells the work that the system frameworks run on the main thread from the steps of a host.
+// A turn runs at each display refresh of a drawing window, so the record is a trace event, which only a check that reads it stores.
 // capture says that the turn ran work of the recording of a check, which a check that records an idle window tells from work.
 static void storeTurn(uint64_t waited, bool capture) {
     uint64_t entry = atomic_exchange(&turnEntry, 0);
-    if (entry == 0 || !sp_event_gate(SP_CLASS_FRAME, SP_EVENT_DEBUG)) return;
+    if (entry == 0 || !sp_event_gate(SP_CLASS_FRAME, SP_EVENT_TRACE)) return;
     char fields[112];
     snprintf(fields, sizeof fields, "{\"entry_ns\":\"%llu\",\"return_ns\":\"%llu\",\"capture\":%s}", (unsigned long long)entry,
         (unsigned long long)waited, capture ? "true" : "false");
-    sp_event(SP_CLASS_FRAME, SP_EVENT_DEBUG, "native.main.turn", fields);
+    sp_event(SP_CLASS_FRAME, SP_EVENT_TRACE, "native.main.turn", fields);
 }
 
 static void observeRunLoop(void) {
