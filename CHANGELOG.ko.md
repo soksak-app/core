@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-98-1: Tauri host에서 panic한 preparation의 default는 이유를 `default:`로 적으므로 event source check가 통과한다. 검증: `make check-events`.
 - F1774-43: F1774-96부터 F1774-99까지 뒤 e2e/workbench-capture 세 번에서 wailsv3와 tauriv2의 늦은 commit은 없었다. mygo의 늦은 commit 하나는 render server의 답을 24.9 ms 기다렸고, 별도 probe program은 이 repository의 application이 하나도 돌지 않을 때 render server가 최대 49 ms 멈추는 것을 쟀으므로, 이 항목은 측정 machine의 render server가 두 display 주기 안에 답할 때까지 보류된다. F1774-89는 완료되고 F1774-92는 닫힌다.
 - F1774-99: window composition이 창 배경으로 움직이기를 끄므로, web view의 frame 변경이 더 이상 layout 커밋에서 AppKit이 창의 drag shape를 window server에 보내게 하지 않고, 커밋은 window-server fence를 기다리지 않는다. 검증: `native/darwin/tests/window_cursor_rects_test.m` (Red: `the window composition turns moving by the window background off`)와 wailsv3 view drag의 lldb 기록.
 - F1774-98: Tauri host는 `sync_surfaces`와 `present_surfaces`를 command table 밖에서 실행하고 그 응답을 main thread에서 보내므로, custom-protocol responder는 runtime worker와 main thread turn 세 번을 기다리지 않고 응답의 response, data, end를 main thread의 한 turn에서 실행한다. 검증: `packages/host/tauriv2/tests/surface_layout/bindings_test.rs` (Red: `the_layout_commands_reply_from_the_main_thread_and_not_from_a_runtime_task`), Tauri host의 library test와 host contract case check.

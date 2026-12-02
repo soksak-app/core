@@ -1502,7 +1502,7 @@ fn main_reply(invoke: Invoke) -> bool {
                         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             surfaces::sync(&window, request)
                         }))
-                        // The panic hook records the message of the panic; the reply tells the page that the command ended
+                        // default: the panic hook records the message of the panic; the reply tells the page that the command ended
                         // without a result.
                         .unwrap_or_else(|_| Err("sync_surfaces panicked".to_string()));
                         call.finish(&["window", "request"], &result);
