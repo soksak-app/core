@@ -1643,7 +1643,7 @@ func (s *Surfaces) PresentSurfaces(req PresentRequest) ([]Placement, error) {
 					if view == nil {
 						return fmt.Errorf("surface %q closed before presentation", p.ID)
 					}
-					view.SetHidden(!p.Visible)
+					view.setHiddenOnUI(!p.Visible)
 				}
 				return s.joinViewsForPresentRequest(win.NativeWindow(), req, req.Placements)
 			})
@@ -2083,7 +2083,8 @@ func createLogicalSurface(create func() (unsafe.Pointer, error), owner *Surfaces
 
 // apply creates, moves and removes the surface views, and returns the ids whose views were removed. The caller ends the shells after that
 // outside this thread. SyncSurfaces checked the request with
-// CheckSyncRequest before it started the layout.
+// CheckSyncRequest before it started the layout. apply runs in the callback of the beginning of the layout, which the main thread waits
+// for, so it runs each native operation of a view directly (runOnUI), without a step inside that callback.
 func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, error) {
 	if !req.Settled {
 		s.run(true)
@@ -2106,7 +2107,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 	rollback := func() {
 		for _, id := range created {
 			if view := s.views[id]; view != nil {
-				s.closeRegisteredSurface(mainThreadStep, view)
+				s.closeRegisteredSurface(runOnUI, view)
 				delete(s.views, id)
 			}
 		}
@@ -2119,7 +2120,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		made := view == nil
 		if made {
 			var err error
-			view, err = s.createRegisteredSurface(mainThreadStep, surface.ID, func() (unsafe.Pointer, error) {
+			view, err = s.createRegisteredSurface(runOnUI, surface.ID, func() (unsafe.Pointer, error) {
 				handle, err := system.CreateSurface(win.NativeWindow())
 				// The surface host of a dialog surface stays above every surface host made after it (docs/spec/plugins.md#dialogs).
 				if err != nil || !IsDialogSurface(surface.ID) {
@@ -2166,7 +2167,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		}
 		// Newly created native surfaces start hidden; existing visible surfaces remain visible through preparation. A surface hides before
 		// its view, because a surface that hides notes what held the keyboard inside it and gives it back when it shows.
-		prepareSurfaceVisibility(item.visible, item.view.SetHidden)
+		prepareSurfaceVisibility(item.visible, item.view.setHiddenOnUI)
 		if err := s.syncView(item.id, item.view.NativeView(), item.decl.Plugin, item.decl.Composition.Page, item.visible, start); err != nil {
 			return nil, nil, err
 		}
@@ -2176,7 +2177,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 		// transaction, which was built before the surface existed, so the preparation places it in its box here, and the element of the
 		// next frame keeps that place.
 		if item.visible && (framework.MainPage() || item.created) {
-			item.view.SetBounds(item.aligned.X, item.aligned.Y, item.aligned.W, item.aligned.H)
+			item.view.setBoundsOnUI(item.aligned.X, item.aligned.Y, item.aligned.W, item.aligned.H)
 		}
 		placement := seatedPlacement(item.id, placedRect(item.view, item.aligned, item.visible), item.visible, item.scale)
 		PerformanceSurface("placed", item.id, &placement)
@@ -2196,7 +2197,7 @@ func (s *Surfaces) apply(win Frontend, req SyncRequest) ([]string, []Placement, 
 			s.windowChanged()
 		})
 		s.images.EndGeneration(id)
-		s.closeRegisteredSurface(mainThreadStep, view)
+		s.closeRegisteredSurface(runOnUI, view)
 		delete(s.views, id)
 		s.mu.Lock()
 		delete(s.compositions, id)
@@ -2306,27 +2307,41 @@ func (v *nativeWebview) SetURL(url string) error {
 }
 
 func (v *nativeWebview) SetBounds(x, y, width, height float64) {
-	mainThreadStep(func() {
-		if v.handle != nil {
-			if v.logical {
-				system.SetSurfaceBounds(v.handle, x, y, width, height)
-			} else {
-				system.SetWebviewBounds(v.handle, x, y, width, height)
-			}
-		}
-	})
+	mainThreadStep(func() { v.setBoundsOnUI(x, y, width, height) })
 }
 
+// setBoundsOnUI sets the frame of the native view. It runs on the UI thread, so a caller that already runs there sets it without a
+// step inside its step.
+func (v *nativeWebview) setBoundsOnUI(x, y, width, height float64) {
+	if v.handle == nil {
+		return
+	}
+	if v.logical {
+		system.SetSurfaceBounds(v.handle, x, y, width, height)
+	} else {
+		system.SetWebviewBounds(v.handle, x, y, width, height)
+	}
+}
+
+// runOnUI runs task directly: its caller already runs on the UI thread, in a step of the main thread or in a native callback that the
+// main thread waits for.
+func runOnUI(task func()) { task() }
+
 func (v *nativeWebview) SetHidden(hidden bool) {
-	mainThreadStep(func() {
-		if v.handle != nil {
-			if v.logical {
-				system.SetSurfaceHiddenHandle(v.handle, hidden)
-			} else {
-				system.SetWebviewHidden(v.handle, hidden)
-			}
-		}
-	})
+	mainThreadStep(func() { v.setHiddenOnUI(hidden) })
+}
+
+// setHiddenOnUI hides or shows the native view. It runs on the UI thread, so a caller that already runs there sets it without a
+// step inside its step.
+func (v *nativeWebview) setHiddenOnUI(hidden bool) {
+	if v.handle == nil {
+		return
+	}
+	if v.logical {
+		system.SetSurfaceHiddenHandle(v.handle, hidden)
+	} else {
+		system.SetWebviewHidden(v.handle, hidden)
+	}
 }
 
 func (v *nativeWebview) setBackground(enabled bool) {

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -104,11 +105,15 @@ func TestAFailedPresentationNoticeCancelsTheLayout(t *testing.T) {
 // ticket and sets the frame of each surface in it, the page draws that layout, and the presentation of the ticket commits it only
 // after the presentation notice of the page called back, with the frame of the preparation unchanged
 // (docs/spec/native-surfaces.md#acceptance-criteria). The surface is the real surface of a real view.
+// The preparation and the presentation run each native operation of a surface in the step of the main thread that they hold, without
+// a step inside that step.
 // contract: surface-layout.commits-the-prepared-geometry-with-its-ticket
+// contract: surface-layout.presentation-runs-no-step-inside-a-step
 func TestTheGeometryOfAPreparationIsCommittedWithItsTicketAfterThePresentationNotice(t *testing.T) {
 	defer testLimit(t, 30*time.Second)()
 	p := realViewProbe(t, Theme{}, nullOriginStart())
-	framework = nestedMainFramework{}
+	nested := &atomic.Int64{}
+	framework = nestingFramework{nested: nested}
 	window := &openFrontend{noticeFrontend: noticeFrontend{notices: make(chan func(error), 1)}, native: p.window}
 	p.s.window = window
 	p.s.first.Do(func() {})
@@ -191,6 +196,9 @@ func TestTheGeometryOfAPreparationIsCommittedWithItsTicketAfterThePresentationNo
 	}
 	if len(placed) != 1 || placed[0].Rect != slot {
 		t.Fatalf("the presentation answers the frames %v read at its commit, want the prepared slot %v", placed, slot)
+	}
+	if count := nested.Load(); count != 0 {
+		t.Fatalf("the preparation and the presentation of one surface ran %d steps inside a step of the main thread, want 0", count)
 	}
 	var frame struct{ X, Y, W, H float64 }
 	runOnMainThread(func() {

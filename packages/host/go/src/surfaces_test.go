@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 	"unsafe"
@@ -1280,6 +1281,21 @@ func (nestedMainFramework) Step(task func()) {
 		return
 	}
 	runOnMainThread(task)
+}
+
+// nestingFramework is a nestedMainFramework that counts the steps that a task of the main thread starts: such a step runs at once,
+// but it is one more step of the framework, with its record, inside the step that started it.
+type nestingFramework struct {
+	nestedMainFramework
+	nested *atomic.Int64
+}
+
+func (f nestingFramework) Step(task func()) {
+	mainGoroutine.Do(func() { runOnMainThread(func() { mainGoroutine.id = goroutineID() }) })
+	if goroutineID() == mainGoroutine.id {
+		f.nested.Add(1)
+	}
+	f.nestedMainFramework.Step(task)
 }
 
 // realLayoutSurfaces returns the surfaces of a real window with its main page, whose window hands each presentation notice that the

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-116-2: Go host에서 layout의 preparation과 presentation은 surface native 작업을 step 안의 step 없이 실행한다.
 - F1774-116-1: Go host에서 surface native view 읽기는 main thread step을 실행하지 않는다.
 - F1774-116: e2e/plain-view가 drag의 main thread step을 kind와 callback별로 출력한다.
 - F1774-70-5: view drag의 convergence와 card 변경 뒤 content를 40 ms와 100 ms 대신 page rendering 주기 세 개로 판정한다.
