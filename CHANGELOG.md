@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-108: A sok test that a signal ends names the time from the start of the sok to its end and the bytes of its standard output.
 - F1774-110: e2e/progress-notice-ring waits under the reduced motion override for the window to settle after the filter of the notice center before it records.
 - F1774-130: The run audit counts the trace events of each class apart and judges only the other levels against the volume budget.
 - F1774-129: The main thread copies the description of the main run loop for `native.main.due`, because a copy on another thread read a released timer and ended the process.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-108: signal로 끝난 sok 테스트가 sok의 시작부터 끝까지의 시간과 standard output byte 수를 말한다.
 - F1774-110: e2e/progress-notice-ring 은 reduced motion override 아래에서 notice center 의 filter 뒤 window 가 settle 할 때까지 기다린 다음 녹화한다.
 - F1774-130: 실행 audit 이 각 class 의 trace event 를 따로 세고, 다른 level 만 분량 예산으로 판정한다.
 - F1774-129: main thread 가 `native.main.due` 를 위한 main run loop 의 description 을 복사한다. 다른 thread 의 복사가 해제된 timer 를 읽어 process 를 끝냈기 때문이다.

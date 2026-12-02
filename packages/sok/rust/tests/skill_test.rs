@@ -281,3 +281,25 @@ fn the_skill_and_the_instructions_name_the_arrangement_commands() {
         "the instructions of the MCP server do not state the comparison of the frames with the request"
     );
 }
+
+// A run that a signal ends names the signal, the time from its start and the bytes of its standard output, so the failure tells an
+// end at the start of the process from an end while it ran.
+#[test]
+fn a_run_that_a_signal_ends_names_its_time_and_output() {
+    let machine = Machine::new("signal-run");
+    let program = machine.root.path().join("ended");
+    std::fs::write(&program, "#!/bin/sh\nprintf four\nkill -9 $$\n").expect("program");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    let panic = match std::panic::catch_unwind(|| run_sok(&program, &["skill", "print"], &[])) {
+        Ok(run) => panic!("the run ended with the status {}", run.code),
+        Err(panic) => panic,
+    };
+    let text = panic
+        .downcast_ref::<String>()
+        .expect("the text of the failure");
+    assert!(
+        text.contains("ended by the signal Some(9) without an exit status ")
+            && text.contains(" ms after its start, with 4 bytes of standard output"),
+        "{text}"
+    );
+}

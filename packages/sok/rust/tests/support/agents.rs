@@ -125,13 +125,18 @@ pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
             command.env("SETUP_FIXTURE_LOG", log);
         }
     }
+    let started = std::time::Instant::now();
     let output = command.output().expect("run sok");
+    let elapsed = started.elapsed();
     Run {
-        // A sok that a signal ended has no exit status; the failure names the signal, so the cause of the end is known.
+        // A sok that a signal ended has no exit status; the failure names the signal, the time from the start of the process to its
+        // end and the bytes that it wrote, so an end at the start of the process tells from an end while it ran.
         code: output.status.code().unwrap_or_else(|| {
             panic!(
-                "sok {args:?} ended by the signal {:?} without an exit status; standard error: {}",
+                "sok {args:?} ended by the signal {:?} without an exit status {} ms after its start, with {} bytes of standard output; standard error: {}",
                 output.status.signal(),
+                elapsed.as_millis(),
+                output.stdout.len(),
                 String::from_utf8_lossy(&output.stderr)
             )
         }),
