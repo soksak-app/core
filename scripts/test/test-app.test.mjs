@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { startCasePlayer } from "@soksak/client/testing";
-import { e2ePlan, endEndedRuns, finishRoot, newConfigRoot, remainingProcesses, runPlan, quitApplication } from "../test-app.mjs";
+import { e2ePlan, finishRoot, newConfigRoot, remainingProcesses, runPlan, quitApplication } from "../test-app.mjs";
 import { applicationArtifact, applicationExecutables } from "../platform/platform.js";
 import { fixturePluginIds } from "../fixture-registry.mjs";
 import { MENUS, QUIT_TEST_LIMIT_MS, recorder, workspace } from "./fixtures/test-app-run.mjs";
@@ -99,33 +99,6 @@ test("each run gets a new configuration root under target/e2e that names only it
     assert.deepEqual(readdirSync(folder), ["runner.json"]);
     assert.deepEqual(JSON.parse(readFileSync(join(folder, "runner.json"), "utf8")), { pid: process.pid });
   }
-});
-
-test("a run ends the services of each earlier run whose runner no longer runs, and keeps those of a run that still runs", { timeout: 10000 }, async (t) => {
-  // A run that a signal ended without its cleanup, such as SIGKILL of its group, leaves its persistent services running, because they
-  // exit when their folder is removed (docs/spec/persistent-services.md). The next run removes the services folders of such a run.
-  const root = workspace(t);
-  const base = join(root, "target", "e2e");
-  const ended = spawn(process.execPath, ["-e", ""], { stdio: "ignore" });
-  await new Promise((resolve) => ended.once("exit", resolve));
-  const running = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)", "scripts/test-app.mjs"], { stdio: "ignore" });
-  t.after(() => running.kill());
-  const folders = (name, pid) => {
-    const services = join(base, name, "soksak-check-app", "services", "sok-service");
-    mkdirSync(services, { recursive: true });
-    writeFileSync(join(base, name, "runner.json"), JSON.stringify({ pid }));
-    return join(base, name, "soksak-check-app", "services");
-  };
-  const left = folders("left", ended.pid);
-  const live = folders("live", running.pid);
-  const { lines, write } = recorder();
-  const current = newConfigRoot(root);
-  await endEndedRuns(base, current, write);
-  assert.equal(existsSync(left), false, "the services folder of the ended run remains");
-  assert.equal(existsSync(live), true, "the services folder of the running run was removed");
-  assert.ok(lines.includes(`removed ${left}: the runner ${ended.pid} of its run no longer runs`), lines.join("\n"));
-  mkdirSync(join(base, "unnamed"));
-  await assert.rejects(endEndedRuns(base, current, write), { message: `${join(base, "unnamed", "runner.json")} does not exist, so the run of ${join(base, "unnamed")} names no runner` });
 });
 
 test("the plan prepares, starts the three applications, checks and quits them in this order", { timeout: 5000 }, async () => {

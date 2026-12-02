@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { runPlan } from "../../../../test-app.mjs";
+import { endEndedRuns, newConfigRoot, runPlan } from "../../../../test-app.mjs";
 import { MENUS, QUIT_TEST_LIMIT_MS, recorder, workspace } from "../../../fixtures/test-app-run.mjs";
 
 test("a quit whose connection names a replacement waits for the end of the process that answers it, not for the handle", { timeout: 30000 }, async (t) => {
@@ -127,4 +127,31 @@ test("a run ends the persistent services of its applications before its process 
     { write: () => {}, serviceLimitMs: 1000, serviceFolderLimitMs: 100 });
   assert.equal(stuckFailures.length, 1, JSON.stringify(stuckFailures));
   assert.match(stuckFailures[0], new RegExp(`^persistent services end: .*${stuck.pid}`));
+});
+
+test("a run ends the services of each earlier run whose runner no longer runs, and keeps those of a run that still runs", { timeout: 10000 }, async (t) => {
+  // A run that a signal ended without its cleanup, such as SIGKILL of its group, leaves its persistent services running, because they
+  // exit when their folder is removed (docs/spec/persistent-services.md). The next run removes the services folders of such a run.
+  const root = workspace(t);
+  const base = join(root, "target", "e2e");
+  const ended = spawn(process.execPath, ["-e", ""], { stdio: "ignore" });
+  await new Promise((resolve) => ended.once("exit", resolve));
+  const running = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)", "scripts/test-app.mjs"], { stdio: "ignore" });
+  t.after(() => running.kill());
+  const folders = (name, pid) => {
+    const services = join(base, name, "soksak-check-app", "services", "sok-service");
+    mkdirSync(services, { recursive: true });
+    writeFileSync(join(base, name, "runner.json"), JSON.stringify({ pid }));
+    return join(base, name, "soksak-check-app", "services");
+  };
+  const left = folders("left", ended.pid);
+  const live = folders("live", running.pid);
+  const { lines, write } = recorder();
+  const current = newConfigRoot(root);
+  await endEndedRuns(base, current, write);
+  assert.equal(existsSync(left), false, "the services folder of the ended run remains");
+  assert.equal(existsSync(live), true, "the services folder of the running run was removed");
+  assert.ok(lines.includes(`removed ${left}: the runner ${ended.pid} of its run no longer runs`), lines.join("\n"));
+  mkdirSync(join(base, "unnamed"));
+  await assert.rejects(endEndedRuns(base, current, write), { message: `${join(base, "unnamed", "runner.json")} does not exist, so the run of ${join(base, "unnamed")} names no runner` });
 });
