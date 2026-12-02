@@ -40,7 +40,7 @@ const MYGO_PRIMITIVE = /\bui\.(Text|Row|Box|Column|Grid|Icon|Scroll|ScrollHorizo
 // prefix ending in *, or * for any token of a theme module. Every other write is a finding, so a look is drawn by a component.
 const STYLE_ALLOWANCE = Object.freeze({
   "plane.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: ["--plane*", "--p", "--section-height"] },
-  "compositor.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: [] },
+  "compositor.js": { props: ["left", "top", "width", "height", "zIndex", "transform"], tokens: ["clip-path"] },
   "dialog-seat.js": { props: ["top"], tokens: [] },
   "device-grid.js": { props: [], tokens: ["--plane*"] },
   "sidebar-sections.js": { props: [], tokens: ["--section-height"] },
