@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-109-5: drag의 늦은 content 간격마다 그 안에서 유효한 WebKit의 절반 속도 입력과 기록이 없는 입력을 적는다(window-check layout timing의 `halfSpeedStates`와 `lateLinks`). e2e/plain-view는 이를 위해 window modification, power, 가려짐 상태를 읽는다. 검증: layout timing 단위 테스트가 변경 전 `halfSpeedStates`를 import하지 못했고 변경 후 통과한다.
 - F1774-109-6: class lifecycle을 닫은 policy 뒤에 그것을 여는 policy는 유효한 window modification 상태와 power 상태를 다시 저장한다(`sp_event_on_policy`). 그래서 시작 뒤에 policy를 선언하는 check도 그것을 읽는다. 검증: native activity observer 테스트가 변경 전 class를 여는 policy 뒤에 상태 기록을 찾지 못했고 변경 후 각 상태를 한 번 읽는다.
 - F1774-109-4: native library는 activity observer가 시작할 때와 바뀔 때마다 애플리케이션 window server connection의 window modification 상태(`native.window_server.modifications`)와 process의 low power mode, thermal state(`native.power.state`)를 기록한다. 이는 WebKit이 page를 display 속도의 절반으로 렌더링하는 입력이다. 검증: native activity observer 테스트가 변경 전 두 기록을 찾지 못했고 변경 후 둘 다 읽는다.
 - F1774-121: host 구조 검사가 통과한다. keychain 함수는 main thread가 필요 없는 함수로 적히고, 창 facts 읽기의 Go 테스트는 Rust 짝과 같은 파일 이름을 가지며, 행 H134와 H135가 `window_order.go`와 `steps.go`가 한쪽에만 있는 이유를 적는다. 검증: 검사가 변경 전 여덟 건을 보고했고 변경 후 통과한다.

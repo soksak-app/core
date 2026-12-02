@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, lateLinks, pageRenderingPeriod, periodAt, dragTrips,
+  catchUp, commitCadence, contentAfterChange, contentCadence, contentConvergence, displayPeriod, halfSpeedStates, lateLinks, pageRenderingPeriod, periodAt, dragTrips,
   lastInputLatency, sentAt, stepCommitDelays,
 } from "../layout-timing.mjs";
 
@@ -251,7 +251,7 @@ test("a content frame of a card change drawn before its first layout was sent be
 test("each late step and content interval of a drag names the link of the chain from the display refresh that took the time", () => {
   const periods = [16, 16, 16];
   const steps = (refreshes, ticks, turns = []) => lateLinks({ ticks, periods, refreshes, layouts: [], resizes: [], contentFrames: [],
-    turns, from: 100, to: 200 }).map(({ late, link }) => `${late} ${link}`);
+    turns, from: 100, to: 200, halfSpeed: [] }).map(({ late, link }) => `${late} ${link}`);
   // The refresh that paced the step came two periods after the refresh before it, and no turn of the main thread covered the
   // refresh between: the display link delivered no refresh.
   assert.deepEqual(steps([[116, 100.5], [132, 116.5], [166, 150.2]], [100.6, 116.6, 150.3]), ["step refresh"]);
@@ -265,7 +265,7 @@ test("each late step and content interval of a drag names the link of the chain 
   assert.deepEqual(steps([[116, 100.5], [132, 116.5], [148, 132.5]], [100.6, 116.6, 132.7]), []);
 
   const onTime = { ticks: [100.6, 116.6, 132.6], periods, refreshes: [[116, 100.5], [132, 116.5], [148, 132.5]], turns: [], from: 100,
-    to: 200 };
+    to: 200, halfSpeed: [] };
   const frames = [frame(110, 100), frame(127, 110), frame(160, 120)];
   // The steps and the transaction were on time and the document of the view resized late: the page rendered late.
   assert.deepEqual(lateLinks({ ...onTime, contentFrames: frames, layouts: [layout(1, 133, 158)], resizes: [157] })
@@ -283,4 +283,45 @@ test("each late step and content interval of a drag names the link of the chain 
     contentFrames: frames, layouts: [], resizes: [] }).map(({ late, link }) => `${late} ${link}`), ["step refresh", "content step"]);
   assert.throws(() => lateLinks({ ...onTime, refreshes: [[116, 100.5]], contentFrames: [], layouts: [], resizes: [] }),
     /the drag has 3 steps and 1 refreshes/);
+});
+
+test("the records of the half-speed inputs of WebKit become the states of each input on the drag clock", () => {
+  const record = (event, ms, fields) => ({ event, mono_ns: ms * 1e6, fields });
+  assert.deepEqual(halfSpeedStates([
+    record("native.window_server.modifications", 10, { stopped: true }),
+    record("native.power.state", 20, { lowPower: false, thermal: "serious" }),
+    record("native.window.occlusion", 30, { window: 7, visible: false }),
+    record("native.main.turn", 40, {}),
+  ]), [
+    { at: 10, input: "window modifications stopped", on: true },
+    { at: 20, input: "low power mode", on: false },
+    { at: 20, input: "thermal mitigation", on: true },
+    { at: 30, input: "window 7 occluded", on: true },
+  ]);
+  assert.throws(() => halfSpeedStates([record("native.power.state", 20, { lowPower: false, thermal: "hot" })]),
+    /native.power.state at 20 ms has the thermal state "hot"/);
+});
+
+test("each late content interval states the half-speed inputs of WebKit in force and the inputs without a record", () => {
+  const onTime = { ticks: [100.6, 116.6, 132.6], periods: [16, 16, 16], refreshes: [[116, 100.5], [132, 116.5], [148, 132.5]], turns: [],
+    from: 100, to: 200, contentFrames: [frame(110, 100), frame(127, 110), frame(160, 120)], layouts: [layout(1, 133, 140)], resizes: [135] };
+  const content = (halfSpeed) => lateLinks({ ...onTime, halfSpeed }).map(({ halfSpeed: inForce, unknown }) => ({ inForce, unknown }));
+  const known = [
+    { at: 50, input: "window modifications stopped", on: false },
+    { at: 50, input: "low power mode", on: false },
+    { at: 50, input: "thermal mitigation", on: false },
+    { at: 50, input: "the window of the check occluded", on: false },
+  ];
+  // No input was in force: the page rendered late for a cause other than the throttling of WebKit.
+  assert.deepEqual(content(known), [{ inForce: [], unknown: [] }]);
+  // The window modifications stopped before the interval, and a window was occluded inside it.
+  assert.deepEqual(content([...known, { at: 120, input: "window modifications stopped", on: true },
+    { at: 140, input: "window 7 occluded", on: true }]), [{ inForce: ["window modifications stopped", "window 7 occluded"], unknown: [] }]);
+  // A state that ended before the interval is not in force.
+  assert.deepEqual(content([...known, { at: 60, input: "low power mode", on: true }, { at: 70, input: "low power mode", on: false }]),
+    [{ inForce: [], unknown: [] }]);
+  // An input with no record before or in the interval is unknown, not off.
+  assert.deepEqual(content(known.slice(1)), [{ inForce: [], unknown: ["window modifications stopped"] }]);
+  assert.match(lateLinks({ ...onTime, halfSpeed: [...known, { at: 120, input: "low power mode", on: true }] })[0].detail,
+    /half-speed inputs in force: low power mode$/);
 });

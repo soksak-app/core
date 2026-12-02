@@ -288,6 +288,32 @@ export function contentAfterChange(frames, { began, changedAt, limit = 100 }) {
 }
 
 /**
+ * The inputs by which WebKit renders a page at half the display rate (halfSpeedThrottlingReasons of WebKit) that a check knows of
+ * the window of its view: a view of a surface is the main frame of its web view, so a cross-origin frame does not apply, and the page
+ * is visually idle while the window modifications of the application have stopped or while its window is occluded.
+ */
+const HALF_SPEED_INPUTS = ["window modifications stopped", "low power mode", "thermal mitigation", "the window of the check occluded"];
+const THERMAL = { nominal: false, fair: false, serious: true, critical: true };
+
+/**
+ * The states `{at, input, on}` (ms on the drag clock, the clock of mono_ns) of the half-speed inputs that the records of the native
+ * library hold: `native.window_server.modifications`, `native.power.state` (thermal mitigation in the states serious and critical)
+ * and `native.window.occlusion` of each window. Other records are left out.
+ */
+export function halfSpeedStates(events) {
+  return events.flatMap(({ event, mono_ns: mono, fields }) => {
+    const at = mono / 1e6;
+    if (event === "native.window_server.modifications") return [{ at, input: "window modifications stopped", on: fields.stopped }];
+    if (event === "native.power.state") {
+      if (!Object.hasOwn(THERMAL, fields.thermal)) throw new Error(`native.power.state at ${at} ms has the thermal state ${JSON.stringify(fields.thermal)}`);
+      return [{ at, input: "low power mode", on: fields.lowPower }, { at, input: "thermal mitigation", on: THERMAL[fields.thermal] }];
+    }
+    if (event === "native.window.occlusion") return [{ at, input: `window ${fields.window} occluded`, on: !fields.visible }];
+    return [];
+  });
+}
+
+/**
  * The link of the chain from the display refresh to the content frame that took the time of each late step and each late content
  * interval of a drag (ms on the drag clock). A step is late when it followed the step before it after more than 1.5 rendering periods
  * of its moment (`periods`, one for each step of `ticks`); each step carries the refresh that paced it, `[target, callback]` of
@@ -300,9 +326,13 @@ export function contentAfterChange(frames, { began, changedAt, limit = 100 }) {
  * than a period after its beginning, `transaction` when such a transaction committed more than a period after its beginning, and
  * `page-frame` when the transactions begun in it resized the document and committed within a period, so the page drew no frame of
  * the size it had. Each entry is `{late, at, link, detail}`, `late` being `step` or `content`; a late step that none of the links
- * explains has the link `unexplained`, and so does a late content interval in which no transaction began.
+ * explains has the link `unexplained`, and so does a late content interval in which no transaction began. A late content interval
+ * also states the half-speed inputs of WebKit (`halfSpeed`, the states of halfSpeedStates and of the occlusion of the window of the
+ * check) in force in it, `halfSpeed`, and the inputs of HALF_SPEED_INPUTS with no state before or in it, `unknown`, so a page that
+ * WebKit throttled is told from a page that rendered late for another cause.
  */
-export function lateLinks({ ticks, periods, refreshes, layouts, resizes, contentFrames, turns, from, to }) {
+export function lateLinks({ ticks, periods, refreshes, layouts, resizes, contentFrames, turns, from, to, halfSpeed }) {
+  assert.ok(Array.isArray(halfSpeed), "the drag has no states of the half-speed inputs");
   assert.ok(Array.isArray(refreshes) && refreshes.length === ticks.length,
     `the drag has ${ticks.length} steps and ${Array.isArray(refreshes) ? refreshes.length : refreshes} refreshes`);
   const ms = (value) => Math.round(value * 10) / 10;
@@ -360,7 +390,16 @@ export function lateLinks({ ticks, periods, refreshes, layouts, resizes, content
     } else {
       [link, detail] = ["unexplained", "no transaction began in it"];
     }
-    links.push({ late: "content", at: frame.frameTimeMs, link, detail: `${detail}, an interval of ${ms(interval)} ms` });
+    const inputs = [...new Set([...HALF_SPEED_INPUTS, ...halfSpeed.map(({ input }) => input)])];
+    const inForce = inputs.filter((input) => {
+      const states = halfSpeed.filter((state) => state.input === input);
+      const prior = states.filter(({ at }) => at <= start).sort((a, b) => a.at - b.at).at(-1);
+      return prior?.on === true || states.some(({ at, on }) => at > start && at <= end && on);
+    });
+    const unknown = HALF_SPEED_INPUTS.filter((input) => !halfSpeed.some((state) => state.input === input && state.at <= end));
+    links.push({ late: "content", at: frame.frameTimeMs, link, halfSpeed: inForce, unknown,
+      detail: `${detail}, an interval of ${ms(interval)} ms; half-speed inputs in force: ${inForce.join(", ") || "none"}` +
+        (unknown.length > 0 ? `; without a record: ${unknown.join(", ")}` : "") });
   });
   return links;
 }

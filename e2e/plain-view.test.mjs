@@ -10,7 +10,7 @@ import test from "node:test";
 import { APPS, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
-import { contentAfterChange, contentCadence, contentConvergence, lateLinks, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
+import { contentAfterChange, contentCadence, contentConvergence, halfSpeedStates, lateLinks, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
 import { fresh, rightSidebar } from "./fixture.mjs";
 import { dragAndWiden, openPlainView } from "./benchmark/cases/plain-view.mjs";
 
@@ -87,8 +87,12 @@ for (const app of Object.values(APPS)) {
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
-        () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame", "native.main.turn"], settings: rightSidebar() }));
+        () => fresh(s, { log: { frame: "trace", lifecycle: "info" }, reads: ["plugin.probeplain.view.content_frame", "native.main.turn",
+          "native.window_server.modifications", "native.power.state", "native.window.occlusion"], settings: rightSidebar() }));
       const offsets = currentEventOffsets(app.configDir);
+      // The occlusion of the window of the check before the drag; the records of the occlusion after it hold each change.
+      const { occluded } = await s.get("host.window");
+      assert.equal(typeof occluded, "boolean", "host.window reported no occlusion of the window of the check");
       const before = processes(USAGE);
       const startedMs = performance.now();
       const traced = await dragAndWiden(t, s, opened);
@@ -117,8 +121,16 @@ for (const app of Object.values(APPS)) {
       // time, so a failure tells where to look without another run.
       const resizes = traced.contentFrames.map(({ timeRange, frameTimeMs, resizeAtMs }) =>
         (timeRange.lowerMs + timeRange.upperMs) / 2 - (frameTimeMs - resizeAtMs)).sort((a, b) => a - b);
+      // The half-speed inputs of WebKit: the window modification and power states of this boot of the host, which the native library
+      // records at its start, at each change and when the policy of the check opened the class lifecycle, and the occlusion of the
+      // windows after the read of the window of the check.
+      const occlusions = readEvents(app.configDir, offsets).events.filter((event) => event.event === "native.window.occlusion");
+      const states = readEvents(app.configDir, {}, s.eventBoot).events.filter((event) =>
+        event.event === "native.window_server.modifications" || event.event === "native.power.state");
+      const halfSpeed = [{ at: Number.NEGATIVE_INFINITY, input: "the window of the check occluded", on: occluded },
+        ...halfSpeedStates([...states, ...occlusions])];
       const links = lateLinks({ ticks: dragged.ticks, periods, refreshes: dragged.refreshes, layouts: dragged.layouts, resizes,
-        contentFrames: traced.contentFrames, turns, from, to: end });
+        contentFrames: traced.contentFrames, turns, from, to: end, halfSpeed });
       for (const { late, at, link, detail } of links) t.diagnostic(`${app.name}: late ${late} at ${at} ms, link ${link}: ${detail}`);
       t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${JSON.stringify([...new Set(dragged.rates)])} Hz; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
