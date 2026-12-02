@@ -2247,6 +2247,12 @@ int main(int argc, char **argv) { @autoreleasepool {
             }];
         eventWait(@"the page answers the script that installs its direct focus listener", ^BOOL { return listenerReady; });
         check(listenerReady, @"press focus: direct logical page listener is ready");
+        // The region holds the keyboard before the press, so a failure of the check after phase one tells a move during the press
+        // from a focus that never arrived, such as one that waits for the release of a press left open by an earlier check.
+        check(window.firstResponder == (NSResponder *)logicalRegion,
+            [NSString stringWithFormat:@"press focus: the focused region holds the first responder before the logical press (first responder %@ %p, region %p, person buttons %lu, press open %d)",
+                NSStringFromClass(window.firstResponder.class), window.firstResponder, logicalRegion, sp_input_person_buttons(),
+                (int)sp_input_press_open(window, 0)]);
         NSRect frame = [((NSView *)logicalRegion) convertRect:[((NSView *)logicalRegion) bounds] toView:nil];
         NSPoint point = [window.contentView convertPoint:NSMakePoint(NSMidX(frame), NSMidY(frame)) fromView:nil];
         double y = window.contentView.isFlipped ? point.y : NSHeight(window.contentView.bounds) - point.y;
