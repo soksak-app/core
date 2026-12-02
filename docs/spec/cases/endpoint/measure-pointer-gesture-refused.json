@@ -7,7 +7,7 @@
   "steps": [
     {"send":{"jsonrpc":"2.0","id":1,"method":"status.get","params":{"window":"w1","name":"host.window"}}},
     {"reply":{"jsonrpc":"2.0","id":1,"result":{"frame":{"x":100,"y":50,"width":1200,"height":788},"content":{"x":0,"y":28,"width":1200,"height":760},"occluded":false,"pageProcess":null,"frames":10,"commandBuffers":338,"settled":true,"documents":[{"surface":"tab-2","document":"doc-1","process":902}],"regions":[{"surface":"tab-1","name":"screen","presentedFrames":120}]}}},
-    {"send":{"jsonrpc":"2.0","id":2,"method":"command.run","params":{"window":"w1","name":"core.settings.change","params":{"key":"diagnostics.log","value":{"frame":"debug"},"scope":"common"}}}},
+    {"send":{"jsonrpc":"2.0","id":2,"method":"command.run","params":{"window":"w1","name":"core.settings.change","params":{"key":"diagnostics.log","value":{"frame":"trace"},"scope":"common"}}}},
     {"reply":{"jsonrpc":"2.0","id":2,"result":null}},
     {"send":{"jsonrpc":"2.0","id":3,"method":"command.run","params":{"window":"w1","name":"core.settings.change","params":{"key":"diagnostics.performance","value":false,"scope":"common"}}}},
     {"reply":{"jsonrpc":"2.0","id":3,"result":null}},
