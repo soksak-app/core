@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-109-5: The plain view check passes on the three hosts with the half-speed inputs read.
 - F1774-127: While the class frame stores its trace events, the stall watch reads the stack of the main thread in each turn of at least one millisecond and stores it as `native.main.sample`.
 - F1774-126: The native drag check stores the frame class at trace and prints the records of a late layout.
 - F1774-125: A surface that closes while its hide left the keyboard with the window gives the keyboard to the workbench, so a key typed after a placement removed it runs its command.
