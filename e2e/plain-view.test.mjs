@@ -87,7 +87,7 @@ for (const app of Object.values(APPS)) {
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
-        () => fresh(s, { log: { frame: "trace", lifecycle: "info" }, reads: ["plugin.probeplain.view.content_frame", "native.main.turn",
+        () => fresh(s, { log: { frame: "trace", lifecycle: "info" }, reads: ["plugin.probeplain.view.content_frame", "native.main.turn", "host.frame.step",
           "native.window_server.modifications", "native.power.state", "native.window.occlusion"], settings: rightSidebar() }));
       const offsets = currentEventOffsets(app.configDir);
       // The occlusion of the window of the check before the drag; the records of the occlusion after it hold each change.
@@ -117,6 +117,17 @@ for (const app of Object.values(APPS)) {
       await s.flushLog();
       const turns = readEvents(app.configDir, offsets).events.filter((event) => event.event === "native.main.turn").map(({ fields }) =>
         ({ entry: Number(fields.entry_ns) / 1e6, ret: Number(fields.return_ns) / 1e6, capture: fields.capture }));
+      // A host whose framework hands the callbacks of the main thread to a worker records each step; the count of the steps of the
+      // drag by kind and callback, with their total time, names the work that the host runs on the main thread for each step.
+      const steps = Object.entries(Object.groupBy(readEvents(app.configDir, offsets).events.filter(({ event, fields }) =>
+        event === "host.frame.step" && Number(fields.entry_ns) / 1e6 >= from && Number(fields.entry_ns) / 1e6 <= end),
+      ({ fields }) => `${fields.kind} ${fields.callback}`)).map(([name, records]) => [name, records.length,
+        Number((records.reduce((sum, { fields }) => sum + Number(fields.return_ns) - Number(fields.entry_ns), 0) / 1e6).toFixed(2))])
+        .sort((a, b) => b[1] - a[1]);
+      if (steps.length > 0) {
+        t.diagnostic(`${app.name}: the steps of the main thread over ${dragged.ticks.length} drag steps as [kind callback, count, ms]: ` +
+          JSON.stringify(steps));
+      }
       // Each late step and content interval names the link of the chain from the display refresh to the content frame that took its
       // time, so a failure tells where to look without another run.
       const resizes = traced.contentFrames.map(({ timeRange, frameTimeMs, resizeAtMs }) =>
