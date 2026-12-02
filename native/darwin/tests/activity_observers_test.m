@@ -62,6 +62,23 @@ int main(void) { @autoreleasepool {
     check([points isEqualToSet:wantPoints], [NSString stringWithFormat:
         @"the start of the watchers of the extension points that WebKit watches records native.services.changed for each point (%@)", points]);
     check(sp_observe_count("activity.services") >= 2, @"the watchers of the extension points count their deliveries");
+    // WebKit renders a page at half the display rate while the window modifications of the application have stopped, in low power
+    // mode or under aggressive thermal mitigation (halfSpeedThrottlingReasons of WebKit), so the start records each input.
+    NSDictionary *modifications = nil, *power = nil;
+    for (NSDictionary *event in installed) {
+        if ([event[@"name"] isEqual:@"native.window_server.modifications"]) modifications = modifications ?: event[@"fields"];
+        if ([event[@"name"] isEqual:@"native.power.state"]) power = power ?: event[@"fields"];
+    }
+    id stopped = modifications[@"stopped"];
+    check(stopped && CFGetTypeID((__bridge CFTypeRef)stopped) == CFBooleanGetTypeID(), [NSString stringWithFormat:
+        @"the start records the window modification state of the application connection as a boolean (%@)", modifications]);
+    NSProcessInfo *process = NSProcessInfo.processInfo;
+    NSArray *thermal = @[@"nominal", @"fair", @"serious", @"critical"];
+    check([power[@"lowPower"] isEqual:@(process.lowPowerModeEnabled)]
+        && [power[@"thermal"] isEqual:thermal[(NSUInteger)process.thermalState]], [NSString stringWithFormat:
+        @"the start records the low power mode and the thermal state of the process (%@)", power]);
+    check(sp_observe_count("activity.window_server") == 0 && sp_observe_count("activity.power") == 0,
+        @"the start reads the states without a delivery of a change");
     NSDictionary *registered = activationObservation(window);
     id capability = registered[@"registered"];
     check(capability && CFGetTypeID((__bridge CFTypeRef)capability) == CFBooleanGetTypeID() && [capability boolValue],

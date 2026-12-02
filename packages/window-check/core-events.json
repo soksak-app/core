@@ -6271,6 +6271,52 @@
       },
       "description": "The system called the watcher of the extensions of the extension point point, at the start of the watcher and at each change of the extensions of the system. WebKit watches the same points in each process with a web view and queries the sharing services one second later, in turns of the main thread."
     },
+    "native.window_server.modifications": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "stopped": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "stopped"
+        ]
+      },
+      "description": "The window modification state of the application connection to the window server, at the start of the activity observers and at each change: stopped is true when the window server reports that the window modifications of the application have stopped. WebKit treats its pages as visually idle while the modifications have stopped and renders them at half the display rate."
+    },
+    "native.power.state": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "info",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "lowPower": {
+            "type": "boolean"
+          },
+          "thermal": {
+            "type": "string",
+            "enum": [
+              "nominal",
+              "fair",
+              "serious",
+              "critical"
+            ]
+          }
+        },
+        "required": [
+          "lowPower",
+          "thermal"
+        ]
+      },
+      "description": "The low power mode and the thermal state of the process, at the start of the activity observers and at each change. WebKit renders its pages at half the display rate in low power mode and under aggressive thermal mitigation."
+    },
     "native.workspace.notified": {
       "layer": "native",
       "class": "lifecycle",

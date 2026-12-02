@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-109-4: The native library records the window modification state of the application connection to the window server (`native.window_server.modifications`) and the low power mode and the thermal state of the process (`native.power.state`) at the start of the activity observers and at each change, the inputs by which WebKit renders a page at half the display rate. Validation: the native activity observer test failed to find either record before the change and reads both after it.
 - F1774-121: The host structure check passes: the keychain functions are named free of the main thread, the Go test of the window facts read has the file name of its Rust counterpart, and rows H134 and H135 state why `window_order.go` and `steps.go` exist on one side only. Validation: the check reported eight findings before the change and passes after it.
 - F1774-120: The comment of the time text of the debug view names the Korean morning and afternoon marks in English. Validation: the comment language test failed on the line before the change and passes after it.
 - F1774-119: The style allowance of `compositor.js` names `clip-path`, the paint clip of the application background element. Validation: the component test failed on the write before the change and passes after it.

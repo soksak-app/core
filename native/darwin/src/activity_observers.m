@@ -134,6 +134,25 @@ void sp_observe_activity(void) {
                     emit(SP_CLASS_LIFECYCLE, @"native.services.changed", @{@"point": point});
                 }) retain];
         }
+        // WebKit renders a page at half the display rate while the window modifications of the application have stopped, in low
+        // power mode or under aggressive thermal mitigation (halfSpeedThrottlingReasons of WebKit); the records of these inputs
+        // tell a throttled page from a page that rendered late for another cause. Each is recorded at the start and at each change.
+        bool stopped = false;
+        if (sp_observe_window_modifications("activity.window_server", SP_OBSERVE_STORED, ^(bool now) {
+                emit(SP_CLASS_LIFECYCLE, @"native.window_server.modifications", @{@"stopped": @(now)});
+            }, &stopped)) {
+            emit(SP_CLASS_LIFECYCLE, @"native.window_server.modifications", @{@"stopped": @(stopped)});
+        }
+        void (^power)(void) = ^{
+            NSProcessInfo *process = NSProcessInfo.processInfo;
+            NSArray *thermal = @[@"nominal", @"fair", @"serious", @"critical"];
+            NSUInteger state = (NSUInteger)process.thermalState;
+            emit(SP_CLASS_LIFECYCLE, @"native.power.state", @{@"lowPower": @(process.lowPowerModeEnabled),
+                @"thermal": state < thermal.count ? thermal[state] : [NSString stringWithFormat:@"unknown %lu", (unsigned long)state]});
+        };
+        power();
+        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoPowerStateDidChangeNotification, nil, nil, ^(NSNotification *note) { power(); });
+        sp_observe_notification("activity.power", SP_OBSERVE_STORED, NSProcessInfoThermalStateDidChangeNotification, nil, nil, ^(NSNotification *note) { power(); });
         // The window server reports a move of a window of the application in an AppKit event, and AppKit answers it with a timer
         // that fires two seconds later in a turn of the main thread; the record tells that later turn from the work of the
         // application.

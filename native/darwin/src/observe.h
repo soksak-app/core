@@ -48,6 +48,12 @@ id sp_observe_workspace_notification(const char *source, sp_observe_mode mode, N
 // the attributes are missing or the platform has no such method.
 id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDictionary *attributes, void (^handler)(void));
 
+// Registers a block for the window modification notifications of the application connection to the window server
+// (CGSRegisterConnectionNotifyProc, private/coregraphics.h), which WebKit reads to treat its pages as visually idle. The block
+// receives whether the modifications have stopped. Stores in `stopped` whether they have stopped now. One registration exists per
+// process; a second call, a missing handler or a refusal of the window server returns false after the event `native.observe.failed`.
+bool sp_observe_window_modifications(const char *source, sp_observe_mode mode, void (^handler)(bool stopped), bool *stopped);
+
 // Registers the selector of an observer for a notification. The selector calls sp_observe_delivered(source). Returns false after
 // the event `native.observe.failed` when the observer or the selector is missing.
 bool sp_observe_notification_selector(const char *source, sp_observe_mode mode, id observer, SEL selector, NSNotificationName name, id object);

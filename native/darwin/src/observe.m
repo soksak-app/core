@@ -5,6 +5,7 @@
 #import <stdatomic.h>
 #import <time.h>
 #import "event_ring.h"
+#import "private/coregraphics.h"
 #import "private/foundation.h"
 
 // One record for each source. The table has a fixed size, so a delivery never allocates; the records are never removed, so a pointer
@@ -224,6 +225,47 @@ id sp_observe_extension_matching(const char *source, sp_observe_mode mode, NSDic
         deliver(record);
         handler();
     }];
+}
+
+// The one registration of the window modification notifications: the window server calls a C procedure, which finds the block here.
+static source_record *modificationsRecord;
+static void (^modificationsHandler)(bool);
+
+static void windowModificationsChanged(CGSNotificationType type, void *data, uint32_t length, void *argument, CGSConnectionID connection) {
+    deliver(modificationsRecord);
+    modificationsHandler(type == kSPConnectionWindowModificationsStopped);
+}
+
+bool sp_observe_window_modifications(const char *source, sp_observe_mode mode, void (^handler)(bool stopped), bool *stopped) {
+    if (!handler || !stopped) {
+        fail(source, "window_modifications", @"the handler or the state is missing");
+        return false;
+    }
+    if (modificationsHandler) {
+        fail(source, "window_modifications", @"the window modifications are already observed");
+        return false;
+    }
+    CGSConnectionID connection = CGSMainConnectionID();
+    bool idle = false;
+    CGError enabled = CGSPackagesEnableConnectionWindowModificationNotifications(connection, true, &idle);
+    if (enabled != kCGErrorSuccess) {
+        fail(source, "window_modifications", [NSString stringWithFormat:@"the window server refused the notifications with %d", enabled]);
+        return false;
+    }
+    source_record *record = recordRegistration(source, mode, "window_modifications", @"application connection");
+    if (!record) return false;
+    modificationsRecord = record;
+    modificationsHandler = [handler copy];
+    CGSNotificationType types[] = {kSPConnectionWindowModificationsStarted, kSPConnectionWindowModificationsStopped};
+    for (size_t index = 0; index < 2; index++) {
+        CGError registered = CGSRegisterConnectionNotifyProc(connection, windowModificationsChanged, types[index], NULL);
+        if (registered != kCGErrorSuccess) {
+            fail(source, "window_modifications", [NSString stringWithFormat:@"the window server refused the procedure of %u with %d", types[index], registered]);
+            return false;
+        }
+    }
+    *stopped = idle;
+    return true;
 }
 
 bool sp_observe_notification_selector(const char *source, sp_observe_mode mode, id observer, SEL selector, NSNotificationName name, id object) {

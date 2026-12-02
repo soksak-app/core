@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-109-4: native library는 activity observer가 시작할 때와 바뀔 때마다 애플리케이션 window server connection의 window modification 상태(`native.window_server.modifications`)와 process의 low power mode, thermal state(`native.power.state`)를 기록한다. 이는 WebKit이 page를 display 속도의 절반으로 렌더링하는 입력이다. 검증: native activity observer 테스트가 변경 전 두 기록을 찾지 못했고 변경 후 둘 다 읽는다.
 - F1774-121: host 구조 검사가 통과한다. keychain 함수는 main thread가 필요 없는 함수로 적히고, 창 facts 읽기의 Go 테스트는 Rust 짝과 같은 파일 이름을 가지며, 행 H134와 H135가 `window_order.go`와 `steps.go`가 한쪽에만 있는 이유를 적는다. 검증: 검사가 변경 전 여덟 건을 보고했고 변경 후 통과한다.
 - F1774-120: debug view의 시각 문자열 주석은 한국어 오전·오후 표시를 영어로 적는다. 검증: 주석 언어 테스트가 변경 전 그 줄에서 실패했고 변경 후 통과한다.
 - F1774-119: `compositor.js`의 style 허용 목록은 application background 요소의 paint clip인 `clip-path`를 적는다. 검증: component 테스트가 변경 전 그 쓰기에서 실패했고 변경 후 통과한다.
