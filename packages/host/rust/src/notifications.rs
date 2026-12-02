@@ -278,3 +278,7 @@ pub fn remove(window: &Window, request: NotificationRequest) -> Result<(), Strin
 #[cfg(test)]
 #[path = "notifications_test.rs"]
 mod tests;
+
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "notifications_off_test.rs"]
+mod off_tests;
