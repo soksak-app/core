@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-70-5: view drag의 convergence와 card 변경 뒤 content를 40 ms와 100 ms 대신 page rendering 주기 세 개로 판정한다.
 - F1774-111: 각 window check 실행은 `runner.json`에 runner를 기록하고, 시작할 때 runner가 더 이상 돌지 않는 이전 실행의 services 폴더를 지워 그 persistent service를 끝낸다.
 - F1774-131: interrupt 뒤 interrupt 가 끝낸 application 의 quit step 은 replacement 를 기다리지 않고 그 exit status 를 quit 으로 삼는다.
 - F1774-108: signal로 끝난 sok 테스트가 sok의 시작부터 끝까지의 시간과 standard output byte 수를 말한다.

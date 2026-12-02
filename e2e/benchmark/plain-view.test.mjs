@@ -30,15 +30,17 @@ for (const app of Object.values(APPS)) {
     // Each interval is judged by the rendering period of the refresh rate that the host read at the step of its moment.
     const cadence = contentCadence(traced.contentFrames, { from, to: end, ticks: run.ticks, periods: run.rates.map(pageRenderingPeriod) });
     const { began } = traced.action;
+    const periods = run.rates.map(pageRenderingPeriod);
     const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null || timeRange.upperMs < began),
-      { end });
+      { end, period: periods.at(-1) });
     t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms; final size ` +
       (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag") +
       `; misses ${JSON.stringify([...cadence.failures, ...converged.failures])}`);
     if (traced.action.changed === null) {
       t.diagnostic(`${app.name}: the card size change sent no layout`);
     } else {
-      const changed = contentAfterChange(traced.contentFrames, { began, changedAt: traced.action.changed });
+      const { refreshRate } = await s.get("host.window");
+      const changed = contentAfterChange(traced.contentFrames, { began, changedAt: traced.action.changed, period: pageRenderingPeriod(refreshRate) });
       t.diagnostic(`${app.name}: the new size of the card ${changed.took} ms after the first layout of the change; misses ` +
         JSON.stringify(changed.failures));
     }

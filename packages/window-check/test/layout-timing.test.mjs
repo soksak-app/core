@@ -218,34 +218,41 @@ test("each content interval of a drag is judged by the rendering period at its m
   assert.equal(periodAt(ticks, periods, 160), pageRenderingPeriod(120));
 });
 
-test("the view draws its final size within 40 ms after the drag when that size differs from the last size of the drag", () => {
-  assert.deepEqual(contentConvergence([frame(90, 100), frame(110, 120), frame(130, 140)], { end: 100 }),
-    { applicable: true, took: 31, limit: 40, failures: [] });
-  assert.deepEqual(contentConvergence([frame(90, 100), frame(150, 140)], { end: 100 }).failures,
-    ["the view drew its final size 51 ms after the drag, more than 40 ms"]);
-  assert.deepEqual(contentConvergence([frame(90, 140), frame(150, 140)], { end: 100 }),
-    { applicable: false, took: null, limit: 40, failures: [] });
-  assert.deepEqual(contentConvergence([frame(120, 140)], { end: 100 }).failures, ["the view drew no content frame during the drag"]);
+test("the view draws its final size within 3 rendering periods after the drag when that size differs from the last size of the drag", () => {
+  // At 60 Hz the page renders every 16.7 ms, so the limit is 50 ms; at 50 Hz every 20 ms, so the limit is 60 ms.
+  const period = pageRenderingPeriod(60);
+  assert.deepEqual(contentConvergence([frame(90, 100), frame(110, 120), frame(130, 140)], { end: 100, period }),
+    { applicable: true, took: 31, limit: 3 * period, failures: [] });
+  assert.deepEqual(contentConvergence([frame(90, 100), frame(152, 140)], { end: 100, period }).failures,
+    [`the view drew its final size 53 ms after the drag, more than 3 rendering periods of ${period} ms`]);
+  assert.deepEqual(contentConvergence([frame(90, 100), frame(152, 140)], { end: 100, period: pageRenderingPeriod(50) }).failures, []);
+  assert.deepEqual(contentConvergence([frame(90, 140), frame(150, 140)], { end: 100, period }),
+    { applicable: false, took: null, limit: 3 * period, failures: [] });
+  assert.deepEqual(contentConvergence([frame(120, 140)], { end: 100, period }).failures, ["the view drew no content frame during the drag"]);
+  assert.throws(() => contentConvergence([frame(90, 100)], { end: 100 }), /the rendering period undefined is not a positive number/);
 });
 
-test("a card layout change shows the content at the new size within 100 ms", () => {
-  assert.deepEqual(contentAfterChange([frame(0, 100), frame(40, 100), frame(80, 180), frame(90, 180)], { began: 20, changedAt: 20 }),
-    { took: 61, limit: 100, failures: [] });
-  assert.deepEqual(contentAfterChange([frame(0, 100), frame(140, 180)], { began: 20, changedAt: 20 }).failures,
-    ["the view drew its new size 121 ms after the change, more than 100 ms"]);
-  assert.deepEqual(contentAfterChange([frame(0, 100), frame(40, 100)], { began: 20, changedAt: 20 }).failures,
+test("a card layout change shows the content at the new size within 3 rendering periods", () => {
+  const period = pageRenderingPeriod(60);
+  assert.deepEqual(contentAfterChange([frame(0, 100), frame(30, 100), frame(50, 180), frame(60, 180)], { began: 20, changedAt: 20, period }),
+    { took: 31, limit: 3 * period, failures: [] });
+  assert.deepEqual(contentAfterChange([frame(0, 100), frame(72, 180)], { began: 20, changedAt: 20, period }).failures,
+    [`the view drew its new size 53 ms after the change, more than 3 rendering periods of ${period} ms`]);
+  assert.deepEqual(contentAfterChange([frame(0, 100), frame(40, 100)], { began: 20, changedAt: 20, period }).failures,
     ["the view drew no new size after the change"]);
-  assert.deepEqual(contentAfterChange([frame(40, 180)], { began: 20, changedAt: 20 }).failures,
+  assert.deepEqual(contentAfterChange([frame(40, 180)], { began: 20, changedAt: 20, period }).failures,
     ["the view drew no content frame before the change"]);
+  assert.throws(() => contentAfterChange([frame(0, 100)], { began: 20, changedAt: 20, period: 0 }), /the rendering period 0 is not a positive number/);
 });
 
 test("a content frame of a card change drawn before its first layout was sent belongs to the change", () => {
   // The change began at 20 and its first layout was sent at 50; the view drew the new size at 40, before the sending.
+  const period = pageRenderingPeriod(60);
   const frames = [frame(0, 100), frame(40, 180)];
-  assert.deepEqual(contentAfterChange(frames, { began: 20, changedAt: 50 }), { took: -9, limit: 100, failures: [] });
+  assert.deepEqual(contentAfterChange(frames, { began: 20, changedAt: 50, period }), { took: -9, limit: 3 * period, failures: [] });
   // That frame is not a frame of the drag that ended at 10: the drag kept its last size.
-  assert.deepEqual(contentConvergence(frames.filter(({ timeRange }) => timeRange.upperMs < 20), { end: 10 }),
-    { applicable: false, took: null, limit: 40, failures: [] });
+  assert.deepEqual(contentConvergence(frames.filter(({ timeRange }) => timeRange.upperMs < 20), { end: 10, period }),
+    { applicable: false, took: null, limit: 3 * period, failures: [] });
 });
 
 test("each late step and content interval of a drag names the link of the chain from the display refresh that took the time", () => {

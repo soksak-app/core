@@ -1,8 +1,8 @@
 // The drawing of a view without plugin code, judged from the content frames that the view traces (plugin.probeplain.view.content_frame,
 // mapped to the clock of diagnostics.clock), the steps of diagnostics.drag and the layout trace of diagnostics.layout.trace
 // (docs/spec/plugin-processes.md, (v) and (viii)): during a drag of the right edge of its card the content frames miss no more than
-// single rendering updates of the page, at most one interval in eight and never two in a row (contentCadence), a final size that differs from the last size of the drag is drawn within 40 ms after the last step
-// (contentConvergence), and after the card becomes 80 pt wider the view draws its new size within 100 ms of the first layout of that
+// single rendering updates of the page, at most one interval in eight and never two in a row (contentCadence), a final size that differs from the last size of the drag is drawn within three rendering periods after the last step
+// (contentConvergence), and after the card becomes 80 pt wider the view draws its new size within three rendering periods of the first layout of that
 // change that was sent (contentAfterChange of @soksak/window-check/layout-timing.mjs). The drag records nothing.
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -83,7 +83,7 @@ function missedUpdates(ticks, layouts, contentFrames, { from, to, periods }) {
 }
 
 for (const app of Object.values(APPS)) {
-  test(`${app.name}: a view without plugin code misses no two rendering updates in a row during a drag and draws its new size within 100 ms of a card change`,
+  test(`${app.name}: a view without plugin code misses no two rendering updates in a row during a drag and draws its new size within three rendering periods of a card change`,
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
@@ -107,7 +107,7 @@ for (const app of Object.values(APPS)) {
       // The frames of the card change, from the beginning of its first layout, are not frames of the drag: the view can draw the new
       // size before that layout is sent.
       const converged = contentConvergence(traced.contentFrames.filter(({ timeRange }) => began === null
-        || timeRange.upperMs < began), { end });
+        || timeRange.upperMs < began), { end, period: periodAt(dragged.ticks, periods, end) });
       t.diagnostic(`${app.name}: the transactions of the drag as [step to beginning, then from the beginning to the window frame, to ` +
         `the resize of the document and to the commit] ms: ${JSON.stringify(transactionStages(dragged.ticks, dragged.layouts, traced.contentFrames))}`);
       for (const missed of missedUpdates(dragged.ticks, dragged.layouts, traced.contentFrames,
@@ -136,8 +136,10 @@ for (const app of Object.values(APPS)) {
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));
       assert.deepEqual([...cadence.failures, ...converged.failures], [], "the content frames of the drag");
       assert.ok(changed !== null, "the card size change sent no layout");
-      const after = contentAfterChange(traced.contentFrames, { began, changedAt: changed });
-      t.diagnostic(`${app.name}: the new size of the card ${after.took} ms after the first layout of the change`);
+      // The card change has no steps: its period is that of the refresh rate of the display of the window, read after the change.
+      const { refreshRate } = await s.get("host.window");
+      const after = contentAfterChange(traced.contentFrames, { began, changedAt: changed, period: pageRenderingPeriod(refreshRate) });
+      t.diagnostic(`${app.name}: the new size of the card ${after.took} ms after the first layout of the change at ${refreshRate} Hz`);
       assert.deepEqual(after.failures, [], "the content frames of the card size change");
     });
 }

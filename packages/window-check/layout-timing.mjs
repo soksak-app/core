@@ -254,36 +254,54 @@ export function contentCadence(frames, { from, to, ticks, periods }) {
 }
 
 /**
- * When the final size of a view differs from its last size during a drag that ended at `end` (ms), its first content frame at the
- * final size after the drag is drawn within `limit` ms (40) after `end`, by the upper bound of its mapped time. The final size is
- * that of the last content frame.
+ * The limit of a content frame after a layout, in rendering periods of the page: a layout transaction passes two stages that wait for a
+ * display refresh, the rendering update of the main page that shows its draw and the rendering update of the document region that joins
+ * it, each at most one period, and a stage that ends near its refresh shows the content one period later once
+ * (docs/spec/plugin-processes.md#main-page-process-measurement).
  */
-export function contentConvergence(frames, { end, limit = 40 }) {
+export const CONTENT_AFTER_LAYOUT_PERIODS = 3;
+
+function requirePeriod(period) {
+  if (!Number.isFinite(period) || period <= 0) throw new Error(`the rendering period ${period} is not a positive number of ms`);
+}
+
+/**
+ * When the final size of a view differs from its last size during a drag that ended at `end` (ms), its first content frame at the
+ * final size after the drag is drawn within CONTENT_AFTER_LAYOUT_PERIODS rendering periods `period` (ms, of the moment of `end`) after
+ * `end`, by the upper bound of its mapped time. The final size is that of the last content frame.
+ */
+export function contentConvergence(frames, { end, period }) {
+  requirePeriod(period);
+  const limit = CONTENT_AFTER_LAYOUT_PERIODS * period;
   const during = frames.filter(({ timeRange }) => timeRange.lowerMs <= end);
   if (during.length === 0) return { applicable: true, took: null, limit, failures: ["the view drew no content frame during the drag"] };
   const final = frames.at(-1);
   if (sameSize(during.at(-1), final)) return { applicable: false, took: null, limit, failures: [] };
   const drawn = frames.slice(during.length).find((frame) => sameSize(frame, final));
   const took = drawn.timeRange.upperMs - end;
-  const failures = took > limit ? [`the view drew its final size ${took} ms after the drag, more than ${limit} ms`] : [];
+  const failures = took > limit
+    ? [`the view drew its final size ${took} ms after the drag, more than ${CONTENT_AFTER_LAYOUT_PERIODS} rendering periods of ${period} ms`] : [];
   return { applicable: true, took, limit, failures };
 }
 
 /**
  * After a card layout change whose first layout began at `began` and whose first layout was sent at `changedAt` (ms), the view draws
- * its content at the new size within `limit` ms (100) of `changedAt`, by the upper bound of the mapped time of its first content frame
- * at that size. The frames of the change are those from `began`: the view can draw its new size before the layout that placed it is
- * sent, and such a frame meets the limit. The new size is that of the last content frame, and it differs from the size of the last
- * content frame before the change.
+ * its content at the new size within CONTENT_AFTER_LAYOUT_PERIODS rendering periods `period` (ms, of the display of the window at the
+ * change) of `changedAt`, by the upper bound of the mapped time of its first content frame at that size. The frames of the change are
+ * those from `began`: the view can draw its new size before the layout that placed it is sent, and such a frame meets the limit. The
+ * new size is that of the last content frame, and it differs from the size of the last content frame before the change.
  */
-export function contentAfterChange(frames, { began, changedAt, limit = 100 }) {
+export function contentAfterChange(frames, { began, changedAt, period }) {
+  requirePeriod(period);
+  const limit = CONTENT_AFTER_LAYOUT_PERIODS * period;
   const before = frames.filter(({ timeRange }) => timeRange.upperMs < began).at(-1);
   if (before === undefined) return { took: null, limit, failures: ["the view drew no content frame before the change"] };
   const final = frames.at(-1);
   if (sameSize(before, final)) return { took: null, limit, failures: ["the view drew no new size after the change"] };
   const drawn = frames.find((frame) => frame.timeRange.upperMs >= began && sameSize(frame, final));
   const took = drawn.timeRange.upperMs - changedAt;
-  const failures = took > limit ? [`the view drew its new size ${took} ms after the change, more than ${limit} ms`] : [];
+  const failures = took > limit
+    ? [`the view drew its new size ${took} ms after the change, more than ${CONTENT_AFTER_LAYOUT_PERIODS} rendering periods of ${period} ms`] : [];
   return { took, limit, failures };
 }
 

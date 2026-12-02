@@ -8154,7 +8154,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/workbench-mygo/tests/layout/split_probes_test.go", id: "TestAResizeToTheSameSizeKeepsTheAnswersOfCanSplit" },
       { file: "packages/host/go/src/diagnostics_test.go", id: "TestANativeDragStepFollowsTheStepBeforeItByOnePeriod" },
-      { file: "e2e/plain-view.test.mjs", id: "a view without plugin code misses no two rendering updates in a row during a drag and draws its new size within 100 ms of a card change" },
+      { file: "e2e/plain-view.test.mjs", id: "a view without plugin code misses no two rendering updates in a row during a drag and draws its new size within three rendering periods of a card change" },
     ],
     expected: "The mygo host runs a drag at its asked rate and draws the content frames of a drag within 40 ms under the load at which the other hosts do.",
     levels: ["unit", "application"],
