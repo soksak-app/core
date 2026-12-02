@@ -1,5 +1,6 @@
 //! Posts tab notifications to the notification center of the operating system (docs/spec/plugins.md#tab-reports).
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use crate::framework::{AppHandle, Manager, Window};
@@ -60,8 +61,31 @@ fn identifier(window: &str, surface: &str) -> String {
     serde_json::json!([window, surface]).to_string()
 }
 
+/// Set by --system-notifications off of a diagnostic build: the host starts no notification center, asks for no permission,
+/// posts and removes nothing, and reports the authorization off (docs/spec/hosts.md#application-arguments).
+static OFF: AtomicBool = AtomicBool::new(false);
+
+/// The state event that the host reports in place of the notification center when the system notifications are off.
+const OFF_EVENT: &str = r#"{"type":"state","authorization":"off"}"#;
+
+/// Turns the system notifications off before the application starts.
+#[cfg(feature = "diagnostics")]
+pub(crate) fn turn_off() {
+    OFF.store(true, Ordering::SeqCst);
+}
+
+/// Whether --system-notifications off turned the system notifications off.
+pub fn turned_off() -> bool {
+    OFF.load(Ordering::SeqCst)
+}
+
 /// Starts to use the notification center. It is called once on the main thread while the application is being prepared.
+/// With the system notifications off it reports the state off through the path of a state event instead.
 pub(crate) fn start(app: &AppHandle) -> Result<(), String> {
+    if turned_off() {
+        event(app, OFF_EVENT.to_string());
+        return Ok(());
+    }
     let handle = app.clone();
     platform::current()?
         .start_notifications(Box::new(move |raw| event(&handle, raw)))
@@ -230,6 +254,9 @@ pub fn state() -> Result<NotificationState, String> {
 /// Posts the tab notification of the calling window as a system notification.
 pub fn notify(window: &Window, request: NotificationRequest) -> Result<(), String> {
     validate_notification(&request, false)?;
+    if turned_off() {
+        return Ok(());
+    }
     let name = identifier(window.label(), &request.surface);
     exposure::on_main(window, move || {
         platform::current()?.post_notification(&name, &request.title, &request.body)
@@ -239,6 +266,9 @@ pub fn notify(window: &Window, request: NotificationRequest) -> Result<(), Strin
 /// Clears the tab notification of the calling window.
 pub fn remove(window: &Window, request: NotificationRequest) -> Result<(), String> {
     validate_notification(&request, true)?;
+    if turned_off() {
+        return Ok(());
+    }
     let name = identifier(window.label(), &request.surface);
     exposure::on_main(window, move || {
         platform::current()?.remove_notification(&name)

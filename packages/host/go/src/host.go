@@ -34,6 +34,8 @@ type Options struct {
 	ConfigDir string
 	// RegistryCA is --registry-ca of a diagnostic build. It is the PEM file of the certificate authority that the registry download trusts.
 	RegistryCA string
+	// SystemNotifications is --system-notifications of a diagnostic build. Its one value, off, turns the system notifications off.
+	SystemNotifications string
 }
 
 // removeAgentVariables removes SOKSAK_CONFIG_DIR from the environment of the process. An application started from a process of

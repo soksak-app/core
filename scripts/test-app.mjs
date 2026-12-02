@@ -138,7 +138,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
       { name: `verify artifact ${app}`, phase: 'prepare', kind: 'verify', artifact: located.get(app), platform },
       {
         name: `start ${app}`, phase: 'prepare', kind: 'start', app, configDir: configDir(configRoot, app), output: join(configRoot, `${app}.out`),
-        argv: [appBinary(app), '--config-dir', configDir(configRoot, app), '--registry-ca', ca,
+        argv: [appBinary(app), '--config-dir', configDir(configRoot, app), '--registry-ca', ca, '--system-notifications', 'off',
           ...Object.entries(defaultsPairs).flatMap(([name, value]) => [`-${name}`, value])],
       },
     ]),

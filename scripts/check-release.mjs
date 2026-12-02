@@ -36,6 +36,8 @@ const MARKS = [
   { what: "sidecar diagnostic symbol", pattern: /sp_diag_/ },
   // The release build does not declare the diagnostic argument --registry-ca (docs/spec/hosts.md#application-arguments).
   { what: "diagnostic argument", pattern: /registry-ca/ },
+  // Nor --system-notifications, which turns the system notifications of a window check off.
+  { what: "diagnostic argument", pattern: /system-notifications/ },
 ];
 
 /** Whether a release of version is a diagnostic build: every 0.0.x release is one (AGENTS.md). */

@@ -52,7 +52,19 @@ func notificationIdentifier(window, surface string) (string, error) {
 }
 
 // startNotifications starts using the notification center. Call it once after the application started.
+// systemNotificationsOff is set by --system-notifications off of a diagnostic build: the host starts no notification center, asks for
+// no permission, posts and removes nothing, and reports the authorization off (docs/spec/hosts.md#application-arguments).
+var systemNotificationsOff bool
+
+// notificationsOffEvent is the state event that the host reports in place of the notification center when the system notifications
+// are off.
+const notificationsOffEvent = `{"type":"state","authorization":"off"}`
+
 func (h *Host) startNotifications() error {
+	if systemNotificationsOff {
+		HandleNotificationEvent(h, notificationsOffEvent)
+		return nil
+	}
 	var err error
 	mainThreadStep(func() {
 		err = system.StartNotifications(func(event string) { routine.Go("notification-event", func() { HandleNotificationEvent(h, event) }) })
@@ -163,6 +175,9 @@ func (h *Host) Notify(ctx context.Context, requestJSON json.RawMessage) error {
 	if err != nil {
 		return err
 	}
+	if systemNotificationsOff {
+		return nil
+	}
 	mainThreadStep(func() {
 		err = system.PostNotification(identifier, request.Title, request.Body)
 	})
@@ -185,6 +200,9 @@ func (h *Host) NotificationRemove(ctx context.Context, requestJSON json.RawMessa
 	identifier, err := notificationIdentifier(s.name, request.Surface)
 	if err != nil {
 		return err
+	}
+	if systemNotificationsOff {
+		return nil
 	}
 	mainThreadStep(func() {
 		err = system.RemoveNotification(identifier)

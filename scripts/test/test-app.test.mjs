@@ -28,7 +28,7 @@ test("--defaults gives each started application the argument-domain pair and the
     assert.deepEqual(plan.find((item) => item.name === `start ${app}`).argv, [
       `/work/target/debug/sok-${app}.app/Contents/MacOS/sok-${app}`,
       "--config-dir", `/work/target/e2e/run/soksak-check-${app}`,
-      "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem",
+      "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem", "--system-notifications", "off",
       "-AppleShowScrollBars", "Always", "-_Key2", "a=b",
     ], app);
   }
@@ -40,7 +40,7 @@ test("--defaults gives each started application the argument-domain pair and the
   assert.deepEqual(JSON.parse(checks.env.SOKSAK_DEFAULTS), { AppleShowScrollBars: "Always", _Key2: "a=b" });
   // Without --defaults the applications start with the style of the computer, and the checks get no SOKSAK_DEFAULTS.
   const plain = await e2ePlan({ root, configRoot, script: "test-app", platform: "darwin", fixtures: ["probe"] });
-  assert.equal(plain.find((item) => item.name === "start mygo").argv.length, 5);
+  assert.equal(plain.find((item) => item.name === "start mygo").argv.length, 7);
   assert.equal(Object.hasOwn(plain.find((item) => item.name === "window checks").env, "SOKSAK_DEFAULTS"), false);
   for (const [entry, message] of [["AppleShowScrollBars", /value is empty/], ["AppleShowScrollBars=", /value is empty/],
     ["Apple.Show=Always", /not an identifier/], ["1Key=x", /not an identifier/], ["=x", /not an identifier/]]) {
@@ -124,7 +124,7 @@ test("the plan prepares, starts the three applications, checks and quits them in
   assert.deepEqual(start.argv, [
     "/work/target/debug/sok-wailsv3.app/Contents/MacOS/sok-wailsv3",
     "--config-dir", "/work/target/e2e/run/soksak-check-wailsv3",
-    "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem",
+    "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem", "--system-notifications", "off",
   ]);
   assert.deepEqual(plan.find((item) => item.name === "verify artifact tauriv2"), { name: "verify artifact tauriv2", phase: "prepare", kind: "verify",
     artifact: "/work/target/debug/sok-tauriv2.app", platform: "darwin" });
@@ -134,7 +134,7 @@ test("the plan prepares, starts the three applications, checks and quits them in
   assert.deepEqual(plan.find((item) => item.name === "start mygo").argv, [
     "/work/target/debug/sok-mygo.app/Contents/MacOS/sok-mygo",
     "--config-dir", "/work/target/e2e/run/soksak-check-mygo",
-    "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem",
+    "--registry-ca", "/work/target/e2e/run/soksak-check-registry-tls/ca.pem", "--system-notifications", "off",
   ]);
   assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/sok-mygo.app"));
   // A person quits through the quit item of the application menu or the quit key: the last application ends by the key.

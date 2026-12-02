@@ -579,6 +579,8 @@ An application also accepts the pairs of the argument domain of macOS, `-Name va
 
 A diagnostic build also accepts `--registry-ca PATH`: a PEM file whose certificate authorities the host's registry fetches trust instead of the operating system's ([fetching](installation.md#fetching)), so a window check can serve a local TLS registry. A file that cannot be read or holds no certificate ends the start with `--registry-ca <path>: <reason>` and status 2. A release build does not declare the argument and rejects it as unknown.
 
+A diagnostic build also accepts `--system-notifications off`, so a window check asks the person for no notification permission: the host starts no notification center, asks for no permission, posts and removes no notification, and reports the authorization `off` in `core.notifications` ([tab reports](plugins.md#tab-reports)). Another value ends the start with `--system-notifications must be off` and status 2. A release build does not declare the argument and rejects it as unknown.
+
 ## Frontend and executables
 
 `sok-copy-frontend` places the frontend in `apps/<app>/src/frontend/`, which each application's `.gitignore` excludes; for `apps/mygo` it is the view root ([staged layout](plugins.md#staged-layout)), which `src/main.go` embeds as Wails does. Wails embeds it with `//go:embed all:frontend` in `src/main.go` because `go:embed` includes only files below the embedding package's directory; `Prepare` of the Go language host library uses `frontend/` as the asset root. Tauri reads it through `"frontendDist": "src/frontend"` in `tauri.conf.json`, and `src/main.rs` includes `frontend/background.js`.

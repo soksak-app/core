@@ -882,11 +882,11 @@
       },
       {
         "name": "core.notifications",
-        "description": "The operating system's permission for this application's notifications the last failure to request permission, post, or remove a notification, and the tabs of the window whose notification the notification center accepted and that were not removed.",
+        "description": "The operating system's permission for this application's notifications, or off when a diagnostic build started with --system-notifications off, the last failure to request permission, post, or remove a notification, and the tabs of the window whose notification the notification center accepted and that were not removed.",
         "schema": {
           "type": "object",
           "properties": {
-            "authorization": { "enum": ["notDetermined", "denied", "authorized", "provisional"] },
+            "authorization": { "enum": ["notDetermined", "denied", "authorized", "provisional", "off"] },
             "error": { "type": ["string", "null"] },
             "posted": { "type": "array", "items": { "type": "string" } }
           }

@@ -579,6 +579,8 @@ packages/sok/go/          packages/sok/rust/
 
 진단 build는 `--registry-ca PATH`도 받는다. host의 registry 받기가 운영체제의 인증 기관 대신 신뢰하는 인증 기관을 담은 PEM 파일이며([받기](installation.ko.md#받기)), window check가 local TLS registry를 쓸 수 있게 한다. 읽을 수 없거나 인증서가 없는 파일은 `--registry-ca <path>: <reason>`과 상태 2로 시작을 끝낸다. release build는 이 인자를 선언하지 않으므로 모르는 인자로 거부한다.
 
+진단 build는 `--system-notifications off`도 받아, window check가 사람에게 알림 권한을 묻지 않게 한다. host는 알림 센터를 시작하지 않고, 권한을 묻지 않고, 알림을 게시하거나 제거하지 않으며, `core.notifications`에 authorization `off`를 알린다([탭 알림](plugins.ko.md#탭-알림)). 다른 값은 `--system-notifications must be off`와 상태 2로 시작을 끝낸다. release build는 이 인자를 선언하지 않으므로 모르는 인자로 거부한다.
+
 ## 프런트엔드와 실행 파일
 
 `sok-copy-frontend`는 프런트엔드를 `apps/<app>/src/frontend/`에 배치하며, 각 애플리케이션의 `.gitignore`가 이 디렉터리를 제외한다. `apps/mygo`에서 이것은 view root이고([스테이징 배치](plugins.ko.md#스테이징-배치)), `src/main.go`가 Wails처럼 포함한다. `go:embed`는 포함하는 패키지 디렉터리 아래의 파일만 포함할 수 있으므로 Wails는 `src/main.go`의 `//go:embed all:frontend`로 이 디렉터리를 포함한다. Go language host library의 `Prepare`는 `frontend/`를 자산 루트로 사용한다. Tauri는 `tauri.conf.json`의 `"frontendDist": "src/frontend"`로 이 디렉터리를 읽고, `src/main.rs`는 `frontend/background.js`를 포함한다.

@@ -45,6 +45,20 @@ func init() {
 		}
 		return nil
 	})
+	// --system-notifications off starts no notification center, so a window check asks the person for no permission
+	// (docs/spec/hosts.md#application-arguments).
+	declaredArguments["system-notifications"] = func(options *Options) *string { return &options.SystemNotifications }
+	argumentEffects = append(argumentEffects, func(options Options) error {
+		switch options.SystemNotifications {
+		case "":
+			return nil
+		case "off":
+			systemNotificationsOff = true
+			return nil
+		default:
+			return errors.New("--system-notifications must be off")
+		}
+	})
 	diagnosticPlugins = true
 	diagnosticMethods["diagnostics.fixture"] = diagnosticFixture
 	diagnosticMethods["diagnostics.clock"] = diagnosticClock

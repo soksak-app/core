@@ -311,7 +311,7 @@ export async function open(t, app, { clipboard = false, inactive = false, pasteb
       `${app.name} is not running, so nothing was measured (${error.message}). These checks drive an ` +
         "application that is already open and never open one themselves: a window that opens takes " +
         `the screen and the keyboard from whoever is using the machine. Start it once with ` +
-        `\`${app.binary} --config-dir "${app.configDir}" --registry-ca "${join(process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), "soksak-check-registry-tls", "ca.pem")}"\` ` +
+        `\`${app.binary} --config-dir "${app.configDir}" --registry-ca "${join(process.env.SOKSAK_CONFIG_ROOT ?? tmpdir(), "soksak-check-registry-tls", "ca.pem")}" --system-notifications off\` ` +
         "after make create-test-certificates, and run them again.",
     );
   }

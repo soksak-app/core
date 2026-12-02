@@ -319,28 +319,15 @@ for (const app of Object.values(APPS)) {
     }
   });
 
-  // A notice with system true is also a system notification (docs/spec/plugins.md#tab-reports).
-  test(`${app.name}: a system notice of a view shows on its card and posts a notification`, async (t) => {
+  // A notice with system true is also a system notification (docs/spec/plugins.md#tab-reports). The check applications start with
+  // --system-notifications off, so the host asks the person for no permission and posts nothing (docs/spec/hosts.md#application-arguments).
+  test(`${app.name}: a system notice of a view shows on its card and posts no notification while system notifications are off`, async (t) => {
     const s = await open(t, app);
     const { hidden, notice } = await twoNoticeViews(s);
     await s.run("layoutprobe.notify", { kind: "warning", title: "SYSTEM-POLICY", system: true }, hidden);
     const grid = await s.until("core.grid", (value) => notice(value, hidden)?.title === "SYSTEM-POLICY",
       "the card of the view did not show the system notice");
-    // The result of the system notice is one of: posted, native error, or denied permission. A denial is reported only through the
-    // permission state, without a post or an error (V5-111). The permission of the application bundle is set only when the person
-    // answers the system question.
-    const decided = (state) => state.posted.includes(hidden) || state.error !== null || state.authorization === "denied";
-    try {
-      const state = await s.until("core.notifications", decided, "the system notice produced neither a post, a native error, nor a denied authorization");
-      // A native error is a result of the system notice, and the one error display writes it to the application log.
-      if (state.error !== null) s.expectError(/host notification: /);
-    } catch (error) {
-      const state = await s.get("core.notifications");
-      if (state.authorization === "notDetermined") {
-        throw new Error(`${app.name}: the notification authorization of this application is not decided; answer its system notification prompt once (${error.message})`, { cause: error });
-      }
-      throw error;
-    }
+    assert.deepEqual(await s.get("core.notifications"), { authorization: "off", error: null, posted: [] });
     await s.run("core.notices.close", { id: notice(grid, hidden).id });
     await s.until("core.grid", (value) => notice(value, hidden) === null, "the closed system notice stayed on its card");
   });
