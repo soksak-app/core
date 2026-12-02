@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-101: covered capture check는 cover를 둔 직후 상태를 읽는 대신 window server가 자기 window를 가려졌다고 보고할 때까지 run loop를 돌리므로, 화면에서 window의 자리를 무엇이 덮는지에 더는 기대지 않는다. 검증: window를 앞에 둔 상태(변경 전 Red)와 다른 window 뒤에 둔 상태에서 `make -C native/darwin repeat TEST=capture_covered_test COUNT=2`.
 - F1774-100: mygo framework는 각 frame을 IOSurface에 그리고 현재 Core Animation 트랜잭션에서 layer의 contents로 넣으므로 application의 어떤 commit도 render server를 기다리지 않으며, host는 더 이상 frame 주위에 트랜잭션을 열고 commit하지 않는다. 검증: fork의 test와 main-stack check가 통과하며, main-stack check에서 live resize의 window 크기 변경 하나는 main thread로 19개 호출을 넘긴다.
 - F1774-88-2: host contract에는 Go test와 Rust test가 선언하는 case `surface-layout.presentation-waits-for-the-drawing-notice-of-its-ticket`이 있고, mygo host의 callback ABI test는 `NativeDrawnDone`을 나열한다. 검증: ABI test, Go test, Rust test가 통과한다. presentation이 다른 ticket의 notice를 요청하면 Rust test는 `[12]`로 실패했다.
 - F1774-91-1: Go host의 cancel test는 기다리던 preparation의 답을 F1774-91이 그것을 시작하는 main queue의 다음 turn 뒤에 읽는다. 검증: `TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment`가 세 번 통과한다.

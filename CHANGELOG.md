@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-101: The covered capture check runs the run loop until the window server reports its window occluded, instead of reading the state right after it orders the cover, so it no longer depends on what covers the place of its window on the screen. Validation: `make -C native/darwin repeat TEST=capture_covered_test COUNT=2` with the window in front (Red before the change) and behind the other windows.
 - F1774-100: The mygo framework draws each frame into an IOSurface and sets it as the contents of its layer in the current Core Animation transaction, so no commit of the application waits for the render server, and the host no longer opens and commits a transaction around a frame. Validation: the tests and the main-stack check of the fork pass, the latter with 19 calls forwarded to the main thread per window size change of a live resize.
 - F1774-88-2: The host contract has the case `surface-layout.presentation-waits-for-the-drawing-notice-of-its-ticket`, which a Go and a Rust test declare, and the callback ABI test of the mygo host lists `NativeDrawnDone`. Validation: the ABI test, the Go test and the Rust test pass; the Rust test failed with `[12]` when the presentation asked for the notice of another ticket.
 - F1774-91-1: The cancel test of the Go host reads the answer of the waiting preparation after the next turn of the main queue, where F1774-91 starts it. Validation: `TestLayoutCancellationClearsItsJoinWithoutPresentationAbandonment` passes three times.

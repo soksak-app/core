@@ -162,6 +162,9 @@ int main(void) { @autoreleasepool {
     check(coverOver && NSContainsRect(cover.frame, window.frame) && NSContainsRect(cover.frame, child.frame),
         [NSString stringWithFormat:@"the cover is over the whole window and its child (cover %ld, window %ld, child %ld)",
             (long)coverIndex, (long)targetIndex, (long)childIndex]);
+    // The window behind the other windows is visible where no window covers its place on the screen, and AppKit changes
+    // occlusionState only when the window server notifies it of the cover, in a later turn of the run loop.
+    until(@"the window server reports the window as occluded", ^BOOL { return (window.occlusionState & NSWindowOcclusionStateVisible) == 0; });
     check((window.occlusionState & NSWindowOcclusionStateVisible) == 0, @"the window server reports the window as occluded");
     // WebKit hides the document of an occluded window after a delay, only while it detects the occlusion of the window. The
     // registered web view does not detect it, so its document stays shown.
