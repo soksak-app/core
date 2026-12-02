@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-98-2: The host parity check counts a command of `MAIN_REPLY_COMMANDS` that `main_reply` answers as a handler of the Tauri host, so `make check-hosts-same` passes again after F1774-98. Validation: `node --test scripts/test/check-hosts-same.test.mjs` and `make check-hosts-same`.
 - F1774-43: The item is active again: the render server stall is outside the application, but the mygo commit waits for it only because the framework presents with a synchronous commit, which the commits of the other hosts do not do.
 - F1774-98-1: The default of a panicked preparation in the Tauri host states its reason as `default:`, so the event source check passes. Validation: `make check-events`.
 - F1774-43: After F1774-96 to F1774-99, three runs of e2e/workbench-capture had no late commit of wailsv3 or tauriv2; the one late commit of mygo waited 24.9 ms for the reply of the render server, which a separate probe program measured stalling for up to 49 ms with no application of this repository running, so the item is held until the render server of the measuring machine answers within two display periods. F1774-89 is complete and F1774-92 is closed.

@@ -29,12 +29,24 @@ export function runtimeCalls(runtime, tableDeclaration, file) {
   return new Set([...body.matchAll(/([a-z][a-zA-Z0-9]*):\s*"/g)].map((match) => snake(match[1])));
 }
 
-/** The set of command names that the Rust `bindings!` block defines, also of a command that is generic over the runtime; the same macro generates the registration. */
+/**
+ * The set of command names that the Rust `bindings!` block defines, also of a command that is generic over the runtime; the same macro
+ * generates the registration. A command of `MAIN_REPLY_COMMANDS` runs outside that block, in the arm of its name in `main_reply`, so
+ * it counts when both name it.
+ */
 export function rustHandlers(bindings) {
   const start = bindings.indexOf('\nbindings! {');
   if (start < 0) throw new Error('bindings.rs has no bindings! block');
-  return new Set([...bindings.slice(start).matchAll(/#\[tauri::command[^\]]*\]\s*(?:async\s+)?fn ([a-z][a-z0-9_]*)(?:<[^>]*>)?\(/g)]
+  const handlers = new Set([...bindings.slice(start).matchAll(/#\[tauri::command[^\]]*\]\s*(?:async\s+)?fn ([a-z][a-z0-9_]*)(?:<[^>]*>)?\(/g)]
     .map((match) => match[1]));
+  const listed = bindings.match(/const MAIN_REPLY_COMMANDS: &\[&str\] = &\[([^\]]*)\];/);
+  const reply = bindings.search(/^fn main_reply\(/m);
+  if (listed && reply >= 0) {
+    const body = bindings.slice(reply, bindings.indexOf('\n}\n', reply) + 1 || undefined);
+    const arms = new Set([...body.matchAll(/^\s+"([a-z][a-z0-9_]*)"\s*=>/gm)].map((match) => match[1]));
+    for (const [, name] of listed[1].matchAll(/"([a-z][a-z0-9_]*)"/g)) if (arms.has(name)) handlers.add(name);
+  }
+  return handlers;
 }
 
 /**

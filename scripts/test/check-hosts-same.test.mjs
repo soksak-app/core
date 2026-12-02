@@ -324,6 +324,12 @@ test("rustHandlers reads a command that is generic over the runtime", { timeout:
   assert.deepEqual([...rustHandlers(bindings)], ["plugins_run", "release"]);
 });
 
+test("rustHandlers reads a command of MAIN_REPLY_COMMANDS that main_reply answers", { timeout: 1000 }, () => {
+  const bindings = 'pub(crate) const MAIN_REPLY_COMMANDS: &[&str] = &["sync_surfaces", "present_surfaces"];\nfn main_reply(invoke: Invoke) -> bool {\n    match message.command() {\n        "sync_surfaces" => {}\n        _ => return false,\n    }\n}\nbindings! {\n#[tauri::command]\nfn release(window: Window) -> Result<(), String> {}\n}\n';
+  // present_surfaces is listed but main_reply has no arm for it, so no handler answers it.
+  assert.deepEqual([...rustHandlers(bindings)].sort(), ["release", "sync_surfaces"]);
+});
+
 test("a global key that the workbench refuses and a host accepts fails", { timeout: 1000 }, () => {
   const changed = { ...sources(), workbenchDeclarationSource: '{"settings": {}, "settingsPages": [{"sections": [{"items": [{"key": "projectOpening", "scope": "global"}, {"key": "textSize", "scope": "global"}, {"key": "memorySaver", "scope": "global"}]}]}]}' };
   assert.deepEqual(auditHostParity(changed), [
