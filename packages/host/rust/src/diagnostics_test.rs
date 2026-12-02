@@ -220,6 +220,55 @@ fn step_period_follows_the_refresh_rate_and_assumes_none() {
     }
 }
 
+// contract: diagnostics.drag.steps-carry-their-refresh
+#[test]
+fn each_step_carries_the_refresh_that_paced_it() {
+    // Each refresh answers the time of the refresh after it and the time at which the main thread ran its callback, which comes
+    // late at the third refresh: each step carries the refresh that paced it, so a late step tells a late callback from a late
+    // refresh.
+    let answers = [(16.7, 0.2), (33.3, 16.9), (50.0, 45.1), (66.7, 50.3)];
+    let waited = Cell::new(0usize);
+    let now = Cell::new(Duration::ZERO);
+    let at = |index: usize| {
+        let (target, callback) = answers[index % answers.len()];
+        let round = (index / answers.len()) as f64 * 66.7;
+        (target + round, callback + round)
+    };
+    let carried = RefCell::new(Vec::new());
+    send_legs(
+        1,
+        50.0,
+        || {
+            let answer = at(waited.get());
+            waited.set(waited.get() + 1);
+            now.set(Duration::from_secs_f64(answer.1 / 1000.0));
+            Ok(answer)
+        },
+        || Ok(Some(60)),
+        || now.get(),
+        |step| {
+            carried
+                .borrow_mut()
+                .push(step.expect("a step of a window at 60 Hz").3);
+            true
+        },
+    );
+    assert!(
+        carried.borrow().len() == waited.get() && waited.get() >= answers.len(),
+        "{} steps for {} refresh waits, want one step per refresh and at least {}",
+        carried.borrow().len(),
+        waited.get(),
+        answers.len()
+    );
+    for (index, refresh) in carried.borrow().iter().enumerate() {
+        assert_eq!(
+            *refresh,
+            at(index),
+            "step {index} carries the refresh that paced it"
+        );
+    }
+}
+
 // contract: diagnostics.drag.page-legs-follow-the-refresh-rate
 #[test]
 fn a_page_step_is_sent_at_the_next_display_refresh_after_the_step_before() {
@@ -241,7 +290,7 @@ fn a_page_step_is_sent_at_the_next_display_refresh_after_the_step_before() {
                     .unwrap_or(now.get() + ms(8)),
             );
             waited.set(waited.get() + 1);
-            Ok(())
+            Ok((0.0, 0.0))
         },
         || Ok(Some(120)),
         || now.get(),
@@ -286,7 +335,7 @@ fn send_legs_carries_the_refresh_rate_read_at_each_step() {
                         .pop_front()
                         .expect("a refresh for each step"),
             );
-            Ok(())
+            Ok((0.0, 0.0))
         },
         || {
             Ok(rates
@@ -321,7 +370,7 @@ fn send_legs_carries_the_refresh_rate_read_at_each_step() {
         "the last step of each leg"
     );
     for (index, step) in sends.borrow().iter().enumerate() {
-        let (fraction, last, _) = *step.as_ref().expect("a step");
+        let (fraction, last, _, _) = *step.as_ref().expect("a step");
         assert!(
             if last {
                 fraction == 1.0
@@ -337,7 +386,7 @@ fn send_legs_carries_the_refresh_rate_read_at_each_step() {
     send_legs(
         1,
         20.0,
-        || Ok(()),
+        || Ok((0.0, 0.0)),
         || {
             Ok(rates
                 .borrow_mut()
@@ -518,22 +567,24 @@ fn a_recorded_drag_tells_what_failed_of_its_recording() {
             took(),
             vec![1.0, 2.0],
             vec![Some(60), Some(120)],
+            vec![[1.5, 0.9], [2.5, 1.9]],
             traced(),
             None,
             None
         )),
-        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "layouts": [{"ticket": 1}]})
+        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "refreshes": [[1.5, 0.9], [2.5, 1.9]], "layouts": [{"ticket": 1}]})
     );
     assert_eq!(
         Value::Object(recorded_drag_result(
             took(),
             vec![1.0, 2.0],
             vec![Some(60), Some(120)],
+            vec![[1.5, 0.9], [2.5, 1.9]],
             traced(),
             None,
             Some("the recording did not start: no window".into())
         )),
-        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "layouts": [{"ticket": 1}],
+        json!({"took": 100, "ticks": [1.0, 2.0], "rates": [60, 120], "refreshes": [[1.5, 0.9], [2.5, 1.9]], "layouts": [{"ticket": 1}],
             "captureError": "the recording did not start: no window"})
     );
     assert_eq!(
@@ -541,6 +592,7 @@ fn a_recorded_drag_tells_what_failed_of_its_recording() {
             took(),
             vec![1.0],
             vec![Some(120)],
+            vec![[1.5, 0.9]],
             traced(),
             Some(DragRecording {
                 frames: "/frames".into(),
@@ -548,7 +600,7 @@ fn a_recorded_drag_tells_what_failed_of_its_recording() {
             }),
             None
         )),
-        json!({"took": 100, "ticks": [1.0], "rates": [120], "layouts": [{"ticket": 1}], "frames": "/frames", "window": 7})
+        json!({"took": 100, "ticks": [1.0], "rates": [120], "refreshes": [[1.5, 0.9]], "layouts": [{"ticket": 1}], "frames": "/frames", "window": 7})
     );
 }
 
@@ -1100,7 +1152,7 @@ fn a_page_drag_sends_every_step() {
             32.0,
             || {
                 now.set(now.get() + Duration::from_millis(8));
-                Ok(())
+                Ok((0.0, 0.0))
             },
             || Ok(Some(125)),
             || now.get(),

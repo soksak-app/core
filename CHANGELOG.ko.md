@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-109-2: Go와 Rust host에서 `diagnostics.drag`의 각 단계는 그 단계를 맞춘 refresh `[target, callback]`을 싣고, 드래그는 그것을 `refreshes`로 답한다. 그래서 늦은 단계가 display refresh가 늦은 것인지, main thread callback이 늦은 것인지, 전송이 늦은 것인지 구분된다. 검증: 두 host의 contract 테스트가 변경 전 build에 실패했고 변경 후 통과한다.
 - F1774-109-1: e2e/plain-view는 drag의 늦은 step과 content interval마다 host main run loop turn(개수, 시간, 가장 긴 세 개, 가장 긴 대기)을 적는다. 그래서 늦은 frame이 main thread의 긴 turn 때문인지 알 수 있다. 검증: 변경 전 check는 turn을 적지 않았고, busy process 열한 개와 함께 wailsv3와 mygo의 늦은 구간마다 적었다.
 - F1774-107: host test의 data store 종료는 거부를 static buffer 하나 대신 호출자의 buffer에 쓴다. 그래서 여러 thread에서 동시에 끝내도 각자 자기 거부를 보고한다. 검증: `host_test_regions_test` Red/Green과 `TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved`.
 - F1774-108: signal로 끝난 sok은 그것을 실행한 sok 테스트를 `exit status` 대신 signal과 standard error로 실패시킨다. 검증: `diagnostics,dev` sok 테스트 4번 반복.

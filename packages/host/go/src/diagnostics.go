@@ -616,15 +616,32 @@ func (s *Surfaces) refreshRate() (*int, error) {
 	return rate, err
 }
 
-// afterRefresh returns at the next refresh of the display of the window, or with the error of a window on no screen.
-func (s *Surfaces) afterRefresh() error {
-	refreshed := make(chan error, 1)
+// refreshTimes is the refresh of the display that paced a step of a drag: Target, the time of the refresh after it that the native
+// library reports with the refresh, and Callback, the time read by capture in the callback of the refresh on the main thread (ms on
+// the clock of diagnostics.clock), so a late step tells a late refresh from a late callback and a late send after the callback.
+type refreshTimes struct {
+	Target, Callback float64
+}
+
+// refreshAnswer is the answer of a refresh wait.
+type refreshAnswer struct {
+	refresh refreshTimes
+	err     error
+}
+
+// afterRefresh returns at the next refresh of the display of the window with that refresh, its callback time read by capture, or
+// with the error of a window on no screen.
+func (s *Surfaces) afterRefresh(capture func() float64) (refreshTimes, error) {
+	refreshed := make(chan refreshAnswer, 1)
 	if err := s.useWindow(func(window platform.Window) error {
-		return system.AfterRefresh(window, func(_ float64, err error) { refreshed <- err })
+		return system.AfterRefresh(window, func(target float64, err error) {
+			refreshed <- refreshAnswer{refresh: refreshTimes{Target: target, Callback: capture()}, err: err}
+		})
 	}); err != nil {
-		return err
+		return refreshTimes{}, err
 	}
-	return <-refreshed
+	answer := <-refreshed
+	return answer.refresh, answer.err
 }
 
 // recording is a recording in progress.
@@ -835,11 +852,13 @@ func diagnosticDrag(e *Endpoint, c *endpointConn, params json.RawMessage, reply 
 	var tickMu sync.Mutex
 	sent := []float64{}
 	rates := []int{}
+	refreshes := [][2]float64{}
 	s.note(fmt.Sprintf("diagnostics: drag %s:%d by %g,%g for %d ms, %d times, native %t", plan.Axis, plan.Line, plan.DX, plan.DY, plan.MS, plan.Times, native))
-	stepped := func(rate int) {
+	stepped := func(rate int, refresh refreshTimes) {
 		tickMu.Lock()
 		sent = append(sent, trace.CaptureClock())
 		rates = append(rates, rate)
+		refreshes = append(refreshes, [2]float64{refresh.Target, refresh.Callback})
 		tickMu.Unlock()
 	}
 	// Each drag path answers after its last layout is displayed, so the layout trace stops after that presentation.
@@ -848,11 +867,13 @@ func diagnosticDrag(e *Endpoint, c *endpointConn, params json.RawMessage, reply 
 		case !framework.MainPage():
 			return workbenchDrag(plan, func(method string, params any) (json.RawMessage, error) {
 				return h.ask(ctx, s, method, params)
-			}, h.steps.listen, func() (map[string]any, error) { return nativeDragPresented(ctx, h, s, plan, from, stepped) })
+			}, h.steps.listen, func() (map[string]any, error) {
+				return nativeDragPresented(ctx, h, s, plan, from, trace.CaptureClock, stepped)
+			})
 		case native:
-			return nativeDragPresented(ctx, h, s, plan, from, stepped)
+			return nativeDragPresented(ctx, h, s, plan, from, trace.CaptureClock, stepped)
 		default:
-			return pageDrag(ctx, h, s, plan, stepped)
+			return pageDrag(ctx, h, s, plan, trace.CaptureClock, stepped)
 		}
 	}
 	var layouts []map[string]any
@@ -873,8 +894,9 @@ func diagnosticDrag(e *Endpoint, c *endpointConn, params json.RawMessage, reply 
 	tickMu.Lock()
 	ticks := append([]float64(nil), sent...)
 	stepRates := append([]int(nil), rates...)
+	stepRefreshes := append([][2]float64(nil), refreshes...)
 	tickMu.Unlock()
-	return recordedDragResult(result, ticks, stepRates, layouts, recorded), nil
+	return recordedDragResult(result, ticks, stepRates, stepRefreshes, layouts, recorded), nil
 }
 
 // dragRecording is the recording of a recorded drag: its frame folder and recorded window when it started, and failure, what
@@ -886,11 +908,12 @@ type dragRecording struct {
 }
 
 // recordedDragResult adds to the result of a drag the time of each step, the refresh rate that paced each step (rates, in the
-// order of ticks), its layout trace and its recording: a recording that started adds frames and window, and captureError tells
+// order of ticks), the refresh that paced each step as [target, callback] (refreshes, in the order of ticks), its layout trace and its recording: a recording that started adds frames and window, and captureError tells
 // what failed of the recording. The recording is the log of the drag, so the drag does not fail on it.
-func recordedDragResult(result map[string]any, ticks []float64, rates []int, layouts []map[string]any, recorded dragRecording) map[string]any {
+func recordedDragResult(result map[string]any, ticks []float64, rates []int, refreshes [][2]float64, layouts []map[string]any, recorded dragRecording) map[string]any {
 	result["ticks"] = ticks
 	result["rates"] = rates
+	result["refreshes"] = refreshes
 	result["layouts"] = layouts
 	if recorded.frames != "" {
 		result["frames"] = recorded.frames
@@ -1019,20 +1042,23 @@ type dragTick struct {
 	Fraction float64 `json:"fraction"`
 	Last     bool    `json:"last"`
 	Error    string  `json:"error,omitempty"`
-	// rate is the refresh rate that paced the step, which the result of the drag reports and the page does not receive.
-	rate int
+	// rate is the refresh rate that paced the step, and refresh the refresh that paced it, which the result of the drag reports and
+	// the page does not receive.
+	rate    int
+	refresh refreshTimes
 }
 
 // sendLegs sends the steps of the 2 × plan.Times one-way legs of plan. Each leg runs until plan.MS has passed on clock. Each step is
 // sent at the next refresh of the display of the window after the step before (refresh), so the steps follow the display frames of
-// the window and no step length is assumed; the step carries the refresh rate read after its refresh. A failed wait or read sends
-// one error tick and ends the drag.
-func sendLegs(plan dragPlan, refresh func() error, refreshRate func() (*int, error), clock func() time.Duration, send func(dragTick)) {
+// the window and no step length is assumed; the step carries its refresh and the refresh rate read after it. A failed wait or read
+// sends one error tick and ends the drag.
+func sendLegs(plan dragPlan, refresh func() (refreshTimes, error), refreshRate func() (*int, error), clock func() time.Duration, send func(dragTick)) {
 	span := time.Duration(plan.MS) * time.Millisecond
 	for leg := 0; leg < 2*plan.Times; leg++ {
 		began := clock()
 		for {
-			if err := refresh(); err != nil {
+			paced, err := refresh()
+			if err != nil {
 				send(dragTick{Error: err.Error()})
 				return
 			}
@@ -1050,7 +1076,7 @@ func sendLegs(plan dragPlan, refresh func() error, refreshRate func() (*int, err
 			if !last {
 				fraction = float64(elapsed) / float64(span)
 			}
-			send(dragTick{Fraction: fraction, Last: last, rate: *rate})
+			send(dragTick{Fraction: fraction, Last: last, rate: *rate, refresh: paced})
 			if last {
 				break
 			}
@@ -1060,16 +1086,17 @@ func sendLegs(plan dragPlan, refresh func() error, refreshRate func() (*int, err
 
 // pageDrag requests the drag of plan from the page and sends its steps as diagnostics-tick events, calling sent at each step that
 // was sent. It answers the result of the page after the last layout is displayed. The end of ctx ends the request.
-func pageDrag(ctx context.Context, h *Host, s *Surfaces, plan dragPlan, sent func(rate int)) (map[string]any, error) {
+func pageDrag(ctx context.Context, h *Host, s *Surfaces, plan dragPlan, capture func() float64, sent func(rate int, refresh refreshTimes)) (map[string]any, error) {
 	// The steps start after the request is sent so that the first step arrives after the page received the drag request. Every step
 	// is sent, also after the request ended, so the page that runs the gesture receives each of its steps (docs/spec/endpoint.md).
 	reply := h.relay.request(ctx, relayTarget{owner: s}, 0, func(id uint64) error {
 		s.window.Emit("exposure-request", map[string]any{"id": id, "method": "diagnostics.drag", "params": plan})
 		began := time.Now()
 		routine.Go("diagnostics-ticks", func() {
-			sendLegs(plan, s.afterRefresh, s.refreshRate, func() time.Duration { return time.Since(began) }, func(tick dragTick) {
+			refresh := func() (refreshTimes, error) { return s.afterRefresh(capture) }
+			sendLegs(plan, refresh, s.refreshRate, func() time.Duration { return time.Since(began) }, func(tick dragTick) {
 				if tick.Error == "" {
-					sent(tick.rate)
+					sent(tick.rate, tick.refresh)
 				}
 				s.window.Emit("diagnostics-tick", tick)
 			})
@@ -1147,7 +1174,8 @@ func dragBoundary(ctx context.Context, h *Host, s *Surfaces, plan dragPlan) (poi
 // nativeDragPresented delivers the drag of plan from from as native input through the delivery of input.pointer, which
 // does not activate the window or the application, at the host time of each step, calling sent at each step, and
 // answers after the last release when the last layout is displayed.
-func nativeDragPresented(ctx context.Context, h *Host, s *Surfaces, plan dragPlan, from point, sent func(rate int)) (map[string]any, error) {
+func nativeDragPresented(ctx context.Context, h *Host, s *Surfaces, plan dragPlan, from point, capture func() float64,
+	sent func(rate int, refresh refreshTimes)) (map[string]any, error) {
 	backend := hostBackend{h: h}
 	start := time.Now()
 	clock := func() time.Duration { return time.Since(start) }
@@ -1155,7 +1183,8 @@ func nativeDragPresented(ctx context.Context, h *Host, s *Surfaces, plan dragPla
 		func(time.Duration) (time.Duration, error) {
 			// The step comes at the next refresh of the display of the window, so the steps follow its display frames; the rate
 			// read after that refresh is the rate that the result reports for the step.
-			if err := s.afterRefresh(); err != nil {
+			paced, err := s.afterRefresh(capture)
+			if err != nil {
 				return 0, err
 			}
 			rate, err := s.refreshRate()
@@ -1165,7 +1194,7 @@ func nativeDragPresented(ctx context.Context, h *Host, s *Surfaces, plan dragPla
 			if err != nil {
 				return 0, err
 			}
-			sent(*rate)
+			sent(*rate, paced)
 			return clock(), nil
 		}, func() error {
 			_, err := s.presented(ctx)

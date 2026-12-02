@@ -2297,18 +2297,24 @@ pub(crate) fn window_refresh_rate(window: &Window) -> Result<Option<u64>, String
     )
 }
 
-/// Returns at the next refresh of the display of the window, or with the error of a window on no screen. It is called from a
-/// thread that is not the main thread.
+/// Returns at the next refresh of the display of the window with that refresh, `(target, callback)`: the time of the refresh
+/// after it that the native library reports with the refresh, and the capture clock time read in the callback of the refresh on
+/// the main thread, so a late step of a drag tells a late refresh from a late callback and a late send after the callback. A
+/// window on no screen returns its error. It is called from a thread that is not the main thread.
 #[cfg(feature = "diagnostics")]
-pub(crate) fn window_after_refresh(window: &Window) -> Result<(), String> {
+pub(crate) fn window_after_refresh(window: &Window) -> Result<(f64, f64), String> {
     let platform = platform::current()?;
     let (refreshed, wait) = mpsc::channel();
     with_native_owner(window, move |handle| {
         platform.after_refresh(
             handle,
-            Box::new(move |result| match refreshed.send(result.map(|_| ())) {
-                Ok(()) => {}
-                Err(error) => log_error("drag refresh wait", error),
+            Box::new(move |result| {
+                let paced = result
+                    .and_then(|target| platform.capture_clock().map(|callback| (target, callback)));
+                match refreshed.send(paced) {
+                    Ok(()) => {}
+                    Err(error) => log_error("drag refresh wait", error),
+                }
             }),
         )
     })

@@ -1577,13 +1577,13 @@ fn drag(
                 |_| {
                     // The step comes at the next refresh of the display of the window, so the steps follow its display
                     // frames; the rate read after that refresh is the rate that the result reports for the step.
-                    exposure::window_after_refresh(window).map_err(internal)?;
+                    let paced = exposure::window_after_refresh(window).map_err(internal)?;
                     let rate = exposure::window_refresh_rate(window).map_err(internal)?;
                     step_period(rate)?;
                     let taken = start.elapsed();
                     if let Some(platform) = clock {
                         match (platform.capture_clock(), recorded.lock()) {
-                            (Ok(now), Ok(mut ticks)) => ticks.push((now, rate)),
+                            (Ok(now), Ok(mut ticks)) => ticks.push((now, rate, paced)),
                             (Err(error), _) => log_error("drag tick clock", error),
                             (_, Err(error)) => log_error("drag tick clock", error),
                         }
@@ -1638,14 +1638,18 @@ fn drag(
             Value::Null => Map::new(),
             _ => return Err(internal("the page drag result is not an object")),
         };
-        let (ticks, rates) = sent
+        let steps = sent
             .lock()
             // default: a lock that a panicking thread poisoned still holds the pointer ticks of the drag, which are
             // only read; the panic hook records the panic.
             .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let ticks = steps.iter().map(|step| step.0).collect();
+        let rates = steps.iter().map(|step| step.1).collect();
+        let refreshes = steps
             .iter()
-            .copied()
-            .unzip();
+            .map(|(_, _, (target, callback))| [*target, *callback])
+            .collect();
         let recording = frames.as_ref().map(|(frames, recorded)| DragRecording {
             frames: frames.to_string_lossy().into_owned(),
             window: json!(recorded),
@@ -1654,6 +1658,7 @@ fn drag(
             merged,
             ticks,
             rates,
+            refreshes,
             layouts,
             recording,
             capture_error.take(),
@@ -1683,19 +1688,21 @@ struct DragRecording {
 }
 
 /// Adds to the result of a drag the time of each step, the refresh rate that paced each step (rates, in the order of ticks),
-/// its layout trace and its recording: a recording that started adds frames and window, and captureError tells what failed of
+/// the refresh that paced each step as [target, callback] (refreshes, in the order of ticks), its layout trace and its recording: a recording that started adds frames and window, and captureError tells what failed of
 /// the recording. The recording is the log of the drag, so the drag does not
 /// fail on it.
 fn recorded_drag_result(
     mut result: Map<String, Value>,
     ticks: Vec<f64>,
     rates: Vec<Option<u64>>,
+    refreshes: Vec<[f64; 2]>,
     layouts: Value,
     recording: Option<DragRecording>,
     capture_error: Option<String>,
 ) -> Map<String, Value> {
     result.insert("ticks".into(), json!(ticks));
     result.insert("rates".into(), json!(rates));
+    result.insert("refreshes".into(), json!(refreshes));
     result.insert("layouts".into(), layouts);
     if let Some(recording) = recording {
         result.insert("frames".into(), Value::String(recording.frames));
@@ -1828,8 +1835,9 @@ fn stop_after_settled<T, L>(
     (settled, stop())
 }
 
-/// The capture clock time of each step of a drag and the refresh rate that paced it.
-type SentSteps = std::sync::Arc<std::sync::Mutex<Vec<(f64, Option<u64>)>>>;
+/// The capture clock time of each step of a drag, the refresh rate that paced it and the refresh that paced it as
+/// (target, callback) (exposure::window_after_refresh).
+type SentSteps = std::sync::Arc<std::sync::Mutex<Vec<(f64, Option<u64>, (f64, f64))>>>;
 
 /// Sends the steps of the 2 × times one-way legs of a drag of ms milliseconds to the page as diagnostics-tick events. Each
 /// leg runs until ms has passed on the clock of the drag. Each step comes at the next refresh of the display of the window
@@ -1852,10 +1860,10 @@ fn tick(
             || began.elapsed(),
             |step| {
                 let payload = match step {
-                    Ok((fraction, last, rate)) => {
+                    Ok((fraction, last, rate, paced)) => {
                         if let Some(platform) = clock {
                             match (platform.capture_clock(), sent.lock()) {
-                                (Ok(now), Ok(mut ticks)) => ticks.push((now, rate)),
+                                (Ok(now), Ok(mut ticks)) => ticks.push((now, rate, paced)),
                                 (Err(error), _) => log_error("drag tick clock", error),
                                 (_, Err(error)) => log_error("drag tick clock", error),
                             }
@@ -1878,27 +1886,30 @@ fn tick(
 
 /// Runs the legs of a drag of times round trips of ms milliseconds on clock. Each step is sent at the next refresh of the
 /// display of the window after the step before (refresh), so the steps follow the display frames of the window and no step
-/// length is assumed, and calls send with its fraction, whether it ends the leg and the rate read after its refresh. A failed
+/// length is assumed, and calls send with its fraction, whether it ends the leg, the rate read after its refresh and the refresh
+/// `(target, callback)` that the wait answered. A failed
 /// wait or read calls send with the error and ends the drag. send returns false when the window can no longer receive, which
 /// ends the run.
 fn send_legs(
     times: u64,
     ms: f64,
-    mut refresh: impl FnMut() -> Result<(), String>,
+    mut refresh: impl FnMut() -> Result<(f64, f64), String>,
     mut refresh_rate: impl FnMut() -> Result<Option<u64>, String>,
     clock: impl Fn() -> Duration,
-    mut send: impl FnMut(Result<(f64, bool, Option<u64>), String>) -> bool,
+    mut send: impl FnMut(Result<(f64, bool, Option<u64>, (f64, f64)), String>) -> bool,
 ) {
     let span = ms / 1000.0;
     for _ in 0..2 * times {
         let began = clock();
         loop {
-            let rate = match refresh().and_then(|()| refresh_rate()).and_then(|rate| {
-                step_period(rate)
-                    .map(|_| rate)
-                    .map_err(|error| error.message)
+            let (rate, paced) = match refresh().and_then(|paced| {
+                refresh_rate().and_then(|rate| {
+                    step_period(rate)
+                        .map(|_| (rate, paced))
+                        .map_err(|error| error.message)
+                })
             }) {
-                Ok(rate) => rate,
+                Ok(step) => step,
                 Err(message) => {
                     send(Err(message));
                     return;
@@ -1907,7 +1918,7 @@ fn send_legs(
             let elapsed = (clock() - began).as_secs_f64();
             let last = elapsed >= span;
             let fraction = if last { 1.0 } else { elapsed / span };
-            if !send(Ok((fraction, last, rate))) {
+            if !send(Ok((fraction, last, rate, paced))) {
                 return;
             }
             if last {
