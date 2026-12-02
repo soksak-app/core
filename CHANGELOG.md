@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1776-1: The removal of the tab notice dot is verified on main and closed; the tab notices of mygo (F1776) pass on main.
 - F1774-116-2: The preparation and the presentation of a layout run the native operations of a surface without a step inside a step in the Go hosts.
 - F1774-116-1: The read of the native view of a surface runs no step of the main thread in the Go hosts.
 - F1774-116: e2e/plain-view prints the steps of the main thread of a drag by kind and callback.
