@@ -125,7 +125,7 @@ function sizeText(size) {
 
 /**
  * A modification time in milliseconds since the epoch as text in the local time zone, in the Korean form of the text of the view:
- * `year/month/day 오전|오후 hour:minute:second` with a 12-hour clock. The view composes the text from the fields of the date because
+ * `year/month/day <Korean morning or afternoon mark> hour:minute:second` with a 12-hour clock. The view composes the text from the fields of the date because
  * the ko-KR form of Intl.DateTimeFormat changes with the ICU data of the runtime (ICU 78 writes `1970. 1. 1.`, ICU 79 `1970/1/1`).
  */
 function timeText(modified) {

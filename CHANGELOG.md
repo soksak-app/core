@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-02
+- F1774-120: The comment of the time text of the debug view names the Korean morning and afternoon marks in English. Validation: the comment language test failed on the line before the change and passes after it.
 - F1774-119: The style allowance of `compositor.js` names `clip-path`, the paint clip of the application background element. Validation: the component test failed on the write before the change and passes after it.
 - F1774-118: The host placement of the workbench calls `requested` of a drawn record directly and states why a record that drew nothing carries none. Validation: the fallback check failed on the two optional calls before the change and passes after it.
 - F1774-117: The Go host stores `host.frame.step` at the level trace, so only the checks and measurements that read the steps of the main thread store them. Validation: `TestStepRecordsAreTraceEvents` failed under the debug policy before the change and passes after it.
