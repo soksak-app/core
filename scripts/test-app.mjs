@@ -227,11 +227,22 @@ async function startApplication(item, children) {
  * handle then names a process that already ended. The owner that process.lock names is the replacement, so the quit follows it: the
  * replacement is quit normally, as the handle would be, and the step fails with the reason of the first quit and the replacement's pid.
  * A replacement that does not quit is ended with SIGKILL, and the failure names it.
+ * After an interrupt of the run (`interrupted` aborted), an application whose process has ended was ended by that interrupt: an
+ * interrupt of the terminal signals the whole foreground group, the applications with it, and each quits by itself. Its exit status
+ * is then the result of the quit, as for a quit that it received, and the step waits for no replacement.
  */
 export async function quitApplication(item, children, since, write, connectClient = connect, lockRelease = waitForLockRelease,
-  limitMs = QUIT_LIMIT_MS, processes = listProcesses) {
+  limitMs = QUIT_LIMIT_MS, processes = listProcesses, interrupted = undefined) {
   if (typeof limitMs !== 'number' || !Number.isFinite(limitMs) || limitMs <= 0) throw new Error(`quitApplication needs a limit of more than 0 ms, not ${limitMs}`);
   const child = children.get(item.app);
+  const endedByInterrupt = () => {
+    if (!interrupted?.aborted || (child.exitCode === null && child.signalCode === null)) return false;
+    const end = { code: child.exitCode, signal: child.signalCode };
+    if (end.code !== 0) throw new Error(`the application ended with ${describeExit(end)} at the interrupt by ${interrupted.reason}`);
+    write(`${item.app} ended with code 0 at the interrupt by ${interrupted.reason}`);
+    return true;
+  };
+  if (endedByInterrupt()) return;
   try {
     await quitNormally(item, (pid) => (pid === child.pid ? exited(child) : processEnding(pid, processes, item.platform, limitMs)),
       since, write, connectClient, lockRelease, limitMs);
@@ -243,6 +254,7 @@ export async function quitApplication(item, children, since, write, connectClien
     }
     // The application ended with its own status: that status is the result of the quit that it received.
     if (error.exitStatus === true) throw error;
+    if (endedByInterrupt()) return;
     await followReplacement(item, child, error, { write, connectClient, lockRelease, since, limitMs, processes });
   }
 }
@@ -476,7 +488,7 @@ export async function runPlan(steps, { write, children = new Map(), interrupted,
       if (item.kind === 'run') await runCommand(item, item.phase === 'cleanup' ? undefined : interrupted);
       else if (item.kind === 'verify') await verifyApplicationArtifact(item.artifact, { platform: item.platform });
       else if (item.kind === 'start') await startApplication(item, children);
-      else if (item.kind === 'quit') await quitApplication(item, children, since, write, connectClient, lockRelease, quitLimitMs, processes);
+      else if (item.kind === 'quit') await quitApplication(item, children, since, write, connectClient, lockRelease, quitLimitMs, processes, interrupted);
       else if (item.kind === 'native') await runNative(item, item.phase === 'cleanup' ? undefined : interrupted);
       else if (item.kind === 'services') await endServices(item, processes, serviceLimitMs, serviceFolderLimitMs);
       else if (item.kind === 'remaining') await checkRemaining(item, processes);

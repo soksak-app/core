@@ -419,6 +419,29 @@ test("a quit step ends when the process that holds the configuration lock exits,
   assert.notEqual(holder.exitCode, null, "the quit step ended while the process that holds process.lock was running");
 });
 
+test("after an interrupt the quit step of an application that the interrupt ended takes its exit status as the quit", { timeout: 10000 }, async (t) => {
+  // An interrupt of the terminal signals the whole foreground group, so the applications receive it too and quit by themselves; their
+  // endpoint.json is gone when the cleanup runs. The quit step reads the end of its process instead of waiting for a replacement.
+  const configDir = workspace(t);
+  const run = async (code) => {
+    const started = spawn(process.execPath, ["-e", `process.exit(${code})`], { stdio: "ignore" });
+    await new Promise((resolve) => started.once("exit", resolve));
+    const interrupt = new AbortController();
+    interrupt.abort("SIGINT");
+    const { lines, write } = recorder();
+    const from = performance.now();
+    const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform: "darwin", by: "menu", app: "app", configDir }],
+      { write, children: new Map([["app", started]]), interrupted: interrupt.signal });
+    return { failures, lines, ms: performance.now() - from };
+  };
+  const quit = await run(0);
+  assert.deepEqual(quit.failures, []);
+  assert.ok(quit.lines.includes("app ended with code 0 at the interrupt by SIGINT"), quit.lines.join("\n"));
+  assert.ok(quit.ms < 5000, `the quit step took ${quit.ms} ms`);
+  const failed = await run(3);
+  assert.deepEqual(failed.failures, ["quit app: the application ended with code 3 at the interrupt by SIGINT"]);
+});
+
 test("a failed start skips the quit of its application, so the run reports the start as its one failure", { timeout: 10000 }, async (t) => {
   const configDir = workspace(t);
   const { lines, write } = recorder();
