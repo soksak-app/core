@@ -206,6 +206,27 @@ test('a class that stores more events or bytes per minute than its budget over a
   assert.equal(volume[0].minutes, 1.5);
 });
 
+test('the trace events of a class are counted in its volume and not judged against its budget', (t) => {
+  // Three trace events and one info event of the class lifecycle in the span of 90 s: the info event is 1 event per minute, within
+  // the budget of 1, and the trace events are counted apart.
+  const tight = { ...catalog, budget: { ...catalog.budget, lifecycle: { events: 1, bytes: 100000000 } } };
+  const late = (seq, name) => event(seq, 'host.test.end', { name, run: 'run-1', result: 'pass' }, { ts_us: US + 2000 + 90_000_000 });
+  const traced = (seq) => event(seq, 'host.window.event', { window: 'w', kind: 'focus' }, { level: 'trace' });
+  const { folder } = fixture(t, {
+    files: {
+      [`host-${BOOT}.jsonl`]: [open('host', BOOT), start(2, 't1'), late(6, 't1')],
+      [`host-${BOOT}.debug.jsonl`]: [open('host', BOOT, 1), traced(3), traced(4), traced(5)],
+    },
+    marks: (mark) => [mark({ kind: 'start', boot: BOOT, seq: 2 }), mark({ kind: 'end', boot: BOOT, seq: 6 })],
+  });
+  assert.deepEqual(auditRun(tight, folder), []);
+  const { lifecycle } = judgment(folder).volume[0].classes;
+  assert.equal(lifecycle.events, 2);
+  assert.equal(lifecycle.eventsPerMinute, 1);
+  assert.equal(lifecycle.trace.events, 3);
+  assert.equal(lifecycle.trace.eventsPerMinute, 2);
+});
+
 test('a run shorter than a minute records the volume of each class without judging it against the budget', (t) => {
   // Three lifecycle events in 2 ms are 90000 events per minute, a rate of a burst and not of a minute.
   const tight = { ...catalog, budget: { ...catalog.budget, lifecycle: { events: 1000, bytes: 100000000 } } };

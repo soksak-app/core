@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-130: 실행 audit 이 각 class 의 trace event 를 따로 세고, 다른 level 만 분량 예산으로 판정한다.
 - F1774-129: main thread 가 `native.main.due` 를 위한 main run loop 의 description 을 복사한다. 다른 thread 의 복사가 해제된 timer 를 읽어 process 를 끝냈기 때문이다.
 - F1774-128: class lifecycle 이 trace event 를 저장하는 동안 main run loop 의 각 turn 이 끝날 때 wake 시각에 실행 시각이 된 timer 를 `native.main.due` 로 저장하고, idle window check 가 turn 마다 출력한다.
 - F1774-109-5: plain view check 가 half-speed 입력을 읽으며 세 host 에서 통과한다.

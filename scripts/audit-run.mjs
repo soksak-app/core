@@ -199,9 +199,12 @@ function judgeRun(catalog, folder) {
       // A line marked undeclared is counted under `undeclared` whatever its class: an undeclared event of the layer plugin has the
       // class lifecycle (docs/spec/logging.md#principles). A line without a class is refused by the line check above.
       const name = event.undeclared === true ? 'undeclared' : (event.class ?? 'undeclared');
-      classes[name] ??= { events: 0, bytes: 0 };
-      classes[name].events += 1;
-      classes[name].bytes += bytes;
+      classes[name] ??= { events: 0, bytes: 0, trace: { events: 0, bytes: 0 } };
+      // A trace event is stored only while a check or a person sets its class to trace for a diagnosis, one record for each
+      // occurrence that was asked for, so it is counted apart and not judged against the budget.
+      const counted = event.level === 'trace' ? classes[name].trace : classes[name];
+      counted.events += 1;
+      counted.bytes += bytes;
     }
     for (const [name, counted] of Object.entries(classes)) {
       const limit = catalog.budget[name];
@@ -209,8 +212,10 @@ function judgeRun(catalog, folder) {
         findings.push(`${marksFile}:1: the class ${name} of ${config} has no budget in the catalog`);
         continue;
       }
-      counted.eventsPerMinute = minutes > 0 ? Math.round(counted.events / minutes) : 0;
-      counted.bytesPerMinute = minutes > 0 ? Math.round(counted.bytes / minutes) : 0;
+      for (const part of [counted, counted.trace]) {
+        part.eventsPerMinute = minutes > 0 ? Math.round(part.events / minutes) : 0;
+        part.bytesPerMinute = minutes > 0 ? Math.round(part.bytes / minutes) : 0;
+      }
       // A rate per minute needs a minute of events: over a shorter span it is the rate of a burst, so it is recorded and
       // not judged.
       if (minutes < 1) continue;
