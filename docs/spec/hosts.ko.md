@@ -410,6 +410,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H131 | `tests/pagewire/window.go`, `tests/pagewire/window_matcher_test.go` | none | page wire의 windowed producer는 windowed page의 각 call을 identity로 맞춘다(`page.wire.window-matches-calls-by-identity`). Rust host는 `tests/page_wire_test.rs`에서 기록된 case를 실행하며 windowed producer가 없다. 행 H119와 같다. |
 | H133 | `tests/pagewire/workspace_test.go` | none | page-wire case reader는 저장 형식이 다른 workspace 멤버, 알 수 없는 멤버, 선언된 string 변수가 아닌 project root를 거부한다(docs/spec/cases/page-wire/README.md#members). |
 | H132 | none | `tests/support/Cargo.toml`, `tests/support/lib.rs` | Rust host test는 fixture를 crate `soksak-host-test-support`(tests/support)로 함께 쓰며, 이 crate는 module을 `src/lib.rs`에 선언한다. Go test는 fixture를 `tests/support`의 package에 두므로 crate manifest나 root module이 필요 없다. |
+| H134 | `src/window_order.go` | 없음 | mygo frontend는 첫 화면 뒤, 즉 `core.project.open`이 돌아온 뒤에 새 창을 보이고, 그 show는 창을 애플리케이션의 모든 창 위에 놓는다. 그래서 Go language host library는 마지막으로 앞에 둔 창을 나중에 show하는 창 위에 둔다. Tauri 창은 open이 돌아오기 전에 화면에 나오므로 Rust language host library에는 나중 show가 없다 |
 
 ### Framework 표
 
@@ -467,6 +468,7 @@ host는 `application.Run` 바로 앞에서 framework가 init에서 main thread�
 | H123 | `src/window_background.go`, `src/window_background_test.go`, `src/frontend_background_test.go` | none | none | none | Tauri와 gpuikit host는 공유 Rust 라이브러리(`packages/host/rust/src/windows.rs`)로 창을 만든다. 이 라이브러리는 저장된 배경을 한 번 읽고 `packages/host/rust/src/window_background.rs`에서 `#rrggbb` 색을 파싱하며, `packages/host/rust/src/window_background_test.rs`로 검사한다. Wails adapter는 자기 패키지에서 색을 파싱하므로, Rust host에는 `page.start.window-background-from-stored-theme`를 위한 파일이 따로 없다. Wails Frontend port가 `#rrggbb`가 아닌 값을 거부하는 검사(`src/frontend_background_test.go`)는 Rust host에서 공유 검사 `window_background.rs`가 같은 역할을 하고, mygo host는 자기 `src/window_background.go`에서 검사한다 |
 | H124 | none | none | `tests/page_wire_channel_test.go` | none | 이 테스트는 mygo 테스트 패키지의 자식 프로세스 harness(`tests/framework_test.go`의 `helpers` 맵)를 검사한다. 테스트가 자식의 표준 입력에 쓴 각 줄 `notice <event>`에 자식은 표준 출력으로 `ack <event>`를 답한다. Wails windowed producer(`apps/wailsv3/tests/page_window_test.go`와 `window_case_test.go`)도 표준 입력과 출력의 줄 프로토콜로 자식을 실행하지만, 줄은 `notice <json>`과 `call <json>`이고 자식은 Wails 애플리케이션이다. 따라서 이 acknowledgement harness는 Wails producer에 없으며, Wails counterpart는 이를 복사하게 된다. producer 계약은 `packages/host/go/tests/page_wire_test.go`와 그 Wails 테스트들로 검사한다 |
 | H125 | `src/bindings_secret_test.go`, `src/document_capture_test.go` | none | `none` | none | 이 테스트들은 Wails adapter의 bound type(`src/bindings.go`)이 secret과 document capture 호출의 host method를 Wails transport로 제공하는지 검사한다. mygo host는 같은 method를 `packages/workbench-mygo/src/host_calls.go`로, gpuikit host는 자기 dispatch table(`src/bindings.rs`)로 제공하며, 각각은 자기 호출 테스트로 검사한다(예: `packages/workbench-mygo/src/host_calls_secret_test.go`, `packages/host/gpuikit/tests/bindings/bindings_test.rs`) |
+| H135 | `src/steps.go` | 없음 | 없음 | 없음 | Wails framework adapter는 host가 Wails에 넘기는 step(`Step`과 `Post`)을 `host.frame.step`으로 기록한다. mygo framework adapter는 native callback의 step 기록을 준다(행 H49). Tauri와 gpuikit host는 step을 기록하지 않는다 |
 
 ## Memory pressure
 

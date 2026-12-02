@@ -440,6 +440,7 @@ export const MAIN_THREAD_FREE = {
   sp_diagnostic_reports_directory: "the directory is a path of the file system that NSFileManager resolves on any thread",
   "sp_capture_*": "the window recording and the still capture keep their state in capture.m under its own lock and queues, take the stills of the window server on their own queues and wait for them, and hand their AppKit work to the main queue, so a step that called them would hold the main thread while those stills complete",
   sp_facts_free: "the function frees a string that a native function returned",
+  "sp_secret_*": "the keychain store calls the SecItem functions, which are safe on any thread, and accesses no AppKit state; it runs on the calling thread so that the wait for the security daemon does not hold the main thread",
   sp_window_facts_finish: "the host reads the AppKit facts in a main-thread step (main_sp_window_facts_begin) and, after the step, reads the order of the window from the window list of the window server on its own thread, a CoreGraphics call of any thread, so the main thread does not wait for the window server; it accesses no AppKit state",
   sp_ui_enqueue: "the function adds a C function to the main queue of libdispatch, which any thread may do",
   sp_host_callbacks_install: "startup copies the complete host callback table before native work begins, without invoking a callback or accessing AppKit",
