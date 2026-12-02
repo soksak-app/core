@@ -14,7 +14,6 @@ import (
 // buttons, the rows of the projects in two groups, the path row or the no-results line, and the key hint line.
 
 // drawHome draws the project home in the room of width by height below the title bar.
-// drawHome draws the project home in the room of width by height below the title bar.
 func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 	s.surfaces.drawnHome = true
 	s.checkFolders()
@@ -23,8 +22,7 @@ func (s *Shell) drawHome(c *ui.Context, width, height float32) {
 		s.drawHomeSearch(c)
 		s.drawHomeButtons(c)
 		s.drawHomeList(c)
-	}, func() {
-		s.drawHomeKeyLine(c)
+		s.drawHomeKeys(c)
 	})
 }
 

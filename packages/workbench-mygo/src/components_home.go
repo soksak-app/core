@@ -9,8 +9,8 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// drawHomeFrame draws the project home frame of width by height: the body in a scroll area, and below it the key hint line,
-// which stays visible while the body scrolls.
+// drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (settings-36 11.html, .ln and
+// .ln-in), whose last child is the key hint line, so the line scrolls with the list.
 // drawHomeStart draws the logo and the start line that asks where to start.
 func (s *Shell) drawHomeStart(c *ui.Context) {
 	m := s.metrics
@@ -334,7 +334,7 @@ func (s *Shell) homeIcon(name string) *ui.SVG {
 	return s.declaredIcon("0 0 16 16", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.homeIconStroke), s.options.Declared.Icons[name])
 }
 
-func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body, keyLine func()) {
+func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func()) {
 	m := s.metrics
 	ui.Column(c).Size(width, height).Background(s.palette.Bg1).Children(func() {
 		ui.Scroll(c).FillWidth().Grow(1).Children(func() {
@@ -342,15 +342,6 @@ func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body, keyLin
 				ui.Column(c).FillWidth().MaxWidth(m.homeW).Gap(m.space3).Children(body)
 			})
 		})
-		keyLine()
-	})
-}
-
-// drawHomeKeyLine draws the key hint line of the project home below the scroll area.
-func (s *Shell) drawHomeKeyLine(c *ui.Context) {
-	m := s.metrics
-	ui.Row(c).FillWidth().PaddingX(m.space4).PaddingY(m.space2).Children(func() {
-		s.drawHomeKeys(c)
 	})
 }
 

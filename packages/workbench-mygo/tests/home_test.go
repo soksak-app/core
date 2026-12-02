@@ -436,9 +436,9 @@ func TestAPressOnAHomeRowOpensItsProject(t *testing.T) {
 	}
 }
 
-// The list of the project home scrolls when its rows do not fit, and the key hint line below it stays where it is
-// (docs/spec/projects.md#project-home).
-func TestTheHomeListScrollsAndItsKeyHintStays(t *testing.T) {
+// The key hint line is the last child of the launcher column, below the list, so it scrolls with the list (settings-36 11.html,
+// .ln-foot inside .ln-in; docs/spec/projects.md#project-home).
+func TestTheHomeKeyHintFollowsTheListWhenItScrolls(t *testing.T) {
 	var projects []map[string]any
 	for i := 0; i < 40; i++ {
 		project := storedProject(tab("tab-aaaaaa", "notes"))
@@ -452,21 +452,25 @@ func TestTheHomeListScrollsAndItsKeyHintStays(t *testing.T) {
 	f.run("core.projects.browse", nil)
 	f.settle()
 	last := "prj-39"
-	before := f.box("core.home.open", last).Y
+	before := f.box("core.home.open", last)
 	hintNode, ok := f.tester.Find("설정 · 플러그인")
 	if !ok {
 		t.Fatal("the key hint line is not drawn")
+	}
+	if hintNode.Y <= before.Y+before.H {
+		t.Fatalf("the key hint line at %v is not below the last row, which ends at %v", hintNode.Y, before.Y+before.H)
 	}
 	hint := hintNode.Y
 	first := f.box("core.home.open", "prj-00")
 	f.tester.Scroll(first.X+first.W/2, first.Y+first.H/2, 0, 400)
 	f.settle()
-	if after := f.box("core.home.open", last).Y; after >= before {
-		t.Fatalf("the last row stayed at %v after the scroll, want it above %v", after, before)
+	moved := before.Y - f.box("core.home.open", last).Y
+	if moved <= 0 {
+		t.Fatalf("the last row stayed at %v after the scroll", before.Y)
 	}
 	hintNode, ok = f.tester.Find("설정 · 플러그인")
-	if !ok || hintNode.Y != hint {
-		t.Fatalf("the key hint line moved from %v with the list", hint)
+	if !ok || hint-hintNode.Y != moved {
+		t.Fatalf("the key hint line moved by %v, want %v with the list", hint-hintNode.Y, moved)
 	}
 }
 

@@ -19650,7 +19650,7 @@ const FEATURE_LINKS = [
       { file: "native/darwin/tests/webview_geometry_test.m", id: "the view web view keeps the fractional height of its surface and its last device pixel row" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestASeatStandsOnItsBodyInsideTheInsetsOfTheSet" },
       { file: "packages/workbench-mygo/tests/sidebar_screen_test.go", id: "TestTheSectionOfAnUnselectedTabStaysWithoutAPlace" },
-      { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeListScrollsAndItsKeyHintStays" },
+      { file: "packages/workbench-mygo/tests/home_test.go", id: "TestTheHomeKeyHintFollowsTheListWhenItScrolls" },
       { file: "native/darwin/tests/window_show_test.m", id: "the window showed with the frame" },
       { file: "packages/workbench-mygo/tests/settings_tab_view_test.go", id: "TestASelectWithALongChoiceKeepsTheWidthOfItsColumn" },
       { file: "packages/workbench-mygo/tests/surfaces_test.go", id: "TestAPlacementAtTheAnswerGivesTheFirstRowItsFrameDrew" },

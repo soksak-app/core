@@ -126,7 +126,7 @@ async function walk(t, s, states) {
   const names = (await s.request("exposure.list")).element.map((entry) => entry.name).filter((name) => name.startsWith("core."));
   const read = async (state) => {
     states[state] = await reading(s, names);
-    if (state.endsWith(" add menu") || ["space rename", "project rename", "card sidebar"].includes(state)) {
+    if (state.endsWith(" add menu") || ["space rename", "project rename", "project home", "card sidebar"].includes(state)) {
       await retainDesignStateCapture(s, t, state);
     }
   };
