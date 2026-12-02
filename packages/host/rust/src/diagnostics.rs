@@ -1182,9 +1182,36 @@ fn input_source(
 }
 
 /// Creates `<config-dir>/test-project` with an empty folder setting and requests the page to open only that project.
+/// The root of the fixture project: the root that the request names, an absolute path without `.` or `..` parts, a repeated
+/// separator or a trailing separator, or `<directory>/test-project`. A check gives every host the same root, so the path that the
+/// settings show has the same text on each.
+fn fixture_root(directory: &Path, request: &Map<String, Value>) -> Result<PathBuf, Failure> {
+    let Some(root) = request.get("root") else {
+        return Ok(directory.join("test-project"));
+    };
+    let refused = || {
+        Failure::params("diagnostics.fixture root must be an absolute path without . or .. parts")
+    };
+    let text = root.as_str().ok_or_else(refused)?;
+    let path = Path::new(text);
+    let rebuilt: PathBuf = path.components().collect();
+    let clean = path.is_absolute()
+        && rebuilt.as_os_str() == path.as_os_str()
+        && path.components().all(|part| {
+            matches!(
+                part,
+                std::path::Component::RootDir | std::path::Component::Normal(_)
+            )
+        });
+    if !clean {
+        return Err(refused());
+    }
+    Ok(rebuilt)
+}
+
 fn fixture(host: &Host, window: &Window, request: Map<String, Value>) -> Result<Value, Failure> {
     let platform = platform::current().map_err(internal)?;
-    let root = window.state::<Workspace>().directory().join("test-project");
+    let root = fixture_root(window.state::<Workspace>().directory(), &request)?;
     let settings = root.join(".soksak");
     platform.private_directory(&settings).map_err(internal)?;
     // The project settings file is written in the current numbered form (docs/spec/installation.md#stored-data-formats).

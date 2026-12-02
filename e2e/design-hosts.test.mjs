@@ -5,8 +5,8 @@
 // starts the hosts under that scroller style alone, and the check also reads that every host drew it; a run without it compares the
 // hosts under the style of the computer and reads no style.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
 import test from "node:test";
 
 import { APPS, holdCovered, open, requiresAll } from "@soksak/window-check/app.mjs";
@@ -100,13 +100,17 @@ async function walk(t, s, states) {
   // fresh deliberately reloads the workbench. Install the shared diagnostic
   // provider afterwards, preserving the public settings of that preparation.
   const settings = (await s.get("core.settings")).common;
-  await s.request("diagnostics.fixture", { settings, debugEntries: DEBUG_ENTRIES });
+  // The settings show the root of the project, so every host opens a root of the same text length: a folder beside the
+  // configuration folders whose name differs only in the digit of the host (docs/spec/endpoint.md).
+  const root = join(dirname(s.app.configDir), `soksak-check-design-${Object.keys(APPS).indexOf(s.app.name)}`);
+  await s.request("diagnostics.fixture", { settings, debugEntries: DEBUG_ENTRIES, root });
   s.cleanupSteps(
     async () => {
       await s.run("core.debug.close");
     },
     async () => {
       await s.request("diagnostics.fixture", { settings });
+      rmSync(root, { recursive: true, force: true });
     },
   );
   // The fixture opened the project again on the new-space layout, whose tabs are placeholders, so the walk puts the layout probe

@@ -907,3 +907,30 @@ func TestPageLegsCarryTheRefreshRateReadAtEachStep(t *testing.T) {
 		t.Fatalf("ticks without a refresh rate %v, want one error tick naming the missing display rate", unpaced)
 	}
 }
+
+// The fixture project is <config-dir>/test-project, or the root that the request names, which a check gives every host so that the
+// path that the settings show has the same text on each of them (docs/spec/endpoint.md).
+// contract: diagnostics.fixture.takes-an-absolute-root
+func TestTheFixtureProjectTakesTheAbsoluteRootOfTheRequest(t *testing.T) {
+	directory := "/config/soksak-check-app"
+	cases := []struct {
+		params, root, failure string
+	}{
+		{`{}`, "/config/soksak-check-app/test-project", ""},
+		{`{"root":"/config/design-project"}`, "/config/design-project", ""},
+		{`{"root":"design-project"}`, "", "diagnostics.fixture root must be an absolute path without . or .. parts"},
+		{`{"root":"/config/../design-project"}`, "", "diagnostics.fixture root must be an absolute path without . or .. parts"},
+		{`{"root":"/config/design-project/"}`, "", "diagnostics.fixture root must be an absolute path without . or .. parts"},
+		{`{"root":7}`, "", "diagnostics.fixture root must be an absolute path without . or .. parts"},
+	}
+	for _, c := range cases {
+		root, err := fixtureRoot(directory, json.RawMessage(c.params))
+		failure := ""
+		if err != nil {
+			failure = err.Error()
+		}
+		if root != c.root || failure != c.failure {
+			t.Errorf("fixtureRoot of %s = %q, %q; want %q, %q", c.params, root, failure, c.root, c.failure)
+		}
+	}
+}

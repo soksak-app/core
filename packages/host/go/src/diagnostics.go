@@ -389,14 +389,39 @@ func diagnosticWindowDrawCovered(e *Endpoint, _ *endpointConn, params json.RawMe
 	return nil, nil
 }
 
-// diagnosticFixture creates <config-dir>/test-project as an empty folder configuration and makes the page close other
+// fixtureRootRefusal is the error of a root of diagnostics.fixture that is not an absolute clean path.
+const fixtureRootRefusal = "diagnostics.fixture root must be an absolute path without . or .. parts"
+
+// fixtureRoot is the root of the fixture project: the root that params names, an absolute path that filepath.Clean keeps, or
+// <directory>/test-project. A check gives every host the same root, so the path that the settings show has the same text on each.
+func fixtureRoot(directory string, params json.RawMessage) (string, error) {
+	var request struct {
+		Root json.RawMessage `json:"root"`
+	}
+	if err := json.Unmarshal(params, &request); err != nil {
+		return "", err
+	}
+	if len(request.Root) == 0 {
+		return filepath.Join(directory, "test-project"), nil
+	}
+	var root string
+	if err := json.Unmarshal(request.Root, &root); err != nil || !filepath.IsAbs(root) || filepath.Clean(root) != root {
+		return "", errors.New(fixtureRootRefusal)
+	}
+	return root, nil
+}
+
+// diagnosticFixture creates the fixture project (fixtureRoot) as an empty folder configuration and makes the page close other
 // projects, reset the common settings to their defaults, and open that project with a new layout.
 func diagnosticFixture(e *Endpoint, _ *endpointConn, params json.RawMessage, reply *ReplyScope) (any, error) {
 	h, s, err := diagnosticHost(e, params)
 	if err != nil {
 		return nil, err
 	}
-	root := filepath.Join(h.workspace.directory, "test-project")
+	root, err := fixtureRoot(h.workspace.directory, params)
+	if err != nil {
+		return nil, err
+	}
 	system, err := platform.Current()
 	if err != nil {
 		return nil, err

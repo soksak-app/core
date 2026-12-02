@@ -1178,3 +1178,34 @@ fn a_page_drag_sends_every_step() {
         "a step that the window refused did not end the run"
     );
 }
+
+/// The fixture project is <config-dir>/test-project, or the root that the request names, which a check gives every host so that the
+/// path that the settings show has the same text on each of them (docs/spec/endpoint.md).
+// contract: diagnostics.fixture.takes-an-absolute-root
+#[test]
+fn the_fixture_project_takes_the_absolute_root_of_the_request() {
+    let directory = Path::new("/config/soksak-check-app");
+    let refused = "diagnostics.fixture root must be an absolute path without . or .. parts";
+    let cases = [
+        (json!({}), Ok("/config/soksak-check-app/test-project")),
+        (
+            json!({"root": "/config/design-project"}),
+            Ok("/config/design-project"),
+        ),
+        (json!({"root": "design-project"}), Err(refused)),
+        (json!({"root": "/config/../design-project"}), Err(refused)),
+        (json!({"root": "/config/design-project/"}), Err(refused)),
+        (json!({"root": 7}), Err(refused)),
+    ];
+    for (params, expected) in cases {
+        let request = params.as_object().unwrap().clone();
+        let got = fixture_root(directory, &request)
+            .map(|root| root.to_string_lossy().into_owned())
+            .map_err(|failure| failure.message);
+        assert_eq!(
+            got,
+            expected.map(String::from).map_err(String::from),
+            "fixture_root of {params}"
+        );
+    }
+}
