@@ -33,9 +33,9 @@ test("TRACE 0 turns the trace off under the default policy, and TRACE 1 turns it
   assert.throws(() => traceSettings("1"), new Error('the trace state must be 0, 1 or FRAME_RECORDS ("frame-records"), not "1"'));
 });
 
-test("FRAME_RECORDS turns the trace off under the policy that stores the class frame at debug", () => {
+test("FRAME_RECORDS turns the trace off under the policy that stores the class frame at trace, the level of the step records", () => {
   assert.equal(FRAME_RECORDS, "frame-records");
-  assert.deepEqual(traceSettings(FRAME_RECORDS), { "diagnostics.log": { frame: "debug" }, "diagnostics.performance": false });
+  assert.deepEqual(traceSettings(FRAME_RECORDS), { "diagnostics.log": { frame: "trace" }, "diagnostics.performance": false });
 });
 
 /** The policy file that the host writes for a value of the setting diagnostics.log (docs/spec/logging.md#policy-file). */
@@ -68,7 +68,7 @@ test("applying a trace state changes each setting through core.settings.change a
   calls.length = 0;
   await applyTrace(run, FRAME_RECORDS, configDir);
   assert.deepEqual(calls, [
-    ["core.settings.change", { key: "diagnostics.log", value: { frame: "debug" }, scope: "common" }],
+    ["core.settings.change", { key: "diagnostics.log", value: { frame: "trace" }, scope: "common" }],
     ["core.settings.change", { key: "diagnostics.performance", value: false, scope: "common" }],
   ]);
 });
