@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { APPS, open } from "@soksak/window-check/app.mjs";
+import { currentEventOffsets, readEvents } from "@soksak/window-check/event-log.mjs";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
 import { contentAfterChange, contentCadence, contentConvergence, pageRenderingPeriod, periodAt } from "@soksak/window-check/layout-timing.mjs";
 import { fresh, rightSidebar } from "./fixture.mjs";
@@ -59,6 +60,49 @@ function transactionStages(ticks, layouts, contentFrames) {
 }
 
 /**
+ * The late spans of the drag: each interval between two steps longer than 1.5 rendering periods of the later step, and each content
+ * interval longer than 1.5 rendering periods, from the start of the earlier content frame to the end of the later one (ms on the drag
+ * clock).
+ */
+function lateSpans(ticks, contentFrames, { from, to, periods }) {
+  const spans = [];
+  ticks.slice(1).forEach((tick, index) => {
+    if (tick - ticks[index] > 1.5 * periods[index + 1]) spans.push({ what: `step at ${tick} ms`, start: ticks[index], end: tick });
+  });
+  const during = contentFrames.filter(({ timeRange }) => timeRange.upperMs >= from && timeRange.lowerMs <= to);
+  during.slice(1).forEach((frame, index) => {
+    if (frame.frameTimeMs - during[index].frameTimeMs > 1.5 * periodAt(ticks, periods, frame.frameTimeMs)) {
+      spans.push({ what: `content frame at ${frame.frameTimeMs} ms`, start: during[index].timeRange.lowerMs, end: frame.timeRange.upperMs });
+    }
+  });
+  return spans;
+}
+
+/**
+ * For each late span (lateSpans), the turns of the main run loop of the host that overlap it (`native.main.turn`, on the host event
+ * clock, which is the Mach clock in nanoseconds like the drag clock in milliseconds): their number, the time they ran, the three
+ * longest with their start relative to the span and whether they ran work of a recording, and the longest wait of the run loop in
+ * the span, so a late step or update tells whether a long turn of the main thread or a wait of the main thread held it.
+ */
+function turnsOf(spans, turns) {
+  const ms = (value) => Math.round(value * 100) / 100;
+  return spans.map(({ what, start, end }) => {
+    const overlapping = turns.filter(({ entry, ret }) => entry < end && ret > start).sort((a, b) => a.entry - b.entry);
+    const ran = overlapping.reduce((sum, { entry, ret }) => sum + Math.min(ret, end) - Math.max(entry, start), 0);
+    const longest = [...overlapping].sort((a, b) => (b.ret - b.entry) - (a.ret - a.entry)).slice(0, 3)
+      .map(({ entry, ret, capture }) => `${ms(entry - start)}+${ms(ret - entry)}${capture ? " capture" : ""}`);
+    let wait = 0;
+    let previous = start;
+    for (const { entry, ret } of [...overlapping, { entry: end, ret: end }]) {
+      wait = Math.max(wait, entry - previous);
+      previous = Math.max(previous, ret);
+    }
+    return `${what}, span ${ms(end - start)} ms: ${overlapping.length} turns ran ${ms(ran)} ms, longest [start+length ms] ` +
+      `${longest.join(", ") || "none"}, longest wait ${ms(wait)} ms`;
+  });
+}
+
+/**
  * For each content interval of the drag longer than 1.5 rendering periods, the events of the drag clock from 1.5 periods before its
  * first frame up to its second frame, relative to the first frame: the steps (`step`), the beginnings, window presentations and
  * commits of the layout transactions (`begun`, `presented`, `committed`), the content frames (`content`, at the middle of their
@@ -86,7 +130,8 @@ for (const app of Object.values(APPS)) {
     { timeout: 120000 }, async (t) => {
       const s = await open(t, app);
       const opened = await openPlainView(s,
-        () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame"], settings: rightSidebar() }));
+        () => fresh(s, { log: { frame: "trace" }, reads: ["plugin.probeplain.view.content_frame", "native.main.turn"], settings: rightSidebar() }));
+      const offsets = currentEventOffsets(app.configDir);
       const before = processes(USAGE);
       const startedMs = performance.now();
       const traced = await dragAndWiden(t, s, opened);
@@ -107,6 +152,12 @@ for (const app of Object.values(APPS)) {
       for (const missed of missedUpdates(dragged.ticks, dragged.layouts, traced.contentFrames,
         { from, to: end, periods })) {
         t.diagnostic(`${app.name}: a missed rendering update, in ms from the content frame before it: ${missed}`);
+      }
+      await s.flushLog();
+      const turns = readEvents(app.configDir, offsets).events.filter((event) => event.event === "native.main.turn").map(({ fields }) =>
+        ({ entry: Number(fields.entry_ns) / 1e6, ret: Number(fields.return_ns) / 1e6, capture: fields.capture }));
+      for (const line of turnsOf(lateSpans(dragged.ticks, traced.contentFrames, { from, to: end, periods }), turns)) {
+        t.diagnostic(`${app.name}: late ${line}`);
       }
       t.diagnostic(`${app.name}: content intervals ${JSON.stringify(cadence.intervals)} ms at ${JSON.stringify([...new Set(dragged.rates)])} Hz; final size ` +
         (converged.applicable ? `${converged.took} ms after the drag` : "equal to the last size of the drag"));

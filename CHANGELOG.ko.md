@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-02
+- F1774-109-1: e2e/plain-view는 drag의 늦은 step과 content interval마다 host main run loop turn(개수, 시간, 가장 긴 세 개, 가장 긴 대기)을 적는다. 그래서 늦은 frame이 main thread의 긴 turn 때문인지 알 수 있다. 검증: 변경 전 check는 turn을 적지 않았고, busy process 열한 개와 함께 wailsv3와 mygo의 늦은 구간마다 적었다.
 - F1774-107: host test의 data store 종료는 거부를 static buffer 하나 대신 호출자의 buffer에 쓴다. 그래서 여러 thread에서 동시에 끝내도 각자 자기 거부를 보고한다. 검증: `host_test_regions_test` Red/Green과 `TestTheEndOfTheViewStoresLetsTheirFolderBeRemoved`.
 - F1774-108: signal로 끝난 sok은 그것을 실행한 sok 테스트를 `exit status` 대신 signal과 standard error로 실패시킨다. 검증: `diagnostics,dev` sok 테스트 4번 반복.
 - F1774-104: main web view 등록이 실패하면, Go와 Rust host 모두 모든 실패에 같은 한 문장 대신 실패한 native library 단계를 담은 `the main web view was not registered: <cause>` 오류를 낸다. 검증: Go와 Rust case의 Red/Green, `main_webview_input_test`.
