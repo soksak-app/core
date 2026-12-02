@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-137: The sample check of `stall_watch_test` lasts until the sampler delivered three reads, so it does not depend on the speed of the machine.
 - F1777-2: The × button of a web home row draws the design's close icon of the 16-point grid, as mygo does.
 - F1777-1: The key hint line of the mygo project home stands below the list and scrolls with it, as in the design; design-hosts keeps a capture of the project home.
 - F1762-1: design-hosts gives every host the one fixture root `soksak-check-design/test-project`, and the check passes on the three applications.

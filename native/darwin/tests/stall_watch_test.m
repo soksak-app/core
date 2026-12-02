@@ -67,6 +67,14 @@ __attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint
     for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < cpuNs;) work++;
 }
 
+// Works on the main thread until the sampler has delivered samples more reads than before. The sampler reads a turn only after its
+// first millisecond, so the turn ends by the reads that the check judges and not by an amount of work, which a loaded machine
+// stretches; the limit of the test bounds a sampler that reads nothing.
+__attribute__((noinline, visibility("default"))) void stallWatchSampledWorkUntilSamples(uint64_t before, uint64_t samples) {
+    volatile uint64_t work = 0;
+    while (sp_observe_count("stall_watch.samples") - before < samples) work++;
+}
+
 // The callout of the timer that wakes an idle run loop in the check of the due timers; it arms the signal of the next wait.
 static dispatch_semaphore_t timerFired;
 __attribute__((noinline, visibility("default"))) void stallWatchTimerFired(CFRunLoopTimerRef timer, void *info) {
@@ -406,14 +414,15 @@ int main(void) { @autoreleasepool {
         check(runUntilStopped(), @"the turn of the recorded work ends with the stop of the run");
     });
     // A turn that runs for milliseconds is read by the sampler of the main thread once each millisecond after its first one, and each
-    // read names the functions on the stack of the main thread with the wake of the turn, so a check reads what ran in a late turn.
+    // read names the functions on the stack of the main thread with the wake of the turn, so a check reads what ran in a late turn. The
+    // turn lasts until the sampler delivered three reads, so the check does not depend on the speed of the machine.
     __block uint64_t sampledStart = 0;
     NSArray<NSDictionary *> *sampleEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);
         onWorker(^{
             sendToMain(^{
                 sampledStart = sp_mono_ns();
-                stallWatchSampledWork(8000000);
+                stallWatchSampledWorkUntilSamples(sp_observe_count("stall_watch.samples"), 3);
                 atomic_store(&waitArmed, 1);
             });
             awaitSignal(waitStarted);
@@ -436,7 +445,7 @@ int main(void) { @autoreleasepool {
             }
         }
     }
-    check(namedSamples >= 3, [NSString stringWithFormat:@"a turn of 8 ms of work has at least 3 samples that name the function of the work "
+    check(namedSamples >= 3, [NSString stringWithFormat:@"a turn of work has at least 3 samples that name the function of the work "
         "at least 1 ms after the wake of the turn, got %lu of %@", (unsigned long)namedSamples, sampleFrames]);
     // The end of a turn that a timer woke names the callout of that timer while the class lifecycle stores its trace events, from the
     // description of the main run loop that the watch copied at the start of the wait before it.
