@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-116-1: Go host에서 surface native view 읽기는 main thread step을 실행하지 않는다.
 - F1774-116: e2e/plain-view가 drag의 main thread step을 kind와 callback별로 출력한다.
 - F1774-70-5: view drag의 convergence와 card 변경 뒤 content를 40 ms와 100 ms 대신 page rendering 주기 세 개로 판정한다.
 - F1774-111: 각 window check 실행은 `runner.json`에 runner를 기록하고, 시작할 때 runner가 더 이상 돌지 않는 이전 실행의 services 폴더를 지워 그 persistent service를 끝낸다.

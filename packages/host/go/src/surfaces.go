@@ -540,8 +540,10 @@ type nativeWebviewOptions struct {
 
 // nativeWebview is a web view that the app created. The handle and the registry are read and changed on the AppKit main thread.
 type nativeWebview struct {
-	owner   *Surfaces
-	id      uint64
+	owner *Surfaces
+	id    uint64
+	// handle is written on the main thread when the view is created and, atomically, when it closes; NativeView reads it
+	// atomically on any thread.
 	handle  unsafe.Pointer
 	logical bool
 }
@@ -2283,10 +2285,10 @@ func newNativeWebview(owner *Surfaces, options nativeWebviewOptions) (*nativeWeb
 	return view, nil
 }
 
+// NativeView returns the native view, nil after its close. The preparation and the presentation of a layout read it for each
+// surface, several times in each step of a drag, and the read needs no step of the main thread.
 func (v *nativeWebview) NativeView() unsafe.Pointer {
-	var handle unsafe.Pointer
-	mainThreadStep(func() { handle = v.handle })
-	return handle
+	return atomic.LoadPointer(&v.handle)
 }
 
 func (v *nativeWebview) SetURL(url string) error {
@@ -2359,7 +2361,7 @@ func (v *nativeWebview) closeOnUI() {
 	} else {
 		system.CloseWebview(v.handle)
 	}
-	v.handle = nil
+	atomic.StorePointer(&v.handle, nil)
 }
 
 // closeRegisteredSurface closes the native view of a removed surface and forgets its name in s.named in one call of run.

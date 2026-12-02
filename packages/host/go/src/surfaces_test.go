@@ -1229,6 +1229,32 @@ type stepFramework struct{ frameworkRecord }
 
 func (stepFramework) Step(task func()) { task() }
 
+// countingFramework is the framework of a test that counts the steps of the main thread and runs each at once.
+type countingFramework struct {
+	frameworkRecord
+	steps *int
+}
+
+func (f countingFramework) Step(task func()) { *f.steps++; task() }
+
+// The native view of a surface is read in each preparation and presentation of each surface, several times in each step of a drag;
+// the handle is written only when the view is created and closed, so its read runs no step of the main thread.
+// contract: surface-layout.native-view-read-without-main-step
+func TestNativeViewReadsTheHandleWithoutAStepOfTheMainThread(t *testing.T) {
+	saved := framework
+	steps := 0
+	framework = countingFramework{steps: &steps}
+	t.Cleanup(func() { framework = saved })
+	handle := unsafe.Pointer(new(byte))
+	view := &nativeWebview{id: 1, handle: handle}
+	if got := view.NativeView(); got != handle {
+		t.Fatalf("NativeView returned %p, want %p", got, handle)
+	}
+	if steps != 0 {
+		t.Fatalf("NativeView ran %d steps of the main thread, want 0", steps)
+	}
+}
+
 // nestedMainFramework is the framework of a test whose steps run on the main thread and may nest, as the step of a framework does: a step
 // that a task of the main thread starts runs at once in that task.
 type nestedMainFramework struct{ frameworkRecord }
