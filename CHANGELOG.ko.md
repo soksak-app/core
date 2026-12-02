@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-133: signal로 끝난 `sok` 실행 테스트가 contract case `cli.test-run.signal-names-time-and-output`을 선언한다.
 - F1774-132: 끝난 run의 service 종료 테스트는 macOS process table을 읽으므로 macOS 테스트로 옮겼다.
 - F1773-1, F1773-2: 실패한 파일의 request 기록을 확인하고 닫았다; scheme handler가 각 task에 시작 때 답하므로 request stop log 항목은 닫았다.
 - F1776-1: tab notice 점 제거를 main에서 확인하고 닫았다; mygo의 tab notice(F1776)는 main에서 통과한다.

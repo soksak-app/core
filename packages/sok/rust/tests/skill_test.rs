@@ -284,6 +284,7 @@ fn the_skill_and_the_instructions_name_the_arrangement_commands() {
 
 // A run that a signal ends names the signal, the time from its start and the bytes of its standard output, so the failure tells an
 // end at the start of the process from an end while it ran.
+// contract: cli.test-run.signal-names-time-and-output
 #[test]
 fn a_run_that_a_signal_ends_names_its_time_and_output() {
     let machine = Machine::new("signal-run");

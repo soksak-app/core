@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-133: The test of a `sok` run that a signal ends declares the contract case `cli.test-run.signal-names-time-and-output`.
 - F1774-132: The test of the end of the services of ended runs moves to the macOS tests, since it reads the process table of macOS.
 - F1773-1, F1773-2: The record of the requests of a failed file is verified and closed; the log of request stops is closed because the scheme handler answers each task at its start.
 - F1776-1: The removal of the tab notice dot is verified on main and closed; the tab notices of mygo (F1776) pass on main.
