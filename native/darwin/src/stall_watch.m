@@ -3,6 +3,8 @@
 #include <errno.h>
 #include <libproc.h>
 #include <mach/mach.h>
+#include <mach/mach_time.h>
+#include <os/lock.h>
 #include <pthread.h>
 #include <ptrauth.h>
 #include <time.h>
@@ -166,11 +168,107 @@ static void *sampleMainThread(void *unused) {
     return NULL;
 }
 
+// The timers that are due at a wake. No event of the system names the callout that a wake of the run loop runs, and a turn shorter
+// than a millisecond has no sample. While the class lifecycle stores its trace events, a thread of the watch copies the description
+// of the main run loop (CFCopyDescription) at each start of a wait, which lists each timer of each mode with its next fire time in
+// mach ticks and the name of its callout, and the end of the next turn stores the timers whose fire time had come at its wake as
+// `native.main.due`. A wake that came before the copy ended makes the copy no state of that wait, and the record says so with
+// described false. The description is the format that CoreFoundation prints for a run loop, which no interface provides otherwise.
+static dispatch_semaphore_t describeWake;
+static _Atomic uint64_t waitStartedAt;
+static os_unfair_lock describedLock = OS_UNFAIR_LOCK_INIT;
+static NSArray<NSDictionary *> *describedTimers;
+static uint64_t describedAt;
+// The start of the wait before the current turn, which the main thread sets while the class lifecycle stores its trace events.
+static uint64_t previousWaitStart;
+
+static NSArray<NSDictionary *> *timersOfMainRunLoop(void) {
+    static NSRegularExpression *timer;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        timer = [[NSRegularExpression alloc] initWithPattern:@"<CFRunLoopTimer (0x[0-9a-f]+) [^\\n]*?next fire date = [^\\n]*?@ ([0-9]+)\\), callout = ([^\\n]*?) \\(0x"
+            options:0 error:NULL];
+    });
+    CFStringRef copied = CFCopyDescription(CFRunLoopGetMain());
+    NSString *text = (NSString *)copied;
+    NSMutableDictionary<NSString *, NSDictionary *> *timers = [NSMutableDictionary dictionary];
+    for (NSTextCheckingResult *match in [timer matchesInString:text options:0 range:NSMakeRange(0, text.length)]) {
+        timers[[text substringWithRange:[match rangeAtIndex:1]]] = @{
+            @"fire": @(strtoull([text substringWithRange:[match rangeAtIndex:2]].UTF8String, NULL, 10)),
+            @"callout": [text substringWithRange:[match rangeAtIndex:3]],
+        };
+    }
+    CFRelease(copied);
+    return timers.allValues;
+}
+
+static void *describeMainRunLoop(void *unused) {
+    (void)unused;
+    pthread_setname_np("soksak.stall_watch.descriptions");
+    for (;;) {
+        dispatch_semaphore_wait(describeWake, DISPATCH_TIME_FOREVER);
+        @autoreleasepool {
+            uint64_t at = atomic_load(&waitStartedAt);
+            NSArray<NSDictionary *> *timers = timersOfMainRunLoop();
+            sp_observe_delivered("stall_watch.descriptions");
+            if (!atomic_load(&runLoopWaits) || atomic_load(&waitStartedAt) != at) continue;
+            os_unfair_lock_lock(&describedLock);
+            [describedTimers release];
+            describedTimers = [timers retain];
+            describedAt = at;
+            os_unfair_lock_unlock(&describedLock);
+        }
+    }
+    return NULL;
+}
+
+// Stores the timers due at the wake entry of the turn that ends at waited, from the description of the wait before that turn, and
+// asks for the description of the wait that starts. Main thread, at the start of a wait.
+static void storeDue(uint64_t entry, uint64_t waited) {
+    if (!sp_event_enabled(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE)) {
+        previousWaitStart = 0;
+        return;
+    }
+    if (entry != 0 && previousWaitStart != 0 && sp_event_gate(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE)) {
+        os_unfair_lock_lock(&describedLock);
+        NSArray<NSDictionary *> *timers = [[describedTimers retain] autorelease];
+        bool described = describedAt == previousWaitStart;
+        os_unfair_lock_unlock(&describedLock);
+        static mach_timebase_info_data_t base;
+        if (base.denom == 0) mach_timebase_info(&base);
+        uint64_t wake = entry * base.denom / base.numer;
+        NSMutableArray<NSString *> *due = [NSMutableArray array];
+        if (described) {
+            for (NSDictionary *timer in timers) {
+                if ([timer[@"fire"] unsignedLongLongValue] <= wake) [due addObject:timer[@"callout"]];
+            }
+        }
+        NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"entry_ns": [NSString stringWithFormat:@"%llu", (unsigned long long)entry],
+            @"described": @(described), @"timers": due} options:0 error:NULL];
+        NSString *text = [[[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding] autorelease];
+        sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_TRACE, "native.main.due", text.UTF8String);
+    }
+    previousWaitStart = waited;
+    atomic_store(&waitStartedAt, waited);
+    dispatch_semaphore_signal(describeWake);
+}
+
 static void observeRunLoop(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         runLoopWoke = dispatch_semaphore_create(0);
         sampleWake = dispatch_semaphore_create(0);
+        describeWake = dispatch_semaphore_create(0);
+        sp_observe_counter("stall_watch.descriptions", SP_OBSERVE_COUNT, "the descriptions of the main run loop copied at a start of a wait");
+        pthread_t describer;
+        int described = pthread_create(&describer, NULL, describeMainRunLoop, NULL);
+        if (described == 0) {
+            pthread_detach(describer);
+        } else {
+            char reason[96];
+            snprintf(reason, sizeof reason, "{\"source\":\"stall_watch.descriptions\",\"kind\":\"thread\",\"reason\":\"pthread_create %d\"}", described);
+            sp_event(SP_CLASS_LIFECYCLE, SP_EVENT_ERROR, "native.observe.failed", reason);
+        }
         sp_observe_counter("stall_watch.samples", SP_OBSERVE_COUNT, "the stacks of the main thread read in turns of at least one millisecond");
         pthread_t sampler;
         int started = pthread_create(&sampler, NULL, sampleMainThread, NULL);
@@ -192,7 +290,9 @@ static void observeRunLoop(void) {
             atomic_store(&lastAnswer, now);
             atomic_store(&runLoopWaits, true);
             bool capture = atomic_exchange(&captureWork, false);
+            uint64_t entry = atomic_load(&turnEntry);
             storeTurn(now, capture);
+            storeDue(entry, now);
             sp_observe_delivered(capture ? "stall_watch.capture_turns" : "stall_watch.turns");
         });
         sp_observe_run_loop("stall_watch.wakes", SP_OBSERVE_STORED, CFRunLoopGetMain(), kCFRunLoopAfterWaiting, true, LONG_MIN, ^{

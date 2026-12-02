@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-128: While the class lifecycle stores its trace events, the end of each turn of the main run loop stores the timers due at its wake as `native.main.due`, and the idle window check prints them for each turn.
 - F1774-109-5: The plain view check passes on the three hosts with the half-speed inputs read.
 - F1774-127: While the class frame stores its trace events, the stall watch reads the stack of the main thread in each turn of at least one millisecond and stores it as `native.main.sample`.
 - F1774-126: The native drag check stores the frame class at trace and prints the records of a late layout.

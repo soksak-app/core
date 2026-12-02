@@ -5575,6 +5575,37 @@
       },
       "description": "The load of a document region or of the view of a view surface ended. plugin is the plugin of the surface, or null for a document of no plugin, and view whether the document is a view. WebKit releases the network activity of the page three seconds later in a turn of the main thread, which the idle window check waits for."
     },
+    "native.main.due": {
+      "layer": "native",
+      "class": "lifecycle",
+      "level": "trace",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "entry_ns": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "described": {
+            "type": "boolean"
+          },
+          "timers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "entry_ns",
+          "described",
+          "timers"
+        ],
+        "additionalProperties": false
+      },
+      "description": "The timers of the main run loop whose fire time had come at the wake of a turn, stored at the end of that turn while the class lifecycle stores its trace events (docs/spec/logging.md#entrances): entry_ns is the wake of the turn, as in native.main.turn, timers the names of their callouts from the description of the main run loop copied at the start of the wait before the turn, and described false when the run loop woke before that copy ended, so the record names no timer."
+    },
     "native.main.sample": {
       "layer": "native",
       "class": "frame",

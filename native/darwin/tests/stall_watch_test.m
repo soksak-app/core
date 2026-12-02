@@ -67,7 +67,17 @@ __attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint
     for (uint64_t start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID); clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start < cpuNs;) work++;
 }
 
+// The callout of the timer that wakes an idle run loop in the check of the due timers; it arms the signal of the next wait.
+static dispatch_semaphore_t timerFired;
+__attribute__((noinline, visibility("default"))) void stallWatchTimerFired(CFRunLoopTimerRef timer, void *info) {
+    (void)timer;
+    (void)info;
+    atomic_store(&waitArmed, 1);
+    dispatch_semaphore_signal(timerFired);
+}
+
 int main(void) { @autoreleasepool {
+    timerFired = dispatch_semaphore_create(0);
     CFRunLoopTimerRef far = CFRunLoopTimerCreateWithHandler(NULL, CFAbsoluteTimeGetCurrent() + 3600, 0, 0, 0, ^(CFRunLoopTimerRef t) {});
     CFRunLoopAddTimer(CFRunLoopGetMain(), far, kCFRunLoopCommonModes);
     uint64_t now = 0, answered = 0;
@@ -334,6 +344,7 @@ int main(void) { @autoreleasepool {
     const int8_t errorsOnly[SP_CLASS_COUNT] = {SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
     check(sp_event_set_policy(frameDebug), @"the policy stores the debug events of the class frame");
     unsigned long long samplesBefore = sp_observe_count("stall_watch.samples");
+    unsigned long long descriptionsBefore = sp_observe_count("stall_watch.descriptions");
     NSArray<NSDictionary *> *debugEvents = capturedEvents(^{
         atomic_store(&waitArmed, 0);
         onWorker(^{
@@ -346,6 +357,9 @@ int main(void) { @autoreleasepool {
         });
         check(runUntilStopped(), @"the turn under the debug policy ends with the stop of the run");
     });
+    check(sp_observe_count("stall_watch.descriptions") == descriptionsBefore,
+        [NSString stringWithFormat:@"a policy that stores no trace event of the class lifecycle copies no description of the run loop, got %llu",
+        sp_observe_count("stall_watch.descriptions") - descriptionsBefore]);
     check(sp_observe_count("stall_watch.samples") == samplesBefore,
         [NSString stringWithFormat:@"a policy that stores the debug events of the class frame reads no stack of a turn of 4 ms, got %llu reads",
         sp_observe_count("stall_watch.samples") - samplesBefore]);
@@ -424,6 +438,31 @@ int main(void) { @autoreleasepool {
     }
     check(namedSamples >= 3, [NSString stringWithFormat:@"a turn of 8 ms of work has at least 3 samples that name the function of the work "
         "at least 1 ms after the wake of the turn, got %lu of %@", (unsigned long)namedSamples, sampleFrames]);
+    // The end of a turn that a timer woke names the callout of that timer while the class lifecycle stores its trace events, from the
+    // description of the main run loop that the watch copied at the start of the wait before it.
+    const int8_t lifecycleTrace[SP_CLASS_COUNT] = {SP_EVENT_TRACE, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    check(sp_event_set_policy(lifecycleTrace), @"the policy stores the trace events of the class lifecycle");
+    NSArray<NSDictionary *> *dueEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        CFRunLoopTimerContext context = {0};
+        CFRunLoopTimerRef timer = CFRunLoopTimerCreate(NULL, CFAbsoluteTimeGetCurrent() + 0.3, 0, 0, 0, stallWatchTimerFired, &context);
+        CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopDefaultMode);
+        CFRelease(timer);
+        onWorker(^{
+            awaitSignal(timerFired);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the timer ends with the stop of the run");
+    });
+    NSMutableArray *dueRecords = [NSMutableArray array];
+    BOOL namedTimer = NO;
+    for (NSDictionary *event in dueEvents) {
+        if (![event[@"name"] isEqualToString:@"native.main.due"]) continue;
+        [dueRecords addObject:event[@"fields"]];
+        if ([event[@"fields"][@"described"] isEqual:@YES] && [event[@"fields"][@"timers"] containsObject:@"stallWatchTimerFired"]) namedTimer = YES;
+    }
+    check(namedTimer, [NSString stringWithFormat:@"the turn that a timer woke names its callout, got %@", dueRecords]);
     check(sp_event_set_policy(errorsOnly), @"the policy stores errors only again");
     BOOL holdsWork = NO;
     for (NSDictionary *event in turnEvents) {

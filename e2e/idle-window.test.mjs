@@ -39,11 +39,12 @@ const WEB_CONTENT_TERMINATION_WATCHDOG_NS = 30_000_000_000n;
 /** The longest wait of one recording that waits for the release, below the 10 s bound of a window request. */
 const WAIT_STEP_NS = 8_000_000_000n;
 /**
- * The policy of the check stores every class at the level debug, so a record of any work in the span is stored, and the class frame at
+ * The policy of the check stores every class at the level debug, so a record of any work in the span is stored, the class frame at
  * the level trace, which stores each turn of the main run loop (`native.main.turn`), so a turn of work that writes no other record is
- * stored too.
+ * stored too, and the class lifecycle at the level trace, which stores the timers due at the wake of each turn (`native.main.due`),
+ * so a turn names the timer that woke it.
  */
-const LOG = { lifecycle: "debug", input: "debug", call: "debug", io: "debug", frame: "trace" };
+const LOG = { lifecycle: "trace", input: "debug", call: "debug", io: "debug", frame: "trace" };
 /**
  * The records that the check itself causes in the span. A record enters this list only when a run of the check shows that the check
  * caused it: the span starts at the answer of diagnostics.clock, whose call the host records when it answers, and the recording of the
@@ -58,6 +59,10 @@ const EXCLUSIONS = [
     (event.event === "native.observe.counted" &&
       ["capture.requests", "capture.refreshes", "stall_watch.capture_turns"].includes(event.fields?.source)) ||
     (event.event === "native.main.turn" && event.fields?.capture === true) },
+  // The watch describes each turn that the span holds: the timers due at its wake, the stacks read in a turn of a millisecond or
+  // more, and the counts of its descriptions and reads. They are records about a turn, which the turn itself counts as work.
+  { name: "the records of the watch about a turn", matches: (event) => ["native.main.due", "native.main.sample"].includes(event.event) ||
+    (event.event === "native.observe.counted" && ["stall_watch.descriptions", "stall_watch.samples"].includes(event.fields?.source)) },
 ];
 
 /**
@@ -155,6 +160,13 @@ for (const app of Object.values(APPS)) {
         `the display delivered ${span.refreshes} refreshes in the span, fewer than the ${IDLE_REFRESHES} the check judges`);
       for (const { afterNs, record, fields } of span.records) {
         t.diagnostic(`idle record +${(afterNs / 1e6).toFixed(3)} ms ${record} ${JSON.stringify(fields)}`);
+      }
+      // The timers due at the wake of each turn of the span name what woke it, and the samples name what ran in a long one.
+      for (const event of events) {
+        if (!["native.main.due", "native.main.sample"].includes(event.event)) continue;
+        const entry = BigInt(event.fields.entry_ns);
+        if (entry < from || entry > to) continue;
+        t.diagnostic(`turn +${(Number(entry - from) / 1e6).toFixed(3)} ms ${event.event} ${JSON.stringify(event.fields)}`);
       }
       const outside = events.filter((event) => OUTSIDE.some(({ event: name, delayNs }) => event.event === name &&
         BigInt(event.mono_ns) + delayNs > from && BigInt(event.mono_ns) <= after) ||
