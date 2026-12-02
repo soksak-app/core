@@ -5,6 +5,8 @@
 
 // The keychain calls run in Security.framework, which needs no cgo: the Go host and the mygo adapter reach them through their
 // native bindings, because the mygo application must build with CGO_ENABLED=0 (docs/spec/hosts.md#platform-interface).
+// They run on the calling thread: the SecItem functions are safe on any thread and wait for the security daemon, so a call on the
+// main thread would hold every callback of the main thread for that wait.
 
 static char *json(NSDictionary *value) {
     NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:NULL];
@@ -40,7 +42,6 @@ static NSDictionary *query(const char *service, const char *account) {
 }
 
 char *sp_secret_set(const char *service, const char *account, const unsigned char *value, size_t length) {
-    NSCAssert(NSThread.isMainThread, @"secret access requires the main thread");
     NSData *data = [NSData dataWithBytes:value length:length];
     NSDictionary *item = query(service, account);
     OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)item,
@@ -55,7 +56,6 @@ char *sp_secret_set(const char *service, const char *account, const unsigned cha
 }
 
 char *sp_secret_get(const char *service, const char *account) {
-    NSCAssert(NSThread.isMainThread, @"secret access requires the main thread");
     NSMutableDictionary *search = [query(service, account) mutableCopy];
     search[(__bridge id)kSecReturnData] = @YES;
     search[(__bridge id)kSecMatchLimit] = (__bridge id)kSecMatchLimitOne;
@@ -72,7 +72,6 @@ char *sp_secret_get(const char *service, const char *account) {
 }
 
 char *sp_secret_delete(const char *service, const char *account) {
-    NSCAssert(NSThread.isMainThread, @"secret access requires the main thread");
     OSStatus status = SecItemDelete((__bridge CFDictionaryRef)query(service, account));
     if (status == errSecItemNotFound) status = errSecSuccess;
     if (status != errSecSuccess) return errorResult([NSString stringWithUTF8String:account], status);

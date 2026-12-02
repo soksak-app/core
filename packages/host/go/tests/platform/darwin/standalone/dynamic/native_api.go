@@ -822,34 +822,34 @@ func Functions(library uintptr) (abi.NativeFunctions, error) {
 		purego.RegisterFunc(&functions.MainSpScreens, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_secret_delete")
+		address, err := purego.Dlsym(library, "sp_secret_delete")
 		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_delete: %w", err)
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_delete: %w", err)
 		}
 		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_delete: symbol has a null address")
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_delete: symbol has a null address")
 		}
-		purego.RegisterFunc(&functions.MainSpSecretDelete, address)
+		purego.RegisterFunc(&functions.SpSecretDelete, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_secret_get")
+		address, err := purego.Dlsym(library, "sp_secret_get")
 		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_get: %w", err)
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_get: %w", err)
 		}
 		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_get: symbol has a null address")
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_get: symbol has a null address")
 		}
-		purego.RegisterFunc(&functions.MainSpSecretGet, address)
+		purego.RegisterFunc(&functions.SpSecretGet, address)
 	}
 	{
-		address, err := purego.Dlsym(library, "main_sp_secret_set")
+		address, err := purego.Dlsym(library, "sp_secret_set")
 		if err != nil {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_set: %w", err)
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_set: %w", err)
 		}
 		if address == 0 {
-			return abi.NativeFunctions{}, fmt.Errorf("native API main_sp_secret_set: symbol has a null address")
+			return abi.NativeFunctions{}, fmt.Errorf("native API sp_secret_set: symbol has a null address")
 		}
-		purego.RegisterFunc(&functions.MainSpSecretSet, address)
+		purego.RegisterFunc(&functions.SpSecretSet, address)
 	}
 	{
 		address, err := purego.Dlsym(library, "main_sp_surface_close")

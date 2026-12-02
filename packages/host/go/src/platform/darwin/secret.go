@@ -45,7 +45,7 @@ func (implementation) SecretSet(service, account string, value []byte) error {
 	if len(value) > 0 {
 		bytes = &value[0]
 	}
-	_, err := secretJSON(native.MainSpSecretSet(serviceText, accountText, bytes, uint64(len(value))))
+	_, err := secretJSON(native.SpSecretSet(serviceText, accountText, bytes, uint64(len(value))))
 	return err
 }
 
@@ -55,7 +55,7 @@ func (implementation) SecretGet(service, account string) (value []byte, found bo
 	defer native.Free(unsafe.Pointer(serviceText))
 	accountText := native.CString(account)
 	defer native.Free(unsafe.Pointer(accountText))
-	result, err := secretJSON(native.MainSpSecretGet(serviceText, accountText))
+	result, err := secretJSON(native.SpSecretGet(serviceText, accountText))
 	if err != nil {
 		return nil, false, err
 	}
@@ -75,6 +75,6 @@ func (implementation) SecretDelete(service, account string) error {
 	defer native.Free(unsafe.Pointer(serviceText))
 	accountText := native.CString(account)
 	defer native.Free(unsafe.Pointer(accountText))
-	_, err := secretJSON(native.MainSpSecretDelete(serviceText, accountText))
+	_, err := secretJSON(native.SpSecretDelete(serviceText, accountText))
 	return err
 }

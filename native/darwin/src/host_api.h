@@ -19,7 +19,7 @@
 #include "host_api_appearance.h"
 #include "host_api_capture.h"
 #include "host_api_clipboard.h"
-#include "host_api_secret.h"
+#include "secret.h"
 #include "host_api_dock.h"
 #include "host_api_document.h"
 #include "host_api_document_draw_covered.h"
