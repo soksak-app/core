@@ -223,11 +223,6 @@ void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t
     unsupported("main_sp_surface_set_window_overlays");
 }
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
-void main_sp_window_focus_workbench(uintptr_t window) { unsupported("main_sp_window_focus_workbench"); }
-void main_sp_window_keys_decided(uintptr_t window) { unsupported("main_sp_window_keys_decided"); }
-void main_sp_window_keys_page_ended(uintptr_t window) { unsupported("main_sp_window_keys_page_ended"); }
-void main_sp_window_modal_hold(uintptr_t window) { unsupported("main_sp_window_modal_hold"); }
-void main_sp_window_modal_hold_end(uintptr_t window) { unsupported("main_sp_window_modal_hold_end"); }
 void *main_sp_window_native_view(uintptr_t window) { unsupported("main_sp_window_native_view"); }
 void main_view_release(void *view) { unsupported("main_view_release"); }
 void main_view_retain(void *view) { unsupported("main_view_retain"); }

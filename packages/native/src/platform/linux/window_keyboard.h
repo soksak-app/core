@@ -1,0 +1,59 @@
+#pragma once
+
+#include <gtk/gtk.h>
+#include <stdbool.h>
+
+// The keyboard of the workbench of a window on Linux (docs/spec/native-surfaces.md#keyboard-of-a-surface,
+// docs/spec/native-modals.md#keyboard), as the functions of the same names of the macOS webview_geometry.h. The window handle is
+// the GtkWindow of the framework. Call every function on the thread that runs the default GLib main context.
+//
+// The key wait of a window keeps its keys while the decision of the workbench or a modal waits: the keys that a caller injects
+// through sp_input_key and the key events that GDK reads from the X server. No pointer event waits, and no time or count ends a
+// wait. A wait ends at its events, and the keys then go in their order to the widget that holds the keyboard of the window; a key
+// that comes while the keys go, or that a key's delivery makes wait again, waits again in its order.
+
+// Gives the keyboard of window to the workbench: the registered main web view, or, in a window without one, the first widget of
+// the content of the window that takes the keyboard. While a modal waits or holds the keyboard, the call records the move and
+// leaves the keyboard where it is; the close of the modal runs the recorded move.
+void sp_window_focus_workbench(void *window);
+
+// The workbench decided where the keyboard goes: the keys that waited for the decision go, once no modal waits. A window whose
+// keys do not wait changes nothing.
+void sp_window_keys_decided(void *window);
+
+// The workbench of window ended: the process of its page exited, the page reloads or a new one starts. The keys that waited for
+// its decision go as at sp_window_keys_decided.
+void sp_window_keys_page_ended(void *window);
+
+// Lets the keys of window wait from the show of a modal web view until sp_window_modal_hold_end. An open modal wait stays as it is.
+void sp_window_modal_hold(void *window);
+
+// Ends the modal wait of window, after the modal web view took the keyboard or when the modal closed or failed before that. A modal
+// that did not take the keyboard leaves it to the last recorded move. The keys go, once the decision does not wait either. A
+// window without a modal wait changes nothing.
+void sp_window_modal_hold_end(void *window);
+
+// Returns the keyboard of window to the last move that sp_window_focus_workbench asked for, or to the workbench without one, when
+// the modal web view closing closes. Returns false and changes nothing while another modal waits or holds the keyboard. closing
+// may be NULL when the modal has left the window.
+bool sp_window_keyboard_after_modal(void *window, void *closing);
+
+// Opens the wait of the keys of window for the decision of the workbench, as the release of a left press on the workbench of a
+// window that holds a surface does (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+void sp_window_keys_wait_for_decision(GtkWindow *window);
+
+// Reads the key wait of window: returns whether its keys wait, and sets *decision and *modal to what they wait for.
+bool sp_window_keys_wait_state(GtkWindow *window, bool *decision, bool *modal);
+
+// Delivers a key event that waited, which the caller of sp_window_keys_take made for window. The delivery owns no event: the key
+// wait frees it after the call.
+typedef void (*sp_window_key_deliver)(GtkWindow *window, GdkEvent *event);
+
+// The key wait of window takes the key event event when the keys of window wait, and then owns it; deliver gives it to window when
+// the wait ends. injected tells a key of sp_input_key from a key of the X server. Returns false, and takes nothing, when the keys
+// of window do not wait.
+bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver);
+
+// A press of window: it ends the wait for the decision of the workbench, so the keys that waited go before the press. The caller
+// delivers the press after the call.
+void sp_window_keys_pressed(GtkWindow *window);

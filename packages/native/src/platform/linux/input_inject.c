@@ -18,8 +18,10 @@
 #include <unistd.h>
 #include <webkit2/webkit2.h>
 
+#include "application_log.h"
 #include "input_virtual.h"
 #include "webview_input.h"
+#include "window_keyboard.h"
 
 static bool onMainThread(void) { return gettid() == getpid(); }
 
@@ -453,6 +455,8 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         // GDK gives the second and the third press of a person's double and triple click their own event types, from which
         // WebKitGTK takes the click count of the page event.
         GdkEventType type = clicks == 3 ? GDK_3BUTTON_PRESS : clicks == 2 ? GDK_2BUTTON_PRESS : GDK_BUTTON_PRESS;
+        // A press ends the wait of the keys of the window for the decision of the workbench, and the keys go before it.
+        sp_window_keys_pressed(window);
         deliverButton(type, target, localX, localY, button, before);
         return SP_INPUT_DELIVERED;
     }
@@ -1051,8 +1055,11 @@ static void holdKey(GtkWindow *window, GdkEvent *event) {
     sp_input_activate(window, keysActivated, (void *)(uintptr_t)heldActivation);
 }
 
-static sp_input_result keyInput(void *handle, const char *key, const char *text, unsigned modifiers, bool down, const char **why) {
+// Makes the key event of a key of sp_input_key for the window handle into *built, which the caller frees, or refuses the key.
+static sp_input_result keyEvent(void *handle, const char *key, const char *text, unsigned modifiers, bool down, const char **why,
+    GdkEvent **built) {
     *why = "";
+    *built = NULL;
     if (!onMainThread() || !GTK_IS_WINDOW(handle) || !key) {
         *why = "no window, no key or not the main thread";
         return SP_INPUT_REJECTED;
@@ -1104,13 +1111,6 @@ static sp_input_result keyInput(void *handle, const char *key, const char *text,
             return SP_INPUT_REJECTED;
         }
     }
-    // The keys that wait for another window go first, in their order.
-    if (heldWindow && heldWindow != window) releaseKeys();
-    bool entering = !gtk_window_is_active(window);
-    if (entering && !sp_input_virtual_enter(window)) {
-        *why = "another window of the application is active";
-        return SP_INPUT_INACTIVE;
-    }
     GdkEvent *event = gdk_event_new(down ? GDK_KEY_PRESS : GDK_KEY_RELEASE);
     event->key.window = g_object_ref(top);
     event->key.time = eventTime();
@@ -1128,16 +1128,48 @@ static sp_input_result keyInput(void *handle, const char *key, const char *text,
         gdk_event_set_device(event, keyboard);
         gdk_event_set_source_device(event, keyboard);
     }
-    if (entering || heldWindow == window) {
-        holdKey(window, event);
-        return SP_INPUT_DELIVERED;
-    }
-    sp_input_virtual_deliver(event);
-    gdk_event_free(event);
+    *built = event;
     return SP_INPUT_DELIVERED;
 }
 
+// Gives the key event of window to the window, after the keys that wait for the activation of another window and after the
+// activation of window. The caller keeps event.
+static sp_input_result deliverKey(GtkWindow *window, GdkEvent *event, const char **why) {
+    // The keys that wait for another window go first, in their order.
+    if (heldWindow && heldWindow != window) releaseKeys();
+    bool entering = !gtk_window_is_active(window);
+    if (entering && !sp_input_virtual_enter(window)) {
+        *why = "another window of the application is active";
+        return SP_INPUT_INACTIVE;
+    }
+    if (entering || heldWindow == window) {
+        holdKey(window, gdk_event_copy(event));
+        return SP_INPUT_DELIVERED;
+    }
+    sp_input_virtual_deliver(event);
+    return SP_INPUT_DELIVERED;
+}
+
+// Delivers a key that waited for the keyboard of its window (window_keyboard.h). The caller of sp_input_key had its answer when the
+// key began to wait, so a refusal at the delivery is written to the application log.
+static void deliverWaitedKey(GtkWindow *window, GdkEvent *event) {
+    const char *why = "";
+    if (!windowShown(window)) why = "the window is not shown";
+    else if (deliverKey(window, event, &why) == SP_INPUT_DELIVERED) return;
+    char *text = g_strdup_printf("a key that waited for the keyboard of its window was not delivered: %s", why);
+    sp_log_error("key wait", text);
+    g_free(text);
+}
+
+// A key of a window whose keys wait for the keyboard of the window waits with them and answers SP_INPUT_DELIVERED; its delivery
+// comes at the end of the wait.
 sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down) {
     const char *why;
-    return keyInput(window, key, text, modifiers, down, &why);
+    GdkEvent *event;
+    sp_input_result result = keyEvent(window, key, text, modifiers, down, &why, &event);
+    if (result != SP_INPUT_DELIVERED) return result;
+    if (sp_window_keys_take(GTK_WINDOW(window), event, true, deliverWaitedKey)) return SP_INPUT_DELIVERED;
+    result = deliverKey(GTK_WINDOW(window), event, &why);
+    gdk_event_free(event);
+    return result;
 }

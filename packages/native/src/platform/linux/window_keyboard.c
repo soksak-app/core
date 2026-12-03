@@ -1,0 +1,331 @@
+// The keyboard of the workbench of a window on Linux (window_keyboard.h).
+//
+// The keys of the X server wait in front of gtk_main_do_event: the library installs the event function of GDK
+// (gdk_event_handler_set), which takes a key event of a window whose keys wait and gives every other event to gtk_main_do_event, as
+// the macOS implementation stands in front of -[NSApplication sendEvent:]. GTK installs gtk_main_do_event as that function in
+// gtk_init and no framework of the hosts (tao, wry, Wails, mygo) installs another, so the library calls it for every event that it
+// does not take. A key of the toplevel goes from there to the focus widget of the window, so no widget, a key handler of a framework
+// included, sees a key that waits, and each sees it once when the wait ends. An event made in the process does not pass the event
+// function: sp_input_key gives its key to the key wait itself.
+#include "window_keyboard.h"
+
+#include <gdk/gdkx.h>
+#include <stdio.h>
+#include <webkit2/webkit2.h>
+
+#include "application_log.h"
+#include "event_ring.h"
+#include "window_facts.h"
+
+// One key that waits: the event and the function that gives it to its window.
+typedef struct {
+    GdkEvent *event;
+    sp_window_key_deliver deliver;
+    bool injected;
+    unsigned long number; // the number of the piece in the process, which its records of native.input.held carry
+} keyPiece;
+
+// The keyboard state of one window: its key wait and the last move of its keyboard that a modal kept from running. The state lives
+// until the window is destroyed.
+typedef struct {
+    bool waiting;
+    bool decision;
+    bool modal;
+    GQueue keys;
+    bool moveAsked;
+} windowKeyboard;
+
+static GHashTable *keyboards;
+static unsigned long pieces;
+static bool watching;
+
+static void dropKeys(GtkWindow *window, windowKeyboard *keyboard);
+
+static void windowDestroyed(GtkWidget *widget, gpointer data) {
+    (void)data;
+    windowKeyboard *keyboard = g_hash_table_lookup(keyboards, widget);
+    if (!keyboard) return;
+    g_hash_table_remove(keyboards, widget);
+    dropKeys(GTK_WINDOW(widget), keyboard);
+    g_free(keyboard);
+}
+
+static windowKeyboard *keyboardOf(GtkWindow *window, bool create) {
+    if (!keyboards) keyboards = g_hash_table_new(NULL, NULL);
+    windowKeyboard *keyboard = g_hash_table_lookup(keyboards, window);
+    if (keyboard || !create) return keyboard;
+    keyboard = g_new0(windowKeyboard, 1);
+    g_queue_init(&keyboard->keys);
+    g_hash_table_insert(keyboards, window, keyboard);
+    g_signal_connect(window, "destroy", G_CALLBACK(windowDestroyed), NULL);
+    return keyboard;
+}
+
+// The X window of window, which the records name as the macOS records name the window number.
+static unsigned long windowNumber(GtkWindow *window) {
+    GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(window));
+    return surface && GDK_IS_X11_WINDOW(surface) ? gdk_x11_window_get_xid(surface) : 0;
+}
+
+static void recordPiece(GtkWindow *window, keyPiece *piece, const char *step) {
+    if (!sp_event_gate(SP_CLASS_INPUT, SP_EVENT_DEBUG)) return;
+    char fields[256];
+    snprintf(fields, sizeof fields, "{\"window\":%lu,\"piece\":%lu,\"step\":\"%s\",\"kind\":\"%s\",\"key\":true,\"press\":false,\"type\":%d}",
+        windowNumber(window), piece->number, step, piece->injected ? "call" : "event", piece->injected ? -1 : (int)piece->event->type);
+    sp_event(SP_CLASS_INPUT, SP_EVENT_DEBUG, "native.input.held", fields);
+}
+
+static void freePiece(keyPiece *piece) {
+    gdk_event_free(piece->event);
+    g_free(piece);
+}
+
+// The close of a window drops the keys that wait and records how many.
+static void dropKeys(GtkWindow *window, windowKeyboard *keyboard) {
+    unsigned count = 0;
+    for (keyPiece *piece; (piece = g_queue_pop_head(&keyboard->keys)); count++) {
+        recordPiece(window, piece, "dropped");
+        freePiece(piece);
+    }
+    if (count == 0) return;
+    char fields[64];
+    snprintf(fields, sizeof fields, "{\"count\":%u,\"reason\":\"closed\"}", count);
+    sp_event(SP_CLASS_INPUT, SP_EVENT_WARN, "native.keyboard.wait_dropped", fields);
+}
+
+// The GtkWindow of the toplevel of the GdkWindow of an event, or NULL for a GdkWindow of no window of GTK.
+static GtkWindow *windowOfEvent(GdkWindow *surface) {
+    if (!surface) return NULL;
+    gpointer data = NULL;
+    gdk_window_get_user_data(gdk_window_get_toplevel(surface), &data);
+    if (!GTK_IS_WIDGET(data)) return NULL;
+    GtkWidget *top = gtk_widget_get_toplevel(GTK_WIDGET(data));
+    return GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : NULL;
+}
+
+static void deliverPerson(GtkWindow *window, GdkEvent *event) {
+    (void)window;
+    gtk_main_do_event(event);
+}
+
+// The event function of GDK while a key wait exists in the process: a key event of a window whose keys wait waits, and a press of a
+// window ends the decision that its keys wait for before the press goes on.
+static void keyboardEvent(GdkEvent *event, gpointer data) {
+    (void)data;
+    switch (event->type) {
+    case GDK_KEY_PRESS:
+    case GDK_KEY_RELEASE: {
+        GtkWindow *window = windowOfEvent(event->key.window);
+        // GDK frees its event after this function returns, so the wait keeps a copy.
+        GdkEvent *copy = gdk_event_copy(event);
+        if (window && sp_window_keys_take(window, copy, false, deliverPerson)) return;
+        gdk_event_free(copy);
+        break;
+    }
+    case GDK_BUTTON_PRESS:
+    case GDK_2BUTTON_PRESS:
+    case GDK_3BUTTON_PRESS: {
+        GtkWindow *window = windowOfEvent(event->button.window);
+        if (window) sp_window_keys_pressed(window);
+        break;
+    }
+    default:
+        break;
+    }
+    gtk_main_do_event(event);
+}
+
+static void watchKeys(void) {
+    if (watching) return;
+    watching = true;
+    gdk_event_handler_set(keyboardEvent, NULL, NULL);
+}
+
+bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    // silent: a window whose keys do not wait takes no key, and the caller keeps and delivers the event.
+    if (!keyboard || !keyboard->waiting) return false;
+    keyPiece *piece = g_new0(keyPiece, 1);
+    piece->event = event;
+    piece->deliver = deliver;
+    piece->injected = injected;
+    piece->number = ++pieces;
+    g_queue_push_tail(&keyboard->keys, piece);
+    recordPiece(window, piece, "waited");
+    return true;
+}
+
+// Ends the key wait of window: the keys that waited go in their order. A key whose delivery lets the keys of the window wait again
+// waits again with the keys after it, and the destruction of the window during a delivery drops the keys after it.
+static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
+    keyboard->waiting = false;
+    keyboard->decision = false;
+    keyboard->modal = false;
+    GQueue keys = keyboard->keys;
+    g_queue_init(&keyboard->keys);
+    g_object_ref(window);
+    for (keyPiece *piece; (piece = g_queue_pop_head(&keys));) {
+        windowKeyboard *now = keyboardOf(window, false);
+        if (!now) {
+            recordPiece(window, piece, "dropped");
+            freePiece(piece);
+            continue;
+        }
+        if (now->waiting) {
+            g_queue_push_tail(&now->keys, piece);
+            recordPiece(window, piece, "waited");
+            continue;
+        }
+        recordPiece(window, piece, piece->injected ? "ran" : "returned");
+        piece->deliver(window, piece->event);
+        freePiece(piece);
+    }
+    g_object_unref(window);
+}
+
+static windowKeyboard *openWait(GtkWindow *window) {
+    watchKeys();
+    windowKeyboard *keyboard = keyboardOf(window, true);
+    keyboard->waiting = true;
+    return keyboard;
+}
+
+void sp_window_keys_wait_for_decision(GtkWindow *window) { openWait(window)->decision = true; }
+
+bool sp_window_keys_wait_state(GtkWindow *window, bool *decision, bool *modal) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    bool waiting = keyboard && keyboard->waiting;
+    *decision = waiting && keyboard->decision;
+    *modal = waiting && keyboard->modal;
+    return waiting;
+}
+
+// Ends the wait for the decision of window; the keys go when the modal does not wait either.
+static void endDecision(GtkWindow *window) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    // silent: a window whose keys do not wait has no decision to end.
+    if (!keyboard || !keyboard->waiting) return;
+    keyboard->decision = false;
+    if (!keyboard->modal) giveKeys(window, keyboard);
+}
+
+void sp_window_keys_pressed(GtkWindow *window) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    // silent: a press ends only a wait for the decision; a modal wait keeps the keys at a press.
+    if (!keyboard || !keyboard->waiting || !keyboard->decision) return;
+    endDecision(window);
+}
+
+void sp_window_keys_decided(void *window) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("workbench keyboard", "the decision of the keyboard names no window");
+        return;
+    }
+    endDecision(GTK_WINDOW(window));
+}
+
+void sp_window_keys_page_ended(void *window) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("workbench keyboard", "the end of the page names no window");
+        return;
+    }
+    endDecision(GTK_WINDOW(window));
+}
+
+void sp_window_modal_hold(void *window) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("modal keyboard", "the modal hold names no window");
+        return;
+    }
+    openWait(GTK_WINDOW(window))->modal = true;
+}
+
+// The web view that contains widget, or NULL.
+static WebKitWebView *webViewOf(GtkWidget *widget) {
+    for (; widget; widget = gtk_widget_get_parent(widget)) {
+        if (WEBKIT_IS_WEB_VIEW(widget)) return WEBKIT_WEB_VIEW(widget);
+    }
+    return NULL;
+}
+
+// Whether a modal web view holds the keyboard of window or the keys wait for one to take it. A modal web view is a web view of the
+// window other than the main web view; Linux has no surface host yet (docs/spec/hosts.md#linux-state), so no other web view of a
+// window is the page of a surface. closing is a modal that closes and keeps the keyboard no longer.
+static bool modalKeepsKeyboard(GtkWindow *window, GtkWidget *closing) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    if (keyboard && keyboard->waiting && keyboard->modal) return true;
+    WebKitWebView *page = webViewOf(gtk_window_get_focus(window));
+    // silent: a focus outside a web view or in the main web view is in no modal, which is the answer and not a failure.
+    if (!page || page == sp_window_main_webview(window)) return false;
+    return !(closing && (GTK_WIDGET(page) == closing || gtk_widget_is_ancestor(GTK_WIDGET(page), closing)));
+}
+
+// The widget that draws the workbench of a window without a main web view: the first widget of widget, depth first, that takes the
+// keyboard.
+static GtkWidget *frameworkKeyWidget(GtkWidget *widget) {
+    if (gtk_widget_get_can_focus(widget) && gtk_widget_get_visible(widget) && gtk_widget_get_sensitive(widget)) return widget;
+    if (!GTK_IS_CONTAINER(widget)) return NULL;
+    GList *children = gtk_container_get_children(GTK_CONTAINER(widget));
+    GtkWidget *found = NULL;
+    for (GList *child = children; child && !found; child = child->next) found = frameworkKeyWidget(child->data);
+    g_list_free(children);
+    return found;
+}
+
+static void focusWorkbenchNow(GtkWindow *window) {
+    GtkWidget *target = GTK_WIDGET(sp_window_main_webview(window));
+    GtkWidget *content = gtk_bin_get_child(GTK_BIN(window));
+    if (!target && content) target = frameworkKeyWidget(content);
+    // A framework that draws the workbench may remove its widget while the window is destroyed; the workbench of a window in
+    // destruction takes no keyboard, and that is no error.
+    if (!target && gtk_widget_in_destruction(GTK_WIDGET(window))) return;
+    if (!target) {
+        sp_log_error("workbench keyboard", "the window has no widget of the workbench that takes the keyboard");
+        return;
+    }
+    gtk_widget_grab_focus(target);
+    if (gtk_window_get_focus(window) != target) {
+        char text[128];
+        snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));
+        sp_log_error("workbench keyboard", text);
+    }
+}
+
+// Runs the move of the keyboard of window that a call asked for. The workbench is the only target on Linux until surfaces exist.
+static void runKeyboardMove(GtkWindow *window) { focusWorkbenchNow(window); }
+
+void sp_window_focus_workbench(void *window) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("workbench keyboard", "the move of the keyboard names no window");
+        return;
+    }
+    keyboardOf(GTK_WINDOW(window), true)->moveAsked = true;
+    if (modalKeepsKeyboard(GTK_WINDOW(window), NULL)) return;
+    runKeyboardMove(GTK_WINDOW(window));
+}
+
+void sp_window_modal_hold_end(void *window) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("modal keyboard", "the end of the modal hold names no window");
+        return;
+    }
+    GtkWindow *gtkWindow = GTK_WINDOW(window);
+    windowKeyboard *keyboard = keyboardOf(gtkWindow, false);
+    // silent: a window without a modal wait has nothing to end.
+    if (!keyboard || !keyboard->waiting || !keyboard->modal) return;
+    keyboard->modal = false;
+    // A modal that closed or failed before it took the keyboard leaves it to the last move that came while the modal waited.
+    if (keyboard->moveAsked && !modalKeepsKeyboard(gtkWindow, NULL)) runKeyboardMove(gtkWindow);
+    if (!keyboard->decision) giveKeys(gtkWindow, keyboard);
+}
+
+bool sp_window_keyboard_after_modal(void *window, void *closing) {
+    if (!GTK_IS_WINDOW(window)) {
+        sp_log_error("modal keyboard", "the return of the keyboard names no window");
+        return false;
+    }
+    GtkWindow *gtkWindow = GTK_WINDOW(window);
+    if (modalKeepsKeyboard(gtkWindow, closing)) return false;
+    runKeyboardMove(gtkWindow);
+    return true;
+}
