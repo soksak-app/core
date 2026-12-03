@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -433,6 +433,16 @@ test-gpuikit-linux: check-cargo
 	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
 	@VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test
 	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
+
+# Runs the Linux platform tests of the Rust host library on an Xvfb display, each test as a process of its own through the test
+# runner, because the input and the still of the shared native library run on the main thread of the process, which no test of
+# the harness owns (docs/spec/hosts.md#linux-state).
+test-rust-linux: check-cargo build-native
+	@test "$$(uname -s)" = Linux || { echo "test-rust-linux runs the Linux implementation of the Rust host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
+	@echo "START: Rust host library Linux platform tests under Xvfb"
+	@xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
+	@echo "PASS: Rust host library Linux platform tests under Xvfb"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows
