@@ -26,24 +26,6 @@ int sp_capture_late(void) { unsupported("sp_capture_late"); }
 double sp_capture_longest_gap(void) { unsupported("sp_capture_longest_gap"); }
 int sp_capture_missed(void) { unsupported("sp_capture_missed"); }
 
-// connection_activity.h
-void sp_connection_activity_hold(bool held) { unsupported("sp_connection_activity_hold"); }
-
-// diagnostic_reports.h
-char *sp_diagnostic_reports_directory(char **failure) { unsupported("sp_diagnostic_reports_directory"); }
-
-// event_ring.h
-size_t sp_event_drain(uint8_t *buffer, size_t capacity) { unsupported("sp_event_drain"); }
-bool sp_event_set_boot(const char *boot) { unsupported("sp_event_set_boot"); }
-bool sp_event_set_policy(const int8_t *levels) { unsupported("sp_event_set_policy"); }
-sp_event_ring_loss sp_event_take_loss(uint8_t channel) { unsupported("sp_event_take_loss"); }
-int sp_event_wake_fd(void) { unsupported("sp_event_wake_fd"); }
-uint64_t sp_mono_ns(void) { unsupported("sp_mono_ns"); }
-
-// host_api_appearance.h
-bool main_sp_appearance_observe(void) { unsupported("main_sp_appearance_observe"); }
-bool main_sp_application_appearance_is_dark(bool *dark) { unsupported("main_sp_application_appearance_is_dark"); }
-
 // host_api_capture.h
 void endCaptureWait(uint64_t token, const char *reason) { unsupported("endCaptureWait"); }
 void listDeliveredNotifications(void) { unsupported("listDeliveredNotifications"); }
@@ -76,12 +58,10 @@ char *main_sp_dock_items(void) { unsupported("main_sp_dock_items"); }
 bool main_sp_dock_select(const char *title) { unsupported("main_sp_dock_select"); }
 char *main_sp_menu_items(void) { unsupported("main_sp_menu_items"); }
 const char *main_sp_menu_select(uintptr_t window, const char *menu, const char *title) { unsupported("main_sp_menu_select"); }
-char *main_sp_preferred_language(void) { unsupported("main_sp_preferred_language"); }
 
 // host_api_document.h
 void *coreRootBufferCreate(size_t length) { unsupported("coreRootBufferCreate"); }
 void coreRootBufferRelease(void *buffer, size_t length) { unsupported("coreRootBufferRelease"); }
-void coreRootSet(uintptr_t context) { unsupported("coreRootSet"); }
 void documentAddScript(void *document, const char *source) { unsupported("documentAddScript"); }
 char *documentBinaryPut(void *document, const void *bytes, size_t length, const char *type, char *id) {
     unsupported("documentBinaryPut");
@@ -120,7 +100,6 @@ const char *main_sp_document_restore(void *document, const char *state) { unsupp
 bool main_sp_document_stream_ack(void *document, unsigned long long seq) { unsupported("main_sp_document_stream_ack"); }
 bool main_sp_document_stream_on(void *document, const char *stream, bool on) { unsupported("main_sp_document_stream_on"); }
 bool main_sp_document_zoom(void *document, double zoom) { unsupported("main_sp_document_zoom"); }
-void main_sp_view_import_map_set(const char *map) { unsupported("main_sp_view_import_map_set"); }
 
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }
@@ -205,17 +184,6 @@ void nativeWindowStartPage(uintptr_t window, uint64_t ticket, double height, uin
 // host_api_link.h
 char *main_sp_link_open(const char *url) { unsupported("main_sp_link_open"); }
 
-// host_api_memory_pressure.h
-bool main_sp_memory_pressure_inject(const char *level) { unsupported("main_sp_memory_pressure_inject"); }
-bool startMemoryPressure(void) { unsupported("startMemoryPressure"); }
-
-// host_api_notifications.h
-void main_sp_notifications_post(const char *identifier, const char *title, const char *body) {
-    unsupported("main_sp_notifications_post");
-}
-void main_sp_notifications_remove(const char *identifier) { unsupported("main_sp_notifications_remove"); }
-const char *startNotifications(void) { unsupported("startNotifications"); }
-
 // host_api_page_objects.h
 void countPageObjects(void *view, bool document, uintptr_t handle) { unsupported("countPageObjects"); }
 
@@ -241,12 +209,6 @@ void surfaceRaise(void *handle) { unsupported("surfaceRaise"); }
 
 // host_api_system.h
 bool main_sp_application_active(void) { unsupported("main_sp_application_active"); }
-
-// host_api_termination.h
-bool installQuitRequest(void) { unsupported("installQuitRequest"); }
-void main_sp_quit_request_answer(void) { unsupported("main_sp_quit_request_answer"); }
-void main_sp_quit_request_cancel(void) { unsupported("main_sp_quit_request_cancel"); }
-int main_sp_quit_request_event_type(void) { unsupported("main_sp_quit_request_event_type"); }
 
 // host_api_webview.h
 void main_sp_surface_close(void *surface) { unsupported("main_sp_surface_close"); }
@@ -327,9 +289,6 @@ void *nativeWindowObserveSheet(uintptr_t window, uintptr_t callback) { unsupport
 void countWhen(const sp_window_objects *expected, uintptr_t handle) { unsupported("countWhen"); }
 void endCountWait(uintptr_t handle) { unsupported("endCountWait"); }
 
-// observe.h
-void sp_observe_flush(void) { unsupported("sp_observe_flush"); }
-
 // secret.h
 char *sp_secret_delete(const char *service, const char *account) { unsupported("sp_secret_delete"); }
 char *sp_secret_get(const char *service, const char *account) { unsupported("sp_secret_get"); }
@@ -337,7 +296,3 @@ char *sp_secret_set(const char *service, const char *account, const unsigned cha
     unsupported("sp_secret_set");
 }
 
-// stall_watch.h
-void sp_stall_await_awake(void) { unsupported("sp_stall_await_awake"); }
-void sp_stall_heartbeat(uint64_t *now, uint64_t *answered) { unsupported("sp_stall_heartbeat"); }
-int sp_stall_schedule(int32_t *priority, uint64_t *cpu_ns) { unsupported("sp_stall_schedule"); }

@@ -46,9 +46,9 @@ enum { SP_EVENT_ERROR = 0, SP_EVENT_WARN = 1, SP_EVENT_INFO = 2, SP_EVENT_DEBUG 
 // the catalog declares for the event, and the record carries it to the line of the file.
 enum { SP_CLASS_LIFECYCLE = 0, SP_CLASS_INPUT = 1, SP_CLASS_CALL = 2, SP_CLASS_IO = 3, SP_CLASS_FRAME = 4, SP_CLASS_COUNT = 5 };
 
-// The monotonic clock of the records in nanoseconds: `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`, which is mach_absolute_time
-// converted to nanoseconds. It is comparable across the processes of one boot, does not step, and does not advance while
-// the machine sleeps.
+// The monotonic clock of the records in nanoseconds: on macOS `clock_gettime_nsec_np(CLOCK_UPTIME_RAW)`, which is
+// mach_absolute_time converted to nanoseconds, and on Linux `CLOCK_MONOTONIC`. It is comparable across the processes of one
+// boot, does not step, and does not advance while the machine sleeps.
 uint64_t sp_mono_ns(void);
 
 // Stores an event: the wall clock in microseconds, the monotonic clock, the class, the level, the name (1 to 255 bytes) and the

@@ -642,12 +642,12 @@ test-host-test: build-host-test $(BUILD)/host_test_api_test
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
-# Xlib and XInput2, and its failure ends make with its message.
+# Xlib, XInput2, the XCB extensions and json-glib, and its failure ends make with its message.
 ifeq ($(SYSTEM),Linux)
 LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi x11-xcb xcb xcb-composite xcb-res json-glib-1.0
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib and XInput2)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XCB and json-glib)
 endif
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
@@ -699,6 +699,17 @@ NATIVE_LINUX_TESTS = main_thread_test \
   surface_layout_observe_test \
   capture_test \
   window_facts_test \
+  event_ring_test \
+  observe_test \
+  memory_pressure_test \
+  appearance_test \
+  quit_request_test \
+  notifications_test \
+  host_api_dock_test \
+  document_view_import_map_test \
+  stall_watch_test \
+  connection_activity_test \
+  diagnostic_reports_test \
   unsupported_test \
   host_api_symbols_test \
   frame_clock_presentation_test \
@@ -717,6 +728,9 @@ LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
 # A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
 # library makes its own input in the process and links no XTEST.
 $(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+
+$(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
 
 $(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) $(LINUX_TEST_LIBS) -o $@
