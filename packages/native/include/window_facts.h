@@ -54,7 +54,11 @@ char *sp_window_facts_finish(void *facts, long orderWindow, char **error);
 
 // Returns {name, iccSHA256} for the window's current AppKit backing color space. Both values are null when
 // the window has no backing color space; iccSHA256 is null when AppKit supplies no ICC profile data.
-// This is called only for one-shot diagnostic queries. It does not change the window.
+// This is called only for one-shot diagnostic queries. It does not change the window. On Linux, where an X server gives a window
+// no colour space, the colour space is the ICC profile that a colour manager declares on the root window for the RandR monitor that
+// holds most of the window, name is its description, and both values are null for a monitor without a declared profile; a window
+// that is not realized or on no monitor, a property that holds no ICC profile and a failed read return NULL with the reason in the
+// application log (docs/spec/hosts.md#linux-state).
 char *sp_window_color_space_facts(void *window);
 
 // Hit test result {view, main, identifier, hit} at window coordinates (x, y). view is the address of the

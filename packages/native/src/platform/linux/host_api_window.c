@@ -198,6 +198,21 @@ bool main_sp_window_lower(uintptr_t window) {
     return call.done;
 }
 
+typedef struct {
+    uintptr_t window;
+    char *facts;
+} colorSpaceCall;
+
+static void colorSpaceOnMain(void *context) {
+    colorSpaceCall *call = context;
+    call->facts = sp_window_color_space_facts((void *)call->window);
+}
+char *main_sp_window_color_space_facts(uintptr_t window) {
+    colorSpaceCall call = {window, NULL};
+    hostRunOnMain(colorSpaceOnMain, &call);
+    return call.facts;
+}
+
 static void screensOnMain(void *context) { *(char **)context = sp_screens(); }
 char *main_sp_screens(void) {
     char *screens = NULL;

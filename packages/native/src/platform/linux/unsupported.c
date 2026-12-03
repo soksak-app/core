@@ -191,7 +191,6 @@ void nativeWebviewHidden(void *view, bool hidden) { unsupported("nativeWebviewHi
 bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWebviewNavigate"); }
 
 // host_api_window.h
-char *main_sp_window_color_space_facts(uintptr_t window) { unsupported("main_sp_window_color_space_facts"); }
 void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_release_dialogs"); }
 void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
     unsupported("nativeDialogAnswer");

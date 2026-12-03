@@ -7,9 +7,12 @@
 #include "application_log.h"
 #include "input_virtual.h"
 
+#include <X11/Xatom.h>
 #include <X11/Xlib-xcb.h>
+#include <X11/extensions/Xrandr.h>
 #include <gdk/gdkx.h>
 #include <json-glib/json-glib.h>
+#include <lcms2.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -1021,5 +1024,140 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
         json_builder_end_object(builder);
     }
     json_builder_end_object(builder);
+    return builderText(builder);
+}
+
+// The index of the RandR monitor that holds most of area, a rectangle in the pixels of the X server, in the list of XRRGetMonitors,
+// or -1 when no monitor holds a part of it. Returns -2 and sets *failure (freed with free) when the X server has no RandR 1.5,
+// which lists the monitors.
+static int profileMonitor(Display *display, Window root, const GdkRectangle *area, char **failure) {
+    int major = 0, minor = 0;
+    if (!XRRQueryVersion(display, &major, &minor) || major < 1 || (major == 1 && minor < 5)) {
+        *failure = failureText("the X server has no RandR 1.5, which lists the monitors");
+        return -2;
+    }
+    int count = 0;
+    XRRMonitorInfo *monitors = XRRGetMonitors(display, root, True, &count);
+    int best = -1;
+    long bestArea = 0;
+    for (int index = 0; index < count; index++) {
+        GdkRectangle bounds = {monitors[index].x, monitors[index].y, monitors[index].width, monitors[index].height}, part;
+        if (!gdk_rectangle_intersect(area, &bounds, &part)) continue;
+        if ((long)part.width * part.height > bestArea) {
+            bestArea = (long)part.width * part.height;
+            best = index;
+        }
+    }
+    if (monitors != NULL) XRRFreeMonitors(monitors);
+    return best;
+}
+
+// Reads the description of the ICC profile of bytes as UTF-8 into *name (freed with g_free). lcms2 2.14 gives the text of a
+// profile as ASCII, which loses every other character, or as wchar_t, which GLib converts: wchar_t holds UCS-4 on Linux. Returns
+// false and sets *failure (freed with free) when lcms2 reads no profile or the profile has no description.
+static bool profileName(const unsigned char *bytes, unsigned long length, const char *property, char **name, char **failure) {
+    cmsHPROFILE profile = cmsOpenProfileFromMem(bytes, (cmsUInt32Number)length);
+    if (profile == NULL) {
+        *failure = failureText("the property %s of the root window holds no ICC profile that lcms2 reads", property);
+        return false;
+    }
+    cmsUInt32Number size = cmsGetProfileInfo(profile, cmsInfoDescription, "en", "US", NULL, 0);
+    wchar_t *text = size > 0 ? g_malloc(size) : NULL;
+    if (text != NULL) cmsGetProfileInfo(profile, cmsInfoDescription, "en", "US", text, size);
+    cmsCloseProfile(profile);
+    *name = text != NULL ? g_ucs4_to_utf8((const gunichar *)text, -1, NULL, NULL, NULL) : NULL;
+    g_free(text);
+    if (*name == NULL || **name == '\0') {
+        g_free(*name);
+        *failure = failureText("the ICC profile of the property %s of the root window has no description", property);
+        return false;
+    }
+    return true;
+}
+
+char *sp_window_color_space_facts(void *handle) {
+    GtkWidget *window = realizedWindow(handle);
+    if (window == NULL) {
+        sp_log_error("window color-space facts", "the window is gone");
+        return NULL;
+    }
+    GdkWindow *native = gtk_widget_get_window(window);
+    GdkDisplay *display = gdk_window_get_display(native);
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    Window root = GDK_WINDOW_XID(gdk_screen_get_root_window(gdk_window_get_screen(native)));
+    GdkRectangle area;
+    int width = 0, height = 0;
+    char *failure = NULL;
+    if (!windowArea(window, &area, &width, &height, &failure)) {
+        reportFailure("window color-space facts", failure);
+        return NULL;
+    }
+    int scale = gdk_window_get_scale_factor(native);
+    GdkRectangle pixels = {area.x * scale, area.y * scale, area.width * scale, area.height * scale};
+    int monitor = profileMonitor(xdisplay, root, &pixels, &failure);
+    if (monitor == -1) failure = failureText("no monitor holds the window");
+    if (failure != NULL) {
+        reportFailure("window color-space facts", failure);
+        return NULL;
+    }
+    // An X server gives a window no colour space. A colour manager declares the ICC profile of each monitor in a property of the
+    // root window (ICC Profiles in X Specification 0.4): _ICC_PROFILE for the first monitor and _ICC_PROFILE_<n> for the monitor
+    // n, numbered as the X server lists its monitors, so the colour space of the window is the profile of the monitor that holds
+    // most of it. A monitor without the property has no declared colour space.
+    char property[32];
+    if (monitor == 0) snprintf(property, sizeof property, "_ICC_PROFILE");
+    else snprintf(property, sizeof property, "_ICC_PROFILE_%d", monitor);
+    Atom atom = XInternAtom(xdisplay, property, True);
+    Atom type = None;
+    int format = 0;
+    unsigned long count = 0, after = 0;
+    unsigned char *bytes = NULL;
+    int code = 0;
+    int status = Success;
+    if (atom != None) {
+        gdk_x11_display_error_trap_push(display);
+        status = XGetWindowProperty(xdisplay, root, atom, 0, 0x1fffffff, False, AnyPropertyType, &type, &format, &count, &after,
+            &bytes);
+        code = gdk_x11_display_error_trap_pop(display);
+    }
+    if (code != 0 || status != Success) {
+        reportFailure("window color-space facts",
+            failureText("the X server gave no property %s of the root window (error %d)", property, code));
+        return NULL;
+    }
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    if (type == None) {
+        addMember(builder, "name");
+        json_builder_add_null_value(builder);
+        addMember(builder, "iccSHA256");
+        json_builder_add_null_value(builder);
+        json_builder_end_object(builder);
+        return builderText(builder);
+    }
+    char *name = NULL;
+    if (type != XA_CARDINAL || format != 8 || after != 0) {
+        char *typeName = XGetAtomName(xdisplay, type);
+        failure = failureText("the property %s of the root window is %s of format %d with %lu bytes left, not the bytes of an ICC "
+            "profile (CARDINAL of format 8)", property, typeName != NULL ? typeName : "an unnamed type", format, after);
+        if (typeName != NULL) XFree(typeName);
+    } else {
+        profileName(bytes, count, property, &name, &failure);
+    }
+    if (failure != NULL) {
+        XFree(bytes);
+        g_object_unref(builder);
+        reportFailure("window color-space facts", failure);
+        return NULL;
+    }
+    gchar *digest = g_compute_checksum_for_data(G_CHECKSUM_SHA256, bytes, count);
+    XFree(bytes);
+    addMember(builder, "name");
+    json_builder_add_string_value(builder, name);
+    addMember(builder, "iccSHA256");
+    json_builder_add_string_value(builder, digest);
+    json_builder_end_object(builder);
+    g_free(name);
+    g_free(digest);
     return builderText(builder);
 }
