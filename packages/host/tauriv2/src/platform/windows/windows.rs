@@ -19,7 +19,9 @@ pub(crate) fn prepare_window<'a>(
     Ok(builder.focused(false))
 }
 
-pub(crate) fn platform_webview(webview: &tauri::webview::PlatformWebview) -> PlatformWebview {
+pub(crate) fn platform_webview(
+    webview: &tauri::webview::PlatformWebview,
+) -> port::Result<PlatformWebview> {
     // The pointers stay valid after these copies drop: the web view holds its controller and core until it closes.
     let controller = webview.controller();
     let mut parent = HWND::default();
@@ -30,11 +32,11 @@ pub(crate) fn platform_webview(webview: &tauri::webview::PlatformWebview) -> Pla
     };
     // SAFETY: the controller is valid. A controller that closed has no core, and it answers the null pointer.
     let core = unsafe { controller.CoreWebView2() };
-    PlatformWebview {
+    Ok(PlatformWebview {
         webview: core.map_or(std::ptr::null_mut(), |core| core.as_raw()),
         controller: controller.as_raw(),
         window,
-    }
+    })
 }
 
 pub(crate) fn ns_window(window: &tauri::Window) -> port::Result<*mut c_void> {
@@ -64,8 +66,8 @@ pub(crate) fn show_window(window: &tauri::Window) -> port::Result<()> {
 pub(crate) fn watch_page_process_end(
     builder: tauri::Builder<tauri::Wry>,
     ended: impl Fn(&tauri::Webview) + Send + Sync + 'static,
-) -> tauri::Builder<tauri::Wry> {
-    builder.plugin(process_failure_plugin(ended))
+) -> Result<tauri::Builder<tauri::Wry>, String> {
+    Ok(builder.plugin(process_failure_plugin(ended)))
 }
 
 /// The plugin that reads the process failures of every web view, which Tauri does not offer on Windows. ended receives a web view that lost

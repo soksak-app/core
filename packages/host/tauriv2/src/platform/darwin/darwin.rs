@@ -16,12 +16,14 @@ pub(crate) fn prepare_window<'a>(
 }
 
 /// The native handles of a Tauri web view.
-pub(crate) fn platform_webview(webview: &tauri::webview::PlatformWebview) -> PlatformWebview {
-    PlatformWebview {
+pub(crate) fn platform_webview(
+    webview: &tauri::webview::PlatformWebview,
+) -> port::Result<PlatformWebview> {
+    Ok(PlatformWebview {
         webview: webview.inner(),
         controller: webview.controller(),
         window: webview.ns_window(),
-    }
+    })
 }
 
 /// The NSWindow of a Tauri window.
@@ -48,8 +50,8 @@ pub(crate) fn show_window(window: &tauri::Window) -> port::Result<()> {
 pub(crate) fn watch_page_process_end(
     builder: tauri::Builder<tauri::Wry>,
     ended: impl Fn(&tauri::Webview) + Send + Sync + 'static,
-) -> tauri::Builder<tauri::Wry> {
-    builder.on_web_content_process_terminate(ended)
+) -> Result<tauri::Builder<tauri::Wry>, String> {
+    Ok(builder.on_web_content_process_terminate(ended))
 }
 
 /// Activates the application at launch, ignoring other applications when ignore_other_apps is true.
