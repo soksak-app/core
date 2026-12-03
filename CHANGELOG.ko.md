@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1804: native 반복 target은 `image_region_test,--activation`처럼 인자를 가진 suite 변형을 받는다.
 - F1803: 애플리케이션 업데이트의 bundle 위치 호출은 호출 thread에서 Objective-C message를 보내지 않는다.
 - F1802-1: 버전 0.0.65를 선언한다.
 - F1801: 애플리케이션 업데이트는 macOS가 App Translocation 사본으로 애플리케이션을 실행할 때 업데이트를 거부하지 않고 사람이 둔 bundle을 바꾼다.

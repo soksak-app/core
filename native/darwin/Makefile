@@ -550,7 +550,8 @@ build-test: $(BUILD)/$(TEST)
 # this target; a run fails when one of its copies fails.
 PARALLEL ?= 1
 
-repeat: $(BUILD)/$(TEST)
+# TEST may name a variant with its arguments, as the suite lists it (image_region_test,--activation); the build target is the executable.
+repeat: $(BUILD)/$(firstword $(subst $(comma), ,$(TEST)))
 	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=<name>_test and a positive COUNT" >&2; exit 2;; esac
 	@case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
 	@i=1; while [ $$i -le $(COUNT) ]; do \

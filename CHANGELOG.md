@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1804: The native repeat target takes a variant of the suite with its arguments, such as `image_region_test,--activation`.
 - F1803: The bundle location call of the application update sends no Objective-C message on the calling thread.
 - F1802-1: Declare version 0.0.65.
 - F1801: The application update replaces the bundle that the person keeps when macOS runs the application from a copy of App Translocation, instead of refusing the update.
