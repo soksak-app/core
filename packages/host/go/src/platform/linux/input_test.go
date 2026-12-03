@@ -122,3 +122,25 @@ func TestARefusalCarriesTheReasonOfTheLibrary(t *testing.T) {
 		t.Fatalf("the refusal answered %v with %+v, want PointerRejected with the reason %q", result, held, message)
 	}
 }
+
+// A key that the library refuses carries the reason that the library judged, and a delivered key carries none
+// (docs/spec/exposure.md#methods).
+// contract: endpoint.input.rejection-reason
+func TestARefusedKeyCarriesTheReasonOfTheLibrary(t *testing.T) {
+	saved := mainSpInputKey
+	t.Cleanup(func() { mainSpInputKey = saved })
+	answer, why := int32(spInputRejected), text("unknown key name")
+	mainSpInputKey = func(_ uintptr, _ string, _ *byte, _ uint32, _ bool, reason **byte) int32 {
+		*reason = why
+		return answer
+	}
+	result, reason, err := (implementation{}).InjectKey(1, "nokey", "", 0, true)
+	if err != nil || result != platform.PointerRejected || reason != "unknown key name" {
+		t.Fatalf("the refused key answered %v, %q, %v, want PointerRejected with the reason %q", result, reason, err, "unknown key name")
+	}
+	answer, why = int32(spInputDelivered), text("")
+	result, reason, err = (implementation{}).InjectKey(1, "a", "", 0, true)
+	if err != nil || result != platform.PointerDelivered || reason != "" {
+		t.Fatalf("the delivered key answered %v, %q, %v, want PointerDelivered without a reason", result, reason, err)
+	}
+}

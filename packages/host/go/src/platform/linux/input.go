@@ -53,7 +53,7 @@ type spInputHeld struct {
 var (
 	activateWindowAt      func(window uintptr, x, y float64, handle uintptr)
 	injectPointer         func(window uintptr, pointer *byte, x, y float64, phase, button int32, deltaX, deltaY float64, clicks int32, handle uintptr)
-	mainSpInputKey        func(window uintptr, key string, text *byte, modifiers uint32, down bool) int32
+	mainSpInputKey        func(window uintptr, key string, text *byte, modifiers uint32, down bool, reason **byte) int32
 	mainSpInputVirtualEnd func(reason string)
 )
 
@@ -187,29 +187,36 @@ func activationResult(result int32, frontmost string) error {
 	}
 }
 
-// InjectKey delivers key input to the window and returns whether it was delivered. When text is empty, it types key.
-func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, error) {
+// InjectKey delivers key input to the window and returns the reason that the library judged for a refusal. When text is
+// empty, it types key.
+func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	if err := withoutNul("key input: the key name", key); err != nil {
-		return platform.PointerRejected, err
+		return platform.PointerRejected, "", err
 	}
 	if err := withoutNul("key input: the text", text); err != nil {
-		return platform.PointerRejected, err
+		return platform.PointerRejected, "", err
 	}
 	var typed *byte
 	if text != "" {
 		typed = strdup(text)
 		if typed == nil {
-			return platform.PointerRejected, errors.New("key input: no memory for the copy of the text")
+			return platform.PointerRejected, "", errors.New("key input: no memory for the copy of the text")
 		}
 		defer free(unsafe.Pointer(typed))
 	}
-	switch mainSpInputKey(uintptr(window), key, typed, uint32(modifiers), down) {
+	// The library sets the reason to a static text that stays valid, an empty text for a delivered key.
+	var reason *byte
+	result := mainSpInputKey(uintptr(window), key, typed, uint32(modifiers), down, &reason)
+	if reason == nil {
+		return platform.PointerRejected, "", errors.New("key input: main_sp_input_key answered without its reason")
+	}
+	switch result {
 	case spInputDelivered:
-		return platform.PointerDelivered, nil
+		return platform.PointerDelivered, "", nil
 	case spInputInactive:
-		return platform.PointerInactive, nil
+		return platform.PointerInactive, goString(reason), nil
 	default:
-		return platform.PointerRejected, nil
+		return platform.PointerRejected, goString(reason), nil
 	}
 }
 
