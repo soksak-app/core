@@ -25,6 +25,12 @@ unsafe extern "C" {
     fn main_windowTitlebarHeight(window: usize) -> f64;
     fn main_windowSetTitlebarHeight(window: usize, height: f64, failure: *mut *mut c_char) -> bool;
     fn main_windowControls(window: usize, out: *mut f64);
+    fn main_sp_window_observe_occlusion(
+        window: usize,
+        changed: extern "C" fn(*mut c_void, bool),
+        release: extern "C" fn(*mut c_void),
+        context: *mut c_void,
+    ) -> bool;
     fn free(pointer: *mut c_void);
 }
 
@@ -198,6 +204,7 @@ pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
         capacity *= 2;
     }
 }
+
 /// Returns the title bar height (pt) in the content of the window, which is 0 on Linux: the window manager draws the title bar
 /// outside the content (packages/native/src/platform/linux/window_controls.h). It returns an error for a handle that is not a
 /// window.
@@ -228,4 +235,34 @@ pub fn controls(window: Handle) -> Frame {
     // SAFETY: window is the address of a GtkWindow, and rect holds the four values that the library writes.
     unsafe { main_windowControls(window, rect.as_mut_ptr()) };
     (rect[0], rect[1], rect[2], rect[3])
+}
+
+/// The function of an occlusion observation, which the library calls with whether the window is on screen.
+struct OnScreenChanged(Box<dyn Fn(bool)>);
+
+extern "C" fn on_screen_changed(context: *mut c_void, on_screen: bool) {
+    // SAFETY: the context is the function of an observation that the library has not released.
+    let changed = unsafe { &*(context as *const OnScreenChanged) };
+    (changed.0)(on_screen);
+}
+
+extern "C" fn on_screen_released(context: *mut c_void) {
+    // SAFETY: the library releases the context once, after its last change.
+    drop(unsafe { Box::from_raw(context as *mut OnScreenChanged) });
+}
+
+/// Calls changed on the main thread with whether the window is on screen each time that state changes; the library judges it
+/// from the stacking of the X server (window_observation_linux.h). The observation ends with the window, and the library then
+/// releases changed.
+pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
+    let context = Box::into_raw(Box::new(OnScreenChanged(changed))) as *mut c_void;
+    // SAFETY: window is the address of a GtkWindow, and the library keeps the context until it calls on_screen_released.
+    if unsafe {
+        main_sp_window_observe_occlusion(window, on_screen_changed, on_screen_released, context)
+    } {
+        return Ok(());
+    }
+    // SAFETY: the library refused the observation, so it holds no reference to the context.
+    drop(unsafe { Box::from_raw(context as *mut OnScreenChanged) });
+    Err("the window occlusion cannot be observed without a window".into())
 }

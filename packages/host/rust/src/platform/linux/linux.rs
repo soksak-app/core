@@ -151,7 +151,7 @@ impl Platform for Linux {
         webview::set_main_appearance(view, dark)
     }
     fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-        unsupported::observe_occlusion(window, changed)
+        window::observe_occlusion(window, changed)
     }
     fn observe_responder(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
         observation::observe(observation::Kind::Responder, window, changed)

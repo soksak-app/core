@@ -1,0 +1,81 @@
+// The observations of a window for the language host libraries (host_api_window.h, window_observation_linux.h). Each function runs
+// its body on the thread that runs the default GLib main context, and each change runs its host callback on the worker
+// (main_thread_linux.h).
+#include "host_api_window.h"
+#include "host_callbacks.h"
+#include "main_thread_linux.h"
+#include "window_facts.h"
+#include "window_observation_linux.h"
+
+typedef enum { responderKind, cursorKind, sheetKind } observationKind;
+
+static void responderOnWorker(void *context) { sp_host_callback_native_responder_changed((uintptr_t)context); }
+static void cursorOnWorker(void *context) { sp_host_callback_native_cursor_changed((uintptr_t)context); }
+static void sheetOnWorker(void *context) { sp_host_callback_native_sheet_changed((uintptr_t)context); }
+
+static void responderChanged(void *context) { hostRunOnWorker(responderOnWorker, context); }
+static void cursorChanged(void *context) { hostRunOnWorker(cursorOnWorker, context); }
+static void sheetChanged(void *context) { hostRunOnWorker(sheetOnWorker, context); }
+
+typedef struct {
+    observationKind kind;
+    uintptr_t window;
+    uintptr_t callback;
+    void *observation;
+} observeCall;
+
+static void observeOnMain(void *context) {
+    observeCall *call = context;
+    GtkWindow *window = GTK_IS_WINDOW((void *)call->window) ? GTK_WINDOW((void *)call->window) : NULL;
+    void *callback = (void *)call->callback;
+    switch (call->kind) {
+        case responderKind:
+            call->observation = sp_window_observe_responder(window, responderChanged, callback);
+            break;
+        case cursorKind:
+            call->observation = sp_window_observe_cursor(window, cursorChanged, callback);
+            break;
+        case sheetKind:
+            call->observation = sp_window_observe_sheet(window, sheetChanged, callback);
+            break;
+    }
+}
+
+static void *observe(observationKind kind, uintptr_t window, uintptr_t callback) {
+    observeCall call = {kind, window, callback, NULL};
+    hostRunOnMain(observeOnMain, &call);
+    return call.observation;
+}
+
+void *nativeWindowObserveResponder(uintptr_t window, uintptr_t callback) { return observe(responderKind, window, callback); }
+void *nativeWindowObserveCursor(uintptr_t window, uintptr_t callback) { return observe(cursorKind, window, callback); }
+void *nativeWindowObserveSheet(uintptr_t window, uintptr_t callback) { return observe(sheetKind, window, callback); }
+
+static void endResponderOnMain(void *observation) { sp_window_end_responder_observation(observation); }
+static void endCursorOnMain(void *observation) { sp_window_end_cursor_observation(observation); }
+static void endSheetOnMain(void *observation) { sp_window_end_sheet_observation(observation); }
+
+void main_sp_window_end_responder_observation(void *observation) { hostRunOnMain(endResponderOnMain, observation); }
+void main_sp_input_virtual_end_cursor_observation(void *observation) { hostRunOnMain(endCursorOnMain, observation); }
+void main_sp_window_end_sheet_observation(void *observation) { hostRunOnMain(endSheetOnMain, observation); }
+
+typedef struct {
+    uintptr_t window;
+    sp_window_on_screen_changed changed;
+    sp_window_context_release release;
+    void *context;
+    bool observed;
+} occlusionCall;
+
+static void observeOcclusionOnMain(void *context) {
+    occlusionCall *call = context;
+    GtkWindow *window = GTK_IS_WINDOW((void *)call->window) ? GTK_WINDOW((void *)call->window) : NULL;
+    call->observed = sp_window_observe_occlusion(window, call->changed, call->release, call->context);
+}
+
+bool main_sp_window_observe_occlusion(uintptr_t window, sp_window_on_screen_changed changed, sp_window_context_release release,
+    void *context) {
+    occlusionCall call = {window, changed, release, context, false};
+    hostRunOnMain(observeOcclusionOnMain, &call);
+    return call.observed;
+}

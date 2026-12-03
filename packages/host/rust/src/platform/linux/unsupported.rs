@@ -29,10 +29,6 @@ pub fn fullscreen(
     missing("full screen")
 }
 
-pub fn observe_occlusion(_window: Handle, _changed: Box<dyn Fn(bool)>) -> Result<(), String> {
-    missing("window occlusion")
-}
-
 pub fn hold_dialogs(
     _window: Handle,
     _requested: Box<dyn Fn(u64, String)>,

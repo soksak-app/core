@@ -239,14 +239,9 @@ bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWeb
 bool windowFileDrop(void *main, uintptr_t context) { unsupported("windowFileDrop"); }
 
 // host_api_window.h
-void main_sp_input_virtual_end_cursor_observation(void *observation) {
-    unsupported("main_sp_input_virtual_end_cursor_observation");
-}
 char *main_sp_screens(void) { unsupported("main_sp_screens"); }
 char *main_sp_window_color_space_facts(uintptr_t window) { unsupported("main_sp_window_color_space_facts"); }
 bool main_sp_window_content_size(uintptr_t window, double *out) { unsupported("main_sp_window_content_size"); }
-void main_sp_window_end_responder_observation(void *observation) { unsupported("main_sp_window_end_responder_observation"); }
-void main_sp_window_end_sheet_observation(void *observation) { unsupported("main_sp_window_end_sheet_observation"); }
 char *main_sp_window_hit(uintptr_t window, double x, double y) { unsupported("main_sp_window_hit"); }
 bool main_sp_window_lower(uintptr_t window) { unsupported("main_sp_window_lower"); }
 bool main_sp_window_move(uintptr_t window, double x, double y) { unsupported("main_sp_window_move"); }
@@ -258,9 +253,6 @@ void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, 
 }
 bool nativeWindowFullscreen(uintptr_t window, bool on, uintptr_t callback) { unsupported("nativeWindowFullscreen"); }
 void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowHoldDialogs"); }
-void *nativeWindowObserveCursor(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveCursor"); }
-void *nativeWindowObserveResponder(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveResponder"); }
-void *nativeWindowObserveSheet(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveSheet"); }
 
 // host_api_window_objects.h
 void countWhen(const sp_window_objects *expected, uintptr_t handle) { unsupported("countWhen"); }
