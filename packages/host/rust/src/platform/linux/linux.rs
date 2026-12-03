@@ -285,22 +285,28 @@ impl Platform for Linux {
         unsupported::focus_surface_for_region(surface)
     }
     fn focus_workbench(&self, window: Handle) -> Result<(), String> {
-        unsupported::focus_workbench(window)
+        webview::focus_workbench(window);
+        Ok(())
     }
     fn keys_decided(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_decided(window)
+        webview::keys_decided(window);
+        Ok(())
     }
     fn keys_page_ended(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_page_ended(window)
+        webview::keys_page_ended(window);
+        Ok(())
     }
     fn keyboard_after_modal(&self, window: Handle) -> Result<(), String> {
-        unsupported::keyboard_after_modal(window)
+        webview::keyboard_after_modal(window);
+        Ok(())
     }
     fn modal_hold(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold(window)
+        webview::modal_hold(window);
+        Ok(())
     }
     fn modal_hold_end(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold_end(window)
+        webview::modal_hold_end(window);
+        Ok(())
     }
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
         unsupported::set_surface_alpha_handle(surface, alpha)

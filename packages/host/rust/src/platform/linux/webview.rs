@@ -1,4 +1,5 @@
-//! The identity of a web view in the input chain of a window and the file drop of the main web view (host_api_webview.h).
+//! The identity of a web view in the input chain of a window, the file drop of the main web view and the keyboard of the
+//! workbench (host_api_webview.h).
 
 use std::ffi::{CStr, c_char, c_void};
 
@@ -8,6 +9,12 @@ use super::super::Handle;
 
 unsafe extern "C" {
     fn windowFileDrop(main: *mut c_void, context: usize) -> bool;
+    fn main_sp_window_focus_workbench(window: usize);
+    fn main_sp_window_keys_decided(window: usize);
+    fn main_sp_window_keys_page_ended(window: usize);
+    fn main_sp_window_modal_hold(window: usize);
+    fn main_sp_window_modal_hold_end(window: usize);
+    fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
@@ -49,4 +56,43 @@ pub extern "C" fn dropped(context: usize, json: *mut c_char) {
 pub extern "C" fn released(context: usize) {
     // SAFETY: the library releases each context of file_drop once.
     drop(unsafe { Box::from_raw(context as *mut FileDropReceiver) });
+}
+
+/// Gives the keyboard of window to the workbench, or records the move while a modal holds the keyboard.
+pub fn focus_workbench(window: Handle) {
+    // SAFETY: window is the GtkWindow of the framework, which the library checks before it uses it.
+    unsafe { main_sp_window_focus_workbench(window) }
+}
+
+/// Gives the keys of window that waited for the decision of its workbench.
+pub fn keys_decided(window: Handle) {
+    // SAFETY: as in focus_workbench.
+    unsafe { main_sp_window_keys_decided(window) }
+}
+
+/// Gives the keys of window that waited for the decision of its workbench, which ended with its page.
+pub fn keys_page_ended(window: Handle) {
+    // SAFETY: as in focus_workbench.
+    unsafe { main_sp_window_keys_page_ended(window) }
+}
+
+/// Returns the keyboard of window to the last move after its modal closed. The host calls it on the main thread, as the macOS
+/// module calls the function of the same name, so it calls the library function itself and not a main_ entry point.
+pub fn keyboard_after_modal(window: Handle) {
+    // The answer false tells that another modal holds the keyboard, which then keeps it; that is the state the call asks about,
+    // not a failure. The modal left the window before this call, so no closing modal is named.
+    // SAFETY: as in focus_workbench; the library checks the window on the main thread.
+    unsafe { sp_window_keyboard_after_modal(window as *mut c_void, std::ptr::null_mut()) };
+}
+
+/// Lets the keys of window wait for its modal.
+pub fn modal_hold(window: Handle) {
+    // SAFETY: as in focus_workbench.
+    unsafe { main_sp_window_modal_hold(window) }
+}
+
+/// Ends the wait of the keys of window for its modal.
+pub fn modal_hold_end(window: Handle) {
+    // SAFETY: as in focus_workbench.
+    unsafe { main_sp_window_modal_hold_end(window) }
 }

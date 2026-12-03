@@ -119,24 +119,6 @@ pub fn focus_surface(_surface: Handle) -> Result<(), String> {
 pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
     missing("surface keyboard")
 }
-pub fn focus_workbench(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keys_decided(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keys_page_ended(_window: Handle) -> Result<(), String> {
-    missing("workbench keyboard")
-}
-pub fn keyboard_after_modal(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
-pub fn modal_hold(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
-pub fn modal_hold_end(_window: Handle) -> Result<(), String> {
-    missing("modal keyboard")
-}
 pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
     missing("surface opacity")
 }
