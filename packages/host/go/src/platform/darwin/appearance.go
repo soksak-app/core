@@ -2,7 +2,7 @@
 
 package darwin
 
-// The application appearance (native/darwin/src/appearance.m): the effective appearance of NSApp is dark or light, and each change
+// The application appearance (packages/native/src/platform/darwin/appearance.m): the effective appearance of NSApp is dark or light, and each change
 // of its dark flag is delivered through the host callback appearance_changed.
 
 import (
@@ -17,7 +17,7 @@ func goHost_appearance_changed(dark bool) {
 }
 
 // ApplicationAppearanceDark reads the dark flag of the effective appearance of the application with
-// sp_application_appearance_is_dark of native/darwin. It fails when the application is not started.
+// sp_application_appearance_is_dark of packages/native. It fails when the application is not started.
 func (implementation) ApplicationAppearanceDark() (bool, error) {
 	var dark bool
 	if !native.MainSpApplicationAppearanceIsDark(&dark) {
@@ -26,7 +26,7 @@ func (implementation) ApplicationAppearanceDark() (bool, error) {
 	return dark, nil
 }
 
-// WatchAppearance installs the observer with sp_appearance_observe of native/darwin. changed receives the dark flag after each change
+// WatchAppearance installs the observer with sp_appearance_observe of packages/native. changed receives the dark flag after each change
 // of it, on the worker thread. The observer does not report the flag at installation; ApplicationAppearanceDark reads it.
 func (implementation) WatchAppearance(changed func(dark bool)) error {
 	if appearanceReport != nil {

@@ -2,7 +2,7 @@
 
 package darwin
 
-// Waits for the exit of a process. The implementation is process_exit.m of native/darwin. It is included only in diagnostic builds.
+// Waits for the exit of a process. The implementation is process_exit.m of packages/native. It is included only in diagnostic builds.
 
 import handles "github.com/soksak-app/core/packages/host/go/src/callback"
 

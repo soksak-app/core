@@ -1,5 +1,5 @@
 //! Runs a child whose EXC_CRASH task exception port is serviced by the host test library
-//! (native/darwin/tests/support/host_test_api.h). A handled crash exception keeps the system from writing a crash report.
+//! (packages/native/tests/platform/darwin/support/host_test_api.h). A handled crash exception keeps the system from writing a crash report.
 
 use std::ffi::{CStr, CString, c_char, c_int};
 use std::fs::File;

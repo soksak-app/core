@@ -4,7 +4,7 @@ import test from 'node:test';
 import { apiUses, declaredApis, inventoryFindings, trackedInventoryFindings, unusedDeclarations, withoutComments } from '../check-private-apis.mjs';
 
 const DOCUMENT = 'docs/operations/private-native-apis.md';
-const HEADER = 'native/darwin/src/private/webkit.h';
+const HEADER = 'packages/native/src/platform/darwin/private/webkit.h';
 const HEADERS = new Map([[HEADER, [
   '// Private WebKit declarations.',
   '#import <WebKit/WebKit.h>',
@@ -29,12 +29,12 @@ const HEADERS = new Map([[HEADER, [
   'extern SPHook *SPCurrentHook;',
 ].join('\n')]]);
 
-const SCALE = 'native/darwin/src/scale.m';
-const OCCLUSION = 'native/darwin/src/occlusion.m';
-const THING = 'native/darwin/tests/thing_test.m';
-const WINDOW = 'native/darwin/src/window.m';
-const DELEGATE = 'native/darwin/src/delegate.m';
-const HOOK = 'native/darwin/tests/hook_test.m';
+const SCALE = 'packages/native/src/platform/darwin/scale.m';
+const OCCLUSION = 'packages/native/src/platform/darwin/occlusion.m';
+const THING = 'packages/native/tests/platform/darwin/thing_test.m';
+const WINDOW = 'packages/native/src/platform/darwin/window.m';
+const DELEGATE = 'packages/native/src/platform/darwin/delegate.m';
+const HOOK = 'packages/native/tests/platform/darwin/hook_test.m';
 const GO = 'packages/host/go/src/platform/darwin/thing.go';
 const RUST = 'packages/host/rust/src/platform/darwin/field.rs';
 const SOURCES = new Map([
@@ -91,7 +91,7 @@ test('the declarations of a header are its functions, constants, types and the m
     [['SPCurrentHook'], 21],
   ]);
   assert.throws(() => declaredApis(new Map([[HEADER, '@class SPLater;']])),
-    /native\/darwin\/src\/private\/webkit\.h:1: the check reads no declaration of this form: @class SPLater/);
+    /packages\/native\/src\/platform\/darwin\/private\/webkit\.h:1: the check reads no declaration of this form: @class SPLater/);
 });
 
 test('a source uses a member of a declared type only when it uses the type or defines an optional protocol member, and an identifier only outside comments', () => {

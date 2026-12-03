@@ -1,8 +1,8 @@
 //! The macOS implementation.
 //!
-//! The window, webview, surface placement, input, capture and Dock functions call the native/darwin library and the
+//! The window, webview, surface placement, input, capture and Dock functions call the packages/native library and the
 //! public AppKit interface. The local endpoint is a Unix domain socket. Pointer routing uses one private WebKit input
-//! API in native/darwin.
+//! API in packages/native.
 
 use std::fs::Metadata;
 use std::io::{Read, Write};

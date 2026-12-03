@@ -21,7 +21,7 @@ test("defaults and discarded errors without a stated reason are found in product
     "packages/a/module.cts": "const value = input ?? 0;",
     "packages/host/b/src/b.rs": "let _ = send();\nlet v = x.unwrap_or(0);\nx.ok();\n",
     "packages/host/c/src/c.go": "_ = file.Close()\nv, _ := strconv.Atoi(s)\nfunc closeIt() { _ = err }\n",
-    "native/darwin/src/d.m": "@try { f(); } @catch (NSException *e) {}\n",
+    "packages/native/src/platform/darwin/d.m": "@try { f(); } @catch (NSException *e) {}\n",
   });
   assert.deepEqual(found.map((item) => `${item.file}:${item.line} ${item.pattern}`), [
     "packages/a/a.js:1 nullish default", "packages/a/a.js:2 or default", "packages/a/a.js:3 optional call",
@@ -32,7 +32,7 @@ test("defaults and discarded errors without a stated reason are found in product
     "packages/a/module.mts:1 nullish default", "packages/a/module.cts:1 nullish default",
     "packages/host/b/src/b.rs:1 discarded result", "packages/host/b/src/b.rs:2 defaulting unwrap", "packages/host/b/src/b.rs:3 discarded error",
     "packages/host/c/src/c.go:1 discarded error", "packages/host/c/src/c.go:2 ignored second result", "packages/host/c/src/c.go:3 discarded error",
-    "native/darwin/src/d.m:1 caught exception",
+    "packages/native/src/platform/darwin/d.m:1 caught exception",
   ]);
 });
 

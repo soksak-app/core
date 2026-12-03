@@ -1,5 +1,5 @@
 // Checks that every Go and Rust command of the make targets compiles and links for the one macOS minimum that `MACOS_MINIMUM`
-// of the Makefile declares, and that the native library reads that declaration (docs/spec/hosts.md#nativedarwin). `make -n`
+// of the Makefile declares, and that the native library reads that declaration (docs/spec/hosts.md#packagesnative). `make -n`
 // expands each target with every other target taken as up to date, so the check reads the commands that the target itself runs,
 // and a minimum given on the command line replaces the declared one, so a command that writes a version of its own is found.
 // Go's selected CGO0 profile needs its public internal-linker -macos minimum;
@@ -139,7 +139,7 @@ test("portable repeat-go forwards the explicitly selected internal macOS minimum
 
 test("the native library compiles and declares in its pkg-config file the macOS minimum of the Makefile", { timeout: 60000 }, () => {
   const expand = (variables) => {
-    const result = spawnSync("make", ["-n", "-B", "-C", "native/darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+    const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.replace(/\\\n/g, " ").split("\n");
@@ -170,19 +170,19 @@ function assertBuildsFor({ clang, pkgconfig }, version) {
   assert.ok(pkgconfig.length === 1 && pkgconfig[0].includes(`-mmacosx-version-min=${version}`), `the pkg-config file does not declare ${version}:\n${pkgconfig.join("\n")}`);
 }
 
-/** A copy of the process identity package in `<folder>/native/darwin/process-identity` below a Makefile of the repository with `makefile`. */
+/** A copy of the process identity package in `<folder>/packages/process-identity` below a Makefile of the repository with `makefile`. */
 function processIdentityCopy(t, makefile) {
   const folder = mkdtempSync(join(tmpdir(), "soksak-process-identity-minimum-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
-  const copy = join(folder, "native/darwin/process-identity");
-  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "native/darwin/process-identity", part), join(copy, part), { recursive: true });
+  const copy = join(folder, "packages/process-identity");
+  for (const part of ["Makefile", "include", "src"]) cpSync(join(root, "packages/process-identity", part), join(copy, part), { recursive: true });
   writeFileSync(join(folder, "Makefile"), makefile);
   return copy;
 }
 
 test("the process identity package compiles and declares the macOS minimum that its caller passes, and alone the one of the Makefile of the repository", { timeout: 60000 }, (t) => {
-  assertBuildsFor(processIdentityBuild("native/darwin/process-identity", []), macosMinimum(root));
-  assertBuildsFor(processIdentityBuild("native/darwin/process-identity", [`MACOS_MINIMUM=${PROBE}`]), PROBE);
+  assertBuildsFor(processIdentityBuild("packages/process-identity", []), macosMinimum(root));
+  assertBuildsFor(processIdentityBuild("packages/process-identity", [`MACOS_MINIMUM=${PROBE}`]), PROBE);
   // Alone, below a Makefile of the repository that declares another version, the package reads that version.
   assertBuildsFor(processIdentityBuild(processIdentityCopy(t, "MACOS_MINIMUM = 98.6\n"), []), "98.6");
   const undeclared = processIdentityCopy(t, "# no minimum\n");
@@ -193,8 +193,8 @@ test("the process identity package compiles and declares the macOS minimum that 
 
 test("the native library passes its macOS minimum to the build of the process identity package", { timeout: 60000 }, () => {
   // `make -n` runs the recipe line of $(MAKE), so the expansion holds the commands of the package build.
-  const library = join(root, "native/darwin/process-identity/lib/libsoksak-process-identity.a");
-  const result = spawnSync("make", ["-n", "-B", "-C", "native/darwin", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
+  const library = join(root, "packages/process-identity/lib/libsoksak-process-identity.a");
+  const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", `MACOS_MINIMUM=${PROBE}`, library], { cwd: root, encoding: "utf8", timeout: 30000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   const lines = result.stdout.replace(/\\\n/g, " ").split("\n");

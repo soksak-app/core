@@ -49,7 +49,7 @@ func window(t testing.TB, onMain func(func()), width, height float64, create fun
 }
 
 // WindowWithMainPage creates the window of Window and gives it the main web view that a framework gives its window: a web view that
-// fills the content view and has loaded the page fixture of native/darwin/tests/fixtures, named by its file name. The platform registers
+// fills the content view and has loaded the page fixture of packages/native/tests/platform/darwin/fixtures, named by its file name. The platform registers
 // the web view as the main web view of the window, so the operations of the platform that need it, such as the creation of a web
 // view, the creation of a surface and the facts of the window, run on the window. The web view closes with the window at the end of
 // the test. The creation and the registration run through onMain, and the wait for the load runs on the goroutine of the test, because

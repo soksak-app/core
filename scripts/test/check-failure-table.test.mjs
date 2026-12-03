@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 const GO = 'packages/host/go/src/example.go';
 const RUST = 'packages/host/rust/src/example.rs';
-const NATIVE = 'native/darwin/src/example.m';
+const NATIVE = 'packages/native/src/platform/darwin/example.m';
 
 test('the place of an error record is the literal text of the first argument, cut at the part that the call fills in', () => {
   const sources = new Map([

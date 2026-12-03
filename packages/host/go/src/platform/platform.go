@@ -435,22 +435,22 @@ type Platform interface {
 	SetTitlebarHeight(window Window, height float64) error
 	// WindowControls returns the region that the window buttons occupy in page coordinates.
 	WindowControls(window Window) (Rect, error)
-	// WindowFactsBegin reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h.
+	// WindowFactsBegin reads the facts of the window but its order, as sp_window_facts_begin of packages/native/include/window_facts.h.
 	// Call it in a main-thread step, and WindowFactsFinish once with its read after the step.
 	WindowFactsBegin(window Window) (WindowFactsRead, error)
 	// WindowFactsFinish reads the order of the window from the window server on the calling thread and returns the frame, the active
 	// state, the window buttons and the web views of the window as JSON, the form of sp_window_facts of
-	// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window server.
+	// packages/native/include/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window server.
 	WindowFactsFinish(read WindowFactsRead) (string, error)
 	// WindowOnScreen returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
-	// native/darwin/src/window_facts.h. Call it on the UI thread.
+	// packages/native/include/window_facts.h. Call it on the UI thread.
 	WindowOnScreen(window Window) (bool, error)
 	// WindowRefreshRate returns the maximum frame rate of the screen that holds the window, the refreshRate of WindowFacts, or nil
-	// when the window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window
+	// when the window is on no screen; the same as sp_window_refresh_rate of packages/native/include/window_facts.h, which asks the window
 	// server nothing. Call it on the UI thread.
 	WindowRefreshRate(window Window) (*int, error)
 	// WindowContentSize returns the width and the height of the content view of the window in points, the same as
-	// sp_window_content_size of native/darwin/src/window_facts.h. Call it in a main-thread step. A window that is gone is an error.
+	// sp_window_content_size of packages/native/include/window_facts.h. Call it in a main-thread step. A window that is gone is an error.
 	WindowContentSize(window Window) (width, height float64, err error)
 	// WindowColorSpace returns the current AppKit backing color space and ICC profile fingerprint as JSON.
 	// Call it on the UI thread for a one-shot diagnostic query.
@@ -474,14 +474,14 @@ type Platform interface {
 	SecretDelete(service, account string) error
 	SetMainWebview(window Window) error
 	// RevealAfterLoad keeps the window transparent and makes it opaque when the next display ends after the first load of the main web view finished.
-	// The caller puts the window on the screen after this call (native/darwin/src/window_reveal.h). Call it on the UI thread.
+	// The caller puts the window on the screen after this call (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
 	RevealAfterLoad(window Window) error
 	// PlaceNewWindow centers a new window, before it shows, in the work area of the display of the frontmost window of the application,
-	// or of the main screen when the application shows no other window (native/darwin/src/window_reveal.h). Call it on the UI thread.
+	// or of the main screen when the application shows no other window (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
 	PlaceNewWindow(window Window) error
 	// ShowWindow puts the window on the screen without taking the front from another application: it comes to the
 	// front of an active application, and an application that is not active keeps it behind the front window
-	// (native/darwin/src/window_reveal.h, docs/spec/hosts.md#launch-activation).
+	// (packages/native/src/platform/darwin/window_reveal.h, docs/spec/hosts.md#launch-activation).
 	ShowWindow(window Window) error
 	// FileDrop receives, as dropped, the files that were dropped on the window of the main web view. json is {"urls":[...],"x":..,"y":..}
 	// (page coordinates). Call it on the UI thread.

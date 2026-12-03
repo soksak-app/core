@@ -1,9 +1,11 @@
 // Checks that operating-system-specific code exists only under platform/<os>/.
 //
 // So that adding another operating system needs only one more directory, operating-system conditions and operating-system
-// suffix files are placed only in platform/<os>/ of the owning package. The following are not checked.
+// suffix files are placed only in platform/<os>/ of the owning package. In C and Objective-C files, an Objective-C source,
+// an Objective-C section of a header, an include of a system framework or of an interface of one operating system, and a
+// preprocessor condition on the operating system are such code: Objective-C in this repository runs on the Apple runtime
+// with Foundation, so it compiles for macOS only. The following are not checked.
 //
-//   native/<os>/                      the directory name denotes the operating system
 //   scripts/check-tools.sh the build tool checks the running host
 //   Cargo.toml                        the target-specific dependency tables are declarations
 //   platform/platform.{go,js}         implementation selection files
@@ -19,9 +21,13 @@ import { parse } from "acorn";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const OS = "(darwin|macos|linux|windows|unix|other|freebsd|ios|android)";
-const SOURCE = /\.(js|mjs|go|rs|m|h|sh)$/;
+const SOURCE = /\.(js|mjs|go|rs|c|m|h|sh)$/;
+// An include of an Apple framework or of X11 (<Name/...> with a capital first letter), of the Objective-C runtime, of Mach, of
+// libproc, of libdispatch, of os/, of GTK, GDK, WebKitGTK, GLib and GIO, or of the Windows API.
+const C_OS_INCLUDE = /^\s*#\s*(include|import)\s*<([A-Z]\w*\/|objc\/|mach\/|mach-o\/|libproc\.h|dispatch\/|os\/|gtk\/|gdk\/|gdk-pixbuf\/|webkit2\/|glib|gio\/|windows\.h)/;
+// A preprocessor condition that names the operating system, or the Objective-C language.
+const C_OS_CONDITION = /^\s*#\s*(if|ifdef|ifndef|elif)\b.*\b(__APPLE__|__MACH__|__linux__|_WIN32|_WIN64|TARGET_OS_\w+|__OBJC__)\b/;
 const SKIPPED = [
-  /^native\/[^/]+\//,
   /^scripts\/check-tools\.sh$/,
   // This file checks whether the command supervisor supports the current host.
   // That is an execution environment contract, not an OS implementation.
@@ -108,6 +114,14 @@ function nodePlatformFindings(path, source) {
 export function auditPlatformSource(path, source) {
   const errors = [];
   const extension = path.slice(path.lastIndexOf(".") + 1);
+  if (["c", "h", "m"].includes(extension)) {
+    if (extension === "m") errors.push(`${path}: Objective-C source outside platform/<os>/`);
+    source.split("\n").forEach((line, index) => {
+      if (C_OS_INCLUDE.test(line)) errors.push(`${path}:${index + 1}: C OS include outside platform/<os>/`);
+      if (C_OS_CONDITION.test(line)) errors.push(`${path}:${index + 1}: C OS condition outside platform/<os>/`);
+    });
+    return errors;
+  }
   if (["js", "mjs"].includes(extension)) {
     for (const line of nodePlatformFindings(path, source)) {
       errors.push(`${path}:${line}: Node process.platform outside platform/<os>/`);

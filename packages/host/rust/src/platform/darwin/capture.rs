@@ -1,4 +1,4 @@
-//! The window capture calls of native/darwin.
+//! The window capture calls of packages/native.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_long};
 

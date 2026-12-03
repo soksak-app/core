@@ -103,8 +103,6 @@ importers:
         specifier: ^30.0.1
         version: 30.0.1
 
-  native/darwin/process-identity: {}
-
   packages/client: {}
 
   packages/host/go: {}
@@ -138,6 +136,8 @@ importers:
       jsdom:
         specifier: ^30.0.1
         version: 30.0.1
+
+  packages/process-identity: {}
 
   packages/soksak:
     devDependencies:

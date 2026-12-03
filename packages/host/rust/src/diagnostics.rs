@@ -439,11 +439,11 @@ struct CaptureStartOptions {
     plan: Plan,
 }
 
-/// The largest number of stills that a recording plans (native/darwin/src/capture.h).
+/// The largest number of stills that a recording plans (packages/native/include/capture.h).
 const CAPTURE_PLAN_LIMIT: f64 = 4096.0;
 
 /// Reads the plan of the stills of a recording, gap and seconds or frames, and refuses it with the messages of the native
-/// start (native/darwin/src/capture.h) before any window is held or prepared.
+/// start (packages/native/include/capture.h) before any window is held or prepared.
 fn parse_capture_plan(params: &Map<String, Value>) -> Result<Plan, Failure> {
     let given = |name: &str| params.get(name).filter(|value| !value.is_null());
     let gap = given("gap")

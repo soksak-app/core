@@ -58,13 +58,13 @@
       "id": "objc-appearance",
       "language": "objective-c",
       "timeoutMs": 30000,
-      "command": "./native/darwin/build/appearance_test",
+      "command": "./packages/native/build/appearance_test",
       "args": [],
-      "build": { "command": "make", "args": ["-C", "native/darwin", "build-test", "TEST=appearance_test"], "timeoutMs": 600000 },
+      "build": { "command": "make", "args": ["-C", "packages/native", "build-test", "TEST=appearance_test"], "timeoutMs": 600000 },
       "expectedTests": 12,
-      "implementationFiles": ["native/darwin/src/appearance.m"],
-      "testFiles": ["native/darwin/tests/appearance_test.m"],
-      "dependencyFiles": ["native/darwin/Makefile"],
+      "implementationFiles": ["packages/native/src/platform/darwin/appearance.m"],
+      "testFiles": ["packages/native/tests/platform/darwin/appearance_test.m"],
+      "dependencyFiles": ["packages/native/Makefile"],
       "buildFlags": ["clang -fblocks -fmodules -mmacosx-version-min=$(MACOS_MINIMUM)", "Cocoa WebKit"]
     },
     {

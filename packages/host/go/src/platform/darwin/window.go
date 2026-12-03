@@ -202,7 +202,7 @@ func (implementation) WindowControls(window platform.Window) (platform.Rect, err
 	return platform.Rect{X: float64(out[0]), Y: float64(out[1]), W: float64(out[2]), H: float64(out[3])}, nil
 }
 
-// facts moves the JSON string returned by native/darwin into a Go string and releases it.
+// facts moves the JSON string returned by packages/native into a Go string and releases it.
 func facts(text *byte, what string) (string, error) {
 	if text == nil {
 		return "", fmt.Errorf("%s: the window is gone", what)

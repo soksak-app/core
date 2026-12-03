@@ -1,6 +1,6 @@
 // The view page rules of docs/spec/plugin-processes.md (rule 4). The host inserts the view import map into each view page, so a
 // plugin page holds no map of its own. The native view handler of each host applies the same insertion
-// (sp_view_page_insert in native/darwin/src/document_view.m), and the shared cases of contract/view-page.json check both.
+// (sp_view_page_insert in packages/native/src/platform/darwin/document_view.m), and the shared cases of contract/view-page.json check both.
 
 /** The doctype token that a view page begins with. */
 const DOCTYPE = /^<!doctype[^>]*>/i;

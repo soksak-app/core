@@ -327,7 +327,7 @@ const (
 // nativeLevels maps the level byte of a native record to the level of the contract.
 var nativeLevels = []Level{LevelError, LevelWarn, LevelInfo, LevelDebug, LevelTrace}
 
-// nativeHeaderBytes is the size of the fixed part of a native record (native/darwin/src/event_ring.h).
+// nativeHeaderBytes is the size of the fixed part of a native record (packages/native/include/event_ring.h).
 const nativeHeaderBytes = 21
 
 // nativeEventOf decodes the record at the start of buffer: a 4-byte length, then the wall clock in microseconds (8 bytes),

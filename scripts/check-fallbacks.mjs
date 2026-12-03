@@ -14,7 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Product code. Tests, check tools, benchmarks, and generated output are excluded. */
 // packages/window-check is the harness that checks a running app. It is check code that the app does not carry, so it is excluded from product
 // code like e2e (moved from e2e in F25.1).
-const PRODUCT = /^(packages\/(?!window-check\/)|native\/|apps\/)/;
+const PRODUCT = /^(packages\/(?!window-check\/)|apps\/)/;
 const EXCLUDED = /(^|\/)(test|tests|testing|bench|dist|build|scripts|node_modules)\/|\.test\.|_test\.(go|rs|m)$|\.d\.(ts|mts|cts)$/;
 
 /** The forms by language. They are searched in one line. */

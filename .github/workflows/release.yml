@@ -89,7 +89,7 @@ jobs:
       # a source of core.
       - name: Package the releases that plugins and sidecars build with
         run: |
-          make -C native/darwin/process-identity
+          make -C packages/process-identity
           node scripts/pack-release-packages.mjs dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

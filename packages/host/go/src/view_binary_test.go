@@ -58,7 +58,7 @@ func TestViewTakeReturnsTheBytesOfTheIdAndReleasesIt(t *testing.T) {
 // contract: documents.binary.view-put-mints-id
 // A put stores the bytes with their content type in the store of the view and returns the id that the native put mints, and a refusal
 // of the native put is passed on. The content type that the store keeps is answered by its binary path to the page of the view, which
-// native/darwin/tests/document_binary_test.m reads; the platform interface returns only the bytes.
+// packages/native/tests/platform/darwin/document_binary_test.m reads; the platform interface returns only the bytes.
 func TestViewPutStoresTheBytesUnderTheMintedId(t *testing.T) {
 	p := binaryViewProbe(t)
 	first, err := p.putBinary([]byte("png-bytes"), "image/png")
@@ -108,7 +108,7 @@ func TestViewBinaryOfASurfaceWithoutAViewGivesTheSurfaceError(t *testing.T) {
 // A PNG read for a view puts the PNG of the clipboard into the store of the view as image/png and answers a present PNG that the id
 // names; a clipboard without a PNG answers that no PNG is present and puts nothing, and a PNG over the limit is refused and puts nothing.
 // The value of the clipboard is data, because the real clipboard is the pasteboard of the person; the put goes through the real store of
-// the view. The content type that the store keeps is read by native/darwin/tests/document_binary_test.m.
+// the view. The content type that the store keeps is read by packages/native/tests/platform/darwin/document_binary_test.m.
 func TestViewPNGReadAnswersFromTheValueOfTheClipboard(t *testing.T) {
 	p := binaryViewProbe(t)
 	put := func(value platform.ClipboardValue) (ClipboardViewReadResponse, error) {

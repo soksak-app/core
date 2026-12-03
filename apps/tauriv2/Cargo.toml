@@ -8,7 +8,7 @@ description = "soksak layout running in Tauri v2"
 [features]
 diagnostics = ["soksak-host-tauriv2/diagnostics"]
 dev = ["soksak-host-tauriv2/dev"]
-# host-test links the native host test library (native/darwin/tests/support) that the window test of this application runs with.
+# host-test links the native host test library (packages/native/tests/platform/darwin/support) that the window test of this application runs with.
 host-test = ["soksak-host/host-test"]
 
 [build-dependencies]

@@ -1,4 +1,4 @@
-// Checks that the native library of native/darwin builds every part for the architecture of the release platform
+// Checks that the native library of packages/native builds every part for the architecture of the release platform
 // darwin-arm64: each clang call names it, so a make that runs as a translated process builds no part for another
 // architecture.
 import assert from "node:assert/strict";
@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const nativeDarwin = join(root, "native/darwin");
-const processIdentity = join(nativeDarwin, "process-identity");
+const nativeDarwin = join(root, "packages/native");
+const processIdentity = join(root, "packages/process-identity");
 const makefiles = [join(nativeDarwin, "Makefile"), join(processIdentity, "Makefile")];
 
 function folder(t) {

@@ -2,7 +2,7 @@
 
 package darwin
 
-// The action of a person is implemented by sp_input_person in native/darwin.
+// The action of a person is implemented by sp_input_person in packages/native.
 
 import (
 	"errors"

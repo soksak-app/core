@@ -21,10 +21,10 @@ function rules(text) {
 const NATIVE_END_TO_END = /\$\(NATIVE_E2E_TESTS\)|,--activation|,--backspace|--frontmost|,--baseline/;
 
 test("native unit targets run no end-to-end case and native end-to-end targets start with test-app", { timeout: 1000 }, () => {
-  const native = rules(read("native/darwin/Makefile"));
+  const native = rules(read("packages/native/Makefile"));
   const recipe = (target) => native.find((rule) => rule.target === target)?.recipe ?? "";
-  assert.match(recipe("test"), /\$\(NATIVE_TEST_RUNNER\).*\$\(NATIVE_TESTS\)\s*$/m, "make -C native/darwin test does not run NATIVE_TESTS");
-  assert.match(recipe("test-app"), /\$\(NATIVE_E2E_TESTS\)/, "make -C native/darwin test-app does not run NATIVE_E2E_TESTS");
+  assert.match(recipe("test"), /\$\(NATIVE_TEST_RUNNER\).*\$\(NATIVE_TESTS\)\s*$/m, "make -C packages/native test does not run NATIVE_TESTS");
+  assert.match(recipe("test-app"), /\$\(NATIVE_E2E_TESTS\)/, "make -C packages/native test-app does not run NATIVE_E2E_TESTS");
   const misnamed = native.filter((rule) => NATIVE_END_TO_END.test(rule.recipe) && !rule.target.startsWith("test-app")).map((rule) => rule.target);
   assert.deepEqual(misnamed, [], "a native target runs an end-to-end case outside the test-app targets");
 });
@@ -32,15 +32,15 @@ test("native unit targets run no end-to-end case and native end-to-end targets s
 /** The entries of a make variable that lists native tests: the executable of each `name` or `name,mode` entry. */
 function listedTests(makefile, variable) {
   const body = new RegExp(`^${variable} = ((?:[^\\n]*\\\\\\n)*[^\\n]*)$`, "m").exec(makefile)?.[1];
-  assert.ok(body, `native/darwin/Makefile has no ${variable}`);
+  assert.ok(body, `packages/native/Makefile has no ${variable}`);
   return body.split(/\s+/).filter((entry) => entry && entry !== "\\").map((entry) => entry.split(",")[0]);
 }
 
 /** The source of a native test with the local test sources that it imports; a bundle entry names its executable last. */
 function testSource(entry) {
-  const path = `native/darwin/tests/${entry.split("/").at(-1)}.m`;
+  const path = `packages/native/tests/platform/darwin/${entry.split("/").at(-1)}.m`;
   const source = read(path);
-  return [...source.matchAll(/^#import "([a-z0-9_]+\.m)"$/gm)].reduce((text, match) => text + read(`native/darwin/tests/${match[1]}`), source);
+  return [...source.matchAll(/^#import "([a-z0-9_]+\.m)"$/gm)].reduce((text, match) => text + read(`packages/native/tests/platform/darwin/${match[1]}`), source);
 }
 
 // A recording that starts on a real window waits for frames that the display presents, so it is an end-to-end case; an invalid
@@ -48,7 +48,7 @@ function testSource(entry) {
 const recordsAWindow = (source) => /sp_capture_open\(\s*[^-\s]/.test(source) && /sp_capture_start\(/.test(source);
 
 test("a native unit test records no window of the screen", { timeout: 1000 }, () => {
-  const makefile = read("native/darwin/Makefile");
+  const makefile = read("packages/native/Makefile");
   const recording = listedTests(makefile, "NATIVE_TESTS").filter((name) => recordsAWindow(testSource(name)));
   assert.deepEqual(recording, [], "these tests of NATIVE_TESTS record a window and need a display that presents frames");
   const end = listedTests(makefile, "NATIVE_E2E_TESTS");
@@ -76,7 +76,7 @@ function misnamedRootTargets(makefile, readScript) {
   const goRunnerUsesE2E = (recipe) => [...recipe.matchAll(/\bnode\s+scripts\/go-tests\.mjs\b([^\n]*)/g)].some(([, args]) =>
     [...args.matchAll(/(?:^|\s)--tags(?:=|\s+)("[^"\n]*"|'[^'\n]*'|[^\s]+)/g)].some(([, value]) =>
       value.replace(/^['"]|['"]$/g, "").split(/[\s,]+/).includes("e2e")));
-  const endToEnd = (recipe) => /run test-app|--script test-app|make -C native\/darwin test-app|test-app\.mjs|\bgo\b.*\btest\b.*-tags[ =]"?(?:[\w ]* )?e2e\b/.test(recipe)
+  const endToEnd = (recipe) => /run test-app|--script test-app|make -C packages\/native test-app|test-app\.mjs|\bgo\b.*\btest\b.*-tags[ =]"?(?:[\w ]* )?e2e\b/.test(recipe)
     || goRunnerUsesE2E(recipe)
     || [...recipe.matchAll(/\bnode\s+(scripts\/[\w./-]+\.mjs)\b/g)].some(([, path]) => startsApplications(path, readScript));
   return rules(makefile).filter((rule) => endToEnd(rule.recipe) && !/^(?:test-app|benchmark-)/.test(rule.target)).map((rule) => rule.target);

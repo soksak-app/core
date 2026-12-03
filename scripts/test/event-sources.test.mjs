@@ -14,7 +14,7 @@ const run = (...args) => spawnSync(process.execPath, [CHECK, "events", "--config
 
 test("the extracted host input monitor uses the observer entrance and direct registration stays forbidden there", () => {
   const config = parseEventSources(CONFIG, readFileSync(join(ROOT, CONFIG), "utf8"));
-  const file = "native/darwin/src/host_api_input.m";
+  const file = "packages/native/src/platform/darwin/host_api_input.m";
   const registrations = eventRules().filter((rule) => rule.id === "m.registration");
   const actual = eventSourceFindings(new Map([[file, readFileSync(join(ROOT, file), "utf8")]]), config, registrations);
   assert.deepEqual(actual, [], actual.map((finding) => finding.message).join("\n"));

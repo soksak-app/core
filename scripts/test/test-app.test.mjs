@@ -182,7 +182,7 @@ test("the test-app plan carries platform operations as neutral steps, with no qu
     target: "test-app", platform: "darwin", env: { SOKSAK_CONFIG_ROOT: "/work/target/e2e/run" } });
   assert.deepEqual(Object.keys(plan.find((item) => item.kind === "remaining")).sort(), ["kind", "name", "paths", "phase", "platform"]);
   const text = JSON.stringify(plan);
-  for (const term of ["shortcut", "cmd", "command", "Command", "lockf", "\"ps\"", "native/darwin", "Library"]) {
+  for (const term of ["shortcut", "cmd", "command", "Command", "lockf", "\"ps\"", "packages/native", "Library"]) {
     assert.ok(!text.includes(term), `the plan names ${term}`);
   }
 });
@@ -532,7 +532,7 @@ test("each end-to-end target of the Makefile names prerequisites, a window-check
   const makefile = readFileSync("Makefile", "utf8");
   const scripts = JSON.parse(readFileSync("e2e/package.json", "utf8")).scripts;
   const root = declared("Makefile");
-  const native = declared("native/darwin/Makefile");
+  const native = declared("packages/native/Makefile");
   const build = /^E2E_BUILD = (.*)$/m.exec(makefile);
   assert.ok(build !== null, "the Makefile declares E2E_BUILD");
   assert.deepEqual(build[1].split(/\s+/).filter((target) => /registry/.test(target)), ["build-fixture-registry"],
@@ -542,7 +542,7 @@ test("each end-to-end target of the Makefile names prerequisites, a window-check
   assert.ok(runs.length > 0, "the Makefile runs scripts/test-app.mjs");
   for (const [line, script, target] of runs) {
     assert.ok(scripts[script] !== undefined, `${line.trim()}: e2e/package.json declares no script ${script}`);
-    if (target !== undefined) assert.ok(native.has(target), `${line.trim()}: native/darwin/Makefile declares no target ${target}`);
+    if (target !== undefined) assert.ok(native.has(target), `${line.trim()}: packages/native/Makefile declares no target ${target}`);
   }
 });
 

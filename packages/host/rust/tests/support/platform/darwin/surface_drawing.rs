@@ -106,7 +106,7 @@ pub fn pump_run_loop() {
 }
 
 /// Runs the work that the application queued on the UI thread before this call. The queue is first in first out, so a marker
-/// queued now runs after every earlier work; the run loop runs until the marker ran (sp_ui_enqueue, native/darwin/src/ui_queue.m).
+/// queued now runs after every earlier work; the run loop runs until the marker ran (sp_ui_enqueue, packages/native/src/platform/darwin/ui_queue.m).
 pub fn drain_ui_queue() {
     unsafe extern "C" {
         fn sp_ui_enqueue(callback: extern "C" fn(usize), context: usize);

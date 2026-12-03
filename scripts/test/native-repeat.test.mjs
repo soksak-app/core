@@ -1,4 +1,4 @@
-// Verifies that `make -C native/darwin repeat` and `repeat-suite` name each native test when it starts and report its result and
+// Verifies that `make -C packages/native repeat` and `repeat-suite` name each native test when it starts and report its result and
 // elapsed time, as `make test` does through scripts/native-tests.mjs. The test executables are fixture programs of
 // scripts/test/fixtures/native-repeat, compiled by the real clang into a temporary build folder: `make -o <file>` treats each one as
 // up to date, so the Makefile builds nothing and the fixture programs run as the tests would.
@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const native = resolve(import.meta.dirname, '../../native/darwin');
+const native = resolve(import.meta.dirname, '../../packages/native');
 const fixtures = fileURLToPath(new URL('./fixtures/native-repeat/', import.meta.url));
 
 // Compiles the fixture program source of fixtures/native-repeat into <build>/<name> with clang.
@@ -131,7 +131,7 @@ test('make repeat in the process-identity package names its test of each run, re
   const build = mkdtempSync(join(tmpdir(), 'soksak-process-identity-repeat-'));
   t.after(() => rmSync(build, { recursive: true }));
   const executable = compile(build, 'process_identity_test', 'repeat_probe.c');
-  const result = spawnSync('make', ['-C', join(native, 'process-identity'), 'repeat', 'TEST=process_identity_test', 'COUNT=3', `BUILD=${build}`, '-o', executable], {
+  const result = spawnSync('make', ['-C', resolve(native, '../process-identity'), 'repeat', 'TEST=process_identity_test', 'COUNT=3', `BUILD=${build}`, '-o', executable], {
     encoding: 'utf8', timeout: 60000,
   });
   assert.match(result.stdout, /^RUN  process_identity_test \(1 running, limit 120\.000s\)$/m, result.stdout + result.stderr);

@@ -46,6 +46,28 @@ test("platform audit permits direct runtime metadata but rejects all other selec
     `const example = '#[cfg(target_os = "macos")] process.platform';`), []);
 });
 
+test("platform audit finds Objective-C, OS includes and OS conditions of C files outside platform directories", { timeout: 2000 }, () => {
+  assert.deepEqual(auditPlatformSource("packages/native/src/capture.m", "#include <stdbool.h>"), [
+    "packages/native/src/capture.m: Objective-C source outside platform/<os>/",
+  ]);
+  const header = "packages/native/include/observe.h";
+  for (const include of ["#import <Cocoa/Cocoa.h>", "#include <CoreGraphics/CoreGraphics.h>", "#include <X11/Xlib.h>",
+    "#include <objc/runtime.h>", "#include <mach/mach_time.h>", "#include <mach-o/dyld.h>", "#include <libproc.h>",
+    "#include <dispatch/dispatch.h>", "#include <os/log.h>", "#include <gtk/gtk.h>", "#include <gdk/gdkx.h>",
+    "#include <webkit2/webkit2.h>", "#include <glib.h>", "#include <gio/gio.h>", "  # include <windows.h>"]) {
+    assert.deepEqual(auditPlatformSource(header, include), [`${header}:1: C OS include outside platform/<os>/`], include);
+  }
+  for (const condition of ["#ifdef __OBJC__", "#if defined(__APPLE__)", "#ifndef __linux__", "#elif _WIN32", "#if TARGET_OS_OSX",
+    "#if defined(__MACH__) && defined(_WIN64)"]) {
+    assert.deepEqual(auditPlatformSource(header, condition), [`${header}:1: C OS condition outside platform/<os>/`], condition);
+  }
+  for (const line of ["#include <stdbool.h>", "#include <sys/types.h>", '#include "observe.h"', "#ifdef __BLOCKS__",
+    "// #import <Cocoa/Cocoa.h> and __APPLE__ in a comment", "#define SP_OBSERVE_RECORD 0"]) {
+    assert.deepEqual(auditPlatformSource("packages/native/include/host_api.h", line), [], line);
+    assert.deepEqual(auditPlatformSource("scripts/test/fixtures/native-repeat/probe.c", line), [], line);
+  }
+});
+
 test("platform audit finds a Rust OS condition in every form outside platform directories", { timeout: 2000 }, () => {
   const path = "packages/host/rust/src/watch.rs";
   for (const condition of [

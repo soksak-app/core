@@ -11,7 +11,7 @@
 //
 // The check compares each selected bundle with the macOS minimum of the Makefile (`MACOS_MINIMUM`): Info.plist declares
 // it in LSMinimumSystemVersion, the application executable is built for it, and no other executable is built for a newer
-// macOS (docs/spec/hosts.md#nativedarwin). Without --host, every application bundle remains required.
+// macOS (docs/spec/hosts.md#packagesnative). Without --host, every application bundle remains required.
 //
 //   node scripts/check-release.mjs --macos-minimum VERSION --wailsv3-bundle PATH --tauriv2-bundle PATH --mygo-bundle PATH
 //   node scripts/check-release.mjs --host wailsv3|tauriv2|mygo --macos-minimum VERSION --<host>-bundle PATH

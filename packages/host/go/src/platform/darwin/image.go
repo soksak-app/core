@@ -2,7 +2,7 @@
 
 package darwin
 
-// The surface image region. The implementation is image_region.m of native/darwin.
+// The surface image region. The implementation is image_region.m of packages/native.
 
 import (
 	"errors"

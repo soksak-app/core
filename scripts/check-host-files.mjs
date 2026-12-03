@@ -399,7 +399,7 @@ const PRODUCT_DIRS = [
   "packages/host/wailsv3/src",
   "packages/host/mygo/src",
   "packages/host/tauriv2/src",
-  "native/darwin/src",
+  "packages/native/src/platform/darwin",
   "packages/workbench-mygo/src",
 ];
 /** Paths that are not checked. Tests and the Windows unsupported implementation legitimately hold these markers. */
@@ -464,15 +464,15 @@ export function findUndecodedCommandArguments(source, file) {
 
 // The darwin layer of the Go language host library runs no Go code on the main thread (docs/spec/hosts.md, main thread of the
 // Wails host). Its C code lives in canonical host_api implementations and webview.m, reached through generated Wails bindings.
-// Legacy direct preambles remain audited while they exist; native declarations remain owned by native/darwin/src headers.
+// Legacy direct preambles remain audited while they exist; native declarations remain owned by the headers of packages/native.
 const MAIN_THREAD_LAYER = "packages/host/go/src/platform/darwin/";
 const MAIN_THREAD_BINDINGS = "packages/host/wailsv3/src/platform/darwin/bindings/";
-const NATIVE_HOST_IMPLEMENTATIONS = /^native\/darwin\/src\/(?:host_api_[^/]+|webview)\.m$/;
+const NATIVE_HOST_IMPLEMENTATIONS = /^packages\/native\/src\/platform\/darwin\/(?:host_api_[^/]+|webview)\.m$/;
 const directLayerFile = (path) => path.startsWith(MAIN_THREAD_LAYER) && !path.slice(MAIN_THREAD_LAYER.length).includes("/");
 const bindingFile = (path) => path.startsWith(MAIN_THREAD_BINDINGS) && !path.slice(MAIN_THREAD_BINDINGS.length).includes("/") && path.endsWith(".go");
 const mainThreadImplementation = (path) => directLayerFile(path) || bindingFile(path) || NATIVE_HOST_IMPLEMENTATIONS.test(path);
 const mainThreadSource = (path) => mainThreadImplementation(path) || NATIVE_HEADERS.test(path);
-const NATIVE_HEADERS = /^native\/darwin\/src\/.+\.h$/;
+const NATIVE_HEADERS = /^packages\/native\/(include|src\/platform\/darwin)\/.+\.h$/;
 const WORKER_WRAPPERS = new Set(["hostRunOnWorker", "ON_WORKER"]);
 const MAIN_WRAPPERS = new Set(["hostRunOnMain", "ON_MAIN"]);
 
@@ -485,7 +485,7 @@ const COMMAND_SOURCES = "packages/host/tauriv2/src/";
  */
 export function auditPrefixes(tracked) {
   const audits = [
-    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "native/darwin/src/host_api_"]],
+    ["the main-thread audit", [MAIN_THREAD_LAYER, MAIN_THREAD_BINDINGS, "packages/native/src/platform/darwin/host_api_"]],
     ["the undecoded command argument audit", [COMMAND_SOURCES]],
     ["the unimplemented-marker check", PRODUCT_DIRS.map((dir) => `${dir}/`)],
   ];
@@ -495,7 +495,7 @@ export function auditPrefixes(tracked) {
       const selected = tracked.some((path) => {
         if (!path.startsWith(prefix)) return false;
         if (prefix === MAIN_THREAD_BINDINGS) return bindingFile(path);
-        if (prefix === "native/darwin/src/host_api_") return NATIVE_HOST_IMPLEMENTATIONS.test(path);
+        if (prefix === "packages/native/src/platform/darwin/host_api_") return NATIVE_HOST_IMPLEMENTATIONS.test(path);
         return true;
       });
       if (!selected) errors.push(`${audit} selects no file with the prefix ${prefix}`);
@@ -505,7 +505,7 @@ export function auditPrefixes(tracked) {
 }
 
 /**
- * The native functions of native/darwin that Go code calls directly because they use no AppKit, WebKit or main-thread state;
+ * The native functions of packages/native that Go code calls directly because they use no AppKit, WebKit or main-thread state;
  * a name that ends with * covers the functions with that prefix. Each value states why the function needs no thread.
  */
 export const MAIN_THREAD_FREE = {
@@ -640,9 +640,9 @@ function enclosing(entry) {
  * go/parser reads the Go files (scripts/cgo-sources.go): the preamble, the #cgo CFLAGS, the //export functions and the calls of
  * C functions. The Objective-C compiler of the platform (clang with the Apple frameworks on macOS; objectiveCSyntaxTree of
  * scripts/platform/platform.js) reads each preamble and each Objective-C file and dumps its AST as JSON, with the macros expanded
- * and each called function resolved to its declaration; a function that a header of native/darwin/src declares is a native function.
+ * and each called function resolved to its declaration; a function that a header of packages/native declares is a native function.
  * Two other parsers do not meet the check: cmd/cgo translates a package only with the pkg-config package soksak-darwin, which
- * native/darwin installs with the built library and the structure job of CI does not build; tree-sitter-objc does not expand
+ * packages/native installs with the built library and the structure job of CI does not build; tree-sitter-objc does not expand
  * ON_MAIN and ON_WORKER, whose first argument is a type, and does not resolve which header declares a called function. The
  * files are written to a temporary folder of their own, which the audit removes. A platform without that compiler rejects with
  * PlatformOperationNotImplemented.
@@ -676,7 +676,8 @@ async function auditFolder(folder, paths, platform) {
     units.push({ path: source.file, file, line: (line) => line - 2 + source.preamble.line });
   }
   for (const path of layerFiles.filter((path) => path.endsWith(".m"))) units.push({ path, file: path, line: (line) => line });
-  const nativeFolder = join(folder, "native/darwin/src/");
+  const nativeFolder = join(folder, "packages/native/");
+  const nativeIncludes = [join(nativeFolder, "include/"), join(nativeFolder, "src/platform/darwin/")];
   const native = new Set();
   const definitions = new Map();
   const uses = [];
@@ -685,7 +686,7 @@ async function auditFolder(folder, paths, platform) {
   for (const unit of units) {
     let dump;
     try {
-      dump = await objectiveCSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [nativeFolder, join(folder, MAIN_THREAD_LAYER)] });
+      dump = await objectiveCSyntaxTree(unit.file, { platform, cwd: folder, defines, includes: [...nativeIncludes, join(folder, MAIN_THREAD_LAYER)] });
     } catch (error) {
       if (error instanceof PlatformOperationNotImplemented) throw error;
       throw new Error(`${unit.path}: clang failed: ${error.stderr || error.message}`, { cause: error });
@@ -696,7 +697,7 @@ async function auditFolder(folder, paths, platform) {
       // Clang uses relative include paths for native translation units and absolute -I paths for preambles.
       const place = entry.place && { ...entry.place, file: entry.place.file === undefined ? undefined : resolve(folder, entry.place.file) };
       if (node.kind === "FunctionDecl" && place?.file?.startsWith(nativeFolder)) native.add(node.name);
-      if (node.kind === "FunctionDecl" && place?.file === join(nativeFolder, "host_callbacks.h")
+      if (node.kind === "FunctionDecl" && place?.file === join(nativeFolder, "include/host_callbacks.h")
           && (node.name?.startsWith("sp_host_callback_") || node.name?.startsWith("sp_host_diagnostic_callback_"))) callbackEntries.add(node.name);
       if (place?.file !== main && place?.file !== unit.file) continue;
       const line = unit.line(place.line);

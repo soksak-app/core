@@ -33,7 +33,7 @@ test("a native test is an executable of the build folder with optional arguments
 });
 
 test("the default native suite runs the standalone host test API", () => {
-  const darwin = new URL("../../native/darwin/", import.meta.url);
+  const darwin = new URL("../../packages/native/", import.meta.url);
   const output = execFileSync("make", ["-n", "-C", darwin.pathname, "test"], { encoding: "utf8" });
   const runs = output.split("\n").filter((line) => line.startsWith("node ") && line.includes("scripts/native-tests.mjs"));
   assert.equal(runs.length, 1, output);
@@ -47,7 +47,7 @@ test("the default native suite runs the standalone host test API", () => {
 });
 
 test("the activation target builds and runs its cases through the native test runner", (t) => {
-  const darwin = new URL("../../native/darwin/", import.meta.url);
+  const darwin = new URL("../../packages/native/", import.meta.url);
   const temporary = mkdtempSync(join(tmpdir(), "native-activation-contract-"));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const buildDir = join(temporary, "build");

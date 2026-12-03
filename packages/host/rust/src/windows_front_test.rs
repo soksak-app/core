@@ -61,7 +61,7 @@ impl crate::windows::NewWindowShow for NewWindowRecord {
 
 // A framework places a new window on the display of the key window of the active application, which for an application that
 // is not active is the display of another application, so the host places every new window before it shows it
-// (native/darwin/src/window_reveal.h).
+// (packages/native/src/platform/darwin/window_reveal.h).
 // contract: application.window.new-window-placed-before-show
 #[test]
 fn a_new_window_is_placed_before_it_shows() {

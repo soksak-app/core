@@ -1,7 +1,7 @@
 fn main() {
     // The build script runs on the host platform, so the target operating system is read from an environment variable.
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
-        // The native/darwin library is found through the pkg-config package soksak-darwin.
+        // The packages/native library is found through the pkg-config package soksak-darwin.
         let library = pkg_config::Config::new()
             .statik(true)
             .probe("soksak-darwin")
@@ -19,7 +19,7 @@ fn main() {
         let library = pkg_config::Config::new()
             .statik(true)
             .probe("soksak-host-test")
-            .expect("soksak-host-test must be built: make -C native/darwin build-host-test");
+            .expect("soksak-host-test must be built: make -C packages/native build-host-test");
         for directory in &library.link_paths {
             println!(
                 "cargo:rerun-if-changed={}",

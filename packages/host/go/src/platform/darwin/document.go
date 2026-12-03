@@ -2,7 +2,7 @@
 
 package darwin
 
-// The external document web view inside a surface document. The implementation is document_view.m of native/darwin.
+// The external document web view inside a surface document. The implementation is document_view.m of packages/native.
 
 import (
 	"errors"

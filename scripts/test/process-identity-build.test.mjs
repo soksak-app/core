@@ -11,7 +11,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
-const PACKAGE = "native/darwin/process-identity";
+const PACKAGE = "packages/process-identity";
 
 test("the dry run of make build in a clean checkout lists the compiler and the archiver of the package", { timeout: 60000 }, (t) => {
   const checkout = mkdtempSync(join(tmpdir(), "soksak-process-identity-"));
@@ -23,5 +23,5 @@ test("the dry run of make build in a clean checkout lists the compiler and the a
   assert.equal(plan.status, 0, `${plan.stdout}\n${plan.stderr}`);
   const commands = plan.stdout.trim().split("\n").filter((line) => /^(?:clang|ar) /.test(line));
   assert.deepEqual(commands.map((line) => line.split(" ")[0]), ["clang", "ar"], plan.stdout);
-  assert.match(commands[0], / -c src\/process_identity\.m -o \S+\/native\/darwin\/process-identity\/build\/process_identity\.o$/);
+  assert.match(commands[0], / -c src\/platform\/darwin\/process_identity\.m -o \S+\/packages\/process-identity\/build\/process_identity\.o$/);
 });

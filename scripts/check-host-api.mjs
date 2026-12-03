@@ -155,12 +155,12 @@ export function hostApiOutputPaths(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const {values}=parseArgs({options:{write:{type:'boolean'},header:{type:'string'},manifest:{type:'string'}}});
-  const header=resolve(values.header??`${ROOT}native/darwin/src/host_api.h`);
-  const manifest=JSON.parse(readFileSync(resolve(values.manifest??`${ROOT}native/darwin/src/host_api.json`),'utf8'));
+  const header=resolve(values.header??`${ROOT}packages/native/include/host_api.h`);
+  const manifest=JSON.parse(readFileSync(resolve(values.manifest??`${ROOT}packages/native/host_api.json`),'utf8'));
   const generated=createHostApi(header,manifest);
   // The test profile is mandatory: an incomplete checkout must fail instead of silently omitting fixture bindings.
-  const testHeader=resolve(ROOT,"native/darwin/tests/support/host_test_api.h");
-  const testManifest=JSON.parse(readFileSync(resolve(ROOT,"native/darwin/tests/support/host_test_api.json"),'utf8'));
+  const testHeader=resolve(ROOT,"packages/native/tests/platform/darwin/support/host_test_api.h");
+  const testManifest=JSON.parse(readFileSync(resolve(ROOT,"packages/native/tests/platform/darwin/support/host_test_api.json"),'utf8'));
   const testGenerated=createHostApi(testHeader,testManifest,{
    abiImport:"github.com/soksak-app/core/packages/host/go/tests/platform/darwin/abi",pkgConfig:"soksak-host-test",
   });

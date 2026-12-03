@@ -1,5 +1,5 @@
 //! Counts the live library objects attached to windows and webviews. The implementation is window_objects.m of
-//! native/darwin. It is included only in diagnostic builds.
+//! packages/native. It is included only in diagnostic builds.
 
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -8,7 +8,7 @@ use std::sync::{Mutex, PoisonError};
 
 use super::super::WindowObjects;
 
-/// The same layout as sp_window_objects of native/darwin. macOS is LP64, so the long of C is i64.
+/// The same layout as sp_window_objects of packages/native. macOS is LP64, so the long of C is i64.
 #[repr(C)]
 struct Counts {
     window_compositions: i64,

@@ -338,7 +338,7 @@ func (h *storedHost) table() map[string]workbench.HostCall {
 			if row == 0 {
 				row = declaredStartRow()
 			}
-			// AppKit centers the window buttons in the title bar height (native/darwin/src/window_controls.m).
+			// AppKit centers the window buttons in the title bar height (packages/native/src/platform/darwin/window_controls.m).
 			const buttonsHeight = 14
 			return map[string]any{"controls": map[string]any{"x": 7, "y": (row - buttonsHeight) / 2, "w": 52, "h": buttonsHeight}, "row": row}, nil
 		}),

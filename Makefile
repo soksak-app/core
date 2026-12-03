@@ -11,13 +11,13 @@ check-docs:
 .PHONY: check-host-callbacks create-host-callbacks
 .PHONY: test-host-callback-worker
 test-host-callback-worker: check-host-callbacks
-	@$(MAKE) -C native/darwin build-host-callback-worker
-	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_WORKER_LIBRARY='$(abspath native/darwin/build/libhost_callback_worker.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativeworker COUNT=1
+	@$(MAKE) -C packages/native build-host-callback-worker
+	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_WORKER_LIBRARY='$(abspath packages/native/build/libhost_callback_worker.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativeworker COUNT=1
 
 .PHONY: test-host-callbacks
 test-host-callbacks: check-host-callbacks
-	@$(MAKE) -C native/darwin build-host-callback-abi
-	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_ABI_LIBRARY='$(abspath native/darwin/build/libhost_callback_abi.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativecallback COUNT=1 TAGS=diagnostics
+	@$(MAKE) -C packages/native build-host-callback-abi
+	@CGO_ENABLED=0 SOKSAK_NATIVE_CALLBACK_ABI_LIBRARY='$(abspath packages/native/build/libhost_callback_abi.dylib)' $(MAKE) repeat-go PACKAGE=./packages/host/mygo/tests/platform/darwin/nativecallback COUNT=1 TAGS=diagnostics
 
 check-host-callbacks:
 	@node scripts/check-host-callbacks.mjs
@@ -297,7 +297,7 @@ test-rust-alone: check-cargo
 
 # Runs the tests of a Rust package COUNT times in sequence. With TEST, runs only the test of that name.
 # This target reproduces and accepts an intermittent failure. At the first failure it reports the run number, the system load, and the output of that run.
-# Measures the cost of the recorder. It is not a test: it prints numbers and asserts nothing. The Rust writer is measured with cargo bench and the native ring with the benchmark of native/darwin.
+# Measures the cost of the recorder. It is not a test: it prints numbers and asserts nothing. The Rust writer is measured with cargo bench and the native ring with the benchmark of packages/native.
 # The native library is a prerequisite: GO_ENV takes its checksum, and the Rust host finds it through pkg-config (packages/host/rust/build.rs).
 benchmark-rust: check-cargo build-native
 	@$(CARGO_ENV) node scripts/benchmarks.mjs cargo event_log_benchmark --timeout $(BENCH_TIMEOUT) -- $(CARGO) bench --manifest-path $(MANIFEST) -p $(BENCH_RUST_PACKAGE) --bench event_log_benchmark
@@ -503,19 +503,19 @@ check-cargo:
 	@test -n "$(CARGO)" || { echo "make: cargo is on neither PATH nor $(CARGO_HOME)/bin; rustup installs it there" >&2; exit 1; }
 
 # The minimum macOS version of the native apps, 14.4; the newest API that the native code calls, the display link of a window
-# or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: native/darwin reads it,
-# and every Go and Rust command of a target gets it here (docs/spec/hosts.md#nativedarwin).
+# or a view (displayLinkWithTarget:selector:), needs macOS 14.0. This is the one declaration of the version: packages/native reads it,
+# and every Go and Rust command of a target gets it here (docs/spec/hosts.md#packagesnative).
 # Go passes it to cgo packages through CGO_CFLAGS and their external linker through -extldflags.
 # Cgo-free native profiles pass GO_INTERNAL_LINK to the Go internal linker. Clang reads
 # MACOSX_DEPLOYMENT_TARGET for a compile or a link without a version flag. Rust and cc read MACOSX_DEPLOYMENT_TARGET.
 MACOS_MINIMUM = 14.4
-export PKG_CONFIG_PATH := $(CURDIR)/native/darwin/build
+export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
 GO_CFLAGS    = -O2 -g -mmacosx-version-min=$(MACOS_MINIMUM)
 # The environment of a Go command; the argument adds to CGO_CFLAGS. Cgo links also pass GO_LINK.
 go-env       = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) CGO_CFLAGS="$(GO_CFLAGS)$(if $(1), $(1))"
-GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 native/darwin/build/libsoksak-darwin.a | cut -c1-16))
+GO_ENV       = $(call go-env,-DSOKSAK_DARWIN_LIBRARY=$$(shasum -a 256 packages/native/build/libsoksak-darwin.a | cut -c1-16))
 GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 # The cgo-free Go linker does not read MACOSX_DEPLOYMENT_TARGET.
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
@@ -559,11 +559,11 @@ bundle-dev = plutil -replace CFBundleIdentifier -string "$$(plutil -extract CFBu
 	&& plutil -replace CFBundleName -string sok-$(2) $(call staging,$(1))/Contents/Info.plist
 # Seals the executables and the Info.plist in the staging bundle of the bundle with an ad hoc signature. The argument is the bundle.
 bundle-sign = codesign --sign - --force --deep $(call staging,$(1))
-# Installs the signed staging bundle at the bundle with one rename through native/darwin/build/sok-swap-bundle, after the same check of
+# Installs the signed staging bundle at the bundle with one rename through packages/native/build/sok-swap-bundle, after the same check of
 # running processes and a verification of the signature, and registers the bundle with LaunchServices again. The Dock shows the icon from
 # the registered bundle information, and LaunchServices does not reread the registration when only files inside the bundle change.
 LSREGISTER = /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-SWAP_BUNDLE = native/darwin/build/sok-swap-bundle
+SWAP_BUNDLE = packages/native/build/sok-swap-bundle
 bundle-install = node scripts/platform/darwin/prepare-app-bundle.mjs --install --bundle "$(1)" --swap $(SWAP_BUNDLE) && $(LSREGISTER) -f $(1)
 
 # Builds the command line sok (docs/spec/cli.md) and places it beside the executables of the bundle. The first argument is the bundle and the second is the profile.
@@ -576,7 +576,7 @@ sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter r
 # hold are compiled by the Go hosts, so those checks run with the builds and tests of the Go hosts, which install Go; the Rust host and
 # the native tests install no Go.
 build-native:
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM)
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM)
 
 .PHONY: build-native-mygo check-host-api create-host-api
 check-host-api:
@@ -586,11 +586,11 @@ create-host-api:
 	@node scripts/check-host-api.mjs --write
 
 build-native-mygo: check-host-callbacks check-host-api
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-mygo
 
 .PHONY: build-native-tests
 build-native-tests:
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test build-host-callback-abi build-host-callback-worker
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) build-host-test build-host-callback-abi build-host-callback-worker
 
 # The sok command line of the debug build, which builds and installs registries outside an application bundle.
 build-sok: check-cargo
@@ -709,7 +709,7 @@ build-mygo: build-native-mygo copy-frontend-mygo
 	@$(call bundle-dev,$(MYGO_DEBUG_BUNDLE),mygo)
 	@CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_INTERNAL_LINK)" -o ../../$(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/MacOS/sok-mygo ./src
 	@mkdir -p $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks
-	@cp native/darwin/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks/
+	@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_DEBUG_BUNDLE))/Contents/Frameworks/
 	@$(call sok-mygo,$(call staging,$(MYGO_DEBUG_BUNDLE)),debug)
 	@$(call bundle-sign,$(MYGO_DEBUG_BUNDLE))
 	@$(call bundle-install,$(MYGO_DEBUG_BUNDLE))
@@ -740,7 +740,7 @@ build-mygo-release: build-native-mygo build
 	@$(call copy-mygo,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
 	@CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C apps/mygo -trimpath $(if $(DIAGNOSTIC_RELEASE),-tags diagnostics) -ldflags "-s -w $(GO_INTERNAL_LINK)" -o ../../$(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/MacOS/sok-mygo ./src
 	@mkdir -p $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks
-	@cp native/darwin/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks/
+	@cp packages/native/build/mygo/libsoksak-darwin.dylib $(call staging,$(MYGO_RELEASE_BUNDLE))/Contents/Frameworks/
 	@$(call sok-mygo,$(call staging,$(MYGO_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(MYGO_RELEASE_BUNDLE))
 	@$(call bundle-install,$(MYGO_RELEASE_BUNDLE))
@@ -769,7 +769,7 @@ test-native: build-native copy-frontend-wailsv3 copy-frontend-tauriv2
 	@$(MAKE) check-rust-format
 	@$(MAKE) check-rust-clippy
 	@$(MAKE) check-go-format
-	@$(MAKE) -C native/darwin MACOS_MINIMUM=$(MACOS_MINIMUM) test
+	@$(MAKE) -C packages/native MACOS_MINIMUM=$(MACOS_MINIMUM) test
 	@$(MAKE) test-hosts
 
 # Checks that every Go file the repository tracks is in gofmt form. Reports every file of a different form and fails.

@@ -2,7 +2,7 @@
 
 package darwin
 
-// Counts the live library objects attached to windows and web views. The implementation is window_objects.m of native/darwin. It is included only in
+// Counts the live library objects attached to windows and web views. The implementation is window_objects.m of packages/native. It is included only in
 // diagnostic builds.
 
 import (

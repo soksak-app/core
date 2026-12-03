@@ -18,7 +18,7 @@ const LITERAL = '"((?:[^"\\\\]|\\\\.)*)"';
 const LANGUAGES = [
   { layer: 'host', path: /^packages\/host\/(?:go|wailsv3|mygo)\/src\/.*\.go$/, call: new RegExp(`\\bLogError\\(\\s*(?:fmt\\.Sprintf\\()?${LITERAL}(\\s*\\+)?`, 'g'), fills: /%/ },
   { layer: 'host', path: /^packages\/host\/(?:rust|tauriv2|gpuikit)\/src\/.*\.rs$/, call: new RegExp(`\\b(?:log_error|log_failure)\\(\\s*(?:&format!\\()?${LITERAL}`, 'g'), fills: /\{/ },
-  { layer: 'native', path: /^native\/darwin\/src\/.*\.m$/, call: new RegExp(`\\bsp_log_error\\(\\s*@?${LITERAL}`, 'g'), fills: /(?!)/ },
+  { layer: 'native', path: /^packages\/native\/src\/platform\/darwin\/.*\.m$/, call: new RegExp(`\\bsp_log_error\\(\\s*@?${LITERAL}`, 'g'), fills: /(?!)/ },
 ];
 
 /** The error records at literal places in `sources` (a map of path to text): `{layer, place, filled, path}` in source order. */

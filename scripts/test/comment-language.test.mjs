@@ -16,7 +16,7 @@ const scan = (files) => findKoreanComments(Object.keys(files), (file) => files[f
 test("comment lines that hold Hangul are reported in every source language", () => {
   assert.deepEqual(scan({
     "packages/a/a.js": "// 배치를 기다린다.\nconst x = 1; // 값을 둔다\n/* 블록 주석\n * 이어진다 */\n",
-    "native/darwin/src/a.m": "// 요청 전에 보인 frame\n",
+    "packages/native/src/platform/darwin/a.m": "// 요청 전에 보인 frame\n",
     "packages/host/x/src/a.go": "// host 가 창을 갖는다\n",
     "packages/host/y/src/a.rs": "/// 창 목록을 돌려준다\n",
     "Makefile": "# 라이브러리를 만든다\nall:\n",
@@ -25,7 +25,7 @@ test("comment lines that hold Hangul are reported in every source language", () 
     "packages/soksak/src/a.ts": "// 라이브러리 주석\n",
   }), [
     "packages/a/a.js:1", "packages/a/a.js:2", "packages/a/a.js:3", "packages/a/a.js:4",
-    "native/darwin/src/a.m:1", "packages/host/x/src/a.go:1", "packages/host/y/src/a.rs:1", "Makefile:1",
+    "packages/native/src/platform/darwin/a.m:1", "packages/host/x/src/a.go:1", "packages/host/y/src/a.rs:1", "Makefile:1",
     "packages/a/index.html:1", "packages/a/index.html:3", "packages/a/a.css:1", "packages/soksak/src/a.ts:1",
   ]);
 });

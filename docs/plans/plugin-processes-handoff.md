@@ -94,7 +94,7 @@ Time limits and the progress output of long runs follow the rules in [AGENTS.md]
 | Go tests | `make repeat-go PACKAGE=./packages/host/go/tests COUNT=1 [TEST=<regexp>]` (also `./packages/host/go/src`, `./packages/host/wailsv3/tests`, `./packages/sok/go/tests`) |
 | Rust tests | `make repeat-rust PACKAGE=soksak-host-tauriv2 COUNT=1 [TEST=<name>]`, and `PACKAGE=soksak-sok` |
 | Rust order dependence | `make test-rust-alone PACKAGE=<package>` |
-| Native tests | `make -C native/darwin repeat TEST=<name>_test COUNT=<n>` |
+| Native tests | `make -C packages/native repeat TEST=<name>_test COUNT=<n>` |
 | Docs, links, translations, records | `make check-docs` |
 | Exposure names | `make check-exposure` |
 | Event catalog | `make check-events` |
@@ -103,7 +103,7 @@ Time limits and the progress output of long runs follow the rules in [AGENTS.md]
 | Core names no plugin | `make check-boundaries` |
 | Event source rules | `make check-events` |
 | Push gate (commit messages) | `make check-push` |
-| View process benchmark | `make -C native/darwin benchmark-view-processes` |
+| View process benchmark | `make -C packages/native benchmark-view-processes` |
 
 Full suites (`pnpm test`, `make test-native`, `make test-hosts`, `make test-all`, the window suites) are not run to complete an item; they run once when every item of the active checklist is complete, before the release. During development run only the unit tests of what changed; repeat targets of an intermittent failure also wait for that final pass.
 
@@ -158,7 +158,7 @@ F212.9-1 (the specification `docs/spec/plugin-host.md`) and F212.9-2 (the native
 F212.9 is required, because a plugin whose sidebar section shows values while none of its views is open needs a plugin host (declared-ui.md, source order). The files state is the first case.
 - Spec first: `docs/spec/plugin-processes.md` section "Plugin host" (a platform operation that creates a plugin host web view attached to the window, not to a surface host; owner key `plugin:<id>`) and rule 5 (restart within limit (vi), state restored from the last saved value).
 - F212.9a: measure the footprint and the throttle of a hidden host web view before F212.10.
-- Implement in native/darwin and both hosts, with contract cases, Go and Rust tests, and a native test. The view channel code of F212.7-2 is the pattern for the host channel.
+- Implement in packages/native and both hosts, with contract cases, Go and Rust tests, and a native test. The view channel code of F212.7-2 is the pattern for the host channel.
 
 ### 5. Plan into specifications (F212.7-9)
 

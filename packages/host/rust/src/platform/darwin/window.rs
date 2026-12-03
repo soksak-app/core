@@ -96,7 +96,7 @@ pub fn controls(window: Handle) -> Frame {
 }
 
 /// Changes the window to full screen or back, and calls done once with the result of the change and its native message
-/// (native/darwin/src/window_fullscreen.h).
+/// (packages/native/src/platform/darwin/window_fullscreen.h).
 pub fn fullscreen(
     window: Handle,
     on: bool,
@@ -365,7 +365,7 @@ pub fn numbers(window: Handle) -> Vec<isize> {
     }
 }
 
-/// Reads and releases the JSON string that native/darwin returned.
+/// Reads and releases the JSON string that packages/native returned.
 pub(super) fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String> {
     unsafe extern "C" {
         fn sp_facts_free(text: *mut c_char);

@@ -30,7 +30,7 @@ jobs:
       - name: Core package tests
         env:
           npm_config_offline: 'true'
-        run: node core/scripts/node-tests.mjs --exclude scripts/ --exclude native/
+        run: node core/scripts/node-tests.mjs --exclude scripts/ --exclude packages/process-identity/
       - name: Required mutations for changed owners
         env:
           npm_config_offline: 'true'
@@ -235,9 +235,9 @@ jobs:
       - name: Native Darwin tests
         env:
           SOKSAK_NATIVE_TEST_RUN_FOLDER: ${{ runner.temp }}/soksak-native-darwin
-        run: make -C core/native/darwin test
+        run: make -C core/packages/native test
       - name: Native process identity package tests
-        run: pnpm -C core/native/darwin/process-identity test
+        run: pnpm -C core/packages/process-identity test
       - name: Resolve user DiagnosticReports directory
         if: failure()
         id: native-diagnostic-reports

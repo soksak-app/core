@@ -17,7 +17,7 @@ pub fn preferred_language() -> Result<String, String> {
     if value.is_null() {
         return Ok(String::new());
     }
-    // native/darwin creates the string with strdup, so releasing it is also done here.
+    // packages/native creates the string with strdup, so releasing it is also done here.
     let tag = unsafe { std::ffi::CString::from_raw(value) };
     Ok(tag.to_string_lossy().into_owned())
 }

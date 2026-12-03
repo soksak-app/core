@@ -1,4 +1,4 @@
-//! The external document webview inside a surface document. The implementation is document_view.m of native/darwin.
+//! The external document webview inside a surface document. The implementation is document_view.m of packages/native.
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::rc::Rc;

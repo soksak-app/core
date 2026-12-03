@@ -1,4 +1,4 @@
-//! The action of a person of a diagnostic build, implemented by sp_input_person in native/darwin.
+//! The action of a person of a diagnostic build, implemented by sp_input_person in packages/native.
 use std::ffi::{CStr, CString, c_char, c_void};
 
 use super::super::Handle;

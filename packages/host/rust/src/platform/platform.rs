@@ -348,7 +348,7 @@ pub struct FrontmostApplication {
     pub pid: i32,
 }
 
-/// How a full screen change ended. The values are those of native/darwin/src/window_fullscreen.h.
+/// How a full screen change ended. The values are those of packages/native/src/platform/darwin/window_fullscreen.h.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FullscreenResult {
     /// The transition ended in the asked state, or the window was already in it.
@@ -616,10 +616,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String>;
     /// Keeps the window transparent, and makes it opaque when the next presentation ends after the first load of the
     /// main webview ended. The caller puts the window on the screen after this call
-    /// (native/darwin/src/window_reveal.h). Call it on the UI thread.
+    /// (packages/native/src/platform/darwin/window_reveal.h). Call it on the UI thread.
     fn reveal_after_load(&self, window: Handle) -> Result<(), String>;
     /// Centers a new window, before it shows, in the work area of the display of the frontmost window of the application,
-    /// or of the main screen when the application shows no other window (native/darwin/src/window_reveal.h). Call it on
+    /// or of the main screen when the application shows no other window (packages/native/src/platform/darwin/window_reveal.h). Call it on
     /// the UI thread.
     fn place_new_window(&self, window: Handle) -> Result<(), String>;
     /// Puts the window on the screen without taking the front from another application: it comes to the front of an
@@ -693,19 +693,19 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String>;
     /// Returns the view at a point in window coordinates. Call it on the main thread.
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String>;
-    /// Reads the facts of the window but its order, as sp_window_facts_begin of native/darwin/src/window_facts.h. Call it on
+    /// Reads the facts of the window but its order, as sp_window_facts_begin of packages/native/include/window_facts.h. Call it on
     /// the main thread, and window_facts_finish with its read after the main-thread step.
     fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String>;
     /// Reads the order of the window from the window server on the calling thread and returns the frame, the active state,
     /// the window buttons and the webviews of the window as JSON, the form of sp_window_facts of
-    /// native/darwin/src/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window
+    /// packages/native/include/window_facts.h. Call it outside a main-thread step, so the main thread does not wait for the window
     /// server.
     fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String>;
     /// Returns whether some part of the window is visible on screen, the same as sp_window_on_screen of
-    /// native/darwin/src/window_facts.h. Call it on the main thread.
+    /// packages/native/include/window_facts.h. Call it on the main thread.
     fn window_on_screen(&self, window: Handle) -> Result<bool, String>;
     /// Returns the maximum frame rate of the screen that holds the window, the refreshRate of window_facts, or None when the
-    /// window is on no screen; the same as sp_window_refresh_rate of native/darwin/src/window_facts.h, which asks the window server
+    /// window is on no screen; the same as sp_window_refresh_rate of packages/native/include/window_facts.h, which asks the window server
     /// nothing. Call it on the main thread.
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String>;
     /// Reads the AppKit backing color space and ICC fingerprint for one diagnostic query.

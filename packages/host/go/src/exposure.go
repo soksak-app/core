@@ -1366,7 +1366,7 @@ func validateActivationObservation(raw json.RawMessage) error {
 	return nil
 }
 
-// windowFacts is the result of sp_window_facts of native/darwin.
+// windowFacts is the result of sp_window_facts of packages/native.
 type windowFacts struct {
 	ActivationObservation json.RawMessage `json:"activationObservation"`
 	Responder             struct {

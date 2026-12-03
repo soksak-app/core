@@ -1,4 +1,4 @@
-//! The image region of a surface. The implementation is image_region.m of native/darwin.
+//! The image region of a surface. The implementation is image_region.m of packages/native.
 
 use std::ffi::{CStr, CString, c_char, c_void};
 

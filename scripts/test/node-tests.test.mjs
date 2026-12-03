@@ -259,8 +259,8 @@ test("a package whose test script names no file, or whose script cannot be read,
 
 test("the native process identity package exposes its owning tests through Node discovery", { timeout: 120_000 }, () => {
   const root = fileURLToPath(new URL("../..", import.meta.url));
-  const { tests, before } = discoverNodeTests({ root, packages: ["native/darwin/process-identity"] });
-  assert.deepEqual(tests.map((item) => item.name), ["native/darwin/process-identity/tests/package.test.mjs"]);
+  const { tests, before } = discoverNodeTests({ root, packages: ["packages/process-identity"] });
+  assert.deepEqual(tests.map((item) => item.name), ["packages/process-identity/tests/package.test.mjs"]);
   assert.deepEqual(before, []);
 });
 

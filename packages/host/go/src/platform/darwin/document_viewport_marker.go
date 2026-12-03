@@ -2,7 +2,7 @@
 
 package darwin
 
-// The diagnostic viewport marker is implemented by sp_document_viewport_marker in native/darwin.
+// The diagnostic viewport marker is implemented by sp_document_viewport_marker in packages/native.
 
 import (
 	"errors"

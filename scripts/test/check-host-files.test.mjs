@@ -230,18 +230,20 @@ test("host structure audit rejects a language host library whose code or contrac
 test("a prefix audit of the host structure fails when a prefix selects no file", { timeout: 1000 }, async () => {
   const { auditPrefixes } = await import("../check-host-files.mjs");
   const tracked = ["packages/host/go/src/platform/darwin/window.go", "packages/host/tauriv2/src/host.rs", "packages/host/go/src/host.go",
-    "packages/host/rust/src/host.rs", "packages/host/wailsv3/src/host.go", "packages/host/mygo/src/host.go", "native/darwin/src/a.m", "packages/workbench-mygo/src/layout/grid.go",
-    "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", "native/darwin/src/host_api_window.m"];
+    "packages/host/rust/src/host.rs", "packages/host/wailsv3/src/host.go", "packages/host/mygo/src/host.go", "packages/native/src/platform/darwin/a.m", "packages/workbench-mygo/src/layout/grid.go",
+    "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", "packages/native/src/platform/darwin/host_api_window.m"];
   assert.deepEqual(auditPrefixes(tracked), []);
   assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.includes("/platform/darwin/"))), [
     "the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/",
     "the main-thread audit selects no file with the prefix packages/host/wailsv3/src/platform/darwin/bindings/",
+    "the main-thread audit selects no file with the prefix packages/native/src/platform/darwin/host_api_",
+    "the unimplemented-marker check selects no file with the prefix packages/native/src/platform/darwin/",
   ]);
-  assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.startsWith("native/darwin/src/host_api_"))), [
-    "the main-thread audit selects no file with the prefix native/darwin/src/host_api_",
+  assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.startsWith("packages/native/src/platform/darwin/host_api_"))), [
+    "the main-thread audit selects no file with the prefix packages/native/src/platform/darwin/host_api_",
   ]);
-  assert.deepEqual(auditPrefixes(tracked.map((path) => path === "native/darwin/src/host_api_window.m" ? "native/darwin/src/host_api_window.h" : path)), [
-    "the main-thread audit selects no file with the prefix native/darwin/src/host_api_",
+  assert.deepEqual(auditPrefixes(tracked.map((path) => path === "packages/native/src/platform/darwin/host_api_window.m" ? "packages/native/include/host_api_window.h" : path)), [
+    "the main-thread audit selects no file with the prefix packages/native/src/platform/darwin/host_api_",
   ]);
   assert.deepEqual(auditPrefixes(tracked.filter((path) => path !== "packages/host/rust/src/host.rs")), [
     "the unimplemented-marker check selects no file with the prefix packages/host/rust/src/",
@@ -405,14 +407,14 @@ async fn other(app: AppHandle<R, Extra>) -> Result<(), String> {}
 
 test("unimplemented-marker audit reads every product source file and reports a file it cannot read", { timeout: 1000 }, () => {
   const files = {
-    "native/darwin/src/a.m": "// TODO: Implement the panel\n",
+    "packages/native/src/platform/darwin/a.m": "// TODO: Implement the panel\n",
     "packages/host/go/src/a.go": "func f() {}\n",
     "packages/host/go/tests/a_test.go": "// TODO: Implement later\n",
     "packages/host/go/src/platform/windows/unsupported.go": "// not yet implemented\n",
     "packages/workbench-mygo/src/layout/a.go": "// not yet implemented\n",
   };
-  assert.deepEqual(findUnimplementedMarkers(Object.keys(files), (file) => files[file]), ["native/darwin/src/a.m:1: TODO:\\s*Implement",
+  assert.deepEqual(findUnimplementedMarkers(Object.keys(files), (file) => files[file]), ["packages/native/src/platform/darwin/a.m:1: TODO:\\s*Implement",
     "packages/workbench-mygo/src/layout/a.go:1: not yet implemented"]);
-  assert.throws(() => findUnimplementedMarkers(["native/darwin/src/a.m"], () => { throw new Error("EACCES: permission denied"); }),
-    /native\/darwin\/src\/a\.m: EACCES: permission denied/);
+  assert.throws(() => findUnimplementedMarkers(["packages/native/src/platform/darwin/a.m"], () => { throw new Error("EACCES: permission denied"); }),
+    /packages\/native\/src\/platform\/darwin\/a\.m: EACCES: permission denied/);
 });

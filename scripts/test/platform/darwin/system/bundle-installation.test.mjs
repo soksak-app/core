@@ -12,11 +12,11 @@ import { installBundle, prepareBundle } from "../../../../platform/darwin/prepar
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const prepare = (bundle, application) => prepareBundle(bundle, application, { platform: "darwin" });
 
-/** The tool of the installation, built by its make target of native/darwin. */
+/** The tool of the installation, built by its make target of packages/native. */
 function swapTool() {
-  const built = spawnSync("make", ["-s", "-C", join(ROOT, "native", "darwin"), "build-swap-bundle"], { encoding: "utf8" });
+  const built = spawnSync("make", ["-s", "-C", join(ROOT, "packages", "native"), "build-swap-bundle"], { encoding: "utf8" });
   assert.equal(built.status, 0, built.stderr);
-  return join(ROOT, "native", "darwin", "build", "sok-swap-bundle");
+  return join(ROOT, "packages", "native", "build", "sok-swap-bundle");
 }
 
 /** Signs the bundle ad hoc as the build targets do. */

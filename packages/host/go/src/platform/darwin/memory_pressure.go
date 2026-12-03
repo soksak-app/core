@@ -3,7 +3,7 @@
 package darwin
 
 // The memory pressure owner of the process (docs/spec/hosts.md#memory-pressure). The implementation is memory_pressure.m of
-// native/darwin.
+// packages/native.
 
 import (
 	"errors"

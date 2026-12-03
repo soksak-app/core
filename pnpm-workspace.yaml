@@ -4,7 +4,6 @@ packages:
   - packages/workbench/test/runtime
   - apps/*
   - e2e
-  - native/darwin/process-identity
 allowBuilds:
   esbuild: true
   # koffi ships prebuilt binaries for each platform, so its install script, which builds from source, does not run.

@@ -1,4 +1,4 @@
-//! The notification center calls of native/darwin.
+//! The notification center calls of packages/native.
 
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::sync::OnceLock;

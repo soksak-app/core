@@ -70,7 +70,7 @@ body{margin:0;background:transparent;color:var(--fg);word-break:keep-all;
    inline style cuts out only the native surface rectangles, so composited ancestors reveal the native pixels and the whole
    application background is kept. It is absolute in the body, which fills the window and hides its overflow: a fixed background is
    a composited layer of its own, so the rail drawn over it took another window-sized layer
-   (`make -C native/darwin benchmark-page-layers`, variants D and H). */
+   (`make -C packages/native benchmark-page-layers`, variants D and H). */
 body{position:relative}
 .app-background{position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bg)}
 

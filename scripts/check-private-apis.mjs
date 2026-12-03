@@ -1,8 +1,8 @@
 // Checks that the private native API inventory (docs/operations/private-native-apis.md and its translation) agrees with the
 // private framework declarations and with the sources that use them:
 //   node scripts/check-private-apis.mjs
-// The declarations are the headers of native/darwin/src/private/ and native/darwin/process-identity/src/private/launch_services.h.
-// The sources are the C, Objective-C, Go and Rust files of native/darwin and of the hosts (packages/host), without those headers.
+// The declarations are the headers of packages/native/src/platform/darwin/private/ and packages/process-identity/src/platform/darwin/private/launch_services.h.
+// The sources are the C, Objective-C, Go and Rust files of packages/native and of the hosts (packages/host), without those headers.
 //
 // A declared API is a function, a variable, a constant, a type (a typedef, an enum, a class or a protocol), or a method or
 // property of a category, class or protocol. Its names: the identifier; `Owner.selector` for an instance member and
@@ -30,8 +30,8 @@ import { tableCells } from './markdown-table.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const DOCUMENTS = ['docs/operations/private-native-apis.md', 'docs/operations/private-native-apis.ko.md'];
-const HEADER = /^(native\/darwin\/src\/private\/[^/]+\.h|native\/darwin\/process-identity\/src\/private\/launch_services\.h)$/;
-const SOURCE = /^(native\/darwin|packages\/host)\/.*\.(m|mm|c|h|go|rs)$/;
+const HEADER = /^(packages\/native\/src\/platform\/darwin\/private\/[^/]+\.h|packages\/process-identity\/src\/platform\/darwin\/private\/launch_services\.h)$/;
+const SOURCE = /^packages\/(native|process-identity|host)\/.*\.(m|mm|c|h|go|rs)$/;
 const IDENTIFIER = /^[A-Za-z_]\w*$/;
 
 const blank = (text) => text.replace(/[^\n]/g, ' ');

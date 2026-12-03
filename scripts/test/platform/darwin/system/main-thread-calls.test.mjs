@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { auditMainThreadCalls } from "../../../../check-host-files.mjs";
 
-// The fixtures use the paths of the darwin layer of the Wails host and of the headers of native/darwin, which the audit selects.
+// The fixtures use the paths of the darwin layer of the Wails host and of the headers of packages/native, which the audit selects.
 const LAYER = "packages/host/go/src/platform/darwin";
-const HEADER = "native/darwin/src/window_facts.h";
+const HEADER = "packages/native/include/window_facts.h";
 const header = [
   "#import <Cocoa/Cocoa.h>",
   "#include <stdbool.h>",
@@ -25,12 +25,12 @@ const mainThread = [
   "#define ON_MAIN(T, expression) ({ __block T onMainResult; hostRunOnMain(^{ onMainResult = (expression); }); onMainResult; })",
   "#define ON_WORKER(T, expression) ({ __block T onWorkerResult; hostRunOnWorker(^{ onWorkerResult = (expression); }); onWorkerResult; })",
 ].join("\n");
-const base = { [HEADER]: header, ["native/darwin/src/main_thread.h"]: mainThread };
+const base = { [HEADER]: header, ["packages/native/include/main_thread.h"]: mainThread };
 
 test("main-thread audit accepts native dispatch installation and queries without dispatching them", { timeout: 30000 }, async () => {
   const files = {
     ...base,
-    "native/darwin/src/main_thread.h": mainThread + "\n#include <stdbool.h>\nvoid hostInstallMainThread(void (*worker)(void (^)(void)), void (*main)(void (^)(void)));\nvoid hostMainThreadInstalled(bool *worker, bool *main);",
+    "packages/native/include/main_thread.h": mainThread + "\n#include <stdbool.h>\nvoid hostInstallMainThread(void (*worker)(void (^)(void)), void (*main)(void (^)(void)));\nvoid hostMainThreadInstalled(bool *worker, bool *main);",
     [`${LAYER}/ui_queue.go`]: goFile([
       '#include "main_thread.h"',
       'static void install(void) { hostInstallMainThread(0, 0); }',
@@ -43,7 +43,7 @@ test("main-thread audit accepts native dispatch installation and queries without
 test("main-thread audit accepts native startup signal masking without dispatch", { timeout: 30000 }, async () => {
   const files = {
     ...base,
-    "native/darwin/src/signals.h": "int sp_block_async_signals(void);",
+    "packages/native/include/signals.h": "int sp_block_async_signals(void);",
     [`${LAYER}/termination.go`]: goFile('#include "signals.h"', "func prepare() { C.sp_block_async_signals() }"),
   };
   assert.deepEqual(await auditMainThreadCalls(files), []);
@@ -59,7 +59,7 @@ const exported = "//export goWindowClosed\nfunc goWindowClosed() {}\n";
 test("main-thread audit protects registered native callback entries with the same worker boundary", { timeout: 30000 }, async () => {
   const files = {
     ...base,
-    "native/darwin/src/host_callbacks.h": "void sp_host_callback_ready(unsigned long context);",
+    "packages/native/include/host_callbacks.h": "void sp_host_callback_ready(unsigned long context);",
     [`${LAYER}/callbacks.go`]: goFile([
       '#include "main_thread.h"',
       '#include "host_callbacks.h"',
@@ -233,11 +233,11 @@ test("main-thread audit reads the darwin layer of the Go language host library t
 });
 
 const GENERATED_BINDING = "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go";
-const CANONICAL_WRAPPER = "native/darwin/src/host_api_fixture.m";
+const CANONICAL_WRAPPER = "packages/native/src/platform/darwin/host_api_fixture.m";
 function migratedFiles(implementation, body = "func use() { C.main_fixture() }") {
   return {
     ...base,
-    "native/darwin/src/host_api_fixture.h": "void main_fixture(void);",
+    "packages/native/src/platform/darwin/host_api_fixture.h": "void main_fixture(void);",
     [GENERATED_BINDING]: goFile('#include "host_api_fixture.h"', body),
     [CANONICAL_WRAPPER]: '#include "main_thread.h"\n#include "window_facts.h"\n#include "host_api_fixture.h"\n' + implementation,
   };
@@ -263,7 +263,7 @@ test("main-thread audit rejects direct native calls from generated Wails binding
 
 test("main-thread audit enforces registered callback worker boundaries in canonical native wrapper sources", { timeout: 30000 }, async () => {
   const files = migratedFiles('void main_fixture(void) { sp_host_callback_ready(17); }');
-  files["native/darwin/src/host_callbacks.h"] = "void sp_host_callback_ready(unsigned long context);";
+  files["packages/native/include/host_callbacks.h"] = "void sp_host_callback_ready(unsigned long context);";
   files[CANONICAL_WRAPPER] = '#include "host_callbacks.h"\n' + files[CANONICAL_WRAPPER];
   let errors = await auditMainThreadCalls(files);
   assert.equal(errors.length, 1, errors.join("\n"));
@@ -274,7 +274,7 @@ test("main-thread audit enforces registered callback worker boundaries in canoni
 
 test("main-thread audit copies canonical private headers without replacing their declarations", { timeout: 30000 }, async () => {
   const files = migratedFiles('void main_fixture(void) { hostRunOnMain(^{ privateClose(); }); }');
-  files["native/darwin/src/private/fixture.h"] = "void privateClose(void);";
+  files["packages/native/src/platform/darwin/private/fixture.h"] = "void privateClose(void);";
   files[CANONICAL_WRAPPER] = '#include "private/fixture.h"\n' + files[CANONICAL_WRAPPER];
   assert.deepEqual(await auditMainThreadCalls(files), []);
 });

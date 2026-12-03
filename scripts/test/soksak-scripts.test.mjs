@@ -501,14 +501,14 @@ test("window-source audit rejects a source path of another repository component"
 
 test("window-source audit distinguishes expected path literals from source access", { timeout: 1000 }, () => {
   const expected = `import assert from "node:assert/strict";
-assert.deepEqual(calls[1], ["make", "-C", "/work/project/native/darwin", "build"]);`;
+assert.deepEqual(calls[1], ["make", "-C", "/work/project/packages/native", "build"]);`;
   assert.deepEqual(auditE2ESource(expected, "e2e/test/fixture.test.mjs"), []);
 
   for (const source of [
-    'import "../native/darwin/src/private.h";',
-    'readFileSync("/work/project/native/darwin/src/private.h");',
-    'import assert from "node:assert/strict"; assert.deepEqual(actual, readFileSync("/work/project/native/darwin/src/private.h"));',
-    'import assert from "node:assert/strict"; function verify(assert) { assert.deepEqual(actual, ["/work/project/native/darwin/src/private.h"]); }',
+    'import "../packages/native/src/platform/darwin/private.h";',
+    'readFileSync("/work/project/packages/native/src/platform/darwin/private.h");',
+    'import assert from "node:assert/strict"; assert.deepEqual(actual, readFileSync("/work/project/packages/native/src/platform/darwin/private.h"));',
+    'import assert from "node:assert/strict"; function verify(assert) { assert.deepEqual(actual, ["/work/project/packages/native/src/platform/darwin/private.h"]); }',
   ]) {
     const errors = auditE2ESource(source, "e2e/test/fixture.test.mjs");
     assert.equal(errors.length, 1, `${source}: ${JSON.stringify(errors)}`);

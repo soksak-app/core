@@ -1,4 +1,4 @@
-//! Waits for the end of a process. The implementation is process_exit.m of native/darwin. It is included only in
+//! Waits for the end of a process. The implementation is process_exit.m of packages/native. It is included only in
 //! diagnostic builds.
 
 use std::collections::HashMap;

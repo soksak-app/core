@@ -751,7 +751,7 @@ func (c platformCapture) newWindowCapturer() (platform.NewWindowCapturer, error)
 
 // HoldNewWindow sets the hold in a step of the main thread: the native hold sets AppKit state, and the request that starts it runs
 // on a goroutine of the endpoint, from which a native call of the main thread runs its body directly
-// (native/darwin/src/main_thread.h).
+// (packages/native/include/main_thread.h).
 func (c platformCapture) HoldNewWindow() error {
 	capturer, err := c.newWindowCapturer()
 	if err != nil {
@@ -1460,11 +1460,11 @@ type captureStartOptions struct {
 	Plan      CapturePlan
 }
 
-// The largest number of stills that a recording plans (native/darwin/src/capture.h).
+// The largest number of stills that a recording plans (packages/native/include/capture.h).
 const capturePlanLimit = 4096
 
 // parseCapturePlan reads the plan of the stills of a recording, gap and seconds or frames, and refuses it with the messages of the
-// native start (native/darwin/src/capture.h) before any window is held or prepared.
+// native start (packages/native/include/capture.h) before any window is held or prepared.
 func parseCapturePlan(params json.RawMessage) (CapturePlan, error) {
 	var request struct {
 		Gap     json.RawMessage `json:"gap"`

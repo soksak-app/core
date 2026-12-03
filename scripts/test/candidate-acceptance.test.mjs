@@ -13,7 +13,7 @@ const BUNDLES = fileURLToPath(new URL('./fixtures/candidate-bundles/', import.me
 async function rootFixture(t) {
   const root = await mkdtemp(join(tmpdir(), 'soksak-acceptance-files-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const [path, name] of [['packages/plugin-api', '@soksak/plugin-api'], ['native/darwin/process-identity', '@soksak/native-process-identity-darwin'],
+  for (const [path, name] of [['packages/plugin-api', '@soksak/plugin-api'], ['packages/process-identity', '@soksak/native-process-identity-darwin'],
     ['packages/client', '@soksak/client'], ['packages/log-contract', '@soksak/log-contract'], ['packages/window-check', '@soksak/window-check']]) {
     await mkdir(join(root, path), { recursive: true });
     await writeFile(join(root, path, 'package.json'), JSON.stringify({ name, version: '0.0.39' }));

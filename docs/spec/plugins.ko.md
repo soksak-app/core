@@ -16,7 +16,8 @@
 | `packages/client` | 로컬 엔드포인트 클라이언트와 지연 시간 벤치마크 |
 | `packages/host/<name>` | [네이티브 호스트](hosts.ko.md) 라이브러리(코어): Go의 `wailsv3`와 Rust의 `tauriv2` |
 | `apps/<name>` | 애플리케이션 하나: `environment.json`, `runtime/`, 네이티브 진입점과 프레임워크 설정, 테스트 |
-| `native/darwin` | 네이티브 호스트가 사용하는 macOS 공용 라이브러리 |
+| `packages/native` | 네이티브 호스트가 사용하는 공유 native library. Root에 host API 선언과 공유 header가, `src/platform/darwin/`에 macOS 구현이 있다([공유 native library](hosts.ko.md#packagesnative)) |
+| `packages/process-identity` | Sidecar가 정적으로 link하는 process display identity library. `include/`에 공개 header가, `src/platform/darwin/`에 macOS 구현이 있다([process identity](process-identity.ko.md)) |
 | `e2e` | 실행 중인 네이티브 애플리케이션의 창 검사 |
 
 Plugin과 sidecar는 자기 repository에 있다([Repository](#repository)).

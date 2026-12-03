@@ -1,4 +1,4 @@
-//! The keyboard input source calls of native/darwin, which also holds the input source of each role. They are included only
+//! The keyboard input source calls of packages/native, which also holds the input source of each role. They are included only
 //! in diagnostic builds.
 
 use block2::{Block, RcBlock};
@@ -30,7 +30,7 @@ pub fn current() -> Result<(Option<String>, String), String> {
     let identifier = unsafe { CStr::from_ptr(pointer) }
         .to_string_lossy()
         .into_owned();
-    // The role is a static string of the role table of native/darwin, or null.
+    // The role is a static string of the role table of packages/native, or null.
     let role = unsafe { sp_input_source_identifier_role(pointer) };
     let role = (!role.is_null()).then(|| {
         unsafe { CStr::from_ptr(role) }

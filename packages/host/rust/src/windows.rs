@@ -1520,7 +1520,7 @@ impl NewWindowShow for NewWindow<'_> {
 
 /// Puts a new window on the screen. A framework places a new window on the display of the key window of the active
 /// application, which for an application that is not active is a display of another application, so the window goes to the
-/// display of the frontmost window of this application first (native/darwin/src/window_reveal.h). The window is shown after
+/// display of the frontmost window of this application first (packages/native/src/platform/darwin/window_reveal.h). The window is shown after
 /// its first screen is presented (docs/spec/native-host.md#page-start): it is created hidden, put on the screen transparent,
 /// and becomes opaque when the first screen is presented.
 pub fn show_new_window(window: &impl NewWindowShow) -> Result<(), String> {

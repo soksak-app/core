@@ -1,5 +1,5 @@
 // Embeds the version of package.json and the displayName of sidecar.json, and links the core process identity library
-// (docs/spec/process-identity.md): the fixture lives in the core checkout, so the folder native/darwin/process-identity of that
+// (docs/spec/process-identity.md): the fixture lives in the core checkout, so the folder packages/process-identity of that
 // checkout is its pinned build dependency, built with its own Makefile and linked statically.
 use std::path::PathBuf;
 use std::process::Command;
@@ -20,7 +20,7 @@ fn main() {
     println!("cargo:rustc-env=RASTERPROBE_VERSION={version}");
     println!("cargo:rustc-env=RASTERPROBE_DISPLAY_NAME={display}");
 
-    let identity = root.join("../../../../native/darwin/process-identity");
+    let identity = root.join("../../../../packages/process-identity");
     let identity = identity.canonicalize().unwrap_or_else(|error| panic!("{}: {error}", identity.display()));
     println!("cargo:rerun-if-changed={}", identity.join("src").display());
     println!("cargo:rerun-if-changed={}", identity.join("include").display());

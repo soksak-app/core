@@ -1,7 +1,7 @@
 //! Window input watching, webview pointer routing registration, native input delivery and position decision.
 //!
 //! A surface is a native view, so input on a surface is not delivered to the page and only the window receives it.
-//! Pointer routing uses one private WebKit input API in native/darwin.
+//! Pointer routing uses one private WebKit input API in packages/native.
 
 use std::cell::Cell;
 use std::ffi::{CString, c_char, c_void};
@@ -68,7 +68,7 @@ const SP_INPUT_POINTER_HELD: i32 = 6;
 const SP_INPUT_RESIZE_EDGE: i32 = 7;
 const SP_INPUT_INTERRUPTED: i32 = 8;
 
-/// sp_input_held of native/darwin. The state of the attempt that was rejected with SP_INPUT_REJECTED, SP_INPUT_BUTTON_HELD,
+/// sp_input_held of packages/native. The state of the attempt that was rejected with SP_INPUT_REJECTED, SP_INPUT_BUTTON_HELD,
 /// SP_INPUT_POINTER_HELD, SP_INPUT_RESIZE_EDGE or SP_INPUT_INTERRUPTED.
 #[repr(C)]
 pub(super) struct SpInputHeld {

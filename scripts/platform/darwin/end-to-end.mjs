@@ -49,9 +49,9 @@ export async function quitApplication(client, by) {
   throw new Error(`unknown quit path ${JSON.stringify(by)}`);
 }
 
-/** Runs the target `target` of the native library in native/darwin to its end; another status than 0 rejects. */
+/** Runs the target `target` of the native library in packages/native to its end; another status than 0 rejects. */
 export async function runNativeTests(target, { cwd, env, signal } = {}) {
-  const end = await runProgram({ file: 'make', args: ['-C', 'native/darwin', target] }, { cwd, env, stdio: 'inherit', signal });
+  const end = await runProgram({ file: 'make', args: ['-C', 'packages/native', target] }, { cwd, env, stdio: 'inherit', signal });
   if (end.code !== 0) throw new Error(`exited with ${describeEnd(end)}`);
 }
 

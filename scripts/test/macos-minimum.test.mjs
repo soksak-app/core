@@ -13,12 +13,12 @@ test("a linker warning of an object built for a newer macOS version than the lin
   const output = [
     "# github.com/soksak-app/core/packages/host/wailsv3/tests.test",
     newer("/private/var/folders/T/go-link-1/000029.o", "27.0", "14.4"),
-    newer("/core/native/darwin/build/libsoksak-darwin.a[2](capture.o)", "14.4", "11.0"),
+    newer("/core/packages/native/build/libsoksak-darwin.a[2](capture.o)", "14.4", "11.0"),
   ].join("\n");
   assert.deepEqual(linkerWarnings(output), {
     failures: [
       "ld built /private/var/folders/T/go-link-1/000029.o for macOS 27.0, newer than the macOS 14.4 of the link",
-      "ld built /core/native/darwin/build/libsoksak-darwin.a[2](capture.o) for macOS 14.4, newer than the macOS 11.0 of the link",
+      "ld built /core/packages/native/build/libsoksak-darwin.a[2](capture.o) for macOS 14.4, newer than the macOS 11.0 of the link",
     ],
     held: [],
   });

@@ -2,7 +2,7 @@
 
 package darwin
 
-// Records a window. The recording implementation is capture.m of native/darwin. It is included only in diagnostic builds.
+// Records a window. The recording implementation is capture.m of packages/native. It is included only in diagnostic builds.
 
 import (
 	"errors"

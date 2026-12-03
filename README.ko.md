@@ -11,7 +11,8 @@ soksak 배치 라이브러리, 워크벤치 프런트엔드, 플러그인, 애�
 | [`packages/plugin-api`](docs/spec/plugins.ko.md) | 플러그인과 환경 형식 |
 | [`packages/host`](docs/spec/hosts.ko.md) | Go와 Rust language host library, Wails v3와 Tauri v2 framework adapter |
 | [`apps`](apps/README.ko.md) | 브라우저, Wails, Tauri 애플리케이션 |
-| `native/darwin` | macOS 네이티브 공용 라이브러리 |
+| [`packages/native`](docs/spec/hosts.ko.md#packagesnative) | Host의 공유 native library |
+| [`packages/process-identity`](docs/spec/process-identity.ko.md) | Sidecar의 process display identity library |
 | `e2e` | 실행 중인 네이티브 애플리케이션의 창 검사 |
 
 플러그인과 사이드카는 자기 repository에 있다([Repository](docs/spec/plugins.ko.md#repository)).

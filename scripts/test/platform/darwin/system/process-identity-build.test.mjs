@@ -11,7 +11,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY = fileURLToPath(new URL("../../../../../", import.meta.url));
-const PACKAGE = "native/darwin/process-identity";
+const PACKAGE = "packages/process-identity";
 
 test("make build creates its build folder in a clean checkout", { timeout: 60000 }, (t) => {
   const checkout = mkdtempSync(join(tmpdir(), "soksak-process-identity-"));

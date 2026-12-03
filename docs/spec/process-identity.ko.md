@@ -2,7 +2,7 @@
 
 선언된 child process는 domain runtime을 초기화하기 전에 LaunchServices display name을 등록한다. Process 선언은 완전한 표시 identity URI를 제공한다. 표시 identity는 package name, dependency key, executable path, executable basename과 별개다. Process는 executable path와 bundle identity를 바꾸지 않는다.
 
-Core는 macOS 구현을 `native/darwin/process-identity` 경로의 versioned private package `@soksak/native-process-identity-darwin` (version `0.0.20`)로 제공한다. Sidecar repository는 이를 Git subdirectory dependency (`path:/native/darwin/process-identity`)로 pin한다. `os` 선언은 `darwin`이다. 다른 운영체제는 설치하거나 compile하지 않고 caller도 Darwin build에서만 호출한다. Package `prepare` script가 static library, public C header, relocatable pkg-config metadata를 만든다. Sidecar build system은 이를 명시적 build dependency로 소비해 정적으로 link한다. 결과 executable은 이 package, static library, core checkout path에 runtime 의존성이 없다. pkg-config link flags에는 필요한 macOS system framework가 유지된다.
+Core는 macOS 구현을 공개 header가 `include/`에 있는 package `packages/process-identity`의 `src/platform/darwin/`에 두고, 이를 versioned private package `@soksak/native-process-identity-darwin` (version `0.0.20`)로 제공한다. Sidecar repository는 이를 Git subdirectory dependency (`path:/packages/process-identity`)로 pin한다. `os` 선언은 `darwin`이다. 다른 운영체제는 설치하거나 compile하지 않고 caller도 Darwin build에서만 호출한다. Package `prepare` script가 static library, public C header, relocatable pkg-config metadata를 만든다. Sidecar build system은 이를 명시적 build dependency로 소비해 정적으로 link한다. 결과 executable은 이 package, static library, core checkout path에 runtime 의존성이 없다. pkg-config link flags에는 필요한 macOS system framework가 유지된다.
 
 Sidecar의 host-supplied `display_name`은 선언된 `displayName` URI `soksak://sidecar/<id>`와 정확히 같아야 한다. Public function:
 
