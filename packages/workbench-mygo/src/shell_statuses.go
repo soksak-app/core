@@ -247,9 +247,13 @@ func (s *Shell) gridState() (any, error) {
 	if s.plane == nil {
 		return nil, nil
 	}
-	// The plane is the rectangle of the plane in the window: the frame that drew it gave the grid the size of the plane (drawWork).
-	origin := s.planeOrigin()
-	plane := layout.Rect{X: origin.X, Y: origin.Y, W: s.plane.Width(), H: s.plane.Height()}
+	// The plane is the rectangle of the plane in the window: the frame that drew it gave the grid the size of the plane (drawWork). A
+	// frame that drew the settings tab or the project home in its place shows no plane, so the rectangle is empty.
+	plane := layout.Rect{}
+	if s.drawnPlaneShown() {
+		origin := s.planeOrigin()
+		plane = layout.Rect{X: origin.X, Y: origin.Y, W: s.plane.Width(), H: s.plane.Height()}
+	}
 	status := gridStatus{Width: s.plane.Width(), Height: s.plane.Height(), Gap: s.plane.Gap(),
 		Minimum: gridMinimum{Width: s.plane.MinWidth(), Height: s.plane.MinHeight()}, Plane: plane,
 		Lines: map[string][]float64{"x": linePositions(s.plane, "x"), "y": linePositions(s.plane, "y")}, Cards: []gridCardStatus{},

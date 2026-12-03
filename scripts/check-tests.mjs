@@ -18424,6 +18424,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1779",
+    implementation: [
+      { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "if s.drawnPlaneShown() {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "const shown = !settingsTabFront() && document.body.dataset.screen !== \"home\";" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/grid_shown_test.go", id: "TestTheGridReportsNoShownPlaneWhileTheSettingsTabIsInFront" },
+      { file: "packages/workbench/test/group-commands.test.mjs", id: "core.grid reports no pane while the settings tab is in front" },
+    ],
+    expected: "core.grid reports the empty plane and no pane while the settings tab or the project home is in front, on every host.",
+    levels: ["unit"],
+  },
+  {
     id: "F1778",
     implementation: [{ file: "packages/workbench-mygo/src/statusbar.go", symbol: "func (s *Shell) statusCards() int {" }],
     tests: [{ file: "packages/workbench-mygo/tests/status_bar_test.go", id: "TestTheStatusBarCardCountLeavesOutTheSideNames" }],
@@ -19362,7 +19375,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/home.go", symbol: "later(s, \"core.home.open\"" },
       { file: "packages/workbench-mygo/src/plane_verify.go", symbol: "func (s *Shell) seatRecord(record *VerifyRecord, answer any, declared bool) error {" },
       { file: "e2e/input-probe.mjs", symbol: "export async function readyRasterProbe(" },
-      { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "plane := layout.Rect{X: origin.X, Y: origin.Y, W: s.plane.Width(), H: s.plane.Height()}" },
+      { file: "packages/workbench-mygo/src/shell_statuses.go", symbol: "plane = layout.Rect{X: origin.X, Y: origin.Y, W: s.plane.Width(), H: s.plane.Height()}" },
       { file: "packages/workbench/host-calls.js", symbol: 'const SIDECAR_SENDS = new Set(["sidecarSend", "viewSidecarSend"]);' },
       { file: "packages/workbench-mygo/src/events.go", symbol: "var sidecarSends = map[string]bool{\"sidecarSend\": true, \"viewSidecarSend\": true}" },
       { file: "e2e/raster-probe.mjs", symbol: "export function reopenedSession(before) {" },

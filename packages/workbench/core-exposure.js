@@ -317,6 +317,9 @@ function gridState() {
   // The rectangles that the plane draws: below the headers of the group cards, and the fullscreen layout of a fullscreen group card.
   const rects = drawnCardRects();
   const fullscreen = fullscreenCard();
+  // The settings tab or the project home in front of the plane shows no card of it, so no card has a pane and the plane is empty. The
+  // screen of the body is the screen that the page shows (screenOfWindow).
+  const shown = !settingsTabFront() && document.body.dataset.screen !== "home";
   let pane = 0;
   // The cards of the grid in workbench order (docs/spec/groups.md#status-and-queries); a card that has no element yet is not reported.
   const cards = tree.order().filter(({ node }) => !node).map(({ id }) => {
@@ -326,7 +329,7 @@ function gridState() {
     const rect = rects.get(card.id);
     const tabs = tabsOf(card);
     // A card that a fullscreen card hides shows no head and no pane (docs/spec/example-model.md#card-fullscreen).
-    const drawn = !el.hidden && el.querySelector(".chrome__acts") !== null;
+    const drawn = shown && !el.hidden && el.querySelector(".chrome__acts") !== null;
     return {
       fullscreen: card.id === fullscreen,
       id: card.id, x: rect.x, y: rect.y, w: rect.w, h: rect.h,
@@ -357,7 +360,8 @@ function gridState() {
   const lines = (axis) => grid.lines(axis).map((_, k) => grid.boundaryPos(axis, k));
   return {
     fullscreen,
-    width: grid.width, height: grid.height, gap: grid.gap, minimum: { width: grid.minWidth, height: grid.minHeight }, plane: planeOrigin(),
+    width: grid.width, height: grid.height, gap: grid.gap, minimum: { width: grid.minWidth, height: grid.minHeight },
+    plane: shown ? planeOrigin() : { x: 0, y: 0, w: 0, h: 0 },
     lines: { x: lines("x"), y: lines("y") }, cards, groups,
   };
 }

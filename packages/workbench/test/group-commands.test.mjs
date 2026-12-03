@@ -536,3 +536,15 @@ test("a layout that stores no focused card shows no ring", { timeout: 5000 }, as
   assert.equal(plane.focused(), null, "a layout whose focused card left it focuses another card");
   arrange();
 });
+
+// While the settings tab is in front the window shows no card of the plane, so core.grid reports no pane for any card, as for a card
+// that a fullscreen card hides (docs/spec/example-model.md#card-fullscreen), and the mygo host reports the same values.
+test("core.grid reports no pane while the settings tab is in front", { timeout: 5000 }, async () => {
+  arrange();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await run("core.settings.open");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const cards = (await status("core.grid")).cards;
+  for (const card of cards) assert.equal(card.pane, null, `${card.id} reports the pane ${card.pane} while the settings tab is in front`);
+  await run("core.settings.close");
+});

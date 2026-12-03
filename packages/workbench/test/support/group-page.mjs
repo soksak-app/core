@@ -68,6 +68,9 @@ begin({ common: {}, open: [], projects: [{ id: "prj-aaaaaa", root: "/work/projec
   { id: "spc-bbbbbb", title: "SPACE2", layout: { focusedId: "card-8", named: 0, windowSidebars: {}, sidebars: {}, lastCard: 10, leader: "card-10",
     state: { root: box("card-10", "그룹 1", "card-8", [[0.5, content("card-8", [view("tab-ooooo1", PLAIN)])], [0.5, content("card-9", [view("tab-ooooo2", PLAIN)])]]) } } },
 ], activeSpaceId: "spc-aaaaaa", named: 2 }] });
+// The tests adopt the plane of the project themselves, so the page shows the work screen, as the start document marks it when it draws a
+// plane (screenOfWindow).
+document.body.dataset.screen = "workspace";
 
 /** Shows three cards in a row, card-1, card-2 and card-3, whose first two are the group card-4 with the default group name of number 1, with card-1 focused. */
 export function arrange() {
