@@ -364,10 +364,13 @@ jobs:
         env:
           npm_config_offline: 'true'
         run: make -C core test-headless-owners
-      # The Linux build links GTK 3 and WebKitGTK 4.1 for Tauri, and GTK 4 and WebKitGTK 6.0 for Wails v3
-      # (docs/spec/hosts.md#linux-state).
+      # The Linux build links GTK 3 and WebKitGTK 4.1 for Tauri, for Wails v3 with its gtk3 build tag, and for the
+      # shared native library, which also links Xlib, XInput2, the XCB extensions and json-glib (LINUX_PACKAGES in
+      # packages/native/Makefile, docs/spec/hosts.md#linux-state).
       - name: Install the system libraries of the Linux build
-        run: sudo apt-get install --yes libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-4-dev libwebkitgtk-6.0-dev
+        run: >-
+          sudo apt-get install --yes libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
+          libx11-dev libxi-dev libx11-xcb-dev libxcb1-dev libxcb-composite0-dev libxcb-res0-dev libjson-glib-dev
       - name: Check the Linux build
         run: make -C core check-linux-build
       - name: Reject lockfile changes

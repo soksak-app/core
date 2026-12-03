@@ -255,11 +255,21 @@ test('the linux-node job checks the Linux build after it installs the system lib
   const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
   const build = list.findIndex((step) => step.name === 'Check the Linux build');
   assert.ok(libraries >= 0, 'linux-node does not install the system libraries of the Linux build');
-  for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libgtk-4-dev', 'libwebkitgtk-6.0-dev']) {
+  // The shared native library links the pkg-config packages of LINUX_PACKAGES in packages/native/Makefile; each needs its development package.
+  for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libx11-dev', 'libxi-dev', 'libx11-xcb-dev', 'libxcb1-dev',
+    'libxcb-composite0-dev', 'libxcb-res0-dev', 'libjson-glib-dev']) {
     assert.match(list[libraries].text, new RegExp(`\\b${name.replaceAll('.', '\\.')}\\b`), `linux-node does not install ${name}`);
   }
   assert.ok(build > libraries, 'linux-node does not check the Linux build after it installs the system libraries');
   assert.match(list[build].text, /run: make -C core check-linux-build$/m);
+});
+
+test('make check-linux-build builds the shared native library before the Rust host library reads soksak-linux.pc', { timeout: 10_000 }, () => {
+  const output = execFileSync('make', ['-n', 'check-linux-build'], { cwd: ROOT, encoding: 'utf8' });
+  const native = output.search(/make[^\n]* -C packages\/native( |$)/m);
+  const cargo = output.search(/ check --locked --all-targets -p soksak-host /);
+  assert.ok(native >= 0, `check-linux-build does not build packages/native:\n${output}`);
+  assert.ok(cargo > native, `check-linux-build checks the Rust host library before it builds packages/native:\n${output}`);
 });
 
 test('make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target', { timeout: 10_000 }, () => {
