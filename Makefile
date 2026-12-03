@@ -385,9 +385,9 @@ check-windows-build: copy-sok-json
 
 # Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
 # crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. An operation without a Linux
-# implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The Tauri application includes
-# the core frontend at compile time, so it is staged.
-check-linux-build: check-cargo copy-frontend-tauriv2
+# implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The applications embed the core
+# frontend at compile time, so it is staged.
+check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
 	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@for package in go wailsv3 mygo; do \
 	  for tags in '' diagnostics; do \
@@ -404,6 +404,12 @@ check-linux-build: check-cargo copy-frontend-tauriv2
 	@echo "START: Tauri application cargo check --bins --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --bins --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application for linux"
+	@echo "START: Wails application go build -tags \"$(WAILS_DEBUG_TAGS)\""
+	@go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: Wails application for linux"
+	@echo "START: mygo application go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: mygo application for linux"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.
