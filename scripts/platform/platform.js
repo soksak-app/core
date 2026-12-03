@@ -30,6 +30,11 @@ async function implementation(operation, platform) {
   return selected;
 }
 
+/** The system that runs the script, as a value of process.platform: `darwin`, `linux` or `win32`. */
+export function currentSystem({ platform = process.platform } = {}) {
+  return platform;
+}
+
 /** Metadata uses the runtime key that selects a sidecar release; it does not require live process lookup. */
 export function releasePlatform({ platform = process.platform, arch = process.arch } = {}) {
   const os = releaseSystems.get(platform);

@@ -28,7 +28,7 @@ test('the expected tests of each committed language case are the tests that its 
 
 test('each committed case of a compiled language declares its build, so the limit of the case measures only the test', async () => {
   const manifest = JSON.parse(await readFile(new URL('../language-test-cases.json', import.meta.url), 'utf8'));
-  const compiled = discoverLanguageCases(manifest).filter(({ language }) => ['rust', 'go', 'objective-c'].includes(language));
+  const compiled = discoverLanguageCases(manifest).filter(({ language }) => ['rust', 'go', 'objective-c', 'c'].includes(language));
   assert.deepEqual(compiled.filter(({ build }) => build === undefined).map(({ id }) => id), []);
 });
 
@@ -89,4 +89,11 @@ test('an Objective-C or shell test declares a PASS line for each call of its wri
   const shell = readFileSync(new URL('./fixtures/language-test-manifest/pass-counter.txt', import.meta.url), 'utf8');
   assert.deepEqual(declared('shell', shell), { tests: 2 });
   assert.match(declared('shell', `${shell}for tool in a b; do\n  printf 'PASS: %s\\n' "$tool"\ndone\n`).reason, /in a loop/);
+});
+
+test('a C test declares a PASS line for each call of its writer and each line that writes one, and a loop leaves the count open', () => {
+  const c = 'static void check(bool ok, const char *text) {\n    printf(ok ? "PASS: %s\\n" : "FAIL: %s\\n", text);\n}\n\nint main(void) {\n'
+    + '    check(true, "a while (b)");\n    check(true, "c");\n    puts("PASS: d");\n}\n';
+  assert.deepEqual(declared('c', c), { tests: 3 });
+  assert.match(declared('c', c.replace('    check(true, "c");', '    while (more()) check(true, "c");')).reason, /in a loop/);
 });

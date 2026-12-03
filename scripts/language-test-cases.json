@@ -57,6 +57,7 @@
     {
       "id": "objc-appearance",
       "language": "objective-c",
+      "system": "darwin",
       "timeoutMs": 30000,
       "command": "./packages/native/build/appearance_test",
       "args": [],
@@ -66,6 +67,20 @@
       "testFiles": ["packages/native/tests/platform/darwin/appearance_test.m"],
       "dependencyFiles": ["packages/native/Makefile"],
       "buildFlags": ["clang -fblocks -fmodules -mmacosx-version-min=$(MACOS_MINIMUM)", "Cocoa WebKit"]
+    },
+    {
+      "id": "c-ui-queue",
+      "language": "c",
+      "system": "linux",
+      "timeoutMs": 30000,
+      "command": "./packages/native/build/linux/ui_queue_test",
+      "args": [],
+      "build": { "command": "make", "args": ["-C", "packages/native", "build-test", "TEST=ui_queue_test"], "timeoutMs": 600000 },
+      "expectedTests": 2,
+      "implementationFiles": ["packages/native/src/platform/linux/ui_queue.c"],
+      "testFiles": ["packages/native/tests/platform/linux/ui_queue_test.c"],
+      "dependencyFiles": ["packages/native/Makefile"],
+      "buildFlags": ["cc -std=gnu11 -fPIC -Wall -Werror -O2", "gtk+-3.0 webkit2gtk-4.1 x11"]
     },
     {
       "id": "shell-build-environment",

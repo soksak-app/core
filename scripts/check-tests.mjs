@@ -14,6 +14,7 @@ const languages = {
   rust: new Set([".rs"]),
   go: new Set([".go"]),
   "objective-c": new Set([".m"]),
+  c: new Set([".c"]),
   "native-interface": new Set([".h"]),
   declaration: new Set([".json"]),
   // A build declaration is a Makefile, which has no extension, or the Cargo manifest of the Rust workspace and its profiles.
@@ -249,6 +250,13 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Darwin signal masks", "objective-c", ["packages/native/src/platform/darwin/signals.m"], ["packages/native/tests/platform/darwin/signals_test.m"], { sharedTests: true }),
   lane("Darwin main-thread dispatch", "objective-c", ["packages/native/src/platform/darwin/main_thread.m"], ["packages/native/tests/platform/darwin/main_thread_test.m"], { sharedTests: true }),
   lane("Darwin UI queue", "objective-c", ["packages/native/src/platform/darwin/ui_queue.m"], ["packages/native/tests/platform/darwin/ui_queue_test.m"], { sharedTests: true }),
+  lane("Linux main-thread dispatch", "c", ["packages/native/src/platform/linux/main_thread.c", "packages/native/src/platform/linux/host_api_ui_queue.c"], ["packages/native/tests/platform/linux/main_thread_test.c", "packages/native/tests/platform/linux/host_callbacks_test.c"], { sharedTests: true }),
+  lane("Linux host callbacks", "c", ["packages/native/src/platform/linux/host_callbacks.c"], ["packages/native/tests/platform/linux/host_callbacks_test.c"], { sharedTests: true }),
+  lane("Linux UI queue", "c", ["packages/native/src/platform/linux/ui_queue.c"], ["packages/native/tests/platform/linux/ui_queue_test.c", "packages/native/tests/platform/linux/support/event_wait.c"], { sharedTests: true }),
+  lane("Linux signal masks", "c", ["packages/native/src/platform/linux/signals.c"], ["packages/native/tests/platform/linux/signals_test.c"], { sharedTests: true }),
+  lane("Linux X11 display", "c", ["packages/native/src/platform/linux/x11_display.c"], ["packages/native/tests/platform/linux/x11_display_test.c"], { sharedTests: true }),
+  lane("Linux operations that are not implemented", "c", ["packages/native/src/platform/linux/unsupported.c"], ["packages/native/tests/platform/linux/unsupported_test.c", "packages/native/tests/platform/linux/host_api_symbols_test.c"], { sharedTests: true }),
+  lane("Linux native interfaces", "native-interface", ["packages/native/src/platform/linux/*.h"], ["packages/native/tests/platform/linux/**/*.c", "packages/native/tests/platform/linux/support/*.h"], { testLanguage: "c", sharedTests: true, testExtensions: new Set([".c", ".h"]) }),
   lane("Darwin process exit", "objective-c", ["packages/native/src/platform/darwin/process_exit.m"], ["packages/native/tests/platform/darwin/process_exit_test.m"], { sharedTests: true }),
   lane("Darwin application log", "objective-c", ["packages/native/src/platform/darwin/application_log.m"], ["packages/native/tests/platform/darwin/application_log_test.m"], { sharedTests: true }),
   lane("Darwin event ring", "objective-c", ["packages/native/src/platform/darwin/event_ring.m"], ["packages/native/tests/platform/darwin/event_ring_test.m", "packages/native/tests/platform/darwin/event_gate_wait_test.m", "packages/native/tests/platform/darwin/event_wake_early_test.m"], { sharedTests: true }),
@@ -22820,7 +22828,7 @@ function topLevelBlocks(text, head) {
  * The number of tests that a language case runs, counted from the declarations of its test files in the way that the adapter of
  * its language counts results (scripts/language-test-adapters.mjs): a passed or failed top-level `test()` of node:test, a
  * `#[test]` function without `#[ignore]`, a Go test function that the `-run` or `-test.run` pattern selects, and a `PASS:` line of an
- * Objective-C or shell test, written once by each call of the function that writes it or by each line that writes it. Returns
+ * Objective-C, C or shell test, written once by each call of the function that writes it or by each line that writes it. Returns
  * `{ tests }`, or `{ reason }` when the declarations do not fix the count, such as a test declared in a loop or a subtest.
  */
 export function declaredLanguageCaseTests({ language, args = [], testFiles = [] }, readText) {
@@ -22860,7 +22868,7 @@ export function declaredLanguageCaseTests({ language, args = [], testFiles = [] 
         if (/\bt\.Run\(/.test(block[2])) return { reason: `${file}:${line(block.index)} ${block[1]} runs subtests, which go test -json reports as tests` };
         tests += 1;
       }
-    } else if (language === "objective-c" || language === "shell") {
+    } else if (language === "objective-c" || language === "c" || language === "shell") {
       const writers = topLevelBlocks(text, language === "shell" ? "([\\w]+)\\(\\)\\s*" : "static\\s+\\w+\\s+(\\w+)\\s*\\([^)]*\\)\\s*")
         .filter((block) => /PASS:/.test(block[2]));
       let outside = text;

@@ -234,8 +234,26 @@ for (const phase of ['test', 'build']) {
 test('discovers all supported language cases, each with its own explicit limit', () => {
   const cases = discoverLanguageCases({ cases: SUPPORTED_LANGUAGES.filter((language) => language !== 'application').map((language) => ({ id: language, language, ...program() })) });
   assert.deepEqual(cases.map(({ language, timeoutMs }) => [language, timeoutMs]), [
-    ['js-ts', 30_000], ['rust', 30_000], ['go', 30_000], ['objective-c', 30_000], ['shell', 30_000],
+    ['js-ts', 30_000], ['rust', 30_000], ['go', 30_000], ['objective-c', 30_000], ['c', 30_000], ['shell', 30_000],
   ]);
+});
+
+test('a case of another system is reported as not run with its system, and the cases of the running system run', { timeout: 30_000 }, async () => {
+  const result = await runLanguageCases(discoverLanguageCases({ cases: [
+    { id: 'here', language: 'shell', system: 'linux', ...program('--stdout', output('pass-required.txt')) },
+    { id: 'there', language: 'shell', system: 'darwin', ...program('--signal', 'SIGKILL') },
+  ] }), { system: 'linux' });
+  assert.equal(result.status, 'pass');
+  assert.equal(result.cases.find((item) => item.id === 'here').status, 'pass');
+  const there = result.cases.find((item) => item.id === 'there');
+  assert.equal(there.status, 'not-run');
+  assert.equal(there.actual.status, 'not-run');
+  assert.deepEqual(there.errors, []);
+  assert.equal(there.reason, 'the case runs on darwin, not on linux');
+  const none = await runLanguageCases(discoverLanguageCases({ cases: [{ id: 'there', language: 'shell', system: 'darwin', ...program() }] }),
+    { system: 'linux' });
+  assert.equal(none.status, 'fail', 'a run in which no case runs on this system proves nothing');
+  assert.throws(() => discoverLanguageCases({ cases: [{ id: 'x', language: 'c', system: 'plan9', ...program() }] }), /case x.system must be one of darwin, linux, win32/);
 });
 
 test('refuses a case without its own limit and names the case', () => {
@@ -254,6 +272,7 @@ test('parses each language result and rejects zero, skipped, and crashed outcome
   assert.deepEqual(parseLanguageResult('rust', 'test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;', ''), { tests: 2, failed: 0, skipped: 0, cancelled: 0, todo: 0 });
   assert.equal(parseLanguageResult('go', '{"Action":"pass","Test":"TestOne"}\n{"Action":"pass","Test":"TestTwo"}', '').tests, 2);
   assert.equal(parseLanguageResult('objective-c', 'PASS: first\nPASS: second', '').tests, 2);
+  assert.deepEqual(parseLanguageResult('c', 'PASS: first\nFAIL: second', ''), { tests: 2, failed: 1, skipped: 0, cancelled: 0, todo: 0 });
   assert.deepEqual(parseLanguageResult('shell', 'PASS: first\nFAIL: second\nSKIP: third\nCANCEL: fourth\nTODO: fifth', ''), {
     tests: 2, failed: 1, skipped: 1, cancelled: 1, todo: 1,
   });

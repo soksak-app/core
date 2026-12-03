@@ -139,7 +139,8 @@ test("portable repeat-go forwards the explicitly selected internal macOS minimum
 
 test("the native library compiles and declares in its pkg-config file the macOS minimum of the Makefile", { timeout: 60000 }, () => {
   const expand = (variables) => {
-    const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
+    // SYSTEM=Darwin selects the macOS build target on any system that runs the check.
+    const result = spawnSync("make", ["-n", "-B", "-C", "packages/native", "SYSTEM=Darwin", ...variables, "build"], { cwd: root, encoding: "utf8", timeout: 30000 });
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stderr);
     return result.stdout.replace(/\\\n/g, " ").split("\n");

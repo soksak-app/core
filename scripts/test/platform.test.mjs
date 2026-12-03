@@ -4,7 +4,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { applicationArtifact, applicationExecutables, crashReports, listProcesses, openApplication, PlatformOperationNotImplemented, processExecutable,
+import { applicationArtifact, applicationExecutables, crashReports, currentSystem, listProcesses, openApplication, PlatformOperationNotImplemented, processExecutable,
   processFolderRoot, processServices, processStacks, quitApplication, releaseKey, releasePlatform, runNativeTests, waitForLockRelease } from '../platform/platform.js';
 import { processExecutable as linuxProcessExecutable } from '../platform/linux/process-executable.mjs';
 
@@ -61,6 +61,11 @@ test('release platform keys match declared operating systems and architectures',
   }
   assert.throws(() => releasePlatform({ platform: 'unknown', arch: 'arm64' }), /unavailable/);
   assert.throws(() => releasePlatform({ platform: 'darwin', arch: 'unknown' }), /unavailable/);
+});
+
+test('the current system is the process platform that the selector receives', { timeout: 10000 }, () => {
+  for (const platform of ['darwin', 'linux', 'win32']) assert.equal(currentSystem({ platform }), platform);
+  assert.ok(['darwin', 'linux', 'win32'].includes(currentSystem()));
 });
 
 test('the macOS application artifact gives neutral executables and its release key', { timeout: 10000 }, async () => {

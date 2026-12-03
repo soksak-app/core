@@ -1,4 +1,12 @@
-# Shared native library for macOS.
+# Shared native library for macOS and Linux.
+#
+# On Linux, make builds the sources in src/platform/linux/ into the shared object build/libsoksak-linux.so on GTK 3, WebKitGTK 4.1
+# and X11, and generates build/soksak-linux.pc in the same way as soksak-darwin.pc (the Linux rules at the end of this file):
+#
+#   make          build/libsoksak-linux.so, build/soksak-linux.pc
+#   make test     runs the checks of tests/platform/linux/ one at a time on one Xvfb display that xvfb-run starts and ends
+#
+# The rest of this comment describes the macOS targets.
 #
 # Builds the shared sources in src/platform/darwin/ into one static library and generates soksak-darwin.pc so that the applications
 # that use it find the header and library locations through pkg-config. The locations are absolute paths of the build
@@ -122,7 +130,13 @@ CFLAGS     := -arch $(ARCH) -fblocks -fmodules -Wall -Werror -O2 $(MINIMUM)
 
 .PHONY: build-host-callback-worker build-host-callback-abi build build-swap-bundle test test-app benchmark-site-cost test-capture-stop-intake test-app-activation test-app-virtual-ime test-app-input-reference-readiness test-app-activation-backspace test-app-activation-backspace-repeat build-ime-activation-target test-ime-cli test-app-activation-backspace-reference test-ime-source-restoration test-ime-wire-document benchmark benchmark-document benchmark-page-layers benchmark-occlusion benchmark-view-processes benchmark-region-cost benchmark-webview-resize-cadence build-test repeat repeat-suite clean pkgconfig-current
 
+# The build and test targets build and run the implementation of the system that runs make; the Linux rules are at the end.
+SYSTEM := $(shell uname -s)
+.DEFAULT_GOAL := build
+
+ifneq ($(SYSTEM),Linux)
 build: $(LIBRARY) $(PKGCONFIG) $(SWAP_BUNDLE)
+endif
 
 build-swap-bundle: $(SWAP_BUNDLE)
 
@@ -447,8 +461,10 @@ export NATIVE_TEST_EVIDENCE
 # The shared cases of the view page insertion, which the plugin-api test and the native tests run (docs/spec/plugin-processes.md, rule 4).
 VIEW_PAGE_CASES := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../packages/plugin-api/contract/view-page.json)
 
+ifneq ($(SYSTEM),Linux)
 test: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))
 	@node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(NATIVE_TESTS)
+endif
 
 test-app: $(addprefix $(BUILD)/,$(call executables,$(NATIVE_E2E_TESTS)))
 	@node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(NATIVE_E2E_TESTS)
@@ -544,8 +560,10 @@ test-ime-wire-document: $(BUILD)/ime_wire_document_test
 	@$(BUILD)/ime_wire_document_test
 
 # Builds the one test executable TEST=<name>_test for a caller that runs it under a limit of its own (scripts/language-test-cases.json).
+ifneq ($(SYSTEM),Linux)
 build-test: $(BUILD)/$(TEST)
 	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
+endif
 
 # PARALLEL starts that many copies of the test in each run, so a failure that appears only under load is repeated through
 # this target; a run fails when one of its copies fails.
@@ -620,3 +638,73 @@ $(BUILD)/host_test_api_test: tests/platform/darwin/host_test_api_test.m $(HOST_T
 
 test-host-test: build-host-test $(BUILD)/host_test_api_test
 	@$(BUILD)/host_test_api_test
+
+# The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
+# purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1 and
+# Xlib, and its failure ends make with its message.
+ifeq ($(SYSTEM),Linux)
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11
+LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
+ifneq ($(.SHELLSTATUS),0)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 and Xlib)
+endif
+LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
+LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
+LINUX_BUILD     := $(BUILD)/linux
+LINUX_OBJECTS   := $(LINUX_SOURCES:src/platform/linux/%.c=$(LINUX_BUILD)/%.o)
+LINUX_LIBRARY   := $(BUILD)/libsoksak-linux.so
+LINUX_PKGCONFIG := $(BUILD)/soksak-linux.pc
+LINUX_CFLAGS    := -std=gnu11 -fPIC -Wall -Werror -O2 -I$(CURDIR)/include -I$(CURDIR)/src/platform/linux $(LINUX_FLAGS)
+# The file of the names of the host API declaration, one per line, that the export check reads.
+LINUX_HOST_API_NAMES := $(LINUX_BUILD)/host_api_names.txt
+
+build: $(LINUX_LIBRARY) $(LINUX_PKGCONFIG)
+
+$(LINUX_BUILD)/%.o: src/platform/linux/%.c $(wildcard include/*.h src/platform/linux/*.h) Makefile
+	@mkdir -p $(@D)
+	@$(CC) $(LINUX_CFLAGS) -c $< -o $@
+
+# -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
+# the link instead of the load.
+$(LINUX_LIBRARY): $(LINUX_OBJECTS)
+	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -o $@
+
+$(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
+	@printf '%s\n' \
+	  'shared_library=$(LINUX_LIBRARY)' \
+	  'Name: soksak-linux' \
+	  'Description: Shared Linux window, webview, and surface layout code on GTK 3, WebKitGTK 4.1 and X11' \
+	  'Version: 0.0.64' \
+	  'Requires.private: $(LINUX_PACKAGES)' \
+	  'Cflags: -I$(CURDIR)/include' \
+	  'Libs: -L$(BUILD) -lsoksak-linux' > $@.next
+	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
+
+$(LINUX_HOST_API_NAMES): host_api.json Makefile
+	@mkdir -p $(@D)
+	@node -e 'const m=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const n of [...m.core,...m.diagnostics])console.log(n)' host_api.json > $@
+
+# The Linux tests in the order they run, as NATIVE_TESTS lists the macOS tests.
+NATIVE_LINUX_TESTS = main_thread_test \
+  host_callbacks_test \
+  ui_queue_test \
+  signals_test \
+  x11_display_test \
+  unsupported_test \
+  host_api_symbols_test
+
+$(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
+	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
+
+$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c tests/platform/linux/support/event_wait.c $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< tests/platform/linux/support/event_wait.c -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+
+# Builds the one Linux test executable TEST=<name>_test, as build-test of macOS does.
+build-test: $(LINUX_BUILD)/$(TEST)
+	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
+
+# xvfb-run starts one Xvfb display with a display number that no other server uses, runs the tests on it one at a time through
+# the test runner, and ends the server and removes its authority file when the runner ends.
+test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
+	@xvfb-run -a -s '-screen 0 1280x800x24' node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS)
+endif
