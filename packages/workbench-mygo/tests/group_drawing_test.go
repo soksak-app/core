@@ -655,26 +655,32 @@ func TestTheRenameFieldOfAGroupTakesThePlaceOfItsName(t *testing.T) {
 	f.settle()
 	palette := f.palette()
 	name, header := f.box("core.group.name", "card-2"), f.box("core.group.header", "card-2")
-	// The ink of a text row runs from the first to the last point that stands nearer the text color than the ground of the row: the
-	// header for the name, and the selection, which covers the whole value when the field opens, for the field.
+	// The ink of a text is the box of the points of the left half of its box that stand nearer the color of the text than the ground:
+	// fg2 on the header for the name, and fg on the selection, which covers the whole value when the field opens, for the field. Each
+	// text is judged against its own color, so its antialiased edges count alike in both, and every row counts, so the box does not
+	// depend on which strokes one row cuts.
 	distance := func(a, b color.RGBA) int {
 		d := func(x, y uint8) int { return (int(x) - int(y)) * (int(x) - int(y)) }
 		return d(a.R, b.R) + d(a.G, b.G) + d(a.B, b.B)
 	}
-	ink := func(box ui.Rect, ground color.RGBA) float32 {
-		y := box.Y + box.H/2
-		first, last := float32(-1), float32(-1)
-		for x := box.X; x < box.X+box.W/2; x++ {
-			if p := f.pixelOf(x, y); distance(p, opaque(palette.Fg)) < distance(p, ground) {
-				if first < 0 {
-					first = x
+	ink := func(box ui.Rect, text, ground color.RGBA) (float32, float32) {
+		x0, y0, x1, y1 := float32(-1), float32(-1), float32(-1), float32(-1)
+		for y := box.Y; y < box.Y+box.H; y++ {
+			for x := box.X; x < box.X+box.W/2; x++ {
+				if p := f.pixelOf(x, y); distance(p, text) < distance(p, ground) {
+					if x0 < 0 || x < x0 {
+						x0 = x
+					}
+					if y0 < 0 {
+						y0 = y
+					}
+					x1, y1 = max(x1, x), y
 				}
-				last = x
 			}
 		}
-		return last - first
+		return x1 - x0, y1 - y0
 	}
-	before := ink(name, f.pixelOf(name.X+name.W-2, name.Y+name.H/2))
+	beforeW, beforeH := ink(name, opaque(palette.Fg2), f.pixelOf(name.X+name.W-2, name.Y+name.H/2))
 	f.run(t, "core.rename.begin", `{"kind": "group", "id": "card-2"}`)
 	f.settle()
 	field, after := f.box("core.rename.input", ""), f.box("core.group.header", "card-2")
@@ -688,8 +694,10 @@ func TestTheRenameFieldOfAGroupTakesThePlaceOfItsName(t *testing.T) {
 	// The scan of the field starts inside its outline.
 	inner := f.box("core.rename.input", "")
 	inner.X, inner.W = inner.X+palette.BorderWidth+1, inner.W-2*palette.BorderWidth-2
-	if during := ink(inner, opaque(mixed(palette.Focus, palette.Bg, token("rename-selection-mix")/100))); math.Abs(float64(during-before)) > 1 {
-		t.Errorf("the text of the name is %v wide and %v in the rename field: the field does not keep the size of the name", before, during)
+	inner.Y, inner.H = inner.Y+palette.BorderWidth+1, inner.H-2*palette.BorderWidth-2
+	duringW, duringH := ink(inner, opaque(palette.Fg), opaque(mixed(palette.Focus, palette.Bg, token("rename-selection-mix")/100)))
+	if math.Abs(float64(duringW-beforeW)) > 1 || math.Abs(float64(duringH-beforeH)) > 1 {
+		t.Errorf("the text of the name is %vx%v and %vx%v in the rename field: the field does not keep the size of the name", beforeW, beforeH, duringW, duringH)
 	}
 	// The field selects its whole value when it opens; the selection is the color that covers most of the start of its text row, which
 	// the name of two letters and more fills.
