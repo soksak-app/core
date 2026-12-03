@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1794-4: `make check-platform-files` reports a Rust OS condition in any form outside `platform/<os>/` and an OS condition of `platform/platform.rs` on an item other than `mod` or `use`; the Rust host and the command line select their platform implementation only through those items.
 - F1792-5: The `linux-node` job of CI installs the system libraries of the Linux build and runs `make check-linux-build`.
 - F1792-3: `make check-linux-build` stages the frontend of the Wails and mygo applications and builds both for Linux.
 - F1792-9: The make target of the prepare of `native/darwin/process-identity` is `build-on-darwin`, which starts with a declared verb.

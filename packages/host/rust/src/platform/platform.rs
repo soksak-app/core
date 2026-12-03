@@ -111,19 +111,28 @@ pub struct WindowFactsRead {
 }
 
 #[cfg(target_os = "macos")]
-impl Drop for WindowFactsRead {
-    fn drop(&mut self) {
-        darwin::release_window_facts(self);
-    }
-}
-
-#[cfg(target_os = "macos")]
 #[path = "darwin/darwin.rs"]
 mod darwin;
 
 #[cfg(windows)]
 #[path = "windows/windows.rs"]
 mod windows;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/linux.rs"]
+mod linux;
+
+// `current` returns the implementation of the current operating system. `end_on_exception` runs body where a thread, a
+// main-thread step or a blocking task of the host starts; on macOS an Objective-C exception that leaves body ends the process
+// with the record of an uncaught exception (docs/spec/diagnostics.md), and the other platforms throw no such exception.
+#[cfg(target_os = "macos")]
+pub use darwin::{current, end_on_exception};
+
+#[cfg(windows)]
+pub use windows::{current, end_on_exception};
+
+#[cfg(target_os = "linux")]
+pub use linux::{current, end_on_exception};
 
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
@@ -1507,23 +1516,3 @@ pub type OutputEnd = Box<dyn Fn() + Send + Sync>;
 
 /// What `native_event_wake` returns.
 pub type NativeEventWait = Box<dyn FnMut() -> Result<(), String> + Send>;
-
-/// Runs body where a thread, a main-thread step or a blocking task of the host starts. On macOS an Objective-C exception that
-/// leaves body ends the process with the record of an uncaught exception (docs/spec/diagnostics.md); the other platforms throw
-/// no such exception.
-pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
-    #[cfg(target_os = "macos")]
-    return darwin::end_on_exception(body);
-    #[cfg(not(target_os = "macos"))]
-    body()
-}
-
-/// Returns the implementation of the current operating system.
-pub fn current() -> Result<&'static dyn Platform, String> {
-    #[cfg(target_os = "macos")]
-    return Ok(&darwin::Darwin);
-    #[cfg(windows)]
-    return Ok(&windows::Windows);
-    #[cfg(not(any(target_os = "macos", windows)))]
-    Err("no platform implementation is registered".into())
-}

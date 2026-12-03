@@ -19,6 +19,11 @@ pub mod surface_drawing;
 
 /// The operating system key of the sidecar folders of the installation (docs/spec/installation.md).
 #[cfg(target_os = "macos")]
-pub const SIDECAR_OS: &str = "darwin";
-#[cfg(not(target_os = "macos"))]
-pub const SIDECAR_OS: &str = "linux";
+#[path = "darwin/installation.rs"]
+mod installation;
+
+#[cfg(windows)]
+#[path = "windows/installation.rs"]
+mod installation;
+
+pub use installation::SIDECAR_OS;

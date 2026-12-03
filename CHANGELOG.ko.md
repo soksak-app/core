@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1794-4: `make check-platform-files`는 `platform/<os>/` 밖의 모든 형태의 Rust 운영체제 조건과, `platform/platform.rs`에서 `mod`나 `use`가 아닌 항목의 운영체제 조건을 보고한다. Rust host와 command line은 그 항목으로만 platform 구현을 고른다.
 - F1792-5: CI의 `linux-node` job이 Linux build의 system library를 설치하고 `make check-linux-build`를 실행한다.
 - F1792-3: `make check-linux-build`가 Wails와 mygo application의 frontend를 stage하고 둘을 Linux용으로 빌드한다.
 - F1792-9: `native/darwin/process-identity`의 prepare의 make target은 선언된 동사로 시작하는 `build-on-darwin`이다.
