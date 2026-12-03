@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-44: 검증: lavapipe를 쓰는 Xvfb 아래 `sok-gpuikit`의 page는 menu bar 아래의 GPUI 창을 왼쪽 위 모서리부터 채운다.
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
 - F1798-20-16: Linux native library는 축소와 확장을 막는 seal을 한 memfd의 descriptor에서 image region의 frame을 받아, seal, 크기, raster, scale을 검사하고 자기가 가진 저장소로 복사해 창의 frame clock의 다음 paint에서 그린다. specification은 Linux image token(`memfd`, persistent socket에서 `SCM_RIGHTS`로 보냄)을 정한다.
 - F1798-44: Linux에서 공유 native library는 wry child web view의 container인 foreign `GdkWindow`를 감싼 `GtkWindow`에 대해, container를 GPUI 창 안에서 옮기는 대신 그 최상위 창을 배치하고, 올리고, focus를 주고, 다시 쌓고, 투명하게 한다. reveal은 main web view의 paint에서 끝나고, 창 사실은 최상위 창의 frame, content, on-screen 상태를 읽는다.

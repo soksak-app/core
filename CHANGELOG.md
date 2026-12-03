@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-44: Validation: the page of `sok-gpuikit` under Xvfb with lavapipe fills the GPUI window below its menu bar from the top left corner.
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
 - F1798-20-16: The Linux native library takes the frames of an image region from the descriptor of a memfd sealed against shrinking and growing, checks its seals, size, raster and scale, copies it into storage that it owns and paints it at the next paint of the frame clock of the window; the specification defines the Linux image token (`memfd`, sent as `SCM_RIGHTS` on the persistent socket).
 - F1798-44: On Linux the shared native library places, raises, focuses, restacks and makes transparent the top-level window of a `GtkWindow` around a foreign `GdkWindow`, the container of a wry child web view, instead of moving the container inside the GPUI window; its reveal ends at the paint of the main web view, and its facts read the frame, the content and the on-screen state of the top-level window.
