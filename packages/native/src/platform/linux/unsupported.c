@@ -191,14 +191,11 @@ void nativeWebviewHidden(void *view, bool hidden) { unsupported("nativeWebviewHi
 bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWebviewNavigate"); }
 
 // host_api_window.h
-char *main_sp_screens(void) { unsupported("main_sp_screens"); }
 char *main_sp_window_color_space_facts(uintptr_t window) { unsupported("main_sp_window_color_space_facts"); }
-bool main_sp_window_content_size(uintptr_t window, double *out) { unsupported("main_sp_window_content_size"); }
 char *main_sp_window_hit(uintptr_t window, double x, double y) { unsupported("main_sp_window_hit"); }
 bool main_sp_window_lower(uintptr_t window) { unsupported("main_sp_window_lower"); }
 bool main_sp_window_move(uintptr_t window, double x, double y) { unsupported("main_sp_window_move"); }
 bool main_sp_window_raise(uintptr_t window) { unsupported("main_sp_window_raise"); }
-long main_sp_window_refresh_rate(uintptr_t window) { unsupported("main_sp_window_refresh_rate"); }
 void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_release_dialogs"); }
 void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
     unsupported("nativeDialogAnswer");

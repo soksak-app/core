@@ -728,6 +728,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   capture_test \
   capture_recording_test \
   window_facts_test \
+  window_screens_test \
   event_ring_test \
   observe_test \
   memory_pressure_test \
@@ -768,6 +769,8 @@ LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
 $(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/window_keyboard_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
 # The check of the placement of a new window divides the screen of Xvfb into two RandR monitors.
 $(LINUX_BUILD)/window_place_new_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xrandr)
+# The check of the refresh rate gives the CRTC of Xvfb modes of known rates through RandR.
+$(LINUX_BUILD)/window_screens_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xrandr)
 
 $(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@

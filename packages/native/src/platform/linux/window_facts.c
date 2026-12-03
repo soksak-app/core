@@ -772,18 +772,8 @@ static bool addOrder(JsonBuilder *builder, long orderWindow, char **failure) {
     return true;
 }
 
-char *sp_window_facts_finish(void *read, long orderWindow, char **error) {
-    *error = NULL;
-    if (read == NULL) {
-        *error = failureText("there is no read of the window facts to finish");
-        return NULL;
-    }
-    JsonBuilder *builder = read;
-    if (!addOrder(builder, orderWindow, error)) {
-        g_object_unref(builder);
-        return NULL;
-    }
-    json_builder_end_object(builder);
+// Returns the JSON text of the root of builder, which the caller frees with sp_facts_free, and releases builder.
+static char *builderText(JsonBuilder *builder) {
     JsonNode *root = json_builder_get_root(builder);
     g_object_unref(builder);
     gchar *json = json_to_string(root, FALSE);
@@ -797,6 +787,21 @@ char *sp_window_facts_finish(void *read, long orderWindow, char **error) {
     return text;
 }
 
+char *sp_window_facts_finish(void *read, long orderWindow, char **error) {
+    *error = NULL;
+    if (read == NULL) {
+        *error = failureText("there is no read of the window facts to finish");
+        return NULL;
+    }
+    JsonBuilder *builder = read;
+    if (!addOrder(builder, orderWindow, error)) {
+        g_object_unref(builder);
+        return NULL;
+    }
+    json_builder_end_object(builder);
+    return builderText(builder);
+}
+
 char *sp_window_facts(void *handle, void *surfaceView) {
     long orderWindow = 0;
     char *error = NULL;
@@ -804,4 +809,115 @@ char *sp_window_facts(void *handle, void *surfaceView) {
     char *text = read != NULL ? sp_window_facts_finish(read, orderWindow, &error) : NULL;
     if (text == NULL) reportFailure("window facts", error);
     return text;
+}
+
+// The realized GtkWindow of handle with an X window of GDK, or NULL.
+static GtkWidget *realizedWindow(void *handle) {
+    GtkWidget *window = handle;
+    if (window == NULL || !GTK_IS_WINDOW(window)) return NULL;
+    GdkWindow *native = gtk_widget_get_window(window);
+    return native != NULL && GDK_IS_X11_WINDOW(native) ? window : NULL;
+}
+
+// Sets *area to the rectangle of the realized window on the screen and *width and *height to the size of its content, in the units
+// of GDK. A window of GDK gives the position and the size that GDK keeps from the configure events of the X server, in root
+// coordinates for a toplevel, so the read asks the X server nothing; a GtkWindow around a foreign GdkWindow gives the frame and the
+// size of its top-level window, which the X server answers (foreignFrame). Returns false and sets *failure (freed with free) when
+// the X server answers a read with an error.
+static bool windowArea(GtkWidget *window, GdkRectangle *area, int *width, int *height, char **failure) {
+    GdkWindow *native = gtk_widget_get_window(window);
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, failure)) return false;
+    if (foreignTop != 0)
+        return foreignFrame(gdkConnection(native), foreignTop, gdk_window_get_scale_factor(native), area, width, height, failure);
+    gdk_window_get_position(native, &area->x, &area->y);
+    area->width = *width = gdk_window_get_width(native);
+    area->height = *height = gdk_window_get_height(native);
+    return true;
+}
+
+long sp_window_refresh_rate(void *handle) {
+    GtkWidget *window = realizedWindow(handle);
+    if (window == NULL) return 0;
+    GdkRectangle area;
+    int width = 0, height = 0;
+    char *failure = NULL;
+    if (!windowArea(window, &area, &width, &height, &failure)) {
+        reportFailure("window refresh rate", failure);
+        return 0;
+    }
+    GdkDisplay *display = gtk_widget_get_display(window);
+    int index = displayIndex(display, &area);
+    if (index < 0) return 0;
+    // GDK keeps the refresh rate of each monitor from the mode of its CRTC, which it reads again at each RRScreenChangeNotify of
+    // the X server, in millihertz, and gives 0 when the mode has no dot clock, as the mode of Xvfb has none.
+    GdkMonitor *monitor = gdk_display_get_monitor(display, index);
+    int millihertz = gdk_monitor_get_refresh_rate(monitor);
+    if (millihertz <= 0) {
+        reportFailure("window refresh rate", failureText("the X server reports no refresh rate of monitor %d (%s)", index,
+            gdk_monitor_get_model(monitor) != NULL ? gdk_monitor_get_model(monitor) : "no model"));
+        return 0;
+    }
+    return (millihertz + 500) / 1000;
+}
+
+bool sp_window_content_size(void *handle, double *out) {
+    GtkWidget *window = realizedWindow(handle);
+    if (window == NULL) return false;
+    GdkRectangle area;
+    int width = 0, height = 0;
+    char *failure = NULL;
+    if (!windowArea(window, &area, &width, &height, &failure)) {
+        reportFailure("window content size", failure);
+        return false;
+    }
+    out[0] = width;
+    out[1] = height;
+    return true;
+}
+
+static void addRect(JsonBuilder *builder, const GdkRectangle *rect) {
+    json_builder_begin_object(builder);
+    addMember(builder, "x");
+    json_builder_add_int_value(builder, rect->x);
+    addMember(builder, "y");
+    json_builder_add_int_value(builder, rect->y);
+    addMember(builder, "width");
+    json_builder_add_int_value(builder, rect->width);
+    addMember(builder, "height");
+    json_builder_add_int_value(builder, rect->height);
+    json_builder_end_object(builder);
+}
+
+char *sp_screens(void) {
+    GdkDisplay *display = gdk_display_get_default();
+    if (display == NULL || !GDK_IS_X11_DISPLAY(display)) {
+        sp_log_error("display list", "no X11 display is open");
+        return NULL;
+    }
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_array(builder);
+    // The monitors in the order of gdk_display_get_monitor, the order whose index the window facts give as display.
+    for (int index = 0; index < gdk_display_get_n_monitors(display); index++) {
+        GdkMonitor *monitor = gdk_display_get_monitor(display, index);
+        GdkRectangle geometry, workarea;
+        gdk_monitor_get_geometry(monitor, &geometry);
+        gdk_monitor_get_workarea(monitor, &workarea);
+        json_builder_begin_object(builder);
+        addMember(builder, "x");
+        json_builder_add_int_value(builder, geometry.x);
+        addMember(builder, "y");
+        json_builder_add_int_value(builder, geometry.y);
+        addMember(builder, "width");
+        json_builder_add_int_value(builder, geometry.width);
+        addMember(builder, "height");
+        json_builder_add_int_value(builder, geometry.height);
+        addMember(builder, "scale");
+        json_builder_add_int_value(builder, gdk_monitor_get_scale_factor(monitor));
+        addMember(builder, "visible");
+        addRect(builder, &workarea);
+        json_builder_end_object(builder);
+    }
+    json_builder_end_array(builder);
+    return builderText(builder);
 }

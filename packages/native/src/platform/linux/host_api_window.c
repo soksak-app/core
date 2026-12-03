@@ -115,3 +115,37 @@ bool main_sp_window_on_screen(uintptr_t window) {
     hostRunOnMain(onScreenOnMain, &call);
     return call.onScreen;
 }
+
+typedef struct {
+    uintptr_t window;
+    double *out;
+    long rate;
+    bool read;
+} windowReadCall;
+
+static void refreshRateOnMain(void *context) {
+    windowReadCall *call = context;
+    call->rate = sp_window_refresh_rate((void *)call->window);
+}
+long main_sp_window_refresh_rate(uintptr_t window) {
+    windowReadCall call = {.window = window};
+    hostRunOnMain(refreshRateOnMain, &call);
+    return call.rate;
+}
+
+static void contentSizeOnMain(void *context) {
+    windowReadCall *call = context;
+    call->read = sp_window_content_size((void *)call->window, call->out);
+}
+bool main_sp_window_content_size(uintptr_t window, double *out) {
+    windowReadCall call = {.window = window, .out = out};
+    hostRunOnMain(contentSizeOnMain, &call);
+    return call.read;
+}
+
+static void screensOnMain(void *context) { *(char **)context = sp_screens(); }
+char *main_sp_screens(void) {
+    char *screens = NULL;
+    hostRunOnMain(screensOnMain, &screens);
+    return screens;
+}

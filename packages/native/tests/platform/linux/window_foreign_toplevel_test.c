@@ -9,6 +9,7 @@
 #include "host_api_webview.h"
 #include "host_api_window.h"
 #include "support/event_wait.h"
+#include "support/foreign_window.h"
 #include "support/main_window.h"
 #include "window_facts.h"
 #include "window_reveal.h"
@@ -96,31 +97,6 @@ static long requestedOpacity(Window window) {
     return opacity;
 }
 
-// Sets the foreign GdkWindow of the container as the window of the GtkWindow at its realize, as wry does.
-static void realizeForeign(GtkWidget *widget, gpointer data) { gtk_widget_set_window(widget, g_object_ref(data)); }
-
-// Wraps the container X window, a child of top, in a GtkWindow the way wry does and gives the GtkWindow its content after the
-// realize, as wry adds its box after it: the box and the web view of window, which mainWindowCreate made. A box that is added
-// before the realize would be realized in the GdkWindow that GtkWindow made for itself, which no one maps.
-static void makeContainer(GtkWindow *window, Window top, int x, int y, int width, int height) {
-    Window container = XCreateSimpleWindow(display(), top, x, y, width, height, 0, 0, 0);
-    XMapWindow(display(), container);
-    GdkWindow *foreign = gdk_x11_window_foreign_new_for_display(gdk_display_get_default(), container);
-    g_signal_connect_data(window, "realize", G_CALLBACK(realizeForeign), foreign, (GClosureNotify)g_object_unref, 0);
-    GtkWidget *box = g_object_ref(gtk_bin_get_child(GTK_BIN(window)));
-    gtk_container_remove(GTK_CONTAINER(window), box);
-    gtk_widget_set_has_window(GTK_WIDGET(window), TRUE);
-    gtk_widget_realize(GTK_WIDGET(window));
-    gtk_container_add(GTK_CONTAINER(window), box);
-    g_object_unref(box);
-    gtk_widget_show_all(GTK_WIDGET(window));
-    gtk_window_move(window, x, y);
-    gdk_window_resize(gtk_widget_get_window(GTK_WIDGET(window)), width, height);
-    GtkAllocation allocation = {0, 0, width, height};
-    gtk_widget_size_allocate(GTK_WIDGET(window), &allocation);
-    XSync(display(), False);
-}
-
 static bool active(void *window) { return gtk_window_is_active(window); }
 static bool anyActive(void) {
     GList *toplevels = gtk_window_list_toplevels();
@@ -167,9 +143,9 @@ int main(int argc, char **argv) {
     // The container of the main web view and a second container in the same top-level window above it, as wry makes one for each
     // child web view.
     mainWindow main = mainWindowCreate(MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT, page("#00ff00"));
-    makeContainer(main.window, top, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
+    foreignContainer(main.window, top, MAIN_X, MAIN_Y, MAIN_WIDTH, MAIN_HEIGHT);
     mainWindow side = mainWindowCreate(SIDE_X, MAIN_Y, 200, 200, page("#0000ff"));
-    makeContainer(side.window, top, SIDE_X, MAIN_Y, 200, 200);
+    foreignContainer(side.window, top, SIDE_X, MAIN_Y, 200, 200);
     check(gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(main.window))) == GDK_WINDOW_FOREIGN,
           "the GdkWindow of the container is a foreign window");
     long mainPlace = childIndex(top, xid(main.window));
@@ -291,13 +267,8 @@ int main(int argc, char **argv) {
 
     XDestroyWindow(client, foreign);
     XCloseDisplay(client);
-    // wry sets the foreign GdkWindow without naming the GtkWindow as its widget, which the unrealize of a destroyed GtkWindow
-    // asserts, so the check names it before mainWindowEnd destroys the containers. GDK sends the foreign window of a destroyed
-    // GtkWindow WM_DELETE_WINDOW, as a window manager would, and warns that it receives that event for a window that is no
-    // top-level window of its own. The top-level window outlives the containers, because a GtkWindow whose foreign window the X
-    // server destroyed ends the process with an X error at its destroy.
-    gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(main.window)), main.window);
-    gdk_window_set_user_data(gtk_widget_get_window(GTK_WIDGET(side.window)), side.window);
+    foreignContainerEnd(main.window);
+    foreignContainerEnd(side.window);
     mainWindowEnd();
     XDestroyWindow(framework, top);
     XCloseDisplay(framework);

@@ -64,7 +64,9 @@ char *sp_window_color_space_facts(void *window);
 // view is the view that holds the container of the surface hosts. Returns NULL when there is no window or view is not in it.
 char *sp_window_hit(void *window, void *view, double x, double y);
 
-// Displays [{x, y, width, height, scale}], screen coordinates.
+// Displays [{x, y, width, height, scale, visible}], screen coordinates; visible is the area {x, y, width, height} that the system
+// leaves to windows. On Linux the displays are the monitors of GDK in the order of the display index of sp_window_facts, visible
+// is the work area of the monitor, and a missing X11 display returns NULL with its reason in the application log.
 char *sp_screens(void);
 
 // Moves the top left of the window frame to screen coordinates (x, y).
@@ -110,7 +112,11 @@ void sp_facts_free(char *text);
 
 // Returns the maximum frame rate of the screen that holds the window, the refreshRate of sp_window_facts, or 0 when the window is
 // on no screen or there is no window. It asks the window server nothing, so a read on the main thread waits for no other process:
-// the step of a drag reads it at every step (docs/spec/endpoint.md). Call it on the main thread.
+// the step of a drag reads it at every step (docs/spec/endpoint.md). Call it on the main thread. On Linux the screen is the
+// monitor that holds most of the window at the call, with the rate that GDK keeps from the mode of its CRTC, and a window that is
+// not realized is no window. A monitor whose mode reports no rate, as the mode of Xvfb, also gives 0 and writes that reason to the
+// application log, as does a read that fails. The X server is asked only for a GtkWindow around a foreign GdkWindow, whose
+// top-level window GDK does not follow.
 long sp_window_refresh_rate(void *window);
 
 // Returns whether some part of the window is visible on screen: AppKit reports neither a window that other windows
@@ -120,7 +126,9 @@ bool sp_window_on_screen(void *window);
 
 // Writes the width and the height of the content view of the window, in points, to out[0] and out[1]: the content size that a
 // resize event of the window records (docs/spec/logging.md#entrances). Returns false, and writes nothing, when there is no window
-// or it has no content view.
+// or it has no content view. On Linux the content is the X window of a realized GtkWindow, or the top-level window of a GtkWindow
+// around a foreign GdkWindow, in the units of GDK; a read of the X server that fails returns false and writes its reason to the
+// application log.
 bool sp_window_content_size(void *window, double *out);
 
 // Calls changed on the main thread each time the occlusion state of the window changes
