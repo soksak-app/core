@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
+- F1798-44: On Linux the shared native library places, raises, focuses, restacks and makes transparent the top-level window of a `GtkWindow` around a foreign `GdkWindow`, the container of a wry child web view, instead of moving the container inside the GPUI window; its reveal ends at the paint of the main web view, and its facts read the frame, the content and the on-screen state of the top-level window.
 - F1798-43: On Linux the file watch of the Rust host library reports no opening, read or close of a watched entry: notify 9.0 asks inotify only for creations, removals, renames, writes and attribute changes. Before, each read of `log-policy.json` started another policy load until the process could not start threads, and each listing of the plugins folder notified the folder watch again.
 - F1798-20-14: On Linux the native library and the Rust host library record windows (`diagnostics.capture.start` and `stop`): stills are taken from the composited pixmaps at the gap of the plan and written as LZ4 frames with `stills.jsonl` and an sRGB profile, `display-link.json` states `unavailable` because the X server reports no refresh of the display, and the library links liblz4, zlib and lcms2.
 - F1798-30: The Go Linux module returns the reason of a refused key.

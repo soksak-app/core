@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-44: Linux에서 공유 native library는 wry child web view의 container인 foreign `GdkWindow`를 감싼 `GtkWindow`에 대해, container를 GPUI 창 안에서 옮기는 대신 그 최상위 창을 배치하고, 올리고, focus를 주고, 다시 쌓고, 투명하게 한다. reveal은 main web view의 paint에서 끝나고, 창 사실은 최상위 창의 frame, content, on-screen 상태를 읽는다.
 - F1798-43: Linux에서 Rust host library의 file watch는 감시하는 항목을 열거나 읽거나 닫는 것을 보고하지 않는다. notify 9.0이 inotify에 생성, 삭제, rename, 쓰기, attribute 변경만 요청한다. 이전에는 `log-policy.json`을 읽을 때마다 정책 load가 하나 더 시작되어 process가 thread를 시작하지 못할 때까지 늘었고, plugins 폴더 목록을 읽을 때마다 폴더 감시가 다시 알렸다.
 - F1798-20-14: Linux에서 native library와 Rust host library가 창을 녹화한다(`diagnostics.capture.start`와 `stop`). still은 계획의 gap마다 composited pixmap에서 찍어 `stills.jsonl`과 sRGB profile과 함께 LZ4 frame으로 쓰고, X server가 display의 refresh를 보고하지 않으므로 `display-link.json`은 `unavailable`을 적으며, library는 liblz4, zlib, lcms2를 link한다.
 - F1798-30: Go Linux module이 거부된 key의 이유를 돌려준다.
