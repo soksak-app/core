@@ -277,7 +277,7 @@ func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 		t.Fatalf("the unit px stands at %+v, outside the number box %+v", unit, box)
 	}
 	f.click("core.settings-tab.number-value", "acme.gap")
-	f.tester.Key(ui.Super, ui.KeyA)
+	f.tester.Key(ui.Cmd, ui.KeyA)
 	f.tester.Type("7")
 	f.tester.Key(0, ui.KeyEnter)
 	f.settle()
@@ -291,7 +291,7 @@ func TestTheValueOfASliderIsAnEditableNumberBox(t *testing.T) {
 func TestANumberBoxRefusesATextThatIsNotANumber(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Slider","label":"Gap","key":"gap","default":4,"min":0,"max":10,"step":1,"unit":"px"}`)
 	f.click("core.settings-tab.number-value", "acme.gap")
-	f.tester.Key(ui.Super, ui.KeyA)
+	f.tester.Key(ui.Cmd, ui.KeyA)
 	f.tester.Type("abc")
 	f.tester.Key(0, ui.KeyEnter)
 	// The refusal is an error of the display path, which settle takes as a failure, so the test reads the errors itself.

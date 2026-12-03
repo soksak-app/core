@@ -317,7 +317,7 @@ func TestATitleIsSavedWhenTheFieldSubmits(t *testing.T) {
 		return ""
 	}
 	f.click("core.settings-tab.set-title", "title:set-1")
-	f.tester.Key(ui.Super, ui.KeyA)
+	f.tester.Key(ui.Cmd, ui.KeyA)
 	f.tester.Type("둘")
 	f.settle()
 	if savedTitle() == "둘" {
