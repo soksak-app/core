@@ -460,7 +460,7 @@ test-go-linux: build-native
 	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
 	@echo "START: Go host library Linux platform tests under Xvfb"
 	@for diagnostic in '' diagnostics; do \
-	  xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env CGO_ENABLED=0 go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
+	  xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
 	    -ldflags "-r $$(dirname "$$(pkg-config --variable=shared_library soksak-linux)")" ./src/platform/linux/ || exit 1; \
 	done
 	@echo "PASS: Go host library Linux platform tests under Xvfb"
