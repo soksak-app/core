@@ -566,16 +566,19 @@ impl Platform for Linux {
         ticket: u64,
         ready: Box<dyn Fn(bool)>,
     ) -> Result<(), String> {
-        unsupported::begin_layout(window, ticket, ready)
+        layout::begin(window, ticket, ready);
+        Ok(())
     }
     fn commit_layout(&self, window: Handle, ticket: u64) -> Result<bool, String> {
-        unsupported::commit_layout(window, ticket)
+        Ok(layout::commit(window, ticket))
     }
     fn cancel_layout(&self, window: Handle) -> Result<(), String> {
-        unsupported::cancel_layout(window)
+        layout::cancel(window);
+        Ok(())
     }
     fn cancel_layout_ticket(&self, window: Handle, ticket: u64) -> Result<(), String> {
-        unsupported::cancel_layout_ticket(window, ticket)
+        layout::cancel_ticket(window, ticket);
+        Ok(())
     }
     fn join_view(
         &self,
@@ -585,7 +588,7 @@ impl Platform for Linux {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
-        unsupported::join_view(window, ticket, view, presented, ended)
+        layout::join_view(window, ticket, view, presented, ended)
     }
     fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
         layout::watch_ends(ended)
@@ -601,7 +604,7 @@ impl Platform for Linux {
         Ok(())
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
-        unsupported::main_presentation(view)
+        layout::main_presentation(view)
     }
     fn after_settled(
         &self,
@@ -609,24 +612,27 @@ impl Platform for Linux {
         present: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        unsupported::after_settled(window, present, done)
+        layout::after_settled(window, present, done);
+        Ok(())
     }
     fn after_refresh(
         &self,
         window: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        unsupported::after_refresh(window, done)
+        layout::after_refresh(window, done);
+        Ok(())
     }
     fn inject_settled_failure(&self) -> Result<(), String> {
-        unsupported::inject_settled_failure()
+        layout::inject_settled_failure();
+        Ok(())
     }
     fn after_presentation(
         &self,
         view: &PlatformWebview,
         done: Box<dyn Fn()>,
     ) -> Result<(), String> {
-        unsupported::after_presentation(view, done)
+        layout::after_presentation(view, done)
     }
     fn after_drawn(
         &self,
@@ -634,7 +640,7 @@ impl Platform for Linux {
         ticket: u64,
         done: Box<dyn Fn(Result<(), String>)>,
     ) -> Result<(), String> {
-        unsupported::after_drawn(window, ticket, done)
+        layout::after_drawn(window, ticket, done)
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
