@@ -39,7 +39,7 @@ fn invalid_json_closes_connection() {
 
 ## 애플리케이션 메뉴
 
-두 호스트는 하나의 표로 애플리케이션 메뉴를 구성하므로 한쪽에만 있는 메뉴 항목은 결함이다. `title` 항목의 제목은 선택된 언어에서 온다. `system` 항목은 프레임워크가 제공하는 제목과 단축키를 유지한다(번들이 표의 언어들을 현지화로 선언하므로 시스템이 관리하는 제목도 같은 언어를 따른다). `system` 행의 키는 프레임워크가 제공하는 단축키이며 window check는 그 키를 비교하고 제목은 있는지만 확인한다. AppKit은 메뉴를 validate할 때마다 `undo:`·`redo:` action 항목의 제목을 undo manager에서 다시 정하므로 undo와 redo는 `system` 항목이다. 전체 화면 항목은 각 framework의 토글 항목이며, 단축키 `ctrl+cmd+f`로 AppKit의 `toggleFullScreen:` action을 실행하고, 전체 화면에 들어가기만 하는 항목이 아니다. 키는 `host.menu` 보고 형식을 쓴다. 지원 언어는 표의 언어 열이다 — 현재 `ko`·`en` 이며 새 언어는 워크벤치의 언어 선언과 함께 열을 추가해 확장한다. 언어는 일반 설정 `language`다. `auto` 는 시스템 언어의 주 태그를 지원 집합에서 찾고 없는 시스템 언어는 기본 언어 `en` 으로 내려간다. 페이지는 처음 사용 전과 변경마다 유효 언어를 호스트에 보낸다(`set_menu_language`). 그 전에 호스트는 같은 대응과 대비로 시스템 언어에서 메뉴를 구성한다.
+두 호스트는 하나의 표로 애플리케이션 메뉴를 구성하므로 한쪽에만 있는 메뉴 항목은 결함이다. `title` 항목의 제목은 선택된 언어에서 온다. `system` 항목은 프레임워크가 제공하는 제목과 단축키를 유지한다(번들이 표의 언어들을 현지화로 선언하므로 시스템이 관리하는 제목도 같은 언어를 따른다). `system` 행의 키는 프레임워크가 제공하는 단축키이며 window check는 그 키를 비교하고 제목은 있는지만 확인한다. AppKit은 메뉴를 validate할 때마다 `undo:`·`redo:` action 항목의 제목을 undo manager에서 다시 정하므로 undo와 redo는 `system` 항목이다. 전체 화면 항목은 각 framework의 토글 항목이며, 단축키 `ctrl+cmd+f`로 AppKit의 `toggleFullScreen:` action을 실행하고, 전체 화면에 들어가기만 하는 항목이 아니다. 키는 `host.menu` 보고 형식을 쓴다. 키의 modifier `cmd`는 macOS에서 Command 키이고 Linux와 Windows에서 Control 키이며, 각 platform의 주 단축키 modifier다. 그래서 각 framework adapter는 이를 두 키를 함께 가리키는 framework의 modifier로 만들며, Wails, Tauri, mygo에서는 `CmdOrCtrl`이다. 지원 언어는 표의 언어 열이다 — 현재 `ko`·`en` 이며 새 언어는 워크벤치의 언어 선언과 함께 열을 추가해 확장한다. 언어는 일반 설정 `language`다. `auto` 는 시스템 언어의 주 태그를 지원 집합에서 찾고 없는 시스템 언어는 기본 언어 `en` 으로 내려간다. 페이지는 처음 사용 전과 변경마다 유효 언어를 호스트에 보낸다(`set_menu_language`). 그 전에 호스트는 같은 대응과 대비로 시스템 언어에서 메뉴를 구성한다.
 
 메뉴:
 
@@ -916,9 +916,9 @@ fn invalid_json_closes_connection() {
 | `sidecars.retain.closes-sessions-absent-from-layout` | 이전에 알려진 일반 surface를 retain에서 생략하면 stale owner와 root를 제거하고 persistent service에 그 surface가 없는 keep 목록을 보낸다. | all |
 | `sidecars.restart.enable-clears-stops` | plugin 하나를 사람이 enable하면 그 plugin이 `dependencies`에 나열한 사이드카마다 정지를 해제해 다음 전송이 사이드카를 시작한다. 어떤 활성 plugin도 나열하지 않은 사이드카의 정지는 그대로 남는다. | all |
 | `sidecars.retain.rejects-after-stop` | 사이드카가 멈춘 뒤 시작한 retain이나 서비스를 준비한 뒤 멈춤이 끼어든 retain은 "sidecars are stopped"로 실패하고 서비스에 retain을 보내지 않는다. | all |
-| `menu.application.view-has-full-screen-and-text-size` | 애플리케이션 메뉴의 View 메뉴에는 전체 화면과 Command `=`, `-`, `0`의 [글자 크기](text-size.ko.md) 항목이 있고, 웹뷰 전체를 확대하거나 다시 읽는 메뉴 항목이 없다. | all |
+| `menu.application.view-has-full-screen-and-text-size` | 애플리케이션 메뉴의 View 메뉴에는 전체 화면과 키 `cmd+=`, `cmd+-`, `cmd+0`의 [글자 크기](text-size.ko.md) 항목이 있고, 웹뷰 전체를 확대하거나 다시 읽는 메뉴 항목이 없다. | all |
 | `menu.application.help-has-debug` | 애플리케이션 메뉴의 도움말 메뉴에 단축키 없는 항목 디버그(Debug)가 있다. 이 항목은 main 창의 workbench에서 `core.debug.open`을 실행한다([디버그 화면](debug.ko.md)). | all |
-| `menu.application.app-has-settings` | 애플리케이션 메뉴의 app 메뉴에 about 항목 바로 다음으로 단축키 Command `,`의 항목 설정…(Settings…)이 있다. 이 항목은 메인 윈도우의 workbench에서 `core.settings.open`을 실행한다([settings tab](settings.ko.md)). | all |
+| `menu.application.app-has-settings` | 애플리케이션 메뉴의 app 메뉴에 about 항목 바로 다음으로 키 `cmd+,`의 항목 설정…(Settings…)이 있다. 이 항목은 메인 윈도우의 workbench에서 `core.settings.open`을 실행한다([settings tab](settings.ko.md)). | all |
 | `menu.application.edit-undo-and-redo-are-framework-items` | 애플리케이션 메뉴의 편집 메뉴에 있는 undo와 redo 항목은 [표](#애플리케이션-메뉴)의 `system` 항목이다. host는 그 항목에 자기 제목을 주지 않고, framework role이 제목과 단축키를 준다. AppKit은 메뉴를 검증할 때 `undo:`나 `redo:` action을 가진 항목의 제목을 undo manager에서 정하기 때문이다. | all |
 | `menu.application.quit-is-a-host-item` | 애플리케이션 메뉴의 Quit 항목은 `system` 항목이 아니라 host가 실행하는 항목이다. 실행하면 framework에 quit을 요청하기 전에 quit의 source `menu`를 저장하며, 현재 event를 읽을 수 있으면 `event_type`을 담는다. 그래서 exit request는 host가 측정한 source를 밝힌다. 각 host는 Quit 항목에 이 source를 기록한다. | all |
 | `menu.application.japanese-titles` | 언어 `ja`의 애플리케이션 메뉴는 최상위 메뉴 ファイル, 編集, 表示, ウインドウ, ヘルプ을 갖고, 표시 메뉴는 文字を大きく, 文字を小さく, 文字の標準サイズ 텍스트 항목으로 시작한다. | all |

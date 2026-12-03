@@ -67,8 +67,8 @@ func TestApplicationMenuViewHasFullScreenAndTextSize(t *testing.T) {
 	for index := 0; view.ItemAt(index) != nil; index++ {
 		accelerators = append(accelerators, view.ItemAt(index).GetAccelerator())
 	}
-	if !slices.Equal(accelerators[:3], []string{"Cmd+=", "Cmd+-", "Cmd+0"}) {
-		t.Fatalf("text size accelerators = %v", accelerators[:3])
+	if want := []string{commandKey("="), commandKey("-"), commandKey("0")}; !slices.Equal(accelerators[:3], want) {
+		t.Fatalf("text size accelerators = %v, want %v", accelerators[:3], want)
 	}
 	for _, label := range labels(menu) {
 		switch label {
@@ -76,6 +76,13 @@ func TestApplicationMenuViewHasFullScreenAndTextSize(t *testing.T) {
 			t.Fatalf("the application menu has %q, which zooms or reloads the whole webview", label)
 		}
 	}
+}
+
+// commandKey is the shortcut that Wails shows for the contract key cmd+key. The modifier cmd of the contract table is the Command
+// key on macOS and the Control key on Linux and Windows (docs/spec/host-contract.md#application-menu), which is the CmdOrCtrl
+// modifier of Wails: Wails shows it as Cmd on macOS and as Ctrl on Linux and Windows.
+func commandKey(key string) string {
+	return application.NewMenuItem("").SetAccelerator("CmdOrCtrl+" + key).GetAccelerator()
 }
 
 // frameworkItem is the item that Wails builds for role when the host gives it no title and no shortcut: a system item of the
@@ -173,8 +180,8 @@ func TestApplicationMenuAppHasSettings(t *testing.T) {
 		if got := labels(app); len(got) < 2 || got[1] != want {
 			t.Fatalf("the %s app menu = %v, want %q right after the about item", language, got, want)
 		}
-		if got := app.ItemAt(1).GetAccelerator(); got != "Cmd+," {
-			t.Fatalf("the settings item has the key %q", got)
+		if got, want := app.ItemAt(1).GetAccelerator(), commandKey(","); got != want {
+			t.Fatalf("the settings item has the key %q, want %q", got, want)
 		}
 	}
 	if command, ok := host.MenuCommand("settings"); !ok || command != "core.settings.open" {
