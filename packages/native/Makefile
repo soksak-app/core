@@ -5,6 +5,9 @@
 #
 #   make          build/libsoksak-linux.so, build/soksak-linux.pc
 #   make test     runs the checks of tests/platform/linux/ one at a time on one Xvfb display that xvfb-run starts and ends
+#   make repeat TEST=<name>_test COUNT=<n> [PARALLEL=<copies>]
+#   make repeat-suite COUNT=<n>
+#                 repeat one check or all checks on one Xvfb display, as the macOS targets of the same names do
 #
 # The rest of this comment describes the macOS targets.
 #
@@ -570,27 +573,39 @@ endif
 # this target; a run fails when one of its copies fails.
 PARALLEL ?= 1
 
-repeat: $(BUILD)/$(TEST)
-	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=<name>_test and a positive COUNT" >&2; exit 2;; esac
-	@case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
-	@i=1; while [ $$i -le $(COUNT) ]; do \
+# The runs of repeat in the test folder $(1): each run starts PARALLEL copies of TEST and fails when one copy fails. The text holds
+# no single quote, so the Linux rules pass it to the shell that xvfb-run starts.
+repeat_runs = i=1; while [ $$i -le $(COUNT) ]; do \
 	  echo "START: $(TEST) run $$i of $(COUNT) with $(PARALLEL) copies"; \
 	  pids=""; c=1; while [ $$c -le $(PARALLEL) ]; do \
-	    node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(TEST) & pids="$$pids $$!"; c=$$((c + 1)); \
+	    node $(NATIVE_TEST_RUNNER) $(abspath $(1)) $(TEST) & pids="$$pids $$!"; c=$$((c + 1)); \
 	  done; \
 	  failed=0; for pid in $$pids; do wait $$pid || failed=$$((failed + 1)); done; \
 	  [ $$failed -eq 0 ] || { echo "FAIL: $(TEST) run $$i of $(COUNT); $$failed of $(PARALLEL) copies failed; load $$(uptime)" >&2; exit 1; }; \
 	  i=$$((i + 1)); \
 	done; echo "PASS: $(TEST) passed $(COUNT) consecutive runs of $(PARALLEL) copies"
 
-# Each run of the suite is one run of scripts/native-tests.mjs over the suite, so every test is named, timed and limited as in test.
-repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))
-	@case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-suite requires a positive COUNT" >&2; exit 2;; esac
-	@i=1; while [ $$i -le $(COUNT) ]; do \
+# The runs of repeat-suite of the tests $(2) in the test folder $(1). Each run of the suite is one run of scripts/native-tests.mjs over
+# the suite, so every test is named, timed and limited as in test.
+repeat_suite_runs = i=1; while [ $$i -le $(COUNT) ]; do \
 	  echo "START: test suite run $$i of $(COUNT)"; \
-	  node $(NATIVE_TEST_RUNNER) $(abspath $(BUILD)) $(NATIVE_TESTS) || { echo "FAIL: test suite run $$i of $(COUNT) ($$(uptime))" >&2; exit 1; }; \
+	  node $(NATIVE_TEST_RUNNER) $(abspath $(1)) $(2) || { echo "FAIL: test suite run $$i of $(COUNT) ($$(uptime))" >&2; exit 1; }; \
 	  i=$$((i + 1)); \
 	done; echo "PASS: test suite passed $(COUNT) consecutive runs"
+
+repeat_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=<name>_test and a positive COUNT" >&2; exit 2;; esac; \
+	case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
+repeat_suite_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-suite requires a positive COUNT" >&2; exit 2;; esac
+
+ifneq ($(SYSTEM),Linux)
+repeat: $(BUILD)/$(TEST)
+	@$(repeat_arguments)
+	@$(call repeat_runs,$(BUILD))
+
+repeat-suite: $(addprefix $(BUILD)/,$(NATIVE_TEST_EXECUTABLES))
+	@$(repeat_suite_arguments)
+	@$(call repeat_suite_runs,$(BUILD),$(NATIVE_TESTS))
+endif
 
 clean:
 	@rm -rf $(BUILD)
@@ -755,4 +770,14 @@ build-test: $(LINUX_BUILD)/$(TEST)
 # the test runner, and ends the server and removes its authority file when the runner ends.
 test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
 	@xvfb-run -a -s '-screen 0 1280x800x24' node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS)
+
+# repeat and repeat-suite run every run on one Xvfb display that xvfb-run starts for the whole repeat, as test does; the copies of
+# one run of repeat share that display.
+repeat: $(LINUX_BUILD)/$(TEST)
+	@$(repeat_arguments)
+	@xvfb-run -a -s '-screen 0 1280x800x24' sh -c '$(call repeat_runs,$(LINUX_BUILD))'
+
+repeat-suite: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
+	@$(repeat_suite_arguments)
+	@xvfb-run -a -s '-screen 0 1280x800x24' sh -c '$(call repeat_suite_runs,$(LINUX_BUILD),$(NATIVE_LINUX_TESTS))'
 endif
