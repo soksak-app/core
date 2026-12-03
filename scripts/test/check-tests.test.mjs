@@ -243,6 +243,12 @@ test("generated exclusions are explicit and do not exclude another package's dis
   assert.match(result.generated[0].reason, /make test-all/);
 });
 
+test("the design documents of docs/design are no implementation of the inventory", { timeout: 1000 }, () => {
+  const result = discoverInventory(["docs/design/settings-projects-plugins.html", "packages/workbench/index.html"]);
+  assert.deepEqual(result.implementations, [{ file: "packages/workbench/index.html", language: "document" }]);
+  assert.deepEqual(result.tests, []);
+});
+
 test("inventory reports uncovered implementations and tests as separate results", { timeout: 1000 }, () => {
   const result = auditInventory(["orphan.js", "orphan.test.mjs"], []);
   assert.deepEqual(result.uncoveredImplementations, [{ file: "orphan.js", language: "js-ts" }]);
