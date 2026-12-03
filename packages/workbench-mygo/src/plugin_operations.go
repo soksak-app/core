@@ -234,8 +234,19 @@ func pluginRow(id string, unit *LoadedPlugin, state *PluginsState, listed map[st
 	}
 	if selected != nil {
 		row.Latest = &selected.Version
+		// The plugins map of a version names each dependency by its package; the row names it by the id of the plugin of the index
+		// with that package (docs/spec/installation.md#plugin-operations-in-the-application).
 		row.Dependencies = make([]string, 0, len(selected.Plugins))
-		for dependency := range selected.Plugins {
+		for pkg := range selected.Plugins {
+			dependency := ""
+			for other, candidate := range listed {
+				if candidate.Package == pkg {
+					dependency = other
+				}
+			}
+			if dependency == "" {
+				return PluginRow{}, fmt.Errorf("registry index: plugin %s %s depends on the package %s, which no plugin of the index has", id, selected.Version, pkg)
+			}
 			row.Dependencies = append(row.Dependencies, dependency)
 		}
 		slices.Sort(row.Dependencies)

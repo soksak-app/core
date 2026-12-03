@@ -50,13 +50,19 @@ function listingOf(entry) {
 }
 
 /** The plugin ids that a registry version names in plugins, the map of its plugin dependencies (docs/spec/installation.md#registry-index). */
-function pluginDependencies(id, version) {
+function pluginDependencies(id, version, plugins) {
   const map = version.plugins;
   if (map === null || typeof map !== "object" || Array.isArray(map)) {
     throw new Error(`registry index: plugin ${id} ${version.version} has no plugins map of its plugin dependencies, it has ${String(JSON.stringify(map))}`);
   }
+  // The map names each dependency by its package; the status names it by the id of the plugin of the index with that package.
+  const ids = Object.keys(map).map((name) => {
+    const provider = plugins.find((entry) => entry.package === name);
+    if (!provider) throw new Error(`registry index: plugin ${id} ${version.version} depends on the package ${name}, which no plugin of the index has`);
+    return provider.id;
+  });
   // default: the ids are listed in id order, as the mygo host lists them (docs/spec/installation.md#plugin-operations-in-the-application).
-  return Object.keys(map).toSorted();
+  return ids.toSorted();
 }
 
 /**
@@ -107,7 +113,7 @@ export function pluginRows(loaded, state, refused, unmet = new Map()) {
     const latest = selected ? selected.version : null;
     // default: name and description are decided in the order of the loaded manifest, the registry entry, and the plugin id (docs/spec/installation.md).
     const about = unit ?? entry ?? { name: id, description: "" };
-    const dependencies = selected ? pluginDependencies(id, selected) : null;
+    const dependencies = selected ? pluginDependencies(id, selected, state.index.plugins) : null;
     return {
       id, name: about.name, description: about.description, state: status,
       // default: the package of the registry entry; a plugin that the registry does not list has none (docs/spec/settings.md#browse).
@@ -216,7 +222,7 @@ export function createPluginOperations({ host, loaded, refused, unmet = () => ne
       if (Array.isArray(value.index?.plugins)) {
         for (const entry of value.index.plugins) {
           listingOf(entry);
-          for (const version of entry.versions) pluginDependencies(entry.id, version);
+          for (const version of entry.versions) pluginDependencies(entry.id, version, value.index.plugins);
         }
       }
       state = value;

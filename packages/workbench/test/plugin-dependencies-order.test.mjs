@@ -1,17 +1,24 @@
 // The plugin status publishes the plugin ids of the dependencies of the selected registry version in id order, as the mygo host does
-// (docs/spec/installation.md#plugin-operations-in-the-application).
+// (docs/spec/installation.md#plugin-operations-in-the-application). The plugins map of a version names each dependency by its package,
+// and the status names it by the id of the plugin of the index with that package.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pluginRows } from "../plugin-operations.js";
+
+// The listing of a plugin of the index without dependencies, whose package is @acme/plugin-<id>.
+const listing = (id) => ({
+  id, package: `@acme/plugin-${id}`, name: id, description: "Sample.", maker: "acme", categories: [], updated: "2026-11-01", installs: 0,
+  versions: [{ version: "1.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: {} }],
+});
 
 const state = {
   core: "0.0.24",
   registry: "file:///registry/index.json",
   index: {
-    plugins: [{
+    plugins: [listing("alpha"), {
       id: "demo", package: "plugin-demo", name: "Demo", description: "Demo.", maker: "soksak", categories: [], updated: "2026-11-01", installs: 7,
-      versions: [{ version: "1.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { zeta: "^1.0.0", alpha: "^1.0.0" } }],
-    }],
+      versions: [{ version: "1.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { "@acme/plugin-zeta": "^1.0.0", "@acme/plugin-alpha": "^1.0.0" } }],
+    }, listing("zeta")],
     revoked: { plugins: [], sidecars: [], core: [] },
   },
   installed: { format: 2, plugins: {}, sidecars: {} },

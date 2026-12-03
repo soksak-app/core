@@ -7,11 +7,12 @@ import (
 )
 
 // The row of a plugin publishes the plugin ids of the dependencies of the registry version that installation selects, in id order,
-// and null without such a version (docs/spec/installation.md#plugin-operations-in-the-application).
+// and null without such a version. The plugins map of a version names each dependency by its package, and the row names it by the id
+// of the plugin of the index with that package (docs/spec/installation.md#plugin-operations-in-the-application).
 // contract: plugins.status.dependencies-are-the-selected-version-plugins-in-id-order
 func TestThePluginRowPublishesTheDependenciesOfTheSelectedVersionInIDOrder(t *testing.T) {
 	var state PluginsState
-	raw := `{"core":"1.0.0","index":{"plugins":[{"id":"demo","package":"demo-pkg","name":"Demo","description":"d","license":"MIT","repository":"https://example.test/demo","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{"zeta":"^1.0.0","alpha":"^1.0.0"}}]}]},"installed":{"format":3,"plugins":{},"sidecars":{}}}`
+	raw := `{"core":"1.0.0","index":{"plugins":[{"id":"alpha","package":"@acme/plugin-alpha","name":"Alpha","description":"d","license":"MIT","repository":"https://example.test/alpha","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{}}]},{"id":"demo","package":"demo-pkg","name":"Demo","description":"d","license":"MIT","repository":"https://example.test/demo","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{"@acme/plugin-zeta":"^1.0.0","@acme/plugin-alpha":"^1.0.0"}}]},{"id":"zeta","package":"@acme/plugin-zeta","name":"Zeta","description":"d","license":"MIT","repository":"https://example.test/zeta","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{}}]}]},"installed":{"format":3,"plugins":{},"sidecars":{}}}`
 	if err := json.Unmarshal([]byte(raw), &state); err != nil {
 		t.Fatal(err)
 	}
@@ -19,11 +20,14 @@ func TestThePluginRowPublishesTheDependenciesOfTheSelectedVersionInIDOrder(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 {
-		t.Fatalf("rows %d, want 1", len(rows))
+	var demo PluginRow
+	for _, row := range rows {
+		if row.ID == "demo" {
+			demo = row
+		}
 	}
-	if want := []string{"alpha", "zeta"}; !reflect.DeepEqual(rows[0].Dependencies, want) {
-		t.Fatalf("dependencies %v, want %v", rows[0].Dependencies, want)
+	if want := []string{"alpha", "zeta"}; !reflect.DeepEqual(demo.Dependencies, want) {
+		t.Fatalf("dependencies %v, want %v", demo.Dependencies, want)
 	}
 }
 
@@ -32,7 +36,7 @@ func TestThePluginRowPublishesTheDependenciesOfTheSelectedVersionInIDOrder(t *te
 // contract: plugins.status.needs-are-the-dependencies-no-installed-plugin-names
 func TestThePluginRowListsTheDependenciesThatNoInstalledPluginNames(t *testing.T) {
 	var state PluginsState
-	raw := `{"core":"1.0.0","index":{"plugins":[{"id":"demo","package":"demo-pkg","name":"Demo","description":"d","license":"MIT","repository":"https://example.test/demo","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{"zeta":"^1.0.0","alpha":"^1.0.0"}}]}]},"installed":{"format":3,"plugins":{"zeta":{"version":"1.0.0","enabled":true,"sidecars":{}}},"sidecars":{}}}`
+	raw := `{"core":"1.0.0","index":{"plugins":[{"id":"alpha","package":"@acme/plugin-alpha","name":"Alpha","description":"d","license":"MIT","repository":"https://example.test/alpha","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{}}]},{"id":"demo","package":"demo-pkg","name":"Demo","description":"d","license":"MIT","repository":"https://example.test/demo","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{"@acme/plugin-zeta":"^1.0.0","@acme/plugin-alpha":"^1.0.0"}}]},{"id":"zeta","package":"@acme/plugin-zeta","name":"Zeta","description":"d","license":"MIT","repository":"https://example.test/zeta","maker":"m","categories":[],"updated":"2026-11-01","versions":[{"version":"1.0.0","engines":{"soksak":">=1.0.0"},"release":{},"sidecars":{},"plugins":{}}]}]},"installed":{"format":3,"plugins":{"zeta":{"version":"1.0.0","enabled":true,"sidecars":{}}},"sidecars":{}}}`
 	if err := json.Unmarshal([]byte(raw), &state); err != nil {
 		t.Fatal(err)
 	}

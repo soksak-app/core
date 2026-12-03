@@ -134,7 +134,9 @@ test("the latest version of a row is the newest version whose range contains the
 
 test("a row names the plugin dependencies of the registry version that installation selects, and refuses a version without them", () => {
   const needs = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", ...listing(), versions: [
-    { version: "2.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { lone: "^1.0.0", tty: "^0.1.0" } }] }] } };
+    { version: "2.0.0", engines: { soksak: "*" }, sidecars: {}, plugins: { "plugin-lone": "^1.0.0", "plugin-tty": "^0.1.0" } }] },
+    // The plugins map names each dependency by its package, and the row names it by the id of the plugin with that package.
+    ...["lone", "tty"].map((id) => ({ id, package: `plugin-${id}`, name: id, description: "Sample.", ...listing(), versions: [] }))] } };
   assert.deepEqual(pluginRows(loaded, needs, new Set()).find((row) => row.id === "db").dependencies, ["lone", "tty"]);
   // The registry index of format 3 gives each version its plugin dependencies (docs/spec/installation.md#registry-index).
   const earlier = { ...state, index: { ...state.index, plugins: [{ id: "db", package: "plugin-db", name: "DB", description: "DB 설명.", ...listing(), versions: [

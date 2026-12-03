@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1790: plugin 상태는 각 의존을 plugin id로 가리키므로, 빠진 의존을 설치하는 버튼이 그것을 설치한다.
 - F1787-2: core 0.0.63이 릴리즈됐다.
 - F1787-1: 버전 0.0.63을 선언한다.
 - F1786: Go와 Rust의 sok manifest reader는 schema keyword `secret`을 받으므로, `sok plugin install`은 parameter에 secret을 단 command의 plugin을 받는다.

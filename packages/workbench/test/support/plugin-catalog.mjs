@@ -613,8 +613,8 @@ export const pluginsStateBrowse = {
               },
               "sidecars": {},
               "plugins": {
-                "tty": "^0.1.0",
-                "ghost": "^1.0.0"
+                "@x/tty": "^0.1.0",
+                "@x/ghost": "^1.0.0"
               }
             }
           ]
@@ -834,8 +834,8 @@ export const pluginsStateFolders = {
               },
               sidecars: {},
               plugins: {
-                tty: "^0.1.0",
-                ghost: "^1.0.0"
+                "@x/tty": "^0.1.0",
+                "@x/ghost": "^1.0.0"
               }
             }
           ]
@@ -926,8 +926,8 @@ export const pluginsStatePadPreview = {
               },
               sidecars: {},
               plugins: {
-                tty: "^0.1.0",
-                ghost: "^1.0.0"
+                "@x/tty": "^0.1.0",
+                "@x/ghost": "^1.0.0"
               }
             }
           ]
@@ -1018,8 +1018,8 @@ export const pluginsStateBrowsePreview = {
               },
               sidecars: {},
               plugins: {
-                tty: "^0.1.0",
-                ghost: "^1.0.0"
+                "@x/tty": "^0.1.0",
+                "@x/ghost": "^1.0.0"
               }
             }
           ]

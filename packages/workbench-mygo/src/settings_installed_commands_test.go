@@ -39,7 +39,7 @@ func installedCommandsModel(t *testing.T, head, list []any) *settingsModel {
 	entry := func(number, plugins string) string {
 		return `{"version":"` + number + `","engines":{"soksak":"^0.0.8"},"sidecars":{},"plugins":` + plugins + `}`
 	}
-	index := `{"format":3,"plugins":[` + version("db", entry("1.0.0", `{"tty2":"^1.0.0"}`)) + `,` +
+	index := `{"format":3,"plugins":[` + version("db", entry("1.0.0", `{"plugin-tty2":"^1.0.0"}`)) + `,` +
 		version("tty", entry("1.0.0", `{}`)+`,`+entry("2.0.0", `{}`)) + `,` + version("tty2", entry("1.0.0", `{}`)) +
 		`],"sidecars":[],"packs":[],"revoked":{"plugins":[],"sidecars":[]},"error":null}`
 	installed := `{"format":1,"plugins":{"db":{"version":"1.0.0","path":"plugins/db/1.0.0","enabled":true,"sidecars":{}},` +

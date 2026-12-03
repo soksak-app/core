@@ -20797,6 +20797,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1790",
+    implementation: [
+      { file: "packages/workbench/plugin-operations.js", symbol: "const provider = plugins.find((entry) => entry.package === name);" },
+      { file: "packages/workbench-mygo/src/plugin_operations.go", symbol: "if candidate.Package == pkg {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/plugin-dependencies-order.test.mjs", id: "the plugin status lists the dependencies of the selected version in id order" },
+      { file: "packages/workbench-mygo/src/plugin_dependencies_test.go", id: "TestThePluginRowPublishesTheDependenciesOfTheSelectedVersionInIDOrder" },
+    ],
+    expected: "The JS and mygo workbenches name each dependency of the selected registry version by the id of the index plugin whose package the plugins map names.",
+    levels: ["unit"],
+  },
+  {
     id: "F1786",
     implementation: [
       { file: "packages/sok/go/src/manifest.go", symbol: 'return fmt.Errorf("%s: secret must be a boolean", where)' },

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1790: The plugin status names each dependency by its plugin id, so the button that installs a missing dependency installs it.
 - F1787-2: Core 0.0.63 is released.
 - F1787-1: Declare version 0.0.63.
 - F1786: The manifest readers of sok in Go and Rust take the schema keyword `secret`, so `sok plugin install` accepts a plugin whose command marks a parameter secret.
