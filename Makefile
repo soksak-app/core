@@ -429,16 +429,18 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 # a process, so a second application in the same process ends with an X error. The tests register a main web view in the shared
 # native library, which is built first.
 LAVAPIPE_DRIVER = /usr/share/vulkan/icd.d/lvp_icd.json
+# The display run starts an Xvfb display and a session bus for its command and ends both after the command ended, also after
+# SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
+LINUX_DISPLAY = node scripts/platform/linux/display-run.mjs
 test-gpuikit-linux: check-cargo build-native
 	@test "$$(uname -s)" = Linux || { echo "test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
-	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
 	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
 	@listed=$$($(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --list) || exit 1; \
 	  names=$$(printf '%s\n' "$$listed" | sed -n 's/: test$$//p'); \
 	  test -n "$$names" || { echo "linux_window_test lists no test" >&2; exit 1; }; \
 	  for name in $$names; do \
-	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
+	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) $(LINUX_DISPLAY) env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
 	  done
 	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
 
@@ -447,9 +449,8 @@ test-gpuikit-linux: check-cargo build-native
 # the harness owns (docs/spec/hosts.md#linux-state).
 test-rust-linux: check-cargo build-native
 	@test "$$(uname -s)" = Linux || { echo "test-rust-linux runs the Linux implementation of the Rust host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
-	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
 	@echo "START: Rust host library Linux platform tests under Xvfb"
-	@xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
+	@$(LINUX_DISPLAY) env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
 	@echo "PASS: Rust host library Linux platform tests under Xvfb"
 
 # Runs the tests of the Linux module of the Go host library on an Xvfb display. The module loads the shared native library by its
@@ -457,10 +458,9 @@ test-rust-linux: check-cargo build-native
 # (docs/spec/hosts.md#linux-state).
 test-go-linux: build-native
 	@test "$$(uname -s)" = Linux || { echo "test-go-linux runs the Linux implementation of the Go host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
-	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
 	@echo "START: Go host library Linux platform tests under Xvfb"
 	@for diagnostic in '' diagnostics; do \
-	  xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
+	  $(LINUX_DISPLAY) env CGO_ENABLED=0 GOOS=linux go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
 	    -ldflags "-r $$(dirname "$$(pkg-config --variable=shared_library soksak-linux)")" ./src/platform/linux/ || exit 1; \
 	done
 	@echo "PASS: Go host library Linux platform tests under Xvfb"

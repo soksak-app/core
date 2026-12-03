@@ -4,7 +4,7 @@
 # and X11, and generates build/soksak-linux.pc in the same way as soksak-darwin.pc (the Linux rules at the end of this file):
 #
 #   make          build/libsoksak-linux.so, build/soksak-linux.pc
-#   make test     runs the checks of tests/platform/linux/ one at a time on one Xvfb display that xvfb-run starts and ends
+#   make test     runs the checks of tests/platform/linux/ one at a time on one Xvfb display that the display run starts and ends
 #   make repeat TEST=<name>_test COUNT=<n> [PARALLEL=<copies>]
 #   make repeat-suite COUNT=<n>
 #                 repeat one check or all checks on one Xvfb display, as the macOS targets of the same names do
@@ -574,7 +574,7 @@ endif
 PARALLEL ?= 1
 
 # The runs of repeat in the test folder $(1): each run starts PARALLEL copies of TEST and fails when one copy fails. The text holds
-# no single quote, so the Linux rules pass it to the shell that xvfb-run starts.
+# no single quote, so the Linux rules pass it to the shell that the display run starts.
 repeat_runs = i=1; while [ $$i -le $(COUNT) ]; do \
 	  echo "START: $(TEST) run $$i of $(COUNT) with $(PARALLEL) copies"; \
 	  pids=""; c=1; while [ $$c -le $(PARALLEL) ]; do \
@@ -779,11 +779,10 @@ $(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c $(LINUX_TEST_SUPPORT) $(LIN
 build-test: $(LINUX_BUILD)/$(TEST)
 	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
 
-# xvfb-run starts one Xvfb display with a display number that no other server uses, runs the tests on it one at a time through
-# the test runner, and ends the server and removes its authority file when the runner ends. xvfb-run writes the standard error
-# of its command to its standard output, so each rule passes the standard error of make as descriptor 3 and the command writes
-# its standard error there, as the rules of macOS do.
-linux_display = xvfb-run -a -s '-screen 0 1280x800x24' sh -c 'exec 2>&3; $(1)' 3>&2
+# The display run starts one Xvfb display and a session bus, runs the tests on them one at a time through the test runner, and
+# ends both when the runner ends, also after SIGINT, SIGTERM or SIGHUP of the run, and fails when a process of the session remains.
+DISPLAY_RUN := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))../../scripts/platform/linux/display-run.mjs)
+linux_display = node $(DISPLAY_RUN) sh -c '$(1)'
 
 test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
 	@$(call linux_display,node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS))
@@ -791,7 +790,7 @@ test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
 NATIVE_TEST_FOLDER = $(LINUX_BUILD)
 NATIVE_SUITE = $(NATIVE_LINUX_TESTS)
 
-# repeat and repeat-suite run every run on one Xvfb display that xvfb-run starts for the whole repeat, as test does; the copies of
+# repeat and repeat-suite run every run on one Xvfb display that the display run starts for the whole repeat, as test does; the copies of
 # one run of repeat share that display.
 repeat: $(LINUX_BUILD)/$(TEST)
 	@$(repeat_arguments)

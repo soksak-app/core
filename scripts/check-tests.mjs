@@ -95,6 +95,7 @@ lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/p
   "scripts/platform/linux/end-to-end.mjs", "scripts/platform/linux/session.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
   "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
   "scripts/test/fixtures/test-evidence/**/*"]),
+lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], ["scripts/test/platform/linux/display-run.test.mjs"]),
 lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),
