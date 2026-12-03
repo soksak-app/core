@@ -950,7 +950,7 @@ func previewWithDependency(t *testing.T, dependency string, installed ...string)
 		plugin := entry.(map[string]any)
 		if plugin["id"] == "aaa" {
 			version := plugin["versions"].([]any)[0].(map[string]any)
-			version["plugins"] = map[string]string{dependency: "^1.0.0"}
+			version["plugins"] = map[string]string{"@acme/plugin-" + dependency: "^1.0.0"}
 		}
 	}
 	plugins := &pluginsHost{registry: "file:///registry/index.json", index: index}

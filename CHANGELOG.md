@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1800: The registry fixtures of the mygo workbench tests name plugin dependencies by package.
 - F1799: `sok plugin install`, `enable` and `update` no longer refuse a plugin whose required category no enabled plugin serves; the workbench does not load such a plugin until a plugin of the category is enabled.
 - F1793: The plugin API refuses a Slider whose unit is empty, as the Go and Rust readers of sok do, and the shared manifest cases hold the empty unit and the schema keyword `secret`.
 - F1791-1: Declare version 0.0.64.

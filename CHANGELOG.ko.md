@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1800: mygo workbench 시험의 registry fixture는 plugin 의존을 package로 가리킨다.
 - F1799: `sok plugin install`, `enable`, `update`는 요구한 category를 켜진 plugin이 제공하지 않는 plugin을 더 이상 거부하지 않는다. workbench는 그 category의 plugin이 켜질 때까지 그런 plugin을 불러오지 않는다.
 - F1793: plugin API는 sok의 Go와 Rust reader처럼 단위가 빈 Slider를 거부하고, 공유 manifest case가 빈 단위와 schema keyword `secret`을 담는다.
 - F1791-1: 버전 0.0.64를 선언한다.

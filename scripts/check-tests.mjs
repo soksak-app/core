@@ -20797,6 +20797,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1800",
+    implementation: [{ file: "packages/workbench-mygo/tests/plugin_operations_test.go", symbol: '"package": "@acme/plugin-" + id' }],
+    tests: [{ file: "packages/workbench-mygo/tests/settings_plugin_page_test.go", id: "TestTheRequiredRowNamesTheRequiredPlugin" }],
+    expected: "The registry fixtures of the mygo workbench tests list a package for each plugin and name each dependency by its package.",
+    levels: ["unit"],
+  },
+  {
     id: "F1799",
     implementation: [
       { file: "packages/sok/go/src/plugins.go", symbol: "An operation that leaves a required category unserved by adding or enabling a requirer is not" },

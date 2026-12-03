@@ -98,7 +98,7 @@ func registryOf(versions map[string][]string) map[string]any {
 			items = append(items, map[string]any{"version": version, "engines": map[string]string{"soksak": "^1.0.0"},
 				"sidecars": map[string]string{"hello": "^2.0.0"}})
 		}
-		plugins = append(plugins, map[string]any{"id": id, "name": "Name of " + id, "description": "About " + id, "versions": items,
+		plugins = append(plugins, map[string]any{"id": id, "package": "@acme/plugin-" + id, "name": "Name of " + id, "description": "About " + id, "versions": items,
 			"maker": "soksak", "categories": []string{}, "updated": "2026-11-01"})
 	}
 	return map[string]any{"format": 3, "plugins": plugins, "sidecars": []any{}, "packs": []any{map[string]any{"name": "starter", "plugins": []string{"alpha"}}},
