@@ -60,6 +60,13 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 ] }
 raw-window-handle = "0.6"
 
+# GTK and WebKitGTK are the versions that wry 0.58 builds on, and x11rb is the X protocol library of GPUI.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+webkit2gtk = "3"
+x11rb = "0.13"
+raw-window-handle = "0.6"
+
 [dev-dependencies]
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
@@ -85,3 +92,11 @@ path = "tests/platform/darwin/menu_test.rs"
 [[test]]
 name = "darwin_framework_test"
 path = "tests/platform/darwin/framework_test.rs"
+
+# GTK and GPUI run on the main thread of the process, so this target runs its tests there (harness = false); it needs an X11
+# display, which make test-gpuikit-linux gives it through Xvfb.
+[[test]]
+name = "linux_window_test"
+path = "tests/platform/linux/linux_window_test.rs"
+harness = false
+required-features = ["test-seam"]

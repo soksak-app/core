@@ -94,6 +94,10 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | GPUI host가 page의 call에 답할 수 없다: message가 call이 아니거나, 알려진 method나 열린 web view를 이름으로 들지 않거나, 인자가 decode되지 않는다 | `error host page call: <error>`, call의 error로 page에도 전달 |
 | GPUI host가 여는 window의 main web view를 만들 수 없다 | `error host new window: <error>` |
 | GPUI host가 window의 resize, move, key, close notification을 관찰할 수 없다 | `error host frontend: window events: <error>` |
+| GPUI host가 system의 GPUI application을 시작할 수 없다: Linux에서 DISPLAY가 X11 display를 가리키지 않거나 GTK가 그 display에서 시작하지 않는다 | `error host application: <error>`, 그리고 process는 status 1로 끝난다 |
+| Linux에서 GPUI host가 자기 X connection의 event를 읽거나 그 listener를 main thread에서 실행할 수 없다 | `error host window events: <error>` |
+| Linux에서 GPUI host가 window가 바뀐 뒤 그 크기를 따르는 web view를 배치할 수 없다 | `error host web view resize: <error>` |
+| Linux에서 GLib main context의 기다림이 실패하거나 끝나서 GTK가 더 이상 callback을 실행하지 않는다 | `error host glib main context: <error>` |
 | GPUI host가 page에 전달하는 script를 evaluate할 수 없다 | `error host page delivery: <error>` |
 | GPUI host가 window에 추가하는 web view를 만들 수 없다 | `error host add child webview: <error>` |
 | main page가 첫 화면 뒤에 던지거나 reject한다 | page 오류 표시의 `error workbench <where>: <text>` |

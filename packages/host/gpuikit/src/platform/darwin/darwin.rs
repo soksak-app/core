@@ -227,8 +227,9 @@ fn build_webview(
     focused: bool,
     shared: Option<Retained<objc2_web_kit::WKWebViewConfiguration>>,
 ) -> Result<*mut WebView, String> {
-    let mut builder =
-        crate::frontend::webview_builder(app, label, url, background).with_accept_first_mouse(true);
+    let base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    let mut builder = crate::frontend::webview_builder(base, app, label, url, background)
+        .with_accept_first_mouse(true);
     if let Some(configuration) = shared {
         builder = builder.with_webview_configuration(configuration);
     }
@@ -436,6 +437,18 @@ fn save_file(
 }
 
 impl Platform for Darwin {
+    fn application(&self) -> Result<gpui::Application, String> {
+        Ok(gpui::application())
+    }
+
+    /// AppKit runs the run loop of WebKit, which is the event loop of GPUI.
+    fn start_main_context(&self, _cx: &mut gpui::App) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// The run loop of AppKit wakes for each source that any thread adds.
+    fn wake_main_context(&self) {}
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         ns_window_of(window)
     }
@@ -560,6 +573,10 @@ impl Platform for Darwin {
         size: LogicalSize,
     ) -> Result<*mut WebView, String> {
         add_child(main, label, url, background, focused, position, size)
+    }
+
+    fn close_webview(&self, view: *mut WebView) {
+        drop(unsafe { Box::from_raw(view) });
     }
 
     fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {

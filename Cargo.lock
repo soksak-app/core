@@ -7993,6 +7993,7 @@ dependencies = [
  "dirs 6.0.0",
  "futures",
  "gpui-kit",
+ "gtk",
  "http",
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
@@ -8006,7 +8007,9 @@ dependencies = [
  "tempfile",
  "tokio",
  "url",
+ "webkit2gtk",
  "wry",
+ "x11rb",
 ]
 
 [[package]]

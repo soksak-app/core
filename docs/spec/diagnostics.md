@@ -94,6 +94,10 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the GPUI host cannot answer a call of the page: the message is no call, names no known method or no open web view, or its arguments do not decode | `error host page call: <error>`, also delivered to the page as the error of the call |
 | the GPUI host cannot create the main web view of a window that it opens | `error host new window: <error>` |
 | the GPUI host cannot observe the resize, move, key and close notifications of a window | `error host frontend: window events: <error>` |
+| the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |
+| on Linux the GPUI host cannot read the events of its X connection or run their listeners on the main thread | `error host window events: <error>` |
+| on Linux the GPUI host cannot place a web view that follows the size of its window after the window changed | `error host web view resize: <error>` |
+| on Linux the wait of the GLib main context fails or ends, so GTK runs no further callbacks | `error host glib main context: <error>` |
 | the GPUI host cannot evaluate a script that it delivers to a page | `error host page delivery: <error>` |
 | the GPUI host cannot create a web view that it adds to a window | `error host add child webview: <error>` |
 | the main page throws or rejects after its first screen | `error workbench <where>: <text>` of the page's error display |

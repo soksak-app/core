@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -404,6 +404,11 @@ check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-
 	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
 	  echo "PASS: Rust host and Tauri framework adapter with their tests for linux $${features:+with $$features}"; \
 	done
+	@for features in test-seam diagnostics,test-seam; do \
+	  echo "START: GPUI framework adapter and gpuikit application cargo check --all-targets --features $$features"; \
+	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host-gpuikit -p sok-gpuikit --features $$features || exit 1; \
+	  echo "PASS: GPUI framework adapter and gpuikit application with their tests for linux with $$features"; \
+	done
 	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application with its tests for linux"
@@ -413,6 +418,17 @@ check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-
 	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
 	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: mygo application for linux"
+
+# Runs the Linux tests of the GPUI framework adapter on an Xvfb display with the GPU backend that the Linux checks declare: the
+# Mesa Vulkan software driver lavapipe of mesa-vulkan-drivers, selected with VK_DRIVER_FILES (docs/spec/hosts.md#linux-state).
+LAVAPIPE_DRIVER = /usr/share/vulkan/icd.d/lvp_icd.json
+test-gpuikit-linux: check-cargo
+	@test "$$(uname -s)" = Linux || { echo "test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
+	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
+	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
+	@VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test
+	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.

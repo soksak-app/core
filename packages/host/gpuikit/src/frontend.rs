@@ -198,22 +198,35 @@ pub(crate) fn deliver(label: &str, script: String) {
     }
 }
 
-/// The builder of one web view of the host with the soksak scheme of the start documents, the app scheme of the page files and
-/// the call channel of the runtime, which wry offers on every system. The web view opens url.
+/// The builder of one web view of the host from base, with the call channel of the runtime, which wry offers on every system.
+/// The web view opens url. The schemes of the host come from `with_schemes`, which a platform applies once for each place
+/// that holds the scheme handlers: the configuration of a web view on macOS, the web context of the process on Linux.
 pub(crate) fn webview_builder<'a>(
+    base: WebViewBuilder<'a>,
     app: AppHandle,
     label: &'a str,
     url: String,
     background: Option<port::Color>,
 ) -> WebViewBuilder<'a> {
-    let scheme_app = app.clone();
-    let page_app = app;
     let label_text = label.to_string();
-    let mut builder = WebViewBuilder::new()
+    let mut builder = base
         .with_id(label)
         .with_initialization_script(crate::BOOTSTRAP)
+        .with_ipc_handler(move |request| {
+            crate::bindings::route(&app, &label_text, request.body().to_string());
+        })
+        .with_url(url);
+    if let Some(port::Color(red, green, blue, alpha)) = background {
+        builder = builder.with_background_color((red, green, blue, alpha));
+    }
+    builder
+}
+
+/// Adds the soksak scheme of the start documents and the app scheme of the page files to builder.
+pub(crate) fn with_schemes(builder: WebViewBuilder<'_>, app: AppHandle) -> WebViewBuilder<'_> {
+    builder
         .with_asynchronous_custom_protocol("soksak".into(), move |id, request, responder| {
-            let app = scheme_app.clone();
+            let app = app.clone();
             crate::answer_start(
                 request.uri(),
                 id.to_string(),
@@ -232,14 +245,6 @@ pub(crate) fn webview_builder<'a>(
                 responder.respond(crate::page_file(crate::page_assets(), &path));
             });
         })
-        .with_ipc_handler(move |request| {
-            crate::bindings::route(&page_app, &label_text, request.body().to_string());
-        })
-        .with_url(url);
-    if let Some(port::Color(red, green, blue, alpha)) = background {
-        builder = builder.with_background_color((red, green, blue, alpha));
-    }
-    builder
 }
 
 // The operations of a wry web view that wry offers on every system. The pointer is a web view of a record, which lives until
@@ -276,11 +281,6 @@ fn set_webview_visible(view: *mut WebView, visible: bool) -> Result<(), String> 
 
 fn focus_webview(view: *mut WebView) -> Result<(), String> {
     unsafe { (*view).focus() }.map_err(|error| format!("focus: {error}"))
-}
-
-/// Drops the wry web view, which removes its view from the window.
-fn drop_webview(view: *mut WebView) {
-    drop(unsafe { Box::from_raw(view) });
 }
 
 /// Runs the work with the native web view with label on the main thread and returns its answer.
@@ -568,7 +568,7 @@ impl port::Frontend for Frontend {
         let removed = webview.to_string();
         service::on_main(move || {
             self_record_remove(&removed);
-            drop_webview(view as *mut WebView);
+            platform().close_webview(view as *mut WebView);
         })
         .map_err(port::Error::from)
     }

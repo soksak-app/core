@@ -30,6 +30,7 @@ pub(crate) fn start(cx: &mut App) {
             let Request::Task(task) = request;
             // default: the application ends when its context no longer updates, so a failed update ends the service.
             cx.update(|cx| task(cx));
+            crate::platform::current().wake_main_context();
         }
     })
     .detach();

@@ -256,8 +256,21 @@ pub fn run(frontend: Arc<dyn Assets>) {
     let page = soksak_host::page_assets(Arc::clone(&frontend), installed_directory.clone());
     PAGE_ASSETS.get_or_init(|| page);
     let startup_app = app.clone();
-    gpui::application().run(move |cx: &mut App| {
+    let application = match platform::current().application() {
+        Ok(application) => application,
+        Err(error) => {
+            soksak_host::application_log::log_error("application", &error);
+            std::process::exit(1);
+        }
+    };
+    application.run(move |cx: &mut App| {
         service::start(cx);
+        report_setup(soksak_host::startup::exit_on_failure(
+            "main context",
+            platform::current()
+                .start_main_context(cx)
+                .map_err(Box::<dyn std::error::Error>::from),
+        ));
         cx.on_action::<crate::framework::DockNewWindow>(|_action, _cx| {
             crate::framework::DOCK_NEW_WINDOW.with(|item| {
                 if let Some(new_window) = item.borrow().as_ref() {
@@ -298,6 +311,7 @@ pub fn run(frontend: Arc<dyn Assets>) {
             ),
         ));
         soksak_host::run_event(&startup_app, RunEvent::Ready);
+        platform::current().wake_main_context();
     });
 }
 

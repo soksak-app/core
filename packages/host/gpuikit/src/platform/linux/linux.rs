@@ -1,16 +1,30 @@
-//! The Linux implementation of the platform interface of the GPUI framework adapter. The language host library has no Linux
-//! platform and wry creates no web view in a GPUI window on Linux, so each operation returns
-//! `<operation> is not implemented on linux`.
+//! The Linux implementation of the platform interface of the GPUI framework adapter: GPUI on X11 alone, GTK with the X11
+//! backend of GDK, the GLib main context inside the event loop of GPUI, the window operations on the X window of a GPUI window
+//! and the wry web views that a child X window of the GPUI window holds (docs/spec/hosts.md#linux-state). A window of this
+//! implementation is the X window id of a GPUI window. The application menu, the deep links and the panels have no Linux
+//! implementation yet and return `<operation> is not implemented on linux`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ffi::c_void;
 use std::path::PathBuf;
+use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
-use soksak_host::framework::{AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview};
+use gtk::glib::object::ObjectType as _;
+use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
+use soksak_host::framework::{
+    AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
+};
 use soksak_host::menu::Menu;
-use wry::WebView;
+use wry::{Rect, WebContext, WebView, WebViewExtUnix as _};
 
 use super::{Platform, WindowListener};
+
+#[path = "main_context.rs"]
+mod main_context;
+#[path = "x11.rs"]
+mod x11;
 
 /// The Linux implementation of the platform interface.
 pub(crate) struct Linux;
@@ -25,112 +39,350 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-impl Platform for Linux {
-    fn native_window(&self, _window: &gpui::Window) -> Result<*mut c_void, String> {
-        missing("native window")
-    }
+/// The X window id of a window of this implementation.
+fn xid(window: *mut c_void) -> u32 {
+    window as usize as u32
+}
 
-    fn title(&self, _window: *mut c_void) -> Result<String, String> {
-        missing("window title")
-    }
+/// The parent window of a wry web view: the X window id of a GPUI window, given to wry as an Xlib window handle.
+///
+/// GPUI gives an Xcb window handle, and wry 0.58.2 creates a child web view only from an Xlib window handle, from which it
+/// reads only the window id (`new_x11` in `src/webkitgtk/mod.rs`): it opens its own Xlib display through GDK and creates the
+/// container window of the web view as a child of that id. An X window id names the same window on every connection to the
+/// display, so the id of the Xcb handle is the window of an Xlib handle, and no change of wry is needed.
+pub struct ParentWindow(u32);
 
-    fn set_title(&self, _window: *mut c_void, _title: &str) -> Result<(), String> {
-        missing("window title")
-    }
-
-    fn focus_window(&self, _window: *mut c_void) -> Result<(), String> {
-        missing("window focus")
-    }
-
-    fn is_focused(&self, _window: *mut c_void) -> Result<bool, String> {
-        missing("window focus")
-    }
-
-    fn close_window(&self, _window: *mut c_void) -> Result<(), String> {
-        missing("window close")
-    }
-
-    fn scale_factor(&self, _window: *mut c_void) -> Result<f64, String> {
-        missing("window scale factor")
-    }
-
-    fn size(&self, _window: *mut c_void) -> Result<LogicalSize, String> {
-        missing("window size")
-    }
-
-    fn position(&self, _window: *mut c_void) -> Result<LogicalPosition, String> {
-        missing("window position")
-    }
-
-    fn set_size(&self, _window: *mut c_void, _size: LogicalSize) -> Result<(), String> {
-        missing("window size")
-    }
-
-    fn set_position(&self, _window: *mut c_void, _position: LogicalPosition) -> Result<(), String> {
-        missing("window position")
-    }
-
-    fn maximize(&self, _window: *mut c_void) -> Result<(), String> {
-        missing("window maximize")
-    }
-
-    fn unmaximize(&self, _window: *mut c_void) -> Result<(), String> {
-        missing("window maximize")
-    }
-
-    fn is_maximized(&self, _window: *mut c_void) -> Result<bool, String> {
-        missing("window maximize")
-    }
-
-    fn is_fullscreen(&self, _window: *mut c_void) -> Result<bool, String> {
-        missing("window fullscreen")
-    }
-
-    fn is_minimized(&self, _window: *mut c_void) -> Result<bool, String> {
-        missing("window minimize")
-    }
-
-    fn observe_window(
+impl HasWindowHandle for ParentWindow {
+    fn window_handle(
         &self,
-        _window: *mut c_void,
-        _listener: WindowListener,
-    ) -> Result<(), String> {
-        missing("window events")
+    ) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        let raw = RawWindowHandle::Xlib(XlibWindowHandle::new(self.0.into()));
+        // SAFETY: the window id names a window of the display that GPUI opened and the record holds while it lives.
+        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw) })
+    }
+}
+
+/// The parent window of the web views of a GPUI window, whose scale factor the window operations use from then on.
+pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
+    let handle = HasWindowHandle::window_handle(window)
+        .map_err(|error| format!("the GPUI window has no window handle: {error}"))?;
+    let RawWindowHandle::Xcb(handle) = handle.as_raw() else {
+        return Err("the GPUI window is not an X11 window".to_string());
+    };
+    let id = handle.window.get();
+    x11::set_scale(id, f64::from(window.scale_factor()));
+    Ok(ParentWindow(id))
+}
+
+/// Builds the web view of builder as a child of parent and places it at bounds.
+///
+/// wry 0.58.2 sizes the container window of a new child web view with a scale factor that it computes from the size of the
+/// screen in millimetres (`scale_factor_from_x11` in `src/webkitgtk/mod.rs`), while GDK and WebKit draw with the scale factor
+/// of the GDK display, and `set_bounds` converts with the scale factor of the web view. On a screen whose millimetres do not
+/// give 96 dots per inch, such as the default screen of Xvfb, bounds given at the creation make a web view whose size differs
+/// from its logical size, so the host places the web view with `set_bounds` after the creation, as it does on macOS.
+pub fn build_child(
+    builder: wry::WebViewBuilder<'_>,
+    parent: &ParentWindow,
+    bounds: Rect,
+) -> Result<WebView, String> {
+    let view = builder
+        .build_as_child(parent)
+        .map_err(|error| error.to_string())?;
+    view.set_bounds(bounds)
+        .map_err(|error| format!("bounds: {error}"))?;
+    Ok(view)
+}
+
+/// The GPUI application on X11 alone, with GTK started on the X11 backend of GDK in the calling thread, which becomes the main
+/// thread of both. GPUI selects Wayland when WAYLAND_DISPLAY is set and wry creates a child web view only on X11, so both
+/// take the display that DISPLAY names (docs/spec/hosts.md#x11-display).
+pub fn application() -> Result<gpui::Application, String> {
+    match std::env::var_os("DISPLAY") {
+        Some(display) if !display.is_empty() => {}
+        _ => {
+            return Err("the GPUI host runs on an X11 display, and DISPLAY names none".to_string());
+        }
+    }
+    gtk::gdk::set_allowed_backends("x11");
+    gtk::init().map_err(|error| format!("GTK did not start on the X11 display: {error}"))?;
+    Ok(gpui::platform::linux(gpui::WindowingModes::X11))
+}
+
+/// Runs the GLib main context of GTK inside the event loop of GPUI.
+pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
+    main_context::start(cx)
+}
+
+// The web views.
+
+thread_local! {
+    /// The web context of every web view of the process, which holds the scheme handlers, the web process and the website
+    /// data, as the configuration of the main web view holds them on macOS. wry gives each web view without a context a new
+    /// WebKitWebContext (`WebContext::default` builds one), so the host gives its own.
+    static WEB_CONTEXT: RefCell<WebContext> = RefCell::new(WebContext::default());
+}
+
+/// The window id of each web view and whether the web view follows the size of its window.
+struct Placement {
+    window: u32,
+    auto_resize: bool,
+}
+
+static PLACEMENTS: OnceLock<Mutex<HashMap<usize, Placement>>> = OnceLock::new();
+
+fn placements() -> std::sync::MutexGuard<'static, HashMap<usize, Placement>> {
+    crate::frontend::locked(
+        PLACEMENTS.get_or_init(Default::default),
+        "web view placements",
+    )
+}
+
+/// Builds a web view of the host as a child of window, at bounds, in the web context of the process. The first web view
+/// registers the schemes of the host in the context.
+fn build_webview(
+    window: u32,
+    app: AppHandle,
+    label: &str,
+    url: String,
+    background: Option<Color>,
+    bounds: Rect,
+) -> Result<*mut WebView, String> {
+    let view = WEB_CONTEXT.with(|context| {
+        let mut context = context.borrow_mut();
+        let registered = context.is_custom_protocol_registered("soksak");
+        let mut base = wry::WebViewBuilder::new_with_web_context(&mut context);
+        if !registered {
+            base = crate::frontend::with_schemes(base, app.clone());
+        }
+        build_child(
+            crate::frontend::webview_builder(base, app, label, url, background),
+            &ParentWindow(window),
+            bounds,
+        )
+        .map_err(|error| format!("webview {label}: {error}"))
+    })?;
+    let view = Box::into_raw(Box::new(view));
+    placements().insert(
+        view as usize,
+        Placement {
+            window,
+            auto_resize: false,
+        },
+    );
+    Ok(view)
+}
+
+/// The bounds of a web view at position with size, in logical pixels.
+fn logical_bounds(position: LogicalPosition, size: LogicalSize) -> Rect {
+    Rect {
+        position: wry::dpi::Position::Logical(wry::dpi::LogicalPosition::new(
+            position.x, position.y,
+        )),
+        size: wry::dpi::Size::Logical(wry::dpi::LogicalSize::new(size.width, size.height)),
+    }
+}
+
+/// Places the web views of window that follow its size over the whole window after it changed.
+fn window_changed(window: u32, event: &WindowEvent) {
+    if *event != WindowEvent::Resized {
+        return;
+    }
+    let size = match x11::display().and_then(|display| display.size(window)) {
+        Ok(size) => size,
+        Err(error) => {
+            soksak_host::application_log::log_error("web view resize", error);
+            return;
+        }
+    };
+    let views: Vec<usize> = placements()
+        .iter()
+        .filter(|(_, placement)| placement.window == window && placement.auto_resize)
+        .map(|(view, _)| *view)
+        .collect();
+    for view in views {
+        let bounds = logical_bounds(LogicalPosition::new(0.0, 0.0), size);
+        if let Err(error) = unsafe { (*(view as *mut WebView)).set_bounds(bounds) } {
+            soksak_host::application_log::log_error("web view resize", error.to_string());
+        }
+    }
+}
+
+fn window_of(view: *mut WebView) -> Result<u32, String> {
+    placements()
+        .get(&(view as usize))
+        .map(|placement| placement.window)
+        .ok_or_else(|| "the web view is not a web view of the host".to_string())
+}
+
+impl Platform for Linux {
+    fn application(&self) -> Result<gpui::Application, String> {
+        application()
+    }
+
+    fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String> {
+        start_main_context(cx)
+    }
+
+    fn wake_main_context(&self) {
+        main_context::wake();
+    }
+
+    fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
+        parent_window(window).map(|parent| parent.0 as usize as *mut c_void)
+    }
+
+    fn title(&self, window: *mut c_void) -> Result<String, String> {
+        x11::display()?.title(xid(window))
+    }
+
+    fn set_title(&self, window: *mut c_void, title: &str) -> Result<(), String> {
+        x11::display()?.set_title(xid(window), title)
+    }
+
+    fn focus_window(&self, window: *mut c_void) -> Result<(), String> {
+        x11::display()?.focus(xid(window))
+    }
+
+    fn is_focused(&self, window: *mut c_void) -> Result<bool, String> {
+        x11::display()?.is_focused(xid(window))
+    }
+
+    fn close_window(&self, window: *mut c_void) -> Result<(), String> {
+        x11::display()?.close(xid(window))
+    }
+
+    fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
+        x11::scale(xid(window))
+    }
+
+    fn size(&self, window: *mut c_void) -> Result<LogicalSize, String> {
+        x11::display()?.size(xid(window))
+    }
+
+    fn position(&self, window: *mut c_void) -> Result<LogicalPosition, String> {
+        x11::display()?.position(xid(window))
+    }
+
+    fn set_size(&self, window: *mut c_void, size: LogicalSize) -> Result<(), String> {
+        x11::display()?.set_size(xid(window), size)
+    }
+
+    fn set_position(&self, window: *mut c_void, position: LogicalPosition) -> Result<(), String> {
+        x11::display()?.set_position(xid(window), position)
+    }
+
+    fn maximize(&self, window: *mut c_void) -> Result<(), String> {
+        x11::display()?.set_maximized(xid(window), true)
+    }
+
+    fn unmaximize(&self, window: *mut c_void) -> Result<(), String> {
+        x11::display()?.set_maximized(xid(window), false)
+    }
+
+    fn is_maximized(&self, window: *mut c_void) -> Result<bool, String> {
+        x11::display()?.is_maximized(xid(window))
+    }
+
+    fn is_fullscreen(&self, window: *mut c_void) -> Result<bool, String> {
+        x11::display()?.is_fullscreen(xid(window))
+    }
+
+    fn is_minimized(&self, window: *mut c_void) -> Result<bool, String> {
+        x11::display()?.is_minimized(xid(window))
+    }
+
+    fn observe_window(&self, window: *mut c_void, listener: WindowListener) -> Result<(), String> {
+        x11::observe(xid(window), Some(listener), window_changed)
     }
 
     fn main_webview(
         &self,
-        _window: &gpui::Window,
-        _app: AppHandle,
-        _label: &str,
-        _background: Option<Color>,
+        window: &gpui::Window,
+        app: AppHandle,
+        label: &str,
+        background: Option<Color>,
     ) -> Result<*mut WebView, String> {
-        missing("main web view")
+        let window = parent_window(window)?.0;
+        let size = x11::display()?.size(window)?;
+        let view = build_webview(
+            window,
+            app,
+            label,
+            format!("{}/", crate::PAGE_APP_ORIGIN),
+            background,
+            logical_bounds(LogicalPosition::new(0.0, 0.0), size),
+        )?;
+        let webview = self.platform_webview(view)?.webview;
+        let registered = soksak_host::platform::current().and_then(|platform| {
+            platform
+                .set_main_webview(window as usize, webview as usize)
+                .map_err(|error| format!("main webview: {error}"))
+        });
+        if let Err(error) = registered {
+            self.close_webview(view);
+            return Err(error);
+        }
+        Ok(view)
     }
 
     fn add_child(
         &self,
-        _main: *mut WebView,
-        _label: String,
-        _url: url::Url,
-        _background: Option<Color>,
-        _focused: bool,
-        _position: LogicalPosition,
-        _size: LogicalSize,
+        main: *mut WebView,
+        label: String,
+        url: url::Url,
+        background: Option<Color>,
+        focused: bool,
+        position: LogicalPosition,
+        size: LogicalSize,
     ) -> Result<*mut WebView, String> {
-        missing("child web view")
+        let view = build_webview(
+            window_of(main)?,
+            crate::app(),
+            &label,
+            url.to_string(),
+            background,
+            logical_bounds(position, size),
+        )?;
+        if focused {
+            unsafe { (*view).focus() }
+                .map_err(|error| format!("webview {label}: focus: {error}"))?;
+        }
+        Ok(view)
     }
 
-    fn platform_webview(&self, _view: *mut WebView) -> Result<PlatformWebview, String> {
-        missing("web view handles")
+    fn close_webview(&self, view: *mut WebView) {
+        placements().remove(&(view as usize));
+        drop(unsafe { Box::from_raw(view) });
     }
 
-    fn set_webview_auto_resize(
-        &self,
-        _view: *mut WebView,
-        _auto_resize: bool,
-    ) -> Result<(), String> {
-        missing("web view auto resize")
+    /// The WebKitWebView, its WebKitUserContentManager and the X window id of the GPUI window.
+    fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
+        let window = window_of(view)?;
+        let webview = unsafe { (*view).webview() };
+        let manager = webkit2gtk::WebViewExt::user_content_manager(&webview)
+            .ok_or("the web view has no user content manager")?;
+        // The pointers are borrowed: the wry web view holds the WebKitWebView, and the web view holds its manager.
+        Ok(PlatformWebview {
+            webview: webview.as_ptr().cast(),
+            controller: manager.as_ptr().cast(),
+            window: window as usize as *mut c_void,
+        })
+    }
+
+    fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
+        let window = {
+            let mut placements = placements();
+            let placement = placements
+                .get_mut(&(view as usize))
+                .ok_or("the web view is not a web view of the host")?;
+            placement.auto_resize = auto_resize;
+            placement.window
+        };
+        if auto_resize {
+            x11::observe(window, None, window_changed)?;
+        }
+        Ok(())
     }
 
     fn set_menu(&self, _app: &AppHandle, _menus: Vec<Menu>) -> Result<(), String> {

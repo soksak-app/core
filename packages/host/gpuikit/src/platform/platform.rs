@@ -19,6 +19,12 @@ pub(crate) type WindowListener = Box<dyn Fn(&WindowEvent) + Send + Sync>;
 /// The operations of one operating system. A window is the native window that `native_window` read from a GPUI window, and a
 /// web view is a wry web view that `main_webview` or `add_child` created; each operation runs on the main thread.
 pub(crate) trait Platform: Send + Sync {
+    /// The GPUI application of the system, with the toolkit of the web views prepared for its windows.
+    fn application(&self) -> Result<gpui::Application, String>;
+    /// Runs the main loop of the toolkit of the web views inside the event loop of GPUI, where the toolkit has its own loop.
+    fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String>;
+    /// Tells the main loop of the toolkit that the main thread ran host work outside it, which may have added sources to it.
+    fn wake_main_context(&self);
     /// The native window of a GPUI window, whose content view holds the web views of the host.
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String>;
     fn title(&self, window: *mut c_void) -> Result<String, String>;
@@ -61,6 +67,8 @@ pub(crate) trait Platform: Send + Sync {
         position: LogicalPosition,
         size: LogicalSize,
     ) -> Result<*mut WebView, String>;
+    /// Drops the web view, which removes it from its window.
+    fn close_webview(&self, view: *mut WebView);
     /// The native handles of a web view.
     fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String>;
     /// Whether the web view follows the size of its window.
@@ -92,6 +100,12 @@ mod darwin;
 
 #[cfg(target_os = "linux")]
 #[path = "linux/linux.rs"]
+#[cfg(feature = "test-seam")]
+pub mod linux;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/linux.rs"]
+#[cfg(not(feature = "test-seam"))]
 mod linux;
 
 // `current` returns the implementation of the target system. `key_equivalent` and `window_notifications` are the AppKit
