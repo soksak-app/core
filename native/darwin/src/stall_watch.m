@@ -6,6 +6,7 @@
 #include <mach/mach_time.h>
 #include <pthread.h>
 #include <ptrauth.h>
+#include <string.h>
 #include <time.h>
 #include <limits.h>
 #include <sys/resource.h>
@@ -87,7 +88,12 @@ static void noteMainThread(void) {
     });
 }
 
-static int readMainStack(uintptr_t *frames) {
+// Reads the program counter, the link register and the return addresses of the frame records of the main thread. The link
+// register is the only record of the caller while the program counter is in a function that has no frame record of its own: a leaf
+// without one, a prologue before it stores the record, or an epilogue after it restored the frame pointer. addLinkFrame decides
+// after the thread resumed whether it names such a caller. No maintained library unwinds another thread of the process: libunwind
+// and backtrace read only the calling thread.
+static int readMainStack(uintptr_t *frames, uintptr_t *link) {
     thread_act_t main = mainThread;
     uintptr_t low = mainStackLow, high = mainStackHigh;
     if (thread_suspend(main) != KERN_SUCCESS) return -1;
@@ -97,6 +103,7 @@ static int readMainStack(uintptr_t *frames) {
     if (thread_get_state(main, ARM_THREAD_STATE64, (thread_state_t)&state, &count) == KERN_SUCCESS) {
         depth = 0;
         frames[depth++] = (uintptr_t)ptrauth_strip((void *)arm_thread_state64_get_pc(state), ptrauth_key_return_address);
+        *link = (uintptr_t)ptrauth_strip((void *)arm_thread_state64_get_lr(state), ptrauth_key_return_address);
         uintptr_t fp = arm_thread_state64_get_fp(state);
         // A frame record is two words, the caller's frame record and the return address, and each lies above the one it links from.
         while (depth < kSampleFrames && fp >= low && fp + 2 * sizeof(uintptr_t) <= high && fp % sizeof(uintptr_t) == 0) {
@@ -110,6 +117,22 @@ static int readMainStack(uintptr_t *frames) {
     }
     thread_resume(main);
     return depth;
+}
+
+// Inserts the link register as the second frame when it names a caller that the frame records leave out: it lies outside the
+// function of the program counter, which a call inside that function leaves in it, and it is not the return address of the first
+// frame record, which a function with its own record stored there. dladdr takes the lock of the loader, which the suspended main
+// thread can hold, so this runs after the thread resumed.
+static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {
+    if (depth < 1 || link == 0) return depth; // silent: a failed read or a link register of zero names no caller, and the sample keeps its frames
+    if (depth >= 2 && frames[1] == link) return depth; // silent: the first frame record already holds the caller
+    Dl_info pc, caller;
+    if (!dladdr((void *)frames[0], &pc) || !dladdr((void *)(link - 1), &caller)) return depth; // silent: an address outside every image names no function to compare, and the sample keeps its frames
+    if (pc.dli_saddr != NULL && pc.dli_saddr == caller.dli_saddr) return depth; // silent: a link register inside the function of the program counter is the return of a call that function made
+    int kept = depth < kSampleFrames ? depth : kSampleFrames - 1;
+    memmove(frames + 2, frames + 1, (size_t)(kept - 1) * sizeof(uintptr_t));
+    frames[1] = link;
+    return kept + 1;
 }
 
 static void storeSample(uint64_t entry, uint64_t at, const uintptr_t *frames, int depth) {
@@ -152,7 +175,8 @@ static void *sampleMainThread(void *unused) {
             uint64_t entry = atomic_load(&turnEntry);
             uint64_t now = sp_mono_ns();
             if (entry == 0 || now - entry < kSampleIntervalNs) continue;
-            int depth = readMainStack(frames);
+            uintptr_t link = 0;
+            int depth = readMainStack(frames, &link);
             // The turn can end while the stack is read; a sample of the next wait or the next turn belongs to no open turn.
             if (atomic_load(&turnEntry) != entry || atomic_load(&runLoopWaits)) continue;
             if (depth < 0) {
@@ -160,6 +184,7 @@ static void *sampleMainThread(void *unused) {
                     "{\"source\":\"stall_watch.samples\",\"kind\":\"sample\",\"reason\":\"thread_suspend or thread_get_state of the main thread failed\"}");
                 continue;
             }
+            depth = addLinkFrame(frames, depth, link);
             storeSample(entry, now, frames, depth);
             sp_observe_delivered("stall_watch.samples");
         }

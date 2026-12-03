@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1809",
+    implementation: [{ file: "native/darwin/src/stall_watch.m", symbol: "static int addLinkFrame(uintptr_t *frames, int depth, uintptr_t link) {" }],
+    tests: [{ file: "native/darwin/tests/stall_watch_test.m", id: "a sample in a frameless leaf names the function that called the leaf" }],
+    expected: "A sample of the main thread names the caller that only the link register holds.",
+    levels: ["unit"],
+  },
+  {
     id: "F1808",
     implementation: [{ file: "native/darwin/src/image_region.m", symbol: "if ([view takeBackPassthroughResponder]) return;" }],
     tests: [{ file: "native/darwin/tests/image_region_test.m", id: "press focus: a page command that arrives before the next main queue turn focuses the region" }],

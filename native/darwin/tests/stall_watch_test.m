@@ -4,6 +4,7 @@
 // the run of the main run loop when its step is done, so a slow schedule of the threads changes no result.
 #import <Foundation/Foundation.h>
 #include <limits.h>
+#include <sched.h>
 #include <stdatomic.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -73,6 +74,22 @@ __attribute__((noinline, visibility("default"))) void stallWatchSampledWork(uint
 __attribute__((noinline, visibility("default"))) void stallWatchSampledWorkUntilSamples(uint64_t before, uint64_t samples) {
     volatile uint64_t work = 0;
     while (sp_observe_count("stall_watch.samples") - before < samples) work++;
+}
+
+// A leaf without a frame record of its own: it spins until stop is set, so a sample of it has its program counter in a function
+// whose caller only the link register names.
+void stallWatchFramelessSpin(atomic_int *stop);
+__asm__(".globl _stallWatchFramelessSpin\n"
+        ".p2align 2\n"
+        "_stallWatchFramelessSpin:\n"
+        "1: ldar w1, [x0]\n"
+        "   cbz w1, 1b\n"
+        "   ret\n");
+
+// The work of a sampled turn that runs in the frameless leaf until stop is set.
+__attribute__((noinline, visibility("default"))) void stallWatchSampledLeafWork(atomic_int *stop) {
+    stallWatchFramelessSpin(stop);
+    __asm__ volatile("" ::: "memory");
 }
 
 // The callout of the timer that wakes an idle run loop in the check of the due timers; it arms the signal of the next wait.
@@ -447,6 +464,45 @@ int main(void) { @autoreleasepool {
     }
     check(namedSamples >= 3, [NSString stringWithFormat:@"a turn of work has at least 3 samples that name the function of the work "
         "at least 1 ms after the wake of the turn, got %lu of %@", (unsigned long)namedSamples, sampleFrames]);
+    // A sample taken in the frameless leaf names the work that called it, which only the link register of the main thread holds:
+    // the frame pointer still names the frame record of the work, whose return address is the caller of the work.
+    __block atomic_int leafStop = 0;
+    NSArray<NSDictionary *> *leafEvents = capturedEvents(^{
+        atomic_store(&waitArmed, 0);
+        atomic_store(&leafStop, 0);
+        onWorker(^{
+            uint64_t before = sp_observe_count("stall_watch.samples");
+            sendToMain(^{
+                stallWatchSampledLeafWork(&leafStop);
+                atomic_store(&waitArmed, 1);
+            });
+            // The leaf has no frame to call the count from, so this thread reads the count of the delivered samples; the sampler
+            // delivers them on a thread of its own and sends no event that another thread can wait for.
+            while (sp_observe_count("stall_watch.samples") - before < 3) sched_yield();
+            atomic_store(&leafStop, 1);
+            awaitSignal(waitStarted);
+            stopMain();
+        });
+        check(runUntilStopped(), @"the turn of the frameless leaf ends with the stop of the run");
+    });
+    NSUInteger leafSamples = 0, leafNamed = 0;
+    NSMutableArray *leafFrames = [NSMutableArray array];
+    for (NSDictionary *event in leafEvents) {
+        if (![event[@"name"] isEqualToString:@"native.main.sample"]) continue;
+        NSArray<NSString *> *frames = event[@"fields"][@"frames"];
+        if (![frames.firstObject containsString:@"stallWatchFramelessSpin"]) continue;
+        leafSamples++;
+        [leafFrames addObject:[frames subarrayWithRange:NSMakeRange(0, MIN(frames.count, (NSUInteger)3))]];
+        for (NSString *frame in frames) {
+            if ([frame containsString:@"stallWatchSampledLeafWork"]) {
+                leafNamed++;
+                break;
+            }
+        }
+    }
+    check(leafSamples > 0 && leafNamed == leafSamples,
+        [NSString stringWithFormat:@"a sample in a frameless leaf names the function that called the leaf, got %lu of %lu: %@",
+            (unsigned long)leafNamed, (unsigned long)leafSamples, leafFrames]);
     // The end of a turn that a timer woke names the callout of that timer while the class lifecycle stores its trace events, from the
     // description of the main run loop that the watch copied at the start of the wait before it.
     const int8_t lifecycleTrace[SP_CLASS_COUNT] = {SP_EVENT_TRACE, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
