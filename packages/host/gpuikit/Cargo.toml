@@ -18,7 +18,7 @@ gpuikit = ["soksak-sok/gpuikit"]
 test-seam = []
 
 [dependencies]
-gpui-kit = "=0.9.1"
+gpui-kit = "=0.12.0"
 wry = "0.57"
 http = "1"
 futures = "0.3"
