@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1259-5-4: The mygo window shows each frame at once: the framework fork release v0.7.4-244-g4abb83d-soksak.32 removes the crossfade of a quarter of a second that showed the frame before through the next one.
 - F1774-137: The sample check of `stall_watch_test` lasts until the sampler delivered three reads, so it does not depend on the speed of the machine.
 - F1777-2: The × button of a web home row draws the design's close icon of the 16-point grid, as mygo does.
 - F1777-1: The key hint line of the mygo project home stands below the list and scrolls with it, as in the design; design-hosts keeps a capture of the project home.

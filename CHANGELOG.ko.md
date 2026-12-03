@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1259-5-4: mygo 창이 각 frame을 바로 보여 준다: framework fork release v0.7.4-244-g4abb83d-soksak.32가 이전 frame을 다음 frame 너머로 보이던 0.25초 crossfade를 없앤다.
 - F1774-137: `stall_watch_test`의 표본 check는 sampler가 읽기 세 번을 남길 때까지 계속되어 머신 속도에 기대지 않는다.
 - F1777-2: web home 행의 × 버튼이 mygo처럼 design의 16 point 격자 close 아이콘을 그린다.
 - F1777-1: mygo project home의 키 안내 줄이 design처럼 목록 아래에 서고 목록과 함께 스크롤된다. design-hosts가 project home capture를 남긴다.

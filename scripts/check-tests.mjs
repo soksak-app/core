@@ -4896,6 +4896,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1259",
+    implementation: [{ file: "packages/workbench-mygo/go.mod", symbol: "github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.32" }],
+    tests: [{ file: "e2e/component-sheet-hosts.test.mjs", id: "every host draws each element of the component sheet with the same width and height within 0.5, in light and dark" }],
+    expected: "Every host draws each element of the component sheet with the size of the design, and the mygo window shows each frame at once.",
+    levels: ["application"],
+  },
+  {
     id: "F1259-5-3-12",
     implementation: [{ file: "packages/workbench/settings.css", symbol: ".set-back {" }],
     tests: [{ file: "packages/workbench/test/workbench-declaration.test.mjs", id: "every chrome metric is a CSS value that a stylesheet or a module of the workbench reads, and every metric that a stylesheet reads is declared" }],
