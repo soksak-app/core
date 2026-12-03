@@ -149,6 +149,65 @@ export function auditHostPairs(tracked, pairs, hostsMarkdown = readFileSync(`${R
   return errors;
 }
 
+// A module is a .go or .rs file of src/ that is no test file, is not generated and declares a function outside its comments: a Go
+// declaration starts a line with func, and a Rust declaration is the word fn before a name whose signature is followed by a body
+// ({), not by ; as a trait method without a body is. A Go interface declares its methods without func lines, so a Rust file that
+// declares only a trait of methods without a body is no module either, and a default trait method with a body is a function. A ;
+// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A Go file whose first line is
+// the standard header of generated code is no module, because the check of its generator verifies it and no person edits it; Rust
+// has no standard header of generated code.
+const MODULE_DECLARATION = {
+  go: (code) => /^func\s/m.test(code),
+  rust: (code) => [...code.matchAll(/\bfn\s+[A-Za-z_]\w*/g)].some((match) => {
+    let depth = 0;
+    for (let index = match.index + match[0].length; index < code.length; index += 1) {
+      const char = code[index];
+      if (char === "(" || char === "[") depth += 1;
+      else if (char === ")" || char === "]") depth -= 1;
+      else if (depth === 0 && char === "{") return true;
+      else if (depth === 0 && char === ";") return false;
+    }
+    return false;
+  }),
+};
+const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/;
+
+/**
+ * Returns an error for each module of a package of pairs without its test file (docs/spec/verification.md#language-parity, rule 2).
+ * A generated Go file is no module.
+ * The test file of src/<folder>/<module>.<ext> is <module>_test.<ext> in src/<folder>/ beside it, in tests/<folder>/, or in
+ * tests/<folder>/<module>/, the folder that holds the child test module of a Rust module that Cargo would otherwise build as its own
+ * integration test. A test file of another folder does not count, so a module and a module of the same name in another folder each
+ * need their own. tracked are repository-relative paths and read(path) is their text; each package is read once, in the order of
+ * pairs, and a file that cannot be read fails with its path.
+ */
+export function untestedModules(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const packages = [...new Set(pairs.flatMap((pair) => [pair.left, pair.right]))];
+  const errors = [];
+  for (const root of packages) {
+    for (const path of tracked) {
+      const match = /^(.*\/)?([^/]+)\.(go|rs)$/.exec(path.startsWith(`${root}/src/`) ? path.slice(root.length + 5) : "");
+      if (!match || match[2].endsWith("_test")) continue;
+      const [, folder = "", module, ext] = match;
+      let text;
+      try {
+        text = read(path);
+      } catch (error) {
+        throw new Error(`${path}: ${error.message}`, { cause: error });
+      }
+      const language = ext === "go" ? "go" : "rust";
+      if (language === "go" && GENERATED_GO.test(text.split("\n", 1)[0])) continue;
+      if (!MODULE_DECLARATION[language](withoutComments(text, language))) continue;
+      const test = `${module}_test.${ext}`;
+      const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
+      if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
+      errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
+    }
+  }
+  return errors;
+}
+
 // The language host libraries name no framework (docs/spec/hosts.md#host-tree): no Go file of packages/host/go imports a package of
 // a framework module and its go.mod requires none, and no Rust source of packages/host/rust names a framework crate and its
 // Cargo.toml depends on none.
