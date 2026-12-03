@@ -347,6 +347,94 @@ bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top,
     return false;
 }
 
+// The XCB connection of the Xlib connection of GDK, after the requests that GDK has not sent yet, so a request that GDK made before
+// counts. XCB returns the errors of the requests of the library to the library, outside the error handler of GDK.
+static xcb_connection_t *gdkConnection(GdkWindow *native) {
+    Display *display = GDK_WINDOW_XDISPLAY(native);
+    XFlush(display);
+    return XGetXCBConnection(display);
+}
+
+bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure) {
+    *top = 0;
+    *failure = NULL;
+    GdkWindow *native = GTK_IS_WINDOW(window) ? gtk_widget_get_window(GTK_WIDGET(window)) : NULL;
+    if (native == NULL || !GDK_IS_X11_WINDOW(native)) {
+        *failure = failureText("the window has no X window of GDK");
+        return false;
+    }
+    if (gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) return true;
+    xcb_connection_t *connection = gdkConnection(native);
+    xcb_atom_t state = stateAtom(connection, failure);
+    if (*failure != NULL) return false;
+    uint32_t current = (uint32_t)gdk_x11_window_get_xid(native);
+    for (;;) {
+        // No client of the X server named WM_STATE when its atom does not exist, so no window holds it.
+        if (state != XCB_NONE && holdsProperty(connection, current, state, failure)) {
+            *top = current;
+            return true;
+        }
+        if (*failure != NULL) return false;
+        xcb_generic_error_t *error = NULL;
+        xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, current), &error);
+        if (tree == NULL) {
+            if (error != NULL && error->error_code == XCB_WINDOW) {
+                free(error);
+                *failure = failureText("the X server knows no window %u", current);
+            } else {
+                *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
+            }
+            return false;
+        }
+        uint32_t parent = tree->parent, root = tree->root;
+        free(tree);
+        if (current == root) {
+            *failure = failureText("the foreign window %u lies in no top-level window", (uint32_t)gdk_x11_window_get_xid(native));
+            return false;
+        }
+        if (parent == root) {
+            *top = current;
+            return true;
+        }
+        current = parent;
+    }
+}
+
+// Reads the frame of the foreign top-level window top, the child of the root window that holds it (the frame of a window manager,
+// or top itself without one), in root coordinates, and the size of top as its content, both divided by the scale factor of GDK as
+// GDK gives the frame and the size of its own windows. Returns false and sets *failure (freed with free) when the X server answers
+// with an error.
+static bool foreignFrame(xcb_connection_t *connection, uint32_t top, int scale, GdkRectangle *frame, int *width, int *height,
+    char **failure) {
+    uint32_t outer = 0;
+    if (!sp_window_top(connection, top, &outer, failure)) return false;
+    xcb_get_geometry_cookie_t outerCookie = xcb_get_geometry(connection, outer), topCookie = xcb_get_geometry(connection, top);
+    xcb_generic_error_t *outerError = NULL, *topError = NULL;
+    xcb_get_geometry_reply_t *outerGeometry = xcb_get_geometry_reply(connection, outerCookie, &outerError);
+    xcb_get_geometry_reply_t *topGeometry = xcb_get_geometry_reply(connection, topCookie, &topError);
+    bool read = outerGeometry != NULL && topGeometry != NULL;
+    if (read) {
+        *frame = (GdkRectangle){ outerGeometry->x / scale, outerGeometry->y / scale,
+            (outerGeometry->width + 2 * outerGeometry->border_width) / scale,
+            (outerGeometry->height + 2 * outerGeometry->border_width) / scale };
+        *width = topGeometry->width / scale;
+        *height = topGeometry->height / scale;
+    } else if (outerError != NULL) {
+        *failure = xError("GetGeometry", outerError);
+        outerError = NULL;
+    } else if (topError != NULL) {
+        *failure = xError("GetGeometry", topError);
+        topError = NULL;
+    } else {
+        *failure = failureText("the connection to the X server ended");
+    }
+    free(outerError);
+    free(topError);
+    free(outerGeometry);
+    free(topGeometry);
+    return read;
+}
+
 static bool meets(const sp_window_row *a, const sp_window_row *b) {
     return a->x < b->x + b->width && b->x < a->x + a->width && a->y < b->y + b->height && b->y < a->y + a->height;
 }
@@ -386,14 +474,29 @@ static bool windowOnScreen(GtkWidget *window, bool *shows, char **failure) {
     *failure = NULL;
     if (window == NULL || !GTK_IS_WINDOW(window) || !gtk_widget_get_mapped(window)) return true;
     GdkWindow *native = gtk_widget_get_window(window);
-    if (native == NULL || !GDK_IS_X11_WINDOW(native) || !gdk_window_is_viewable(native) ||
-        (gdk_window_get_state(native) & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) != 0)
-        return true;
+    if (native == NULL || !GDK_IS_X11_WINDOW(native)) return true;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, failure)) return false;
     // The stacking is read through the connection of GDK after its pending requests, so a raise or a map that GDK sent before
-    // counts. XCB returns the errors of these requests to this function, outside the error handler of GDK.
-    Display *display = GDK_WINDOW_XDISPLAY(native);
-    XFlush(display);
-    xcb_connection_t *connection = XGetXCBConnection(display);
+    // counts.
+    xcb_connection_t *connection = gdkConnection(native);
+    if (foreignTop == 0 && (!gdk_window_is_viewable(native) ||
+        (gdk_window_get_state(native) & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) != 0))
+        return true;
+    if (foreignTop != 0) {
+        // GDK does not follow the map state of a foreign window and of its ancestors, so the X server judges it: a window is
+        // viewable while it and every ancestor are mapped, and a window manager unmaps an iconified client window.
+        xcb_generic_error_t *error = NULL;
+        xcb_get_window_attributes_reply_t *attributes = xcb_get_window_attributes_reply(connection,
+            xcb_get_window_attributes(connection, (uint32_t)gdk_x11_window_get_xid(native)), &error);
+        if (attributes == NULL) {
+            *failure = error ? xError("GetWindowAttributes", error) : failureText("the connection to the X server ended");
+            return false;
+        }
+        bool viewable = attributes->map_state == XCB_MAP_STATE_VIEWABLE;
+        free(attributes);
+        if (!viewable) return true;
+    }
     uint32_t top = 0;
     sp_window_row *rows = NULL;
     size_t count = 0;
@@ -494,8 +597,18 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     GdkWindow *native = gtk_widget_get_window(window);
     GdkDisplay *display = gdk_window_get_display(native);
     if (gtk_widget_get_mapped(window)) *orderWindow = windowNumber(window);
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, error)) return NULL;
     GdkRectangle frame;
-    gdk_window_get_frame_extents(native, &frame);
+    int contentWidth = 0, contentHeight = 0;
+    if (foreignTop == 0) {
+        gdk_window_get_frame_extents(native, &frame);
+        contentWidth = gdk_window_get_width(native);
+        contentHeight = gdk_window_get_height(native);
+    } else if (!foreignFrame(gdkConnection(native), foreignTop, gdk_window_get_scale_factor(native), &frame, &contentWidth,
+                   &contentHeight, error)) {
+        return NULL;
+    }
     JsonBuilder *builder = json_builder_new();
     json_builder_begin_object(builder);
 
@@ -542,9 +655,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     addMember(builder, "content");
     json_builder_begin_object(builder);
     addMember(builder, "width");
-    json_builder_add_int_value(builder, gdk_window_get_width(native));
+    json_builder_add_int_value(builder, contentWidth);
     addMember(builder, "height");
-    json_builder_add_int_value(builder, gdk_window_get_height(native));
+    json_builder_add_int_value(builder, contentHeight);
     json_builder_end_object(builder);
 
     addMember(builder, "scale");

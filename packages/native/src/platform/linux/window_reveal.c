@@ -1,11 +1,18 @@
 // Places a new window, shows it after its first screen is presented, and shows a window without taking the input focus from
 // another application (window_reveal.h).
+#define _GNU_SOURCE
 #include "window_reveal.h"
+#include "application_log.h"
 #include "window_facts.h"
+#include "window_facts_linux.h"
+#include "window_order.h"
 
+#include <X11/Xatom.h>
+#include <X11/Xlib-xcb.h>
 #include <X11/Xlib.h>
 #include <gdk/gdkx.h>
 #include <math.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,54 +29,131 @@ static bool applicationActive(void) {
     return active;
 }
 
-// Reads the parent and the children of window. Xlib returns zero for an error of the request, which the error handler of GDK
-// reports and ends the process with before this returns, so a zero that arrives here is a reply that Xlib could not read.
-static void queryTree(Display *display, Window window, Window *root, Window *parent, Window **children, unsigned int *count) {
-    if (!XQueryTree(display, window, root, parent, children, count)) {
-        fprintf(stderr, "window show: the X server gave no tree of window 0x%lx\n", window);
+// Returns a new text that the caller frees with free.
+static char *failureText(const char *format, ...) G_GNUC_PRINTF(1, 2);
+static char *failureText(const char *format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    char *text = NULL;
+    if (vasprintf(&text, format, arguments) < 0) {
+        fprintf(stderr, "error: window reveal: no memory for an error text\n");
         abort();
     }
+    va_end(arguments);
+    return text;
 }
 
-// The child of the root window that holds window: the window itself without a window manager, and the frame of a reparenting
-// window manager otherwise. The stacking order of the X server is the order of the children of the root window.
-static Window rootChild(Display *display, Window root, Window window) {
-    for (;;) {
-        Window rootOfWindow, parent, *children = NULL;
-        unsigned int count = 0;
-        queryTree(display, window, &rootOfWindow, &parent, &children, &count);
-        if (children) XFree(children);
-        if (parent == root) return window;
-        window = parent;
-    }
+// An error that a function without an error channel meets goes to the application log.
+static void reportFailure(const char *where, char *failure) {
+    sp_log_error(where, failure);
+    free(failure);
 }
 
-// The X window of the mapped toplevel window of the application other than window that is highest in the stacking order, or None
-// when the application maps no other toplevel window.
-static Window frontmostOther(GtkWindow *window, Display *display, Window root) {
+// Sets *top to the X window that stands for window among the windows of the screen, the window that the library places, stacks
+// and makes transparent: the X window of a GtkWindow of GDK, or the top-level window that holds a foreign GdkWindow
+// (sp_window_foreign_top), and *foreign to whether it is the latter. *top is None for a window that is not realized, which has no
+// X window and cannot be foreign, because a GtkWindow takes a foreign GdkWindow only at its realize. Returns false and sets
+// *failure (freed with free) when the X server answers the read of the window tree with an error.
+static bool topLevelOf(GtkWindow *window, Window *top, bool *foreign, char **failure) {
+    *top = None;
+    *foreign = false;
+    *failure = NULL;
+    if (!gtk_widget_get_realized(GTK_WIDGET(window))) return true;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
+    *foreign = foreignTop != 0;
+    *top = *foreign ? foreignTop : GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window)));
+    return true;
+}
+
+// The child of the root window that holds window, the stacking order of the X server being the order of the children of the root
+// window, read through the XCB connection of the Xlib connection of GDK, so an error of the X server, such as for a top-level
+// window of another client that it destroyed meanwhile, returns here. Returns None and sets *failure (freed with free) for an
+// error.
+static Window rootChild(Display *display, Window window, char **failure) {
+    XFlush(display);
+    uint32_t top = 0;
+    if (!sp_window_top(XGetXCBConnection(display), (uint32_t)window, &top, failure)) return None;
+    return top;
+}
+
+// Sets *front to the top-level window (topLevelOf) of the mapped toplevel window of the application that is highest in the
+// stacking order and stands for another top-level window than window, or to None when the application maps no other top-level
+// window. The containers of the child web views of one foreign top-level window are one window. Returns false and sets *failure
+// (freed with free) when the X server answers a read with an error.
+static bool frontmostOther(GtkWindow *window, Display *display, Window root, Window *front, char **failure) {
+    *front = None;
+    Window own = None;
+    bool foreign = false;
+    if (!topLevelOf(window, &own, &foreign, failure)) return false;
     Window rootOfRoot, parent, *stack = NULL;
     unsigned int count = 0;
-    queryTree(display, root, &rootOfRoot, &parent, &stack, &count);
+    // The root window exists while the display is open, so the X server answers its tree; Xlib returns zero only for a reply that
+    // it could not read.
+    if (!XQueryTree(display, root, &rootOfRoot, &parent, &stack, &count)) {
+        *failure = failureText("the X server gave no tree of the root window 0x%lx", root);
+        return false;
+    }
     GList *toplevels = gtk_window_list_toplevels();
-    Window front = None;
     long highest = -1;
-    for (GList *item = toplevels; item; item = item->next) {
+    for (GList *item = toplevels; item && *failure == NULL; item = item->next) {
         GtkWidget *other = item->data;
         if (other == GTK_WIDGET(window) || !gtk_widget_get_mapped(other)
             || gtk_window_get_window_type(GTK_WINDOW(other)) != GTK_WINDOW_TOPLEVEL) continue;
-        GdkWindow *surface = gtk_widget_get_window(other);
-        if (!GDK_IS_X11_WINDOW(surface)) continue;
-        Window child = rootChild(display, root, GDK_WINDOW_XID(surface));
+        if (!GDK_IS_X11_WINDOW(gtk_widget_get_window(other))) continue;
+        Window otherTop = None;
+        bool otherForeign = false;
+        if (!topLevelOf(GTK_WINDOW(other), &otherTop, &otherForeign, failure)) break;
+        if (otherTop == own) continue;
+        Window child = rootChild(display, otherTop, failure);
+        if (child == None) break;
         for (unsigned int index = 0; index < count; index++) {
             if (stack[index] == child && (long)index > highest) {
                 highest = index;
-                front = GDK_WINDOW_XID(surface);
+                *front = otherTop;
             }
         }
     }
     g_list_free(toplevels);
     if (stack) XFree(stack);
-    return front;
+    return *failure == NULL;
+}
+
+// The scale factor of GDK, by which the X server measures the windows in pixels where GDK measures them in its own units.
+static int screenScale(GdkScreen *screen) { return gdk_window_get_scale_factor(gdk_screen_get_root_window(screen)); }
+
+// The monitor that holds most of the X window window, and the monitor nearest to its center when no monitor holds a part of it, as
+// gdk_display_get_monitor_at_window judges a window of GDK; window can be the top-level window of another client, which has no
+// GdkWindow. Returns NULL and sets *failure (freed with free) when the X server gives no geometry of the window.
+static GdkMonitor *monitorOf(GdkDisplay *display, GdkScreen *screen, Window window, char **failure) {
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    Window root = GDK_WINDOW_XID(gdk_screen_get_root_window(screen)), rootOfWindow, child;
+    int x = 0, y = 0, rootX = 0, rootY = 0;
+    unsigned int width = 0, height = 0, border = 0, depth = 0;
+    gdk_x11_display_error_trap_push(display);
+    Status geometry = XGetGeometry(xdisplay, window, &rootOfWindow, &x, &y, &width, &height, &border, &depth);
+    Bool translated = geometry && XTranslateCoordinates(xdisplay, window, root, 0, 0, &rootX, &rootY, &child);
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0 || !geometry || !translated) {
+        *failure = failureText("the X server gave no geometry of window 0x%lx (error %d)", window, code);
+        return NULL;
+    }
+    int scale = screenScale(screen);
+    GdkRectangle frame = {rootX / scale, rootY / scale, (int)width / scale, (int)height / scale};
+    GdkMonitor *best = NULL;
+    long bestArea = 0;
+    for (int index = 0; index < gdk_display_get_n_monitors(display); index++) {
+        GdkMonitor *monitor = gdk_display_get_monitor(display, index);
+        GdkRectangle area, part;
+        gdk_monitor_get_geometry(monitor, &area);
+        if (!gdk_rectangle_intersect(&frame, &area, &part)) continue;
+        if ((long)part.width * part.height > bestArea) {
+            bestArea = (long)part.width * part.height;
+            best = monitor;
+        }
+    }
+    if (best) return best;
+    return gdk_display_get_monitor_at_point(display, frame.x + frame.width / 2, frame.y + frame.height / 2);
 }
 
 // A reparenting window manager owns the stacking of a client window, so the request goes through XReconfigureWMWindow, which
@@ -96,28 +180,78 @@ static void showMainWebview(GtkWindow *window) {
     }
 }
 
+// Raises the foreign top-level window top and gives it the input focus through a GdkWindow that GDK makes for it, because
+// gdk_window_focus asks a window manager through _NET_ACTIVE_WINDOW when it supports it and raises and focuses the window from the
+// X server otherwise, as gtk_window_present does for a window of GDK. GDK keeps the GdkWindow of an X window in its table of
+// windows and returns it again for the next show. Returns false and sets *failure (freed with free) when GDK makes no GdkWindow,
+// for a window that the X server no longer knows.
+static bool focusForeignTop(GdkDisplay *display, Window top, char **failure) {
+    GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
+    if (!surface) {
+        *failure = failureText("GDK made no window for the top-level window 0x%lx", top);
+        return false;
+    }
+    gdk_window_focus(surface, gdk_x11_display_get_user_time(display));
+    g_object_unref(surface);
+    return true;
+}
+
+// Sets *mapped to whether the X window window is mapped. Returns false and sets *failure (freed with free) when the X server gives
+// no attributes of the window.
+static bool windowMapped(GdkDisplay *display, Window window, bool *mapped, char **failure) {
+    XWindowAttributes attributes;
+    gdk_x11_display_error_trap_push(display);
+    Status read = XGetWindowAttributes(GDK_DISPLAY_XDISPLAY(display), window, &attributes);
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0 || !read) {
+        *failure = failureText("the X server gave no attributes of window 0x%lx (error %d)", window, code);
+        return false;
+    }
+    *mapped = attributes.map_state != IsUnmapped;
+    return true;
+}
+
 void sp_window_show(GtkWindow *window) {
     GtkWidget *widget = GTK_WIDGET(window);
     GdkDisplay *display = gtk_widget_get_display(widget);
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
     showMainWebview(window);
+    Window top = None;
+    bool foreign = false;
+    char *failure = NULL;
+    if (!topLevelOf(window, &top, &foreign, &failure)) {
+        reportFailure("window show", failure);
+        return;
+    }
     if (applicationActive()) {
         // gtk_window_present of a hidden window only maps it and leaves the input focus to a window manager, so the window is
         // mapped first and the present of the mapped window raises it and asks for the input focus: through _NET_ACTIVE_WINDOW
-        // when a window manager supports it, and from the X server otherwise.
+        // when a window manager supports it, and from the X server otherwise. A foreign GdkWindow is a child window of its
+        // top-level window, which the present would raise among the children of that window, so the top-level window is raised and
+        // focused instead.
         gtk_window_set_focus_on_map(window, TRUE);
         gtk_widget_show(widget);
-        gtk_window_present_with_time(window, gdk_x11_display_get_user_time(display));
+        if (!foreign) gtk_window_present_with_time(window, gdk_x11_display_get_user_time(display));
+        else if (!focusForeignTop(display, top, &failure)) reportFailure("window show", failure);
         return;
     }
+    // The framework of a foreign GdkWindow maps its top-level window itself.
     bool wasMapped = gtk_widget_get_mapped(widget);
-    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    if (foreign && !windowMapped(display, top, &wasMapped, &failure)) {
+        reportFailure("window show", failure);
+        return;
+    }
     GdkScreen *screen = gtk_widget_get_screen(widget);
     Window root = GDK_WINDOW_XID(gdk_screen_get_root_window(screen));
-    Window front = frontmostOther(window, xdisplay, root);
+    Window front = None;
+    if (!frontmostOther(window, xdisplay, root, &front, &failure)) {
+        reportFailure("window show", failure);
+        return;
+    }
     // The window manager gives no input focus to a window that it maps with this hint (_NET_WM_USER_TIME 0).
     gtk_window_set_focus_on_map(window, FALSE);
     gtk_widget_show(widget);
-    Window shown = GDK_WINDOW_XID(gtk_widget_get_window(widget));
+    Window shown = foreign ? top : GDK_WINDOW_XID(gtk_widget_get_window(widget));
     int number = gdk_x11_screen_get_screen_number(screen);
     if (front != None) restack(xdisplay, number, shown, front, Above);
     else if (!wasMapped) restack(xdisplay, number, shown, None, Below);
@@ -130,20 +264,74 @@ bool sp_window_place_new(GtkWindow *window, char **error) {
     GdkScreen *screen = gtk_widget_get_screen(widget);
     Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
     Window root = GDK_WINDOW_XID(gdk_screen_get_root_window(screen));
-    Window front = frontmostOther(window, xdisplay, root);
-    // gdk_display_get_monitor_at_window gives the monitor that holds most of the window.
+    Window top = None, front = None;
+    bool foreign = false;
+    if (!topLevelOf(window, &top, &foreign, error) || !frontmostOther(window, xdisplay, root, &front, error)) return false;
     GdkMonitor *monitor = NULL;
-    if (front != None) monitor = gdk_display_get_monitor_at_window(display, gdk_x11_window_lookup_for_display(display, front));
-    else monitor = gdk_display_get_primary_monitor(display);
+    if (front != None) {
+        monitor = monitorOf(display, screen, front, error);
+        if (!monitor) return false;
+    } else {
+        monitor = gdk_display_get_primary_monitor(display);
+    }
     if (!monitor) {
         *error = strdup("window placement found no monitor");
         return false;
     }
     GdkRectangle area;
     gdk_monitor_get_workarea(monitor, &area);
-    int width = 0, height = 0;
-    gtk_window_get_size(window, &width, &height);
-    gtk_window_move(window, area.x + (int)floor((area.width - width) / 2.0), area.y + (int)floor((area.height - height) / 2.0));
+    if (!foreign) {
+        int width = 0, height = 0;
+        gtk_window_get_size(window, &width, &height);
+        gtk_window_move(window, area.x + (int)floor((area.width - width) / 2.0), area.y + (int)floor((area.height - height) / 2.0));
+        return true;
+    }
+    // gtk_window_move of a GtkWindow around a foreign GdkWindow moves that window inside its parent, so the top-level window is
+    // moved instead; a window manager that manages it receives the request and positions its frame with the gravity of the window,
+    // as for gtk_window_move.
+    int scale = screenScale(screen);
+    Window rootOfTop;
+    int x = 0, y = 0;
+    unsigned int width = 0, height = 0, border = 0, depth = 0;
+    gdk_x11_display_error_trap_push(display);
+    Status geometry = XGetGeometry(xdisplay, top, &rootOfTop, &x, &y, &width, &height, &border, &depth);
+    if (geometry) {
+        XMoveWindow(xdisplay, top, (area.x + (int)floor((area.width - (int)width / scale) / 2.0)) * scale,
+            (area.y + (int)floor((area.height - (int)height / scale) / 2.0)) * scale);
+    }
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0 || !geometry) {
+        *error = failureText("the X server did not move the top-level window 0x%lx (error %d)", top, code);
+        return false;
+    }
+    return true;
+}
+
+// Sets _NET_WM_WINDOW_OPACITY of the foreign top-level window of window (sp_window_foreign_top) as GDK sets it for a top-level
+// window of its own: 0xffffffff × opacity, and no property for the opacity 1, which is opaque. gdk_window_set_opacity changes no
+// foreign window, and a compositing manager reads the opacity of a client window from its top-level window. A window of GDK keeps
+// its opacity through gtk_widget_set_opacity. Returns false and sets *failure (freed with free) when the X server answers with an
+// error.
+static bool foreignTopOpacity(GtkWindow *window, double opacity, char **failure) {
+    Window top = None;
+    bool foreign = false;
+    if (!topLevelOf(window, &top, &foreign, failure)) return false;
+    if (!foreign) return true;
+    GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(window));
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    Atom property = gdk_x11_get_xatom_by_name_for_display(display, "_NET_WM_WINDOW_OPACITY");
+    gdk_x11_display_error_trap_push(display);
+    if (opacity >= 1) {
+        XDeleteProperty(xdisplay, top, property);
+    } else {
+        unsigned long value = (unsigned long)(opacity * 0xffffffffUL);
+        XChangeProperty(xdisplay, top, property, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)&value, 1);
+    }
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0) {
+        *failure = failureText("the X server did not set the opacity of the top-level window 0x%lx (error %d)", top, code);
+        return false;
+    }
     return true;
 }
 
@@ -176,7 +364,7 @@ static void revealFree(gpointer data) {
     windowReveal *reveal = data;
     if (reveal->realizeHandler) g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);
     if (reveal->loadHandler) g_signal_handler_disconnect(reveal->main, reveal->loadHandler);
-    if (reveal->mapHandler) g_signal_handler_disconnect(reveal->window, reveal->mapHandler);
+    if (reveal->mapHandler) g_signal_handler_disconnect(reveal->main, reveal->mapHandler);
     if (reveal->destroyHandler) g_signal_handler_disconnect(reveal->window, reveal->destroyHandler);
     if (reveal->paintHandler) g_signal_handler_disconnect(reveal->clock, reveal->paintHandler);
     if (reveal->clock) g_object_unref(reveal->clock);
@@ -201,13 +389,17 @@ static void revealPainted(GdkFrameClock *clock, gpointer data) {
     (void)clock;
     windowReveal *reveal = data;
     gtk_widget_set_opacity(GTK_WIDGET(reveal->window), 1);
+    char *failure = NULL;
+    if (!foreignTopOpacity(reveal->window, 1, &failure)) reportFailure("window reveal", failure);
     revealEnd(reveal, true);
 }
 
-// Waits for the next after-paint of the frame clock of the mapped window and asks the clock for a paint, so a frame comes also
-// when nothing of the window changed.
+// Waits for the next after-paint of the frame clock that paints the mapped main web view and asks the clock for a paint, so a frame
+// comes also when nothing of the window changed. That is the frame clock of the window, except in a GtkWindow around a foreign
+// GdkWindow, which has no frame clock: GDK makes a window whose parent is foreign a top-level window of its own with a frame clock
+// of its own, so the GdkWindow of the main web view paints by that clock.
 static void revealAfterPaint(windowReveal *reveal) {
-    reveal->clock = g_object_ref(gtk_widget_get_frame_clock(GTK_WIDGET(reveal->window)));
+    reveal->clock = g_object_ref(gdk_window_get_frame_clock(gtk_widget_get_window(GTK_WIDGET(reveal->main))));
     reveal->paintHandler = g_signal_connect(reveal->clock, "after-paint", G_CALLBACK(revealPainted), reveal);
     gdk_frame_clock_request_phase(reveal->clock, GDK_FRAME_CLOCK_PHASE_PAINT);
 }
@@ -215,19 +407,20 @@ static void revealAfterPaint(windowReveal *reveal) {
 static void revealMapped(GtkWidget *widget, gpointer data) {
     (void)widget;
     windowReveal *reveal = data;
-    g_signal_handler_disconnect(reveal->window, reveal->mapHandler);
+    g_signal_handler_disconnect(reveal->main, reveal->mapHandler);
     reveal->mapHandler = 0;
     revealAfterPaint(reveal);
 }
 
-// The load of the main web view ended: the window is revealed after its next paint, which waits for its map.
+// The load of the main web view ended: the window is revealed after the next paint of the main web view, which waits for the map of
+// the main web view, so for the map of the window.
 static void revealLoaded(windowReveal *reveal) {
     if (reveal->loadHandler) {
         g_signal_handler_disconnect(reveal->main, reveal->loadHandler);
         reveal->loadHandler = 0;
     }
-    if (gtk_widget_get_mapped(GTK_WIDGET(reveal->window))) revealAfterPaint(reveal);
-    else reveal->mapHandler = g_signal_connect(reveal->window, "map", G_CALLBACK(revealMapped), reveal);
+    if (gtk_widget_get_mapped(GTK_WIDGET(reveal->main))) revealAfterPaint(reveal);
+    else reveal->mapHandler = g_signal_connect(reveal->main, "map", G_CALLBACK(revealMapped), reveal);
 }
 
 static void revealLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
@@ -236,12 +429,15 @@ static void revealLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpoint
 }
 
 // GTK 3 gives the opacity of a toplevel to its GdkWindow only when the opacity changes while the window is realized, so the
-// opacity 0 that was set before the realize is given to the GdkWindow at its realize.
+// opacity 0 that was set before the realize is given to the GdkWindow at its realize, and to the top-level window of a foreign
+// GdkWindow, which a framework sets as the window of the GtkWindow in a handler of the realize that runs before this one.
 static void revealRealized(GtkWidget *widget, gpointer data) {
     windowReveal *reveal = data;
     g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);
     reveal->realizeHandler = 0;
     gdk_window_set_opacity(gtk_widget_get_window(widget), 0);
+    char *failure = NULL;
+    if (!foreignTopOpacity(reveal->window, 0, &failure)) reportFailure("window reveal", failure);
 }
 
 static void revealDestroyed(GtkWidget *widget, gpointer data) {
@@ -257,6 +453,7 @@ bool sp_window_reveal_after_load(GtkWindow *window, char **error) {
         return false;
     }
     if (pendingReveal(window)) return true;
+    if (!foreignTopOpacity(window, 0, error)) return false;
     gtk_widget_set_opacity(GTK_WIDGET(window), 0);
     windowReveal *reveal = g_new0(windowReveal, 1);
     reveal->window = window;
