@@ -57,7 +57,7 @@
 - 플랫폼은 호스트 플랫폼 인터페이스의 각 기능을 구현하거나 `platform/<os>/unsupported.*`에서 `not implemented on <os>`를 반환한다. 기능을 제공하지 못하는 호스트는 시작할 때 실패한다([호스트 명세](docs/spec/hosts.ko.md)).
 - 검사가 시작한 녹화, 프로세스, 서비스는 검사가 끝나면 종료하거나 제거한다. 남으면 검사가 실패한다.
 - 모든 사용자 조작은 선언된 명령을 실행하고, 보이는 모든 상태는 status를 가진다. 요소는 공용 연결기로 선언된 명령에만 연결되며, 적용 범위는 실행 중 audit이 판단한다([노출](docs/spec/exposure.ko.md)).
-- 보이는 것의 출처는 디자인 하나다. 코드는 디자인에 없는 요소, 글, 크기, 색, 아이콘, 배치를 더하지 않고, 필요한데 디자인에 없는 것은 코드에 넣지 않고 디자인 질문으로 사람에게 묻는다. 모든 화면의 보이는 모든 것은 한 번만 나오는 것을 포함해 컴포넌트 집합에 있는 컴포넌트의 인스턴스다. 페이지는 컴포넌트를 선언하고 조합만 하며 손으로 그리지 않는다. 한 대상은 컴포넌트 하나를 가지고 모든 화면이 그것을 재사용한다. 컴포넌트가 그리는 대상을 다른 화면이 따로 그리지 않는다. 디자인과의 차이는 한 페이지가 아니라 컴포넌트나 그 선언에서 한 번 고친다.
+- 모든 화면의 보이는 모든 object는 design이 화면을 component로 구성하는 것과 같이 component set의 component instance이며, 한 번만 나오는 object도 그렇다. page는 component를 선언하고 조합할 뿐 손으로 그리지 않는다. 한 object에는 component가 하나이고 모든 화면이 그것을 재사용하며, 어떤 화면도 component가 그리는 object를 따로 다시 그리지 않는다. component는 그 모양과 크기를 design에서 가져오고, code는 모양을 창작하지 않는다. design이 그리지 않은 object는 set의 component로 조합하거나, 한 번 선언해 재사용하는 새 component다. design은 component와 제품의 방향을 주며 모든 object를 나열하지 않으므로, design에 보이지 않는다는 이유만으로 object를 없애지 않는다. design과의 차이는 한 page가 아니라 component나 그 declaration에서 한 번 고친다.
 - 표면은 plugin의 페이지를 표시한다. 페이지는 자기 요소에 붙인 문서 영역에서만 웹 문서를 보여준다([네이티브 표면](docs/spec/native-surfaces.ko.md#문서-영역)). 웹 주소는 표면이 아니다.
 - 진단 코드는 진단 빌드에만 있다. 이 빌드의 event log 규칙은 [로그 정책](docs/spec/logging.ko.md#정책)에 있다.
 - 런타임 진단은 기존 애플리케이션 event log를 단일 기록으로 쓴다. 빠진 관측값은 gate가 있는 writer에 추가하며, 별도의 history, collector, profiling run을 만들지 않는다.
