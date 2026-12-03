@@ -2,7 +2,7 @@
 // docs/spec/native-modals.md#keyboard): the keys of a window wait for the decision of the workbench and for a modal, injected keys
 // and keys of the X server alike, and go to the page in their order when the last wait ends; a press ends the decision and goes
 // after the keys; the close of the window drops the keys; the workbench takes the keyboard unless a modal web view holds it, and the
-// close of a modal returns the keyboard to the last move.
+// close of a modal returns the keyboard to the last move; a move waits for the release of an open left press.
 #include "host_api_input.h"
 #include "host_api_webview.h"
 #include "window_keyboard.h"
@@ -97,6 +97,24 @@ static int recordIndex(inputPage *page, const char *type, const char *text) {
 }
 
 static GtkWidget *focusOf(inputPage *page) { return gtk_window_get_focus(page->window); }
+
+typedef struct {
+    inputPage *page;
+    GtkWidget *widget;
+} focusWait;
+
+static bool focusIs(void *context) {
+    focusWait *wait = context;
+    return focusOf(wait->page) == wait->widget;
+}
+
+// Moves the pointer of the X server to the point x, y of the main web view of page.
+static void movePersonTo(Display *display, inputPage *page, int x, int y) {
+    int originX = 0, originY = 0;
+    gdk_window_get_origin(gtk_widget_get_window(GTK_WIDGET(page->view)), &originX, &originY);
+    XTestFakeMotionEvent(display, -1, originX + x, originY + y, CurrentTime);
+    XSync(display, False);
+}
 
 int main(int argc, char **argv) {
     inputPageStart(&argc, &argv);
@@ -211,6 +229,37 @@ int main(int argc, char **argv) {
     const char *moved = inputPageWait(page, "keydown", 8);
     check(inputRecordHas(moved, "\"key\":\"h\"") && inputRecordHas(moved, "\"focused\":true"),
           "the page of the workbench receives the key after the move", moved);
+
+    // A move of the keyboard waits for the release of an open left press of a pointer, and the release runs it before its delivery
+    // returns.
+    int clicks = inputPageCount(page, "click");
+    expected = answers + 1;
+    injectPointer(window, strdup("main"), 50, 30, 1, 0, 0, 0, 1, 1);
+    eventWait("the press on the page", answered, &expected);
+    gtk_widget_grab_focus(entry);
+    main_sp_window_focus_workbench(window);
+    check(focusOf(page) == entry, "a move of the keyboard waits while a left press of a pointer is open", NULL);
+    expected = answers + 1;
+    injectPointer(window, strdup("main"), 50, 30, 3, 0, 0, 0, 1, 1);
+    eventWait("the release on the page", answered, &expected);
+    check(focusOf(page) == GTK_WIDGET(page->view), "the release of the press runs the move that waits", NULL);
+    inputPageWait(page, "click", clicks + 1);
+    check(inputPageCount(page, "click") == clicks + 1, "the press and its release make one click of the page", NULL);
+
+    // A move waits for the release of a person's left press as well. The window holds the focus of the X server since the key of
+    // the X server above, so the press belongs to the application.
+    movePersonTo(display, page, 50, 30);
+    XTestFakeButtonEvent(display, 1, True, CurrentTime);
+    XSync(display, False);
+    focusWait onPage = {page, GTK_WIDGET(page->view)};
+    eventWait("the person's press gives the page the keyboard", focusIs, &onPage);
+    gtk_widget_grab_focus(entry);
+    main_sp_window_focus_workbench(window);
+    check(focusOf(page) == entry, "a move of the keyboard waits while a person's left press is open", NULL);
+    XTestFakeButtonEvent(display, 1, False, CurrentTime);
+    XSync(display, False);
+    eventWait("the release of the person's press runs the move that waits", focusIs, &onPage);
+    inputPageWait(page, "click", clicks + 2);
 
     // A window without a main web view gives the keyboard to the first widget of its content that takes it.
     GtkWidget *plain = gtk_window_new(GTK_WINDOW_TOPLEVEL);

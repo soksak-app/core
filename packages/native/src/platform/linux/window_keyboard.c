@@ -15,6 +15,8 @@
 
 #include "application_log.h"
 #include "event_ring.h"
+#include "input_inject.h"
+#include "input_press_context.h"
 #include "surface_layout_linux.h"
 #include "window_facts.h"
 
@@ -26,14 +28,16 @@ typedef struct {
     unsigned long number; // the number of the piece in the process, which its records of native.input.held carry
 } keyPiece;
 
-// The keyboard state of one window: its key wait and the last move of its keyboard that a modal kept from running. The state lives
-// until the window is destroyed.
+// The keyboard state of one window: its key wait, the last move of its keyboard that a modal kept from running and the move that
+// waits for the release of a left press. The state lives until the window is destroyed. Every move gives the keyboard to the
+// workbench until Linux has surface hosts (docs/spec/hosts.md#linux-state), so the moves that wait for one release are one move.
 typedef struct {
     bool waiting;
     bool decision;
     bool modal;
     GQueue keys;
     bool moveAsked;
+    bool moveWaits;
 } windowKeyboard;
 
 static GHashTable *keyboards;
@@ -104,14 +108,17 @@ static GtkWindow *windowOfEvent(GdkWindow *surface) {
     return GTK_IS_WINDOW(top) ? GTK_WINDOW(top) : NULL;
 }
 
+static void pressEnded(GtkWindow *window, bool lost);
+
 static void deliverPerson(GtkWindow *window, GdkEvent *event) {
     (void)window;
     gtk_main_do_event(event);
 }
 
-// The event function of GDK once a key wait or a layout transaction existed in the process: a press or a key down first ends the
-// open layout transactions, a key event of a window whose keys wait then waits, and a press of a window ends the decision that its
-// keys wait for before the press goes on. The end of the transactions comes first, so the keys that a press releases and the press
+// The event function of GDK once a key wait, a keyboard move that waits for a release or a layout transaction existed in the
+// process: a press or a key down first ends the open layout transactions, a key event of a window whose keys wait then waits, a
+// press of a window ends the decision that its keys wait for before the press goes on, and the release of a left press runs the
+// keyboard move that waits for it after the release went on. The end of the transactions comes first, so the keys that a press releases and the press
 // itself go to the widgets under the committed layout. A key release and the second and third press events of a click end no
 // transaction: a key release continues the action of its key down, and GDK reports a GDK_BUTTON_PRESS before each of the others.
 static void keyboardEvent(GdkEvent *event, gpointer data) {
@@ -138,6 +145,16 @@ static void keyboardEvent(GdkEvent *event, gpointer data) {
         break;
     }
     gtk_main_do_event(event);
+    // The move of the keyboard that waits for the release runs after GTK delivered the release, as the macOS implementation runs
+    // it after AppKit delivered it. The implicit grab of a press that another client breaks gives the press to that client,
+    // which receives its release.
+    if (event->type == GDK_BUTTON_RELEASE && event->button.button == 1) {
+        GtkWindow *window = windowOfEvent(event->button.window);
+        if (window) pressEnded(window, false);
+    } else if (event->type == GDK_GRAB_BROKEN && event->grab_broken.implicit && !event->grab_broken.grab_window) {
+        GtkWindow *window = windowOfEvent(event->grab_broken.window);
+        if (window) pressEnded(window, true);
+    }
 }
 
 void sp_window_input_watch(void) {
@@ -296,8 +313,37 @@ static void focusWorkbenchNow(GtkWindow *window) {
     }
 }
 
-// Runs the move of the keyboard of window that a call asked for. The workbench is the only target on Linux until surfaces exist.
-static void runKeyboardMove(GtkWindow *window) { focusWorkbenchNow(window); }
+// Whether a left press of a person or of a pointer of sp_input_pointer is open in window. A person's button counts while a virtual
+// key window is open only as the input of another application, which gives the application no press (input_inject.h).
+static bool leftPressOpen(GtkWindow *window) { return (sp_input_person_buttons() & 1) != 0 || sp_input_press_open(window, 0); }
+
+// Runs the move of the keyboard of window that a call asked for, or lets it wait for the release of the open left press of the
+// window: the calls of a press run at its release, so the last call decides where the keyboard stays and no move lands inside the
+// gesture of the press (docs/spec/native-surfaces.md#keyboard-of-a-surface). The workbench is the only target on Linux until
+// surfaces exist. The event function sees the release of a person, so it is installed for the wait.
+static void runKeyboardMove(GtkWindow *window) {
+    windowKeyboard *keyboard = keyboardOf(window, true);
+    if (leftPressOpen(window)) {
+        sp_window_input_watch();
+        keyboard->moveWaits = true;
+        return;
+    }
+    keyboard->moveWaits = false;
+    focusWorkbenchNow(window);
+}
+
+// Runs the move that waits for the release of a left press of window, once no left press of the window is open. lost tells that
+// the press of the person ended without its release in the window, so the person's button no longer holds the window.
+static void pressEnded(GtkWindow *window, bool lost) {
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    // silent: a window without a waiting move has nothing to run at a release.
+    if (!keyboard || !keyboard->moveWaits) return;
+    if (sp_input_press_open(window, 0) || (!lost && (sp_input_person_buttons() & 1) != 0)) return;
+    keyboard->moveWaits = false;
+    focusWorkbenchNow(window);
+}
+
+void sp_window_press_released(GtkWindow *window, bool lost) { pressEnded(window, lost); }
 
 void sp_window_focus_workbench(void *window) {
     if (!GTK_IS_WINDOW(window)) {

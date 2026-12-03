@@ -14,7 +14,9 @@
 
 // Gives the keyboard of window to the workbench: the registered main web view, or, in a window without one, the first widget of
 // the content of the window that takes the keyboard. While a modal waits or holds the keyboard, the call records the move and
-// leaves the keyboard where it is; the close of the modal runs the recorded move.
+// leaves the keyboard where it is; the close of the modal runs the recorded move. A move, that of the close of a modal included,
+// waits while a left press of a person or of a pointer of sp_input_pointer is open in the window, and runs at the release of
+// that press (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 void sp_window_focus_workbench(void *window);
 
 // The workbench decided where the keyboard goes: the keys that waited for the decision go, once no modal waits. A window whose
@@ -61,3 +63,8 @@ bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_w
 // A press of window: it ends the wait for the decision of the workbench, so the keys that waited go before the press. The caller
 // delivers the press after the call.
 void sp_window_keys_pressed(GtkWindow *window);
+
+// The release of a left press of window was delivered, or, with lost, the press of a person ended without its release in the
+// window, because another client took the pointer: the move of the keyboard that waits runs once no other left press of the
+// window is open.
+void sp_window_press_released(GtkWindow *window, bool lost);

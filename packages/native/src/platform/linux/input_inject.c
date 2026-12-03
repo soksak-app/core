@@ -19,6 +19,7 @@
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
+#include "input_press_context.h"
 #include "input_virtual.h"
 #include "surface_layout_linux.h"
 #include "webview_input.h"
@@ -322,6 +323,19 @@ static pressState *openPress(pointerState *pointer, int button, GtkWindow *windo
     return press;
 }
 
+bool sp_input_press_open(GtkWindow *window, int button) {
+    // silent: a process that has not pointed yet holds no press, which is the answer.
+    if (!pointers || button < 0 || button > 1) return false;
+    GHashTableIter iterator;
+    gpointer key, value;
+    g_hash_table_iter_init(&iterator, pointers);
+    while (g_hash_table_iter_next(&iterator, &key, &value)) {
+        pressState *press = ((pointerState *)value)->presses[button];
+        if (press && press->window == window) return true;
+    }
+    return false;
+}
+
 // The first open press of a pointer other than pointer in window, or on page when page is not NULL.
 static pressState *otherPress(pointerState *pointer, GtkWindow *window, GtkWidget *page) {
     if (!pointers) return NULL;
@@ -475,6 +489,8 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
     endPress(press);
     deliverButton(GDK_BUTTON_RELEASE, kept, localX, localY, button, buttons);
     g_object_unref(kept);
+    // The keyboard move that waits for the release of the left press runs before the delivery returns (window_keyboard.h).
+    if (button == 0) sp_window_press_released(window, false);
     return SP_INPUT_DELIVERED;
 }
 
@@ -568,11 +584,15 @@ static void interruptGestures(GdkEvent *event) {
             char *message = g_strdup_printf("a %s of a person at the screen point (%g, %g) ended the gesture of the pointer %s; "
                 "the gesture was released at the window point (%g, %g)", what, rootX, rootY, pointer->name, press->windowX,
                 press->windowY);
+            GtkWindow *window = g_object_ref(press->window);
             endPress(press);
             deliverButton(GDK_BUTTON_RELEASE, target, localX, localY, button, buttons);
             g_object_unref(target);
             g_free(pointer->interruptions[button]);
             pointer->interruptions[button] = message;
+            // The press of the person keeps the keyboard move that waits until its own release (window_keyboard.h).
+            if (button == 0) sp_window_press_released(window, false);
+            g_object_unref(window);
         }
     }
 }
