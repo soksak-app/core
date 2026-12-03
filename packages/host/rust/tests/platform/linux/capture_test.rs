@@ -40,3 +40,54 @@ pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<()
         other => Err(format!("a still on the main thread answered {other:?}")),
     }
 }
+
+/// What the thread of the recording answers: the written frames and the missed stills, or the error of a call.
+type Recorded = Result<(i32, i32), String>;
+
+// A recording that a thread other than the main thread opens, starts and stops writes a frame of each still that its plan
+// requested, stills.jsonl and display-link.json, while the main thread runs the main context; its counts follow the plan. An open
+// on the main thread would wait for itself, so it is refused.
+pub fn a_recording_off_the_main_thread_writes_the_frames_of_the_window() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    let window = TestWindow::shown(40, 40);
+    let folder = Folder::new();
+    let frames = folder.path().join("recording");
+    std::fs::create_dir(&frames)
+        .map_err(|error| format!("create {}: {error}", frames.display()))?;
+    let (sender, answer) = mpsc::channel::<Recorded>();
+    let (number, target) = (window.number(), frames.to_string_lossy().into_owned());
+    std::thread::spawn(move || {
+        let result = (|| {
+            let before = platform.capture_clock()?;
+            platform.capture_open(number, false)?;
+            platform.capture_start(&target, 20.0, 0.0, 10, 1)?;
+            let written = platform.capture_stop(0.0, 2)?;
+            let after = platform.capture_clock()?;
+            if after <= before {
+                return Err(format!("the clock went from {before} ms to {after} ms"));
+            }
+            Ok((written, platform.capture_missed()?))
+        })();
+        // The main thread waits on the receiver until this send.
+        sender
+            .send(result)
+            .expect("the main thread waits for the answer of the recording");
+        wake();
+    });
+    let (written, missed) = wait_until(|| answer.try_recv().ok())?;
+    if written < 1 || written + missed != 10 {
+        return Err(format!(
+            "the recording of 10 stills wrote {written} frames and missed {missed}"
+        ));
+    }
+    for name in ["frame-0000.bgra", "stills.jsonl", "display-link.json"] {
+        let path = frames.join(name);
+        if !path.is_file() {
+            return Err(format!("the recording wrote no {}", path.display()));
+        }
+    }
+    match soksak_host::platform::current()?.capture_open(number, false) {
+        Err(error) if error.contains("so it runs off the main thread") => Ok(()),
+        other => Err(format!("an open on the main thread answered {other:?}")),
+    }
+}

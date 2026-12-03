@@ -1,7 +1,7 @@
 //! The Linux implementation.
 //!
-//! The window, window facts, input, still capture, notification, quit request, memory pressure, appearance, event ring, stall
-//! watch and core root functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
+//! The window, window facts, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
+//! stall watch and core root functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 //! termination signals and the fatal signal records use the POSIX interfaces of Linux. Every other function returns a "not
@@ -719,41 +719,42 @@ impl Platform for Linux {
 
     #[cfg(feature = "diagnostics")]
     fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
-        unsupported::capture_open(window_number, display)
+        capture::open(window_number, display)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_start(
         &self,
         directory: &str,
-        _gap: f64,
-        _seconds: f64,
-        _frames: i32,
-        _token: u64,
+        gap: f64,
+        seconds: f64,
+        frames: i32,
+        token: u64,
     ) -> Result<(), String> {
-        unsupported::capture_start(directory)
+        capture::start(directory, gap, seconds, frames, token)
     }
     #[cfg(feature = "diagnostics")]
-    fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
-        unsupported::capture_stop(after)
+    fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String> {
+        capture::stop(after, token)
     }
     #[cfg(feature = "diagnostics")]
-    // This platform records no window and captures no still, so no capture wait waits for an end.
-    fn capture_end_wait(&self, _token: u64, _reason: &str) {}
+    fn capture_end_wait(&self, token: u64, reason: &str) {
+        capture::end_wait(token, reason);
+    }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
-        unsupported::capture_missed()
+        Ok(capture::missed())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_late(&self) -> Result<i32, String> {
-        unsupported::capture_late()
+        Ok(capture::late())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_longest_gap(&self) -> Result<f64, String> {
-        unsupported::capture_longest_gap()
+        Ok(capture::longest_gap())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_clock(&self) -> Result<f64, String> {
-        unsupported::capture_clock()
+        Ok(capture::clock())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {

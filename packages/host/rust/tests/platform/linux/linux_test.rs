@@ -50,13 +50,23 @@ fn window_number_tests() -> Vec<MainTest> {
     )]
 }
 
-/// The tests of the still capture, which exists only in a diagnostic build.
+/// The tests of the still capture and the recording, which exist only in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn capture_tests() -> Vec<MainTest> {
-    vec![(
-        "a_still_off_the_main_thread_writes_the_image_of_the_window",
-        || on_display(capture_test::a_still_off_the_main_thread_writes_the_image_of_the_window),
-    )]
+    vec![
+        (
+            "a_still_off_the_main_thread_writes_the_image_of_the_window",
+            || on_display(capture_test::a_still_off_the_main_thread_writes_the_image_of_the_window),
+        ),
+        (
+            "a_recording_off_the_main_thread_writes_the_frames_of_the_window",
+            || {
+                on_display(
+                    capture_test::a_recording_off_the_main_thread_writes_the_frames_of_the_window,
+                )
+            },
+        ),
+    ]
 }
 
 /// The tests of the input delivery and the window activation.
