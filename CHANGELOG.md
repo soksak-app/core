@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
+- F1798-20-10: The Go host library has a Linux module that calls the shared native library through purego, so the Wails application builds with `CGO_ENABLED=0` and the tags `purego gtk3` and starts on Linux; the host selects the X11 backend of GDK in `Prepare` and checks the display at the first started step, and each operation that the library does not implement returns `<operation> is not implemented on linux`.
 - F1798-20-13: On Linux the GPUI framework adapter registers the main web view with the `GtkWindow` that holds it, receives deep links through the `Open` call of `org.freedesktop.Application` on the session bus, shows the application menu as a muda menu bar, and checks the display after `gtk_init`; under Xvfb `sok-gpuikit` answers `windows.list` with `ready: true` and draws the start page.
 - F1798-20-5: The end-to-end runner starts applications on Linux in an Xvfb display and a session bus of its own, and `make test-app-start-linux` checks that `sok-tauriv2` starts, becomes ready, quits with Control+Q and leaves no process.
 - F1798-20-5: The `.PHONY` list of the Makefile names `test-app-capture-input-close` and `test-app-host-go` as two targets.
