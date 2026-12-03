@@ -978,18 +978,30 @@ static void prependChild(GtkWidget *child, gpointer list) { *(GList **)list = g_
 // not mapped or does not hold the point. GTK 3 has no public pick of a widget, so the search compares the allocations: the
 // children of a container are tried from the last one that gtk_container_forall lists, which GTK draws last, so a child that
 // overlaps an earlier one, as in a GtkOverlay or a GtkFixed, is found first. gtk_container_forall also lists the internal children.
+// A widget in a GdkWindow other than the window of its parent, its own window or the window that GtkOverlay makes for an overlay
+// child, holds the point as GDK routes the pointer of a person, as the injected input does (input_inject.c): only inside the input
+// region of that window, and, when the window passes the pointer through, only where a widget in a window inside it holds the
+// point, as the container and the surface hosts of a window composition do. Such a window has its origin at the top left of the
+// widget, because the widget fills it.
 static GtkWidget *widgetAt(GtkWidget *widget, GtkWidget *window, int x, int y) {
     int left = 0, top = 0;
     if (!gtk_widget_get_mapped(widget) || !widgetOrigin(widget, window, &left, &top)) return NULL;
     if (x < left || y < top || x >= left + gtk_widget_get_allocated_width(widget) ||
         y >= top + gtk_widget_get_allocated_height(widget))
         return NULL;
+    GtkWidget *parent = gtk_widget_get_parent(widget);
+    GdkWindow *own = widget != window && parent != NULL && gtk_widget_get_window(widget) != gtk_widget_get_window(parent)
+        ? gtk_widget_get_window(widget) : NULL;
+    if (own != NULL && !sp_window_input_holds(own, x - left, y - top)) return NULL;
     GtkWidget *found = NULL;
     if (GTK_IS_CONTAINER(widget)) {
         GList *children = NULL;
         gtk_container_forall(GTK_CONTAINER(widget), prependChild, &children);
         for (GList *item = children; item != NULL && found == NULL; item = item->next) found = widgetAt(item->data, window, x, y);
         g_list_free(children);
+    }
+    if (own != NULL && gdk_window_get_pass_through(own)) {
+        return found != NULL && gtk_widget_get_window(found) != own ? found : NULL;
     }
     return found != NULL ? found : widget;
 }
