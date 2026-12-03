@@ -1668,31 +1668,21 @@ fn manifest_declaring_migrations_is_refused_as_an_unknown_member() {
     assert!(!config.path().join("plugins/installed.json").exists());
 }
 
-// A plugin that requires a category that no installed and enabled plugin serves is refused at install, before anything is
-// extracted; once a plugin of the category is installed, the requirer installs.
-// contract: plugins.install.refuses-a-required-category-without-a-plugin
+// A plugin that requires a category that no installed and enabled plugin serves installs and is enabled; the workbench does not
+// load it until a plugin of the category is enabled (docs/spec/plugins.md#plugin-categories).
+// contract: plugins.install.installs-a-plugin-whose-required-category-no-plugin-serves
 #[test]
-fn plugin_install_refuses_a_plugin_whose_required_category_no_enabled_plugin_serves() {
+fn plugin_install_installs_a_plugin_whose_required_category_no_enabled_plugin_serves() {
     let config = Folder::new("plugins");
     let registry = dependency_registry(&[
         category_plugin("shell", "1.0.0", &[], &["terminal"]),
         category_plugin("term", "1.0.0", &["terminal"], &[]),
     ]);
     use_registry(&config, &registry);
-    let (code, _, stderr) = run(&["plugin", "install", "shell", "--config-dir", config.text()]);
-    assert_eq!(
-        (code, stderr.as_str()),
-        (
-            1,
-            "sok: plugin shell requires a terminal plugin, and no installed and enabled plugin is one\n"
-        )
-    );
-    assert!(!config.path().join("plugins/installed.json").exists());
-    assert!(!config.path().join("plugins/shell").exists());
-    succeeds(&["plugin", "install", "term", "--config-dir", config.text()]);
     succeeds(&["plugin", "install", "shell", "--config-dir", config.text()]);
     let state = installed_of(&config);
-    assert!(state.plugins["shell"].enabled && state.plugins["term"].enabled);
+    assert!(state.plugins["shell"].enabled);
+    assert!(!state.plugins.contains_key("term"));
 }
 
 // Disabling or removing the last enabled plugin of a category that an enabled plugin requires is refused, and the refusal
@@ -1743,36 +1733,20 @@ fn plugin_remove_and_disable_refuse_the_last_plugin_of_a_required_category() {
     );
 }
 
-// Enabling a disabled plugin that requires a category with no other enabled plugin of it is refused, and the state keeps the
-// disabled plugin.
-// contract: plugins.enable.refuses-a-required-category-without-a-plugin
+// Enabling a disabled plugin that requires a category with no enabled plugin of it enables the plugin.
+// contract: plugins.enable.enables-a-plugin-whose-required-category-no-plugin-serves
 #[test]
-fn plugin_enable_refuses_a_plugin_whose_required_category_no_enabled_plugin_serves() {
+fn plugin_enable_enables_a_plugin_whose_required_category_no_enabled_plugin_serves() {
     let config = Folder::new("plugins");
     let registry = dependency_registry(&[
         category_plugin("shell", "1.0.0", &[], &["terminal"]),
         category_plugin("term", "1.0.0", &["terminal"], &[]),
     ]);
     use_registry(&config, &registry);
-    succeeds(&["plugin", "install", "term", "--config-dir", config.text()]);
     succeeds(&["plugin", "install", "shell", "--config-dir", config.text()]);
     succeeds(&["plugin", "disable", "shell", "--config-dir", config.text()]);
-    succeeds(&["plugin", "disable", "term", "--config-dir", config.text()]);
-    let before = read_text(&config.path().join("plugins/installed.json"));
-    let (code, _, stderr) = run(&["plugin", "enable", "shell", "--config-dir", config.text()]);
-    assert_eq!(
-        (code, stderr.as_str()),
-        (
-            1,
-            "sok: plugin shell requires a terminal plugin, and no installed and enabled plugin is one\n"
-        )
-    );
-    assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
-        before
-    );
-    succeeds(&["plugin", "enable", "term", "--config-dir", config.text()]);
     succeeds(&["plugin", "enable", "shell", "--config-dir", config.text()]);
+    assert!(installed_of(&config).plugins["shell"].enabled);
 }
 
 // An update that removes the category of the last enabled plugin that a plugin requires is refused, and an update that keeps
@@ -1818,10 +1792,10 @@ fn plugin_update_refuses_to_remove_the_last_plugin_of_a_required_category() {
     assert_eq!(installed_of(&config).plugins["term"].version, "1.1.0");
 }
 
-// An update to a version that requires a category with no other enabled plugin of it is refused at update.
-// contract: plugins.update.refuses-a-new-requirement-without-a-plugin
+// An update to a version that requires a category with no enabled plugin of it updates the plugin.
+// contract: plugins.update.updates-to-a-version-whose-required-category-no-plugin-serves
 #[test]
-fn plugin_update_refuses_a_version_whose_required_category_no_enabled_plugin_serves() {
+fn plugin_update_updates_to_a_version_whose_required_category_no_enabled_plugin_serves() {
     let config = Folder::new("plugins");
     let registry = dependency_registry(&[
         category_plugin("shell", "1.0.0", &[], &[]),
@@ -1835,42 +1809,8 @@ fn plugin_update_refuses_a_version_whose_required_category_no_enabled_plugin_ser
         category_plugin("term", "1.0.0", &["terminal"], &[]),
     ]);
     use_registry(&config, &registry);
-    let (code, _, stderr) = run(&["plugin", "update", "shell", "--config-dir", config.text()]);
-    assert_eq!(
-        (code, stderr.as_str()),
-        (
-            1,
-            "sok: plugin shell requires a terminal plugin, and no installed and enabled plugin is one\n"
-        )
-    );
-    assert_eq!(installed_of(&config).plugins["shell"].version, "1.0.0");
-}
-
-// A plugin that requires a category whose only plugin is disabled is refused at install, and installed.json keeps its content.
-// contract: plugins.install.refuses-a-required-category-with-a-disabled-provider
-#[test]
-fn plugin_install_refuses_a_required_category_whose_provider_is_disabled() {
-    let config = Folder::new("plugins");
-    let registry = dependency_registry(&[
-        category_plugin("shell", "1.0.0", &["terminal"], &[]),
-        category_plugin("alpha", "1.0.0", &[], &["terminal"]),
-    ]);
-    use_registry(&config, &registry);
-    succeeds(&["plugin", "install", "shell", "--config-dir", config.text()]);
-    succeeds(&["plugin", "disable", "shell", "--config-dir", config.text()]);
-    let before = read_text(&config.path().join("plugins/installed.json"));
-    let (code, _, stderr) = run(&["plugin", "install", "alpha", "--config-dir", config.text()]);
-    assert_eq!(
-        (code, stderr.as_str()),
-        (
-            1,
-            "sok: plugin alpha requires a terminal plugin, and no installed and enabled plugin is one\n"
-        )
-    );
-    assert_eq!(
-        read_text(&config.path().join("plugins/installed.json")),
-        before
-    );
+    succeeds(&["plugin", "update", "shell", "--config-dir", config.text()]);
+    assert_eq!(installed_of(&config).plugins["shell"].version, "2.0.0");
 }
 
 // Disabling the last enabled plugin of a category that no enabled plugin requires succeeds.

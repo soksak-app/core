@@ -20797,6 +20797,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1799",
+    implementation: [
+      { file: "packages/sok/go/src/plugins.go", symbol: "An operation that leaves a required category unserved by adding or enabling a requirer is not" },
+      { file: "packages/sok/rust/src/plugins.rs", symbol: "fn check_last_of(" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/plugin_category_test.go", id: "TestPluginInstallInstallsAPluginWhoseRequiredCategoryNoPluginServes" },
+      { file: "packages/sok/rust/tests/plugins_test.rs", id: "plugin_install_installs_a_plugin_whose_required_category_no_enabled_plugin_serves" },
+    ],
+    expected: "sok of Go and Rust installs, enables and updates a plugin whose required category no enabled plugin serves.",
+    levels: ["unit"],
+  },
+  {
     id: "F1793",
     implementation: [{ file: "packages/plugin-api/index.js", symbol: 'typeof item.unit !== "string" || item.unit === ""' }],
     tests: [

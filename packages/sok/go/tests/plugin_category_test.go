@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
@@ -227,53 +228,27 @@ var (
 	terminalBeta  = categoryPlugin{"beta", "1.0.0", nil, []string{"terminal"}}
 )
 
-// contract: plugins.install.refuses-a-required-category-without-a-plugin
-func TestPluginInstallRefusesARequiredCategoryWithoutAPlugin(t *testing.T) {
+// A plugin that requires a category that no installed and enabled plugin serves installs and is enabled; the workbench does not
+// load it until a plugin of the category is enabled (docs/spec/plugins.md#plugin-categories).
+// contract: plugins.install.installs-a-plugin-whose-required-category-no-plugin-serves
+func TestPluginInstallInstallsAPluginWhoseRequiredCategoryNoPluginServes(t *testing.T) {
 	config := t.TempDir()
 	useRegistry(t, config, categoryRegistry(t, terminalShell, terminalAlpha))
-	code, _, stderr := run("plugin", "install", "alpha", "--config-dir", config)
-	if code != 1 || stderr != "sok: plugin alpha requires a terminal plugin, and no installed and enabled plugin is one\n" {
-		t.Fatalf("install alpha: code %d stderr %q", code, stderr)
-	}
-	if folders := pluginFolders(t, config); folders != "registry.json" {
-		t.Fatalf("a refused install changed the installation: %s", folders)
-	}
-	succeeds(t, "plugin", "install", "shell", "--config-dir", config)
 	succeeds(t, "plugin", "install", "alpha", "--config-dir", config)
-}
-
-// contract: plugins.install.refuses-a-required-category-with-a-disabled-provider
-func TestPluginInstallRefusesARequiredCategoryWhoseProviderIsDisabled(t *testing.T) {
-	config := t.TempDir()
-	useRegistry(t, config, categoryRegistry(t, terminalShell, terminalAlpha))
-	succeeds(t, "plugin", "install", "shell", "--config-dir", config)
-	succeeds(t, "plugin", "disable", "shell", "--config-dir", config)
-	before := readText(t, filepath.Join(config, "plugins/installed.json"))
-	code, _, stderr := run("plugin", "install", "alpha", "--config-dir", config)
-	if code != 1 || stderr != "sok: plugin alpha requires a terminal plugin, and no installed and enabled plugin is one\n" {
-		t.Fatalf("install alpha: code %d stderr %q", code, stderr)
-	}
-	if readText(t, filepath.Join(config, "plugins/installed.json")) != before {
-		t.Fatal("a refused install changed installed.json")
+	state := readText(t, filepath.Join(config, "plugins/installed.json"))
+	if !strings.Contains(state, `"alpha"`) || strings.Contains(state, `"shell"`) {
+		t.Fatalf("install alpha wrote %s", state)
 	}
 }
 
-// contract: plugins.enable.refuses-a-required-category-without-a-plugin
-func TestPluginEnableRefusesARequiredCategoryWithoutAPlugin(t *testing.T) {
+// Enabling a disabled plugin that requires a category with no enabled plugin of it enables the plugin.
+// contract: plugins.enable.enables-a-plugin-whose-required-category-no-plugin-serves
+func TestPluginEnableEnablesAPluginWhoseRequiredCategoryNoPluginServes(t *testing.T) {
 	config := t.TempDir()
 	useRegistry(t, config, categoryRegistry(t, terminalShell, terminalAlpha))
-	succeeds(t, "plugin", "install", "shell", "--config-dir", config)
 	succeeds(t, "plugin", "install", "alpha", "--config-dir", config)
 	succeeds(t, "plugin", "disable", "alpha", "--config-dir", config)
-	succeeds(t, "plugin", "disable", "shell", "--config-dir", config)
-	before := readText(t, filepath.Join(config, "plugins/installed.json"))
-	code, _, stderr := run("plugin", "enable", "alpha", "--config-dir", config)
-	if code != 1 || stderr != "sok: plugin alpha requires a terminal plugin, and no installed and enabled plugin is one\n" {
-		t.Fatalf("enable alpha: code %d stderr %q", code, stderr)
-	}
-	if readText(t, filepath.Join(config, "plugins/installed.json")) != before {
-		t.Fatal("a refused enable changed installed.json")
-	}
+	succeeds(t, "plugin", "enable", "alpha", "--config-dir", config)
 }
 
 // and name the requirers in the order of their ids.
@@ -345,25 +320,17 @@ func TestPluginUpdateRefusesADropOfARequiredCategory(t *testing.T) {
 	}
 }
 
-// contract: plugins.update.refuses-a-new-requirement-without-a-plugin
-func TestPluginUpdateRefusesANewRequirementWithoutAPlugin(t *testing.T) {
+// An update to a version that requires a category with no enabled plugin of it updates the plugin.
+// contract: plugins.update.updates-to-a-version-whose-required-category-no-plugin-serves
+func TestPluginUpdateUpdatesToAVersionWhoseRequiredCategoryNoPluginServes(t *testing.T) {
 	config := t.TempDir()
 	extV1 := categoryPlugin{"ext", "1.0.0", nil, nil}
 	extV2 := categoryPlugin{"ext", "2.0.0", nil, []string{"terminal"}}
 	useRegistry(t, config, categoryRegistry(t, terminalShell, extV1))
 	succeeds(t, "plugin", "install", "ext", "--config-dir", config)
 	useRegistry(t, config, categoryRegistry(t, terminalShell, extV1, extV2))
-	before := readText(t, filepath.Join(config, "plugins/installed.json"))
-	code, _, stderr := run("plugin", "update", "ext", "--config-dir", config)
-	if code != 1 || stderr != "sok: plugin ext requires a terminal plugin, and no installed and enabled plugin is one\n" {
-		t.Fatalf("update ext: code %d stderr %q", code, stderr)
-	}
-	if readText(t, filepath.Join(config, "plugins/installed.json")) != before {
-		t.Fatal("a refused update changed installed.json")
-	}
-	succeeds(t, "plugin", "install", "shell", "--config-dir", config)
 	succeeds(t, "plugin", "update", "ext", "--config-dir", config)
-	if version := installedOf(t, config).Plugins["ext"].Version; version != "2.0.0" {
-		t.Fatalf("ext version %s", version)
+	if state := readText(t, filepath.Join(config, "plugins/installed.json")); !strings.Contains(state, `"2.0.0"`) {
+		t.Fatalf("update ext wrote %s", state)
 	}
 }

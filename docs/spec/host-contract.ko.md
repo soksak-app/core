@@ -1786,13 +1786,12 @@ fn invalid_json_closes_connection() {
 | `plugins.setting.refuses-a-default-or-unknown-category` | `default`가 있는 `plugin` 타입 설정은 `plugin <id>.<key>: unknown field default`로 거부되고, `category`가 없거나 core의 plugin 카테고리가 아닌 설정은 `plugin <id>.<key>: category <name> is not a plugin category of core`로 거부되며, 없는 category는 `undefined`로 적는다. | all |
 | `plugins.setting.select-takes-two-or-more-values` | `component`가 `Select`인 설정은 값을 둘 이상 가져야 하며 하나면 거부된다. `Segmented`는 값을 둘이나 셋 가진다. | all |
 | `plugins.setting.depends-on-names-a-toggle` | `dependsOn`이 같은 페이지 Toggle의 `key`인 항목은 검증을 통과한다. 텍스트가 아니거나 페이지의 어떤 Toggle key도 가리키지 않는 `dependsOn`은 `plugin <id>: plugin.json settings: page <page>, section <section>, item <n>: dependsOn must name the key of a Toggle of the page`로 거부한다. | all |
-| `plugins.install.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 plugin의 `sok plugin install`은 상태 1로 끝나고 표준 오류에 `sok: plugin <id> requires a <category> plugin, and no installed and enabled plugin is one`을 출력하며, 설치 상태를 바꾸지 않는다. | all |
-| `plugins.install.refuses-a-required-category-with-a-disabled-provider` | 그 카테고리의 유일한 plugin이 설치되고 비활성화된 경우에도 `plugins.install.refuses-a-required-category-without-a-plugin`의 거부가 적용되며, `installed.json`은 내용을 유지한다. | all |
-| `plugins.enable.refuses-a-required-category-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 비활성 plugin의 `sok plugin enable`은 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며, `installed.json`은 내용을 유지한다. | all |
+| `plugins.install.installs-a-plugin-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 plugin의 `sok plugin install`은 상태 0으로 끝나고 `installed.json`에 그 plugin을 켜진 상태로 기록한다. | all |
+| `plugins.enable.enables-a-plugin-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 비활성 plugin의 `sok plugin enable`은 상태 0으로 끝나고 그 plugin을 켜진 상태로 기록한다. | all |
 | `plugins.disable.refuses-the-last-plugin-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`과 `sok plugin remove`는 상태 1로 끝나고 `sok: plugin <id> is the last <category> plugin, which <requirers> requires`를 출력하며, 필요자는 id 순서로 나열하고, 아무것도 바꾸지 않는다. 비활성 필요자는 세지 않으며, 필요자를 모두 비활성화하면 그 plugin을 비활성화할 수 있다. | all |
 | `plugins.disable.allows-the-last-plugin-of-a-category-without-requirers` | 활성화된 plugin이 필요로 하지 않는 카테고리의 마지막 활성 plugin에 대한 `sok plugin disable`은 성공한다. | all |
 | `plugins.update.refuses-a-drop-of-a-required-category` | 활성화된 plugin이 필요로 하는 카테고리의 마지막 활성 plugin을 그 카테고리를 더 이상 나열하지 않는 버전으로 `sok plugin update`하면 상태 1로 끝나고 비활성화 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 카테고리를 유지하는 버전으로의 update는 성공한다. | all |
-| `plugins.update.refuses-a-new-requirement-without-a-plugin` | 필요한 카테고리에 다른 설치되고 활성화된 plugin이 없는 버전으로 `sok plugin update`하면 상태 1로 끝나고 설치 거부와 같은 메시지를 출력하며 `installed.json`을 유지한다. 그 카테고리의 plugin을 설치한 뒤에는 update가 성공한다. | all |
+| `plugins.update.updates-to-a-version-whose-required-category-no-plugin-serves` | 필요한 카테고리에 설치되고 활성화된 plugin이 없는 버전으로의 `sok plugin update`는 상태 0으로 끝나고 새 버전을 기록한다. | all |
 
 ## Workbench cases
 
