@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-142: A synthetic press or release is delivered while a person holds a button in another application; 1007 refuses it only while the application is active. The manual check `test-app:person-button-elsewhere` covers it.
 - F1774-141: The idle window check measures a span again when the spinning watch of HIToolbox, armed by an event of a person before the span, runs a turn in it; the rule of the check is `outsideEvents` with a unit test.
 - F1774-140: The audit of a window run reports a sleep of the system or of the displays in the range of a test as a finding that names the test and fails its row, so a run that the machine slept through names that cause.
 - F1774-139: A stall dump leaves wailsv3 and mygo running: the Go host reads the settle state of the layout transactions as a step of the main thread, where the native read belongs; e2e/stall-dump-hosts checks it on every host.

@@ -13,6 +13,7 @@
     "test-app:window-batch": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs window-titlebar-start.test.mjs card-components.test.mjs shortcut-rows.test.mjs settings-chip-group.test.mjs settings-chip-padding.test.mjs chrome-design-metrics.test.mjs notification-surfaces.test.mjs host-call-refusal.test.mjs settings-browse-controls.test.mjs",
     "test-app:activity-icons": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs observation/activity-icons.test.mjs",
     "test-app:section-design": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs observation/section-design.test.mjs",
+    "test-app:person-button-elsewhere": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs activation/manual/person-button-elsewhere.test.mjs",
     "test-app:component-sheet-hosts": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs component-sheet-hosts.test.mjs",
     "test-app:card-sidebar-current": "node ./run.mjs --test --test-global-setup=./setup.mjs observation/card-sidebar-current.test.mjs",
     "test-app:shutdown": "node normal-shutdown.mjs",

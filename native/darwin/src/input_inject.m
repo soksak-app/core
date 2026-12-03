@@ -751,12 +751,13 @@ static sp_input_result deliverPointer(SPPointer *pointer, NSWindow *window, doub
         held->why = "the target view left the window";
         return SP_INPUT_REJECTED;
     }
-    // WebKit reads the pressed buttons of a mouse event from +[NSEvent pressedMouseButtons], not from the event.
-    // While AppKit reports a pressed button, WebKit can handle a press and a release as pointermove instead of pointerdown
-    // or pointerup, so they are not delivered and the rejection is reported. This state alone does not identify the cause
-    // of the button state, so the mask and the frontmost application are measured in the same rejected turn and reported together.
+    // WebKit reads the pressed buttons of a mouse event from +[NSEvent pressedMouseButtons], and openPress replaces that method
+    // before every delivered press, so during the delivery it answers the buttons of the pointer and never a button of a person.
+    // A person who holds a button while the application is active holds it in this application, where the person comes first,
+    // so the press or release is refused; a button that a person holds while another application is active belongs to that
+    // application and changes no delivery. The mask and the frontmost application are measured in the rejected turn and reported.
     NSUInteger buttons = sp_input_person_buttons();
-    if ((phase == 1 || phase == 3) && buttons != 0) {
+    if ((phase == 1 || phase == 3) && buttons != 0 && NSApp.isActive) {
         held->buttons = buttons;
         held->front = [NSWorkspace.sharedWorkspace.frontmostApplication retain];
         held->why = "AppKit reports a pressed mouse button";
