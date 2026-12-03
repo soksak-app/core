@@ -7334,7 +7334,7 @@ const FEATURE_LINKS = [
   {
     id: "F748",
     implementation: [
-      { file: "Cargo.toml", symbol: "wry = { git = \"https://github.com/min-0-max/wry\", tag = \"wry-v0.57.0-soksak.1\" }" },
+      { file: "Cargo.toml", symbol: "wry = { git = \"https://github.com/min-0-max/wry\", tag = " },
     ],
     tests: [
       { file: "e2e/window-occlusion.test.mjs", id: "a covered window is occluded and hides the document of its tab" },

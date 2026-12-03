@@ -19,7 +19,7 @@ test-seam = []
 
 [dependencies]
 gpui-kit = "=0.12.0"
-wry = "0.57"
+wry = "0.58"
 http = "1"
 futures = "0.3"
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
