@@ -11,8 +11,8 @@ dev = ["soksak-host-gpuikit/dev"]
 gpuikit = ["soksak-host-gpuikit/gpuikit"]
 
 [dependencies]
-soksak-host-gpuikit = { path = "../../packages/host/gpuikit" }
-soksak-host = { path = "../../packages/host/rust" }
+soksak-host-gpuikit = { workspace = true }
+soksak-host = { workspace = true }
 
 [lints]
 workspace = true
