@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-20-17: On Linux the shared native library reads and writes the clipboard through `GtkClipboard` (text, `image/png` decoded with GdkPixbuf up to 16 MiB, and file URLs from `text/uri-list`), and tells a selection without an owner from an owner that gave no data; it keeps secrets as binary items of the schema `app.soksak.Secret` in the default collection of the Secret Service through libsecret, whose development package the native build and CI declare; it opens a link through the OpenURI portal and records the response of the portal. The Rust and Go host libraries bind these operations on Linux.
 - F1798-20-16: The Linux host plan no longer proposes the frame transport, because the specification defines it: a memfd sealed against shrinking and growing, sent as `SCM_RIGHTS` on the persistent socket, which is the transfer that the shared memory buffers of Wayland (`wl_shm`) use. The plan states that the item that implements an open decision measures it, states it in the specification and removes it from the plan.
 - F1798-44: Validation: the page of `sok-gpuikit` under Xvfb with lavapipe fills the GPUI window below its menu bar from the top left corner.
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.

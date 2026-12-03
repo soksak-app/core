@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-17: Linux에서 공유 native library는 `GtkClipboard`로 clipboard를 읽고 쓰며(text, GdkPixbuf로 16 MiB까지 decode하는 `image/png`, `text/uri-list`의 file URL), owner가 없는 selection과 data를 주지 않은 owner를 구별한다. libsecret으로 Secret Service의 기본 collection에 schema `app.soksak.Secret`의 binary item으로 secret을 보관하며, native build와 CI가 그 development package를 선언한다. OpenURI portal로 link를 열고 portal의 응답을 기록한다. Rust와 Go host library가 Linux에서 이 operation들을 bind한다.
 - F1798-20-16: Linux host plan은 더 이상 frame 전송을 제안하지 않는다. specification이 그것을 정의하기 때문이다. 축소와 확장을 막는 seal을 한 memfd를 persistent socket의 `SCM_RIGHTS`로 보내며, 이는 Wayland의 shared memory buffer(`wl_shm`)가 쓰는 전송이다. plan은 열린 결정을 구현하는 항목이 그것을 측정하고, specification에 적고, plan에서 지운다고 적는다.
 - F1798-44: 검증: lavapipe를 쓰는 Xvfb 아래 `sok-gpuikit`의 page는 menu bar 아래의 GPUI 창을 왼쪽 위 모서리부터 채운다.
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
