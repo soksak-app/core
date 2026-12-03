@@ -916,8 +916,14 @@ func NewShell(options ShellOptions) (*Shell, error) {
 			}
 			raw = encoded
 		}
-		_, err := s.registry.Run(command, raw)
-		return err
+		// A row may name a command that answers in a later step, such as core.home.open of Enter, so the row runs every command
+		// through RunLater and its failure reaches the display path when the command answers.
+		s.registry.RunLater(command, raw, func(_ any, err error) {
+			if err != nil {
+				s.fail(err)
+			}
+		})
+		return nil
 	}, func(_ string, err error) { s.fail(err) })
 	if err != nil {
 		return nil, err

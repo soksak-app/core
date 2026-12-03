@@ -436,6 +436,25 @@ func TestAPressOnAHomeRowOpensItsProject(t *testing.T) {
 	}
 }
 
+// Enter opens the selected row of the project home through its shortcut row; core.home.open answers in a later step, so the
+// shortcut runs it as a command that answers later (docs/spec/projects.md#project-home).
+func TestEnterOpensTheSelectedRowOfTheHome(t *testing.T) {
+	f, alpha, beta := homeOfTwoProjects(t)
+	home := status[homeRead](t, f, "core.home")
+	if home.Selected == nil {
+		t.Fatal("the home selects no row")
+	}
+	selected := *home.Selected
+	if selected != alpha && selected != beta {
+		t.Fatalf("the home selects %s, not a project of the fixture", selected)
+	}
+	f.tester.Key(0, ui.KeyEnter)
+	f.settle()
+	if got := status[map[string]any](t, f, "core.project")["id"]; got != selected {
+		t.Fatalf("Enter on the selected row %s opened %v", selected, got)
+	}
+}
+
 // The key hint line is the last child of the launcher column, below the list, so it scrolls with the list (settings-36 11.html,
 // .ln-foot inside .ln-in; docs/spec/projects.md#project-home).
 func TestTheHomeKeyHintFollowsTheListWhenItScrolls(t *testing.T) {

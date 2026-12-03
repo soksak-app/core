@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1805",
+    implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "s.registry.RunLater(command, raw, func(_ any, err error) {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/home_test.go", id: "TestEnterOpensTheSelectedRowOfTheHome" }],
+    expected: "Enter on the project home of the native workbench opens the selected row through its shortcut row.",
+    levels: ["unit"],
+  },
+  {
     id: "F1803",
     implementation: [{ file: "native/darwin/src/host_api_bundle_location.m", symbol: "CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)bundle" }],
     tests: [{ file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" }],

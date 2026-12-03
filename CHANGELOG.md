@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1805: Enter on the project home of the native workbench opens the selected project.
 - F1802: Core 0.0.65 is released.
 - F1804: The native repeat target takes a variant of the suite with its arguments, such as `image_region_test,--activation`.
 - F1803: The bundle location call of the application update sends no Objective-C message on the calling thread.
