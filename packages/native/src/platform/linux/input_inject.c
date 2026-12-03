@@ -1,0 +1,967 @@
+// Creates GdkEvent values in the process and gives them to the widgets of a window through gtk_main_do_event
+// (docs/spec/hosts.md#x11-display): the input reaches the page of a WebKitGTK web view as a person's input does, and its page
+// events are trusted. No event goes to the X server: the real pointer and the focus of the X server stay where a person left them,
+// the window may be covered, and the application needs no activation.
+//
+// A pointer event goes to the deepest shown GdkWindow of the toplevel at its point, as GDK routes the event of a person; a drag
+// and a release go to the GdkWindow of the press of their pointer and button, as the implicit grab of the X server routes a
+// person's gesture.
+#define _GNU_SOURCE
+#include "input_inject.h"
+
+#include <X11/extensions/XInput2.h>
+#include <gdk/gdkx.h>
+#include <gtk/gtk.h>
+#include <math.h>
+#include <string.h>
+#include <unistd.h>
+#include <webkit2/webkit2.h>
+
+#include "input_virtual.h"
+#include "webview_input.h"
+
+static bool onMainThread(void) { return gettid() == getpid(); }
+
+typedef struct pointerState pointerState;
+
+// The open press of one button of a pointer. The close of its window ends it (docs/spec/exposure.md#methods).
+typedef struct {
+    pointerState *pointer;
+    int button;
+    GtkWindow *window;
+    gulong windowDestroyed;
+    GdkWindow *target; // the GdkWindow of the press, which receives the drags and the release
+    GtkWidget *page;   // the web view that contains the widget of the target, or that widget: what hears the gesture
+    double windowX, windowY; // the toplevel point of the last delivered press or drag
+} pressState;
+
+// One named pointer. Pointers are created at their first input and live as long as the process.
+struct pointerState {
+    char *name;
+    pressState *presses[2];
+    // The message of the input of a person that ended the gesture of each button, which the next drag or release of that button
+    // answers once; NULL when no input of a person ended it. A delivered press of the button forgets it.
+    char *interruptions[2];
+};
+
+static GHashTable *pointers;
+
+static pointerState *pointerNamed(const char *name) {
+    size_t length = name ? strlen(name) : 0;
+    if (length == 0 || length > SP_INPUT_POINTER_NAME_MAX) return NULL;
+    for (size_t index = 0; index < length; index++) {
+        char c = name[index];
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return NULL;
+    }
+    if (!pointers) pointers = g_hash_table_new(g_str_hash, g_str_equal);
+    pointerState *pointer = g_hash_table_lookup(pointers, name);
+    if (!pointer) {
+        pointer = g_new0(pointerState, 1);
+        pointer->name = g_strdup(name);
+        g_hash_table_insert(pointers, pointer->name, pointer);
+    }
+    return pointer;
+}
+
+static unsigned long pointerButtons(pointerState *pointer) {
+    unsigned long buttons = 0;
+    for (int button = 0; button < 2; button++) if (pointer->presses[button]) buttons |= 1ul << button;
+    return buttons;
+}
+
+unsigned long sp_input_pointer_buttons(const char *name) {
+    if (!onMainThread()) return 0;
+    pointerState *pointer = pointerNamed(name);
+    return pointer ? pointerButtons(pointer) : 0;
+}
+
+// The buttons that the X server reports for the client pointer: bit 0 left (X button 1), bit 1 right (X button 3), bit 2 middle
+// (X button 2) and from bit 3 the buttons from 8 up, in the order of +[NSEvent pressedMouseButtons]. Buttons 4 to 7 of X are the
+// steps of a scroll wheel.
+unsigned long sp_input_physical_buttons(void) {
+    GdkDisplay *display = gdk_display_get_default();
+    if (!display || !GDK_IS_X11_DISPLAY(display)) return 0;
+    Display *xdisplay = gdk_x11_display_get_xdisplay(display);
+    int device = 0;
+    if (!XIGetClientPointer(xdisplay, None, &device)) return 0;
+    Window root, child;
+    double rootX, rootY, windowX, windowY;
+    XIButtonState state = {0};
+    XIModifierState modifiers;
+    XIGroupState group;
+    gdk_x11_display_error_trap_push(display);
+    Bool found = XIQueryPointer(xdisplay, device, DefaultRootWindow(xdisplay), &root, &child, &rootX, &rootY, &windowX, &windowY,
+        &state, &modifiers, &group);
+    gdk_x11_display_error_trap_pop_ignored(display);
+    unsigned long mask = 0;
+    if (found) {
+        for (int button = 1; button < state.mask_len * 8; button++) {
+            if (!XIMaskIsSet(state.mask, button)) continue;
+            if (button == 1) mask |= 1;
+            else if (button == 3) mask |= 2;
+            else if (button == 2) mask |= 4;
+            else if (button >= 8) mask |= 1ul << (button - 5);
+        }
+    }
+    XFree(state.mask);
+    return mask;
+}
+
+unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 : sp_input_physical_buttons(); }
+
+// The point of the content of window in toplevel coordinates. The content is the child of the window, which a framework fills
+// with its widgets; a decoration that GTK draws in the window lies outside it.
+static bool contentOrigin(GtkWindow *window, int *x, int *y) {
+    GtkWidget *child = gtk_bin_get_child(GTK_BIN(window));
+    if (!child) return false;
+    return gtk_widget_translate_coordinates(child, GTK_WIDGET(window), 0, 0, x, y);
+}
+
+// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. GDK keeps the
+// children of a window from the top one down, and routes an event of a person in the same way.
+static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *localX, double *localY) {
+    GList *children = gdk_window_get_children(window);
+    GdkWindow *found = NULL;
+    for (GList *item = children; item && !found; item = item->next) {
+        GdkWindow *child = item->data;
+        if (!gdk_window_is_visible(child)) continue;
+        int childX, childY;
+        gdk_window_get_position(child, &childX, &childY);
+        if (x < childX || y < childY || x >= childX + gdk_window_get_width(child) || y >= childY + gdk_window_get_height(child)) {
+            continue;
+        }
+        found = deepestAt(child, x - childX, y - childY, localX, localY);
+    }
+    g_list_free(children);
+    if (found) return found;
+    *localX = x;
+    *localY = y;
+    return window;
+}
+
+// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window.
+static void pointIn(GdkWindow *window, GdkWindow *top, double x, double y, double *localX, double *localY) {
+    for (GdkWindow *step = window; step && step != top; step = gdk_window_get_parent(step)) {
+        int stepX, stepY;
+        gdk_window_get_position(step, &stepX, &stepY);
+        x -= stepX;
+        y -= stepY;
+    }
+    *localX = x;
+    *localY = y;
+}
+
+static GtkWidget *widgetOf(GdkWindow *window) {
+    gpointer widget = NULL;
+    gdk_window_get_user_data(window, &widget);
+    return GTK_IS_WIDGET(widget) ? widget : NULL;
+}
+
+// The web view that contains widget, or widget: the page whose gesture a press on it is.
+static GtkWidget *pageOf(GtkWidget *widget) {
+    for (GtkWidget *step = widget; step; step = gtk_widget_get_parent(step)) {
+        if (WEBKIT_IS_WEB_VIEW(step)) return step;
+    }
+    return widget;
+}
+
+static WebKitWebView *webViewOf(GtkWidget *widget) {
+    GtkWidget *page = widget ? pageOf(widget) : NULL;
+    return page && WEBKIT_IS_WEB_VIEW(page) ? WEBKIT_WEB_VIEW(page) : NULL;
+}
+
+static guint32 eventTime(void) { return (guint32)(g_get_monotonic_time() / 1000); }
+
+static GdkDevice *seatDevice(GdkWindow *window, bool keyboard) {
+    GdkSeat *seat = gdk_display_get_default_seat(gdk_window_get_display(window));
+    if (!seat) return NULL;
+    return keyboard ? gdk_seat_get_keyboard(seat) : gdk_seat_get_pointer(seat);
+}
+
+// Sets the device, the root point and the time of an event made for target at the point x, y of target.
+static void placeEvent(GdkEvent *event, GdkWindow *target, double x, double y, double *rootX, double *rootY) {
+    int originX = 0, originY = 0;
+    gdk_window_get_origin(target, &originX, &originY);
+    *rootX = originX + x;
+    *rootY = originY + y;
+    GdkDevice *device = seatDevice(target, false);
+    if (device) {
+        gdk_event_set_device(event, device);
+        gdk_event_set_source_device(event, device);
+    }
+}
+
+static guint stateOfButtons(unsigned long buttons) {
+    guint state = 0;
+    if (buttons & 1) state |= GDK_BUTTON1_MASK;
+    if (buttons & 2) state |= GDK_BUTTON3_MASK;
+    return state;
+}
+
+static guint xButton(int button) { return button == 1 ? 3 : 1; }
+
+static void deliverButton(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
+    GdkEvent *event = gdk_event_new(type);
+    event->button.window = g_object_ref(target);
+    event->button.time = eventTime();
+    event->button.x = x;
+    event->button.y = y;
+    event->button.button = xButton(button);
+    event->button.state = stateOfButtons(buttons);
+    placeEvent(event, target, x, y, &event->button.x_root, &event->button.y_root);
+    sp_input_virtual_deliver(event);
+    gdk_event_free(event);
+}
+
+static void deliverMotion(GdkWindow *target, double x, double y, unsigned long buttons) {
+    GdkEvent *event = gdk_event_new(GDK_MOTION_NOTIFY);
+    event->motion.window = g_object_ref(target);
+    event->motion.time = eventTime();
+    event->motion.x = x;
+    event->motion.y = y;
+    event->motion.state = stateOfButtons(buttons);
+    placeEvent(event, target, x, y, &event->motion.x_root, &event->motion.y_root);
+    sp_input_virtual_deliver(event);
+    gdk_event_free(event);
+}
+
+static void deliverCrossing(GdkEventType type, GdkWindow *target, double x, double y) {
+    GdkEvent *event = gdk_event_new(type);
+    event->crossing.window = g_object_ref(target);
+    event->crossing.time = eventTime();
+    event->crossing.x = x;
+    event->crossing.y = y;
+    event->crossing.mode = GDK_CROSSING_NORMAL;
+    event->crossing.detail = GDK_NOTIFY_NONLINEAR;
+    placeEvent(event, target, x, y, &event->crossing.x_root, &event->crossing.y_root);
+    sp_input_virtual_deliver(event);
+    gdk_event_free(event);
+}
+
+// GTK and WebKitGTK scroll an area by a smooth delta in units of its scroll step, which grows with the size of the area: a unit
+// is pow(size, 2/3) pixels of the axis, as GtkScrolledWindow and Scrollbar::pixelsPerLineStep of WebKitGTK compute it, whole
+// pixels in WebKitGTK (a unit measured 44 pixels for a web view 300 pixels high and 78 for one 700 pixels high, and
+// tests/platform/linux/input_inject_test.c moves the document of both by the pixels of the delta). A delta in pixels is given in the units of the area of the widget at the point, so the document of a web
+// view moves by the pixels; a nested scroll area of the document moves by its own unit per unit of the web view.
+static double scrollUnit(int size) {
+    double unit = floor(pow(size, 2.0 / 3.0));
+    return unit >= 1 ? unit : 1;
+}
+
+static void deliverScroll(GdkWindow *target, double x, double y, double deltaX, double deltaY) {
+    GtkWidget *widget = widgetOf(target);
+    GtkWidget *area = widget ? pageOf(widget) : NULL;
+    int width = area ? gtk_widget_get_allocated_width(area) : gdk_window_get_width(target);
+    int height = area ? gtk_widget_get_allocated_height(area) : gdk_window_get_height(target);
+    GdkEvent *event = gdk_event_new(GDK_SCROLL);
+    event->scroll.window = g_object_ref(target);
+    event->scroll.time = eventTime();
+    event->scroll.x = x;
+    event->scroll.y = y;
+    event->scroll.direction = GDK_SCROLL_SMOOTH;
+    event->scroll.delta_x = deltaX / scrollUnit(width);
+    event->scroll.delta_y = deltaY / scrollUnit(height);
+    placeEvent(event, target, x, y, &event->scroll.x_root, &event->scroll.y_root);
+    sp_input_virtual_deliver(event);
+    gdk_event_free(event);
+}
+
+#define HOVER_KEY "sp-input-hover"
+
+// Moves the hover of window to the GdkWindow at the toplevel point x, y: the GdkWindow that the hover leaves hears the leave,
+// the one it enters hears the enter, and the one at the point hears the move, as GDK delivers the move of a person.
+static void moveTo(GtkWindow *window, GdkWindow *top, double x, double y) {
+    double localX, localY;
+    GdkWindow *target = deepestAt(top, x, y, &localX, &localY);
+    GdkWindow *previous = g_object_get_data(G_OBJECT(window), HOVER_KEY);
+    if (previous != target) {
+        if (previous && !gdk_window_is_destroyed(previous)) {
+            double previousX, previousY;
+            pointIn(previous, top, x, y, &previousX, &previousY);
+            deliverCrossing(GDK_LEAVE_NOTIFY, previous, previousX, previousY);
+        }
+        g_object_set_data_full(G_OBJECT(window), HOVER_KEY, g_object_ref(target), g_object_unref);
+        deliverCrossing(GDK_ENTER_NOTIFY, target, localX, localY);
+    }
+    deliverMotion(target, localX, localY, 0);
+}
+
+static void observePersonInput(void);
+
+static void endPress(pressState *press) {
+    if (!press) return;
+    press->pointer->presses[press->button] = NULL;
+    g_signal_handler_disconnect(press->window, press->windowDestroyed);
+    g_object_unref(press->target);
+    g_object_unref(press->page);
+    g_free(press);
+}
+
+static void pressWindowDestroyed(GtkWidget *widget, pressState *press) {
+    (void)widget;
+    endPress(press);
+}
+
+static pressState *openPress(pointerState *pointer, int button, GtkWindow *window, GdkWindow *target, GtkWidget *page, double x,
+    double y) {
+    pressState *press = g_new0(pressState, 1);
+    press->pointer = pointer;
+    press->button = button;
+    press->window = window;
+    press->target = g_object_ref(target);
+    press->page = g_object_ref(page);
+    press->windowX = x;
+    press->windowY = y;
+    press->windowDestroyed = g_signal_connect(window, "destroy", G_CALLBACK(pressWindowDestroyed), press);
+    pointer->presses[button] = press;
+    g_clear_pointer(&pointer->interruptions[button], g_free);
+    return press;
+}
+
+// The first open press of a pointer other than pointer in window, or on page when page is not NULL.
+static pressState *otherPress(pointerState *pointer, GtkWindow *window, GtkWidget *page) {
+    if (!pointers) return NULL;
+    GHashTableIter iterator;
+    gpointer key, value;
+    g_hash_table_iter_init(&iterator, pointers);
+    while (g_hash_table_iter_next(&iterator, &key, &value)) {
+        pointerState *other = value;
+        if (other == pointer) continue;
+        for (int button = 0; button < 2; button++) {
+            pressState *press = other->presses[button];
+            if (press && press->window == window && (!page || press->page == page)) return press;
+        }
+    }
+    return NULL;
+}
+
+typedef struct {
+    unsigned long buttons;
+    const char *holder;
+    char *why;
+} heldState;
+
+static void setWhy(heldState *held, char *why) {
+    g_free(held->why);
+    held->why = why;
+}
+
+static bool windowShown(GtkWindow *window) {
+    GtkWidget *widget = GTK_WIDGET(window);
+    GdkWindow *surface = gtk_widget_get_window(widget);
+    return gtk_widget_get_mapped(widget) && surface && !(gdk_window_get_state(surface) & GDK_WINDOW_STATE_ICONIFIED);
+}
+
+// The target of an input of pointer: for a drag and a release the GdkWindow of the press of the pointer and button, otherwise the
+// GdkWindow at the toplevel point. The point of the target is written to localX, localY.
+static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x, double y, int phase, int button, double *localX,
+    double *localY) {
+    if (phase == 2 || phase == 3) {
+        pressState *press = pointer->presses[button];
+        if (!press) return NULL;
+        pointIn(press->target, top, x, y, localX, localY);
+        return press->target;
+    }
+    return deepestAt(top, x, y, localX, localY);
+}
+
+// Delivers an input of pointer to window at the point x, y of its content.
+static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, double x, double y, int phase, int button,
+    double deltaX, double deltaY, int clicks, heldState *held) {
+    GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
+    if (!top || (phase != 4 && !windowShown(window))) {
+        setWhy(held, g_strdup("the window is not shown"));
+        return SP_INPUT_REJECTED;
+    }
+    int originX, originY;
+    if (!contentOrigin(window, &originX, &originY)) {
+        setWhy(held, g_strdup("the window has no content"));
+        return SP_INPUT_REJECTED;
+    }
+    double windowX = originX + x, windowY = originY + y;
+    double localX, localY;
+    if (phase == 0) {
+        pressState *other = otherPress(pointer, window, NULL);
+        if (other) {
+            held->holder = other->pointer->name;
+            setWhy(held, g_strdup("a window has one hover position, and another pointer holds a press in the window"));
+            return SP_INPUT_POINTER_HELD;
+        }
+        moveTo(window, top, windowX, windowY);
+        return SP_INPUT_DELIVERED;
+    }
+    if (phase == 4) {
+        GdkWindow *target = deepestAt(top, windowX, windowY, &localX, &localY);
+        deliverScroll(target, localX, localY, deltaX, deltaY);
+        return SP_INPUT_DELIVERED;
+    }
+    if (phase != 1 && phase != 2 && phase != 3) {
+        setWhy(held, g_strdup("unknown phase"));
+        return SP_INPUT_REJECTED;
+    }
+    if ((phase == 2 || phase == 3) && !pointer->presses[button] && pointer->interruptions[button]) {
+        setWhy(held, pointer->interruptions[button]);
+        pointer->interruptions[button] = NULL;
+        return SP_INPUT_INTERRUPTED;
+    }
+    if ((phase == 2 || phase == 3) && pointer->presses[button] && pointer->presses[button]->window != window) {
+        setWhy(held, g_strdup("no open press of the pointer and button in the window"));
+        return SP_INPUT_REJECTED;
+    }
+    GdkWindow *target = pointerTarget(pointer, top, windowX, windowY, phase, button, &localX, &localY);
+    if (!target) {
+        setWhy(held, g_strdup("no open press of the pointer and button in the window"));
+        return SP_INPUT_REJECTED;
+    }
+    GtkWidget *widget = widgetOf(target);
+    if (!widget) {
+        setWhy(held, g_strdup("no widget at the point"));
+        return SP_INPUT_REJECTED;
+    }
+    // A person who holds a button while the application is really active holds it in this application, where the person comes
+    // first, so the press or release is refused; a button that a person holds while another application has the focus belongs to
+    // that application and changes no delivery.
+    unsigned long personButtons = sp_input_person_buttons();
+    if ((phase == 1 || phase == 3) && personButtons != 0 && sp_input_virtual_real_active()) {
+        held->buttons = personButtons;
+        setWhy(held, g_strdup("the X server reports a pressed mouse button"));
+        return SP_INPUT_BUTTON_HELD;
+    }
+    if ((phase == 1 || phase == 3) && (clicks < 1 || clicks > SP_INPUT_CLICKS_MAX)) {
+        setWhy(held, g_strdup("the click count is out of range"));
+        return SP_INPUT_REJECTED;
+    }
+    if (phase == 1) {
+        if (pointer->presses[button]) {
+            setWhy(held, g_strdup("a press of this button of the pointer is still open"));
+            return SP_INPUT_PRESS_OPEN;
+        }
+        GtkWidget *page = pageOf(widget);
+        pressState *other = otherPress(pointer, window, page);
+        if (other) {
+            held->holder = other->pointer->name;
+            setWhy(held, g_strdup("another pointer holds a press on the page"));
+            return SP_INPUT_POINTER_HELD;
+        }
+        observePersonInput();
+        // A person moves to the point before the press. The window has one hover position, which a press of another pointer in
+        // the window holds.
+        if (!otherPress(pointer, window, NULL)) moveTo(window, top, windowX, windowY);
+        unsigned long before = pointerButtons(pointer);
+        openPress(pointer, button, window, target, page, windowX, windowY);
+        // GDK gives the second and the third press of a person's double and triple click their own event types, from which
+        // WebKitGTK takes the click count of the page event.
+        GdkEventType type = clicks == 3 ? GDK_3BUTTON_PRESS : clicks == 2 ? GDK_2BUTTON_PRESS : GDK_BUTTON_PRESS;
+        deliverButton(type, target, localX, localY, button, before);
+        return SP_INPUT_DELIVERED;
+    }
+    pressState *press = pointer->presses[button];
+    if (phase == 2) {
+        deliverMotion(target, localX, localY, pointerButtons(pointer));
+        press->windowX = windowX;
+        press->windowY = windowY;
+        return SP_INPUT_DELIVERED;
+    }
+    unsigned long buttons = pointerButtons(pointer);
+    GdkWindow *kept = g_object_ref(target);
+    endPress(press);
+    deliverButton(GDK_BUTTON_RELEASE, kept, localX, localY, button, buttons);
+    g_object_unref(kept);
+    return SP_INPUT_DELIVERED;
+}
+
+static sp_input_result pointerInput(pointerState *pointer, void *handle, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, heldState *held) {
+    if (!onMainThread() || !GTK_IS_WINDOW(handle)) {
+        setWhy(held, g_strdup("no window or not the main thread"));
+        return SP_INPUT_REJECTED;
+    }
+    if (!pointer) {
+        setWhy(held, g_strdup("the pointer name is not 1 to 32 characters of a-z, 0-9 and -"));
+        return SP_INPUT_REJECTED;
+    }
+    if (button != 0 && button != 1) {
+        setWhy(held, g_strdup("the button is not left or right"));
+        return SP_INPUT_REJECTED;
+    }
+    return deliverPointer(pointer, GTK_WINDOW(handle), x, y, phase, button, deltaX, deltaY, clicks, held);
+}
+
+sp_input_result sp_input_pointer(void *window, double x, double y, int phase, int button, double deltaX, double deltaY) {
+    heldState held = {0};
+    sp_input_result result = pointerInput(onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL, window, x, y, phase, button,
+        deltaX, deltaY, 1, &held);
+    g_free(held.why);
+    return result;
+}
+
+sp_input_result sp_input_pointer_clicks(void *window, double x, double y, int phase, int button, int clicks) {
+    heldState held = {0};
+    sp_input_result result = pointerInput(onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL, window, x, y, phase, button,
+        0, 0, clicks, &held);
+    g_free(held.why);
+    return result;
+}
+
+// Calls done with the report of held for a result that carries one.
+static void heldDone(sp_input_done done, void *context, sp_input_result result, heldState *held, void *view) {
+    sp_input_held report = {.mask = 0, .pid = -1, .bundleIdentifier = NULL, .pointer = NULL, .reason = NULL};
+    switch (result) {
+        case SP_INPUT_REJECTED:
+        case SP_INPUT_RESIZE_EDGE:
+        case SP_INPUT_INTERRUPTED:
+            report.reason = held->why ? held->why : "";
+            done(context, result, &report, NULL);
+            break;
+        case SP_INPUT_POINTER_HELD:
+            report.pointer = held->holder;
+            report.reason = held->why;
+            done(context, result, &report, NULL);
+            break;
+        case SP_INPUT_BUTTON_HELD:
+            // The X server names no frontmost application, so pid is -1 and bundleIdentifier is NULL.
+            report.mask = held->buttons;
+            done(context, result, &report, NULL);
+            break;
+        default:
+            done(context, result, NULL, view);
+            break;
+    }
+    g_free(held->why);
+    held->why = NULL;
+}
+
+// The input of a person: a press, a move or a scroll that GDK read from the X server and gave a widget of the application, which
+// sp_input_virtual_deliver did not give. It ends every open synthetic gesture in its turn: each press is released on its target at
+// the point of its last press or drag, and the pointer keeps the message for the next drag or release of the button
+// (docs/spec/exposure.md#named-pointers). GTK emits the signal of one event on each widget that the event passes, so the event is
+// told once.
+static GdkEvent *lastPersonEvent;
+static guint32 lastPersonTime;
+
+static void interruptGestures(GdkEvent *event) {
+    if (!pointers) return;
+    const char *what = event->type == GDK_MOTION_NOTIFY ? "move" : event->type == GDK_SCROLL ? "scroll" : "press";
+    double rootX = 0, rootY = 0;
+    gdk_event_get_root_coords(event, &rootX, &rootY);
+    GHashTableIter iterator;
+    gpointer key, value;
+    g_hash_table_iter_init(&iterator, pointers);
+    while (g_hash_table_iter_next(&iterator, &key, &value)) {
+        pointerState *pointer = value;
+        for (int button = 0; button < 2; button++) {
+            pressState *press = pointer->presses[button];
+            if (!press) continue;
+            GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(press->window));
+            double localX, localY;
+            pointIn(press->target, top, press->windowX, press->windowY, &localX, &localY);
+            unsigned long buttons = pointerButtons(pointer);
+            GdkWindow *target = g_object_ref(press->target);
+            char *message = g_strdup_printf("a %s of a person at the screen point (%g, %g) ended the gesture of the pointer %s; "
+                "the gesture was released at the window point (%g, %g)", what, rootX, rootY, pointer->name, press->windowX,
+                press->windowY);
+            endPress(press);
+            deliverButton(GDK_BUTTON_RELEASE, target, localX, localY, button, buttons);
+            g_object_unref(target);
+            g_free(pointer->interruptions[button]);
+            pointer->interruptions[button] = message;
+        }
+    }
+}
+
+static gboolean personInput(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
+    (void)hint;
+    (void)data;
+    if (sp_input_virtual_delivering() || count < 2) return TRUE;
+    GdkEvent *event = g_value_get_boxed(&values[1]);
+    if (!event) return TRUE;
+    guint32 time = gdk_event_get_time(event);
+    if (event == lastPersonEvent && time == lastPersonTime) return TRUE;
+    lastPersonEvent = event;
+    lastPersonTime = time;
+    interruptGestures(event);
+    return TRUE;
+}
+
+static void observePersonInput(void) {
+    static bool observing;
+    if (observing) return;
+    observing = true;
+    g_type_class_unref(g_type_class_ref(GTK_TYPE_WIDGET));
+    const char *signals[] = {"button-press-event", "motion-notify-event", "scroll-event"};
+    for (size_t index = 0; index < G_N_ELEMENTS(signals); index++) {
+        g_signal_add_emission_hook(g_signal_lookup(signals[index], GTK_TYPE_WIDGET), 0, personInput, NULL, NULL);
+    }
+}
+
+// One request of sp_input_pointer_then that waits for its turn. It keeps a copy of the borrowed pointer name until it starts or
+// its window closes.
+typedef struct {
+    GtkWindow *window;
+    gulong windowDestroyed;
+    char *name;
+    double x, y, deltaX, deltaY;
+    int phase, button, clicks;
+    sp_input_done done;
+    void *context;
+} pointerRequest;
+
+static GQueue pointerRequests = G_QUEUE_INIT;
+static pointerRequest *runningRequest;
+static bool requestsStarting;
+
+static void pointerThen(pointerState *pointer, void *handle, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, sp_input_done done, void *context);
+
+static void freeRequest(pointerRequest *request) {
+    if (request->windowDestroyed) g_signal_handler_disconnect(request->window, request->windowDestroyed);
+    g_free(request->name);
+    g_free(request);
+}
+
+static void requestAnswered(void *context, sp_input_result result, const sp_input_held *held, void *view);
+
+static void startRequests(void) {
+    if (requestsStarting) return;
+    requestsStarting = true;
+    while (!runningRequest && !g_queue_is_empty(&pointerRequests)) {
+        pointerRequest *request = g_queue_pop_head(&pointerRequests);
+        g_signal_handler_disconnect(request->window, request->windowDestroyed);
+        request->windowDestroyed = 0;
+        runningRequest = request;
+        pointerThen(pointerNamed(request->name), request->window, request->x, request->y, request->phase, request->button,
+            request->deltaX, request->deltaY, request->clicks, requestAnswered, request);
+    }
+    requestsStarting = false;
+}
+
+static void requestAnswered(void *context, sp_input_result result, const sp_input_held *held, void *view) {
+    pointerRequest *request = context;
+    request->done(request->context, result, held, view);
+    freeRequest(request);
+    runningRequest = NULL;
+    startRequests();
+}
+
+// A request whose window closes before it starts answers in the close turn.
+static void requestWindowDestroyed(GtkWidget *widget, pointerRequest *request) {
+    (void)widget;
+    g_queue_remove(&pointerRequests, request);
+    request->windowDestroyed = 0;
+    sp_input_held report = {.mask = 0, .pid = -1, .bundleIdentifier = NULL, .pointer = NULL,
+        .reason = "the window closed before the request started"};
+    request->done(request->context, SP_INPUT_REJECTED, &report, NULL);
+    freeRequest(request);
+}
+
+void sp_input_pointer_then(void *window, const char *pointer, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, sp_input_done done, void *context) {
+    if (!onMainThread() || !GTK_IS_WINDOW(window)) {
+        pointerThen(NULL, window, x, y, phase, button, deltaX, deltaY, clicks, done, context);
+        return;
+    }
+    pointerRequest *request = g_new0(pointerRequest, 1);
+    request->window = window;
+    request->windowDestroyed = g_signal_connect(window, "destroy", G_CALLBACK(requestWindowDestroyed), request);
+    request->name = g_strdup(pointer);
+    request->x = x;
+    request->y = y;
+    request->phase = phase;
+    request->button = button;
+    request->deltaX = deltaX;
+    request->deltaY = deltaY;
+    request->clicks = clicks;
+    request->done = done;
+    request->context = context;
+    g_queue_push_tail(&pointerRequests, request);
+    startRequests();
+}
+
+// A press or a release that waits for the receipt of its document.
+typedef struct {
+    pointerState *pointer;
+    GtkWindow *window;
+    double x, y;
+    int phase, button, clicks;
+    WebKitWebView *target;
+    sp_input_result result;
+    heldState held;
+    sp_input_done done;
+    void *context;
+} receiptSend;
+
+static sp_input_send sendForReceipt(void *data) {
+    receiptSend *send = data;
+    GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(send->window));
+    int originX = 0, originY = 0;
+    double localX, localY;
+    GdkWindow *reached = top && contentOrigin(send->window, &originX, &originY)
+        ? pointerTarget(send->pointer, top, originX + send->x, originY + send->y, send->phase, send->button, &localX, &localY)
+        : NULL;
+    GtkWidget *widget = reached ? widgetOf(reached) : NULL;
+    WebKitWebView *page = widget ? webViewOf(widget) : NULL;
+    // GTK gives a press or a release to the widget that holds the grab of the window group, such as an open menu, when the widget
+    // of the event is not inside it.
+    GtkWidget *grab = gtk_window_group_get_current_grab(gtk_window_get_group(send->window));
+    if (grab && widget && widget != grab && !gtk_widget_is_ancestor(widget, grab)) page = NULL;
+    send->result = pointerInput(send->pointer, send->window, send->x, send->y, send->phase, send->button, 0, 0, send->clicks,
+        &send->held);
+    if (send->result != SP_INPUT_DELIVERED) return SP_INPUT_SEND_REFUSED;
+    return page == send->target ? SP_INPUT_SEND_DELIVERED : SP_INPUT_SEND_ELSEWHERE;
+}
+
+static void receiptDone(void *data, bool received, const char *end) {
+    receiptSend *send = data;
+    sp_input_result result = send->result == SP_INPUT_DELIVERED && received ? SP_INPUT_DELIVERED
+        : send->result == SP_INPUT_DELIVERED ? SP_INPUT_UNRECEIVED : send->result;
+    (void)end;
+    heldDone(send->done, send->context, result, &send->held, result == SP_INPUT_DELIVERED ? send->target : NULL);
+    g_object_unref(send->target);
+    g_object_unref(send->window);
+    g_free(send);
+}
+
+// Delivers the input and reports the result to done in the same turn.
+static void pointerNow(pointerState *pointer, void *handle, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, sp_input_done done, void *context) {
+    heldState held = {0};
+    sp_input_result result = pointerInput(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, &held);
+    heldDone(done, context, result, &held, NULL);
+}
+
+static void pointerThen(pointerState *pointer, void *handle, double x, double y, int phase, int button, double deltaX,
+    double deltaY, int clicks, sp_input_done done, void *context) {
+    if (!pointer || !onMainThread() || !GTK_IS_WINDOW(handle) || (button != 0 && button != 1) || (phase != 1 && phase != 3)) {
+        pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
+        return;
+    }
+    GtkWindow *window = GTK_WINDOW(handle);
+    GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
+    int originX = 0, originY = 0;
+    double localX, localY;
+    GdkWindow *target = top && contentOrigin(window, &originX, &originY)
+        ? pointerTarget(pointer, top, originX + x, originY + y, phase, button, &localX, &localY)
+        : NULL;
+    WebKitWebView *view = target ? webViewOf(widgetOf(target)) : NULL;
+    if (!view) {
+        pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
+        return;
+    }
+    receiptSend *send = g_new0(receiptSend, 1);
+    send->pointer = pointer;
+    send->window = g_object_ref(window);
+    send->x = x;
+    send->y = y;
+    send->phase = phase;
+    send->button = button;
+    send->clicks = clicks;
+    send->target = g_object_ref(view);
+    send->result = SP_INPUT_REJECTED;
+    send->done = done;
+    send->context = context;
+    webviewInputSendThen(view, phase == 3 ? "pointerup" : "pointerdown", sendForReceipt, receiptDone, send);
+}
+
+// The activation of a window (sp_input_activate).
+typedef struct activation activation;
+
+typedef struct {
+    activation *owner;
+    WebKitWebView *view;
+    sp_webview_input_end *end;
+    bool answered;
+} activationMember;
+
+struct activation {
+    GtkWindow *window;
+    gulong destroyed, activeChanged;
+    GPtrArray *members;
+    GCancellable *cancellable;
+    int pending;    // the members whose script round trip has not answered
+    int references; // the activation itself and each round trip that has not returned
+    bool focusAsked; // the window waits for the focus of the X server
+    bool finished;
+    sp_activate_done done;
+    void *context;
+};
+
+static void releaseActivation(activation *wait) {
+    if (--wait->references > 0) return;
+    for (guint index = 0; index < wait->members->len; index++) {
+        activationMember *member = g_ptr_array_index(wait->members, index);
+        g_object_unref(member->view);
+        g_free(member);
+    }
+    g_ptr_array_free(wait->members, TRUE);
+    g_object_unref(wait->cancellable);
+    g_object_unref(wait->window);
+    g_free(wait);
+}
+
+static void finishActivation(activation *wait, sp_activate_result result) {
+    if (wait->finished) return;
+    wait->finished = true;
+    if (wait->destroyed) g_signal_handler_disconnect(wait->window, wait->destroyed);
+    if (wait->activeChanged) g_signal_handler_disconnect(wait->window, wait->activeChanged);
+    wait->destroyed = wait->activeChanged = 0;
+    for (guint index = 0; index < wait->members->len; index++) {
+        activationMember *member = g_ptr_array_index(wait->members, index);
+        webviewInputForgetEnd(member->end);
+        member->end = NULL;
+    }
+    g_cancellable_cancel(wait->cancellable);
+    // The X server names no frontmost application.
+    wait->done(wait->context, result, NULL);
+    releaseActivation(wait);
+}
+
+static void activationApplied(activation *wait) {
+    finishActivation(wait, gtk_window_is_active(wait->window) ? SP_ACTIVATE_DONE : SP_ACTIVATE_LOST);
+}
+
+// WebKitGTK sends the active state of a web view to its web process after the turn in which the toplevel became active, not in
+// that turn (a script that runs in the turn of the change reads document.hasFocus() false; it reads true later). The page of the
+// web view that holds the focus of the window hears the state as a focus event of its window, so the wait for that web view is a
+// script of the input world that answers when its document has the focus, at once or at that event. Another web view of the
+// window shows the state to no page; its wait is a script round trip, which answers after the web process handled the messages
+// that the web view sent before it.
+static const char focusScript[] = "if (document.hasFocus()) return true;"
+                                  " return new Promise((done) => addEventListener('focus', () => done(true), {once: true}));";
+static const char roundTripScript[] = "return true;";
+
+static void roundTripAnswered(GObject *source, GAsyncResult *result, gpointer data) {
+    activationMember *member = data;
+    activation *wait = member->owner;
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(source), result, &error);
+    if (value) g_object_unref(value);
+    if (!wait->finished && !member->answered) {
+        member->answered = true;
+        webviewInputForgetEnd(member->end);
+        member->end = NULL;
+        // A round trip that fails, because the web process ended or the web view closed, leaves the activity state of the
+        // web view unknown.
+        if (error) {
+            finishActivation(wait, SP_ACTIVATE_PENDING);
+        } else if (--wait->pending == 0) {
+            activationApplied(wait);
+        }
+    }
+    if (error) g_error_free(error);
+    releaseActivation(wait);
+}
+
+static void memberEnded(void *context, const char *end) {
+    activationMember *member = context;
+    (void)end;
+    member->end = NULL;
+    finishActivation(member->owner, SP_ACTIVATE_PENDING);
+}
+
+static void activationWindowDestroyed(GtkWidget *widget, activation *wait) {
+    (void)widget;
+    finishActivation(wait, SP_ACTIVATE_PENDING);
+}
+
+static void startRoundTrips(activation *wait) {
+    if (wait->members->len == 0) {
+        activationApplied(wait);
+        return;
+    }
+    wait->pending = (int)wait->members->len;
+    GtkWidget *focus = gtk_window_get_focus(wait->window);
+    for (guint index = 0; index < wait->members->len && !wait->finished; index++) {
+        activationMember *member = g_ptr_array_index(wait->members, index);
+        member->end = webviewInputObserveEnd(member->view, memberEnded, member);
+        if (wait->finished) break;
+        wait->references++;
+        GtkWidget *view = GTK_WIDGET(member->view);
+        bool focused = focus && (focus == view || gtk_widget_is_ancestor(focus, view));
+        webkit_web_view_call_async_javascript_function(member->view, focused ? focusScript : roundTripScript, -1, NULL,
+            SP_WEBVIEW_INPUT_WORLD, NULL, wait->cancellable, roundTripAnswered, member);
+    }
+}
+
+static void activeChanged(GObject *object, GParamSpec *spec, activation *wait) {
+    (void)object;
+    (void)spec;
+    if (gtk_window_is_active(wait->window)) {
+        if (!wait->focusAsked) return;
+        wait->focusAsked = false;
+        startRoundTrips(wait);
+        return;
+    }
+    if (!wait->focusAsked) finishActivation(wait, SP_ACTIVATE_LOST);
+}
+
+static void collectWebViews(GtkWidget *widget, gpointer data) {
+    GPtrArray *found = data;
+    if (!gtk_widget_get_mapped(widget)) return;
+    if (WEBKIT_IS_WEB_VIEW(widget)) {
+        g_ptr_array_add(found, widget);
+        return;
+    }
+    if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), collectWebViews, found);
+}
+
+static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll, sp_activate_done done, void *context) {
+    if (!onMainThread() || !GTK_IS_WINDOW(handle)) {
+        done(context, SP_ACTIVATE_REJECTED, NULL);
+        return;
+    }
+    GtkWindow *window = GTK_WINDOW(handle);
+    // A window that is not shown, is minimized or takes no focus is refused in its turn: GTK gives such a window no focus.
+    if (!windowShown(window) || !gtk_window_get_accept_focus(window)) {
+        done(context, SP_ACTIVATE_NOT_KEY, NULL);
+        return;
+    }
+    activation *wait = g_new0(activation, 1);
+    wait->window = g_object_ref(window);
+    wait->members = g_ptr_array_new();
+    wait->cancellable = g_cancellable_new();
+    wait->references = 1;
+    wait->done = done;
+    wait->context = context;
+    GPtrArray *views = g_ptr_array_new();
+    if (waitForAll) collectWebViews(GTK_WIDGET(window), views);
+    else if (target) g_ptr_array_add(views, target);
+    for (guint index = 0; index < views->len; index++) {
+        activationMember *member = g_new0(activationMember, 1);
+        member->owner = wait;
+        member->view = g_object_ref(g_ptr_array_index(views, index));
+        g_ptr_array_add(wait->members, member);
+    }
+    g_ptr_array_free(views, TRUE);
+    wait->destroyed = g_signal_connect(window, "destroy", G_CALLBACK(activationWindowDestroyed), wait);
+    wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
+    // In an application that is really active another toplevel holds the focus of the X server, and only the X server moves it:
+    // GDK asks the X server, or the window manager when it supports _NET_ACTIVE_WINDOW, to focus the window, and the wait goes on
+    // when GTK makes the window active.
+    if (!gtk_window_is_active(window) && sp_input_virtual_real_active()) {
+        wait->focusAsked = true;
+        gdk_window_focus(gtk_widget_get_window(GTK_WIDGET(window)), eventTime());
+        return;
+    }
+    if (!sp_input_virtual_enter(window) || !gtk_window_is_active(window)) {
+        finishActivation(wait, SP_ACTIVATE_NOT_KEY);
+        return;
+    }
+    startRoundTrips(wait);
+}
+
+void sp_input_activate(void *window, sp_activate_done done, void *context) {
+    activateWindow(window, NULL, true, done, context);
+}
+
+void sp_input_activate_at(void *window, double x, double y, sp_activate_done done, void *context) {
+    WebKitWebView *target = NULL;
+    if (onMainThread() && GTK_IS_WINDOW(window)) {
+        GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
+        int originX, originY;
+        double localX, localY;
+        if (top && contentOrigin(GTK_WINDOW(window), &originX, &originY)) {
+            target = webViewOf(widgetOf(deepestAt(top, originX + x, originY + y, &localX, &localY)));
+        }
+    }
+    activateWindow(window, target, false, done, context);
+}

@@ -7,6 +7,7 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
+#include "webview_input.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
 
@@ -41,7 +42,17 @@ static void setMainWebviewOnMain(void *context) {
         return;
     }
     const char *failure = NULL;
-    if (!sp_window_register_main(call->window, main, &failure)) call->failure = strdup(failure);
+    if (!sp_window_register_main(call->window, main, &failure)) {
+        call->failure = strdup(failure);
+        return;
+    }
+    // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
+    // the document received it (docs/spec/exposure.md#methods).
+    char *refused = webviewInputRegister(main);
+    if (refused) {
+        call->failure = g_strdup_printf("the main web view takes no input registration: %s", refused);
+        g_free(refused);
+    }
 }
 
 // The page draws on the background of the window: the web view draws no background of its own, as on macOS. GTK 3 has one theme

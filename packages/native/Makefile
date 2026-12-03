@@ -641,13 +641,13 @@ test-host-test: build-host-test $(BUILD)/host_test_api_test
 	@$(BUILD)/host_test_api_test
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
-# purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1 and
-# Xlib, and its failure ends make with its message.
+# purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
+# Xlib and XInput2, and its failure ends make with its message.
 ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 x11-xcb xcb xcb-composite xcb-res json-glib-1.0
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi x11-xcb xcb xcb-composite xcb-res json-glib-1.0
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 and Xlib)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib and XInput2)
 endif
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
@@ -668,7 +668,7 @@ $(LINUX_BUILD)/%.o: src/platform/linux/%.c $(wildcard include/*.h src/platform/l
 # -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
 # the link instead of the load.
 $(LINUX_LIBRARY): $(LINUX_OBJECTS)
-	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -o $@
+	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -lm -o $@
 
 $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
 	@printf '%s\n' \
@@ -701,13 +701,24 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_facts_test \
   unsupported_test \
   host_api_symbols_test \
-  frame_clock_presentation_test
+  frame_clock_presentation_test \
+  input_inject_test \
+  input_pointers_test \
+  input_activate_test \
+  mouse_buttons_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
 
-$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c tests/platform/linux/support/event_wait.c tests/platform/linux/support/main_window.c $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
-	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< tests/platform/linux/support/event_wait.c tests/platform/linux/support/main_window.c -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+# The support of the checks: the waits, the window of a framework and the window of a check of input.
+LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
+
+# A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
+# library makes its own input in the process and links no XTEST.
+$(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+
+$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) $(LINUX_TEST_LIBS) -o $@
 
 # Builds the one Linux test executable TEST=<name>_test, as build-test of macOS does.
 build-test: $(LINUX_BUILD)/$(TEST)

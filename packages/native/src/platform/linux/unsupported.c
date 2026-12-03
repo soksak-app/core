@@ -154,11 +154,6 @@ void main_sp_region_text(void *region, const char *utf8) { unsupported("main_sp_
 void main_sp_region_want_frame(void *region) { unsupported("main_sp_region_want_frame"); }
 
 // host_api_input.h
-void activateWindowAt(uintptr_t window, double x, double y, uintptr_t handle) { unsupported("activateWindowAt"); }
-void injectPointer(uintptr_t window, char *pointer, double x, double y, int phase, int button, double deltaX, double deltaY,
-    int clicks, uintptr_t handle) {
-    unsupported("injectPointer");
-}
 int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down) {
     unsupported("main_sp_input_key");
 }
@@ -217,9 +212,6 @@ char *main_sp_link_open(const char *url) { unsupported("main_sp_link_open"); }
 // host_api_memory_pressure.h
 bool main_sp_memory_pressure_inject(const char *level) { unsupported("main_sp_memory_pressure_inject"); }
 bool startMemoryPressure(void) { unsupported("startMemoryPressure"); }
-
-// host_api_mouse_buttons.h
-bool watchButtons(void) { unsupported("watchButtons"); }
 
 // host_api_notifications.h
 void main_sp_notifications_post(const char *identifier, const char *title, const char *body) {

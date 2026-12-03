@@ -1,0 +1,117 @@
+// Pointer input that the library makes in the process reaches the page of a WebKitGTK web view as trusted events at the named
+// points, without the X server: a move, a press and a release, a drag, a double click and a scroll
+// (docs/spec/hosts.md#x11-display).
+#include "host_api_input.h"
+#include "host_api_webview.h"
+#include "support/event_wait.h"
+#include "support/input_page.h"
+#include "support/main_window.h"
+#include "webview_input.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int failures;
+static void check(bool passed, const char *name, const char *detail) {
+    if (passed) fprintf(stdout, "PASS: %s\n", name);
+    else fprintf(stderr, "FAIL: %s: %s\n", name, detail ? detail : "");
+    if (!passed) failures++;
+}
+
+static int answers;
+static int lastResult = -1;
+static uintptr_t lastView;
+static void delivered(uintptr_t context, int result, sp_input_held *held, uintptr_t view) {
+    (void)context;
+    (void)held;
+    lastResult = result;
+    lastView = view;
+    answers++;
+    eventWake();
+}
+static bool answered(void *count) { return answers >= *(int *)count; }
+
+// Gives one input of the pointer main through the host binding and waits for its answer.
+static int inject(inputPage *page, double x, double y, int phase, int button, double deltaY, int clicks) {
+    int expected = answers + 1;
+    injectPointer((uintptr_t)page->window, strdup("main"), x, y, phase, button, 0, deltaY, clicks, 7);
+    eventWait("the answer of the input", answered, &expected);
+    return lastResult;
+}
+
+int main(int argc, char **argv) {
+    inputPageStart(&argc, &argv);
+    inputCallbacksInstall(delivered, NULL, NULL);
+    inputPage *page = inputPageOpen(0, 0);
+    char *failure = nativeWindowSetMainWebview((uintptr_t)page->window);
+    check(failure == NULL && webviewInputRegistered(page->view), "the main web view takes the input registration when it is set",
+          failure);
+    free(failure);
+
+    check(inject(page, 60, 35, 0, 0, 0, 1) == SP_INPUT_DELIVERED, "a move is delivered", NULL);
+    const char *move = inputPageWait(page, "pointermove", 1);
+    check(inputRecordHas(move, "\"trusted\":true") && inputRecordHas(move, "\"x\":60") && inputRecordHas(move, "\"y\":35")
+          && inputRecordHas(move, "\"buttons\":0"), "the page receives a trusted pointermove at the point without a button", move);
+
+    int press = inject(page, 50, 30, 1, 0, 0, 1);
+    check(press == SP_INPUT_DELIVERED && lastView == (uintptr_t)page->view,
+          "a press answers after the document received it and names its web view", NULL);
+    const char *down = inputPageWait(page, "pointerdown", 1);
+    check(inputRecordHas(down, "\"trusted\":true") && inputRecordHas(down, "\"x\":50") && inputRecordHas(down, "\"y\":30")
+          && inputRecordHas(down, "\"button\":0") && inputRecordHas(down, "\"buttons\":1"),
+          "the page receives a trusted pointerdown of the left button at the point", down);
+    // The press moves the pointer to its point first, as a person moves before a press.
+    int moves = inputPageCount(page, "pointermove");
+    check(inject(page, 80, 40, 2, 0, 0, 1) == SP_INPUT_DELIVERED, "a drag is delivered", NULL);
+    const char *drag = inputPageWait(page, "pointermove", moves + 1);
+    check(inputRecordHas(drag, "\"trusted\":true") && inputRecordHas(drag, "\"x\":80") && inputRecordHas(drag, "\"buttons\":1"),
+          "the page receives the drag as a trusted pointermove with the left button", drag);
+    check(inject(page, 80, 40, 3, 0, 0, 1) == SP_INPUT_DELIVERED && lastView == (uintptr_t)page->view,
+          "a release answers after the document received it", NULL);
+    const char *up = inputPageWait(page, "pointerup", 1);
+    check(inputRecordHas(up, "\"trusted\":true") && inputRecordHas(up, "\"buttons\":0"),
+          "the page receives a trusted pointerup without a button", up);
+    const char *click = inputPageWait(page, "click", 1);
+    check(inputRecordHas(click, "\"trusted\":true") && inputRecordHas(click, "\"detail\":1"),
+          "the press and the release make a trusted click", click);
+
+    inject(page, 50, 30, 1, 0, 0, 1);
+    inject(page, 50, 30, 3, 0, 0, 1);
+    check(inject(page, 50, 30, 1, 0, 0, 2) == SP_INPUT_DELIVERED, "the second press of a double click is delivered", NULL);
+    check(inject(page, 50, 30, 3, 0, 0, 2) == SP_INPUT_DELIVERED, "the second release of a double click is delivered", NULL);
+    const char *twice = inputPageWait(page, "dblclick", 1);
+    check(inputRecordHas(twice, "\"trusted\":true") && inputRecordHas(twice, "\"detail\":2"),
+          "a press and a release with the click count 2 make a trusted dblclick", twice);
+    check(inputPageCount(page, "pointerdown") == 3, "a press of a double click makes one pointerdown", NULL);
+
+    check(inject(page, 100, 100, 1, 1, 0, 1) == SP_INPUT_DELIVERED, "a press of the right button is delivered", NULL);
+    const char *right = inputPageWait(page, "pointerdown", 4);
+    check(inputRecordHas(right, "\"button\":2") && inputRecordHas(right, "\"buttons\":2"),
+          "the page receives the right button as button 2", right);
+    inject(page, 100, 100, 3, 1, 0, 1);
+
+    check(inject(page, 100, 100, 4, 0, 120, 1) == SP_INPUT_DELIVERED, "a scroll is delivered", NULL);
+    const char *wheel = inputPageWait(page, "wheel", 1);
+    check(inputRecordHas(wheel, "\"trusted\":true"), "the page receives a trusted wheel event", wheel);
+    // A scroll may move the page over several frames, and the page hears scrollend when the move ended.
+    inputPageWait(page, "scrollend", 1);
+    char *scrolled = inputPageEvaluate(page, "return window.scrollY");
+    check(strcmp(scrolled, "120") == 0, "a scroll of 120 pixels down moves the page by 120 pixels", scrolled);
+    g_free(scrolled);
+    // The scroll step of an area grows with its size, so a taller web view takes a delta of fewer steps for the same pixels.
+    gtk_window_resize(page->window, 400, 700);
+    char *height = inputPageEvaluate(page, "return new Promise((done) => { const end = () => innerHeight === 700 ? done(innerHeight)"
+        " : addEventListener('resize', end, {once: true}); end(); })");
+    check(strcmp(height, "700") == 0, "the web view grows to 700 pixels", height);
+    g_free(height);
+    int scrolls = inputPageCount(page, "scrollend");
+    check(inject(page, 100, 100, 4, 0, -100, 1) == SP_INPUT_DELIVERED, "a scroll up is delivered", NULL);
+    inputPageWait(page, "scrollend", scrolls + 1);
+    scrolled = inputPageEvaluate(page, "return window.scrollY");
+    check(strcmp(scrolled, "20") == 0, "a scroll of 100 pixels up in a web view 700 pixels high moves the page by 100 pixels", scrolled);
+    g_free(scrolled);
+
+    inputPageClose(page);
+    mainWindowEnd();
+    return failures ? 1 : 0;
+}
