@@ -1,6 +1,5 @@
-// The host API functions (host_api.json) that the Linux implementation does not implement yet, and the presentation completion of
-// host_callbacks.h, which no Linux operation produces. Each one ends the process with `<operation> is not implemented on linux`,
-// named by its C function (docs/spec/hosts.md#linux-state). The host API functions have no common error channel: most return no
+// The host API functions (host_api.json) that the Linux implementation does not implement yet. Each one ends the process with
+// `<operation> is not implemented on linux`, named by its C function (docs/spec/hosts.md#linux-state). The host API functions have no common error channel: most return no
 // value or a value whose failure form belongs to the function, such as a NULL pointer, false or a JSON status. The language host
 // libraries on Linux return the error `<operation> is not implemented on linux` before they call such a function, so a call that the
 // library still receives is a defect of a binding, which ends the process with the name of the operation, as a call of a main-thread
@@ -15,9 +14,6 @@ _Noreturn static void unsupported(const char *operation) {
     fprintf(stderr, "%s is not implemented on linux\n", operation);
     abort();
 }
-
-// host_callbacks.h
-void sp_host_presentation_complete(void *completion, const char *failure) { unsupported("sp_host_presentation_complete"); }
 
 // capture.h
 double sp_capture_clock(void) { unsupported("sp_capture_clock"); }
@@ -154,24 +150,6 @@ void inputSourceSelectAndAwait(const char *identifier, uintptr_t callback) { uns
 char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_current"); }
 
 // host_api_layout.h
-void main_sp_host_presentation_complete(void *completion, const char *failure) {
-    unsupported("main_sp_host_presentation_complete");
-}
-bool main_surfaceLayoutAbandonView(uintptr_t window, void *view) { unsupported("main_surfaceLayoutAbandonView"); }
-void main_surfaceLayoutCancel(uintptr_t window) { unsupported("main_surfaceLayoutCancel"); }
-void main_surfaceLayoutCancelTicket(uintptr_t window, uint64_t ticket) { unsupported("main_surfaceLayoutCancelTicket"); }
-bool main_surfaceLayoutCommit(uintptr_t window, uint64_t ticket) { unsupported("main_surfaceLayoutCommit"); }
-void main_surfaceLayoutInjectSettledFailure(void) { unsupported("main_surfaceLayoutInjectSettledFailure"); }
-void *nativeFunctionPresentation(uintptr_t present) { unsupported("nativeFunctionPresentation"); }
-bool nativeWindowAfterDrawn(uintptr_t window, uint64_t ticket, uintptr_t callback) { unsupported("nativeWindowAfterDrawn"); }
-bool nativeWindowAfterPresentation(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowAfterPresentation"); }
-void nativeWindowAfterRefresh(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowAfterRefresh"); }
-void nativeWindowAfterSettled(uintptr_t window, void *present, uintptr_t callback) { unsupported("nativeWindowAfterSettled"); }
-bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr_t callback) {
-    unsupported("nativeWindowJoinView");
-}
-void nativeWindowLayoutBegin(uintptr_t window, uint64_t ticket, uintptr_t callback) { unsupported("nativeWindowLayoutBegin"); }
-void *nativeWindowMainPresentation(uintptr_t window) { unsupported("nativeWindowMainPresentation"); }
 
 // host_api_link.h
 char *main_sp_link_open(const char *url) { unsupported("main_sp_link_open"); }
@@ -225,7 +203,6 @@ void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t cou
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }
 void modalViewConfigure(void *handle, const char *title, double radius) { unsupported("modalViewConfigure"); }
 void modalViewFocus(void *handle, int take) { unsupported("modalViewFocus"); }
-bool nativeWebviewAfterPresentation(void *view, uintptr_t callback) { unsupported("nativeWebviewAfterPresentation"); }
 void nativeWebviewBackground(void *view, bool enabled) { unsupported("nativeWebviewBackground"); }
 void nativeWebviewBounds(void *view, double x, double y, double width, double height) { unsupported("nativeWebviewBounds"); }
 void nativeWebviewClose(void *view) { unsupported("nativeWebviewClose"); }

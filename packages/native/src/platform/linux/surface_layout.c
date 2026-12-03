@@ -1,5 +1,13 @@
-// The observer of the layout transactions (surface_layout_linux.h).
+// The layout transactions of the windows and their presentation waits on Linux (surface_layout_linux.h).
 #include "surface_layout_linux.h"
+
+#include "application_log.h"
+#include "event_ring.h"
+#include "observe.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 static sp_surface_layout_observer layoutStarted, layoutEnded;
 
@@ -14,4 +22,777 @@ void sp_surface_layout_started(GtkWindow *window) {
 
 void sp_surface_layout_ended(GtkWindow *window) {
     if (layoutEnded) layoutEnded(window);
+}
+
+// The sources of the deliveries that this file receives (observe.h): the paint of a window that ends a presentation wait, the
+// paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
+// waiting preparations of a window and the destroy of a window that has a transaction or a main page.
+static void registerSources(void) {
+    static bool registered;
+    if (registered) return;
+    registered = true;
+    sp_observe_counter("surface_layout.presentation_paint", SP_OBSERVE_COUNT, "the paints that end a presentation wait");
+    sp_observe_counter("surface_layout.settled_frame", SP_OBSERVE_COUNT, "the paints that end the frame of a settled wait");
+    sp_observe_counter("surface_layout.refresh_frame", SP_OBSERVE_COUNT, "the frames that end a refresh wait");
+    sp_observe_counter("surface_layout.drawn_notice", SP_OBSERVE_COUNT, "the drawing notices of the main pages");
+    sp_observe_counter("surface_layout.start_waiting", SP_OBSERVE_RECORD, "the turns that start the waiting preparations");
+    sp_observe_counter("surface_layout.window_destroy", SP_OBSERVE_RECORD, "the destroys of windows with a layout state");
+}
+
+static double nowMs(void) { return (double)sp_mono_ns() / 1e6; }
+
+// The presentation update of a web view (surface_layout_linux.h): the page answers a script after its second animation frame,
+// and the wait then ends at the next after-paint of the frame clock of the toplevel window of the web view. The script runs in the
+// main world of the page, whose animation frames it requests, and reads nothing of the page.
+static const char *const presentationScript =
+    "return new Promise(resolve => { let frames = count;"
+    " const next = () => { frames -= 1; if (frames === 0) resolve(true); else requestAnimationFrame(next); };"
+    " requestAnimationFrame(next); });";
+
+typedef struct {
+    WebKitWebView *view;
+    GtkWidget *window;
+    GdkFrameClock *clock;
+    gulong paintHandler, unmapHandler;
+    sp_surface_layout_done done;
+    void *context;
+} presentationWait;
+
+static void endPresentationWait(presentationWait *wait, const char *failure) {
+    if (wait->paintHandler) g_signal_handler_disconnect(wait->clock, wait->paintHandler);
+    if (wait->unmapHandler) g_signal_handler_disconnect(wait->window, wait->unmapHandler);
+    if (wait->clock) g_object_unref(wait->clock);
+    if (wait->window) g_object_unref(wait->window);
+    g_object_unref(wait->view);
+    sp_surface_layout_done done = wait->done;
+    void *context = wait->context;
+    g_free(wait);
+    done(failure, context);
+}
+
+static void presentationPainted(GdkFrameClock *clock, gpointer data) {
+    (void)clock;
+    sp_observe_delivered("surface_layout.presentation_paint");
+    endPresentationWait(data, NULL);
+}
+
+static void presentationUnmapped(GtkWidget *window, gpointer data) {
+    (void)window;
+    endPresentationWait(data, "the window was hidden before it painted the presentation of its page");
+}
+
+static void presentationAnswered(GObject *object, GAsyncResult *result, gpointer data) {
+    presentationWait *wait = data;
+    GError *error = NULL;
+    JSCValue *value = webkit_web_view_call_async_javascript_function_finish(WEBKIT_WEB_VIEW(object), result, &error);
+    if (!value) {
+        char *failure = g_strdup_printf("the page answered no presentation script: %s", error->message);
+        g_error_free(error);
+        endPresentationWait(wait, failure);
+        g_free(failure);
+        return;
+    }
+    g_object_unref(value);
+    GtkWidget *window = gtk_widget_get_toplevel(GTK_WIDGET(wait->view));
+    GdkFrameClock *clock = gtk_widget_is_toplevel(window) ? gtk_widget_get_frame_clock(window) : NULL;
+    if (!clock || !gtk_widget_get_mapped(window)) {
+        endPresentationWait(wait, "the web view is in no mapped window");
+        return;
+    }
+    wait->window = g_object_ref(window);
+    wait->clock = g_object_ref(clock);
+    wait->paintHandler = g_signal_connect(clock, "after-paint", G_CALLBACK(presentationPainted), wait);
+    wait->unmapHandler = g_signal_connect(window, "unmap", G_CALLBACK(presentationUnmapped), wait);
+    gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+}
+
+// Waits for the presentation update of view after frames animation frames of its page: two for a document state at the call, and
+// one after a drawing notice, which ran in the animation frame of the rendering update that holds the drawing.
+static void afterPresentationUpdate(WebKitWebView *view, int frames, sp_surface_layout_done done, void *context) {
+    registerSources();
+    presentationWait *wait = g_new0(presentationWait, 1);
+    wait->view = g_object_ref(view);
+    wait->done = done;
+    wait->context = context;
+    GVariantDict arguments;
+    g_variant_dict_init(&arguments, NULL);
+    g_variant_dict_insert(&arguments, "count", "i", frames);
+    webkit_web_view_call_async_javascript_function(view, presentationScript, -1, g_variant_dict_end(&arguments), NULL, NULL,
+        NULL, presentationAnswered, wait);
+}
+
+void sp_surface_layout_after_presentation(WebKitWebView *view, sp_surface_layout_done done, void *context) {
+    afterPresentationUpdate(view, 2, done, context);
+}
+
+// A preparation of a window that waits to start, and its answer.
+typedef struct {
+    GtkWindow *owner;
+    uint64_t ticket;
+    sp_surface_layout_ready ready;
+    void *context;
+} layoutRequest;
+
+static void answerRequest(layoutRequest *request, bool allowed) {
+    request->ready(allowed, request->context);
+    g_free(request);
+}
+
+// A web view that the open transaction of its owner waits for. The transaction and the presentation wait of the view each hold a
+// reference, so a join that ended stays valid until its presentation answers.
+typedef struct {
+    GtkWindow *owner;
+    WebKitWebView *view;
+    bool resolved;
+    sp_surface_layout_join_ended ended;
+    void *context;
+    int references;
+} viewJoin;
+
+static void releaseJoin(viewJoin *join) {
+    if (--join->references > 0) return;
+    g_object_unref(join->view);
+    g_free(join);
+}
+
+// The open layout transaction of one window: its preparation, whether its commit waits for its joined views, those views, whether
+// the page posted the drawing notice of the preparation, and the preparations of the window that wait for its end.
+typedef struct {
+    GtkWindow *owner;
+    uint64_t preparation;
+    bool committing;
+    bool presenting;
+    GPtrArray *joins;
+    GPtrArray *waiting;
+} windowLayout;
+
+// The open transaction of each window, and the preparations of each window whose transaction ended and that start in the next
+// turn of the default main context, in their order.
+static GHashTable *layouts, *starting;
+
+static windowLayout *layoutOf(void *owner) { return layouts ? g_hash_table_lookup(layouts, owner) : NULL; }
+static GPtrArray *startingOf(void *owner) { return starting ? g_hash_table_lookup(starting, owner) : NULL; }
+
+// A change of the window owner reaches the screen only later while the window has an open transaction or preparations that wait
+// for the next turn to start.
+static bool layoutOpen(void *owner) { return layoutOf(owner) || startingOf(owner); }
+
+static void releaseSettled(void);
+static void observeDestroy(GtkWindow *window);
+static void dropDrawnWaits(GtkWindow *owner, uint64_t ticket);
+static void drawnMarkedLayout(windowLayout *layout, uint64_t ticket);
+
+static void startLayout(layoutRequest *request) {
+    observeDestroy(request->owner);
+    if (!layouts) layouts = g_hash_table_new(NULL, NULL);
+    windowLayout *layout = layoutOf(request->owner);
+    if (!layout) {
+        layout = g_new0(windowLayout, 1);
+        layout->owner = request->owner;
+        layout->joins = g_ptr_array_new();
+        layout->waiting = g_ptr_array_new();
+        g_hash_table_insert(layouts, request->owner, layout);
+    }
+    layout->preparation = request->ticket;
+    dropDrawnWaits(request->owner, request->ticket);
+    drawnMarkedLayout(layout, request->ticket);
+    sp_surface_layout_started(request->owner);
+    answerRequest(request, true);
+}
+
+static void beginRequest(layoutRequest *request) {
+    windowLayout *layout = layoutOf(request->owner);
+    if (!layout || (!layout->committing && !layout->presenting)) {
+        startLayout(request);
+        return;
+    }
+    g_ptr_array_add(layout->waiting, request);
+}
+
+void sp_surface_layout_begin(GtkWindow *owner, uint64_t ticket, sp_surface_layout_ready ready, void *context) {
+    layoutRequest *request = g_new(layoutRequest, 1);
+    *request = (layoutRequest){owner, ticket, ready, context};
+    GPtrArray *queued = startingOf(owner);
+    if (queued) {
+        g_ptr_array_add(queued, request);
+        return;
+    }
+    beginRequest(request);
+}
+
+// Starts the preparations of a window that waited for the end of its transaction, in the turn after that end, so the commit of the
+// host returns before the next preparation applies its layout.
+static gboolean startQueued(gpointer owner) {
+    sp_observe_delivered("surface_layout.start_waiting");
+    GPtrArray *next = startingOf(owner);
+    g_hash_table_steal(starting, owner);
+    for (guint at = 0; next && at < next->len; at++) beginRequest(g_ptr_array_index(next, at));
+    if (next) g_ptr_array_free(next, TRUE);
+    releaseSettled();
+    return G_SOURCE_REMOVE;
+}
+
+static void startWaiting(void *owner, GPtrArray *requests) {
+    if (requests->len == 0) return;
+    if (!starting) starting = g_hash_table_new(NULL, NULL);
+    GPtrArray *queued = startingOf(owner);
+    bool scheduled = queued != NULL;
+    if (!queued) {
+        queued = g_ptr_array_new();
+        g_hash_table_insert(starting, owner, queued);
+    }
+    for (guint at = 0; at < requests->len; at++) g_ptr_array_add(queued, g_ptr_array_index(requests, at));
+    if (!scheduled) g_idle_add_full(G_PRIORITY_DEFAULT, startQueued, owner, NULL);
+}
+
+// Refuses the preparations of owner that wait for the next turn; with exact, only the one of ticket.
+static void refuseStarting(void *owner, bool exact, uint64_t ticket) {
+    GPtrArray *queued = startingOf(owner);
+    for (guint at = 0; queued && at < queued->len;) {
+        layoutRequest *request = g_ptr_array_index(queued, at);
+        if (exact && request->ticket != ticket) {
+            at++;
+            continue;
+        }
+        g_ptr_array_remove_index(queued, at);
+        answerRequest(request, false);
+    }
+}
+
+// Refuses the preparations of owner that wait for the end of its transaction; with exact, only the one of ticket.
+static void refuseWaiting(windowLayout *layout, bool exact, uint64_t ticket) {
+    for (guint at = 0; at < layout->waiting->len;) {
+        layoutRequest *request = g_ptr_array_index(layout->waiting, at);
+        if (exact && request->ticket != ticket) {
+            at++;
+            continue;
+        }
+        g_ptr_array_remove_index(layout->waiting, at);
+        answerRequest(request, false);
+    }
+}
+
+// Ends the open transaction of owner: the observer learns of the end, and the preparations of the window that waited for it start
+// in the next turn.
+static void finishTransaction(void *owner) {
+    windowLayout *layout = layoutOf(owner);
+    if (!layout) return;
+    g_hash_table_remove(layouts, owner);
+    sp_surface_layout_ended(owner);
+    startWaiting(owner, layout->waiting);
+    g_ptr_array_free(layout->waiting, TRUE);
+    g_ptr_array_free(layout->joins, TRUE);
+    g_free(layout);
+    releaseSettled();
+}
+
+// Detaches a join from the transaction of its owner; returns false when the join already ended, so each join ends once.
+static bool detachJoin(viewJoin *join) {
+    if (join->resolved) return false;
+    join->resolved = true;
+    windowLayout *layout = layoutOf(join->owner);
+    if (layout && g_ptr_array_remove(layout->joins, join)) releaseJoin(join);
+    return true;
+}
+
+static void finishDeferredCommit(void *owner) {
+    windowLayout *layout = layoutOf(owner);
+    if (layout && layout->committing && layout->joins->len == 0) finishTransaction(owner);
+}
+
+// Ends every join of layout without a presentation and without a call.
+static void endViewJoins(windowLayout *layout) {
+    while (layout->joins->len > 0) detachJoin(g_ptr_array_index(layout->joins, 0));
+}
+
+bool surfaceLayoutCommit(void *owner, uint64_t ticket) {
+    windowLayout *layout = layoutOf(owner);
+    if (!layout || ticket != layout->preparation || layout->committing) return false;
+    if (layout->joins->len > 0) {
+        layout->committing = true;
+        return true;
+    }
+    finishTransaction(owner);
+    return true;
+}
+
+bool surfaceLayoutIsPreparing(void *owner) { return layoutOf(owner) != NULL; }
+
+void surfaceLayoutCancel(void *owner) {
+    refuseStarting(owner, false, 0);
+    windowLayout *layout = layoutOf(owner);
+    if (layout) {
+        refuseWaiting(layout, false, 0);
+        endViewJoins(layout);
+        finishTransaction(owner);
+    }
+    releaseSettled();
+}
+
+void surfaceLayoutCancelTicket(void *owner, uint64_t ticket) {
+    refuseStarting(owner, true, ticket);
+    windowLayout *layout = layoutOf(owner);
+    if (layout) {
+        refuseWaiting(layout, true, ticket);
+        if (layout->preparation == ticket) {
+            endViewJoins(layout);
+            finishTransaction(owner);
+        }
+    }
+    releaseSettled();
+}
+
+static void joinPresented(const char *failure, void *context) {
+    viewJoin *join = context;
+    // A page without a running web content process answers no script; its view presents nothing more, so the join ends as
+    // presented, as the presentation update of WebKit on macOS ends at once for such a page, and the failure is recorded.
+    if (failure) sp_log_error("surface layout join", failure);
+    if (detachJoin(join)) {
+        join->ended(NULL, join->context);
+        finishDeferredCommit(join->owner);
+    }
+    releaseJoin(join);
+}
+
+bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebView *view, sp_surface_layout_join_ended ended,
+    void *context) {
+    windowLayout *layout = layoutOf(owner);
+    if (!WEBKIT_IS_WEB_VIEW(view) || !layout || ticket != layout->preparation || layout->committing) return false;
+    viewJoin *join = g_new0(viewJoin, 1);
+    *join = (viewJoin){.owner = owner, .view = g_object_ref(view), .ended = ended, .context = context, .references = 2};
+    g_ptr_array_add(layout->joins, join);
+    afterPresentationUpdate(view, 2, joinPresented, join);
+    return true;
+}
+
+bool surfaceLayoutAbandonView(void *owner, void *view) {
+    windowLayout *layout = layoutOf(owner);
+    for (guint at = 0; layout && at < layout->joins->len; at++) {
+        viewJoin *join = g_ptr_array_index(layout->joins, at);
+        if ((void *)join->view != view) continue;
+        detachJoin(join);
+        finishDeferredCommit(owner);
+        return true;
+    }
+    return false;
+}
+
+size_t surfaceLayoutViewJoinCount(void *owner) {
+    windowLayout *layout = layoutOf(owner);
+    return layout ? layout->joins->len : 0;
+}
+
+// The registration of the main page of a window for the drawing notice: the page, held weakly, and its user content manager with
+// the signal handler of the notice. A manager is registered for one window, because the notice of WebKitGTK names no web view.
+typedef struct {
+    GtkWindow *window;
+    WebKitWebView *page;
+    WebKitUserContentManager *manager;
+    gulong handler;
+} drawnPage;
+
+static GHashTable *drawnPages;
+
+static drawnPage *drawnPageOf(void *window) { return drawnPages ? g_hash_table_lookup(drawnPages, window) : NULL; }
+
+// The drawing presentation of one preparation of a window: whether the notice came, whether a presentation wait runs, whether it
+// presented or failed, and the requests that wait for it.
+typedef struct {
+    GtkWindow *owner;
+    uint64_t ticket;
+    bool marked, running, presented;
+    char *failure;
+    GPtrArray *dones;
+} drawnWait;
+
+typedef struct {
+    sp_surface_layout_done done;
+    void *context;
+} drawnDone;
+
+static GPtrArray *drawnWaits;
+
+static drawnWait *drawnWaitOf(GtkWindow *owner, uint64_t ticket, bool create) {
+    for (guint at = 0; drawnWaits && at < drawnWaits->len; at++) {
+        drawnWait *wait = g_ptr_array_index(drawnWaits, at);
+        if (wait->owner == owner && wait->ticket == ticket) return wait;
+    }
+    if (!create) return NULL;
+    if (!drawnWaits) drawnWaits = g_ptr_array_new();
+    drawnWait *wait = g_new0(drawnWait, 1);
+    wait->owner = owner;
+    wait->ticket = ticket;
+    wait->dones = g_ptr_array_new_with_free_func(g_free);
+    g_ptr_array_add(drawnWaits, wait);
+    return wait;
+}
+
+static void freeDrawnWait(drawnWait *wait) {
+    g_ptr_array_remove(drawnWaits, wait);
+    g_ptr_array_free(wait->dones, TRUE);
+    g_free(wait->failure);
+    g_free(wait);
+}
+
+static void deliverDrawn(drawnWait *wait) {
+    GPtrArray *dones = wait->dones;
+    wait->dones = g_ptr_array_new_with_free_func(g_free);
+    for (guint at = 0; at < dones->len; at++) {
+        drawnDone *done = g_ptr_array_index(dones, at);
+        done->done(wait->failure, done->context);
+    }
+    g_ptr_array_free(dones, TRUE);
+}
+
+// Removes the waits of owner for other preparations than ticket that no request waits for; a later preparation of the window
+// replaces them.
+static void dropDrawnWaits(GtkWindow *owner, uint64_t ticket) {
+    for (guint at = 0; drawnWaits && at < drawnWaits->len;) {
+        drawnWait *wait = g_ptr_array_index(drawnWaits, at);
+        if (wait->owner == owner && wait->ticket != ticket && wait->dones->len == 0 && !wait->running) freeDrawnWait(wait);
+        else at++;
+    }
+}
+
+static void drawnPresented(const char *failure, void *context) {
+    drawnWait *wait = context;
+    wait->running = false;
+    // The destroy of the window answered the requests of the wait while its presentation ran.
+    if (!wait->owner) {
+        freeDrawnWait(wait);
+        return;
+    }
+    if (failure) wait->failure = g_strdup(failure);
+    else wait->presented = true;
+    deliverDrawn(wait);
+}
+
+// Starts the presentation wait of a marked wait that a request waits for: the next animation frame after the notice begins the
+// rendering update after the one that holds the drawing.
+static void runDrawn(drawnWait *wait) {
+    if (wait->running || !wait->marked || wait->dones->len == 0) return;
+    drawnPage *page = drawnPageOf(wait->owner);
+    if (!page || !page->page) {
+        wait->failure = g_strdup("the window has no registered main page");
+        deliverDrawn(wait);
+        return;
+    }
+    wait->running = true;
+    afterPresentationUpdate(page->page, 1, drawnPresented, wait);
+}
+
+// A notice of the open preparation marks the transaction: its drawing is in the document, so a later preparation of the window
+// waits for its commit instead of taking it over.
+static void drawnMarkedLayout(windowLayout *layout, uint64_t ticket) {
+    drawnWait *wait = drawnWaitOf(layout->owner, ticket, false);
+    if (wait && wait->marked && layout->preparation == ticket) layout->presenting = true;
+}
+
+static void drawnNotice(WebKitUserContentManager *manager, WebKitJavascriptResult *message, gpointer data) {
+    (void)manager;
+    sp_observe_delivered("surface_layout.drawn_notice");
+    drawnPage *page = data;
+    JSCValue *body = webkit_javascript_result_get_js_value(message);
+    double value = jsc_value_is_number(body) ? jsc_value_to_double(body) : 0;
+    if (value < 1 || value != (double)(uint64_t)value) {
+        sp_log_error("surface layout", "a drawing notice names no preparation ticket");
+        return;
+    }
+    uint64_t ticket = (uint64_t)value;
+    drawnWait *wait = drawnWaitOf(page->window, ticket, true);
+    wait->marked = true;
+    windowLayout *layout = layoutOf(page->window);
+    if (layout) drawnMarkedLayout(layout, ticket);
+    runDrawn(wait);
+}
+
+const char *sp_surface_layout_watch_drawn(GtkWindow *window, WebKitWebView *main) {
+    registerSources();
+    drawnPage *registered = drawnPageOf(window);
+    if (registered && registered->page == main) return NULL;
+    if (registered && registered->page) return "the window already has another main page";
+    // A registration whose page was finalized is taken over by the new page of the window.
+    WebKitUserContentManager *manager = webkit_web_view_get_user_content_manager(main);
+    GHashTableIter iterator;
+    gpointer key, value;
+    if (drawnPages) {
+        g_hash_table_iter_init(&iterator, drawnPages);
+        while (g_hash_table_iter_next(&iterator, &key, &value)) {
+            drawnPage *other = value;
+            if (other->window != window && other->manager == manager)
+                return "the main page shares its user content manager with the main page of another window, and the drawing "
+                       "notice of WebKitGTK names no web view";
+        }
+    }
+    if (registered) {
+        // The earlier page of the window was finalized; its manager keeps the handler, which the new page reuses when it shares it.
+        if (registered->manager != manager) {
+            g_signal_handler_disconnect(registered->manager, registered->handler);
+            webkit_user_content_manager_unregister_script_message_handler(registered->manager, "surfaceDrawn");
+            g_object_unref(registered->manager);
+            registered->manager = NULL;
+        }
+    }
+    drawnPage *page = registered;
+    if (!page) {
+        page = g_new0(drawnPage, 1);
+        page->window = window;
+    }
+    if (!page->manager) {
+        if (!webkit_user_content_manager_register_script_message_handler(manager, "surfaceDrawn")) {
+            if (!registered) g_free(page);
+            return "the user content manager of the main page already has a handler surfaceDrawn";
+        }
+        page->manager = g_object_ref(manager);
+        page->handler = g_signal_connect(manager, "script-message-received::surfaceDrawn", G_CALLBACK(drawnNotice), page);
+    }
+    page->page = main;
+    g_object_add_weak_pointer(G_OBJECT(main), (gpointer *)&page->page);
+    if (!drawnPages) drawnPages = g_hash_table_new(NULL, NULL);
+    g_hash_table_insert(drawnPages, window, page);
+    observeDestroy(window);
+    return NULL;
+}
+
+// Removes the registration of the main page of a destroyed window and fails the requests that wait for its drawing.
+static void forgetDrawnPage(GtkWindow *window) {
+    drawnPage *page = drawnPageOf(window);
+    if (page) {
+        g_hash_table_remove(drawnPages, window);
+        if (page->page) g_object_remove_weak_pointer(G_OBJECT(page->page), (gpointer *)&page->page);
+        g_signal_handler_disconnect(page->manager, page->handler);
+        webkit_user_content_manager_unregister_script_message_handler(page->manager, "surfaceDrawn");
+        g_object_unref(page->manager);
+        g_free(page);
+    }
+    for (guint at = 0; drawnWaits && at < drawnWaits->len;) {
+        drawnWait *wait = g_ptr_array_index(drawnWaits, at);
+        if (wait->owner != window) {
+            at++;
+            continue;
+        }
+        if (!wait->failure) wait->failure = g_strdup("the window closed before the drawing presented");
+        deliverDrawn(wait);
+        // A running presentation wait answers later and finds the wait through its context, so the wait stays until then.
+        if (wait->running) {
+            wait->owner = NULL;
+            at++;
+        } else {
+            freeDrawnWait(wait);
+        }
+    }
+}
+
+void sp_surface_layout_after_drawn(GtkWindow *window, uint64_t ticket, sp_surface_layout_done done, void *context) {
+    drawnPage *page = drawnPageOf(window);
+    if (!page || !page->page) {
+        done("the window has no registered main page", context);
+        return;
+    }
+    drawnWait *wait = drawnWaitOf(window, ticket, true);
+    if (wait->presented || wait->failure) {
+        done(wait->failure, context);
+        return;
+    }
+    drawnDone *request = g_new(drawnDone, 1);
+    *request = (drawnDone){done, context};
+    g_ptr_array_add(wait->dones, request);
+    runDrawn(wait);
+}
+
+// The destroy of a window cancels its transactions and waiting preparations in that turn and removes the registration of its main
+// page, so a window that closes leaves no transaction, no waiting preparation and no drawing wait behind.
+static void windowDestroyed(GtkWidget *widget, gpointer data) {
+    (void)data;
+    sp_observe_delivered("surface_layout.window_destroy");
+    surfaceLayoutCancel(widget);
+    forgetDrawnPage(GTK_WINDOW(widget));
+}
+
+static const char *const destroyKey = "soksak-surface-layout-destroy";
+
+static void observeDestroy(GtkWindow *window) {
+    registerSources();
+    if (!GTK_IS_WINDOW(window) || g_object_get_data(G_OBJECT(window), destroyKey)) return;
+    g_object_set_data(G_OBJECT(window), destroyKey, GINT_TO_POINTER(1));
+    g_signal_connect(window, "destroy", G_CALLBACK(windowDestroyed), NULL);
+}
+
+// A presentation of a settled wait (surface_layout_linux.h).
+struct sp_surface_presentation {
+    WebKitWebView *page;
+    sp_surface_presentation_function present;
+    void (*ended)(void *context);
+    void *context;
+};
+
+sp_surface_presentation *sp_surface_layout_main_presentation(WebKitWebView *main) {
+    if (!WEBKIT_IS_WEB_VIEW(main)) return NULL;
+    sp_surface_presentation *presentation = g_new0(sp_surface_presentation, 1);
+    presentation->page = g_object_ref(main);
+    return presentation;
+}
+
+sp_surface_presentation *sp_surface_layout_function_presentation(sp_surface_presentation_function present,
+    void (*ended)(void *context), void *context) {
+    sp_surface_presentation *presentation = g_new0(sp_surface_presentation, 1);
+    *presentation = (sp_surface_presentation){.present = present, .ended = ended, .context = context};
+    return presentation;
+}
+
+static void releasePresentation(sp_surface_presentation *presentation) {
+    if (presentation->page) g_object_unref(presentation->page);
+    if (presentation->ended) presentation->ended(presentation->context);
+    g_free(presentation);
+}
+
+static void askPresentation(sp_surface_presentation *presentation, sp_surface_layout_done presented, void *context) {
+    if (presentation->page) afterPresentationUpdate(presentation->page, 2, presented, context);
+    else presentation->present(presented, context, presentation->context);
+}
+
+// A settled wait from its request to its answer.
+typedef struct {
+    GtkWindow *window;
+    sp_surface_presentation *presentation;
+    sp_surface_layout_timed done;
+    void *context;
+    GdkFrameClock *clock;
+    gulong paintHandler, unmapHandler;
+} settleRequest;
+
+// The settled waits that wait for the end of the transactions of their windows, in the order of their requests.
+static GPtrArray *settling;
+static bool injectSettledFailure;
+
+static void answerSettled(settleRequest *request, double time, const char *failure) {
+    if (request->paintHandler) g_signal_handler_disconnect(request->clock, request->paintHandler);
+    if (request->unmapHandler) g_signal_handler_disconnect(request->window, request->unmapHandler);
+    if (request->clock) g_object_unref(request->clock);
+    g_object_unref(request->window);
+    releasePresentation(request->presentation);
+    sp_surface_layout_timed done = request->done;
+    void *context = request->context;
+    g_free(request);
+    done(time, failure, context);
+}
+
+static void settledPainted(GdkFrameClock *clock, gpointer data) {
+    (void)clock;
+    sp_observe_delivered("surface_layout.settled_frame");
+    answerSettled(data, nowMs(), NULL);
+}
+
+static void settledUnmapped(GtkWidget *window, gpointer data) {
+    (void)window;
+    settleRequest *request = data;
+    answerSettled(request, nowMs(), NULL);
+}
+
+// The screen shows the presented state at the end of the paint of the next frame of the window, when GTK has handed the drawing of
+// that frame to the X server. A window that is not mapped shows nothing, so its time is the time of the answer, and a window that
+// is hidden before that paint answers at its unmap.
+static void afterNextFrame(settleRequest *request) {
+    GtkWidget *window = GTK_WIDGET(request->window);
+    GdkFrameClock *clock = gtk_widget_get_frame_clock(window);
+    if (!clock || !gtk_widget_get_mapped(window)) {
+        answerSettled(request, nowMs(), NULL);
+        return;
+    }
+    request->clock = g_object_ref(clock);
+    request->paintHandler = g_signal_connect(clock, "after-paint", G_CALLBACK(settledPainted), request);
+    request->unmapHandler = g_signal_connect(window, "unmap", G_CALLBACK(settledUnmapped), request);
+    gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+}
+
+static void settle(settleRequest *request);
+
+static void settledPresented(const char *failure, void *context) {
+    settleRequest *request = context;
+    if (failure) {
+        answerSettled(request, 0, failure);
+        return;
+    }
+    // A transaction that opened while the presentation ran is settled first, and the presentation is asked again.
+    if (layoutOpen(request->window)) settle(request);
+    else afterNextFrame(request);
+}
+
+static void settle(settleRequest *request) {
+    if (layoutOpen(request->window)) {
+        if (!settling) settling = g_ptr_array_new();
+        g_ptr_array_add(settling, request);
+        return;
+    }
+    askPresentation(request->presentation, settledPresented, request);
+}
+
+static void releaseSettled(void) {
+    for (guint at = 0; settling && at < settling->len;) {
+        settleRequest *request = g_ptr_array_index(settling, at);
+        if (layoutOpen(request->window)) {
+            at++;
+            continue;
+        }
+        g_ptr_array_remove_index(settling, at);
+        settle(request);
+    }
+}
+
+void sp_surface_layout_after_settled(GtkWindow *window, sp_surface_presentation *present, sp_surface_layout_timed done,
+    void *context) {
+    const char *failure = injectSettledFailure ? "injected native presentation failure"
+        : !GTK_IS_WINDOW(window)              ? "the settled wait has no window"
+        : !present                            ? "the settled wait has no presentation"
+                                              : NULL;
+    injectSettledFailure = false;
+    if (failure) {
+        if (present) releasePresentation(present);
+        done(0, failure, context);
+        return;
+    }
+    settleRequest *request = g_new0(settleRequest, 1);
+    *request = (settleRequest){.window = g_object_ref(window), .presentation = present, .done = done, .context = context};
+    settle(request);
+}
+
+void surfaceLayoutInjectSettledFailure(void) { injectSettledFailure = true; }
+
+// A refresh wait: its window, the frame clock of the window and its answer.
+typedef struct {
+    GtkWidget *window;
+    GdkFrameClock *clock;
+    gulong handler;
+    sp_surface_layout_timed done;
+    void *context;
+} refreshWait;
+
+static void refreshFrame(GdkFrameClock *clock, gpointer data) {
+    sp_observe_delivered("surface_layout.refresh_frame");
+    refreshWait *wait = data;
+    g_signal_handler_disconnect(clock, wait->handler);
+    gint64 frameTime = gdk_frame_clock_get_frame_time(clock);
+    gint64 interval = 0, presentation = 0;
+    gdk_frame_clock_get_refresh_info(clock, frameTime, &interval, &presentation);
+    g_object_unref(wait->clock);
+    g_object_unref(wait->window);
+    sp_surface_layout_timed done = wait->done;
+    void *context = wait->context;
+    g_free(wait);
+    // The frame time is on the clock of g_get_monotonic_time, CLOCK_MONOTONIC in microseconds.
+    done((double)(frameTime + interval) / 1000.0, NULL, context);
+}
+
+void sp_surface_layout_after_refresh(GtkWindow *window, sp_surface_layout_timed done, void *context) {
+    registerSources();
+    GdkFrameClock *clock = GTK_IS_WINDOW(window) ? gtk_widget_get_frame_clock(GTK_WIDGET(window)) : NULL;
+    if (!clock || !gtk_widget_get_mapped(GTK_WIDGET(window))) {
+        done(0, "the window is on no screen", context);
+        return;
+    }
+    refreshWait *wait = g_new0(refreshWait, 1);
+    *wait = (refreshWait){.window = g_object_ref(GTK_WIDGET(window)), .clock = g_object_ref(clock), .done = done,
+        .context = context};
+    wait->handler = g_signal_connect(clock, "update", G_CALLBACK(refreshFrame), wait);
+    gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_UPDATE);
 }

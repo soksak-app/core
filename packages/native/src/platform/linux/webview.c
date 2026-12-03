@@ -47,6 +47,13 @@ static void setMainWebviewOnMain(void *context) {
         call->failure = strdup(failure);
         return;
     }
+    // The layout transaction waits for the rendering update of this web view that shows the drawing of each preparation
+    // (docs/spec/native-surfaces.md#drawing-presentation).
+    const char *drawn = sp_surface_layout_watch_drawn(call->window, main);
+    if (drawn) {
+        call->failure = strdup(drawn);
+        return;
+    }
     // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
     // the document received it (docs/spec/exposure.md#methods).
     char *refused = webviewInputRegister(main);

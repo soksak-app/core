@@ -1,0 +1,330 @@
+// The layout transaction of a window and its presentation waits through the host API (host_api_layout.h,
+// packages/native/src/platform/linux/surface_layout_linux.h): preparations start, extend, wait and commit by window; a joined
+// view defers the commit until it presents or its join is abandoned; cancels refuse waiting preparations; the drawing notice of
+// the main page ends the drawing presentation; the settled wait waits for the end of the transaction of its window; the refresh
+// wait follows the frame clock of the window; and the destroy of a window ends what it held.
+//
+// The main page of the checked window moves a box in every animation frame, so a rendering update is in flight when a DOM change
+// starts, the state in which the after-paint after a script reply does not show the change
+// (frame_clock_presentation_test). The pixel checks record that the presentation waits ended after the window showed the change
+// in that state; WebKitGTK states no end of the presentation of a rendering update, so the waits rest on the animation frames of
+// the page (surface_layout_linux.h).
+#include "host_api_layout.h"
+#include "host_api_webview.h"
+#include "host_api_window.h"
+#include "host_callbacks.h"
+#include "main_thread_linux.h"
+#include "observe.h"
+#include "surface_layout_linux.h"
+#include "support/event_wait.h"
+#include "support/main_window.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define UNUSED_V(result, name, parameters) static result unused_##name parameters {}
+#define UNUSED_R(result, name, parameters) static result unused_##name parameters { return 0; }
+#define UNUSED(mode, result, name, parameters, arguments) UNUSED_##mode(result, name, parameters)
+SP_HOST_CALLBACKS(UNUSED)
+
+static int failures;
+static void check(bool passed, const char *name) {
+    fprintf(passed ? stdout : stderr, "%s: %s\n", passed ? "PASS" : "FAIL", name);
+    if (!passed) failures++;
+}
+
+// The answers of the host callbacks by context: a context is the index of an answer, which counts its calls and keeps the last
+// value.
+enum { ANSWERS = 128 };
+typedef struct {
+    int calls;
+    bool allowed;
+    char *text;
+    double time;
+    void *pointer;
+} hostAnswer;
+static hostAnswer answers[ANSWERS];
+
+static void layoutReady(uintptr_t context, bool allowed) {
+    answers[context].calls++;
+    answers[context].allowed = allowed;
+}
+static void joinEnded(uintptr_t context, char *reason) {
+    answers[context].calls++;
+    free(answers[context].text);
+    answers[context].text = reason ? strdup(reason) : NULL;
+}
+static void presentationDone(uintptr_t context) { answers[context].calls++; }
+static void drawnDone(uintptr_t context, char *failure) {
+    answers[context].calls++;
+    free(answers[context].text);
+    answers[context].text = failure ? strdup(failure) : NULL;
+}
+static void settledDone(uintptr_t context, double time, char *message) {
+    answers[context].calls++;
+    answers[context].time = time;
+    free(answers[context].text);
+    // The message passes to the host, which frees it.
+    answers[context].text = message;
+}
+static void settledPresent(uintptr_t context, void *completion) {
+    answers[context].calls++;
+    answers[context].pointer = completion;
+}
+static void settledPresentEnded(uintptr_t context) { answers[context].calls++; }
+
+static GtkWindow *startedWindow, *endedWindow;
+static int startedCount, endedCount;
+static void layoutStarted(uintptr_t window) {
+    startedWindow = (GtkWindow *)window;
+    startedCount++;
+}
+static void layoutEnded(uintptr_t window) {
+    endedWindow = (GtkWindow *)window;
+    endedCount++;
+}
+
+static bool answered(void *context) { return answers[(uintptr_t)context].calls > 0; }
+static void waitAnswer(uintptr_t context, const char *what) { eventWait(what, answered, (void *)context); }
+
+typedef struct {
+    const char *source;
+    unsigned long long count;
+} countWait;
+static bool counted(void *context) {
+    countWait *wait = context;
+    return sp_observe_count(wait->source) >= wait->count;
+}
+
+static double nowMs(void) {
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
+}
+
+// The busy page: one color fills the page, and a box in the top 20 pixels moves in every animation frame. The sampled pixel is
+// below the box.
+static const char *BUSY_PAGE =
+    "<!doctype html><html><body style='margin:0;background:rgb(255,0,0)'>"
+    "<div id=box style='position:absolute;left:0;top:0;width:20px;height:20px;background:rgb(0,255,0)'></div>"
+    "<script>let x=0;function step(){x=(x+1)%200;box.style.left=x+'px';requestAnimationFrame(step)}"
+    "requestAnimationFrame(step)</script></body></html>";
+static const char *IDLE_PAGE = "<!doctype html><html><body style='margin:0;background:rgb(255,255,255)'></body></html>";
+enum { SAMPLE_X = 120, SAMPLE_Y = 100 };
+
+static void runScript(WebKitWebView *view, const char *script) {
+    webkit_web_view_evaluate_javascript(view, script, -1, NULL, NULL, NULL, NULL, NULL);
+}
+
+static void setColor(WebKitWebView *view, unsigned long rgb) {
+    char script[96];
+    snprintf(script, sizeof script, "document.body.style.background='#%06lx'", rgb);
+    runScript(view, script);
+}
+
+int main(int argc, char **argv) {
+    mainWindowStart(&argc, &argv);
+    sp_host_callbacks callbacks = {0};
+#define INITIALIZE(mode, result, name, parameters, arguments) callbacks.name = unused_##name;
+    SP_HOST_CALLBACKS(INITIALIZE)
+    callbacks.native_layout_ready = layoutReady;
+    callbacks.native_join_ended = joinEnded;
+    callbacks.native_presentation_done = presentationDone;
+    callbacks.native_drawn_done = drawnDone;
+    callbacks.native_settled_done = settledDone;
+    callbacks.native_settled_present = settledPresent;
+    callbacks.native_settled_present_ended = settledPresentEnded;
+    callbacks.native_layout_started = layoutStarted;
+    callbacks.native_layout_ended = layoutEnded;
+    const char *installed = sp_host_callbacks_install(&callbacks);
+    if (installed) {
+        fprintf(stderr, "FAIL: the callback table is not installed: %s\n", installed);
+        return 1;
+    }
+    nativeLayoutObserve();
+
+    mainWindow main = mainWindowCreate(0, 0, 240, 160, BUSY_PAGE);
+    mainWindow other = mainWindowCreate(300, 0, 240, 160, IDLE_PAGE);
+    gtk_widget_show(GTK_WIDGET(main.window));
+    gtk_widget_show(GTK_WIDGET(other.window));
+    mainWindowWaitLoaded(main);
+    mainWindowWaitLoaded(other);
+    mainWindowWaitPixel(main.window, SAMPLE_X, SAMPLE_Y, 0xff0000, "the main page shows its color");
+    mainWindowWaitPixel(other.window, SAMPLE_X, SAMPLE_Y, 0xffffff, "the other page shows its color");
+    char *registered = nativeWindowSetMainWebview((uintptr_t)main.window);
+    check(registered == NULL, "the main web view of the checked window is registered");
+    free(registered);
+    uintptr_t window = (uintptr_t)main.window, otherWindow = (uintptr_t)other.window;
+    WebKitWebView *view = other.webview;
+
+    // A preparation opens the transaction of its window, and a later one extends it; only the newest commits.
+    nativeWindowLayoutBegin(window, 101, 1);
+    check(answers[1].calls == 1 && answers[1].allowed && startedWindow == main.window && startedCount == 1,
+          "a preparation starts in the turn of its request and the observer learns of the start");
+    nativeWindowLayoutBegin(window, 102, 2);
+    check(answers[2].calls == 1 && answers[2].allowed, "a later preparation extends the open transaction");
+    check(!main_surfaceLayoutCommit(window, 101), "an earlier preparation does not commit an extended transaction");
+    check(main_surfaceLayoutCommit(window, 102) && endedCount == 1 && endedWindow == main.window,
+          "the newest preparation commits the transaction and the observer learns of the end");
+    check(!main_surfaceLayoutCommit(window, 102), "a committed transaction does not commit again");
+
+    // A joined view defers the commit until it presents; a preparation of the window waits for that end, and the transaction of
+    // another window does not.
+    nativeWindowLayoutBegin(window, 301, 3);
+    check(!nativeWindowJoinView(window, 300, view, 4), "a view joins no transaction of another ticket");
+    check(nativeWindowJoinView(window, 301, view, 5) && surfaceLayoutViewJoinCount(main.window) == 1,
+          "a view joins the open transaction");
+    check(main_surfaceLayoutCommit(window, 301) && surfaceLayoutIsPreparing(main.window) && endedCount == 1,
+          "the commit of a transaction with a joined view waits for the view");
+    check(!nativeWindowJoinView(window, 301, view, 6), "a view joins no transaction whose commit has begun");
+    nativeWindowLayoutBegin(window, 302, 7);
+    check(answers[7].calls == 0, "a preparation waits while the commit of its window waits for a joined view");
+    nativeWindowLayoutBegin(otherWindow, 401, 8);
+    check(answers[8].calls == 1 && answers[8].allowed, "the transaction of another window starts at once");
+    waitAnswer(5, "the joined view presents");
+    check(answers[5].calls == 1 && answers[5].text == NULL, "the join ends once by the presentation of the view");
+    check(!surfaceLayoutIsPreparing(main.window) && endedCount == 2, "the presentation of the last joined view commits");
+    check(answers[7].calls == 0, "the waiting preparation starts in a later turn than the end of the transaction");
+    waitAnswer(7, "the waiting preparation starts");
+    check(answers[7].allowed && main_surfaceLayoutCommit(window, 302), "the waiting preparation starts and commits");
+    check(main_surfaceLayoutCommit(otherWindow, 401), "the transaction of the other window commits");
+
+    // An abandon ends the join without a presentation, and the later presentation of the view calls nothing.
+    nativeWindowLayoutBegin(window, 303, 9);
+    unsigned long long paints = sp_observe_count("surface_layout.presentation_paint");
+    check(nativeWindowJoinView(window, 303, view, 10) && main_surfaceLayoutCommit(window, 303),
+          "the abandon fixture defers its commit");
+    check(main_surfaceLayoutAbandonView(window, view) && !surfaceLayoutIsPreparing(main.window),
+          "the abandon of the last joined view commits the transaction");
+    check(!main_surfaceLayoutAbandonView(window, view), "a second abandon finds no join");
+    countWait paint = {"surface_layout.presentation_paint", paints + 1};
+    eventWait("the presentation of the abandoned view", counted, &paint);
+    check(answers[10].calls == 0, "the presentation of an abandoned join calls nothing");
+
+    // The cancel of a ticket refuses that waiting preparation; the cancel of the open ticket ends its joins without a call.
+    nativeWindowLayoutBegin(window, 305, 11);
+    check(nativeWindowJoinView(window, 305, view, 12) && main_surfaceLayoutCommit(window, 305),
+          "the ticket cancel fixture defers its commit");
+    nativeWindowLayoutBegin(window, 306, 13);
+    nativeWindowLayoutBegin(window, 307, 14);
+    main_surfaceLayoutCancelTicket(window, 306);
+    check(answers[13].calls == 1 && !answers[13].allowed && answers[14].calls == 0,
+          "the cancel of a waiting ticket refuses only that preparation");
+    int ended = endedCount;
+    main_surfaceLayoutCancelTicket(window, 305);
+    check(!surfaceLayoutIsPreparing(main.window) && endedCount == ended + 1 && answers[12].calls == 0,
+          "the cancel of the open ticket ends the transaction and its joins without a call");
+    waitAnswer(14, "the preparation after the cancelled ticket starts");
+    check(answers[14].allowed && main_surfaceLayoutCommit(window, 307), "the preparation after the cancelled ticket commits");
+
+    // The cancel of the window refuses every waiting preparation and ends the transaction.
+    nativeWindowLayoutBegin(window, 310, 15);
+    check(nativeWindowJoinView(window, 310, view, 16) && main_surfaceLayoutCommit(window, 310),
+          "the window cancel fixture defers its commit");
+    nativeWindowLayoutBegin(window, 311, 17);
+    main_surfaceLayoutCancel(window);
+    check(answers[17].calls == 1 && !answers[17].allowed && !surfaceLayoutIsPreparing(main.window) && answers[16].calls == 0,
+          "the cancel of the window refuses its waiting preparation and ends its transaction");
+    main_surfaceLayoutCancel(window);
+    check(!surfaceLayoutIsPreparing(main.window), "the cancel of a window without a transaction changes nothing");
+
+    // The drawing presentation of a preparation waits for the drawing notice of the page and ends at the paint after the next
+    // animation frame; a notice of the open preparation makes a later preparation wait for its commit.
+    check(!nativeWindowAfterDrawn(otherWindow, 7, 18), "a window without a registered main page has no drawing wait");
+    nativeWindowLayoutBegin(window, 7, 19);
+    check(nativeWindowAfterDrawn(window, 7, 20), "the drawing wait of the open preparation starts");
+    check(answers[20].calls == 0, "the drawing wait waits for the drawing notice");
+    runScript(main.webview, "document.body.style.background='#0000ff';"
+                            "requestAnimationFrame(() => webkit.messageHandlers.surfaceDrawn.postMessage(7))");
+    waitAnswer(20, "the drawing of the preparation presents");
+    check(answers[20].text == NULL, "the drawing presentation ends without a failure");
+    check(mainWindowPixel(main.window, SAMPLE_X, SAMPLE_Y) == 0x0000ff,
+          "the window shows the drawing when the drawing presentation ends");
+    check(nativeWindowAfterDrawn(window, 7, 21) && answers[21].calls == 1 && answers[21].text == NULL,
+          "a drawing wait after the presentation ends at once");
+    nativeWindowLayoutBegin(window, 8, 22);
+    check(answers[22].calls == 0, "a preparation waits for the commit of a preparation whose drawing is in the document");
+    check(main_surfaceLayoutCommit(window, 7), "the presented preparation commits");
+    waitAnswer(22, "the preparation after the presented one starts");
+    check(answers[22].allowed && main_surfaceLayoutCommit(window, 8), "the preparation after the presented one commits");
+
+    // The presentation wait of the main page ends after the window shows a DOM change made while an update is in flight.
+    int shown = 0;
+    for (int change = 0; change < 6; change++) {
+        unsigned long rgb = change % 2 ? 0x0000ff : 0x00ffff;
+        uintptr_t context = 23 + change;
+        setColor(main.webview, rgb);
+        check(nativeWindowAfterPresentation(window, context), "the presentation wait of the main page starts");
+        waitAnswer(context, "the main page presents");
+        if (mainWindowPixel(main.window, SAMPLE_X, SAMPLE_Y) == rgb) shown++;
+    }
+    check(shown == 6, "the window shows each DOM change when the presentation wait of the main page ends");
+    check(!nativeWindowAfterPresentation(otherWindow, 30), "a window without a registered main page has no presentation wait");
+    setColor(other.webview, 0x00ff00);
+    check(nativeWebviewAfterPresentation(other.webview, 31), "the presentation wait of a web view starts");
+    waitAnswer(31, "the web view presents");
+    check(mainWindowPixel(other.window, SAMPLE_X, SAMPLE_Y) == 0x00ff00,
+          "the window of a web view shows its DOM change when the presentation wait of the web view ends");
+
+    // The settled wait waits for the end of the transaction of its window.
+    nativeWindowLayoutBegin(window, 40, 32);
+    void *present = nativeWindowMainPresentation(window);
+    check(present != NULL && nativeWindowMainPresentation(otherWindow) == NULL,
+          "a window with a registered main page has a main presentation, and another window none");
+    nativeWindowAfterSettled(window, present, 33);
+    check(nativeWindowAfterPresentation(window, 34), "a presentation wait runs while the settled wait waits");
+    waitAnswer(34, "the main page presents while the transaction is open");
+    check(answers[33].calls == 0, "the settled wait does not end while the transaction of its window is open");
+    double committed = nowMs();
+    check(main_surfaceLayoutCommit(window, 40), "the transaction of the settled wait commits");
+    waitAnswer(33, "the settled wait ends");
+    check(answers[33].text == NULL && answers[33].time >= committed,
+          "the settled wait ends after the commit with the time of a later paint of the window");
+    main_surfaceLayoutInjectSettledFailure();
+    nativeWindowAfterSettled(window, nativeWindowMainPresentation(window), 35);
+    check(answers[35].calls == 1 && answers[35].text && strcmp(answers[35].text, "injected native presentation failure") == 0,
+          "an injected failure fails the next settled wait once");
+    nativeWindowAfterSettled(window, NULL, 36);
+    check(answers[36].calls == 1 && answers[36].text && strstr(answers[36].text, "no presentation"),
+          "a settled wait without a presentation fails");
+
+    // A settled wait with a presentation of the host asks the host and releases the presentation after its answer.
+    void *function = nativeFunctionPresentation(37);
+    nativeWindowAfterSettled(window, function, 38);
+    check(answers[37].calls == 1 && answers[37].pointer != NULL, "the settled wait asks the presentation of the host");
+    main_sp_host_presentation_complete(answers[37].pointer, NULL);
+    waitAnswer(38, "the settled wait with a presentation of the host ends");
+    check(answers[38].text == NULL && answers[37].calls == 2,
+          "the settled wait ends after the presentation of the host and releases it once");
+
+    // The refresh wait answers at the next frame of the window; a window that is not mapped has none.
+    double requested = nowMs();
+    nativeWindowAfterRefresh(window, 39);
+    waitAnswer(39, "the next frame of the window");
+    check(answers[39].text == NULL && answers[39].time > requested - 1000 && answers[39].time < nowMs() + 1000,
+          "the refresh wait answers on the monotonic clock at the next frame of the window");
+    gtk_widget_hide(GTK_WIDGET(other.window));
+    nativeWindowAfterRefresh(otherWindow, 40);
+    check(answers[40].calls == 1 && answers[40].text && strstr(answers[40].text, "on no screen"),
+          "the refresh wait of a window that is not mapped fails at once");
+
+    // The destroy of a window cancels its transaction and its waiting preparations and fails its drawing waits.
+    nativeWindowLayoutBegin(window, 50, 41);
+    check(nativeWindowAfterDrawn(window, 50, 42), "the destroy fixture waits for a drawing");
+    check(nativeWindowJoinView(window, 50, view, 43) && main_surfaceLayoutCommit(window, 50),
+          "the destroy fixture defers its commit");
+    nativeWindowLayoutBegin(window, 51, 44);
+    ended = endedCount;
+    gtk_widget_destroy(GTK_WIDGET(main.window));
+    check(endedCount == ended + 1 && endedWindow == main.window, "the destroy of a window ends its transaction");
+    check(answers[44].calls == 1 && !answers[44].allowed, "the destroy of a window refuses its waiting preparation");
+    check(answers[42].calls == 1 && answers[42].text && strcmp(answers[42].text, "the window closed before the drawing presented") == 0,
+          "the destroy of a window fails its drawing wait");
+    check(answers[43].calls == 0, "the destroy of a window ends its joins without a call");
+
+    mainWindowEnd();
+    for (int at = 0; at < ANSWERS; at++) free(answers[at].text);
+    return failures ? 1 : 0;
+}
