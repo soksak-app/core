@@ -67,6 +67,9 @@ pub(crate) struct Record {
     label: String,
     /// The native window of the GPUI window, which open_window fills when the window exists.
     window: Mutex<*mut c_void>,
+    /// The window of the main web view, which the host library reads as the window: the native window of the GPUI window on
+    /// macOS, and on Linux the GtkWindow that holds the main web view (docs/spec/hosts.md#linux-state). open_window fills it.
+    host_window: Mutex<*mut c_void>,
     webviews: Mutex<HashMap<String, Webview>>,
     closing: Mutex<Option<Closing>>,
 }
@@ -79,6 +82,7 @@ impl Record {
         Self {
             label,
             window: Mutex::new(std::ptr::null_mut()),
+            host_window: Mutex::new(std::ptr::null_mut()),
             webviews: Mutex::new(HashMap::new()),
             closing: Mutex::new(None),
         }
@@ -92,6 +96,16 @@ impl Record {
     /// Fills the native window of the record.
     pub(crate) fn set_window(&self, window: *mut c_void) {
         *locked(&self.window, "window") = window;
+    }
+
+    /// The window of the main web view that the host library reads, which open_window filled.
+    pub(crate) fn host_window(&self) -> *mut c_void {
+        *locked(&self.host_window, "host window")
+    }
+
+    /// Fills the window of the main web view that the host library reads.
+    pub(crate) fn set_host_window(&self, window: *mut c_void) {
+        *locked(&self.host_window, "host window") = window;
     }
 
     /// Stores the closing hook of the window.
@@ -342,7 +356,7 @@ impl port::Frontend for Frontend {
     }
 
     fn show(&self) -> port::Result<()> {
-        let window = self.record.window_handle() as usize;
+        let window = self.record.host_window() as usize;
         service::on_main(move || {
             // The show of the library applies the rule of the front application (docs/spec/hosts.md#launch-activation).
             if let Err(error) =
@@ -409,7 +423,7 @@ impl port::Frontend for Frontend {
     }
 
     fn native_window(&self) -> port::Result<*mut c_void> {
-        Ok(self.record.window_handle())
+        Ok(self.record.host_window())
     }
 
     fn webviews(&self) -> Vec<String> {
@@ -462,7 +476,7 @@ impl port::Frontend for Frontend {
 
     /// The drawing notice of the main page: the rendering update of the page that shows the drawing of ticket presented.
     fn after_drawn(&self, ticket: u64, done: PresentationDone) -> port::Result<()> {
-        let window = self.record.window_handle() as usize;
+        let window = self.record.host_window() as usize;
         let answered = service::on_main(move || {
             soksak_host::platform::current()?.after_drawn(
                 window as soksak_host::platform::Handle,

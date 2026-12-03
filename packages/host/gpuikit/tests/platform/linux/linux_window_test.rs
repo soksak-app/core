@@ -161,10 +161,254 @@ fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Result<()
     }
 }
 
+/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
+#[cfg(target_os = "linux")]
+fn with_child_web_view(
+    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
+) -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let answered = (|| {
+            linux::start_main_context(cx)?;
+            let window = cx
+                .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .map_err(|error| format!("open window: {error}"))?;
+            window
+                .update(cx, |_, window, _| {
+                    let parent = linux::parent_window(window)?;
+                    let bounds = wry::Rect {
+                        position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+                        size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+                    };
+                    let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+                    let view = linux::build_child(builder, &parent, bounds)
+                        .map_err(|error| format!("child web view: {error}"))?;
+                    work(&view)
+                })
+                .map_err(|error| format!("window update: {error}"))?
+        })();
+        *shared.borrow_mut() = Some(answered);
+        // The event loop of GPUI starts after this callback, so the quit runs in a task of that loop.
+        cx.spawn(async move |cx| cx.update(|cx| cx.quit())).detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it started".to_string()))
+}
+
+// The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
+// adapter gives the host library is the GtkWindow that wry made for the container of the web view, not the X window of GPUI.
+// contract: gpuikit.platform.linux-main-web-view-registers-its-gtk-window
+#[cfg(target_os = "linux")]
+fn the_main_web_view_registers_the_gtk_window_that_holds_it() -> Result<(), String> {
+    with_child_web_view(|view| {
+        // The library answers the registration only after it found the web view in the tree of the window and registered it
+        // as the main web view of that window.
+        soksak_host_gpuikit::platform::linux::register_main(view).map(drop)
+    })
+}
+
+// The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
+// chosen and when the window receives its key.
+// contract: gpuikit.platform.linux-menu-bar-runs-the-host-items
+#[cfg(target_os = "linux")]
+fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
+    use gtk::prelude::*;
+    use soksak_host::menu::{Menu, MenuItem};
+    use soksak_host_gpuikit::platform::linux;
+    use std::sync::{Arc, Mutex, PoisonError};
+
+    with_child_web_view(|view| {
+        let host_window = linux::register_main(view)?;
+        // SAFETY: register_main returned the address of the GtkWindow that the web view holds while it lives.
+        let window: gtk::Window = unsafe {
+            gtk::glib::translate::from_glib_none(host_window as *mut gtk::ffi::GtkWindow)
+        };
+        let chosen = Arc::new(Mutex::new(Vec::<String>::new()));
+        let sink = Arc::clone(&chosen);
+        linux::menu::set_menu(
+            vec![Menu {
+                id: "file",
+                title: Some("File".to_string()),
+                items: vec![MenuItem::Command {
+                    id: "core.settings.open",
+                    title: "Settings".to_string(),
+                    key: Some("cmd+,"),
+                }],
+            }],
+            // default: a poisoned lock still holds the list, which the test reads after the calls.
+            move |id| {
+                sink.lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(id.to_string())
+            },
+        )?;
+        let container = window
+            .child()
+            .and_then(|child| child.downcast::<gtk::Box>().ok())
+            .ok_or("the window holds no box")?;
+        let children = container.children();
+        let bar = children
+            .first()
+            .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
+            .ok_or("the first child of the box is not a menu bar")?;
+        let web_view = children
+            .iter()
+            .find(|child| child.is::<webkit2gtk::WebView>())
+            .ok_or("the box holds no web view")?;
+        // wry lays out the window only when it places the web view, so the menu bar has a place only when the adapter lays
+        // the window out again after it added the bar.
+        let (bar_place, view_place) = (bar.allocation(), web_view.allocation());
+        if bar_place.height() <= 1 || view_place.y() != bar_place.y() + bar_place.height() {
+            return Err(format!(
+                "the menu bar lies at {:?} and the web view at {:?}, not the web view below the bar",
+                (
+                    bar_place.x(),
+                    bar_place.y(),
+                    bar_place.width(),
+                    bar_place.height()
+                ),
+                (
+                    view_place.x(),
+                    view_place.y(),
+                    view_place.width(),
+                    view_place.height()
+                ),
+            ));
+        }
+        let file = bar
+            .children()
+            .first()
+            .and_then(|item| item.clone().downcast::<gtk::MenuItem>().ok())
+            .ok_or("the menu bar holds no menu")?;
+        let item = file
+            .submenu()
+            .and_then(|menu| menu.downcast::<gtk::Menu>().ok())
+            .and_then(|menu| menu.children().first().cloned())
+            .and_then(|item| item.downcast::<gtk::MenuItem>().ok())
+            .ok_or("the File menu holds no item")?;
+        item.activate();
+        let pressed = gtk::accel_groups_activate(
+            &window,
+            *gtk::gdk::keys::constants::comma,
+            gtk::gdk::ModifierType::CONTROL_MASK,
+        );
+        if !pressed {
+            return Err("the window has no accelerator for control and comma".to_string());
+        }
+        let chosen = chosen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if chosen != ["core.settings.open", "core.settings.open"] {
+            return Err(format!(
+                "the menu ran {chosen:?}, expected the settings item twice"
+            ));
+        }
+        Ok(())
+    })
+}
+
+// The desktop opens a link with the D-Bus call Open of org.freedesktop.Application under the application identifier; the test
+// starts a private session bus and makes that call from a connection of its own, as a desktop does.
+// contract: gpuikit.platform.linux-deep-links-arrive-through-the-session-bus
+#[cfg(target_os = "linux")]
+fn a_deep_link_arrives_through_the_open_call_of_the_session_bus() -> Result<(), String> {
+    use gtk::gio;
+    use gtk::glib;
+    use gtk::prelude::*;
+    use soksak_host_gpuikit::platform::linux::deep_links;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    const ID: &str = "app.soksak.test.DeepLinks";
+    const LINK: &str = "soksak://core/open?path=%2Ftmp";
+    let bus = gio::TestDBus::new(gio::TestDBusFlags::NONE);
+    bus.up();
+    let ran = (|| {
+        let received = Rc::new(RefCell::new(Vec::<String>::new()));
+        let sink = Rc::clone(&received);
+        let (_application, registration) =
+            deep_links::register(ID, move |url| sink.borrow_mut().push(url))?;
+        if registration != deep_links::Registration::Primary {
+            return Err(format!(
+                "the registration is {registration:?} on a bus of its own"
+            ));
+        }
+        let address = bus.bus_address().ok_or("the private bus has no address")?;
+        let desktop = gio::DBusConnection::for_address_sync(
+            &address,
+            gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
+                | gio::DBusConnectionFlags::MESSAGE_BUS_CONNECTION,
+            None,
+            gio::Cancellable::NONE,
+        )
+        .map_err(|error| format!("the desktop connection: {error}"))?;
+        let parameters = (
+            vec![LINK.to_string()],
+            std::collections::HashMap::<String, glib::Variant>::new(),
+        )
+            .to_variant();
+        let replied: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+        let reply = Rc::clone(&replied);
+        desktop.call(
+            Some(ID),
+            "/app/soksak/test/DeepLinks",
+            "org.freedesktop.Application",
+            "Open",
+            Some(&parameters),
+            None,
+            gio::DBusCallFlags::NONE,
+            LIMIT.as_millis() as i32,
+            gio::Cancellable::NONE,
+            move |result| {
+                *reply.borrow_mut() = Some(result.map(|_| ()).map_err(|error| error.to_string()));
+            },
+        );
+        let context = glib::MainContext::default();
+        while replied.borrow().is_none() {
+            context.iteration(true);
+        }
+        let reply = replied.borrow_mut().take();
+        reply.ok_or("the Open call gave no reply")??;
+        let received = received.borrow();
+        if *received != [LINK] {
+            return Err(format!(
+                "the application received {received:?}, expected [{LINK}]"
+            ));
+        }
+        Ok(())
+    })();
+    bus.down();
+    ran
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
-    main_thread::run(&[(
-        "a_child_web_view_of_the_gpui_window_loads_its_page_and_answers",
-        a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,
-    )]);
+    main_thread::run(&[
+        (
+            "a_child_web_view_of_the_gpui_window_loads_its_page_and_answers",
+            a_child_web_view_of_the_gpui_window_loads_its_page_and_answers,
+        ),
+        (
+            "the_main_web_view_registers_the_gtk_window_that_holds_it",
+            the_main_web_view_registers_the_gtk_window_that_holds_it,
+        ),
+        (
+            "the_menu_bar_of_the_window_runs_the_items_of_the_host",
+            the_menu_bar_of_the_window_runs_the_items_of_the_host,
+        ),
+        (
+            "a_deep_link_arrives_through_the_open_call_of_the_session_bus",
+            a_deep_link_arrives_through_the_open_call_of_the_session_bus,
+        ),
+    ]);
 }

@@ -425,13 +425,21 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 
 # Runs the Linux tests of the GPUI framework adapter on an Xvfb display with the GPU backend that the Linux checks declare: the
 # Mesa Vulkan software driver lavapipe of mesa-vulkan-drivers, selected with VK_DRIVER_FILES (docs/spec/hosts.md#linux-state).
+# Each test runs in a process of its own through the test runner, because GDK keeps the windows of the first GPUI application of
+# a process, so a second application in the same process ends with an X error. The tests register a main web view in the shared
+# native library, which is built first.
 LAVAPIPE_DRIVER = /usr/share/vulkan/icd.d/lvp_icd.json
-test-gpuikit-linux: check-cargo
+test-gpuikit-linux: check-cargo build-native
 	@test "$$(uname -s)" = Linux || { echo "test-gpuikit-linux runs the X11 implementation of the GPUI framework adapter on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@test -f $(LAVAPIPE_DRIVER) || { echo "the lavapipe Vulkan driver $(LAVAPIPE_DRIVER) is missing; install mesa-vulkan-drivers" >&2; exit 1; }
 	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
 	@echo "START: GPUI framework adapter Linux tests under Xvfb with lavapipe"
-	@VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test
+	@listed=$$($(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --list) || exit 1; \
+	  names=$$(printf '%s\n' "$$listed" | sed -n 's/: test$$//p'); \
+	  test -n "$$names" || { echo "linux_window_test lists no test" >&2; exit 1; }; \
+	  for name in $$names; do \
+	    VK_DRIVER_FILES=$(LAVAPIPE_DRIVER) xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) $(CARGO) test --locked -p soksak-host-gpuikit --features test-seam --test linux_window_test -- --exact $$name || exit 1; \
+	  done
 	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
 
 # Runs the Linux platform tests of the Rust host library on an Xvfb display, each test as a process of its own through the test

@@ -1,7 +1,8 @@
 //! The Linux implementation of the platform interface of the GPUI framework adapter: GPUI on X11 alone, GTK with the X11
 //! backend of GDK, the GLib main context inside the event loop of GPUI, the window operations on the X window of a GPUI window
 //! and the wry web views that a child X window of the GPUI window holds (docs/spec/hosts.md#linux-state). A window of this
-//! implementation is the X window id of a GPUI window. The application menu, the deep links and the panels have no Linux
+//! implementation is the X window id of a GPUI window, and the window that the host library reads is the GtkWindow that holds
+//! the main web view. The deep links arrive through the session bus. The application menu and the panels have no Linux
 //! implementation yet and return `<operation> is not implemented on linux`.
 
 use std::cell::RefCell;
@@ -12,6 +13,7 @@ use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
 use gtk::glib::object::ObjectType as _;
+use gtk::prelude::{Cast as _, ObjectExt as _, WidgetExt as _};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
 use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
@@ -21,8 +23,12 @@ use wry::{Rect, WebContext, WebView, WebViewExtUnix as _};
 
 use super::{Platform, WindowListener};
 
+#[path = "deep_links.rs"]
+pub mod deep_links;
 #[path = "main_context.rs"]
 mod main_context;
+#[path = "menu.rs"]
+pub mod menu;
 #[path = "x11.rs"]
 mod x11;
 
@@ -106,12 +112,52 @@ pub fn application() -> Result<gpui::Application, String> {
     }
     gtk::gdk::set_allowed_backends("x11");
     gtk::init().map_err(|error| format!("GTK did not start on the X11 display: {error}"))?;
+    // The shared native library checks the default display of GDK, as the Tauri host does after its build: GTK keeps the
+    // display of an earlier initialization, which the selection of the backend no longer changes.
+    soksak_host::platform::check_display()?;
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
+}
+
+/// The GtkWindow that holds the WebKitWebView of view. wry wraps the container X window of a child web view, a child window of
+/// the GPUI window, in a GtkWindow whose GdkWindow is that container (`create_gtk_window` in `src/webkitgtk/mod.rs`), so the
+/// web view has a GTK top level as in a window of the other hosts.
+fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
+    view.webview()
+        .toplevel()
+        .ok_or("the web view is in no window")?
+        .downcast::<gtk::Window>()
+        .map_err(|widget| {
+            format!(
+                "the top level widget of the web view is a {}, not a window",
+                widget.type_().name()
+            )
+        })
+}
+
+/// Registers view as the main web view of its window in the shared native library and returns that window, the GtkWindow
+/// that holds the web view, which the host library reads as the window of the GPUI window. The shared native library finds
+/// the main web view in the widget tree of the GtkWindow that it receives, so the X window of the GPUI window, which GTK does
+/// not own, is no window of the library.
+pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
+    let gtk_window = gtk_window(view)?;
+    // The addresses stay valid after these references drop: the wry web view holds the GtkWindow, which holds the web view.
+    let window = gtk_window.as_ptr() as usize;
+    let webview = view.webview().as_ptr() as usize;
+    soksak_host::platform::current()
+        .and_then(|platform| platform.set_main_webview(window, webview))
+        .map_err(|error| format!("main webview: {error}"))?;
+    menu::add_window(&gtk_window)?;
+    Ok(window as *mut c_void)
 }
 
 /// Runs the GLib main context of GTK inside the event loop of GPUI.
 pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
     main_context::start(cx)
+}
+
+thread_local! {
+    /// The application of the deep links, which holds the registration on the session bus for the life of the process.
+    static DEEP_LINKS: std::cell::OnceCell<gtk::gio::Application> = const { std::cell::OnceCell::new() };
 }
 
 // The web views.
@@ -313,13 +359,7 @@ impl Platform for Linux {
             background,
             logical_bounds(LogicalPosition::new(0.0, 0.0), size),
         )?;
-        let webview = self.platform_webview(view)?.webview;
-        let registered = soksak_host::platform::current().and_then(|platform| {
-            platform
-                .set_main_webview(window as usize, webview as usize)
-                .map_err(|error| format!("main webview: {error}"))
-        });
-        if let Err(error) = registered {
+        if let Err(error) = register_main(unsafe { &*view }) {
             self.close_webview(view);
             return Err(error);
         }
@@ -356,9 +396,11 @@ impl Platform for Linux {
         drop(unsafe { Box::from_raw(view) });
     }
 
-    /// The WebKitWebView, its WebKitUserContentManager and the X window id of the GPUI window.
+    /// The WebKitWebView, its WebKitUserContentManager and the GtkWindow that holds the web view, the window that the host
+    /// library reads.
     fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
-        let window = window_of(view)?;
+        window_of(view)?;
+        let window = gtk_window(unsafe { &*view })?;
         let webview = unsafe { (*view).webview() };
         let manager = webkit2gtk::WebViewExt::user_content_manager(&webview)
             .ok_or("the web view has no user content manager")?;
@@ -366,7 +408,7 @@ impl Platform for Linux {
         Ok(PlatformWebview {
             webview: webview.as_ptr().cast(),
             controller: manager.as_ptr().cast(),
-            window: window as usize as *mut c_void,
+            window: window.as_ptr().cast(),
         })
     }
 
@@ -385,12 +427,34 @@ impl Platform for Linux {
         Ok(())
     }
 
-    fn set_menu(&self, _app: &AppHandle, _menus: Vec<Menu>) -> Result<(), String> {
-        missing("application menu")
+    fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
+        let app = app.clone();
+        menu::set_menu(menus, move |id| {
+            if id == "quit" {
+                app.quit();
+            } else {
+                soksak_host::menu_event(&app, id);
+            }
+        })
     }
 
-    fn register_deep_links(&self, _app: AppHandle) -> Result<(), String> {
-        missing("deep links")
+    /// Registers the application identifier of the build on the session bus, whose `Open` calls carry the deep links. When
+    /// another process of the session owns the identifier, such as a run of the same build with another configuration
+    /// directory, the links go to that process, as macOS sends the Apple events of a link to one process of the application.
+    fn register_deep_links(&self, app: AppHandle) -> Result<(), String> {
+        let id = soksak_sok::identity::identity();
+        let (application, registration) = deep_links::register(id, move |url| {
+            soksak_host::deep_link::open(&app, url);
+        })?;
+        if registration == deep_links::Registration::Remote {
+            soksak_host::application_log::log_info(
+                "deep link",
+                format!("another process of the session owns {id} and receives the deep links"),
+            );
+        }
+        DEEP_LINKS
+            .with(|held| held.set(application))
+            .map_err(|_| "the deep links are registered twice".to_string())
     }
 
     fn choose_folder(&self, _window: *mut c_void, _title: &str) -> Result<Option<PathBuf>, String> {

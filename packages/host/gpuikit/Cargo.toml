@@ -63,9 +63,11 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 ] }
 raw-window-handle = "0.6"
 
-# GTK and WebKitGTK are the versions that wry 0.58 builds on, and x11rb is the X protocol library of GPUI.
+# GTK and WebKitGTK are the versions that wry 0.58 builds on, x11rb is the X protocol library of GPUI, and muda is the menu
+# library of tao and Tauri, on the same GTK.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.19"
+muda = "0.22"
 webkit2gtk = "3"
 x11rb = "0.13"
 raw-window-handle = "0.6"

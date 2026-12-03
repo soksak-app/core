@@ -239,10 +239,15 @@ fn open_window(
             let view =
                 platform.main_webview(window, app.clone(), &options.label, options.background);
             let window = platform.native_window(window);
-            (view, window)
+            let host_window = view
+                .as_ref()
+                .map_err(Clone::clone)
+                .and_then(|view| platform.platform_webview(*view))
+                .map(|view| view.window);
+            (view, window, host_window)
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
-    let (view, window) = created;
+    let (view, window, host_window) = created;
     let view = view.map_err(|error| {
         soksak_host::application_log::log_error("new window", error.clone());
         port::Error::from("the main web view of the window could not be created")
@@ -251,7 +256,12 @@ fn open_window(
         soksak_host::application_log::log_error("new window", error.clone());
         port::Error::from("the native window of the window could not be read")
     })?;
+    let host_window = host_window.map_err(|error| {
+        soksak_host::application_log::log_error("new window", error.clone());
+        port::Error::from("the window of the main web view could not be read")
+    })?;
     record.set_window(window);
+    record.set_host_window(host_window);
     record.add_webview(options.label.clone(), view);
     frontend::register(options.label.clone(), Arc::clone(&record));
     handle
