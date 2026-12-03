@@ -32,7 +32,7 @@ test("the native package relocation test target passes", { timeout: 120_000 }, (
 test("the prepare of the package builds nothing on a system other than Darwin and states the declared os", { timeout: 10_000 }, () => {
   const folder = mkdtempSync(join(tmpdir(), "process-identity-prepare-"));
   try {
-    const output = execFileSync("make", ["prepare", "SYSTEM=Linux", `BUILD=${join(folder, "build")}`, `LIBDIR=${join(folder, "lib")}`],
+    const output = execFileSync("make", ["build-on-darwin", "SYSTEM=Linux", `BUILD=${join(folder, "build")}`, `LIBDIR=${join(folder, "lib")}`],
       { cwd: packageRoot, encoding: "utf8" });
     assert.equal(output, "process-identity: package.json declares os darwin, so prepare builds nothing on Linux\n");
     assert.deepEqual(readdirSync(folder), []);

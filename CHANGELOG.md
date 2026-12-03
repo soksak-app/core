@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1792-9: The make target of the prepare of `native/darwin/process-identity` is `build-on-darwin`, which starts with a declared verb.
 - F1792-2: The Tauri framework adapter and its application compile for Linux, where each Tauri function of the platform module reports that it is not implemented on linux; `make check-linux-build` compiles the hosts, the adapters and the Tauri application for Linux.
 - F1792-1: The `prepare` of `native/darwin/process-identity` builds only on Darwin and states on any other system that the package declares os darwin, so the plain locked install passes on Linux; `scripts/install-platform.mjs` is removed and every CI job runs the same install.
 - F1791: A new object first reuses the components of the set; when none fits, the change decides a new component, declares it once and reuses it.

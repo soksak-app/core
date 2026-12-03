@@ -6892,7 +6892,7 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics" },
       { file: ".github/workflows/ci.yml", symbol: "run: make -C core test-headless-owners" },
       { file: ".github/workflows/ci.yml", symbol: "run: pnpm -C core install --frozen-lockfile" },
-      { file: "native/darwin/process-identity/Makefile", symbol: "prepare:" },
+      { file: "native/darwin/process-identity/Makefile", symbol: "build-on-darwin:" },
     ],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "a repeated only selects the files that contain any of its values" },
