@@ -819,6 +819,31 @@ mygo source는 `github.com/egoist/mygo`의 tag v0.7.4에서 읽었다; purego는
 - [S37] [`ui/idle_test.go`](https://github.com/egoist/mygo/blob/v0.7.4/ui/idle_test.go), 8–12행, 67행
 - [S38] [`internal/platform/access.go`](https://github.com/egoist/mygo/blob/v0.7.4/internal/platform/access.go), 51–52행, 199–214행; [`ui/access.go`](https://github.com/egoist/mygo/blob/v0.7.4/ui/access.go), 20–91행
 
+## gpuikit host
+
+gpuikit host는 네 번째 host이며, framework GPUI(crate `gpui-kit`)와 Rust language host library 위에서 돈다. mygo host처럼 workbench를 native UI로 그리므로 window는 main page 없이 돈다. 이 절은 gpuikit host를 정의하고, [features](../features.ko.md)가 그 구현을 기록한다.
+
+### 목적
+
+세 workbench가 하나의 제품을 구현한다: Wails와 Tauri host가 main page에 보여 주는 JavaScript의 page workbench `packages/workbench`, Go의 `packages/workbench-mygo`, Rust의 `packages/workbench-gpuikit`. 이들은 두 language host library 위의 네 framework(Wails, Tauri, mygo, GPUI)에서 돈다. 계약의 모든 동작은 각 구현에 대해 돌므로, 두 구현 사이의 차이는 그중 하나의 결함이나 계약이 정하지 않은 동작을 드러내고, 그 수정은 모든 구현이 지키는 계약에 들어간다. page workbench를 감싼 GPUI page shell은 같은 page의 네 번째 shell을 더할 뿐 비교할 구현을 더하지 않으므로, gpuikit host는 자체 workbench를 그린다.
+
+### 하나의 계약
+
+specification, 그 declaration, 그 shared case가 동작의 유일한 출처이며, 각 workbench는 그 구현이다. 어떤 workbench도 계약이 정하지 않은 동작을 갖지 않는다. 한 workbench에 필요한 동작은 먼저 계약의 변경이며, 같은 변경에서 모든 workbench에 반영되거나, 그것이 없는 각 workbench에 대해 [features](../features.ko.md)에 미완으로 기록된다. framework가 요구하는 차이는 [framework table](#framework-표)의 row이며, 정하지 않은 차이가 되지 않는다. [Host parity](host-parity.ko.md) 명제 9가 세 workbench를 계약에 묶는 check를 정한다.
+
+### gpuikit workbench
+
+`packages/workbench-gpuikit`(crate `soksak-workbench-gpuikit`)는 GPUI element로 workbench를 그린다. `src/layout`은 `packages/workbench-mygo`의 `src/layout`과 같은 범위의 Rust layout model을 담고, GPUI crate를 이름하지 않는다. workbench는 [workbench](#workbench)가 mygo workbench에 정하는 screen, binder, request, event, host-call table을 갖는다. host call은 `src/host_calls.rs`의 table `HOST_CALLS` 하나를 거치고, interactive element는 binder를 통해 declared command에 연결되어 element name을 가지며, 보이는 각 상태는 declared status다. 보이는 각 object는 design이 정하는 대로 component set의 component instance다.
+
+### GPUI framework
+
+- **Main thread.** gpuikit host는 Tauri host처럼 main thread에서 Rust를 돌리며 worker가 필요 없다. [main-thread rule](#wails-host의-main-thread)은 goroutine stack을 Go heap이 쥐는 Go code의 규칙이다(row H19).
+- **Main page 없음.** Rust framework port는 Go port가 가진, main page 없는 framework의 경로를 갖는다: `Workbench` interface, frame count, 다음 frame 뒤의 pointer input 응답(row P9, P11, H32는 두 언어의 row가 된다).
+- **Native view.** view page, document region, image region은 `native/darwin`의 surface host로 남는다. workbench는 각 surface를, 그 위에 구멍을 칠하고 workbench가 그 위에 그리는 곳의 cover를 계산하는 native view element로 보여 주고, layout transaction은 card를 그리는 frame의 Core Animation transaction 안에서 surface host의 frame을 정한다. [native views](#native-view)가 mygo host에 정하는 것과 같다.
+- **Element tree.** workbench는 exposure request가 읽는 element tree(`core.workbench.audit`, element rectangle, element action)를 주므로, window check가 `endpoint.json`을 통해 gpuikit application에 대해 돈다.
+
+element tree를 주는 GPUI interface와 GPUI frame이 layout transaction의 Core Animation transaction에 합류하는 방식은 정해지지 않았다. 각각은 구현 전에 이 절에 그 근거와 함께 정한다.
+
 ## Performance goals
 
 목표 G1부터 G8까지는 Wails host와 Tauri host 옆에서 mygo host가 드는 비용을 정한다. [three-host benchmark](../operations/examples.ko.md#three-host-benchmark)가 그 scenario S0부터 S16까지에서 이 목표를 측정하고, `make check-b3`가 그 각 session을 판정한다. other host는 mygo host의 revision에서 build한 Wails host와 Tauri host이고, baseline host는 benchmark가 정하는 baseline revision에서 build한 Wails host와 Tauri host이다. `docs/spec/performance-goals.json`이 목표의 수치 한계를 가진다; 이 section의 두 표는 그 file의 사본이며 `scripts/test/performance-goals.test.mjs`가 둘을 같게 유지하고, idle tab benchmark와 split load benchmark는 `IDLE_TAB_BOUND_KB`와 `SPLIT_LOAD_GROWTH_BOUND_KB`를 그 file에서 읽는다. [plugin process](plugin-processes.ko.md#통과값)나 [native surface](native-surfaces.ko.md#인수-기준)가 정하는 값은 file에 복사하지 않는다: 그 값을 가진 benchmark가 판정하고, judge는 그 benchmark의 verdict만 읽는다.

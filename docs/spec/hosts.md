@@ -819,6 +819,31 @@ mygo sources were read at the tag v0.7.4 of `github.com/egoist/mygo`; purego at 
 - [S37] [`ui/idle_test.go`](https://github.com/egoist/mygo/blob/v0.7.4/ui/idle_test.go), lines 8–12 and 67
 - [S38] [`internal/platform/access.go`](https://github.com/egoist/mygo/blob/v0.7.4/internal/platform/access.go), lines 51–52 and 199–214; [`ui/access.go`](https://github.com/egoist/mygo/blob/v0.7.4/ui/access.go), lines 20–91
 
+## gpuikit host
+
+The gpuikit host is the fourth host, on the framework GPUI (crate `gpui-kit`) and the Rust language host library. It draws the workbench in native UI, as the mygo host does, so a window runs without a main page. This section states the gpuikit host; [features](../features.md) records its implementation.
+
+### Purpose
+
+Three workbenches implement one product: the page workbench `packages/workbench` in JavaScript, which the Wails and Tauri hosts show in their main page, `packages/workbench-mygo` in Go and `packages/workbench-gpuikit` in Rust. They run on four frameworks (Wails, Tauri, mygo, GPUI) over two language host libraries. Every behavior of the contract runs against each of them, so a difference between two implementations shows a defect of one of them or a behavior that the contract does not state, and its correction goes into the contract that all of them hold. A page shell of GPUI around the page workbench would add a fourth shell of the same page and no implementation to compare, so the gpuikit host draws its own workbench.
+
+### One contract
+
+The specification, its declarations and its shared cases are the only source of a behavior, and each workbench is an implementation of them. No workbench has a behavior that the contract does not state: a behavior that one workbench needs is a change of the contract first, made in the same change for every workbench or recorded in [features](../features.md) as incomplete for each workbench that lacks it. A difference that a framework requires is a row of the [framework table](#framework-table), never an unstated difference. [Host parity](host-parity.md) proposition 9 states the checks that hold the three workbenches to the contract.
+
+### gpuikit workbench
+
+`packages/workbench-gpuikit` (crate `soksak-workbench-gpuikit`) draws the workbench with GPUI elements. `src/layout` holds the Rust layout model, with the scope of `src/layout` of `packages/workbench-mygo`, and names no GPUI crate. The workbench has the screens, the binder, the requests, the events and the host-call table that [workbench](#workbench) states for the mygo workbench: its host calls go through one table `HOST_CALLS` in `src/host_calls.rs`, an interactive element is connected through the binder to a declared command and carries its element name, and each visible state is a declared status. Each visible object is an instance of a component of the component set, as the design states it.
+
+### GPUI framework
+
+- **Main thread.** The gpuikit host runs Rust on the main thread, as the Tauri host does, and needs no worker: the [main-thread rule](#main-thread-of-the-wails-host) is a rule for Go code, whose goroutine stacks the Go heap holds (row H19).
+- **No main page.** The Rust framework port holds the path of a framework without a main page that the Go port holds: the `Workbench` interface, the frame count and the answer of a pointer input after the next frame (rows P9, P11 and H32 become rows of both languages).
+- **Native views.** View pages, document regions and image regions stay the surface hosts of `native/darwin`. The workbench shows each surface through a native view element that paints a hole over it and computes the covers where the workbench draws over it, and the layout transaction sets the frames of the surface hosts in the Core Animation transaction of the frame that draws the cards, as [native views](#native-views) states for the mygo host.
+- **Element tree.** The workbench gives the element tree that the exposure requests read (`core.workbench.audit`, element rectangles and element actions), so the window checks run against the gpuikit application through `endpoint.json`.
+
+The GPUI interface that gives the element tree and the way a GPUI frame joins the Core Animation transaction of a layout transaction are not decided; each is decided with its evidence in this section before its implementation.
+
 ## Performance goals
 
 The goals G1 to G8 state the costs of the mygo host beside the Wails and the Tauri host. The [three-host benchmark](../operations/examples.md#three-host-benchmark) measures them in its scenarios S0 to S16, and `make check-b3` judges each session of it. The other hosts are the Wails and the Tauri host built from the revision of the mygo host, and the baseline hosts are the Wails and the Tauri host built from the baseline revision that the benchmark defines. `docs/spec/performance-goals.json` holds the numeric bounds of the goals; the two tables of this section are copies of that file, which `scripts/test/performance-goals.test.mjs` holds equal to it, and the idle tab and the split load benchmarks read `IDLE_TAB_BOUND_KB` and `SPLIT_LOAD_GROWTH_BOUND_KB` from it. A value that [plugin processes](plugin-processes.md#pass-values) or [native surfaces](native-surfaces.md#acceptance-criteria) defines is not copied into the file: the benchmark that holds it judges it, and the judge reads only the verdict of that benchmark.
