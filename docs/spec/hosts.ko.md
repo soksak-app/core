@@ -870,6 +870,8 @@ gpuikit host는 네 번째 host이며, framework GPUI(crate `gpui-kit`)와 Rust 
 
 세 workbench가 하나의 제품을 구현한다: Wails와 Tauri host가 main page에 보여 주는 JavaScript의 page workbench `packages/workbench`, Go의 `packages/workbench-mygo`, Rust의 `packages/workbench-gpuikit`. 이들은 두 language host library 위의 네 framework(Wails, Tauri, mygo, GPUI)에서 돈다. 계약의 모든 동작은 각 구현에 대해 돌므로, 두 구현 사이의 차이는 그중 하나의 결함이나 계약이 정하지 않은 동작을 드러내고, 그 수정은 모든 구현이 지키는 계약에 들어간다. page workbench를 감싼 GPUI page shell은 같은 page의 네 번째 shell을 더할 뿐 비교할 구현을 더하지 않으므로, gpuikit host는 자체 workbench를 그린다.
 
+두 번째 이유는 host process의 footprint다. host가 여는 web view는 각각 web content process와 별도로 host process의 footprint에 고정된 양을 더한다. 이 양은 web view가 열려 있는 동안 늘지 않으므로 누수가 아니지만, plugin과 sidecar가 각자의 process에서 돌 때도 footprint는 열린 web view의 수에 따라 늘어난다. Wails와 Tauri host는 workbench를 main page에 그리고, 모든 host는 plugin의 view page를 web view에 보여 준다. gpuikit host는 workbench를 GPUI로 그리고 view page와 document region에만 web view를 열므로, 그 footprint에는 workbench를 위한 web view가 없다.
+
 ### 하나의 계약
 
 specification, 그 declaration, 그 shared case가 동작의 유일한 출처이며, 각 workbench는 그 구현이다. 어떤 workbench도 계약이 정하지 않은 동작을 갖지 않는다. 한 workbench에 필요한 동작은 먼저 계약의 변경이며, 같은 변경에서 모든 workbench에 반영되거나, 그것이 없는 각 workbench에 대해 [features](../features.ko.md)에 미완으로 기록된다. framework가 요구하는 차이는 [framework table](#framework-표)의 row이며, 정하지 않은 차이가 되지 않는다. [Host parity](host-parity.ko.md) 명제 9가 세 workbench를 계약에 묶는 check를 정한다.
