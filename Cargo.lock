@@ -7946,6 +7946,7 @@ dependencies = [
 name = "sok-window-race"
 version = "0.0.40"
 dependencies = [
+ "gtk",
  "pkg-config",
  "serde_json",
  "soksak-host",

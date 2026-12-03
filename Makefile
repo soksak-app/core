@@ -360,8 +360,8 @@ check-platform-files:
 
 # Compiles the sources of the two native hosts for the Windows target in the default build and the diagnostic build. The file layout checks of check-platform-files and check-host-files
 # do not check the Windows implementation (platform/windows/) or the operating system API use of shared code, so this check
-# verifies them by compilation. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled: go build
-# compiles the packages without their test files, which go vet would compile.
+# verifies them by compilation. The host tests run on macOS and Linux and not on Windows (docs/spec/host-contract.md#check), so they
+# are not compiled: go build compiles the packages without their test files, which go vet would compile.
 WINDOWS_GOARCH      = arm64
 check-windows-build: copy-sok-json
 	@echo "START: Go host library go build GOOS=windows GOARCH=$(WINDOWS_GOARCH)"
@@ -413,6 +413,9 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application with its tests for linux"
+	@echo "START: window race fixture of the Tauri framework adapter cargo check"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-window-race
+	@echo "PASS: window race fixture of the Tauri framework adapter for linux"
 	@echo "START: Wails application GOOS=linux go build -tags \"gtk3 $(WAILS_DEBUG_TAGS)\""
 	@GOOS=linux go build -C apps/wailsv3 -tags "gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"
@@ -432,7 +435,8 @@ test-gpuikit-linux: check-cargo
 	@echo "PASS: GPUI framework adapter Linux tests under Xvfb"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
-# check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.
+# check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows
+# (docs/spec/host-contract.md#check), so they are not compiled.
 # The target does not change the toolchain: it fails when the Windows target of rustup is not installed.
 WINDOWS_RUST_TARGET = x86_64-pc-windows-msvc
 check-windows-rust: check-cargo
