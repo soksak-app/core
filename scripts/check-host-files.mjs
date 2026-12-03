@@ -3,7 +3,8 @@
 //
 // .go and .rs files are compared by the path without the extension, and other files are compared by the path as it is.
 // A file that exists on only one side passes only when a row of the allowed differences of docs/spec/hosts.md lists it: the rows
-// of the table of the pair whose ID starts with the letter of the pair.
+// of the table of the pair whose ID starts with the letter of the pair. The pairs are the rows of the language parity table of
+// docs/spec/verification.md.
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
@@ -20,22 +21,47 @@ const ROOT = new URL("../", import.meta.url).pathname;
 // compares the packages of the frameworks. Each names the columns of the left and the right package of its pairs.
 export const LANGUAGE_TABLE = { title: "Language table", left: "Go", right: "Rust" };
 export const FRAMEWORK_TABLE = { title: "Framework table", left: "Wails", right: "Tauri" };
-// The mygo and gpuikit pairs read the same table with the column of mygo or gpuikit as their right column.
+// The framework table with the column of mygo as its right column, which the host-call audit of check-hosts-same.mjs reads.
 export const MYGO_TABLE = { ...FRAMEWORK_TABLE, right: "mygo" };
-export const GPUIKIT_TABLE = { ...FRAMEWORK_TABLE, right: "gpuikit" };
 
-// A pair reads the rows of its table whose ID starts with its letter: H for the host packages, C for the command lines and A for the
-// applications.
-const PAIRS = [
-  { left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, letter: "H" },
-  { left: "packages/sok/go", right: "packages/sok/rust", table: LANGUAGE_TABLE, letter: "C" },
-  { left: "packages/host/wailsv3", right: "packages/host/tauriv2", table: FRAMEWORK_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/tauriv2", table: FRAMEWORK_TABLE, letter: "A" },
-  { left: "packages/host/wailsv3", right: "packages/host/mygo", table: MYGO_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/mygo", table: MYGO_TABLE, letter: "A" },
-  { left: "packages/host/wailsv3", right: "packages/host/gpuikit", table: GPUIKIT_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/gpuikit", table: GPUIKIT_TABLE, letter: "A" },
-];
+/**
+ * Returns the pairs of the language parity table of the verification specification (docs/spec/verification.md#language-parity):
+ * for each row, the left and the right package, the table of the allowed differences with the columns of the two packages, and the
+ * letter of the rows of the pair. A missing section or table, another header, an unknown table and a malformed cell are errors.
+ */
+export function languagePairs(verificationMarkdown) {
+  const start = verificationMarkdown.indexOf("## Language parity\n");
+  if (start < 0) throw new Error("verification spec has no Language parity section");
+  const end = verificationMarkdown.indexOf("\n## ", start + 1);
+  const lines = verificationMarkdown.slice(start, end < 0 ? undefined : end).split("\n");
+  const first = lines.findIndex((line) => line.startsWith("|"));
+  const table = [];
+  for (let index = first; first >= 0 && index < lines.length && lines[index].startsWith("|"); index += 1) table.push(lines[index]);
+  const header = table.length === 0 ? [] : tableCells(table[0]);
+  const expected = ["Left", "Right", "Table", "Columns", "Rows"];
+  if (header.join(" | ") !== expected.join(" | ")) {
+    throw new Error(`Language parity table has the columns ${header.join(" | ")}, not ${expected.join(" | ")}`);
+  }
+  const tables = new Map([LANGUAGE_TABLE, FRAMEWORK_TABLE].map((known) => [known.title, known]));
+  const pairs = table.slice(2).map((line) => {
+    const [leftCell, rightCell, title, columns, letter] = tableCells(line);
+    const pathOf = (cell, side) => {
+      const match = /^`([^`]+)`$/.exec(cell);
+      if (!match) throw new Error(`Language parity row ${leftCell.replaceAll("`", "")} names its ${side} package without one code span: ${cell}`);
+      return match[1];
+    };
+    const left = pathOf(leftCell, "left");
+    const right = pathOf(rightCell, "right");
+    const known = tables.get(title);
+    if (!known) throw new Error(`Language parity row ${left} names the table ${title}, which is neither ${[...tables.keys()].join(" nor ")}`);
+    const names = columns.split(",").map((name) => name.trim());
+    if (names.length !== 2 || names.some((name) => name === "")) throw new Error(`Language parity row ${left} names the columns ${columns}, not two columns`);
+    if (!/^[A-Z]$/.test(letter)) throw new Error(`Language parity row ${left} names the rows ${letter}, not one capital letter`);
+    return { left, right, table: { title: known.title, left: names[0], right: names[1] }, letter };
+  });
+  if (pairs.length === 0) throw new Error("Language parity table has no pair");
+  return pairs;
+}
 
 const allowed = (path, files) => files.some((key) => key.endsWith("/") ? path.startsWith(key) : path === key);
 
@@ -101,7 +127,7 @@ export function allowedFileDifferences(hostsMarkdown, pair) {
   return result;
 }
 
-export function auditHostPairs(tracked, pairs = PAIRS, hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8")) {
+export function auditHostPairs(tracked, pairs, hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8")) {
   const errors = [];
   for (const pair of pairs) {
     const only = allowedFileDifferences(hostsMarkdown, pair);
@@ -689,8 +715,9 @@ async function auditFolder(folder, paths, platform) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
+  const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));
   const errors = auditPrefixes(tracked);
-  errors.push(...auditHostPairs(tracked));
+  errors.push(...auditHostPairs(tracked, pairs));
   errors.push(...auditLibraryImports(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
   errors.push(...auditLibraryNames(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
@@ -709,6 +736,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     console.error(errors.join("\n"));
     process.exitCode = 1;
   } else if (markerErrors.length === 0) {
-    console.log(`Host structure checks passed: ${PAIRS.length} pairs`);
+    console.log(`Host structure checks passed: ${pairs.length} pairs`);
   }
 }

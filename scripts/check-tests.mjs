@@ -127,7 +127,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"]),
-  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
+  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("release diagnostic audit", "js-ts", ["scripts/check-release.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-release-paths.test.mjs"], { sharedTests: true }),
   lane("installed format mentions", "js-ts", ["scripts/test/format-mentions.test.mjs"], ["scripts/test/format-mentions.test.mjs"]),
@@ -3011,7 +3011,7 @@ const FEATURE_LINKS = [
       { file: "docs/spec/hosts.md", symbol: "| C19 | `tests/plugin_category_test.go` | `src/manifest_categories_test.rs` |" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The allowed differences of the host specification pair the sok Go test plugin_category_test.go with the Rust test manifest_categories_test.rs, so the host file audit lists neither as unpaired.",
     levels: ["unit"],
@@ -3046,7 +3046,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/rust/src/diagnostics_motion_test.rs", id: "diagnostics_motion_accepts_a_boolean_or_null_and_refuses_any_other_value" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Rust test of the diagnostics motion has the name of its Go counterpart, diagnostics_motion_test, so the host file audit pairs them.",
     levels: ["unit"],
@@ -3093,7 +3093,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/src/documents_reload_bindings_test.go", id: "TestAReloadKeepsEachViewBoundToItsOwnSurface" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Go test of the reload bindings has the name of its Rust counterpart, documents_reload_bindings_test, and keeps each view bound to its own surface after a reload.",
     levels: ["unit"],
@@ -13291,7 +13291,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "G2-1",
-    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "PAIRS" }],
+    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "export function languagePairs(verificationMarkdown)" }],
     tests: [{ file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" }],
     expected: "The paired Tauri/Wails host and application structure contains only declared differences and no missing counterpart or obsolete process path.",
     levels: ["unit"],
@@ -13340,7 +13340,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-tests.test.mjs", id: "inventory reports uncovered implementations and tests as separate results" },
       { file: "scripts/test/test-language-test-adapters.test.mjs", id: "parses each language result and rejects zero, skipped, and crashed outcomes" },
       { file: "scripts/test/test-evidence.test.mjs", id: "evidence records content hashes, dirty state, expected/actual result, and retry history" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
     ],
     expected: "Structural and execution audits reject missing implementation or test files, excluded or skipped execution, invalid evidence links, stale evidence and missing host counterparts. Product behavior remains the responsibility of the owning behavior tests.",
     levels: ["unit"],
@@ -18203,7 +18203,7 @@ const FEATURE_LINKS = [
   {
     id: "F285-3",
     implementation: [{ file: "scripts/check-host-files.mjs", symbol: "const FRAMEWORK_ARGUMENT" }],
-    tests: [{ file: "scripts/test/soksak-scripts.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
+    tests: [{ file: "scripts/test/check-host-files.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
     expected: "The command argument check accepts AppHandle<R> as the framework application handle.",
     levels: ["unit"],
   },

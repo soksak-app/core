@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1793-1: `make check-host-files`는 비교할 쌍을 verification specification의 language parity 표에서 읽는다.
 - F1795: `make check-tests`는 `docs/design/`의 design 문서를 구현으로 세지 않고, 지침 항목 F1786, F1788, F1790, F1791과 design 항목 F1789를 product behavior가 없는 완료로 둔다.
 - F1794-4: `make check-platform-files`는 `platform/<os>/` 밖의 모든 형태의 Rust 운영체제 조건과, `platform/platform.rs`에서 `mod`나 `use`가 아닌 항목의 운영체제 조건을 보고한다. Rust host와 command line은 그 항목으로만 platform 구현을 고른다.
 - F1792-5: CI의 `linux-node` job이 Linux build의 system library를 설치하고 `make check-linux-build`를 실행한다.

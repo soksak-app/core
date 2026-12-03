@@ -71,18 +71,18 @@ Presentation wait의 unit check는 queue completion reaction이 실행될 task�
 
 ## Language parity
 
-core는 한 계약의 구현을 서로 비교할 수 있도록 여러 계약을 둘 이상의 언어로 구현한다. 한 계약의 구현은 한 구조를 유지하며, `make check-host-files`는 자기 목록이 아니라 이 표의 pair에서 그것을 강제한다.
+core는 한 계약의 구현을 서로 비교할 수 있도록 여러 계약을 둘 이상의 언어로 구현한다. 한 계약의 구현은 한 구조를 유지하며, `make check-host-files`는 자기 목록이 아니라 이 표의 pair에서 그것을 강제한다. 각 pair는 자기가 읽는 [허용 차이](hosts.ko.md#허용-차이)의 표, 그 표에서 왼쪽과 오른쪽 package의 열, 그리고 행의 글자를 이름한다.
 
-| Left | Right | 허용 차이 |
-| --- | --- | --- |
-| `packages/host/go` | `packages/host/rust` | [언어 표](hosts.ko.md#언어-표), `H` 행 |
-| `packages/sok/go` | `packages/sok/rust` | [언어 표](hosts.ko.md#언어-표), `C` 행 |
-| `packages/host/wailsv3` | `packages/host/tauriv2` | [Framework 표](hosts.ko.md#framework-표), `H` 행 |
-| `packages/host/wailsv3` | `packages/host/mygo` | [Framework 표](hosts.ko.md#framework-표), `H` 행 |
-| `packages/host/wailsv3` | `packages/host/gpuikit` | [Framework 표](hosts.ko.md#framework-표), `H` 행 |
-| `apps/wailsv3` | `apps/tauriv2` | [Framework 표](hosts.ko.md#framework-표), `A` 행 |
-| `apps/wailsv3` | `apps/mygo` | [Framework 표](hosts.ko.md#framework-표), `A` 행 |
-| `apps/wailsv3` | `apps/gpuikit` | [Framework 표](hosts.ko.md#framework-표), `A` 행 |
+| Left | Right | Table | Columns | Rows |
+| --- | --- | --- | --- | --- |
+| `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
+| `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
+| `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
+| `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |
+| `apps/wailsv3` | `apps/tauriv2` | Framework table | Wails, Tauri | A |
+| `apps/wailsv3` | `apps/mygo` | Framework table | Wails, mygo | A |
+| `apps/wailsv3` | `apps/gpuikit` | Framework table | Wails, gpuikit | A |
 
 pair의 규칙:
 

@@ -1,0 +1,351 @@
+// Tests of the structure audit of the hosts (scripts/check-host-files.mjs): the pairs of the language parity table, the files of
+// each pair against the allowed differences, the framework names of the language host libraries, the command arguments of the
+// Tauri commands and the markers of unimplemented operations.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments, languagePairs } from "../check-host-files.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+
+// The allowed differences of a tree with language host libraries and framework adapters: a language table and a framework table.
+const TWO_TABLES = `## Allowed differences
+
+### Language table
+
+| ID | Go | Rust | Reason |
+| --- | --- | --- | --- |
+| H1 | none | \`build.rs\` | Build script |
+| H2 | \`go.mod\` | \`Cargo.toml\` | Manifests of the libraries |
+| C1 | \`src/cmd/sok/main.go\` | \`src/main.rs\` | Command |
+| C2 | \`go.mod\` | \`Cargo.toml\` | Manifests of the command lines |
+
+### Framework table
+
+| ID | Wails | Tauri | mygo | gpuikit | Reason |
+| --- | --- | --- | --- | --- | --- |
+| H3 | \`src/bridge.js\` | none | \`src/workbench.go\` | \`src/frontend.rs\` | Call channel |
+| A2 | none | \`build.rs\` | none | none | Build script |
+| A6 | \`runtime/\` | content differs | none | content differs | Main page runtime |
+
+## Memory pressure
+`;
+
+// The pairs of a tree with language host libraries, framework adapters, command lines and applications.
+const PARITY = `## Language parity
+
+| Left | Right | Table | Columns | Rows |
+| --- | --- | --- | --- | --- |
+| \`packages/host/go\` | \`packages/host/rust\` | Language table | Go, Rust | H |
+| \`packages/sok/go\` | \`packages/sok/rust\` | Language table | Go, Rust | C |
+| \`packages/host/wailsv3\` | \`packages/host/tauriv2\` | Framework table | Wails, Tauri | H |
+| \`packages/host/wailsv3\` | \`packages/host/mygo\` | Framework table | Wails, mygo | H |
+| \`packages/host/wailsv3\` | \`packages/host/gpuikit\` | Framework table | Wails, gpuikit | H |
+| \`apps/wailsv3\` | \`apps/tauriv2\` | Framework table | Wails, Tauri | A |
+| \`apps/wailsv3\` | \`apps/mygo\` | Framework table | Wails, mygo | A |
+| \`apps/wailsv3\` | \`apps/gpuikit\` | Framework table | Wails, gpuikit | A |
+
+## CI and release ownership
+`;
+
+test("the host structure pairs are the rows of the language parity table of the verification specification", { timeout: 1000 }, () => {
+  const pairs = languagePairs(PARITY);
+  assert.equal(pairs.length, 8);
+  assert.deepEqual(pairs[0], { left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, letter: "H" });
+  assert.deepEqual(pairs[3], { left: "packages/host/wailsv3", right: "packages/host/mygo", table: { ...FRAMEWORK_TABLE, right: "mygo" }, letter: "H" });
+  assert.throws(() => languagePairs("## Coverage and evidence\n"), /verification spec has no Language parity section/);
+  assert.throws(() => languagePairs(PARITY.replace("| Left | Right | Table | Columns | Rows |", "| Left | Right | Table |")),
+    /Language parity table has the columns Left \| Right \| Table, not Left \| Right \| Table \| Columns \| Rows/);
+  assert.throws(() => languagePairs(PARITY.replace("| Language table | Go, Rust | C |", "| Pair table | Go, Rust | C |")),
+    /Language parity row packages\/sok\/go names the table Pair table, which is neither Language table nor Framework table/);
+  assert.throws(() => languagePairs(PARITY.replace("| Wails, mygo | A |", "| Wails | A |")),
+    /Language parity row apps\/wailsv3 names the columns Wails, not two columns/);
+  assert.throws(() => languagePairs(PARITY.replace("| Wails, gpuikit | A |", "| Wails, gpuikit | AB |")),
+    /Language parity row apps\/wailsv3 names the rows AB, not one capital letter/);
+  assert.throws(() => languagePairs(PARITY.replace("| \`apps/wailsv3\` | \`apps/tauriv2\` |", "| apps/wailsv3 | \`apps/tauriv2\` |")),
+    /Language parity row apps\/wailsv3 names its left package without one code span/);
+  assert.throws(() => languagePairs(PARITY.replace(/\| `packages[^\n]*\n/g, "").replace(/\| `apps[^\n]*\n/g, "")),
+    /Language parity table has no pair/);
+});
+
+test("the language parity table of the verification specification names every pair that the host structure audit compares", { timeout: 1000 }, () => {
+  const pairs = languagePairs(readFileSync(join(root, "docs/spec/verification.md"), "utf8"));
+  assert.deepEqual(pairs.map(({ left, right }) => `${left} ${right}`), [
+    "packages/host/go packages/host/rust", "packages/sok/go packages/sok/rust",
+    "packages/host/wailsv3 packages/host/tauriv2", "packages/host/wailsv3 packages/host/mygo", "packages/host/wailsv3 packages/host/gpuikit",
+    "apps/wailsv3 apps/tauriv2", "apps/wailsv3 apps/mygo", "apps/wailsv3 apps/gpuikit",
+  ]);
+});
+
+test("host structure audit compares the language host libraries, the framework adapters and the command lines", { timeout: 1000 }, () => {
+  const tracked = [
+    "packages/host/go/go.mod", "packages/host/go/src/host.go",
+    "packages/host/rust/Cargo.toml", "packages/host/rust/build.rs", "packages/host/rust/src/host.rs",
+    "packages/host/wailsv3/src/host.go", "packages/host/wailsv3/src/bridge.js",
+    "packages/host/tauriv2/src/host.rs",
+    "packages/sok/go/go.mod", "packages/sok/go/src/sok.go", "packages/sok/go/src/cmd/sok/main.go",
+    "packages/sok/rust/Cargo.toml", "packages/sok/rust/src/sok.rs", "packages/sok/rust/src/main.rs",
+    "apps/wailsv3/src/main.go", "apps/wailsv3/runtime/index.js", "apps/tauriv2/src/main.rs", "apps/tauriv2/runtime/index.js", "apps/tauriv2/build.rs",
+    "packages/host/mygo/src/host.go", "packages/host/mygo/src/workbench.go", "apps/mygo/src/main.go",
+    "packages/host/gpuikit/src/host.rs", "packages/host/gpuikit/src/frontend.rs", "apps/gpuikit/src/main.rs", "apps/gpuikit/runtime/index.js",
+  ];
+  assert.deepEqual(auditHostPairs(tracked, languagePairs(PARITY), TWO_TABLES), []);
+  assert.deepEqual(auditHostPairs([...tracked, "packages/host/go/src/extra.go"], languagePairs(PARITY), TWO_TABLES),
+    ["packages/host/go/src/extra: no counterpart in packages/host/rust"]);
+  assert.deepEqual(auditHostPairs([...tracked, "packages/host/wailsv3/src/extra.go"], languagePairs(PARITY), TWO_TABLES),
+    ["packages/host/wailsv3/src/extra: no counterpart in packages/host/tauriv2", "packages/host/wailsv3/src/extra: no counterpart in packages/host/mygo", "packages/host/wailsv3/src/extra: no counterpart in packages/host/gpuikit"]);
+  assert.deepEqual(auditHostPairs([...tracked, "packages/host/tauriv2/build.rs"], languagePairs(PARITY), TWO_TABLES),
+    ["packages/host/tauriv2/build: no counterpart in packages/host/wailsv3"]);
+  assert.throws(() => auditHostPairs(tracked, languagePairs(PARITY), TWO_TABLES.replace("| A2 |", "| H1 |")),
+    /row H1 appears in the Language table and in the Framework table/);
+  assert.deepEqual(auditHostPairs([...tracked, "packages/host/mygo/src/extra.go"], languagePairs(PARITY), TWO_TABLES),
+    ["packages/host/mygo/src/extra: no counterpart in packages/host/wailsv3"]);
+  assert.deepEqual(auditHostPairs([...tracked, "apps/mygo/src/extra.js"], languagePairs(PARITY), TWO_TABLES),
+    ["apps/mygo/src/extra.js: no counterpart in apps/wailsv3"]);
+  assert.deepEqual(auditHostPairs(tracked.filter((path) => !path.startsWith("apps/mygo/")), languagePairs(PARITY), TWO_TABLES),
+    ["apps/mygo: no files", "apps/wailsv3/src/main: no counterpart in apps/mygo"]);
+  // A row of content differs in one column lists files for the other pair only: the runtime of the Wails application still needs the Tauri counterpart.
+  assert.deepEqual(auditHostPairs(tracked.filter((path) => path !== "apps/tauriv2/runtime/index.js"), languagePairs(PARITY), TWO_TABLES),
+    ["apps/wailsv3/runtime/index.js: no counterpart in apps/tauriv2"]);
+  assert.throws(() => auditHostPairs(tracked, languagePairs(PARITY), TWO_TABLES.replaceAll(" | mygo |", " |").replace("| none | \\`src/workbench.go\\` |", "| none |")),
+    /has no column mygo/);
+});
+
+test("host structure audit rejects a language host library that imports a package of a framework", { timeout: 1000 }, async () => {
+  const { auditLibraryImports } = await import("../check-host-files.mjs");
+  const files = {
+    "packages/host/go/src/windows.go": 'package host\n\nimport (\n\t"github.com/wailsapp/wails/v3/pkg/application"\n)\n',
+    "packages/host/go/src/platform/darwin/window.go": 'package darwin\n\nimport _ "github.com/wailsapp/wails/v3/pkg/events"\n',
+    "packages/host/go/go.mod": "module m\n\nrequire github.com/wailsapp/wails/v3 v3.0.0\n",
+    "packages/host/go/src/quit.go": "package host\n\n// Wails is a word of this comment.\n",
+    "packages/host/rust/src/windows.rs": "use tauri::Manager;\n",
+    "packages/host/rust/Cargo.toml": '[dependencies]\ntauri = "2"\n',
+    "packages/host/rust/src/quit.rs": "// tauri is a word of this comment.\n",
+    "packages/host/go/src/view.go": 'package host\n\nimport "github.com/egoist/mygo/ui"\n',
+    "packages/host/wailsv3/src/windows.go": 'package adapter\n\nimport "github.com/wailsapp/wails/v3/pkg/application"\n',
+    "packages/host/mygo/src/windows.go": 'package adapter\n\nimport "github.com/egoist/mygo"\n',
+  };
+  assert.deepEqual(auditLibraryImports(Object.keys(files), (file) => files[file]), [
+    "packages/host/go/go.mod:3: the language host library requires the framework github.com/wailsapp/wails/v3",
+    "packages/host/go/src/platform/darwin/window.go:3: the language host library imports the framework package github.com/wailsapp/wails/v3/pkg/events",
+    "packages/host/go/src/view.go:3: the language host library imports the framework package github.com/egoist/mygo/ui",
+    "packages/host/go/src/windows.go:4: the language host library imports the framework package github.com/wailsapp/wails/v3/pkg/application",
+    "packages/host/rust/Cargo.toml:2: the language host library requires the framework crate tauri",
+    "packages/host/rust/src/windows.rs:1: the language host library names the framework crate tauri",
+  ]);
+});
+
+test("host structure audit rejects a language host library whose code or contract declaration names a framework", { timeout: 1000 }, async () => {
+  const { auditLibraryNames } = await import("../check-host-files.mjs");
+  const files = {
+    "packages/host/rust/src/start.rs": 'pub const PAGE_ORIGIN: &str = "tauri://localhost";\n// The Tauri page origin is a word of this comment.\n',
+    "packages/host/rust/src/raw.rs": 'let a = r#"// "#; let b = TauriWindow::new(); /* Tauri /* nested */ still a comment */\nlet c = \'"\'; // tauri\n',
+    "packages/host/go/src/windows.go": "package host\n\nconst application = \"wailsv3\" // Wails\nvar text = `/* not a comment */ wry`\n",
+    "packages/host/go/tests/assets_test.go": "package host_test\n\n// contract: wailsv3.assets.missing\nfunc TestMuda(t *testing.T) {}\n",
+    "packages/host/go/src/platform/darwin/webview.m": "// mygo\nstatic NSString *name = @\"tao\"; /* tao */ int datao = 1;\n",
+    "packages/host/rust/src/images_test.rs": "// contract: images.presentation.runs-after-framework-event\nfn stable() {}\n",
+    "packages/host/tauriv2/src/host.rs": 'const PAGE_ORIGIN: &str = "tauri://localhost";\n',
+  };
+  assert.deepEqual(auditLibraryNames(Object.keys(files), (file) => files[file]), [
+    "packages/host/rust/src/start.rs:1: the language host library names the framework tauri",
+    "packages/host/rust/src/raw.rs:1: the language host library names the framework Tauri",
+    "packages/host/go/src/windows.go:3: the language host library names the framework wailsv3",
+    "packages/host/go/src/windows.go:4: the language host library names the framework wry",
+    "packages/host/go/tests/assets_test.go:4: the language host library names the framework Muda",
+    "packages/host/go/tests/assets_test.go:3: the contract case wailsv3.assets.missing of the language host library names the framework wailsv3",
+    "packages/host/go/src/platform/darwin/webview.m:2: the language host library names the framework tao",
+  ]);
+});
+
+test("a prefix audit of the host structure fails when a prefix selects no file", { timeout: 1000 }, async () => {
+  const { auditPrefixes } = await import("../check-host-files.mjs");
+  const tracked = ["packages/host/go/src/platform/darwin/window.go", "packages/host/tauriv2/src/host.rs", "packages/host/go/src/host.go",
+    "packages/host/rust/src/host.rs", "packages/host/wailsv3/src/host.go", "packages/host/mygo/src/host.go", "native/darwin/src/a.m", "packages/workbench-mygo/src/layout/grid.go",
+    "packages/host/wailsv3/src/platform/darwin/bindings/native_api.go", "native/darwin/src/host_api_window.m"];
+  assert.deepEqual(auditPrefixes(tracked), []);
+  assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.includes("/platform/darwin/"))), [
+    "the main-thread audit selects no file with the prefix packages/host/go/src/platform/darwin/",
+    "the main-thread audit selects no file with the prefix packages/host/wailsv3/src/platform/darwin/bindings/",
+  ]);
+  assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.startsWith("native/darwin/src/host_api_"))), [
+    "the main-thread audit selects no file with the prefix native/darwin/src/host_api_",
+  ]);
+  assert.deepEqual(auditPrefixes(tracked.map((path) => path === "native/darwin/src/host_api_window.m" ? "native/darwin/src/host_api_window.h" : path)), [
+    "the main-thread audit selects no file with the prefix native/darwin/src/host_api_",
+  ]);
+  assert.deepEqual(auditPrefixes(tracked.filter((path) => path !== "packages/host/rust/src/host.rs")), [
+    "the unimplemented-marker check selects no file with the prefix packages/host/rust/src/",
+  ]);
+  assert.deepEqual(auditPrefixes(tracked.filter((path) => !path.startsWith("packages/workbench-mygo/"))), [
+    "the unimplemented-marker check selects no file with the prefix packages/workbench-mygo/src/",
+  ]);
+});
+
+test("host structure audit rejects a missing host and a missing counterpart", { timeout: 1000 }, () => {
+  const pairs = [{ left: "hosts/wails", right: "hosts/tauri", table: FRAMEWORK_TABLE, rows: [] }];
+  assert.deepEqual(auditHostPairs(["hosts/wails/src/host.go"], pairs), ["hosts/tauri: no files", "hosts/wails/src/host: no counterpart in hosts/tauri"]);
+  assert.deepEqual(auditHostPairs(["hosts/wails/src/host.go", "hosts/tauri/src/host.rs", "hosts/tauri/src/extra.rs"], pairs), ["hosts/tauri/src/extra: no counterpart in hosts/wails"]);
+});
+
+test("host structure audit reads the allowed file differences from the table rows", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const withoutH1 = hostsSpec.split("\n").filter((line) => !line.startsWith("| H1 |")).join("\n");
+  const tracked = ["packages/host/go/src/host.go", "packages/host/rust/src/host.rs", "packages/host/rust/build.rs"];
+  const libraries = [{ left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, letter: "H" }];
+  assert.deepEqual(auditHostPairs(tracked, libraries, hostsSpec), []);
+  assert.deepEqual(auditHostPairs(tracked, libraries, withoutH1), ["packages/host/rust/build: no counterpart in packages/host/go"]);
+  assert.throws(() => auditHostPairs(tracked, [{ ...libraries[0], rows: ["H1"] }], withoutH1), /H1/);
+  const pairs = [{ left: "hosts/wails", right: "hosts/tauri", table: LANGUAGE_TABLE, rows: ["H1"] }];
+  assert.deepEqual(auditHostPairs(["hosts/wails/src/host.go", "hosts/tauri/src/host.rs", "hosts/tauri/build.rs"], pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs(["hosts/wails/src/host.go", "hosts/tauri/src/host.rs", "hosts/tauri/src/extra.rs"], pairs, hostsSpec), ["hosts/tauri/src/extra: no counterpart in hosts/wails"]);
+});
+
+test("host structure audit permits only the Rust channel send test in H15", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const tracked = [
+    "packages/host/go/src/host.go",
+    "packages/host/rust/src/host.rs",
+    "packages/host/rust/tests/view_source_stream/stream_test.rs",
+  ];
+  const pairs = [{ left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, rows: ["H15"] }];
+  assert.deepEqual(auditHostPairs(tracked, pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs([
+    ...tracked,
+    "packages/host/rust/tests/view_source_stream/unlisted_test.rs",
+  ], pairs, hostsSpec), [
+    "packages/host/rust/tests/view_source_stream/unlisted_test: no counterpart in packages/host/go",
+  ]);
+});
+
+test("host structure audit permits only the child tests of the Tauri commands in H30", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const tracked = [
+    "packages/host/wailsv3/src/host.go",
+    "packages/host/tauriv2/src/host.rs",
+    "packages/host/tauriv2/tests/view_source_stream/bindings_test.rs",
+  ];
+  const pairs = [{ left: "packages/host/wailsv3", right: "packages/host/tauriv2", table: FRAMEWORK_TABLE, rows: ["H30"] }];
+  assert.deepEqual(auditHostPairs(tracked, pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs([
+    ...tracked,
+    "packages/host/tauriv2/tests/view_source_stream/unlisted_test.rs",
+  ], pairs, hostsSpec), [
+    "packages/host/tauriv2/tests/view_source_stream/unlisted_test: no counterpart in packages/host/wailsv3",
+  ]);
+});
+
+test("host structure audit maps only the Go view-record test package paths in H16", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const tracked = [
+    "packages/host/go/src/host.go",
+    "packages/host/rust/src/host.rs",
+    "packages/host/go/src/view_call_record_test.go",
+    "packages/host/go/src/view_error_test.go",
+    "packages/host/rust/tests/view_call_record_test.rs",
+    "packages/host/rust/tests/view_error_test.rs",
+  ];
+  const pairs = [{ left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, rows: ["H16"] }];
+  assert.deepEqual(auditHostPairs(tracked, pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs([
+    ...tracked,
+    "packages/host/go/src/unlisted_view_test.go",
+  ], pairs, hostsSpec), [
+    "packages/host/go/src/unlisted_view_test: no counterpart in packages/host/rust",
+  ]);
+});
+
+test("host structure audit permits only the Rust view-generation child module in H17", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const tracked = [
+    "packages/host/go/src/host.go",
+    "packages/host/rust/src/host.rs",
+    "packages/host/rust/tests/view_source_origins/view_generation_test.rs",
+  ];
+  const pairs = [{ left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, rows: ["H17"] }];
+  assert.deepEqual(auditHostPairs(tracked, pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs([
+    ...tracked,
+    "packages/host/rust/tests/view_source_origins/unlisted_test.rs",
+  ], pairs, hostsSpec), [
+    "packages/host/rust/tests/view_source_origins/unlisted_test: no counterpart in packages/host/go",
+  ]);
+});
+
+test("host structure audit permits only the Rust private process-wait test in C6", { timeout: 1000 }, async () => {
+  const hostsSpec = await readFile(join(root, "docs/spec/hosts.md"), "utf8");
+  const tracked = [
+    "packages/sok/go/src/sok.go",
+    "packages/sok/rust/src/sok.rs",
+    "packages/sok/go/tests/process_wait_test.go",
+    "packages/sok/rust/src/process_wait_test.rs",
+  ];
+  const pairs = [{ left: "packages/sok/go", right: "packages/sok/rust", table: LANGUAGE_TABLE, rows: ["C6"] }];
+  assert.deepEqual(auditHostPairs(tracked, pairs, hostsSpec), []);
+  assert.deepEqual(auditHostPairs([
+    ...tracked,
+    "packages/sok/rust/src/unlisted_process_wait_test.rs",
+  ], pairs, hostsSpec), [
+    "packages/sok/rust/src/unlisted_process_wait_test: no counterpart in packages/sok/go",
+  ]);
+});
+
+test("command argument audit rejects a Tauri command argument that the framework decodes", { timeout: 1000 }, () => {
+  const source = `
+#[tauri::command]
+fn place(window: Window, request: Argument<PlaceRequest>) -> Result<(), String> {}
+
+#[tauri::command(async)]
+fn run(
+    plugins: tauri::State<'_, Plugins>,
+    id: String,
+) -> Result<(), String> {}
+`;
+  assert.deepEqual(findUndecodedCommandArguments(source, "bindings.rs"),
+    ["bindings.rs: command run argument id is String, not Argument<T>"]);
+});
+
+test("command argument audit accepts a framework channel argument", { timeout: 1000 }, () => {
+  const source = `
+#[tauri::command(async)]
+fn listen(on_message: tauri::ipc::Channel<Vec<ViewSourceEvent>>) -> Result<(), String> {}
+
+#[tauri::command(async)]
+fn reject(channel: other::ipc::Channel<Vec<ViewSourceEvent>>) -> Result<(), String> {}
+`;
+  assert.deepEqual(findUndecodedCommandArguments(source, "bindings.rs"), [
+    "bindings.rs: command reject argument channel is other::ipc::Channel<Vec<ViewSourceEvent>>, not Argument<T>",
+  ]);
+});
+
+test("command argument audit accepts the application handle of a command that is generic over the runtime", { timeout: 1000 }, () => {
+  const source = `
+#[tauri::command]
+async fn plugins_run<R: tauri::Runtime>(
+    app: AppHandle<R>,
+    request: Argument<RunRequest>,
+) -> Result<(), String> {}
+
+#[tauri::command]
+async fn other(app: AppHandle<R, Extra>) -> Result<(), String> {}
+`;
+  assert.deepEqual(findUndecodedCommandArguments(source, "bindings.rs"), [
+    "bindings.rs: command other argument app is AppHandle<R, Extra>, not Argument<T>",
+  ]);
+});
+
+test("unimplemented-marker audit reads every product source file and reports a file it cannot read", { timeout: 1000 }, () => {
+  const files = {
+    "native/darwin/src/a.m": "// TODO: Implement the panel\n",
+    "packages/host/go/src/a.go": "func f() {}\n",
+    "packages/host/go/tests/a_test.go": "// TODO: Implement later\n",
+    "packages/host/go/src/platform/windows/unsupported.go": "// not yet implemented\n",
+    "packages/workbench-mygo/src/layout/a.go": "// not yet implemented\n",
+  };
+  assert.deepEqual(findUnimplementedMarkers(Object.keys(files), (file) => files[file]), ["native/darwin/src/a.m:1: TODO:\\s*Implement",
+    "packages/workbench-mygo/src/layout/a.go:1: not yet implemented"]);
+  assert.throws(() => findUnimplementedMarkers(["native/darwin/src/a.m"], () => { throw new Error("EACCES: permission denied"); }),
+    /native\/darwin\/src\/a\.m: EACCES: permission denied/);
+});
