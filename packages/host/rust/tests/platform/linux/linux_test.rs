@@ -12,6 +12,9 @@ mod capture_test;
 #[path = "gtk_window.rs"]
 mod gtk_window;
 #[cfg(target_os = "linux")]
+#[path = "input_test.rs"]
+mod input_test;
+#[cfg(target_os = "linux")]
 #[path = "window_test.rs"]
 mod window_test;
 
@@ -52,10 +55,23 @@ fn capture_tests() -> Vec<MainTest> {
     )]
 }
 
+/// The tests of the input delivery and the window activation.
+#[cfg(target_os = "linux")]
+fn input_tests() -> Vec<MainTest> {
+    vec![
+        ("a_pointer_input_is_answered_through_its_callback", || {
+            on_display(input_test::a_pointer_input_is_answered_through_its_callback)
+        }),
+        ("an_activation_is_answered_through_its_callback", || {
+            on_display(input_test::an_activation_is_answered_through_its_callback)
+        }),
+    ]
+}
+
 /// The tests of the target.
 #[cfg(target_os = "linux")]
 fn tests() -> Vec<MainTest> {
-    [window_tests(), capture_tests()].concat()
+    [window_tests(), capture_tests(), input_tests()].concat()
 }
 
 /// Another system has no tests in this target.

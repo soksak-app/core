@@ -47,12 +47,6 @@ fn arrived(name: &str) -> ! {
     std::process::abort()
 }
 
-/// The held state of a rejected input (input_inject.h); its fields are read only by an input binding.
-#[repr(C)]
-pub struct InputHeld {
-    _private: [u8; 0],
-}
-
 mod unbound {
     use super::*;
 
@@ -75,8 +69,6 @@ mod unbound {
         native_fullscreen_done(usize, c_int, *mut c_char);
         surface_pressed(usize, *mut c_void);
         surface_point(usize, c_int, f64, f64);
-        input_delivered(usize, c_int, *mut InputHeld, usize);
-        input_activated(usize, c_int, *mut c_char);
         document_changed(usize, *mut c_char);
         document_message(usize, *mut c_char);
         view_message(usize, *mut c_char);
@@ -130,8 +122,8 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     native_fullscreen_done: fn(usize, c_int, *mut c_char) = unbound::native_fullscreen_done;
     surface_pressed: fn(usize, *mut c_void) = unbound::surface_pressed;
     surface_point: fn(usize, c_int, f64, f64) = unbound::surface_point;
-    input_delivered: fn(usize, c_int, *mut InputHeld, usize) = unbound::input_delivered;
-    input_activated: fn(usize, c_int, *mut c_char) = unbound::input_activated;
+    input_delivered: fn(usize, c_int, *mut super::input::SpInputHeld, usize) = super::input::delivered;
+    input_activated: fn(usize, c_int, *mut c_char) = super::input::activated;
     document_changed: fn(usize, *mut c_char) = unbound::document_changed;
     document_message: fn(usize, *mut c_char) = unbound::document_message;
     view_message: fn(usize, *mut c_char) = unbound::view_message;

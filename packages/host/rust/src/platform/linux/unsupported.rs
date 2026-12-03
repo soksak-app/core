@@ -632,23 +632,6 @@ pub fn unwatch_input(_monitor: Handle) -> Result<(), String> {
     missing("window input watch")
 }
 
-pub fn input_pointer(
-    _window: Handle,
-    _pointer: super::super::Pointer,
-    _done: Box<dyn FnOnce(super::super::Delivery, Option<Handle>) + Send>,
-) -> Result<(), String> {
-    missing("pointer input")
-}
-
-pub fn input_activate(
-    _window: Handle,
-    _x: f64,
-    _y: f64,
-    _done: Box<dyn FnOnce(Result<(), String>) + Send>,
-) -> Result<(), String> {
-    missing("window activation")
-}
-
 pub fn input_key(
     _window: Handle,
     _key: &super::super::Key,

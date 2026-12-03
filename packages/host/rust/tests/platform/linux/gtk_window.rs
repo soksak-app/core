@@ -18,6 +18,7 @@ unsafe extern "C" {
     fn gtk_widget_hide(widget: *mut c_void);
     fn gtk_widget_destroy(widget: *mut c_void);
     fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
+    fn gtk_window_is_active(window: *mut c_void) -> c_int;
 }
 
 #[link(name = "gdk-3")]
@@ -163,6 +164,12 @@ impl TestWindow {
         unsafe {
             gdk_x11_window_get_xid(gtk_widget_get_window(self.window as *mut c_void)) as isize
         }
+    }
+
+    /// Whether GTK reports the window as active.
+    pub fn active(&self) -> bool {
+        // SAFETY: the window is alive.
+        unsafe { gtk_window_is_active(self.window as *mut c_void) != 0 }
     }
 }
 

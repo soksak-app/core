@@ -1,6 +1,6 @@
 //! The Linux implementation.
 //!
-//! The window, window facts, still capture, notification, quit request, memory pressure, appearance, event ring, stall
+//! The window, window facts, input, still capture, notification, quit request, memory pressure, appearance, event ring, stall
 //! watch and core root functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
@@ -49,6 +49,11 @@ mod endpoint;
 mod events;
 #[path = "file_watch.rs"]
 mod file_watch;
+#[path = "input.rs"]
+mod input;
+#[cfg(test)]
+#[path = "input_test.rs"]
+mod input_test;
 #[path = "layout.rs"]
 mod layout;
 #[path = "login_shell.rs"]
@@ -677,7 +682,7 @@ impl Platform for Linux {
         pointer: Pointer,
         done: Box<dyn FnOnce(Delivery, Option<Handle>) + Send>,
     ) -> Result<(), String> {
-        unsupported::input_pointer(window, pointer, done)
+        input::pointer(window, pointer, done)
     }
     fn input_activate(
         &self,
@@ -686,7 +691,8 @@ impl Platform for Linux {
         y: f64,
         done: Box<dyn FnOnce(Result<(), String>) + Send>,
     ) -> Result<(), String> {
-        unsupported::input_activate(window, x, y, done)
+        input::activate(window, x, y, done);
+        Ok(())
     }
     fn input_key(&self, window: Handle, key: &Key) -> Result<Delivery, String> {
         unsupported::input_key(window, key)

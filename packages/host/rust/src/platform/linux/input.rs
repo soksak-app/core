@@ -1,0 +1,224 @@
+//! Native input delivery and window activation through the input functions of the native library (host_api_input.h). Each
+//! function runs its native call on the main thread through hostRunOnMain, and the library answers a delivery and an activation
+//! through the callbacks input_delivered and input_activated with the context that the call took (callback_handlers.rs).
+
+use std::ffi::{CStr, CString, c_char, c_int};
+
+use super::super::{ButtonHeld, Delivery, FrontmostApplication, Handle, Pointer, PointerHeld};
+
+unsafe extern "C" {
+    fn activateWindowAt(window: usize, x: f64, y: f64, handle: usize);
+    fn injectPointer(
+        window: usize,
+        pointer: *mut c_char,
+        x: f64,
+        y: f64,
+        phase: c_int,
+        button: c_int,
+        delta_x: f64,
+        delta_y: f64,
+        clicks: c_int,
+        handle: usize,
+    );
+}
+
+/// The result value of sp_input_pointer (input_inject.h).
+const SP_INPUT_DELIVERED: i32 = 0;
+const SP_INPUT_REJECTED: i32 = 1;
+const SP_INPUT_INACTIVE: i32 = 2;
+const SP_INPUT_UNRECEIVED: i32 = 3;
+const SP_INPUT_BUTTON_HELD: i32 = 4;
+const SP_INPUT_PRESS_OPEN: i32 = 5;
+const SP_INPUT_POINTER_HELD: i32 = 6;
+const SP_INPUT_RESIZE_EDGE: i32 = 7;
+const SP_INPUT_INTERRUPTED: i32 = 8;
+
+/// sp_input_held of packages/native. The state of the attempt that was rejected with SP_INPUT_REJECTED, SP_INPUT_BUTTON_HELD,
+/// SP_INPUT_POINTER_HELD, SP_INPUT_RESIZE_EDGE or SP_INPUT_INTERRUPTED.
+#[repr(C)]
+pub struct SpInputHeld {
+    pub(super) mask: u64,
+    /// The pid of the frontmost application. It is -1 when there is no frontmost application.
+    pub(super) pid: i32,
+    /// The bundle identifier. It is NULL when there is none.
+    pub(super) bundle_identifier: *const c_char,
+    /// The pointer that holds the press of an SP_INPUT_POINTER_HELD rejection.
+    pub(super) pointer: *const c_char,
+    /// The state that the press of that pointer holds, the message of an SP_INPUT_RESIZE_EDGE or SP_INPUT_INTERRUPTED refusal,
+    /// or the reason of an SP_INPUT_REJECTED refusal.
+    pub(super) reason: *const c_char,
+}
+
+pub(super) type Delivered = Box<dyn FnOnce(Delivery, Option<Handle>) + Send>;
+
+/// The callback input_delivered. view is the web view that a delivered press or release reached, and 0 for other input or another
+/// result.
+pub extern "C" fn delivered(context: usize, result: c_int, held: *mut SpInputHeld, view: usize) {
+    // SAFETY: context is the value that pointer passed with Box::into_raw, and the library answers each call once.
+    let done = unsafe { Box::from_raw(context as *mut Delivered) };
+    let view = (result == SP_INPUT_DELIVERED && view != 0).then_some(view as Handle);
+    // SAFETY: the library keeps held valid until the callback returns.
+    done(delivery(result, unsafe { held.as_ref() }), view);
+}
+
+/// The delivery of a result of sp_input_pointer_then and its state. The library passes held only for SP_INPUT_REJECTED,
+/// SP_INPUT_BUTTON_HELD, SP_INPUT_POINTER_HELD, SP_INPUT_RESIZE_EDGE and SP_INPUT_INTERRUPTED; a notification of one of them
+/// without its state, or of another result, is a contract violation of the library, so it stops and names the violation.
+pub(super) fn delivery(result: i32, held: Option<&SpInputHeld>) -> Delivery {
+    match result {
+        SP_INPUT_DELIVERED => Delivery::Delivered,
+        SP_INPUT_INACTIVE => Delivery::Inactive,
+        SP_INPUT_UNRECEIVED => Delivery::Unreceived,
+        SP_INPUT_BUTTON_HELD => Delivery::ButtonHeld(button_held(
+            held.expect("sp_input_pointer_then reported SP_INPUT_BUTTON_HELD without its state"),
+        )),
+        SP_INPUT_PRESS_OPEN => Delivery::PressOpen,
+        SP_INPUT_POINTER_HELD => Delivery::PointerHeld(pointer_held(
+            held.expect("sp_input_pointer_then reported SP_INPUT_POINTER_HELD without its state"),
+        )),
+        SP_INPUT_RESIZE_EDGE => Delivery::ResizeEdge(held_text(
+            held.expect("sp_input_pointer_then reported SP_INPUT_RESIZE_EDGE without its state"),
+            "SP_INPUT_RESIZE_EDGE without its message",
+        )),
+        SP_INPUT_INTERRUPTED => Delivery::Interrupted(held_text(
+            held.expect("sp_input_pointer_then reported SP_INPUT_INTERRUPTED without its state"),
+            "SP_INPUT_INTERRUPTED without its message",
+        )),
+        SP_INPUT_REJECTED => Delivery::Rejected(held_text(
+            held.expect("sp_input_pointer_then reported SP_INPUT_REJECTED without its state"),
+            "SP_INPUT_REJECTED without its reason",
+        )),
+        other => panic!("sp_input_pointer_then reported the unknown result {other}"),
+    }
+}
+
+/// Reads the reason of sp_input_held: the message of an SP_INPUT_RESIZE_EDGE or SP_INPUT_INTERRUPTED refusal or the reason of an
+/// SP_INPUT_REJECTED refusal. A notification without it is a contract violation of the library, so it stops and names the
+/// violation, which missing states.
+fn held_text(held: &SpInputHeld, missing: &str) -> String {
+    if held.reason.is_null() {
+        panic!("sp_input_pointer_then reported {missing}");
+    }
+    // SAFETY: the reason is a NUL-terminated text that the library keeps valid until the callback returns.
+    unsafe { CStr::from_ptr(held.reason) }
+        .to_string_lossy()
+        .into_owned()
+}
+
+/// Reads the pointer and the reason of sp_input_held. A notification of SP_INPUT_POINTER_HELD without them is a contract
+/// violation of the library, so it stops and names the violation.
+fn pointer_held(held: &SpInputHeld) -> PointerHeld {
+    if held.pointer.is_null() || held.reason.is_null() {
+        panic!(
+            "sp_input_pointer_then reported SP_INPUT_POINTER_HELD without its pointer and reason"
+        );
+    }
+    let text = |value: *const c_char| {
+        // SAFETY: both texts are NUL-terminated and valid until the callback returns.
+        unsafe { CStr::from_ptr(value) }
+            .to_string_lossy()
+            .into_owned()
+    };
+    PointerHeld {
+        pointer: text(held.pointer),
+        reason: text(held.reason),
+    }
+}
+
+/// Reads sp_input_held. When pid is -1, there is no frontmost application.
+fn button_held(held: &SpInputHeld) -> ButtonHeld {
+    let frontmost = (held.pid >= 0).then(|| FrontmostApplication {
+        bundle_identifier: (!held.bundle_identifier.is_null()).then(|| {
+            // SAFETY: the identifier is a NUL-terminated text that is valid until the callback returns.
+            unsafe { CStr::from_ptr(held.bundle_identifier) }
+                .to_string_lossy()
+                .into_owned()
+        }),
+        pid: held.pid,
+    });
+    ButtonHeld {
+        mask: held.mask,
+        frontmost,
+    }
+}
+
+/// Delivers pointer input to the window and reports the result with done. A press and a release are reported after the
+/// document received them, or as unreceived at the event that ended the wait without the receipt. A pointer name that holds a
+/// NUL character returns an error and does not call done.
+pub fn pointer(window: Handle, pointer: Pointer, done: Delivered) -> Result<(), String> {
+    let name = CString::new(pointer.pointer).map_err(|error| {
+        format!("pointer input: the pointer name holds a NUL character: {error}")
+    })?;
+    // injectPointer frees the name with free after the delivery took it, so the name is a copy that malloc allocated.
+    // SAFETY: name is a NUL-terminated text.
+    let owned = unsafe { libc::strdup(name.as_ptr()) };
+    if owned.is_null() {
+        return Err("pointer input: no memory for the copy of the pointer name".into());
+    }
+    let context = Box::into_raw(Box::new(done)) as usize;
+    // SAFETY: window is the address of a GtkWindow, owned is a malloc copy that the library frees, and the library answers the
+    // context once through input_delivered.
+    unsafe {
+        injectPointer(
+            window,
+            owned,
+            pointer.x,
+            pointer.y,
+            pointer.phase,
+            pointer.button,
+            pointer.delta_x,
+            pointer.delta_y,
+            pointer.clicks,
+            context,
+        )
+    };
+    Ok(())
+}
+
+pub(super) type Activated = Box<dyn FnOnce(Result<(), String>) + Send>;
+
+/// The result value of sp_input_activate (input_inject.h).
+const SP_ACTIVATE_DONE: i32 = 0;
+const SP_ACTIVATE_NOT_KEY: i32 = 3;
+const SP_ACTIVATE_PENDING: i32 = 4;
+const SP_ACTIVATE_LOST: i32 = 5;
+
+/// The callback input_activated.
+pub extern "C" fn activated(context: usize, result: c_int, frontmost: *mut c_char) {
+    // SAFETY: context is the value that activate passed with Box::into_raw, and the library answers each call once.
+    let done = unsafe { Box::from_raw(context as *mut Activated) };
+    let frontmost = if frontmost.is_null() {
+        "unknown".to_string()
+    } else {
+        // SAFETY: the name is a NUL-terminated text that is valid until the callback returns.
+        unsafe { CStr::from_ptr(frontmost) }
+            .to_string_lossy()
+            .into_owned()
+    };
+    done(activation_result(result, &frontmost));
+}
+
+/// Converts the activation result into an error that states the stopped stage and the frontmost application.
+pub(super) fn activation_result(result: i32, frontmost: &str) -> Result<(), String> {
+    match result {
+        SP_ACTIVATE_DONE => Ok(()),
+        SP_ACTIVATE_NOT_KEY => Err(format!(
+            "the window did not become key; the frontmost application is {frontmost}"
+        )),
+        SP_ACTIVATE_PENDING => Err(format!(
+            "the webviews did not apply the active state; the frontmost application is {frontmost}"
+        )),
+        SP_ACTIVATE_LOST => Err(format!(
+            "the window lost activation before the webviews applied the active state; the frontmost application is {frontmost}"
+        )),
+        _ => Err("the window cannot be activated".to_string()),
+    }
+}
+
+/// Makes the window the key window of an application that answers as active, without activating the application, and then calls
+/// done when the web views of the window applied the active state or an event ended the wait.
+pub fn activate(window: Handle, x: f64, y: f64, done: Activated) {
+    let context = Box::into_raw(Box::new(done)) as usize;
+    // SAFETY: window is the address of a GtkWindow, and the library answers the context once through input_activated.
+    unsafe { activateWindowAt(window, x, y, context) }
+}
