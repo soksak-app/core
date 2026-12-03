@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-20-13: Linux에서 GPUI framework adapter는 main web view를 그것을 담은 `GtkWindow`로 등록하고, session bus의 `org.freedesktop.Application` `Open` 호출로 deep link를 받으며, application menu를 muda menu bar로 보여 주고, `gtk_init` 뒤에 display를 검사한다. Xvfb에서 `sok-gpuikit`는 `windows.list`에 `ready: true`로 답하고 시작 page를 그린다.
 - F1798-20-5: end-to-end runner가 Linux에서 자기 Xvfb display와 session bus로 application을 시작하고, `make test-app-start-linux`가 `sok-tauriv2`가 시작해 ready가 되고 Control+Q로 종료하며 process를 남기지 않는지 검사한다.
 - F1798-20-5: Makefile의 `.PHONY` 목록이 `test-app-capture-input-close`와 `test-app-host-go`를 두 target으로 적는다.
 - F1798-30: 거부된 key 입력은 일반 거부 대신 native library가 주는 이유(`the window is not shown`, `unknown key name` 등)를 알린다.
