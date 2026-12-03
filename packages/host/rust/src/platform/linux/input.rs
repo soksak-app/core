@@ -4,7 +4,7 @@
 
 use std::ffi::{CStr, CString, c_char, c_int};
 
-use super::super::{ButtonHeld, Delivery, FrontmostApplication, Handle, Pointer, PointerHeld};
+use super::super::{ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld};
 
 unsafe extern "C" {
     fn activateWindowAt(window: usize, x: f64, y: f64, handle: usize);
@@ -20,6 +20,14 @@ unsafe extern "C" {
         clicks: c_int,
         handle: usize,
     );
+    fn main_sp_input_key(
+        window: usize,
+        key: *const c_char,
+        text: *const c_char,
+        modifiers: u32,
+        down: bool,
+    ) -> c_int;
+    fn main_sp_input_virtual_end(reason: *const c_char);
 }
 
 /// The result value of sp_input_pointer (input_inject.h).
@@ -221,4 +229,33 @@ pub fn activate(window: Handle, x: f64, y: f64, done: Activated) {
     let context = Box::into_raw(Box::new(done)) as usize;
     // SAFETY: window is the address of a GtkWindow, and the library answers the context once through input_activated.
     unsafe { activateWindowAt(window, x, y, context) }
+}
+
+/// Ends the virtual key window with the reason of its ender; the native side is idempotent and keeps the reason. A reason that
+/// contains a NUL character returns an error.
+pub fn virtual_end(reason: &str) -> Result<(), String> {
+    let held = CString::new(reason).map_err(|e| e.to_string())?;
+    // SAFETY: held is a NUL-terminated text that lives until the call returns.
+    unsafe { main_sp_input_virtual_end(held.as_ptr()) };
+    Ok(())
+}
+
+/// Delivers key input to the window and returns whether it was delivered. A key name or a string that contains a NUL character
+/// returns an error.
+pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
+    let name = CString::new(key.key.as_str()).map_err(|e| e.to_string())?;
+    let text = key
+        .text
+        .as_deref()
+        .map(CString::new)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let text = text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr());
+    // SAFETY: window is the address of a GtkWindow, and both texts live until the call returns.
+    let result = unsafe { main_sp_input_key(window, name.as_ptr(), text, key.modifiers, key.down) };
+    Ok(match result {
+        SP_INPUT_DELIVERED => Delivery::Delivered,
+        SP_INPUT_INACTIVE => Delivery::Inactive,
+        _ => Delivery::Rejected(String::new()),
+    })
 }

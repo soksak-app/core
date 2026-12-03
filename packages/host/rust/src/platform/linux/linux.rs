@@ -695,13 +695,13 @@ impl Platform for Linux {
         Ok(())
     }
     fn input_key(&self, window: Handle, key: &Key) -> Result<Delivery, String> {
-        unsupported::input_key(window, key)
+        input::key(window, key)
     }
     fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
         unsupported::input_text(window, text)
     }
     fn virtual_key_end(&self, reason: &str) -> Result<(), String> {
-        unsupported::virtual_key_end(reason)
+        input::virtual_end(reason)
     }
 
     #[cfg(feature = "diagnostics")]

@@ -65,6 +65,9 @@ fn input_tests() -> Vec<MainTest> {
         ("an_activation_is_answered_through_its_callback", || {
             on_display(input_test::an_activation_is_answered_through_its_callback)
         }),
+        ("a_key_input_reaches_the_window", || {
+            on_display(input_test::a_key_input_reaches_the_window)
+        }),
     ]
 }
 

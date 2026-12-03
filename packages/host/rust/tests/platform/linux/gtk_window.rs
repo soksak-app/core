@@ -171,6 +171,11 @@ impl TestWindow {
         // SAFETY: the window is alive.
         unsafe { gtk_window_is_active(self.window as *mut c_void) != 0 }
     }
+
+    /// The keyval of each key press that the window received.
+    pub fn keys(&self) -> Vec<u32> {
+        self.heard.keys.borrow().clone()
+    }
 }
 
 impl Drop for TestWindow {

@@ -4,9 +4,12 @@
 
 use std::sync::mpsc;
 
-use soksak_host::platform::{Delivery, Handle, Pointer};
+use soksak_host::platform::{Delivery, Handle, Key, Pointer};
 
 use super::gtk_window::{TestWindow, wait_until};
+
+/// The keyval of the character a (GDK_KEY_a).
+const KEY_A: u32 = 0x61;
 
 /// Delivers one pointer input of the pointer name to the window and waits for its answer.
 fn pointer(window: usize, name: &str, phase: i32) -> Result<(Delivery, Option<Handle>), String> {
@@ -94,5 +97,30 @@ pub fn an_activation_is_answered_through_its_callback() -> Result<(), String> {
         other => Err(format!(
             "the activation of a hidden window answered {other:?}"
         )),
+    }
+}
+
+// A key of a shown window makes it the virtual key window and is delivered to the window, which receives its key press; the end of
+// the virtual key window makes the window inactive again, and a key of a window that is not shown is refused.
+pub fn a_key_input_reaches_the_window() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    let window = TestWindow::shown(40, 40);
+    let key = Key {
+        key: "a".to_string(),
+        text: None,
+        modifiers: 0,
+        down: true,
+    };
+    let delivery = platform.input_key(window.window, &key)?;
+    if delivery != Delivery::Delivered {
+        return Err(format!("the key answered {delivery:?}"));
+    }
+    wait_until(|| window.keys().contains(&KEY_A).then_some(()));
+    platform.virtual_key_end("the check ends the virtual key window")?;
+    wait_until(|| (!window.active()).then_some(()));
+    let hidden = TestWindow::new(40, 40);
+    match platform.input_key(hidden.window, &key)? {
+        Delivery::Rejected(_) => Ok(()),
+        other => Err(format!("the key of a hidden window answered {other:?}")),
     }
 }

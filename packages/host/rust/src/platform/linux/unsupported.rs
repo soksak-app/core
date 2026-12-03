@@ -632,22 +632,11 @@ pub fn unwatch_input(_monitor: Handle) -> Result<(), String> {
     missing("window input watch")
 }
 
-pub fn input_key(
-    _window: Handle,
-    _key: &super::super::Key,
-) -> Result<super::super::Delivery, String> {
-    missing("key input")
-}
-
 pub fn input_text(
     _window: Handle,
     _text: &super::super::TextInput,
 ) -> Result<super::super::Delivery, String> {
     missing("text input")
-}
-
-pub fn virtual_key_end(_reason: &str) -> Result<(), String> {
-    missing("the virtual key window")
 }
 
 #[cfg(feature = "diagnostics")]
