@@ -18,15 +18,15 @@ ARCH := arm64
 CFLAGS := -arch $(ARCH) -fmodules -Wall -Werror -O2 $(MINIMUM)
 FRAMEWORKS := -framework ApplicationServices -framework CoreServices
 
-.PHONY: prepare build test test-process-identity test-package-relocation repeat clean
+.PHONY: build-on-darwin build test test-process-identity test-package-relocation repeat clean
 build: $(LIBRARY) $(LIBDIR)/pkgconfig/soksak-process-identity.pc
 
-# The operating system that runs the make. The prepare of pnpm reads it, so a test can name another system.
+# The operating system that runs the make. build-on-darwin reads it, so a test can name another system.
 SYSTEM := $(shell uname -s)
 
 # The prepare script of package.json. pnpm runs the lifecycle scripts of a workspace project without reading its os field, so the
-# prepare reads the system itself: it builds on Darwin and, on any other system, states that the package declares os darwin.
-prepare:
+# target reads the system itself: it builds on Darwin and, on any other system, states that the package declares os darwin.
+build-on-darwin:
 ifeq ($(SYSTEM),Darwin)
 	@$(MAKE) build
 else
