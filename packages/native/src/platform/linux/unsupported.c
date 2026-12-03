@@ -212,11 +212,3 @@ void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupporte
 // host_api_window_objects.h
 void countWhen(const sp_window_objects *expected, uintptr_t handle) { unsupported("countWhen"); }
 void endCountWait(uintptr_t handle) { unsupported("endCountWait"); }
-
-// secret.h
-char *sp_secret_delete(const char *service, const char *account) { unsupported("sp_secret_delete"); }
-char *sp_secret_get(const char *service, const char *account) { unsupported("sp_secret_get"); }
-char *sp_secret_set(const char *service, const char *account, const unsigned char *value, size_t length) {
-    unsupported("sp_secret_set");
-}
-

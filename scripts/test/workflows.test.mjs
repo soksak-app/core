@@ -257,7 +257,8 @@ test('the linux-node job checks the Linux build after it installs the system lib
   assert.ok(libraries >= 0, 'linux-node does not install the system libraries of the Linux build');
   // The shared native library links the pkg-config packages of LINUX_PACKAGES in packages/native/Makefile; each needs its development package.
   for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libx11-dev', 'libxi-dev', 'libx11-xcb-dev', 'libxcb1-dev',
-    'libxcb-composite0-dev', 'libxcb-res0-dev', 'libjson-glib-dev', 'liblz4-dev', 'zlib1g-dev', 'liblcms2-dev']) {
+    'libxcb-composite0-dev', 'libxcb-res0-dev', 'libjson-glib-dev', 'liblz4-dev', 'zlib1g-dev', 'liblcms2-dev',
+    'libsecret-1-dev']) {
     assert.match(list[libraries].text, new RegExp(`\\b${name.replaceAll('.', '\\.')}\\b`), `linux-node does not install ${name}`);
   }
   assert.ok(build > libraries, 'linux-node does not check the Linux build after it installs the system libraries');

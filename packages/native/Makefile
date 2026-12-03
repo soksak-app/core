@@ -662,13 +662,14 @@ test-host-test: build-host-test $(BUILD)/host_test_api_test
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
-# Xlib, XInput2, the XCB extensions, json-glib, and LZ4, zlib and lcms2, which encode the frames of a recording and the colour
-# profile of its stills, and its failure ends make with its message.
+# Xlib, XInput2, the XCB extensions, json-glib, LZ4, zlib and lcms2, which encode the frames of a recording and the colour
+# profile of its stills, and libsecret, which reaches the Secret Service of the secret store, and its failure ends make with its
+# message.
 ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 xi x11-xcb xcb xcb-composite xcb-res json-glib-1.0 liblz4 zlib lcms2 libsecret-1
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
-$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XCB, json-glib, LZ4, zlib and lcms2)
+$(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1, Xlib, XInput2, XCB, json-glib, LZ4, zlib, lcms2 and libsecret)
 endif
 LINUX_LIBS      := $(shell pkg-config --libs $(LINUX_PACKAGES))
 LINUX_SOURCES   := $(wildcard src/platform/linux/*.c)
@@ -752,7 +753,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_observation_test \
   file_drop_test \
   image_frame_test \
-  clipboard_test
+  clipboard_test \
+  secret_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
