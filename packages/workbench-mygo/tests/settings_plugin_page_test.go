@@ -68,14 +68,17 @@ func TestAPluginPageShowsTheDevelopmentBuildBadge(t *testing.T) {
 	}
 }
 
-// registryNeeding is registryOf with the plugin dependencies of the version 1.0.0 of alpha set to the plugin id needed, as the
-// registry index names them (docs/spec/installation.md#registry-index). The dependency is not a sidecar of the manifest.
+// registryNeeding is registryOf with the plugin dependencies of the version 1.0.0 of alpha set to the package of the plugin needed,
+// as the registry index names them (docs/spec/installation.md#registry-index). The dependency is not a sidecar of the manifest.
 func registryNeeding(alpha, needed string) map[string]any {
 	index := registryOf(map[string][]string{"alpha": {"1.0.0"}, "beta": {"1.0.0"}})
 	for _, plugin := range index["plugins"].([]any) {
 		entry := plugin.(map[string]any)
+		if entry["id"] == needed {
+			entry["package"] = "@acme/plugin-" + needed
+		}
 		if entry["id"] == alpha {
-			entry["versions"].([]any)[0].(map[string]any)["plugins"] = map[string]string{needed: "^1.0.0"}
+			entry["versions"].([]any)[0].(map[string]any)["plugins"] = map[string]string{"@acme/plugin-" + needed: "^1.0.0"}
 		}
 	}
 	return index
