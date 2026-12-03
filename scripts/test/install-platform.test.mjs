@@ -43,3 +43,13 @@ test("the Linux install of the workspace leaves out every project of native/darw
   assert.deepEqual(installArguments(projects, "linux").filter((arg) => arg.startsWith("--filter=")),
     darwinOnly.map((name) => `--filter=!${name}`));
 });
+
+test("make install installs the workspace for the operating system of the machine through the install of one platform", { timeout: 1000 }, () => {
+  const makefile = readFileSync(join(ROOT, "Makefile"), "utf8");
+  const recipe = makefile.split("\n\n").find((block) => block.startsWith("install:"));
+  assert.ok(recipe, "the Makefile has no install target");
+  const commands = recipe.split("\n").slice(1).map((line) => line.trim());
+  assert.ok(commands.some((line) => line.includes('node scripts/install-platform.mjs "$$(node -p process.platform)"')),
+    `make install does not install through scripts/install-platform.mjs with the platform of the machine: ${commands.join(" | ")}`);
+  assert.ok(!commands.some((line) => /\bpnpm install\b/.test(line)), `make install runs pnpm install directly: ${commands.join(" | ")}`);
+});
