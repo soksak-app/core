@@ -1151,8 +1151,9 @@ const dragStepCallback = "mouseDragged:"
 // workbenchDrag runs deliver, which delivers the drag of plan as native input, on a window without a main page. ask reaches the
 // workbench, which records the position of the boundary from diagnostics.drag to diagnostics.drag.end, and listen gives the steps of
 // the main thread. The reply of deliver gains boundary and handled, the milliseconds from the entry of each step to the return of
-// its callback. The record ends after a failed delivery and after a failed diagnostics.drag too, so a next drag can start.
-func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawMessage, error), listen func(func(StepRecord)) func(),
+// its callback. The record ends after a failed delivery, after a failed diagnostics.drag and after a listen that cannot start the
+// recording of the steps too, so a next drag can start.
+func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawMessage, error), listen func(func(StepRecord)) (func(), error),
 	deliver func() (map[string]any, error)) (map[string]any, error) {
 	if _, err := ask("diagnostics.drag", map[string]any{"axis": plan.Axis, "line": plan.Line}); err != nil {
 		// The workbench may have started its record before the request failed, so the record ends here too.
@@ -1160,11 +1161,15 @@ func workbenchDrag(plan dragPlan, ask func(method string, params any) (json.RawM
 		return nil, errors.Join(err, endErr)
 	}
 	handled := []float64{}
-	end := listen(func(step StepRecord) {
+	end, err := listen(func(step StepRecord) {
 		if step.Callback == dragStepCallback {
 			handled = append(handled, math.Round(float64(step.Return-step.Entry)/1e5)/10)
 		}
 	})
+	if err != nil {
+		_, endErr := ask("diagnostics.drag.end", nil)
+		return nil, errors.Join(fmt.Errorf("step records: %w", err), endErr)
+	}
 	result, err := deliver()
 	end()
 	raw, endErr := ask("diagnostics.drag.end", nil)

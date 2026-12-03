@@ -36,10 +36,11 @@ func writeStepRecord(record StepRecord) {
 }
 
 // stepRecording runs the recording of the framework while the policy stores the step records or a listener hears them, because
-// a recording costs a drain of its records and a time reading in each step.
+// a recording costs a drain of its records and a time reading in each step. A recording that the framework cannot start is an
+// error record of the place step records, or the error of the listen that started it.
 type stepRecording struct {
 	mu      sync.Mutex
-	start   func(report func(StepRecord), lost func(uint64)) (flush, stop func())
+	start   func(report func(StepRecord), lost func(uint64)) (flush, stop func(), err error)
 	enabled func() bool
 	lost    func(uint64)
 	running bool
@@ -49,7 +50,7 @@ type stepRecording struct {
 	listener func(StepRecord)
 }
 
-func newStepRecording(start func(func(StepRecord), func(uint64)) (func(), func()), enabled func() bool, lost func(uint64)) *stepRecording {
+func newStepRecording(start func(func(StepRecord), func(uint64)) (func(), func(), error), enabled func() bool, lost func(uint64)) *stepRecording {
 	return &stepRecording{start: start, enabled: enabled, lost: lost}
 }
 
@@ -57,42 +58,66 @@ func newStepRecording(start func(func(StepRecord), func(uint64)) (func(), func()
 func (r *stepRecording) sync() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	on := r.enabled() || r.listener != nil
-	switch {
-	case on && !r.running:
-		r.begin()
-	case !on && r.running:
-		r.halt()
+	if err := r.follow(); err != nil {
+		LogError("step records", err)
 	}
 }
 
-// listen gives each step to report until the returned function returns, which has reported the last step before it. A running
-// recording ends for each change of the listener, because only the end of a recording drains what the main thread recorded.
-func (r *stepRecording) listen(report func(StepRecord)) (end func()) {
-	r.relisten(report)
-	return func() { r.relisten(nil) }
+// follow starts or stops the recording as the policy and the listener ask, and returns the error of a start that failed. r.mu is
+// held.
+func (r *stepRecording) follow() error {
+	on := r.enabled() || r.listener != nil
+	switch {
+	case on && !r.running:
+		return r.begin()
+	case !on && r.running:
+		r.halt()
+	}
+	return nil
 }
 
-func (r *stepRecording) relisten(report func(StepRecord)) {
+// listen gives each step to report until the returned function returns, which has reported the last step before it. A running
+// recording ends for each change of the listener, because only the end of a recording drains what the main thread recorded. It
+// returns the error of a recording that cannot start, and then report hears nothing.
+func (r *stepRecording) listen(report func(StepRecord)) (end func(), err error) {
+	if err := r.relisten(report); err != nil {
+		return nil, err
+	}
+	return func() {
+		if err := r.relisten(nil); err != nil {
+			LogError("step records", err)
+		}
+	}, nil
+}
+
+func (r *stepRecording) relisten(report func(StepRecord)) error {
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	if r.running {
 		r.halt()
 	}
 	r.listener = report
-	r.mu.Unlock()
-	r.sync()
+	err := r.follow()
+	if err != nil {
+		r.listener = nil
+	}
+	return err
 }
 
-// begin starts the recording. r.mu is held.
-func (r *stepRecording) begin() {
+// begin starts the recording and returns the error of the framework when it cannot. r.mu is held.
+func (r *stepRecording) begin() error {
 	listener := r.listener
-	r.drain, r.end = r.start(func(record StepRecord) {
+	drain, end, err := r.start(func(record StepRecord) {
 		writeStepRecord(record)
 		if listener != nil {
 			listener(record)
 		}
 	}, r.lost)
-	r.running = true
+	if err != nil {
+		return err
+	}
+	r.drain, r.end, r.running = drain, end, true
+	return nil
 }
 
 // flush returns after the records of the steps that returned before it were written, so a flush of the event log holds them.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-26: Go host library의 framework port의 `RecordSteps`가 오류를 돌려준다. host는 시작할 수 없는 step 기록의 오류를 place `step records`의 `error` record로 쓰고, listen은 그 오류를 돌려주며, main page 없는 `diagnostics.drag`는 그 오류로 실패한다. Wails framework adapter는 실행되지 않은 step을 lost로 세는 대신 없는 platform의 오류를 돌려준다. 검증: Linux에서 `packages/host/wailsv3/tests/`의 13개 test가 통과하고 record test는 `no platform implementation is registered`를 밝힌다. host library의 step 기록 test와 drag test가 통과한다.
 - F1798-24: `make check-linux-build`는 `soksak-linux.pc`를 읽는 Rust host library를 검사하기 전에 공유 native library를 build한다. CI의 `linux-node` job은 library가 link하는 Xlib, XInput2, XCB extension, json-glib의 development package를 설치하고, 어떤 Linux build도 link하지 않는 GTK 4와 WebKitGTK 6.0은 더 이상 설치하지 않는다. 검증: `scripts/test/workflows.test.mjs`는 변경 전에 실패했고 변경 후 30개 모두 통과한다. `make check-linux-build`는 실행 전에 `soksak-linux.pc`가 없어도 통과한다.
 - F1798-20-8: Linux test `frame_clock_presentation_test`가 Xvfb에서 toplevel frame clock의 `after-paint`가 WebKitWebView의 DOM change를 보이는지 측정한다. rendering update가 진행 중일 때 시작한 change에서는 script reply 후 두 개의 `after-paint`가 이전 color를 보이므로, Linux host의 presentation wait는 WebKit fork patch가 주는 다음 presentation update의 끝을 필요로 한다.
 - F1798-20-2: 공유 native library는 root에 host API 선언과 공유 header를, `src/platform/darwin/`에 macOS 구현을 둔 package `packages/native`다. Process identity library는 같은 배치에 npm 이름이 바뀌지 않은 `packages/process-identity`다. `scripts/check-platform-files.mjs`는 두 package를 검사하며 `platform/<os>/` 밖의 Objective-C source와 C 파일의 OS include와 OS 조건을 보고한다.

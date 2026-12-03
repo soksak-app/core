@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	adapter "github.com/soksak-app/core/packages/host/wailsv3/src"
 )
 
@@ -70,21 +71,32 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 
 // The fork of Wails runs every step of the main thread on a worker while the main thread waits, so a step that the host requests holds
 // the main thread from its entry to its return; the adapter records each such step, named after the host function that requested
-// it, while a recording runs.
+// it, while a recording runs. The adapter times a step with the clock of the registered platform, so without a registered platform
+// the recording does not start and returns the error of the platform.
 // contract: wailsv3.framework.records-the-steps-of-the-host
 func TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests(t *testing.T) {
+	_, platformErr := platform.Current()
 	var records []host.StepRecord
 	lost := uint64(0)
 	// A record and a lost count each end the wait, so a recording that loses the step fails with its count instead of waiting
 	// without end.
 	reported := make(chan struct{}, 2)
-	flush, stop := (adapter.Framework{}).RecordSteps(func(record host.StepRecord) {
+	flush, stop, err := (adapter.Framework{}).RecordSteps(func(record host.StepRecord) {
 		records = append(records, record)
 		reported <- struct{}{}
 	}, func(count uint64) {
 		lost += count
 		reported <- struct{}{}
 	})
+	if platformErr != nil {
+		if err == nil || err.Error() != platformErr.Error() {
+			t.Fatalf("without a registered platform the recording returned %v, want the error %q of the platform", err, platformErr)
+		}
+		return
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 	(adapter.Framework{}).Step(func() {})
 	// The record is reported without a flush, so the log receives it while the recording runs.
 	<-reported

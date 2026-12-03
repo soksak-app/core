@@ -289,7 +289,7 @@ func TestAFailedDragRequestStillEndsTheWorkbenchRecord(t *testing.T) {
 			return nil, refused
 		}
 		return json.RawMessage(`{"boundary":[]}`), nil
-	}, func(func(StepRecord)) func() { return func() {} }, func() (map[string]any, error) {
+	}, func(func(StepRecord)) (func(), error) { return func() {}, nil }, func() (map[string]any, error) {
 		delivered = true
 		return map[string]any{}, nil
 	})

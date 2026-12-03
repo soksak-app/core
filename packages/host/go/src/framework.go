@@ -23,8 +23,9 @@ type Framework interface {
 	MainPage() bool
 	// RecordSteps has the main thread record its steps until stop returns, when the framework hands the callbacks of the
 	// main thread to a worker; otherwise it returns nil for both. report and lost run on a goroutine of the framework, and flush
-	// returns after report ran for each step that returned before flush was called.
-	RecordSteps(report func(StepRecord), lost func(uint64)) (flush, stop func())
+	// returns after report ran for each step that returned before flush was called. It returns the error when it cannot record
+	// the steps, and then no recording runs.
+	RecordSteps(report func(StepRecord), lost func(uint64)) (flush, stop func(), err error)
 	// RegisteredCallbacks is how many callbacks the framework registered with the native side and never frees, 0 for a
 	// framework without such a limit.
 	RegisteredCallbacks() int64

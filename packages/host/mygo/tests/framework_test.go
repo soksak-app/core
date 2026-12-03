@@ -172,13 +172,16 @@ func TestAStepAndAPostOfTheAdapterAreNamedAfterTheirCaller(t *testing.T) {
 	framework := adapter.NewFramework(&support.SceneWorkbench{})
 	var mu sync.Mutex
 	senders := []string{}
-	flush, stop := framework.RecordSteps(func(step host.StepRecord) {
+	flush, stop, err := framework.RecordSteps(func(step host.StepRecord) {
 		if step.Kind == "closure" {
 			mu.Lock()
 			senders = append(senders, step.Callback)
 			mu.Unlock()
 		}
 	}, func(lost uint64) { t.Errorf("the recording lost %d steps", lost) })
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer stop()
 	stepOfTheHost(framework)
 	done := make(chan struct{})

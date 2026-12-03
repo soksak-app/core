@@ -83,12 +83,12 @@ func stepCaller() string {
 
 // RecordSteps has the steps that the host hands to the main thread recorded and given to report until stop returns; flush returns
 // after report received each step that returned before it. A step that the platform clock could not time, or that found the
-// queue full, is counted to lost.
-func (Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) (flush, stop func()) {
+// queue full, is counted to lost. The steps are timed with the clock of the registered platform, so without a registered platform
+// RecordSteps returns its error and records nothing.
+func (Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) (flush, stop func(), err error) {
 	system, err := platform.Current()
 	if err != nil {
-		lost(1)
-		return func() {}, func() {}
+		return nil, nil, err
 	}
 	queue := make(chan stepMessage, stepQueueSize)
 	done := make(chan struct{})
@@ -127,5 +127,5 @@ func (Framework) RecordSteps(report func(host.StepRecord), lost func(uint64)) (f
 		steps.mu.Unlock()
 		<-done
 	}
-	return flush, stop
+	return flush, stop, nil
 }
