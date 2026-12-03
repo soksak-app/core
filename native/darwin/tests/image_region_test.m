@@ -1894,6 +1894,12 @@ int main(int argc, char **argv) { @autoreleasepool {
             : NSHeight(window.contentView.bounds) - directContentPoint15.y;
         check(sp_input_pointer(window, directContentPoint15.x, directY15, 1, 0, 0, 0) == SP_INPUT_DELIVERED,
             @"press focus: direct pointer phase one is delivered");
+        // The focus command of the page can arrive before the main queue turn in which the region takes back the responder that
+        // the press passthrough gave the page web view: the command runs here, before the run loop turns again.
+        sp_region_focus(region15);
+        check(window.firstResponder == (NSResponder *)region15,
+            [NSString stringWithFormat:@"press focus: a page command that arrives before the next main queue turn focuses the region (responder %@)",
+                NSStringFromClass(window.firstResponder.class)]);
         eventWait(@"the direct press reaches the focus command of the page", ^BOOL { return focusHandler15.count > 0; });
         check(focusHandler15.count == 1,
             [NSString stringWithFormat:@"press focus: the direct press reaches its asynchronous page command once (got %lu)",

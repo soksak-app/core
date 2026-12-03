@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1808: image region은 press 중에 focus 호출이 오면 press passthrough의 responder를 바로 되찾는다.
 - F1806: core 0.0.66을 릴리즈했다.
 - F1807: activation 시험은 activity state 대기의 completion이 돌기 전에 key window를 옮긴다.
 - F1806-1: 버전 0.0.66을 선언한다.

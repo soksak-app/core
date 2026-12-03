@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1808: An image region takes back the responder of the press passthrough at once when its focus call arrives during the press.
 - F1806: Core 0.0.66 is released.
 - F1807: The activation test moves the key window before the completion of the activity state wait runs.
 - F1806-1: Declare version 0.0.66.

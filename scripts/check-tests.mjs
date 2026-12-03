@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1808",
+    implementation: [{ file: "native/darwin/src/image_region.m", symbol: "if ([view takeBackPassthroughResponder]) return;" }],
+    tests: [{ file: "native/darwin/tests/image_region_test.m", id: "press focus: a page command that arrives before the next main queue turn focuses the region" }],
+    expected: "A focus call for an image region during its own press takes back the responder of the press passthrough at once.",
+    levels: ["unit"],
+  },
+  {
     id: "F1807",
     implementation: [{ file: "native/darwin/tests/input_activate_test.m", symbol: "[super _doAfterActivityStateUpdate:^{" }],
     tests: [{ file: "native/darwin/tests/input_activate_test.m", id: "a window that loses key status before the state is applied reports lost" }],

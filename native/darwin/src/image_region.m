@@ -968,6 +968,13 @@ static void spEnsurePressOriginMonitor(void) {
     return result;
 }
 
+// Takes back the first responder that the press passthrough gave the page web view while this region kept its focus. It runs in
+// the main queue turn after the resignation, and earlier when the focus command of the page arrives before that turn.
+- (BOOL)takeBackPassthroughResponder {
+    if (self.closed || !self.window || self.window.firstResponder == self || !self.hasFocus) return NO; // silent: a closed or detached region, a region that holds the responder or a region without focus has no responder to take back, and sp_region_focus then gives the keyboard through the surface
+    return [self.window makeFirstResponder:self];
+}
+
 - (BOOL)handleResignFirstResponder {
     NSString *before = [self inputState];
     [self commitPending];
@@ -982,11 +989,7 @@ static void spEnsurePressOriginMonitor(void) {
             // responder back
             // itself. It runs right after the same event handling so that keyboard input is not delivered to the
             // page.
-            dispatch_async(dispatch_get_main_queue(), ^{
-                if (!self.closed && self.window && self.window.firstResponder != self && self.hasFocus) {
-                    [self.window makeFirstResponder:self];
-                }
-            });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self takeBackPassthroughResponder]; });
             return result;
         }
         if (pressed != nil) {
@@ -1996,6 +1999,10 @@ void sp_region_focus(void *handle) {
     SPImageRegion *view = (SPImageRegion *)handle;
     NSWindow *window = view.window;
     if (!window) return;
+    // A region keeps its focus while another view holds the responder only through the press passthrough of its own press
+    // (handleResignFirstResponder), so it takes the responder back at once: the wait for the release would leave the keyboard with
+    // the page web view until the release.
+    if ([view takeBackPassthroughResponder]) return;
     // The keyboard of a surface waits for the release of an open press. A program with regions and no surfaces has no such wait.
     if (sp_surface_region_focus) sp_surface_region_focus(view);
     else [window makeFirstResponder:view];
