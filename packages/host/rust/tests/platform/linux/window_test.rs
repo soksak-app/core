@@ -3,6 +3,7 @@
 
 use super::gtk_window::TestWindow;
 
+#[cfg(feature = "diagnostics")]
 /// The framework window of a real GtkWindow, as the framework adapter gives it to the host.
 fn framework_window(window: &TestWindow) -> soksak_host::framework::Window {
     use soksak_host::framework::AppHandle;
@@ -56,6 +57,7 @@ pub fn a_window_is_on_screen_while_it_is_shown() -> Result<(), String> {
 
 // The window numbers are the X window of the window first and then the X windows of its transient windows; a window without an X
 // window has none, which is an error.
+#[cfg(feature = "diagnostics")]
 pub fn the_window_numbers_name_the_window_and_its_transient_windows() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);

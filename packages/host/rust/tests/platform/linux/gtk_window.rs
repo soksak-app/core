@@ -13,10 +13,12 @@ unsafe extern "C" {
     fn gtk_container_add(container: *mut c_void, widget: *mut c_void);
     fn gtk_window_move(window: *mut c_void, x: c_int, y: c_int);
     fn gtk_window_set_default_size(window: *mut c_void, width: c_int, height: c_int);
+    #[cfg(feature = "diagnostics")]
     fn gtk_window_set_transient_for(window: *mut c_void, parent: *mut c_void);
     fn gtk_widget_show_all(widget: *mut c_void);
     fn gtk_widget_hide(widget: *mut c_void);
     fn gtk_widget_destroy(widget: *mut c_void);
+    #[cfg(feature = "diagnostics")]
     fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
     fn gtk_window_is_active(window: *mut c_void) -> c_int;
 }
@@ -24,6 +26,7 @@ unsafe extern "C" {
 #[link(name = "gdk-3")]
 unsafe extern "C" {
     fn gdk_set_allowed_backends(backends: *const c_char);
+    #[cfg(feature = "diagnostics")]
     fn gdk_x11_window_get_xid(window: *mut c_void) -> c_ulong;
     fn gdk_event_get_keyval(event: *const c_void, keyval: *mut c_uint) -> c_int;
 }
@@ -31,6 +34,7 @@ unsafe extern "C" {
 #[link(name = "glib-2.0")]
 unsafe extern "C" {
     fn g_main_context_iteration(context: *mut c_void, may_block: c_int) -> c_int;
+    #[cfg(feature = "diagnostics")]
     fn g_main_context_wakeup(context: *mut c_void);
 }
 
@@ -150,6 +154,7 @@ impl TestWindow {
         unsafe { gtk_widget_hide(self.window as *mut c_void) };
     }
 
+    #[cfg(feature = "diagnostics")]
     /// Makes the window transient for parent, as a dialog of parent.
     pub fn transient_for(&self, parent: &TestWindow) {
         // SAFETY: both windows are alive.
@@ -158,6 +163,7 @@ impl TestWindow {
         };
     }
 
+    #[cfg(feature = "diagnostics")]
     /// The X window number of the realized window.
     pub fn number(&self) -> isize {
         // SAFETY: the window is realized, so it has a GdkWindow of the X11 backend.
@@ -198,6 +204,7 @@ pub fn wait_until<T>(mut ready: impl FnMut() -> Option<T>) -> T {
     }
 }
 
+#[cfg(feature = "diagnostics")]
 /// Wakes the default GLib main context, so a wait_until of the main thread checks its condition again after another thread changed
 /// it.
 pub fn wake() {

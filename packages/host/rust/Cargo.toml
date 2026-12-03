@@ -81,12 +81,11 @@ path = "tests/platform/darwin/system/folder_identity_test.rs"
 
 # GTK and the shared native library run on the main thread of the process, so the tests of the Linux module run there (harness =
 # false) with real GTK windows; they need an X11 display, which xvfb-run gives them. The window numbers and the still exist only in
-# a diagnostic build, so the target needs that build. The target holds its tests only on Linux.
+# a diagnostic build, so the target holds their tests only in that build. The target holds its tests only on Linux.
 [[test]]
 name = "linux_platform_test"
 path = "tests/platform/linux/linux_test.rs"
 harness = false
-required-features = ["diagnostics"]
 
 # The start of the process reads the arguments of the process, so this target runs its test without the harness, whose arguments the
 # start would refuse, and the test runs the start in a child of the same binary without arguments; it answers --list and --exact as

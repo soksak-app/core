@@ -5,7 +5,7 @@
 
 use soksak_host_test_support::main_thread::{self, MainTest};
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
 #[path = "capture_test.rs"]
 mod capture_test;
 #[cfg(target_os = "linux")]
@@ -35,19 +35,20 @@ fn window_tests() -> Vec<MainTest> {
         ("a_window_is_on_screen_while_it_is_shown", || {
             on_display(window_test::a_window_is_on_screen_while_it_is_shown)
         }),
-        (
-            "the_window_numbers_name_the_window_and_its_transient_windows",
-            || {
-                on_display(
-                    window_test::the_window_numbers_name_the_window_and_its_transient_windows,
-                )
-            },
-        ),
     ]
 }
 
-/// The tests of the still capture.
-#[cfg(target_os = "linux")]
+/// The tests of the window numbers, which exist only in a diagnostic build.
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+fn window_number_tests() -> Vec<MainTest> {
+    vec![(
+        "the_window_numbers_name_the_window_and_its_transient_windows",
+        || on_display(window_test::the_window_numbers_name_the_window_and_its_transient_windows),
+    )]
+}
+
+/// The tests of the still capture, which exists only in a diagnostic build.
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn capture_tests() -> Vec<MainTest> {
     vec![(
         "a_still_off_the_main_thread_writes_the_image_of_the_window",
@@ -71,10 +72,22 @@ fn input_tests() -> Vec<MainTest> {
     ]
 }
 
-/// The tests of the target.
-#[cfg(target_os = "linux")]
+/// The tests of the target in a diagnostic build.
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn tests() -> Vec<MainTest> {
-    [window_tests(), capture_tests(), input_tests()].concat()
+    [
+        window_tests(),
+        window_number_tests(),
+        capture_tests(),
+        input_tests(),
+    ]
+    .concat()
+}
+
+/// The tests of the target in a build without diagnostics.
+#[cfg(all(target_os = "linux", not(feature = "diagnostics")))]
+fn tests() -> Vec<MainTest> {
+    [window_tests(), input_tests()].concat()
 }
 
 /// Another system has no tests in this target.
