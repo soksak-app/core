@@ -70,12 +70,16 @@ impl port::Framework for Framework {
         let _ = service::post(Box::new(|cx: &mut App| cx.quit()));
     }
 
+    /// The user configuration directory of the system, which `dirs` reads as the path API of Tauri does.
     fn config_dir(&self) -> port::Result<PathBuf> {
-        crate::platform::config_dir().map_err(port::Error::from)
+        dirs::config_dir().ok_or_else(|| {
+            port::Error::from("the system names no configuration directory of the user")
+        })
     }
 
     fn home_dir(&self) -> port::Result<PathBuf> {
-        crate::platform::home_dir().map_err(port::Error::from)
+        dirs::home_dir()
+            .ok_or_else(|| port::Error::from("the system names no home directory of the user"))
     }
 
     fn choose_folder(&self, window: &port::Window, title: &str) -> port::Result<Option<PathBuf>> {
@@ -83,9 +87,11 @@ impl port::Framework for Framework {
             .ok_or_else(|| port::Error::from(format!("window {} is not open", window.label())))?
             .window_handle() as usize;
         let title = title.to_string();
-        service::on_main(move || crate::platform::choose_folder(parent as *mut c_void, &title))
-            .map_err(port::Error::from)?
-            .map_err(port::Error::from)
+        service::on_main(move || {
+            crate::platform::current().choose_folder(parent as *mut c_void, &title)
+        })
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
     }
 
     fn save_file(
@@ -100,7 +106,7 @@ impl port::Framework for Framework {
         let name = name.to_string();
         let directory = directory.map(std::path::Path::to_path_buf);
         service::on_main(move || {
-            crate::platform::save_file(parent as *mut c_void, &name, directory)
+            crate::platform::current().save_file(parent as *mut c_void, &name, directory)
         })
         .map_err(port::Error::from)?
         .map_err(port::Error::from)
@@ -108,7 +114,7 @@ impl port::Framework for Framework {
 
     fn set_menu(&self, menus: Vec<soksak_host::menu::Menu>) -> port::Result<()> {
         let app = application();
-        service::on_main(move || crate::menu::set_menu(&app, menus))
+        service::on_main(move || crate::platform::current().set_menu(&app, menus))
             .map_err(port::Error::from)?
             .map_err(port::Error::from)
     }
@@ -229,13 +235,10 @@ fn open_window(
     let record = Arc::new(Record::new(options.label.clone()));
     let created = handle
         .update(cx, |_shell, window, _cx| {
-            let view = crate::platform::main_webview(
-                window,
-                app.clone(),
-                &options.label,
-                options.background,
-            );
-            let window = crate::platform::ns_window_of(window);
+            let platform = crate::platform::current();
+            let view =
+                platform.main_webview(window, app.clone(), &options.label, options.background);
+            let window = platform.native_window(window);
             (view, window)
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;
