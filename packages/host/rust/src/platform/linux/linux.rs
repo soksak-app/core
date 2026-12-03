@@ -58,6 +58,9 @@ mod input_test;
 mod layout;
 #[path = "login_shell.rs"]
 mod login_shell;
+#[cfg(test)]
+#[path = "login_shell_test.rs"]
+mod login_shell_test;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
 #[path = "mouse_buttons.rs"]

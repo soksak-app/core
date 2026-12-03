@@ -868,6 +868,13 @@ type Platform interface {
 	// (docs/spec/hosts.md, main thread of the Wails host). The start of the library calls it before any native call.
 	RequireMainThread() error
 
+	// SelectDisplayBackend selects the display backend of the toolkit before the framework initializes it, which the run of the
+	// framework does (docs/spec/hosts.md#x11-display).
+	SelectDisplayBackend() error
+	// CheckDisplay checks the display that the framework opened, after it initialized the toolkit and before the host opens a
+	// window (docs/spec/hosts.md#x11-display).
+	CheckDisplay() error
+
 	// InstantWindowResize makes the window zoom and the animated resize end within one screen update.
 	// Call it before creating a window.
 	InstantWindowResize() error

@@ -18,6 +18,7 @@ import (
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/darwin"
+	_ "github.com/soksak-app/core/packages/host/go/src/platform/linux"
 	_ "github.com/soksak-app/core/packages/host/go/src/platform/windows"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	"github.com/soksak-app/core/packages/sok/go/src"
@@ -99,6 +100,11 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	// The darwin layer runs each native call and each callback through the main-thread functions of the framework adapter, so the
 	// start fails when one is missing instead of running them on another thread (docs/spec/hosts.md, main thread of the Wails host).
 	if err := system.RequireMainThread(); err != nil {
+		return nil, err
+	}
+	// The display backend is selected before the framework initializes its toolkit, which its run does
+	// (docs/spec/hosts.md#x11-display).
+	if err := system.SelectDisplayBackend(); err != nil {
 		return nil, err
 	}
 	// The window zoom animation moves only the window frame, and the web document follows it. This shortens that duration before AppKit
@@ -365,6 +371,12 @@ func (s *Session) Started() []func() {
 	host := s.host
 	return []func(){
 		func() {
+			// The display that the framework opened is checked before the host uses it; a display that the host cannot use ends the
+			// application (docs/spec/hosts.md#x11-display).
+			if err := system.CheckDisplay(); err != nil {
+				StartupFailure("display", err, os.Exit)
+				return
+			}
 			RecordAppEvent("started")
 			close(s.started)
 			// When the notification center cannot be used, the application does not start (docs/spec/hosts.md).

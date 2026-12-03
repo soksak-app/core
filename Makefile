@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -392,11 +392,11 @@ check-windows-build: copy-sok-json
 check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
 	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@for package in go wailsv3 mygo; do \
-	  toolkit=; if [ "$$package" = wailsv3 ]; then toolkit=gtk3; fi; \
+	  toolkit=; if [ "$$package" = wailsv3 ]; then toolkit="purego gtk3"; fi; \
 	  for diagnostic in '' diagnostics; do \
 	    tags=$$(echo $$toolkit $$diagnostic); \
-	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"}"; \
-	    (cd packages/host/$$package && GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"} with CGO_ENABLED=0"; \
+	    (cd packages/host/$$package && CGO_ENABLED=0 GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
 	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
 	  done; \
 	done
@@ -416,8 +416,8 @@ check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-
 	@echo "START: window race fixture of the Tauri framework adapter cargo check"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-window-race
 	@echo "PASS: window race fixture of the Tauri framework adapter for linux"
-	@echo "START: Wails application GOOS=linux go build -tags \"gtk3 $(WAILS_DEBUG_TAGS)\""
-	@GOOS=linux go build -C apps/wailsv3 -tags "gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "START: Wails application GOOS=linux go build -tags \"purego gtk3 $(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 GOOS=linux go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"
 	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
 	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
@@ -451,6 +451,19 @@ test-rust-linux: check-cargo build-native
 	@echo "START: Rust host library Linux platform tests under Xvfb"
 	@xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env $(CARGO_ENV) node scripts/rust-tests.mjs --manifest packages/host/rust/Cargo.toml --package soksak-host --features diagnostics --test-target test:linux_platform_test
 	@echo "PASS: Rust host library Linux platform tests under Xvfb"
+
+# Runs the tests of the Linux module of the Go host library on an Xvfb display. The module loads the shared native library by its
+# soname through purego, so the test binary carries the folder of the pkg-config package soksak-linux as its run path
+# (docs/spec/hosts.md#linux-state).
+test-go-linux: build-native
+	@test "$$(uname -s)" = Linux || { echo "test-go-linux runs the Linux implementation of the Go host library on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@command -v xvfb-run >/dev/null || { echo "xvfb-run is missing; install xvfb" >&2; exit 1; }
+	@echo "START: Go host library Linux platform tests under Xvfb"
+	@for diagnostic in '' diagnostics; do \
+	  xvfb-run --auto-servernum --server-args="-screen 0 1280x800x24" env CGO_ENABLED=0 go test -C packages/host/go $${diagnostic:+-tags $$diagnostic} \
+	    -ldflags "-r $$(dirname "$$(pkg-config --variable=shared_library soksak-linux)")" ./src/platform/linux/ || exit 1; \
+	done
+	@echo "PASS: Go host library Linux platform tests under Xvfb"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. The host tests run on macOS and Linux and not on Windows

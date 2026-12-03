@@ -226,6 +226,13 @@ func (implementation) RequireMainThread() error {
 	return unsupported("main-thread functions")
 }
 
+// SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
+func (implementation) SelectDisplayBackend() error { return nil }
+
+// CheckDisplay checks nothing: Windows has one window system, so the display that the framework opened is the one that the host
+// needs.
+func (implementation) CheckDisplay() error { return nil }
+
 func (implementation) InstantWindowResize() error {
 	return unsupported("window resize animation")
 }
