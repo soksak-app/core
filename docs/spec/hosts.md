@@ -611,6 +611,16 @@ On macOS each application runs from an application bundle, because the operating
 
 All four macOS application bundle build targets assemble the new bundle beside the target bundle and replace the target bundle with one rename, so a launch finds either the complete earlier signed bundle or the complete new one, never a bundle whose files no longer match its signature. Preparation (`scripts/platform/darwin/prepare-app-bundle.mjs`) creates the staging bundle `<folder>/.staging/<name>.app` of the target bundle `<folder>/<name>.app` anew, on the same file system, with a new `Contents` directory; the build writes the executables, the libraries and the Info.plist into the staging bundle and signs it ad hoc. Installation (`--install`) then verifies the signature of the staging bundle with `codesign --verify --deep --strict`, exchanges the staging bundle and the target bundle with one `renamex_np` with `RENAME_SWAP` (one `rename` when no target bundle exists) through `native/darwin/build/sok-swap-bundle`, removes the earlier bundle from the staging path and registers the target bundle with LaunchServices. Neither step writes into the target bundle. Preparation and installation check the target bundle first: if a process is executing from that bundle, they fail with the process PID and exact bundle path before they change anything. Run builds from the intended verification checkout and do not direct a build at a bundle used by a running application.
 
+## Workbench implementations
+
+Each row is one implementation of the workbench; [workbench conformance](host-parity.md#workbench-conformance) states the rules that hold the rows to one contract, and its checks read this table. A row names the packages of the implementation, its language and the applications that show it. The locations that a check reads in a package (sources, tests, the host-call table, the component files and the declaration copies) follow from the package layout of its language.
+
+| Workbench | Packages | Language | Applications |
+| --- | --- | --- | --- |
+| page | `packages/workbench`, `packages/soksak` | JavaScript | `wailsv3`, `tauriv2` |
+| mygo | `packages/workbench-mygo` | Go | `mygo` |
+| gpuikit | `packages/workbench-gpuikit` | Rust | `gpuikit` |
+
 ## mygo host
 
 The mygo host is a third host, on the framework mygo. It draws the workbench in native UI, so a window runs without a main page. This section states the mygo host; [features](../features.md) records its implementation and each change of the Wails and the Tauri host that it needs. The [performance goals](#performance-goals) bound its costs.
