@@ -3162,9 +3162,6 @@ mod depends_on_tests;
 mod section_rules_tests;
 
 #[cfg(test)]
-#[path = "manifest_schema_secret_test.rs"]
-mod schema_secret_tests;
-#[cfg(test)]
 #[path = "manifest_setup_status_test.rs"]
 mod setup_status_tests;
 

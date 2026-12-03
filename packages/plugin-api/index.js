@@ -654,7 +654,7 @@ function checkSettingItem(where, item, core, declared) {
     throw new Error(`${where}: default must be a theme name`);
   }
   if (item.component === "Number" || item.component === "Slider") {
-    if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string")) {
+    if (item.component === "Slider" && (!Number.isInteger(item.step) || typeof item.unit !== "string" || item.unit === "")) {
       throw new Error(`${where}: component Slider needs an integer step and a unit`);
     }
     if (!Number.isInteger(item.min) || !Number.isInteger(item.max) || item.min >= item.max ||

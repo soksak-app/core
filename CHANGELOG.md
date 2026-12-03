@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1793: The plugin API refuses a Slider whose unit is empty, as the Go and Rust readers of sok do, and the shared manifest cases hold the empty unit and the schema keyword `secret`.
 - F1791-1: Declare version 0.0.64.
 - F1790: The plugin status names each dependency by its plugin id, so the button that installs a missing dependency installs it.
 - F1787-2: Core 0.0.63 is released.

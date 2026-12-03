@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1793: plugin API는 sok의 Go와 Rust reader처럼 단위가 빈 Slider를 거부하고, 공유 manifest case가 빈 단위와 schema keyword `secret`을 담는다.
 - F1791-1: 버전 0.0.64를 선언한다.
 - F1790: plugin 상태는 각 의존을 plugin id로 가리키므로, 빠진 의존을 설치하는 버튼이 그것을 설치한다.
 - F1787-2: core 0.0.63이 릴리즈됐다.
