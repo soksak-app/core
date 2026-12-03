@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { alignClocks, clockNanoseconds, idleSpan } from "../idle-window.mjs";
+import { alignClocks, clockNanoseconds, idleSpan, outsideEvents } from "../idle-window.mjs";
 
 // A Mach timebase of 125/3, as on Apple silicon: one tick is 41.67 ns.
 const NUMERATOR = 125, DENOMINATOR = 3;
@@ -83,4 +83,26 @@ test("an empty span or a record without mono_ns is an error", { timeout: 1000 },
   assert.throws(() => idleSpan({ refreshes: [], events: [], from: START, to: START }), /is empty/);
   assert.throws(() => idleSpan({ refreshes: [], events: [{ layer: "host", event: "host.frame.step", seq: 7 }], from: START, to: START + 1n }),
     /the host.frame.step record at seq 7 has mono_ns undefined/);
+});
+
+const record = (ns, event, fields = {}) => ({ event, mono_ns: Number(ns), fields });
+
+test("a turn that the spinning watch of HIToolbox runs in the span marks it, and a due turn of another timer does not", { timeout: 1000 }, () => {
+  const from = START, after = START + 4_000_000_000n;
+  const watch = record(START + 3_500_000_000n, "native.main.due",
+    { timers: ["___ZL28DetectUnresponsiveMainThreadv_block_invoke"], entry_ns: String(START + 3_500_000_000n) });
+  const other = record(START + 1_000_000_000n, "native.main.due", { timers: ["other"], entry_ns: String(START + 1_000_000_000n) });
+  const before = record(START - 1n, "native.main.due",
+    { timers: ["___ZL28DetectUnresponsiveMainThreadv_block_invoke"], entry_ns: String(START - 1n) });
+  assert.deepEqual(outsideEvents({ events: [other, watch, before], from, after }), [watch]);
+});
+
+test("a record of another process, the system or a person marks a span, each from the start of the span minus its delay", { timeout: 1000 }, () => {
+  const from = START, after = START + 4_000_000_000n;
+  const workspace = record(START + 1n, "native.workspace.notified", { name: "NSWorkspaceDidActivateApplicationNotification" });
+  const services = record(START - 1_000_000_000n, "native.services.changed", { point: "com.apple.services" });
+  const early = record(START - 1n, "native.workspace.notified", { name: "NSWorkspaceDidActivateApplicationNotification" });
+  const press = record(START + 2n, "native.observe.delivered", { source: "mouse_buttons.global", count: 1 });
+  const late = record(after + 1n, "native.screen.changed");
+  assert.deepEqual(outsideEvents({ events: [workspace, services, early, press, late], from, after }), [workspace, services, press]);
 });

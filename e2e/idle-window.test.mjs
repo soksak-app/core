@@ -11,7 +11,7 @@ import test from "node:test";
 
 import { APPS, holdCovered, open } from "@soksak/window-check/app.mjs";
 import { currentEventOffsets, readEvents, untilEventLine } from "@soksak/window-check/event-log.mjs";
-import { alignClocks, clockNanoseconds, idleSpan } from "@soksak/window-check/idle-window.mjs";
+import { alignClocks, clockNanoseconds, idleSpan, outsideEvents } from "@soksak/window-check/idle-window.mjs";
 import { fresh, recordCatalog } from "./fixture.mjs";
 
 /** The refreshes that the display delivers in the idle span. */
@@ -65,32 +65,6 @@ const EXCLUSIONS = [
     (event.event === "native.observe.counted" && ["stall_watch.descriptions", "stall_watch.samples"].includes(event.fields?.source)) },
 ];
 
-/**
- * Other processes and the system make AppKit run turns of the main thread that are no work of the application, and the native library
- * records what causes each (docs/spec/logging.md#entrances): a change of the screen parameters, which a change of the Dock or of a
- * display makes (`native.screen.changed`), a notification of the workspace, which Launch Services posts when any process starts, ends
- * or changes its name (`native.workspace.notified`), a change of the keyboard input source of the system, which a person or another
- * application makes and which AppKit answers by updating the key equivalents of the menus for the new layout
- * (`native.input.source_changed`), each answered in the turns around the record, a change of the extensions of the system, which
- * WebKit answers one second later with the queries of the sharing services (ServicesController of WebKit), whose turns ended 1.07 s
- * after the change in a System Trace of the check, so a record up to two seconds before the span marks it (`native.services.changed`), and a move of a window that the window server reports
- * (`native.window.server_moved`), which AppKit answers two seconds later. A span with such a turn, a record from the
- * start of the span minus its delay to the answer of the clock after its stop, is measured again, at most SPAN_ATTEMPTS times.
- */
-const OUTSIDE = [
-  { event: "native.screen.changed", delayNs: 0n },
-  { event: "native.workspace.notified", delayNs: 0n },
-  { event: "native.input.source_changed", delayNs: 0n },
-  { event: "native.services.changed", delayNs: 2_000_000_000n },
-  { event: "native.window.server_moved", delayNs: 2_000_000_000n },
-];
-/**
- * A person who uses the computer while the check runs presses buttons in other applications, and AppKit runs a turn of the main thread
- * for each press that a global event monitor of the native library receives (docs/spec/logging.md#entrances). The library records
- * those deliveries in a summary of its counted source that it writes at a later flush, so a summary after the start of the span, up to
- * the last record that the measurement read, makes the span one with input and it is measured again.
- */
-const PERSON = ["mouse_buttons.global", "webview_geometry.press_release_elsewhere"];
 const SPAN_ATTEMPTS = 3;
 
 const clock = async (s) => clockNanoseconds((await s.request("diagnostics.clock")).mono_ns, "diagnostics.clock mono_ns");
@@ -168,9 +142,7 @@ for (const app of Object.values(APPS)) {
         if (entry < from || entry > to) continue;
         t.diagnostic(`turn +${(Number(entry - from) / 1e6).toFixed(3)} ms ${event.event} ${JSON.stringify(event.fields)}`);
       }
-      const outside = events.filter((event) => OUTSIDE.some(({ event: name, delayNs }) => event.event === name &&
-        BigInt(event.mono_ns) + delayNs > from && BigInt(event.mono_ns) <= after) ||
-        (event.event === "native.observe.delivered" && PERSON.includes(event.fields?.source) && BigInt(event.mono_ns) > from));
+      const outside = outsideEvents({ events, from, after });
       return { span, outside };
     };
     let span;

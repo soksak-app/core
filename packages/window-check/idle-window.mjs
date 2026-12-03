@@ -92,3 +92,58 @@ export function idleSpan({ refreshes, events, from, to, exclusions = [] }) {
   }
   return { refreshes: delivered, work, excluded, records };
 }
+
+/**
+ * Other processes and the system make AppKit run turns of the main thread that are no work of the application, and the native library
+ * records what causes each (docs/spec/logging.md#entrances): a change of the screen parameters, which a change of the Dock or of a
+ * display makes (`native.screen.changed`), a notification of the workspace, which Launch Services posts when any process starts, ends
+ * or changes its name (`native.workspace.notified`), a change of the keyboard input source of the system, which a person or another
+ * application makes and which AppKit answers by updating the key equivalents of the menus for the new layout
+ * (`native.input.source_changed`), each answered in the turns around the record, a change of the extensions of the system, which
+ * WebKit answers one second later with the queries of the sharing services (ServicesController of WebKit), whose turns ended 1.07 s
+ * after the change in a System Trace of the check, so a record up to two seconds before the span marks it (`native.services.changed`), and a move of a window that the window server reports
+ * (`native.window.server_moved`), which AppKit answers two seconds later. A span with such a turn, a record from the
+ * start of the span minus its delay to the answer of the clock after its stop, is measured again, at most SPAN_ATTEMPTS times.
+ */
+const OUTSIDE = [
+  { event: "native.screen.changed", delayNs: 0n },
+  { event: "native.workspace.notified", delayNs: 0n },
+  { event: "native.input.source_changed", delayNs: 0n },
+  { event: "native.services.changed", delayNs: 2_000_000_000n },
+  { event: "native.window.server_moved", delayNs: 2_000_000_000n },
+];
+/**
+ * A person who uses the computer while the check runs presses buttons in other applications, and AppKit runs a turn of the main thread
+ * for each press that a global event monitor of the native library receives (docs/spec/logging.md#entrances). The library records
+ * those deliveries in a summary of its counted source that it writes at a later flush, so a summary after the start of the span, up to
+ * the last record that the measurement read, makes the span one with input and it is measured again.
+ */
+const PERSON = ["mouse_buttons.global", "webview_geometry.press_release_elsewhere"];
+/**
+ * HIToolbox watches each event that the window server delivers to the application: when the main thread has not taken it within its
+ * timeout, the block of DetectUnresponsiveMainThread runs in a turn of the main thread and calls CGSConnectionSetSpinning, so the
+ * window server shows the spinning cursor. A press of a person that a global event monitor receives before the span arms that watch,
+ * and its turn in the span is no work of the application; the watch names it among the timers due at the wake of the turn
+ * (`native.main.due`).
+ */
+const SPINNING_WATCH = "DetectUnresponsiveMainThread";
+
+/**
+ * The records of `events` that make the span from `from` to the clock answer `after` (nanoseconds on the host event clock) one with
+ * turns of other processes, the system or the input of a person: a record of OUTSIDE from the start of the span minus its delay to
+ * `after`, a delivery of a PERSON source after the start of the span, and a turn in the span that the spinning watch of HIToolbox
+ * woke. A span with one is measured again.
+ */
+export function outsideEvents({ events, from, after }) {
+  return events.filter((event) => {
+    if (!Number.isSafeInteger(event.mono_ns) || event.mono_ns <= 0) {
+      throw new Error(`the ${event.event} record at seq ${event.seq} has mono_ns ${JSON.stringify(event.mono_ns)}`);
+    }
+    const at = BigInt(event.mono_ns);
+    if (OUTSIDE.some(({ event: name, delayNs }) => event.event === name && at + delayNs > from && at <= after)) return true;
+    if (event.event === "native.observe.delivered" && PERSON.includes(event.fields?.source) && at > from) return true;
+    if (event.event !== "native.main.due" || !event.fields?.timers?.some((timer) => timer.includes(SPINNING_WATCH))) return false;
+    const entry = clockNanoseconds(event.fields.entry_ns, "native.main.due entry_ns");
+    return entry > from && entry <= after;
+  });
+}

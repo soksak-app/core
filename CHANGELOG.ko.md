@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-141: idle window check는 구간 전 사람의 event가 건 HIToolbox spinning 감시가 구간 안에서 turn을 실행하면 구간을 다시 잰다. check의 규칙은 단위 테스트가 있는 `outsideEvents`다.
 - F1774-140: window 실행의 감사는 시험 범위의 system이나 display sleep을 시험을 밝히는 finding으로 보고하고 그 행을 실패시키므로, 기계가 잠든 실행은 그 원인을 밝힌다.
 - F1774-139: stall dump 뒤에도 wailsv3와 mygo가 계속 실행된다: Go host는 layout transaction의 settle state를 native 읽기가 속한 main thread의 step으로 읽는다. e2e/stall-dump-hosts가 모든 host에서 확인한다.
 - F1779: settings tab이나 project home이 앞에 있는 동안 `core.grid`가 모든 host에서 빈 plane과 null pane을 보고한다.
