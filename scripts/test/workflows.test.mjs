@@ -250,6 +250,18 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
     'a test that calls the macOS signing tool is selected by the Linux job');
 });
 
+test('the linux-node job checks the Linux build after it installs the system libraries of that build', { timeout: 1000 }, () => {
+  const list = steps(ciJob('linux-node'));
+  const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
+  const build = list.findIndex((step) => step.name === 'Check the Linux build');
+  assert.ok(libraries >= 0, 'linux-node does not install the system libraries of the Linux build');
+  for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libgtk-4-dev', 'libwebkitgtk-6.0-dev']) {
+    assert.match(list[libraries].text, new RegExp(`\\b${name.replaceAll('.', '\\.')}\\b`), `linux-node does not install ${name}`);
+  }
+  assert.ok(build > libraries, 'linux-node does not check the Linux build after it installs the system libraries');
+  assert.match(list[build].text, /run: make -C core check-linux-build$/m);
+});
+
 test('make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target', { timeout: 10_000 }, () => {
   const output = execFileSync('make', ['-n', 'check-windows-rust'], { cwd: ROOT, encoding: 'utf8' });
   // A local make does not change the toolchain: the target requires the installed Windows target, and CI adds it.

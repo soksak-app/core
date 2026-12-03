@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1792-5: The `linux-node` job of CI installs the system libraries of the Linux build and runs `make check-linux-build`.
 - F1792-3: `make check-linux-build` stages the frontend of the Wails and mygo applications and builds both for Linux.
 - F1792-9: The make target of the prepare of `native/darwin/process-identity` is `build-on-darwin`, which starts with a declared verb.
 - F1792-2: The Tauri framework adapter and its application compile for Linux, where each Tauri function of the platform module reports that it is not implemented on linux; `make check-linux-build` compiles the hosts, the adapters and the Tauri application for Linux.
