@@ -84,6 +84,8 @@ mod secret;
 #[cfg(test)]
 #[path = "secret_test.rs"]
 mod secret_test;
+#[path = "shapes.rs"]
+mod shapes;
 #[path = "stall_sample.rs"]
 mod stall_sample;
 #[path = "standard_error.rs"]
@@ -291,28 +293,34 @@ impl Platform for Linux {
         unsupported::render_occluded(view, render)
     }
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
-        unsupported::create_surface(window)
+        webview::create_surface(window)
     }
     fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::mark_dialog_surface(surface)
+        webview::mark_dialog_surface(surface);
+        Ok(())
     }
     fn close_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::close_surface(surface)
+        webview::close_surface(surface);
+        Ok(())
     }
     fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
-        unsupported::place_surface(surface, x, y, w, h)
+        webview::place_surface(surface, x, y, w, h);
+        Ok(())
     }
     fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String> {
-        unsupported::surface_frame(surface)
+        Ok(webview::surface_frame(surface))
     }
     fn set_surface_hidden_handle(&self, surface: Handle, hidden: bool) -> Result<(), String> {
-        unsupported::set_surface_hidden_handle(surface, hidden)
+        webview::set_surface_hidden_handle(surface, hidden);
+        Ok(())
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
-        unsupported::focus_surface(surface)
+        webview::focus_surface(surface);
+        Ok(())
     }
     fn focus_surface_for_region(&self, surface: Handle) -> Result<(), String> {
-        unsupported::focus_surface_for_region(surface)
+        webview::focus_surface_for_region(surface);
+        Ok(())
     }
     fn focus_workbench(&self, window: Handle) -> Result<(), String> {
         webview::focus_workbench(window);
@@ -339,16 +347,19 @@ impl Platform for Linux {
         Ok(())
     }
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
-        unsupported::set_surface_alpha_handle(surface, alpha)
+        webview::set_surface_alpha_handle(surface, alpha);
+        Ok(())
     }
     fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
-        unsupported::set_window_overlays(main, overlays)
+        webview::set_window_overlays(main, overlays);
+        Ok(())
     }
     fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
         webview::file_drop(main, receive)
     }
     fn set_surface_overlays(&self, surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
-        unsupported::set_surface_overlays(surface, overlays)
+        webview::overlays(surface, overlays);
+        Ok(())
     }
     fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
         unsupported::sample_threads(path)
@@ -659,10 +670,11 @@ impl Platform for Linux {
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
-        unsupported::create_shape(window, frame)
+        shapes::create(window, frame)
     }
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String> {
-        unsupported::place_shape(shape, frame)
+        shapes::place(shape, frame);
+        Ok(())
     }
     fn style_shape(
         &self,
@@ -672,10 +684,12 @@ impl Platform for Linux {
         fill: [f64; 4],
         line: [f64; 4],
     ) -> Result<(), String> {
-        unsupported::style_shape(shape, radius, line_width, fill, line)
+        shapes::style(shape, radius, line_width, fill, line);
+        Ok(())
     }
     fn destroy_shape(&self, shape: Handle) -> Result<(), String> {
-        unsupported::destroy_shape(shape)
+        shapes::destroy(shape);
+        Ok(())
     }
 
     fn register_input(&self, view: &PlatformWebview) -> Result<bool, String> {

@@ -166,3 +166,69 @@ pub fn the_host_gives_the_keyboard_to_a_web_view() -> Result<(), String> {
         )),
     }
 }
+
+// The host places a surface host in the window composition of the registered main web view: the frame of the host is the declared
+// frame on the logical pixels of GTK, a surface that awaits its region holds the keyboard, and a shape is created, placed, styled and
+// destroyed over it; a window without a main web view creates no surface host.
+pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys the web view with
+    // itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let placed = (|| -> Result<(), String> {
+        platform.set_main_webview(window.window, view as usize)?;
+        let surface = platform.create_surface(window.window)?;
+        platform.place_surface(surface, 20.4, 30.6, 100.0, 60.0)?;
+        let frame = platform.surface_frame(surface)?;
+        if frame != [20.0, 31.0, 100.0, 60.0] {
+            return Err(format!(
+                "the surface host took the frame {frame:?} for the declared frame (20.4, 30.6, 100, 60)"
+            ));
+        }
+        platform.set_surface_hidden_handle(surface, false)?;
+        platform.set_surface_alpha_handle(surface, 0.5)?;
+        platform.set_surface_overlays(surface, &[])?;
+        platform.set_window_overlays(view as usize, &[])?;
+        platform.mark_dialog_surface(surface)?;
+        platform.focus_surface_for_region(surface)?;
+        // SAFETY: the window is alive.
+        if unsafe { gtk_window_get_focus(handle) } as usize != surface {
+            return Err("a surface that awaits its region does not hold the keyboard".into());
+        }
+        platform.focus_surface(surface)?;
+        // SAFETY: the window is alive.
+        if unsafe { gtk_window_get_focus(handle) } != view {
+            return Err(
+                "a surface without a region does not give the keyboard to the main web view".into(),
+            );
+        }
+        let shape = platform.create_shape(window.window, (10.0, 10.0, 20.0, 20.0))?;
+        platform.place_shape(shape, (30.0, 30.0, 20.0, 20.0))?;
+        platform.style_shape(shape, 4.0, 1.0, [1.0, 0.0, 0.0, 0.5], [0.0, 0.0, 1.0, 1.0])?;
+        platform.destroy_shape(shape)?;
+        platform.close_surface(surface)
+    })();
+    let plain = TestWindow::new(60, 60);
+    let refused = platform.create_surface(plain.window);
+    drop(plain);
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    placed?;
+    match refused {
+        Err(_) => Ok(()),
+        Ok(surface) => Err(format!(
+            "a window without a main web view created the surface host {surface:#x}"
+        )),
+    }
+}

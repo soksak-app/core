@@ -1,7 +1,9 @@
 //! The shape views drawn over a surface.
 //!
 //! A shape is a layer-backed NSView and not a webview. The alpha of the fill color and the line color is composed over
-//! the surface content. A webview draws an opaque background in WebKit, and the key that turns it off is private.
+//! the surface content. A webview draws an opaque background in WebKit, and the key that turns it off is private. A frame
+//! is in the coordinates of the page of the main webview, from the top left of the content view; the content view of AppKit
+//! starts at its lower left, so the frame is flipped here, as host_api_shapes.m of the native library flips it.
 
 use objc2::msg_send;
 use objc2::runtime::{AnyClass, AnyObject};
@@ -9,19 +11,32 @@ use objc2::runtime::{AnyClass, AnyObject};
 use super::super::{Frame, Handle};
 use super::NSRect;
 
-/// Adds a layer-backed view to the window content view and returns the address. It returns 0 when it could not create
-/// it.
+/// The AppKit rectangle in the content view of window of the page rectangle, or None for a window without a content view.
+unsafe fn content_rect(window: *mut AnyObject, (x, y, w, h): Frame) -> Option<NSRect> {
+    let content: *mut AnyObject = msg_send![window, contentView];
+    if content.is_null() {
+        return None;
+    }
+    let bounds: NSRect = msg_send![content, bounds];
+    Some(NSRect::from((x, bounds.size.y - y - h, w, h)))
+}
+
+/// Adds a layer-backed view to the window content view and returns the address. It returns 0 when the window has no
+/// content view or AppKit creates no view.
 pub fn create(window: Handle, rect: Frame) -> Handle {
     unsafe {
         let window = window as *mut AnyObject;
         if window.is_null() {
             return 0;
         }
+        let Some(frame) = content_rect(window, rect) else {
+            return 0;
+        };
         let Some(class) = AnyClass::get(c"NSView") else {
             return 0;
         };
         let view: *mut AnyObject = msg_send![class, alloc];
-        let view: *mut AnyObject = msg_send![view, initWithFrame: NSRect::from(rect)];
+        let view: *mut AnyObject = msg_send![view, initWithFrame: frame];
         if view.is_null() {
             return 0;
         }
@@ -55,8 +70,11 @@ unsafe fn aligned_in_window(view: *mut AnyObject, rect: Frame) -> NSRect {
     if window.is_null() {
         return NSRect::from(rect);
     }
+    let Some(frame) = content_rect(window, rect) else {
+        return NSRect::from(rect);
+    };
     // NSAlignAllEdgesInward is MinX|MinY|MaxX|MaxY, the four lower option bits.
-    msg_send![window, backingAlignedRect: NSRect::from(rect), options: 15usize]
+    msg_send![window, backingAlignedRect: frame, options: 15usize]
 }
 
 /// Raises the view above all sibling views of the content view.

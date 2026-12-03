@@ -1087,10 +1087,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
 
     // Shape
 
-    /// Creates a shape view in the window content view and returns the address. It returns 0 when it could not create
-    /// it.
+    /// Creates a shape view over the content of the window and returns the address, or the reason it could not create
+    /// it. The frame is in the coordinates of the page of the main webview, from the top left of the content.
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String>;
-    /// Places the shape view and raises it above its sibling views.
+    /// Places the shape view and raises it above its sibling views. The frame is in the coordinates of create_shape.
     fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String>;
     /// Sets the corner radius, line width, fill color and line color of the shape. The colors are RGBA in the range
     /// 0-1.

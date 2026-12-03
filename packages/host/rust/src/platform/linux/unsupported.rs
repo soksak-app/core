@@ -7,8 +7,7 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    DOMOverlay, DocumentOptions, Frame, Handle, ImagePresentation, ImageReleased, Insets,
-    ProcessFootprint, Raster, WindowOverlay,
+    DocumentOptions, Handle, ImagePresentation, ImageReleased, Insets, ProcessFootprint, Raster,
 };
 
 /// Returns an error that contains operation in its name.
@@ -46,41 +45,6 @@ pub fn place_webview(
 
 pub fn render_occluded(_view: &PlatformWebview, _render: bool) -> Result<(), String> {
     missing("webview rendering while occluded")
-}
-
-pub fn create_surface(_window: Handle) -> Result<Handle, String> {
-    missing("surface host")
-}
-pub fn mark_dialog_surface(_surface: Handle) -> Result<(), String> {
-    missing("dialog surface host")
-}
-pub fn close_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface host removal")
-}
-pub fn place_surface(_surface: Handle, _x: f64, _y: f64, _w: f64, _h: f64) -> Result<(), String> {
-    missing("surface host placement")
-}
-pub fn surface_frame(_surface: Handle) -> Result<[f64; 4], String> {
-    missing("surface host frame")
-}
-pub fn set_surface_hidden_handle(_surface: Handle, _hidden: bool) -> Result<(), String> {
-    missing("surface visibility")
-}
-pub fn focus_surface(_surface: Handle) -> Result<(), String> {
-    missing("surface keyboard")
-}
-pub fn focus_surface_for_region(_surface: Handle) -> Result<(), String> {
-    missing("surface keyboard")
-}
-pub fn set_surface_alpha_handle(_surface: Handle, _alpha: f64) -> Result<(), String> {
-    missing("surface opacity")
-}
-pub fn set_window_overlays(_main: Handle, _overlays: &[WindowOverlay]) -> Result<(), String> {
-    missing("window DOM overlays")
-}
-
-pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Result<(), String> {
-    missing("surface DOM overlays")
 }
 
 pub fn sample_threads(_path: &std::path::Path) -> Result<(), String> {
@@ -233,28 +197,6 @@ pub fn set_document_appearance(_document: Handle, _dark: bool) -> Result<(), Str
 
 pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
-}
-
-pub fn create_shape(_window: Handle, _frame: Frame) -> Result<Handle, String> {
-    missing("native shapes")
-}
-
-pub fn place_shape(_shape: Handle, _frame: Frame) -> Result<(), String> {
-    missing("native shape frame")
-}
-
-pub fn style_shape(
-    _shape: Handle,
-    _radius: f64,
-    _line_width: f64,
-    _fill: [f64; 4],
-    _line: [f64; 4],
-) -> Result<(), String> {
-    missing("native shape style")
-}
-
-pub fn destroy_shape(_shape: Handle) -> Result<(), String> {
-    missing("native shape destroy")
 }
 
 pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {

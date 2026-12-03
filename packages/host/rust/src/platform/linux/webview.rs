@@ -1,11 +1,11 @@
-//! The identity of a web view in the input chain of a window, the appearance and the file drop of the main web view and the
-//! keyboard of the workbench (host_api_webview.h).
+//! The identity of a web view in the input chain of a window, the appearance and the file drop of the main web view, the keyboard
+//! of the workbench and the surface hosts of a window (host_api_webview.h).
 
 use std::ffi::{CStr, c_char, c_void};
 
 use crate::framework::PlatformWebview;
 
-use super::super::Handle;
+use super::super::{DOMOverlay, Handle, WindowOverlay, visible_window_overlay_rects};
 
 unsafe extern "C" {
     fn windowFileDrop(main: *mut c_void, context: usize) -> bool;
@@ -18,6 +18,17 @@ unsafe extern "C" {
     fn sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
+    fn main_sp_surface_create(window: usize) -> *mut c_void;
+    fn main_sp_surface_close(surface: *mut c_void);
+    fn main_sp_surface_mark_dialog(surface: *mut c_void);
+    fn main_sp_surface_focus(surface: *mut c_void);
+    fn main_sp_surface_focus_for_region(surface: *mut c_void);
+    fn main_sp_surface_set_window_overlays(main: *mut c_void, rects: *const f64, count: usize);
+    fn main_webviewSetFrame(view: *mut c_void, x: f64, y: f64, width: f64, height: f64);
+    fn main_webviewGetFrame(view: *mut c_void, out: *mut f64);
+    fn main_webviewSetSurfaceHidden(view: *mut c_void, hidden: bool);
+    fn main_webviewSetSurfaceAlpha(view: *mut c_void, alpha: f64);
+    fn main_webviewSetSurfaceOverlays(view: *mut c_void, values: *const f64, count: usize);
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
@@ -126,6 +137,93 @@ pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     Err(text)
 }
 
+/// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library
+/// writes the reason of a refusal to the application log.
+pub fn create_surface(window: Handle) -> Result<Handle, String> {
+    // SAFETY: window is the GtkWindow of the framework, which the library checks before it uses it.
+    let surface = unsafe { main_sp_surface_create(window) } as Handle;
+    if surface == 0 {
+        Err("the window has no registered main web view and no native view in it".into())
+    } else {
+        Ok(surface)
+    }
+}
+
+/// Marks the surface host of a dialog surface, so the surface hosts created after it stand below it.
+pub fn mark_dialog_surface(surface: Handle) {
+    // SAFETY: surface is a handle of create_surface, which the library checks against its surface hosts.
+    unsafe { main_sp_surface_mark_dialog(surface as *mut c_void) }
+}
+
+pub fn close_surface(surface: Handle) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_sp_surface_close(surface as *mut c_void) }
+}
+
+pub fn place_surface(surface: Handle, x: f64, y: f64, w: f64, h: f64) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_webviewSetFrame(surface as *mut c_void, x, y, w, h) }
+}
+
+/// The frame that the surface host took: the library rounds the declared frame to the logical pixels of GTK.
+pub fn surface_frame(surface: Handle) -> [f64; 4] {
+    let mut rect = [0.0; 4];
+    // SAFETY: as in mark_dialog_surface; the library writes four values.
+    unsafe { main_webviewGetFrame(surface as *mut c_void, rect.as_mut_ptr()) };
+    rect
+}
+
+pub fn set_surface_hidden_handle(surface: Handle, hidden: bool) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_webviewSetSurfaceHidden(surface as *mut c_void, hidden) }
+}
+
+pub fn focus_surface(surface: Handle) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_sp_surface_focus(surface as *mut c_void) }
+}
+
+pub fn focus_surface_for_region(surface: Handle) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_sp_surface_focus_for_region(surface as *mut c_void) }
+}
+
+pub fn set_surface_alpha_handle(surface: Handle, alpha: f64) {
+    // SAFETY: as in mark_dialog_surface.
+    unsafe { main_webviewSetSurfaceAlpha(surface as *mut c_void, alpha) }
+}
+
+pub fn set_window_overlays(main: Handle, overlays: &[WindowOverlay]) {
+    let values = visible_window_overlay_rects(overlays);
+    // SAFETY: main is the registered main web view, which the library checks; values holds five values per overlay.
+    unsafe {
+        main_sp_surface_set_window_overlays(main as *mut c_void, values.as_ptr(), values.len() / 5)
+    }
+}
+
+/// The values of the native overlay call: five per overlay, the left, top, right and bottom insets and then 1 when visible or 0 when not.
+fn overlay_values(overlays: &[DOMOverlay]) -> Vec<f64> {
+    let mut values = Vec::with_capacity(overlays.len() * 5);
+    for overlay in overlays {
+        values.extend_from_slice(&[
+            overlay.insets.left,
+            overlay.insets.top,
+            overlay.insets.right,
+            overlay.insets.bottom,
+            if overlay.visible { 1.0 } else { 0.0 },
+        ]);
+    }
+    values
+}
+
+pub fn overlays(surface: Handle, overlays: &[DOMOverlay]) {
+    let values = overlay_values(overlays);
+    // SAFETY: as in mark_dialog_surface; values holds five values per overlay.
+    unsafe {
+        main_webviewSetSurfaceOverlays(surface as *mut c_void, values.as_ptr(), overlays.len())
+    }
+}
+
 /// Lets the keys of window wait for its modal.
 pub fn modal_hold(window: Handle) {
     // SAFETY: as in focus_workbench.
@@ -137,3 +235,7 @@ pub fn modal_hold_end(window: Handle) {
     // SAFETY: as in focus_workbench.
     unsafe { main_sp_window_modal_hold_end(window) }
 }
+
+#[cfg(test)]
+#[path = "webview_overlay_test.rs"]
+mod overlay_test;

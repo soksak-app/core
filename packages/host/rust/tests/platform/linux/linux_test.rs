@@ -140,9 +140,14 @@ fn service_tests() -> Vec<MainTest> {
 /// The tests of the keyboard of a web view.
 #[cfg(target_os = "linux")]
 fn webview_tests() -> Vec<MainTest> {
-    vec![("the_host_gives_the_keyboard_to_a_web_view", || {
-        on_display(webview_test::the_host_gives_the_keyboard_to_a_web_view)
-    })]
+    vec![
+        ("the_host_gives_the_keyboard_to_a_web_view", || {
+            on_display(webview_test::the_host_gives_the_keyboard_to_a_web_view)
+        }),
+        ("the_host_places_surface_hosts_and_shapes", || {
+            on_display(webview_test::the_host_places_surface_hosts_and_shapes)
+        }),
+    ]
 }
 
 /// The tests of the target in a diagnostic build.
