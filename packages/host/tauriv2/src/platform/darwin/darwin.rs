@@ -66,6 +66,16 @@ impl Platform for Darwin {
         Ok(builder.on_web_content_process_terminate(ended))
     }
 
+    /// macOS has one window system, so there is no display backend to select.
+    fn select_display_backend(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// macOS has one window system, so the display that the framework opened is the one that the host needs.
+    fn check_display(&self) -> Result<(), String> {
+        Ok(())
+    }
+
     fn launch_activation(
         &self,
         builder: tauri::Builder<tauri::Wry>,

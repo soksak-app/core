@@ -105,6 +105,13 @@ impl Drop for StopWatch {
 /// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
 /// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
 /// dropped unfinished releases its native facts.
+#[cfg_attr(
+    not(target_os = "macos"),
+    expect(
+        dead_code,
+        reason = "only the macOS implementation reads the window facts"
+    )
+)]
 pub struct WindowFactsRead {
     pub(crate) read: usize,
     pub(crate) order: i64,
@@ -136,6 +143,10 @@ pub use linux::{current, end_on_exception};
 
 #[cfg(windows)]
 pub use windows::keep_front_on_show;
+
+// The framework adapter checks after the start of GTK that the display is an X11 display (docs/spec/hosts.md#x11-display).
+#[cfg(target_os = "linux")]
+pub use linux::check_display;
 
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]

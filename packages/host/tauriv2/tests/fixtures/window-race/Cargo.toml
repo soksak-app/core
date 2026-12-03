@@ -19,6 +19,7 @@ serde_json = "1"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+pkg-config = "0.3"
 
 [lints]
 workspace = true

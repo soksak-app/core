@@ -226,7 +226,18 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
     let terminated_app = app.clone();
     let setup_app = app.clone();
     let menu_app = app.clone();
+    // The display plugin is the first plugin, so its setup checks the display that the build opened before any other plugin or
+    // the host uses it; a display that the host cannot use ends the process with status 1 (docs/spec/hosts.md#x11-display).
+    let display = tauri::plugin::Builder::<tauri::Wry>::new("display")
+        .setup(|_tauri_app, _api| {
+            soksak_host::startup::exit_on_failure(
+                "display",
+                platform::current().check_display().map_err(Into::into),
+            )
+        })
+        .build();
     let builder = builder
+        .plugin(display)
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
         .manage(app.clone())
@@ -262,6 +273,12 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
             std::process::exit(1);
         }
     };
+    // The display backend is selected before the build initializes the toolkit, and a platform that cannot select it ends with
+    // status 1 before it opens a window (docs/spec/hosts.md#x11-display).
+    if let Err(error) = platform::current().select_display_backend() {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
     builder
         .setup(move |tauri_app| {
             let deep = tauri_app.handle().clone();

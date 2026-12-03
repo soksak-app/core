@@ -135,6 +135,13 @@ objc2 = { version = "0.6", features = ["exception"] }
 block2 = "0.6"
 signal-hook = "0.3"
 
+# The Linux module calls the POSIX interfaces of the process, the endpoint socket and the signals through libc, and receives the
+# termination signals through signal-hook, as the macOS module does. The watch of a file uses the inotify watcher of notify.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+notify = "8.2"
+signal-hook = "0.3"
+
 [target.'cfg(windows)'.dependencies]
 # webview2-com names its COM types with this major version of windows, so the two match.
 webview2-com = "0.39"
@@ -165,11 +172,6 @@ notify = "8.2"
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
 
-# The tests signal, reap and wait for their processes and make their FIFOs through the POSIX calls of libc, and the termination
-# test raises its signals through signal-hook; the macOS dependencies of the library declare both on macOS.
-[target.'cfg(target_os = "linux")'.dev-dependencies]
-libc = "0.2"
-signal-hook = "0.3"
 
 [lints]
 workspace = true

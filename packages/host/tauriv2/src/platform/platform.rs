@@ -33,6 +33,11 @@ pub(crate) trait Platform: Send + Sync {
         builder: tauri::Builder<tauri::Wry>,
         ended: PageProcessEnd,
     ) -> Result<tauri::Builder<tauri::Wry>, String>;
+    /// Selects the display backend of the toolkit before the framework initializes it, which `tauri::Builder::build` does
+    /// (docs/spec/hosts.md#x11-display).
+    fn select_display_backend(&self) -> Result<(), String>;
+    /// Checks the display that the framework opened, after it initialized the toolkit (docs/spec/hosts.md#x11-display).
+    fn check_display(&self) -> Result<(), String>;
     /// Activates the application at launch, ignoring other applications when ignore_other_apps is true.
     fn launch_activation(
         &self,

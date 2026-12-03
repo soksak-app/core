@@ -387,7 +387,8 @@ check-windows-build: copy-sok-json
 # crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. Wails builds with the gtk3 build
 # tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do (docs/spec/hosts.md#linux-state). An operation without a Linux
 # implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The applications embed the core
-# frontend at compile time, so it is staged.
+# frontend at compile time, so it is staged. The Rust host library links the shared object of packages/native, which its build
+# script finds through pkg-config, so the native library is built first.
 check-linux-build: check-cargo build-native copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
 	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@for package in go wailsv3 mygo; do \

@@ -14,6 +14,20 @@ fn main() {
             );
         }
     }
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
+        // The packages/native shared object is found through the pkg-config package soksak-linux, and its folder is the run path
+        // of the tests and benchmarks of this package, which load it at their start (docs/spec/hosts.md#linux-state).
+        let library = pkg_config::Config::new()
+            .probe("soksak-linux")
+            .expect("soksak-linux must be built and listed in PKG_CONFIG_PATH");
+        for directory in &library.link_paths {
+            println!("cargo:rustc-link-arg=-Wl,-rpath,{}", directory.display());
+            println!(
+                "cargo:rerun-if-changed={}",
+                directory.join("libsoksak-linux.so").display()
+            );
+        }
+    }
     // The host test library is linked only into the tests that need it (feature host-test).
     if std::env::var_os("CARGO_FEATURE_HOST_TEST").is_some() {
         let library = pkg_config::Config::new()

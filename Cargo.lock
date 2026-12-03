@@ -7923,6 +7923,7 @@ dependencies = [
 name = "sok-gpuikit"
 version = "0.0.64"
 dependencies = [
+ "pkg-config",
  "soksak-host",
  "soksak-host-gpuikit",
 ]
@@ -7932,6 +7933,7 @@ name = "sok-tauriv2"
 version = "0.0.64"
 dependencies = [
  "objc2 0.6.4",
+ "pkg-config",
  "serde_json",
  "soksak-host",
  "soksak-host-tauriv2",
@@ -7944,6 +7946,7 @@ dependencies = [
 name = "sok-window-race"
 version = "0.0.40"
 dependencies = [
+ "pkg-config",
  "serde_json",
  "soksak-host",
  "soksak-host-tauriv2",
@@ -7999,6 +8002,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "objc2-web-kit",
+ "pkg-config",
  "raw-window-handle",
  "serde",
  "serde_json",
@@ -8016,7 +8020,9 @@ dependencies = [
 name = "soksak-host-tauriv2"
 version = "0.0.64"
 dependencies = [
+ "gtk",
  "libc",
+ "pkg-config",
  "serde",
  "serde_json",
  "soksak-host",
@@ -8026,6 +8032,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tempfile",
  "url",
+ "webkit2gtk",
  "webview2-com",
  "windows 0.62.2",
 ]

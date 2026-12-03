@@ -13,6 +13,7 @@ host-test = ["soksak-host/host-test"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+pkg-config = "0.3"
 
 [dependencies]
 soksak-host-tauriv2 = { path = "../../packages/host/tauriv2" }

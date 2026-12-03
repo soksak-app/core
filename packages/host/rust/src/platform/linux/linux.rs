@@ -1,14 +1,1014 @@
-//! The Linux selection of the platform module. The language host library has no Linux implementation, so `current` returns the
-//! error of a system without an implementation, as `platform.Current()` of the Go library does.
+//! The Linux implementation.
+//!
+//! The window, notification, quit request, memory pressure, appearance, event ring, stall watch and core root functions call the
+//! shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and X11) through the functions of its host
+//! API declaration (`host_api.json`), as the Go host library calls the library on macOS (docs/spec/hosts.md#linux-state). The local
+//! endpoint is a Unix domain socket, and the private files, the process entries, the termination signals and the fatal signal
+//! records use the POSIX interfaces of Linux. Every other function returns a "not implemented on linux" error from unsupported
+//! before it calls the library, whose functions of those operations end the process.
 
-use super::Platform;
+use std::fs::Metadata;
+use std::path::Path;
 
-/// Returns the error of a system without an implementation.
+use crate::framework::PlatformWebview;
+use crate::framework::Window;
+use serde_json::Value;
+
+#[cfg(feature = "diagnostics")]
+use super::DocumentViewportMarker;
+use super::{
+    ClipboardValue, CoreRootHost, CoreRootResolver, DOMOverlay, Delivery, DocumentOptions, Frame,
+    FullscreenResult, Handle, Hit, ImagePresentation, ImageReleased, Insets, Key, Listener,
+    NativeEventWait, PersistentStream, Platform, Pointer, ProcessFootprint, Raster, TextInput,
+    WindowOverlay,
+};
+
+#[path = "application_appearance.rs"]
+mod application_appearance;
+#[path = "callback_handlers.rs"]
+mod callback_handlers;
+#[cfg(test)]
+#[path = "callback_handlers_test.rs"]
+mod callback_handlers_test;
+#[path = "connection_activity.rs"]
+mod connection_activity;
+#[path = "diagnostic_reports.rs"]
+mod diagnostic_reports;
+#[path = "display.rs"]
+mod display;
+#[path = "dock.rs"]
+mod dock;
+#[path = "document.rs"]
+mod document;
+#[path = "endpoint.rs"]
+mod endpoint;
+#[path = "events.rs"]
+mod events;
+#[path = "file_watch.rs"]
+mod file_watch;
+#[path = "layout.rs"]
+mod layout;
+#[path = "login_shell.rs"]
+mod login_shell;
+#[path = "memory_pressure.rs"]
+mod memory_pressure;
+#[path = "mouse_buttons.rs"]
+mod mouse_buttons;
+#[path = "native.rs"]
+mod native;
+#[path = "notifications.rs"]
+mod notifications;
+#[path = "observation.rs"]
+mod observation;
+#[path = "private_files.rs"]
+mod private_files;
+#[path = "processor_time.rs"]
+mod processor_time;
+#[path = "stall_sample.rs"]
+mod stall_sample;
+#[path = "standard_error.rs"]
+mod standard_error;
+#[path = "system.rs"]
+mod system;
+#[path = "termination.rs"]
+mod termination;
+#[path = "ui_queue.rs"]
+mod ui_queue;
+#[path = "unsupported.rs"]
+mod unsupported;
+#[path = "webview.rs"]
+mod webview;
+#[path = "window.rs"]
+mod window;
+
+pub use display::check_display;
+
+/// The Linux platform implementation.
+pub struct Linux;
+
+/// Returns the Linux implementation after the start of the native library: the main-thread functions and the callback table of
+/// the host are installed once, and a failure of that start is the error of every call.
 pub fn current() -> Result<&'static dyn Platform, String> {
-    Err("no platform implementation is registered".into())
+    native::start()?;
+    Ok(&Linux)
 }
 
 /// Runs body; Linux throws no Objective-C exception that ends the process.
 pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
     body()
+}
+
+impl CoreRootHost for Linux {
+    fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {
+        document::set_core_root(resolve)
+    }
+
+    fn set_view_import_map(&self, map: &str) -> Result<(), String> {
+        document::set_view_import_map(map)
+    }
+}
+
+impl Platform for Linux {
+    fn enqueue_ui(&self, work: Box<dyn FnOnce() + Send>) -> Result<(), String> {
+        ui_queue::enqueue(work);
+        Ok(())
+    }
+    fn window_handle(&self, window: &Window) -> Result<Handle, String> {
+        window::handle(window)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn window_color_space(&self, window: Handle) -> Result<Value, String> {
+        unsupported::window_color_space(window)
+    }
+    fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
+        window::set_main_webview(window, main)
+    }
+    fn reveal_after_load(&self, window: Handle) -> Result<(), String> {
+        window::reveal_after_load(window)
+    }
+    fn place_new_window(&self, window: Handle) -> Result<(), String> {
+        window::place_new_window(window)
+    }
+    fn show_window(&self, window: Handle) -> Result<(), String> {
+        window::show_window(window)
+    }
+    fn set_main_appearance(&self, view: &PlatformWebview, dark: bool) -> Result<(), String> {
+        unsupported::set_main_appearance(view, dark)
+    }
+    fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
+        unsupported::observe_occlusion(window, changed)
+    }
+    fn observe_responder(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
+        observation::observe(observation::Kind::Responder, window, changed)
+    }
+    fn end_responder_observation(&self, observation: Handle) {
+        observation::end(observation::Kind::Responder, observation)
+    }
+    fn observe_cursor(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
+        observation::observe(observation::Kind::Cursor, window, changed)
+    }
+    fn end_cursor_observation(&self, observation: Handle) {
+        observation::end(observation::Kind::Cursor, observation)
+    }
+    fn observe_sheet(&self, window: Handle, changed: Box<dyn Fn()>) -> Result<Handle, String> {
+        observation::observe(observation::Kind::Sheet, window, changed)
+    }
+    fn end_sheet_observation(&self, observation: Handle) {
+        observation::end(observation::Kind::Sheet, observation)
+    }
+    fn hold_dialogs(
+        &self,
+        window: Handle,
+        requested: Box<dyn Fn(u64, String)>,
+    ) -> Result<Handle, String> {
+        unsupported::hold_dialogs(window, requested)
+    }
+    fn release_dialogs(&self, hold: Handle) {
+        unsupported::release_dialogs(hold)
+    }
+    fn answer_dialog(
+        &self,
+        request: u64,
+        paths: Vec<String>,
+        cancel: bool,
+        answered: Box<dyn FnOnce(Result<(), String>) + Send>,
+    ) {
+        unsupported::answer_dialog(request, paths, cancel, answered)
+    }
+
+    fn fullscreen(
+        &self,
+        window: Handle,
+        on: bool,
+        done: Box<dyn Fn(FullscreenResult, String)>,
+    ) -> Result<(), String> {
+        unsupported::fullscreen(window, on, done)
+    }
+    fn titlebar_height(&self, window: Handle) -> Result<f64, String> {
+        unsupported::titlebar_height(window)
+    }
+    fn set_titlebar_height(&self, window: Handle, height: f64) -> Result<(), String> {
+        unsupported::set_titlebar_height(window, height)
+    }
+    fn window_controls(&self, window: Handle) -> Result<Frame, String> {
+        unsupported::window_controls(window)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
+        unsupported::window_numbers(window)
+    }
+    fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
+        unsupported::hit(window, x, y)
+    }
+    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+        unsupported::window_facts_begin(window)
+    }
+    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+        unsupported::window_facts_finish(read)
+    }
+    fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
+        unsupported::window_on_screen(window)
+    }
+    fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
+        unsupported::window_refresh_rate(window)
+    }
+    fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
+        unsupported::process_footprint(pid)
+    }
+    fn processor_time(&self) -> Result<std::time::Duration, String> {
+        processor_time::processor_time()
+    }
+    fn login_shell(&self) -> Result<String, String> {
+        login_shell::login_shell()
+    }
+    fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
+        unsupported::secret_set(service, account, value)
+    }
+    fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
+        unsupported::secret_get(service, account)
+    }
+    fn secret_delete(&self, service: &str, account: &str) -> Result<(), String> {
+        unsupported::secret_delete(service, account)
+    }
+    fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
+        unsupported::move_window(window, x, y)
+    }
+    fn raise_window(&self, window: Handle) -> Result<(), String> {
+        unsupported::raise_window(window)
+    }
+    fn lower_window(&self, window: Handle) -> Result<(), String> {
+        unsupported::lower_window(window)
+    }
+    fn screens(&self) -> Result<Value, String> {
+        unsupported::screens()
+    }
+    /// A Linux application has no Dock that opens a new window, so it ends when its last window closes.
+    fn stays_open_without_windows(&self) -> bool {
+        false
+    }
+
+    fn place_webview(
+        &self,
+        view: &PlatformWebview,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+    ) -> Result<(), String> {
+        unsupported::place_webview(view, x, y, w, h)
+    }
+    fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String> {
+        unsupported::render_occluded(view, render)
+    }
+    fn create_surface(&self, window: Handle) -> Result<Handle, String> {
+        unsupported::create_surface(window)
+    }
+    fn mark_dialog_surface(&self, surface: Handle) -> Result<(), String> {
+        unsupported::mark_dialog_surface(surface)
+    }
+    fn close_surface(&self, surface: Handle) -> Result<(), String> {
+        unsupported::close_surface(surface)
+    }
+    fn place_surface(&self, surface: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+        unsupported::place_surface(surface, x, y, w, h)
+    }
+    fn surface_frame(&self, surface: Handle) -> Result<[f64; 4], String> {
+        unsupported::surface_frame(surface)
+    }
+    fn set_surface_hidden_handle(&self, surface: Handle, hidden: bool) -> Result<(), String> {
+        unsupported::set_surface_hidden_handle(surface, hidden)
+    }
+    fn focus_surface(&self, surface: Handle) -> Result<(), String> {
+        unsupported::focus_surface(surface)
+    }
+    fn focus_surface_for_region(&self, surface: Handle) -> Result<(), String> {
+        unsupported::focus_surface_for_region(surface)
+    }
+    fn focus_workbench(&self, window: Handle) -> Result<(), String> {
+        unsupported::focus_workbench(window)
+    }
+    fn keys_decided(&self, window: Handle) -> Result<(), String> {
+        unsupported::keys_decided(window)
+    }
+    fn keys_page_ended(&self, window: Handle) -> Result<(), String> {
+        unsupported::keys_page_ended(window)
+    }
+    fn keyboard_after_modal(&self, window: Handle) -> Result<(), String> {
+        unsupported::keyboard_after_modal(window)
+    }
+    fn modal_hold(&self, window: Handle) -> Result<(), String> {
+        unsupported::modal_hold(window)
+    }
+    fn modal_hold_end(&self, window: Handle) -> Result<(), String> {
+        unsupported::modal_hold_end(window)
+    }
+    fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
+        unsupported::set_surface_alpha_handle(surface, alpha)
+    }
+    fn set_window_overlays(&self, main: Handle, overlays: &[WindowOverlay]) -> Result<(), String> {
+        unsupported::set_window_overlays(main, overlays)
+    }
+    fn file_drop(&self, main: Handle, receive: Box<dyn Fn(String)>) -> Result<(), String> {
+        webview::file_drop(main, receive)
+    }
+    fn set_surface_overlays(&self, surface: Handle, overlays: &[DOMOverlay]) -> Result<(), String> {
+        unsupported::set_surface_overlays(surface, overlays)
+    }
+    fn sample_threads(&self, path: &std::path::Path) -> Result<(), String> {
+        unsupported::sample_threads(path)
+    }
+
+    fn stall_heartbeat(&self) -> Result<(u64, u64), String> {
+        stall_sample::stall_heartbeat()
+    }
+
+    fn stall_await_awake(&self) -> Result<(), String> {
+        stall_sample::stall_await_awake()
+    }
+
+    fn stall_schedule(&self) -> Result<(i32, u64), String> {
+        stall_sample::stall_schedule()
+    }
+    fn hold_connection_activity(&self, held: bool) -> Result<(), String> {
+        connection_activity::hold_connection_activity(held)
+    }
+    fn collect_garbage(&self, view: &PlatformWebview) -> Result<(), String> {
+        unsupported::collect_garbage(view)
+    }
+
+    fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String> {
+        unsupported::raise_webview(view)
+    }
+    fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String> {
+        unsupported::round_corners(view, radius)
+    }
+    fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
+        unsupported::focus_webview(view)
+    }
+    fn create_document(
+        &self,
+        surface: Handle,
+        options: DocumentOptions<'_>,
+        changed: Box<dyn Fn(String)>,
+    ) -> Result<Handle, String> {
+        unsupported::create_document(surface, options, changed)
+    }
+    fn set_view_message(
+        &self,
+        document: Handle,
+        message: Box<dyn Fn(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::set_view_message(document, message)
+    }
+    fn set_view_ended(&self, document: Handle, ended: Box<dyn Fn() + Send>) -> Result<(), String> {
+        unsupported::set_view_ended(document, ended)
+    }
+    fn set_view_responsiveness(
+        &self,
+        document: Handle,
+        responsiveness: Box<dyn Fn(bool) + Send>,
+    ) -> Result<(), String> {
+        unsupported::set_view_responsiveness(document, responsiveness)
+    }
+    fn take_document_binary(&self, document: Handle, id: &str) -> Result<Vec<u8>, String> {
+        unsupported::take_document_binary(document, id)
+    }
+    fn put_document_binary(
+        &self,
+        document: Handle,
+        bytes: &[u8],
+        content_type: &str,
+    ) -> Result<String, String> {
+        unsupported::put_document_binary(document, bytes, content_type)
+    }
+    fn add_document_script(&self, document: Handle, source: &str) -> Result<(), String> {
+        unsupported::add_document_script(document, source)
+    }
+    fn set_document_message(
+        &self,
+        document: Handle,
+        message: Box<dyn Fn(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::set_document_message(document, message)
+    }
+    fn set_document_stream(
+        &self,
+        document: Handle,
+        stream: Box<dyn Fn(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::set_document_stream(document, stream)
+    }
+    fn set_document_stream_on(
+        &self,
+        document: Handle,
+        stream: &str,
+        on: bool,
+    ) -> Result<bool, String> {
+        unsupported::set_document_stream_on(document, stream, on)
+    }
+    fn ack_document_stream(&self, document: Handle, seq: u64) -> Result<bool, String> {
+        unsupported::ack_document_stream(document, seq)
+    }
+    fn post_document(&self, document: Handle, json: &str) -> Result<bool, String> {
+        unsupported::post_document(document, json)
+    }
+    fn set_document_event(
+        &self,
+        document: Handle,
+        event: Box<dyn Fn(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::set_document_event(document, event)
+    }
+    fn load_document(&self, document: Handle, url: &str) -> Result<bool, String> {
+        unsupported::load_document(document, url)
+    }
+    fn zoom_document(&self, document: Handle, zoom: f64) -> Result<bool, String> {
+        unsupported::zoom_document(document, zoom)
+    }
+    fn go_document(&self, document: Handle, action: i32, offset: i32) -> Result<bool, String> {
+        unsupported::go_document(document, action, offset)
+    }
+    fn query_document(
+        &self,
+        document: Handle,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::query_document(document, reply)
+    }
+    fn capture_document(
+        &self,
+        document: Handle,
+        options: &str,
+        path: &str,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::capture_document(document, options, path, reply)
+    }
+    fn box_document(
+        &self,
+        document: Handle,
+        selector: &str,
+        properties: &str,
+        reply: Box<dyn FnOnce(String) + Send>,
+    ) -> Result<(), String> {
+        unsupported::box_document(document, selector, properties, reply)
+    }
+    fn document_interaction_state(&self, document: Handle) -> Result<Option<String>, String> {
+        unsupported::document_interaction_state(document)
+    }
+    fn restore_document(&self, document: Handle, state: &str) -> Result<(), String> {
+        unsupported::restore_document(document, state)
+    }
+    fn place_document(
+        &self,
+        document: Handle,
+        insets: Insets,
+        visible: bool,
+    ) -> Result<(), String> {
+        unsupported::place_document(document, insets, visible)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn draw_documents_covered(&self, window: Handle, draw: bool) -> Result<(), String> {
+        unsupported::draw_documents_covered(window, draw)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn document_viewport_marker(
+        &self,
+        document: Option<Handle>,
+        enabled: bool,
+    ) -> Result<DocumentViewportMarker, String> {
+        unsupported::document_viewport_marker(document, enabled)
+    }
+    fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
+        unsupported::set_document_background(document, enabled)
+    }
+    fn set_document_appearance(&self, document: Handle, dark: bool) -> Result<(), String> {
+        unsupported::set_document_appearance(document, dark)
+    }
+    fn close_document(&self, document: Handle) -> Result<(), String> {
+        unsupported::close_document(document)
+    }
+    fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String> {
+        Ok(webview::id(view))
+    }
+
+    fn create_image(
+        &self,
+        surface: Handle,
+        name: &str,
+        event: Box<dyn Fn(String)>,
+        released: ImageReleased,
+    ) -> Result<Handle, String> {
+        unsupported::create_image(surface, name, event, released)
+    }
+    fn place_image(&self, image: Handle, insets: Insets, visible: bool) -> Result<(), String> {
+        unsupported::place_image(image, insets, visible)
+    }
+    fn image_raster(&self, image: Handle) -> Result<Option<Raster>, String> {
+        unsupported::image_raster(image)
+    }
+    fn image_surface_placed(&self, image: Handle) -> Result<bool, String> {
+        unsupported::image_surface_placed(image)
+    }
+    fn set_image_background(&self, image: Handle, enabled: bool) -> Result<(), String> {
+        unsupported::set_image_background(image, enabled)
+    }
+    fn image_facts(&self, image: Handle) -> Result<String, String> {
+        unsupported::image_facts(image)
+    }
+    fn present_image(
+        &self,
+        image: Handle,
+        presentation: ImagePresentation,
+    ) -> Result<bool, String> {
+        unsupported::present_image(image, presentation)
+    }
+    fn focus_image(&self, image: Handle) -> Result<(), String> {
+        unsupported::focus_image(image)
+    }
+    fn caret_image(&self, image: Handle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+        unsupported::caret_image(image, x, y, w, h)
+    }
+    fn text_image(&self, image: Handle, utf8: &str) -> Result<(), String> {
+        unsupported::text_image(image, utf8)
+    }
+    fn close_image(&self, image: Handle) -> Result<(), String> {
+        unsupported::close_image(image)
+    }
+    fn want_image_frame(&self, image: Handle) -> Result<(), String> {
+        unsupported::want_image_frame(image)
+    }
+
+    fn begin_layout(
+        &self,
+        window: Handle,
+        ticket: u64,
+        ready: Box<dyn Fn(bool)>,
+    ) -> Result<(), String> {
+        unsupported::begin_layout(window, ticket, ready)
+    }
+    fn commit_layout(&self, window: Handle, ticket: u64) -> Result<bool, String> {
+        unsupported::commit_layout(window, ticket)
+    }
+    fn cancel_layout(&self, window: Handle) -> Result<(), String> {
+        unsupported::cancel_layout(window)
+    }
+    fn cancel_layout_ticket(&self, window: Handle, ticket: u64) -> Result<(), String> {
+        unsupported::cancel_layout_ticket(window, ticket)
+    }
+    fn join_view(
+        &self,
+        window: Handle,
+        ticket: u64,
+        view: Handle,
+        presented: Box<dyn FnOnce() + Send>,
+        ended: Box<dyn FnOnce(&str) + Send>,
+    ) -> Result<Option<crate::platform::ViewAbandon>, String> {
+        unsupported::join_view(window, ticket, view, presented, ended)
+    }
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_ends(ended)
+    }
+    fn start_page_titlebar(
+        &self,
+        window: Handle,
+        ticket: u64,
+        height: f64,
+        ready: Box<dyn Fn(Result<(), String>)>,
+    ) -> Result<(), String> {
+        unsupported::start_page_titlebar(window, ticket, height, ready)
+    }
+    fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
+        unsupported::main_presentation(view)
+    }
+    fn after_settled(
+        &self,
+        window: Handle,
+        present: Handle,
+        done: Box<dyn Fn(Result<f64, String>)>,
+    ) -> Result<(), String> {
+        unsupported::after_settled(window, present, done)
+    }
+    fn after_refresh(
+        &self,
+        window: Handle,
+        done: Box<dyn Fn(Result<f64, String>)>,
+    ) -> Result<(), String> {
+        unsupported::after_refresh(window, done)
+    }
+    fn inject_settled_failure(&self) -> Result<(), String> {
+        unsupported::inject_settled_failure()
+    }
+    fn after_presentation(
+        &self,
+        view: &PlatformWebview,
+        done: Box<dyn Fn()>,
+    ) -> Result<(), String> {
+        unsupported::after_presentation(view, done)
+    }
+    fn after_drawn(
+        &self,
+        window: Handle,
+        ticket: u64,
+        done: Box<dyn Fn(Result<(), String>)>,
+    ) -> Result<(), String> {
+        unsupported::after_drawn(window, ticket, done)
+    }
+
+    fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
+        unsupported::create_shape(window, frame)
+    }
+    fn place_shape(&self, shape: Handle, frame: Frame) -> Result<(), String> {
+        unsupported::place_shape(shape, frame)
+    }
+    fn style_shape(
+        &self,
+        shape: Handle,
+        radius: f64,
+        line_width: f64,
+        fill: [f64; 4],
+        line: [f64; 4],
+    ) -> Result<(), String> {
+        unsupported::style_shape(shape, radius, line_width, fill, line)
+    }
+    fn destroy_shape(&self, shape: Handle) -> Result<(), String> {
+        unsupported::destroy_shape(shape)
+    }
+
+    fn register_input(&self, view: &PlatformWebview) -> Result<bool, String> {
+        unsupported::register_input(view)
+    }
+    fn unregister_input(&self, view: &PlatformWebview) -> Result<(), String> {
+        unsupported::unregister_input(view)
+    }
+    fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String> {
+        unsupported::ignore_page_focus(view)
+    }
+    fn watch_input(
+        &self,
+        window: Handle,
+        pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
+        pointed: Box<dyn Fn(u8, f64, f64)>,
+    ) -> Result<Handle, String> {
+        unsupported::watch_input(window, pressed, pointed)
+    }
+    fn unwatch_input(&self, monitor: Handle) -> Result<(), String> {
+        unsupported::unwatch_input(monitor)
+    }
+    fn input_pointer(
+        &self,
+        window: Handle,
+        pointer: Pointer,
+        done: Box<dyn FnOnce(Delivery, Option<Handle>) + Send>,
+    ) -> Result<(), String> {
+        unsupported::input_pointer(window, pointer, done)
+    }
+    fn input_activate(
+        &self,
+        window: Handle,
+        x: f64,
+        y: f64,
+        done: Box<dyn FnOnce(Result<(), String>) + Send>,
+    ) -> Result<(), String> {
+        unsupported::input_activate(window, x, y, done)
+    }
+    fn input_key(&self, window: Handle, key: &Key) -> Result<Delivery, String> {
+        unsupported::input_key(window, key)
+    }
+    fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
+        unsupported::input_text(window, text)
+    }
+    fn virtual_key_end(&self, reason: &str) -> Result<(), String> {
+        unsupported::virtual_key_end(reason)
+    }
+
+    #[cfg(feature = "diagnostics")]
+    fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
+        unsupported::capture_open(window_number, display)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_start(
+        &self,
+        directory: &str,
+        _gap: f64,
+        _seconds: f64,
+        _frames: i32,
+        _token: u64,
+    ) -> Result<(), String> {
+        unsupported::capture_start(directory)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
+        unsupported::capture_stop(after)
+    }
+    #[cfg(feature = "diagnostics")]
+    // This platform records no window and captures no still, so no capture wait waits for an end.
+    fn capture_end_wait(&self, _token: u64, _reason: &str) {}
+    #[cfg(feature = "diagnostics")]
+    fn capture_missed(&self) -> Result<i32, String> {
+        unsupported::capture_missed()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_late(&self) -> Result<i32, String> {
+        unsupported::capture_late()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_longest_gap(&self) -> Result<f64, String> {
+        unsupported::capture_longest_gap()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_clock(&self) -> Result<f64, String> {
+        unsupported::capture_clock()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
+        unsupported::capture_still(window_number, path)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {
+        unsupported::delivered_notifications(done)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn window_objects_when(
+        &self,
+        expected: Option<super::WindowObjects>,
+        done: Box<dyn FnOnce(super::WindowObjects, bool) + Send>,
+    ) -> Result<super::WaitEnd, String> {
+        unsupported::window_objects_when(expected, done)
+    }
+
+    #[cfg(feature = "diagnostics")]
+    fn count_page_objects(
+        &self,
+        view: Handle,
+        document: bool,
+        done: crate::object_counts::PageCountDone,
+    ) -> Result<(), String> {
+        unsupported::count_page_objects(view, document, done)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn when_process_exited(
+        &self,
+        pid: i32,
+        done: Box<dyn FnOnce(bool) + Send>,
+    ) -> Result<super::WaitEnd, String> {
+        unsupported::when_process_exited(pid, done)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn layout_trace_start(&self) -> Result<(), String> {
+        unsupported::layout_trace_start()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn layout_trace_stop(&self) -> Result<Vec<crate::platform::LayoutRecord>, String> {
+        unsupported::layout_trace_stop()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn settle_state(&self) -> Result<String, String> {
+        unsupported::settle_state()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn input_reference(
+        &self,
+        _window: Handle,
+        _action: &str,
+        _document: Option<&str>,
+        done: Box<dyn Fn(Result<Value, String>)>,
+    ) {
+        done(unsupported::input_reference());
+    }
+    #[cfg(feature = "diagnostics")]
+    fn end_input_reference_wait(&self, _window: Handle, _reason: &str) {}
+    #[cfg(feature = "diagnostics")]
+    fn dispatch_person_input(
+        &self,
+        window: Handle,
+        action: &str,
+        x: f64,
+        y: f64,
+    ) -> Result<(), String> {
+        unsupported::dispatch_person_input(window, action, x, y)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn input_source(&self) -> Result<(Option<String>, String), String> {
+        unsupported::input_source()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn select_input_source(
+        &self,
+        _role: &str,
+        adopted: Box<dyn Fn(Result<(), String>)>,
+    ) -> super::InputSourceEnd {
+        adopted(unsupported::change_input_source());
+        Box::new(|_| {})
+    }
+    #[cfg(feature = "diagnostics")]
+    fn restore_input_source(
+        &self,
+        _source: &str,
+        adopted: Box<dyn Fn(Result<(), String>)>,
+    ) -> super::InputSourceEnd {
+        adopted(unsupported::change_input_source());
+        Box::new(|_| {})
+    }
+
+    fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
+        termination::on_termination(quit)
+    }
+    fn on_quit_request(&self, quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
+        termination::on_quit_request(quit)
+    }
+    fn quit_event_type(&self) -> i32 {
+        termination::quit_event_type()
+    }
+    fn answer_quit_requests(&self) {
+        termination::answer_quit_requests()
+    }
+    fn cancel_quit_requests(&self) {
+        termination::cancel_quit_requests()
+    }
+    fn on_memory_pressure(&self, report: crate::memory_pressure::Report) -> Result<(), String> {
+        memory_pressure::start(report)
+    }
+    fn inject_memory_pressure(&self, level: &str) -> Result<(), String> {
+        memory_pressure::inject(level)
+    }
+    fn application_appearance_dark(&self) -> Result<bool, String> {
+        application_appearance::is_dark()
+    }
+    fn watch_appearance(&self, changed: crate::appearance::Changed) -> Result<(), String> {
+        application_appearance::observe(changed)
+    }
+    fn instant_window_resize(&self) -> Result<(), String> {
+        window::instant_resize()
+    }
+    fn pull_native_events(&self, buffer: &mut [u8]) -> Result<usize, String> {
+        events::pull(buffer)
+    }
+    fn native_event_wake(&self) -> Result<NativeEventWait, String> {
+        events::wake()
+    }
+    fn set_native_event_policy(&self, levels: [i8; 5]) -> Result<(), String> {
+        events::set_policy(levels)
+    }
+    fn watch_file(
+        &self,
+        path: &std::path::Path,
+        changed: std::sync::Arc<dyn Fn() + Send + Sync>,
+    ) -> Result<Box<dyn FnOnce() + Send>, String> {
+        file_watch::watch_file(path, changed)
+    }
+    fn monotonic_ns(&self) -> Result<u64, String> {
+        events::monotonic_ns()
+    }
+    fn set_event_boot(&self, boot: &str) -> Result<(), String> {
+        events::set_boot(boot)
+    }
+    fn take_native_event_loss(&self, channel: u8) -> Result<(u64, u64), String> {
+        events::take_loss(channel)
+    }
+    fn flush_native_observers(&self) -> Result<(), String> {
+        events::flush_native_observers()
+    }
+    fn observe_activity(&self) -> Result<(), String> {
+        events::observe_activity()
+    }
+    fn replace_standard_error(&self, file: &std::fs::File) -> Result<(), String> {
+        standard_error::replace(file)
+    }
+    fn install_fatal_handlers(&self) -> Result<(), String> {
+        standard_error::install_fatal_handlers()
+    }
+    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+        dock::install_menu(new_window)
+    }
+    fn dock_items(&self) -> Result<Value, String> {
+        unsupported::dock_items()
+    }
+    fn menu_items(&self) -> Result<Value, String> {
+        unsupported::menu_items()
+    }
+    fn preferred_language(&self) -> Result<String, String> {
+        dock::preferred_language()
+    }
+    fn os_version(&self) -> Result<String, String> {
+        unsupported::os_version()
+    }
+    fn application_active(&self) -> Result<bool, String> {
+        system::application_active()
+    }
+    fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String> {
+        unsupported::menu_select(window, menu, title)
+    }
+    fn main_window(&self) -> Result<Handle, String> {
+        unsupported::main_window()
+    }
+    fn dock_select(&self, title: &str) -> Result<(), String> {
+        unsupported::dock_select(title)
+    }
+
+    fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {
+        unsupported::clipboard_read(kind)
+    }
+    fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
+        unsupported::clipboard_write_text(text)
+    }
+    fn open_link(&self, url: &str) -> Result<(), String> {
+        unsupported::open_link(url)
+    }
+    fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
+        diagnostic_reports::directory()
+    }
+    fn watch_buttons(&self, changed: Box<dyn Fn(u64) + Send + Sync>) -> Result<(), String> {
+        mouse_buttons::watch(changed)
+    }
+    fn start_notifications(
+        &self,
+        receive: Box<dyn Fn(String) + Send + Sync>,
+    ) -> Result<(), String> {
+        notifications::start(receive)
+    }
+    fn post_notification(&self, identifier: &str, title: &str, body: &str) -> Result<(), String> {
+        notifications::post(identifier, title, body)
+    }
+    fn remove_notification(&self, identifier: &str) -> Result<(), String> {
+        notifications::remove(identifier)
+    }
+
+    fn create_private_directories(&self, path: &Path) -> Result<(), String> {
+        private_files::create_private_directories(path)
+    }
+    fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
+        private_files::append_private_file(path)
+    }
+    fn create_private_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
+        private_files::create_private_file(path)
+    }
+    fn open_private_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
+        private_files::open_private_file(path)
+    }
+    fn is_named_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String> {
+        private_files::is_named_file(file, path)
+    }
+    fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
+        private_files::write_private_file(path, data)
+    }
+    fn private_file_options(&self) -> std::fs::OpenOptions {
+        private_files::private_file_options()
+    }
+    fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
+        unsupported::directory_identity(path, metadata)
+    }
+    fn directory_identity_form(&self) -> &'static str {
+        unsupported::DIRECTORY_IDENTITY_FORM
+    }
+    fn is_valid_directory_identity(&self, identity: &str) -> bool {
+        unsupported::is_valid_directory_identity(identity)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn private_directory(&self, path: &Path) -> Result<(), String> {
+        endpoint::private_directory(path)
+    }
+
+    fn endpoint_listen(&self, directory: &Path, name: &str) -> Result<Box<dyn Listener>, String> {
+        endpoint::listen(directory, name)
+    }
+    fn connect_service(&self, address: &str) -> Result<Box<dyn PersistentStream>, String> {
+        endpoint::connect_service(address)
+    }
+    fn secure_service_directory(&self, path: &Path) -> Result<(), String> {
+        private_files::secure_service_directory(path)
+    }
+    fn process_entry(&self, pid: u32) -> Result<Option<super::ProcessEntry>, String> {
+        endpoint::process_entry(pid)
+    }
+    fn wait_service_process_end(&self, pid: u32, stop: &super::StopSignal) -> Result<bool, String> {
+        unsupported::wait_service_process_end(pid, stop)
+    }
+    fn new_session(&self, command: &mut std::process::Command) -> Result<(), String> {
+        endpoint::new_session(command)
+    }
+    fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
+        endpoint::exit_status(status)
+    }
+    fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
+        unsupported::new_process_group(command)
+    }
+    fn end_process_group(&self, pid: u32) -> Result<(), String> {
+        unsupported::end_process_group(pid)
+    }
+    fn terminate_process_group(&self, pid: u32) -> Result<(), String> {
+        unsupported::terminate_process_group(pid)
+    }
+    fn exited_by_termination(&self, status: std::process::ExitStatus) -> bool {
+        endpoint::exited_by_termination(status)
+    }
+    fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
+        unsupported::wait_process_exit(pid)
+    }
+    fn exit_output(
+        &self,
+        output: super::OutputPipe,
+    ) -> Result<(Box<dyn std::io::Read + Send>, super::OutputEnd), String> {
+        unsupported::exit_output(output)
+    }
 }

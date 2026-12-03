@@ -83,6 +83,16 @@ impl Platform for Windows {
         Ok(builder.plugin(process_failure_plugin(ended)))
     }
 
+    /// Windows has one window system, so there is no display backend to select.
+    fn select_display_backend(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    /// Windows has one window system, so the display that the framework opened is the one that the host needs.
+    fn check_display(&self) -> Result<(), String> {
+        Ok(())
+    }
+
     fn launch_activation(
         &self,
         builder: tauri::Builder<tauri::Wry>,
