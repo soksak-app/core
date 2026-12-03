@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1787-1: Declare version 0.0.63.
 - F1786: The manifest readers of sok in Go and Rust take the schema keyword `secret`, so `sok plugin install` accepts a plugin whose command marks a parameter secret.
 - F1781-2: Core 0.0.62 is released.
 - F1783: The active items of the checklist test fixtures state their remaining work, which the kit 0.0.21 requires.

@@ -1,6 +1,6 @@
 {
   "name": "@soksak/host-gpuikit",
-  "version": "0.0.62",
+  "version": "0.0.63",
   "private": true,
   "description": "GPUI framework adapter: the run of the GPUI application and the framework port of the Rust language host library."
 }
