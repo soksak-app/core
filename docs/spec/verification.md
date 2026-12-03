@@ -71,18 +71,18 @@ The language evidence recorder (`scripts/test-evidence.mjs`) stores those fields
 
 ## Language parity
 
-Core implements several contracts in more than one language, so that the implementations of one contract can be compared with each other. The implementations of one contract keep one structure, and `make check-host-files` enforces it from the pairs of this table, never from a list of its own:
+Core implements several contracts in more than one language, so that the implementations of one contract can be compared with each other. The implementations of one contract keep one structure, and `make check-host-files` enforces it from the pairs of this table, never from a list of its own. Each pair names the table of the allowed differences of the [host specification](hosts.md#allowed-differences) that it reads, the columns of its left and right package in that table, and the letter of its rows:
 
-| Left | Right | Allowed differences |
-| --- | --- | --- |
-| `packages/host/go` | `packages/host/rust` | [language table](hosts.md#language-table), rows `H` |
-| `packages/sok/go` | `packages/sok/rust` | [language table](hosts.md#language-table), rows `C` |
-| `packages/host/wailsv3` | `packages/host/tauriv2` | [framework table](hosts.md#framework-table), rows `H` |
-| `packages/host/wailsv3` | `packages/host/mygo` | [framework table](hosts.md#framework-table), rows `H` |
-| `packages/host/wailsv3` | `packages/host/gpuikit` | [framework table](hosts.md#framework-table), rows `H` |
-| `apps/wailsv3` | `apps/tauriv2` | [framework table](hosts.md#framework-table), rows `A` |
-| `apps/wailsv3` | `apps/mygo` | [framework table](hosts.md#framework-table), rows `A` |
-| `apps/wailsv3` | `apps/gpuikit` | [framework table](hosts.md#framework-table), rows `A` |
+| Left | Right | Table | Columns | Rows |
+| --- | --- | --- | --- | --- |
+| `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
+| `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
+| `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
+| `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |
+| `apps/wailsv3` | `apps/tauriv2` | Framework table | Wails, Tauri | A |
+| `apps/wailsv3` | `apps/mygo` | Framework table | Wails, mygo | A |
+| `apps/wailsv3` | `apps/gpuikit` | Framework table | Wails, gpuikit | A |
 
 The rules of a pair:
 
