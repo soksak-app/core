@@ -5,7 +5,7 @@
 //! watch stores its records in the event log of the configuration folder of the test, which the test reads. The decision of
 //! each beat is a function of its readings, which the table tests in src/stall_watch_test.rs judge with exact values.
 
-use soksak_host_test_support::stall_watch as system;
+use soksak_host_test_support::platform::stall_watch as system;
 
 fn main() {
     system::main();

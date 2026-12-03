@@ -397,13 +397,13 @@ check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-
 	  done; \
 	done
 	@for features in '' diagnostics; do \
-	  echo "START: Rust host and Tauri framework adapter cargo check $${features:+--features $$features}"; \
-	  $(CARGO_ENV) $(CARGO) check --locked -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
-	  echo "PASS: Rust host and Tauri framework adapter for linux $${features:+with $$features}"; \
+	  echo "START: Rust host and Tauri framework adapter cargo check --all-targets $${features:+--features $$features}"; \
+	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
+	  echo "PASS: Rust host and Tauri framework adapter with their tests for linux $${features:+with $$features}"; \
 	done
-	@echo "START: Tauri application cargo check --bins --features $(TAURI_DEBUG_FEATURES)"
-	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --bins --features $(TAURI_DEBUG_FEATURES)
-	@echo "PASS: Tauri application for linux"
+	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
+	@echo "PASS: Tauri application with its tests for linux"
 	@echo "START: Wails application go build -tags \"$(WAILS_DEBUG_TAGS)\""
 	@go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"

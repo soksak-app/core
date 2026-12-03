@@ -32,10 +32,3 @@ pub use platform as endpoint_client;
 
 #[path = "platform/native_event.rs"]
 pub mod native_event;
-
-#[path = "platform/darwin/stall_watch.rs"]
-pub mod stall_watch;
-#[path = "platform/darwin/view_binary.rs"]
-pub mod view_binary;
-#[path = "platform/darwin/window_close_layout.rs"]
-pub mod window_close_layout;
