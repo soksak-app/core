@@ -268,6 +268,8 @@ GTK 3와 WebKitGTK 4.1의 이유:
 
 각 언어의 구현 대신 C로 된 공유 library 하나를 쓰는 이유: GTK와 WebKitGTK는 C interface이므로 각 언어에 C binding이 필요하다. mygo application은 `CGO_ENABLED=0`으로 build하고 purego로 native code를 load하므로, Go 구현은 Wails의 cgo build 옆에서 purego로 GTK를 bind하게 된다. C 구현 하나는 약 220개 operation과 그 시험의 두 사본을 피한다. GTK 3의 Rust binding(gtk3-rs)은 repository가 archived 상태라고 보고되며, 유지되는 library 규칙은 새 code에 그것을 거부한다. 그 보고는 확인되지 않았다. Windows는 Go와 Rust가 Win32를 직접 부르므로 언어마다 구현을 둔다.
 
+공유 native library는 GTK, WebKitGTK, web process extension(`webkit_web_context_set_web_extensions_directory`)의 공개 interface가 operation을 제공하면 그것을 쓴다. WebKitGTK는 내부 함수를 export하지 않으므로, WebKit의 내부 interface만 제공하는 operation, 곧 다음 presentation update의 끝, 정수가 아닌 device scale factor, web view의 occlusion 상태, page focus 변경의 억제, web, network, GPU process의 식별자는 library가 build하는 WebKitGTK release에 기반한 min-0-max의 WebKit fork의 patch branch로 WebKitGTK에 추가된다. patch branch들의 merge branch는 release tag를 갖고, fork release는 WebKitGTK 4.1 library를 build하며, 공유 native library는 그 build를 pkg-config로 link한다. manifest는 tao, wry, Wails, mygo의 fork와 같이 각 patch를 그 이유와 그것을 없애는 upstream release와 함께 적는다.
+
 gpuikit host는 나머지 셋과 다르다. GPUI는 x11rb로 X11 창을 그리고, host는 `GtkWindow`를 소유하지 않는다.
 
 - Web view: host는 wry child web view를 GPUI 창에 둔다. wry 0.57은 Xlib window handle로만 child web view를 만들고 GPUI는 Xcb window handle을 주므로, `new_as_child`는 그것을 `UnsupportedWindowHandle`로 거부한다. child web view는 Xcb handle을 받는 wry fork의 patch branch(같은 XID이며, wry는 자기 Xlib display를 연다)를 통해, 그 이유와 그것을 없애는 upstream release를 manifest에 적고, 또는 window id를 직접 받아 wry 없이 web view를 만드는 공유 native library를 통해 GPUI 창의 X window id를 받는다. host가 둘 중 어느 것을 쓰는지는 정해지지 않았다.
