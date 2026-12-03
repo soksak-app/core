@@ -34,15 +34,8 @@ func checkPrimaryButton(t *testing.T, f *shellFixture, label string) {
 	if !ok {
 		t.Fatalf("the label %s is not drawn", label)
 	}
-	inked := 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			if closeTo(f.pixelOf(x, y), accentForeground, 2) {
-				inked++
-			}
-		}
-	}
-	if inked == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, text, accentForeground) == 0 {
 		t.Errorf("the label %s draws no glyph in the accent foreground %v", label, accentForeground)
 	}
 }
@@ -87,15 +80,8 @@ func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
 	if !ok {
 		t.Fatalf("the open button label is not drawn; texts %q", f.tester.Texts())
 	}
-	inked := 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			if closeTo(f.pixelOf(x, y), accentForeground, 2) {
-				inked++
-			}
-		}
-	}
-	if inked == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, text, accentForeground) == 0 {
 		t.Errorf("the open button label draws no glyph in the accent foreground %v", accentForeground)
 	}
 	// The gear is the first ink run of the button, before the label's ink runs: it starts inside the button and is as wide as the icon.

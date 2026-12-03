@@ -11,7 +11,7 @@ import (
 // exactly that color only where a stroke covers a device pixel fully. At scale 1 the strokes of 12-point text cover no device pixel
 // fully in the fonts that Pango draws them with on Linux: the brightest pixel of 카드마다 하나 holds 88 % of the way from the background
 // to fg2, and that of the + of the step button 98 %. At scale 2 a stroke as wide as one point is two device pixels wide and covers at
-// least one device pixel fully wherever it falls; on Linux every label of these tests then has pixels of fg2.
+// least one device pixel fully wherever it falls; on Linux every text that the token tests read then has pixels of its token.
 const tokenScale = 2
 
 // tokenPixels counts the device pixels of box, in DIPs, that match token within 2 per channel. A glyph drawn in the token has fully

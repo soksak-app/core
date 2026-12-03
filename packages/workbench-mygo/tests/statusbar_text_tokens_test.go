@@ -69,18 +69,8 @@ func TestTheStatusBarBackLinkIsTheFg2Token(t *testing.T) {
 	}
 	fg2 := themeToken(t, "midnight", "dark", "fg2")
 	fg := themeToken(t, "midnight", "dark", "fg")
-	drawnFg2, drawnFg := 0, 0
-	for y := text.Y; y < text.Y+text.H; y++ {
-		for x := text.X; x < text.X+text.W; x++ {
-			pixel := f.pixelOf(x, y)
-			if closeTo(pixel, fg2, 2) {
-				drawnFg2++
-			}
-			if closeTo(pixel, fg, 2) {
-				drawnFg++
-			}
-		}
-	}
+	f.tester.SetScale(tokenScale)
+	drawnFg2, drawnFg := tokenPixels(f, text, fg2), tokenPixels(f, text, fg)
 	if drawnFg2 == 0 || drawnFg > 0 {
 		t.Fatalf("the back link draws fg2 %v: %d pixels, fg %v: %d pixels; want fg2 only", fg2, drawnFg2, fg, drawnFg)
 	}
@@ -197,15 +187,8 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	if !ok {
 		t.Fatalf("the home button of the status bar is not drawn; texts %q", f.tester.Texts())
 	}
-	drawnFg2 := 0
-	for y := home.Bounds.Y; y < home.Bounds.Y+home.Bounds.H; y++ {
-		for x := home.Bounds.X; x < home.Bounds.X+home.Bounds.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	f.tester.SetScale(tokenScale)
+	if tokenPixels(f, home.Bounds, fg2) == 0 {
 		t.Fatalf("the home button of the status bar draws no fg2 %v pixel", fg2)
 	}
 	f.run("core.home.show", nil)
@@ -214,15 +197,7 @@ func TestTheStatusBarButtonsAreTheFg2Token(t *testing.T) {
 	if !ok {
 		t.Fatalf("the new window button of the home status line is not drawn; texts %q", f.tester.Texts())
 	}
-	drawnFg2 = 0
-	for y := newWindow.Y; y < newWindow.Y+newWindow.H; y++ {
-		for x := newWindow.X; x < newWindow.X+newWindow.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	if tokenPixels(f, newWindow, fg2) == 0 {
 		t.Fatalf("the new window button of the home status line draws no fg2 %v pixel", fg2)
 	}
 }
