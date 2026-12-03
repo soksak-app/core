@@ -22004,6 +22004,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1796",
+    implementation: [
+      { file: "scripts/check-boundaries.mjs", symbol: "export function boundarySources(tracked) {" },
+    ],
+    tests: [
+      { file: "scripts/test/check-boundaries.test.mjs", id: "the boundary rule covers the specification cases and leaves out the design document" },
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "boundary audit reports a clean component graph" },
+    ],
+    expected: "The boundary rule reads no design document of docs/design as a core source, so the names of its sample data are no finding and make check-boundaries passes.",
+    levels: ["unit"],
+  },
+  {
     id: "F1795",
     implementation: [
       { file: "scripts/check-tests.mjs", symbol: "if (file.startsWith(DESIGN_ROOT)) continue;" },
