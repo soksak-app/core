@@ -249,6 +249,10 @@ AppKit 이 창 자신의 단추를 소유한다. 제목줄 높이가 AppKit 이 
 
 Wayland에서 client는 toplevel을 배치하거나 focus할 수 없다. 둘 다 compositor가 정하고, GDK의 `set_accept_focus`와 `set_focus_on_map`은 거기서 아무 일도 하지 않는다. 둘 중 하나가 필요한 연산은 `<operation> is not implemented on wayland`를 반환하고, 둘 중 하나가 필요한 창 검사는 X11에서 실행한다. page 입력에는 둘 다 필요 없다. X11과 Wayland에서 host는 process 안에서 `GdkEvent` 값을 만들어 `gtk_main_do_event`에 주며, XTEST를 쓰지 않고 실제 pointer를 움직이지 않는다.
 
+## Linux 상태
+
+Linux에서 네 application이 빌드된다. `make build-wailsv3`, `make build-tauriv2`, `make build-mygo`, `make build-gpuikit`은 frontend를 담은 executable `target/debug/sok-<host>`를 빌드하고, `make install`은 macOS만 빌드하는 package를 준비하지 않는다. Linux 빌드는 Tauri와 wry에 GTK 3와 WebKitGTK 4.1을, Wails v3에 그 기본인 GTK 4와 WebKitGTK 6.0을, GPUI에 X11과 Wayland library를 쓴다. Linux 구현이 없는 platform interface의 각 operation은 `src/platform/linux/unsupported.*`에서 `<operation> is not implemented on linux`를 돌려주므로, 시작에 그런 operation이 필요한 application은 그 오류로 시작에서 실패한다([규칙](#규칙)). [Linux host proposal](../plans/linux-host.ko.md)이 그것을 대체할 구현을 정한다.
+
 ## Windows 상태
 
 Windows에서 두 호스트는 디렉터리 식별(`platform/windows/identity.*`), WebView2 의 pointer·키 입력(`platform/windows/input.*`, `devtools_input.*`), still capture(`capture.*`), 앞을 지키는 show(`show.*`, `show_windows.*`), UI thread 의 queue(`ui_queue.*`, `ui_thread.*`), mouse 버튼과 창 입력의 감시(`mouse_watch.*`), WebView2 process failure 의 의미(`process_failure.*`)를 구현한다. Go platform 은 `SetWebview` 가 이름 붙인 web view 의 `ProcessFailed` 를 구독하고, browser process 나 render process 가 끝나면 `SetWebview` 가 받은 `ended` 를 UI thread 에서 부르며, 다른 종류는 standard error 에 쓴다. web view 를 set 하는 framework adapter 는 자기 창의 window event `WindowWorkbenchEnded` 를 내는 `ended` 를 넘기고, 그 listener 는 macOS 와 같이 `web_process_ended` 를 기록하고 error line 을 쓴다. 아직 web view 를 set 하는 framework adapter 는 없다. `platform/windows/unsupported.*`의 나머지 연산은 `<operation> is not implemented on windows` 형식의 오류를 반환한다. Windows에서는 애플리케이션 시작이 첫 platform 연산에서 실패한다. Wails의 `Run`과 Tauri의 `run`은 창을 열기 전에 `window resize animation is not implemented on windows`와 상태 1로 끝난다. Linux 구현은 없으며, 그곳에서 `platform.Current()`와 `platform::current()`는 오류를 반환한다.
