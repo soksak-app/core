@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
+- F1798-43: On Linux the file watch of the Rust host library reports no opening, read or close of a watched entry: notify 9.0 asks inotify only for creations, removals, renames, writes and attribute changes. Before, each read of `log-policy.json` started another policy load until the process could not start threads, and each listing of the plugins folder notified the folder watch again.
 - F1798-20-14: On Linux the native library and the Rust host library record windows (`diagnostics.capture.start` and `stop`): stills are taken from the composited pixmaps at the gap of the plan and written as LZ4 frames with `stills.jsonl` and an sRGB profile, `display-link.json` states `unavailable` because the X server reports no refresh of the display, and the library links liblz4, zlib and lcms2.
 - F1798-30: The Go Linux module returns the reason of a refused key.
 - F1798-20-10: The Go host library has a Linux module that calls the shared native library through purego, so the Wails application builds with `CGO_ENABLED=0` and the tags `purego gtk3` and starts on Linux; the host selects the X11 backend of GDK in `Prepare` and checks the display at the first started step, and each operation that the library does not implement returns `<operation> is not implemented on linux`.

@@ -5,6 +5,7 @@
 
 ## 2026-12-03
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-43: Linux에서 Rust host library의 file watch는 감시하는 항목을 열거나 읽거나 닫는 것을 보고하지 않는다. notify 9.0이 inotify에 생성, 삭제, rename, 쓰기, attribute 변경만 요청한다. 이전에는 `log-policy.json`을 읽을 때마다 정책 load가 하나 더 시작되어 process가 thread를 시작하지 못할 때까지 늘었고, plugins 폴더 목록을 읽을 때마다 폴더 감시가 다시 알렸다.
 - F1798-20-14: Linux에서 native library와 Rust host library가 창을 녹화한다(`diagnostics.capture.start`와 `stop`). still은 계획의 gap마다 composited pixmap에서 찍어 `stills.jsonl`과 sRGB profile과 함께 LZ4 frame으로 쓰고, X server가 display의 refresh를 보고하지 않으므로 `display-link.json`은 `unavailable`을 적으며, library는 liblz4, zlib, lcms2를 link한다.
 - F1798-30: Go Linux module이 거부된 key의 이유를 돌려준다.
 - F1798-20-10: Go host library에 purego로 공유 native library를 부르는 Linux module이 생겼으므로, Wails application은 `CGO_ENABLED=0`과 tag `purego gtk3`로 build되고 Linux에서 시작한다. host는 `Prepare`에서 GDK의 X11 backend를 고르고 첫 started 단계에서 display를 검사하며, library가 구현하지 않는 각 operation은 `<operation> is not implemented on linux`를 반환한다.
