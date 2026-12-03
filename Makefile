@@ -383,6 +383,28 @@ check-windows-build: copy-sok-json
 	@cd packages/host/mygo && GOOS=windows GOARCH=$(WINDOWS_GOARCH) go build -tags diagnostics ./src/...
 	@echo "PASS: mygo diagnostics framework adapter for windows/$(WINDOWS_GOARCH)"
 
+# Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
+# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. An operation without a Linux
+# implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The Tauri application includes
+# the core frontend at compile time, so it is staged.
+check-linux-build: check-cargo copy-frontend-tauriv2
+	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@for package in go wailsv3 mygo; do \
+	  for tags in '' diagnostics; do \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags $$tags}"; \
+	    (cd packages/host/$$package && GOOS=linux go build $${tags:+-tags $$tags} ./src/...) || exit 1; \
+	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
+	  done; \
+	done
+	@for features in '' diagnostics; do \
+	  echo "START: Rust host and Tauri framework adapter cargo check $${features:+--features $$features}"; \
+	  $(CARGO_ENV) $(CARGO) check --locked -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
+	  echo "PASS: Rust host and Tauri framework adapter for linux $${features:+with $$features}"; \
+	done
+	@echo "START: Tauri application cargo check --bins --features $(TAURI_DEBUG_FEATURES)"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --bins --features $(TAURI_DEBUG_FEATURES)
+	@echo "PASS: Tauri application for linux"
+
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.
 # The target does not change the toolchain: it fails when the Windows target of rustup is not installed.

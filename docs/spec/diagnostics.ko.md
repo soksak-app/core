@@ -112,6 +112,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | Windows 에서 raw mouse input 을 읽을 수 없거나, 그 원천 thread 가 끝났거나, 그 보고가 UI thread 에 전달되지 못한다 (Tauri host) | `error host mouse input: <reason>` |
 | Windows 에서 UI thread 의 지연된 task 가 거절되어 나중에 들어간다 (Tauri host) | `error host UI task: <reason>` |
 | Windows 에서 Tauri host 가 web view 의 프로세스 실패를 읽지 못하거나, 실패가 인자 없이 온다 | `error host web view process: <label>: <reason>`, `error host web view process: a process failure came without its arguments` |
+| Tauri host가 웹 뷰에 대한 작업을 위해 그 native handle을 읽지 못한다. adapter가 그것을 구현하지 않은 system에서와 같다 | `error host web view: <error>` |
 | Tauri host의 native 대기가 끝나기 전에 receiver를 잃거나, 요청이 끝난 뒤 시작한다 | `error host diagnostics: a native wait lost its receiver before it ended`, `error host diagnostics: a native wait started after its request ended` |
 | writer가 쓴 뒤 event 파일의 색인을 최신으로 맞출 수 없다(event 구조를 어기는 줄, 손상된 색인, 열 수 없는 파일) | `error host log index: <reason>`, 파일마다 이유가 다를 때마다 한 번([logging](logging.ko.md#색인)) |
 | 파일 `log-policy.json`이 [정책](logging.ko.md#정책)의 형식을 어기거나(JSON이 아닌 글, 모르는 항목, 빠졌거나 계약 밖인 class, 여섯 밖의 level) 정책을 감시하거나 적용할 수 없다 | `error host log policy: <file>: <발견한 것>`, 파일이 바뀔 때마다 한 번. 적용 중인 정책은 그대로 남는다 |

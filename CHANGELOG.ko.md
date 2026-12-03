@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1792-2: Tauri framework adapter와 그 application이 Linux로 compile되며, Linux에서 platform module의 각 Tauri 함수는 not implemented on linux를 보고한다. `make check-linux-build`가 host, adapter, Tauri application을 Linux용으로 compile한다.
 - F1792-1: `native/darwin/process-identity`의 `prepare`는 Darwin에서만 빌드하고 다른 system에서는 package가 os darwin을 선언한다고 밝히므로, 일반 잠긴 install이 Linux에서 통과한다. `scripts/install-platform.mjs`는 제거되었고 모든 CI job이 같은 install을 실행한다.
 - F1791: 새 object는 먼저 set의 component를 재사용하고, 맞는 것이 없으면 그 변경이 새 component를 정해 한 번 선언하고 재사용한다.
 - F1790: 개발 지침은 보이는 모든 object가 design에서 모양을 가져오는 component instance이고 code가 모양을 창작하지 않는다고 정한다. design이 그리지 않은 object는 component로 조합하며 그 이유로 없애지 않는다.
