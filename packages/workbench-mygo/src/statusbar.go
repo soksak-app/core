@@ -2,8 +2,11 @@ package workbench
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
 )
 
 // statusBarHeight is the height of the status bar of the main window at the bottom edge. The work screen, the settings tab and the
@@ -39,11 +42,23 @@ func (s *Shell) drawStatusBar(c *ui.Context, width float32) {
 		// The entry Home runs core.home.show, which shows the project home in the window (docs/spec/external-sidebars.md#status-bar).
 		s.statusButton(c, "core.statusbar.home", "core.home.show", "홈", s.palette.Fg2)
 		s.statusText(c, "core.statusbar.project", project.Title, s.palette.Fg3)
-		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", len(s.planes.Cards())), s.palette.Fg3)
+		s.statusText(c, "core.statusbar.cards", fmt.Sprintf("카드 %d", s.statusCards()), s.palette.Fg3)
 		s.statusText(c, "core.statusbar.theme", theme+" · "+mode, s.palette.Fg3)
 		statusSpacer(c)
 		s.statusText(c, "", "⌘, 설정", muted)
 	})
+}
+
+// statusCards is the number of cards of the grid without the four side names, which are not cards
+// (docs/spec/external-sidebars.md#status-bar).
+func (s *Shell) statusCards() int {
+	count := 0
+	for _, id := range s.planes.Cards() {
+		if !slices.Contains(layout.WindowSides, id) {
+			count++
+		}
+	}
+	return count
 }
 
 // drawHomeStatus draws the status line of the project home: the number of projects, the number of open projects, the enabled and the

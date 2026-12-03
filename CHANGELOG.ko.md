@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1778: mygo 상태줄의 카드 수가 web host처럼 side 이름을 뺀다.
 - F1259-5-4: mygo 창이 각 frame을 바로 보여 준다: framework fork release v0.7.4-244-g4abb83d-soksak.32가 이전 frame을 다음 frame 너머로 보이던 0.25초 crossfade를 없앤다.
 - F1774-137: `stall_watch_test`의 표본 check는 sampler가 읽기 세 번을 남길 때까지 계속되어 머신 속도에 기대지 않는다.
 - F1777-2: web home 행의 × 버튼이 mygo처럼 design의 16 point 격자 close 아이콘을 그린다.

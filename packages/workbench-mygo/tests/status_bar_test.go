@@ -1,6 +1,8 @@
 package workbench_test
 
 import (
+	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -66,5 +68,39 @@ func TestTheStatusBarHasTheHomeEntryOnTheWorkScreen(t *testing.T) {
 	f.settle()
 	if !f.has("core.home.search", "") {
 		t.Fatal("the entry 홈 does not show the project home")
+	}
+}
+
+// The card count of the status bar is the number of cards of the grid without the four side names, which are not cards
+// (docs/spec/external-sidebars.md#status-bar): a window sidebar on the left leaves the count of the cards of the work unchanged.
+func TestTheStatusBarCardCountLeavesOutTheSideNames(t *testing.T) {
+	f := layoutShell(t, treeSpace("spc-aaaaaa", cutNode("x", kidNode(0.2, map[string]any{"card": "left", "fixed": true}), kidNode(0.8, cardNode("main", tab("t1", "notes"))))))
+	f.settle()
+	value, err := f.shell.Registry().Read("core.grid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var grid struct{ Cards []struct{ ID string } }
+	if err := json.Unmarshal(encoded, &grid); err != nil {
+		t.Fatal(err)
+	}
+	cards, sides := 0, 0
+	for _, card := range grid.Cards {
+		if slices.Contains([]string{"left", "right", "top", "bottom"}, card.ID) {
+			sides++
+			continue
+		}
+		cards++
+	}
+	if sides == 0 {
+		t.Fatalf("the grid %s has no side, so the check tells nothing", encoded)
+	}
+	shown, ok := exposedNode(f.tester.ElementTree(), "core.statusbar.cards", "")
+	if want := fmt.Sprintf("카드 %d", cards); !ok || shown.Text != want {
+		t.Fatalf("the element core.statusbar.cards is %q, want %q for the grid %s", shown.Text, want, encoded)
 	}
 }

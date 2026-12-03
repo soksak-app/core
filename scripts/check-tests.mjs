@@ -18424,6 +18424,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1778",
+    implementation: [{ file: "packages/workbench-mygo/src/statusbar.go", symbol: "func (s *Shell) statusCards() int {" }],
+    tests: [{ file: "packages/workbench-mygo/tests/status_bar_test.go", id: "TestTheStatusBarCardCountLeavesOutTheSideNames" }],
+    expected: "The card count of the mygo status bar is the number of cards of the grid without the side names.",
+    levels: ["unit"],
+  },
+  {
     id: "F1777",
     implementation: [
       { file: "packages/workbench-mygo/src/home_page.go", symbol: "s.drawHomeKeys(c)" },
