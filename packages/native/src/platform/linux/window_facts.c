@@ -10,6 +10,7 @@
 #include <X11/Xlib-xcb.h>
 #include <gdk/gdkx.h>
 #include <json-glib/json-glib.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -919,5 +920,106 @@ char *sp_screens(void) {
         json_builder_end_object(builder);
     }
     json_builder_end_array(builder);
+    return builderText(builder);
+}
+
+// Sets *x and *y to the top left of the realized widget in the coordinates of the X window of its toplevel window, as
+// gtk_widget_translate_coordinates gives them: the allocation of a widget without a window of its own lies in the window of its
+// parent, and each window lies at its position in its parent window. GDK treats a window whose parent is a foreign window as a
+// child of the root window, so gtk_widget_translate_coordinates finds no common ancestor of a widget with a window of its own in a
+// GtkWindow around a foreign GdkWindow and of that GtkWindow; the parent of the window of a widget is therefore the window that GTK
+// created it in (gtk_widget_get_parent_window), and the position of a child window that GDK gives is the position in that X
+// parent. Returns false when the windows of the widget do not lead to the window of its toplevel, as for a widget that is not
+// realized.
+static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y) {
+    GdkWindow *top = gtk_widget_get_window(window);
+    GdkWindow *current = gtk_widget_get_window(widget);
+    *x = *y = 0;
+    if (!gtk_widget_get_has_window(widget)) {
+        GtkAllocation allocation;
+        gtk_widget_get_allocation(widget, &allocation);
+        *x = allocation.x;
+        *y = allocation.y;
+    }
+    while (current != top) {
+        if (current == NULL) return false;
+        int left = 0, up = 0;
+        gdk_window_get_position(current, &left, &up);
+        *x += left;
+        *y += up;
+        gpointer owner = NULL;
+        gdk_window_get_user_data(current, &owner);
+        current = owner != NULL && GTK_IS_WIDGET(owner) && gtk_widget_get_window(owner) == current
+            ? gtk_widget_get_parent_window(owner) : gdk_window_get_parent(current);
+    }
+    return true;
+}
+
+static void prependChild(GtkWidget *child, gpointer list) { *(GList **)list = g_list_prepend(*(GList **)list, child); }
+
+// The deepest mapped widget of the tree of widget that holds the point (x, y) in the coordinates of window, or NULL when widget is
+// not mapped or does not hold the point. GTK 3 has no public pick of a widget, so the search compares the allocations: the
+// children of a container are tried from the last one that gtk_container_forall lists, which GTK draws last, so a child that
+// overlaps an earlier one, as in a GtkOverlay or a GtkFixed, is found first. gtk_container_forall also lists the internal children.
+static GtkWidget *widgetAt(GtkWidget *widget, GtkWidget *window, int x, int y) {
+    int left = 0, top = 0;
+    if (!gtk_widget_get_mapped(widget) || !widgetOrigin(widget, window, &left, &top)) return NULL;
+    if (x < left || y < top || x >= left + gtk_widget_get_allocated_width(widget) ||
+        y >= top + gtk_widget_get_allocated_height(widget))
+        return NULL;
+    GtkWidget *found = NULL;
+    if (GTK_IS_CONTAINER(widget)) {
+        GList *children = NULL;
+        gtk_container_forall(GTK_CONTAINER(widget), prependChild, &children);
+        for (GList *item = children; item != NULL && found == NULL; item = item->next) found = widgetAt(item->data, window, x, y);
+        g_list_free(children);
+    }
+    return found != NULL ? found : widget;
+}
+
+char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
+    GtkWidget *window = realizedWindow(handle);
+    GtkWidget *view = surfaceView;
+    if (window == NULL || view == NULL || !GTK_IS_WIDGET(view) || gtk_widget_get_toplevel(view) != window) {
+        sp_log_error("window facts", "the window is not realized or the view that holds its surfaces is not in it for a hit test");
+        return NULL;
+    }
+    if (!isfinite(x) || !isfinite(y)) {
+        sp_log_error("window facts", "the point of a hit test is not finite");
+        return NULL;
+    }
+    GtkWidget *hit = widgetAt(window, window, (int)floor(x), (int)floor(y));
+    GtkWidget *owner = hit;
+    while (owner != NULL && !WEBKIT_IS_WEB_VIEW(owner)) owner = gtk_widget_get_parent(owner);
+    // The workbench is the registered main web view; a window without one draws its workbench in the widgets outside its web views
+    // and outside the view that holds its surfaces.
+    GtkWidget *registered = sp_window_main_webview(window);
+    bool workbench = registered != NULL ? owner != NULL && owner == registered
+        : hit != NULL && owner == NULL && hit != view && !gtk_widget_is_ancestor(hit, view);
+    // The identifier of a widget is the name that gtk_widget_set_name gave it; GTK gives a widget without one the name of its type.
+    const char *name = hit != NULL ? gtk_widget_get_name(hit) : "";
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+    addMember(builder, "view");
+    json_builder_add_int_value(builder, (gint64)(uintptr_t)owner);
+    addMember(builder, "main");
+    json_builder_add_boolean_value(builder, workbench);
+    addMember(builder, "identifier");
+    json_builder_add_string_value(builder, hit != NULL && strcmp(name, G_OBJECT_TYPE_NAME(hit)) != 0 ? name : "");
+    addMember(builder, "hit");
+    if (hit == NULL) {
+        json_builder_add_null_value(builder);
+    } else {
+        json_builder_begin_object(builder);
+        addMember(builder, "class");
+        json_builder_add_string_value(builder, G_OBJECT_TYPE_NAME(hit));
+        int left = 0, top = 0;
+        widgetOrigin(hit, window, &left, &top);
+        GdkRectangle frame = {left, top, gtk_widget_get_allocated_width(hit), gtk_widget_get_allocated_height(hit)};
+        addMember(builder, "frame");
+        addRect(builder, &frame);
+        json_builder_end_object(builder);
+    }
+    json_builder_end_object(builder);
     return builderText(builder);
 }

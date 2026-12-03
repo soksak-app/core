@@ -729,6 +729,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   capture_recording_test \
   window_facts_test \
   window_screens_test \
+  window_hit_test \
   event_ring_test \
   observe_test \
   memory_pressure_test \

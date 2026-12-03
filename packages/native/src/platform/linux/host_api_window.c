@@ -143,6 +143,25 @@ bool main_sp_window_content_size(uintptr_t window, double *out) {
     return call.read;
 }
 
+typedef struct {
+    uintptr_t window;
+    double x, y;
+    char *hit;
+} hitCall;
+
+// The view that holds the surfaces of a window is the child of the GtkWindow, as for the facts.
+static void hitOnMain(void *context) {
+    hitCall *call = context;
+    GtkWidget *window = (GtkWidget *)call->window;
+    GtkWidget *view = window != NULL && GTK_IS_WINDOW(window) ? gtk_bin_get_child(GTK_BIN(window)) : NULL;
+    call->hit = sp_window_hit(window, view, call->x, call->y);
+}
+char *main_sp_window_hit(uintptr_t window, double x, double y) {
+    hitCall call = {window, x, y, NULL};
+    hostRunOnMain(hitOnMain, &call);
+    return call.hit;
+}
+
 static void screensOnMain(void *context) { *(char **)context = sp_screens(); }
 char *main_sp_screens(void) {
     char *screens = NULL;
