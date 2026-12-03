@@ -1,4 +1,4 @@
-// A tab of a card header draws its name in the mono font at 11.5 points at the base text size (settings-36 11.html, the card head text .card-h).
+// A tab of a card header draws its name in the mono font at 11.5 points at the base text size (docs/design/settings-projects-plugins.html, the card head text .card-h).
 package workbench_test
 
 import (

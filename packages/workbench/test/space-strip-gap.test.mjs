@@ -1,4 +1,4 @@
-// The space strip spaces its tabs by the design gap of 4px (settings-36 11.html, .ptabs{gap:4px}).
+// The space strip spaces its tabs by the design gap of 4px (docs/design/settings-projects-plugins.html, .ptabs{gap:4px}).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

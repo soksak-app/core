@@ -1,4 +1,4 @@
-// The header of a card begins with a dot of 7px in the accent colour, as the design .card-h draws it (settings-36 11.html), declared as card-head-dot.
+// The header of a card begins with a dot of 7px in the accent colour, as the design .card-h draws it (docs/design/settings-projects-plugins.html), declared as card-head-dot.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";

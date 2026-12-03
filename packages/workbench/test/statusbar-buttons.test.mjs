@@ -1,5 +1,5 @@
 // The status bar buttons take the design's .sbar button look: no frame or fill, the token fg2, and the token fg with an underline on hover
-// (settings-36 11.html, .sbar button and .sbar button:hover).
+// (docs/design/settings-projects-plugins.html, .sbar button and .sbar button:hover).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

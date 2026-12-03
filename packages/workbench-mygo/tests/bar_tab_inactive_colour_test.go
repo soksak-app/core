@@ -1,4 +1,4 @@
-// An inactive bar tab has no fill: its inside is the colour of the bar above it (settings-36 11.html, .ptab).
+// An inactive bar tab has no fill: its inside is the colour of the bar above it (docs/design/settings-projects-plugins.html, .ptab).
 package workbench_test
 
 import "testing"

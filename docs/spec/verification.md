@@ -69,6 +69,30 @@ Evidence identifies the feature and test, verification level, language, host and
 
 The language evidence recorder (`scripts/test-evidence.mjs`) stores those fields in schema version 1. `runWithEvidence` records source, test, dependency, dirty-worktree, build-flag and process inputs before starting the command, then compares them after completion. Changed or unreadable inputs fail acceptance while the record retains the original input snapshot, the actual command outcome and the input error; a later hash never identifies the implementation that an earlier command tested. `collectEvidence` collects metadata at one instant and does not establish that a command ran against it. `make test-language` emits one execution-bound record for each declared executable-language case. Passing `--evidence-file PATH` persists the records; a later run appends a numbered attempt only when the immutable input snapshot is identical. It retains the first failure and rejects stale or malformed records. A required running host or sidecar must be supplied by PID and executable path. The platform process API must report that same canonical executable before and after its content is hashed; an unrelated file, an exited process or unavailable identity fails explicitly. On macOS the public `proc_pidpath` API supplies the kernel path. The dispatcher in `scripts/platform/platform.js` selects native lookup only when requested; metadata-only consumers remain importable on other platforms, and unsupported lookup fails explicitly at the operation boundary. It also supplies the sidecar release key using the declared operating-system name (`windows` for Node `win32`) and rejects unknown systems or architectures. Shared acceptance fixtures declare their platform, while actual kernel lookup and adapter checks live under `scripts/test/platform/darwin/`. An empty process list is explicit evidence that the case owns no running process.
 
+## Language parity
+
+Core implements several contracts in more than one language, so that the implementations of one contract can be compared with each other. The implementations of one contract keep one structure, and `make check-host-files` enforces it from the pairs of this table, never from a list of its own. Each pair names the table of the allowed differences of the [host specification](hosts.md#allowed-differences) that it reads, the columns of its left and right package in that table, and the letter of its rows:
+
+| Left | Right | Table | Columns | Rows |
+| --- | --- | --- | --- | --- |
+| `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
+| `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
+| `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
+| `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |
+| `apps/wailsv3` | `apps/tauriv2` | Framework table | Wails, Tauri | A |
+| `apps/wailsv3` | `apps/mygo` | Framework table | Wails, mygo | A |
+| `apps/wailsv3` | `apps/gpuikit` | Framework table | Wails, gpuikit | A |
+
+The rules of a pair:
+
+1. Same files. A `.go` and a `.rs` file are compared by the path without the extension, and any other file by its path. A file that exists on one side only passes only when a row of the allowed differences names it.
+2. Tested modules. A module is a source file of `src/` that is no test file and declares a function; a Go file whose first line is the standard header of generated code (`// Code generated ... DO NOT EDIT.`) is no module, because the check of its generator verifies it and no person edits it. Each module `src/<folder>/<module>` has a test file `<module>_test` of its language in its package, in `src/<folder>/` beside it, in `tests/<folder>/`, or in `tests/<folder>/<module>/`, on both sides, and a test file of another folder does not count; the check lists each module without one, so a function without a test and a test without its module are both failures.
+3. Same level. The two test files of one module run under the same build conditions: the build tags of the Go file (`//go:build`) are the features of the Rust file (`cfg(feature = ...)`), so a test that runs in the unit tier on one side does not run only in the diagnostic or end-to-end tier on the other.
+4. One case set. A contract case that one side runs (`// contract: <id>`), the other side runs as well, except a case that the contract assigns to one language.
+
+The pairs are the implementations of a contract of core, and the allowed differences are rows of the host specification, so the check lives in core with the owner of the contract; the kit holds the checks that every repository runs ([repositories](plugins.md#repositories)). The workbenches join this table as their packages exist ([workbench implementations](hosts.md#workbench-implementations)).
+
 ## CI and release ownership
 
 Language and host jobs install the toolchains and locked dependencies they need, build their own outputs and run their owning checks. A Wails job does not require Rust, and a Tauri job does not require Go. Frontend generation and the native library remain direct prerequisites of either host when needed. Shared setup procedures run independently inside each job; a cache is optional acceleration, not a supplied installation or required build output.

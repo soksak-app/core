@@ -1,4 +1,4 @@
-// The gap between the items of the title bar is the design .tb gap of 10px (settings-36 11.html), declared as the chrome metric title-bar-gap.
+// The gap between the items of the title bar is the design .tb gap of 10px (docs/design/settings-projects-plugins.html), declared as the chrome metric title-bar-gap.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

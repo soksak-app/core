@@ -49,6 +49,16 @@ pub use show_windows::keep_front_on_show;
 /// The Windows platform implementation.
 pub struct Windows;
 
+/// Returns the Windows implementation.
+pub fn current() -> Result<&'static dyn Platform, String> {
+    Ok(&Windows)
+}
+
+/// Runs body; Windows throws no Objective-C exception that ends the process.
+pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
+    body()
+}
+
 impl CoreRootHost for Windows {
     fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {
         unsupported::set_core_root(resolve)

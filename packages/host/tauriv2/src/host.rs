@@ -28,7 +28,7 @@ pub use menu::accelerator;
 pub fn prepare_window<'a>(
     builder: tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>,
 ) -> Result<tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>, String> {
-    platform::prepare_window(builder)
+    platform::current().prepare_window(builder)
 }
 
 /// The origin of the main page, which the start document answers with CORS.
@@ -145,7 +145,6 @@ impl tauri::Assets<tauri::Wry> for PageAssets {
 }
 
 /// The web view handle of a Tauri web view.
-#[cfg(any(target_os = "macos", windows))]
 fn webview_of(app: &AppHandle, webview: &tauri::Webview) -> soksak_host::framework::Webview {
     app.webview_of(Arc::new(Frontend::new(webview.window())), webview.label())
 }
@@ -163,7 +162,7 @@ fn launch_activation(
     builder: tauri::Builder<tauri::Wry>,
 ) -> Result<tauri::Builder<tauri::Wry>, String> {
     soksak_host::platform::current()?;
-    platform::launch_activation(builder, launch_activates_ignoring_other_apps())
+    platform::current().launch_activation(builder, launch_activates_ignoring_other_apps())
 }
 
 /// Gives Tauri the asynchronous runtime of the host, before anything asks for the default runtime of Tauri, which holds one worker
@@ -224,7 +223,6 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
         }
     };
     let scheme_app = app.clone();
-    #[cfg(any(target_os = "macos", windows))]
     let terminated_app = app.clone();
     let setup_app = app.clone();
     let menu_app = app.clone();
@@ -251,9 +249,19 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
                 );
             },
         );
-    let builder = platform::watch_page_process_end(builder, move |webview| {
-        soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
-    });
+    // A platform that cannot watch the end of a page process ends with status 1 before it opens a window.
+    let builder = match platform::current().watch_page_process_end(
+        builder,
+        Box::new(move |webview: &tauri::Webview| {
+            soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
+        }),
+    ) {
+        Ok(builder) => builder,
+        Err(error) => {
+            eprintln!("{error}");
+            std::process::exit(1);
+        }
+    };
     builder
         .setup(move |tauri_app| {
             let deep = tauri_app.handle().clone();

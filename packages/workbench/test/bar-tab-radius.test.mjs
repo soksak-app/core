@@ -1,4 +1,4 @@
-// A project tab of the bar has the corner radius 5px of the design (settings-36 11.html, .ptab), declared as bar-tab-radius.
+// A project tab of the bar has the corner radius 5px of the design (docs/design/settings-projects-plugins.html, .ptab), declared as bar-tab-radius.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

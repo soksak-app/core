@@ -1,4 +1,4 @@
-// An inactive bar tab has no background and draws its name in fg3 (settings-36 11.html, .ptab).
+// An inactive bar tab has no background and draws its name in fg3 (docs/design/settings-projects-plugins.html, .ptab).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

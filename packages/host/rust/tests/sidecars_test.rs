@@ -2,6 +2,7 @@
 
 use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
+use soksak_host_test_support::platform::process_exit::wait_exited;
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, channel};
@@ -1322,7 +1323,7 @@ fn a_stop_outside_the_quit_returns_before_the_exit() {
         std::io::Error::last_os_error()
     );
     gate.write_all(b"open\n").unwrap();
-    require_gone(pid);
+    wait_exited(pid);
     sidecars.stop();
 }
 
@@ -1397,7 +1398,7 @@ fn the_quit_stop_exits_after_its_sidecars() {
             );
             gate.write_all(b"open\n").unwrap();
             ended.recv().unwrap();
-            require_gone(pid);
+            wait_exited(pid);
             assert!(
                 sidecars.quit_stop(|| panic!("the end of an ended quit stop ran again")),
                 "the quit stop refused the exit after its sidecars exited"
@@ -1455,7 +1456,7 @@ fn a_second_quit_kills_the_sidecars_that_the_quit_stop_waits_for() {
             );
             // A second quit that kills nothing leaves the stop waiting, and the check stops at the limit of its runner.
             ended.recv().unwrap();
-            require_gone(pid);
+            wait_exited(pid);
             assert!(
                 sidecars.quit_stop(|| {}),
                 "the quit stop refused the exit after the kill"
@@ -2963,46 +2964,6 @@ impl Drop for Killed {
     }
 }
 
-/// Waits for the exit of the process pid, as a process of an ended process group exits; a process that is gone already has
-/// exited too (ESRCH).
-fn require_gone(pid: i32) {
-    let queue = unsafe { libc::kqueue() };
-    assert!(queue >= 0, "kqueue: {}", std::io::Error::last_os_error());
-    let change = libc::kevent {
-        ident: pid as libc::uintptr_t,
-        filter: libc::EVFILT_PROC,
-        flags: libc::EV_ADD | libc::EV_ONESHOT,
-        fflags: libc::NOTE_EXIT,
-        data: 0,
-        udata: std::ptr::null_mut(),
-    };
-    let mut event: libc::kevent = unsafe { std::mem::zeroed() };
-    let result = loop {
-        let count = unsafe { libc::kevent(queue, &change, 1, &mut event, 1, std::ptr::null()) };
-        if count >= 0 {
-            break Ok(count);
-        }
-        let error = std::io::Error::last_os_error();
-        if error.raw_os_error() != Some(libc::EINTR) {
-            break Err(error);
-        }
-    };
-    unsafe { libc::close(queue) };
-    match result {
-        Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {}
-        Err(error) => panic!("watch the exit of process {pid}: {error}"),
-        Ok(1)
-            if event.flags & libc::EV_ERROR != 0 && event.data != libc::ESRCH as libc::intptr_t =>
-        {
-            panic!(
-                "watch the exit of process {pid}: {}",
-                std::io::Error::from_raw_os_error(event.data as i32)
-            )
-        }
-        Ok(_) => {}
-    }
-}
-
 // The end of a sidecar is the exit of its process: a process that it started keeps its output open, and the exit still fails the
 // running sidecar and ends its process group (docs/spec/sidecars.md#declaration-and-startup).
 // contract: sidecars.end.is-the-process-exit
@@ -3029,7 +2990,7 @@ exit 3
         .expect("the sidecar ended without a failure");
     assert_eq!(failure.surface, "s1");
     assert_eq!(failure.reason, "output closed: exit status 3");
-    require_gone(child);
+    wait_exited(child);
     drop(killed);
     sidecars.stop();
 }
@@ -3087,7 +3048,7 @@ drain /dev/null
     let _killed = Killed(child);
     // A stop that waits for the end of the output does not return, and the check stops at the limit of its runner.
     sidecars.stop();
-    require_gone(child);
+    wait_exited(child);
 }
 
 // Darwin answers a signal to a process group whose processes have all ended (zombies, or processes that are exiting) with EPERM,

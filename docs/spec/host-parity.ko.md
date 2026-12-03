@@ -2,7 +2,7 @@
 
 [English](host-parity.md)
 
-두 애플리케이션 호스트(`tauriv2`, `wailsv3`)는 같은 제품을 구현한다. 각 호스트는 language host library(`packages/host/rust`, `packages/host/go`)와 그 framework adapter(`packages/host/tauriv2`, `packages/host/wailsv3`), 그리고 애플리케이션으로 이루어진다([네이티브 호스트](hosts.ko.md)). 호스트 사이의 동일성은 검토 의견이 아니다. 아래의 각 명제는 `make check-hosts-same`(`scripts/check-hosts-same.mjs`)가 판정한다. 도구는 두 호스트의 소스를 읽고 차이가 있으면 실패한다. 정당한 차이는 명제를 늦추는 것이 아니라, 수정과 함께 이 문서의 명제 자체를 바꾸는 것이다.
+네 애플리케이션 호스트(`wailsv3`, `tauriv2`, `mygo`, `gpuikit`)는 같은 제품을 구현한다. 각 호스트는 language host library(`packages/host/go`, `packages/host/rust`)와 그 framework adapter(`packages/host/wailsv3`, `packages/host/tauriv2`, `packages/host/mygo`, `packages/host/gpuikit`), 그리고 애플리케이션으로 이루어진다([네이티브 호스트](hosts.ko.md)). 호스트 사이의 동일성은 검토 의견이 아니다. 아래의 각 명제는 `make check-hosts-same`(`scripts/check-hosts-same.mjs`)가 판정한다. 도구는 호스트들의 소스를 읽고 차이가 있으면 실패한다. 정당한 차이는 명제를 늦추는 것이 아니라, 수정과 함께 이 문서의 명제 자체를 바꾸는 것이다.
 
 ## 명제
 
@@ -13,6 +13,25 @@
 5. **검사는 그 기능이 있는 곳에, 모든 언어가 같은 수준으로 둔다.** 제품 폴더는 같은 트리에 소유 검사를 두고 모든 언어의 모음이 같은 게이트에서 돈다. 검사는 폴더별·게이트별로 비교한다. 다른 언어보다 낮게 연결된 언어나 소유자에게서 떨어진 검사는 실패한다.
 6. **모든 플랫폼 메서드는 호출하는 곳이 있다.** Rust 플랫폼 interface(`packages/host/rust/src/platform/platform.rs`)의 모든 trait과 Go 플랫폼 interface(`packages/host/go/src/platform/platform.go`)의 모든 interface의 각 메서드는 그 language host library의 `src/platform` 밖 제품 소스가 부른다. Rust에서는 `.name(`이나 `::name(`으로, Go에서는 `.Name(`이나 메서드 값 `.Name`으로 부른다. test file(`_test.rs`, `_test.go`), test build만 compile하는 Rust 소스의 item(`#[cfg(test)]`와 `#[cfg(all(test, ...))]`), 주석 줄은 호출하는 곳이 아니다. free function 안의 호출은 제품이 그 function을 호출할 때만 센다. 그 function이 진입점(`main`, Go `init`, `#[tauri::command]`, cgo `//export` function)이거나, 그 language host library의 소스나 library를 link하는 framework adapter와 애플리케이션의 소스(`packages/host/tauriv2/src`, `packages/host/wailsv3/src`, `packages/host/mygo/src`, `apps/tauriv2/src`, `apps/wailsv3/src`, `apps/mygo/src`)에서 세는 호출이 그 이름을 부를 때다. 그래서 test만 부르는 function은 호출하는 곳이 아니고, 서로만 부르는 function들도 아니다. method, impl, package 수준 값 안의 호출은 센다. 호출하는 곳이 없는 메서드는 검사를 실패시키고 그 구현과 함께 제거한다. 어떤 build 검사도 쓰이지 않는 trait 메서드와 내보낸 Go interface 메서드를 보고하지 않기 때문이다.
 7. **Framework port는 같은 method를 가진다.** `packages/host/go/src/framework.go`의 `Framework`와 `Frontend` interface의 각 method는 `packages/host/rust/src/framework.rs`의 같은 이름 trait에 snake case로 같은 이름의 method가 있고, 그 반대도 같다. 한 언어만 가진 method는 [언어 표](hosts.ko.md#언어-표)의 P 행이 그 언어의 칸에 `<port>.<method>`로 이유와 함께 들 때만 통과하고, 그 언어에 없는 method나 두 언어가 모두 가진 method를 드는 P 행은 실패한다. 검사는 이름을 비교한다. Signature는 각 언어를 따른다.
-8. **세 application은 같은 이름을 선언하고 같은 check를 돌린다.** Wails, Tauri, mygo application은 같은 status, command, element name을 선언한다. `packages/workbench-mygo`는 `exposure.json`, `shortcuts.json`, `workbench.json`의 사본을 원본과 같게 담고, `make check-exposure`가 이를 판정한다. 모든 window check는 `Object.values(APPS)`로 세 application에 돈다. 다만 main page나 modal web view가 주제인 check는 `MAIN_PAGE_APPS`를 돈다. `scripts/check-e2e-host-parity.mjs`는 다른 집합을 도는 check를 거부한다.
+8. **네 application은 같은 이름을 선언하고 같은 check를 돌린다.** Wails, Tauri, mygo, gpuikit application은 같은 status, command, element name을 선언한다. `packages/workbench-mygo`와 `packages/workbench-gpuikit`는 각각 `exposure.json`, `shortcuts.json`, `workbench.json`의 사본을 원본과 같게 담고, `make check-exposure`가 이를 판정한다. 모든 window check는 `Object.values(APPS)`로 네 application에 돈다. 다만 main page나 modal web view가 주제인 check는 `MAIN_PAGE_APPS`를 돈다. `scripts/check-e2e-host-parity.mjs`는 다른 집합을 도는 check를 거부한다.
+9. **workbench들은 하나의 계약을 지킨다.** [Workbench conformance](#workbench-conformance)가 [workbench implementations](hosts.ko.md#workbench-implementations) 표의 각 workbench를 계약에 묶는 rule과 check를 정한다.
 
 검사의 출력이 차이 보고서다. 수정은 같은 도구로 Red(수정 전 트리에서 실패)와 Green(수정 뒤 통과)을 밟는다.
+
+## Workbench conformance
+
+[workbench implementations](hosts.ko.md#workbench-implementations) 표의 workbench들은 하나의 계약을 구현하고, 제품은 그들 사이에서 비교된다. 그래서 계약이 각 동작을 정하며, 어떤 구현도 다른 구현의 기준이 아니다. 아래 규칙이 그들을 계약에 묶는다. 각 check는 그 표에서 구현을 읽으므로, 표가 나열한 workbench는 모든 check의 판정을 받고, check는 코드에 workbench 이름을 쓰지 않는다.
+
+1. **사실마다 출처는 하나다.** 동작은 [workbench cases](host-contract.ko.md#workbench-cases) 표의 row이며, 그 `Files` column이 그 row의 shared case file을 이름한다. 한 file이 여러 row에, 한 row가 여러 file에 쓰일 수 있다. case의 data는 `docs/spec/cases`의 file이다. declaration `exposure.json`, `shortcuts.json`, `workbench.json`의 원본은 `docs/spec/`에 있고, 각 workbench는 byte가 같은 사본을 담는다. Go embed와 Rust crate package는 자기 package 안의 file만 읽기 때문이다. 모양은 component set이 선언한다: `workbench.json`의 token, `docs/spec/cases/form-components-sheet.json`의 측정값, fixture `docs/spec/cases/component-sheet`. 그 component는 모양과 크기를 design([design](../design/settings-projects-plugins.html))에서 가져온다. 새 object는 먼저 set의 component를 재사용하고, 맞는 것이 없으면 새 component를 정해 set에 한 번 선언하며 모든 workbench가 그 declaration에서 그것을 그리므로, 어떤 workbench도 자기만의 모양을 그리지 않는다. 한 구현에 필요하지만 계약이 정하지 않은 사실은 먼저 계약에 더한다.
+2. **어떤 구현도 다른 구현을 이름하지 않는다.** 한 workbench의 source, comment, test, test fixture는 표의 다른 row의 package를 이름하지 않으며, 어떤 workbench도 다른 workbench가 소유한 fixture를 돌리지 않는다. 한 구현이 다른 구현에서 인용할 문장은 specification의 문장이며, 구현은 specification을 인용한다.
+3. **언어마다 case loader는 하나다.** test는 자기 언어의 case loader로만 `docs/spec/cases`를 읽고, 다른 test source는 그 folder를 이름하지 않는다. loader는 file의 모든 case를 돌려주고, 각 case를 그 이름의 test로 돌리며, case reader가 모르는 field를 거부하고, 고르는 기능이 없다. 그래서 file을 읽는 test는 그 모든 case를 돌린다. assertion 전에 return하는 case body는 어떤 test에서처럼 정적으로 찾지 못한다.
+4. **각 row는 각 구현이 덮는다.** workbench cases 표의 각 row는 각 workbench에, 그 언어의 package layout이 정하는 test folder(`src/`와 `tests/`)에서, test 바로 위의 `// contract: <id>`로 그것을 선언하는 test를 가진다.
+5. **미완 구현은 이름 붙은 예외다.** 한 workbench가 아직 덮지 않은 row는 그 workbench의 열린 checklist 항목이 ``Cases: `<id>`, ...`` 형식으로 그것을 이름하는 동안에만 pending이다. check는 pending row가 덮였을 때, 그것을 이름한 항목이 row가 덮이지 않은 채 닫혔을 때, row가 덮이지 않았는데 이름하는 열린 항목이 없을 때 실패한다. 그래서 각 예외는 유한하고, 소유자가 있으며, 더 이상 참이 아니면 끝난다. 명제 4가 host에 대해 정하는 것과 같다.
+6. **check는 균일하다.** declaration 사본, exposure check의 rule 1과 2, host-call table의 동일성, component file의 rule, row의 coverage는 표를 돌고, 언어(JavaScript, Go, Rust)마다 reader가 하나다.
+7. **동작과 모양.** 사람의 조작은 command, status, element name이므로, `APPS`를 도는 window check(명제 8)가 각 조작을 모든 application에서 돌리고, `packages/window-check/app.mjs`의 `APP_NAMES`는 표의 application과 같다. 모양은 선언된 측정값에 대해 판정한다. 각 workbench는 component sheet를 자기가 그린 것을 그 값에 대해 재고, `e2e/design-hosts.test.mjs`는 각 application을 다른 application이 아니라 측정값과 비교한다. design이 보이지 않는 element는 그 사실만으로 결함이 아니다. 그것은 set이 선언한 component의 instance이고, 각 workbench는 그 declaration에서 그것을 그린다.
+
+판정과 답한 반론:
+
+- **package마다 declaration file이 아니라 표 하나.** check에 필요한 모든 위치(source와 test folder, host-call table, component file, declaration 사본)는 그 언어의 package layout에서 나오므로, package마다 file을 두면 그 rule을 반복하고 어긋날 수 있다. application manifest를 통한 discovery는 지금 실패한다. mygo와 gpuikit application은 `@soksak/workbench`에 의존하고, page workbench는 두 package다. check는 각 application의 manifest를 그것을 이름한 row와 비교한다.
+- **이름 붙은 예외는 기준을 낮추지 않는다.** 그것이 없으면 새 workbench는 완성될 때까지 `main` 밖에 있거나, row가 모든 구현에 대해 완화된다. 예외는 check가 stale일 때 끝내는 열린 항목의 row이므로, 기준은 모든 구현에 같다.
+- **coverage는 정적이고, 완전성은 loader다.** test가 어떤 file을 읽는지는 그 text로 판정할 수 없으므로(Go는 path를 조각으로 만든다), row의 declaration이 coverage이고 loader가 그 folder의 유일한 reader다.

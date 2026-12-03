@@ -44,7 +44,7 @@ func TestTheWindowSidebarHeadIsTheHeightOfACardHead(t *testing.T) {
 }
 
 // The items of the head of a window sidebar are the design gap apart: the order badge, the set name and the layout word follow each
-// other at sidebar-head-gap (settings-36 11.html, .sb-h gap 6px).
+// other at sidebar-head-gap (docs/design/settings-projects-plugins.html, .sb-h gap 6px).
 func TestTheWindowSidebarHeadItemsAreTheDesignGapApart(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -75,7 +75,7 @@ func TestTheWindowSidebarHeadItemsAreTheDesignGapApart(t *testing.T) {
 	}
 }
 
-// The head of a window sidebar draws no line below it: the design .sb-h has no border (settings-36 11.html;
+// The head of a window sidebar draws no line below it: the design .sb-h has no border (docs/design/settings-projects-plugins.html;
 // docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func TestTheWindowSidebarHeadDrawsNoLineBelowIt(t *testing.T) {
 	declared, err := workbench.Declared()

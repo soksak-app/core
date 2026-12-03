@@ -1,4 +1,4 @@
-// The pin and remove buttons of a project row are the design's small icon button (settings-36 11.html, .c-btn.sm.icon at 24px,
+// The pin and remove buttons of a project row are the design's small icon button (docs/design/settings-projects-plugins.html, .c-btn.sm.icon at 24px,
 // and .ln-ra): the box is act-w by button-sm-h, and the icon strokes with home-icon-stroke, as the design's 16-point icons do.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -29,7 +29,7 @@ test("the row button icons stroke with home-icon-stroke of the design (1.6), not
   assert.match(ruleOf(".home-row .home-row__remove svg"), /stroke-width:var\(--home-icon-stroke\)/);
 });
 
-// The design draws the remove button with its close icon of the 16-point grid (settings-36 11.html, icon close
+// The design draws the remove button with its close icon of the 16-point grid (docs/design/settings-projects-plugins.html, icon close
 // `M4.5 4.5l7 7M11.5 4.5l-7 7`), which the declared icons name row-close; the declared close is drawn on the 24-point grid, so the
 // home icon box of 16 points cut it and moved it to the lower right.
 test("the remove button of a row draws the design's close icon of the 16-point grid", () => {

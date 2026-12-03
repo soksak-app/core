@@ -3,7 +3,8 @@
 //
 // .go and .rs files are compared by the path without the extension, and other files are compared by the path as it is.
 // A file that exists on only one side passes only when a row of the allowed differences of docs/spec/hosts.md lists it: the rows
-// of the table of the pair whose ID starts with the letter of the pair.
+// of the table of the pair whose ID starts with the letter of the pair. The pairs are the rows of the language parity table of
+// docs/spec/verification.md.
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
@@ -20,22 +21,47 @@ const ROOT = new URL("../", import.meta.url).pathname;
 // compares the packages of the frameworks. Each names the columns of the left and the right package of its pairs.
 export const LANGUAGE_TABLE = { title: "Language table", left: "Go", right: "Rust" };
 export const FRAMEWORK_TABLE = { title: "Framework table", left: "Wails", right: "Tauri" };
-// The mygo and gpuikit pairs read the same table with the column of mygo or gpuikit as their right column.
+// The framework table with the column of mygo as its right column, which the host-call audit of check-hosts-same.mjs reads.
 export const MYGO_TABLE = { ...FRAMEWORK_TABLE, right: "mygo" };
-export const GPUIKIT_TABLE = { ...FRAMEWORK_TABLE, right: "gpuikit" };
 
-// A pair reads the rows of its table whose ID starts with its letter: H for the host packages, C for the command lines and A for the
-// applications.
-const PAIRS = [
-  { left: "packages/host/go", right: "packages/host/rust", table: LANGUAGE_TABLE, letter: "H" },
-  { left: "packages/sok/go", right: "packages/sok/rust", table: LANGUAGE_TABLE, letter: "C" },
-  { left: "packages/host/wailsv3", right: "packages/host/tauriv2", table: FRAMEWORK_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/tauriv2", table: FRAMEWORK_TABLE, letter: "A" },
-  { left: "packages/host/wailsv3", right: "packages/host/mygo", table: MYGO_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/mygo", table: MYGO_TABLE, letter: "A" },
-  { left: "packages/host/wailsv3", right: "packages/host/gpuikit", table: GPUIKIT_TABLE, letter: "H" },
-  { left: "apps/wailsv3", right: "apps/gpuikit", table: GPUIKIT_TABLE, letter: "A" },
-];
+/**
+ * Returns the pairs of the language parity table of the verification specification (docs/spec/verification.md#language-parity):
+ * for each row, the left and the right package, the table of the allowed differences with the columns of the two packages, and the
+ * letter of the rows of the pair. A missing section or table, another header, an unknown table and a malformed cell are errors.
+ */
+export function languagePairs(verificationMarkdown) {
+  const start = verificationMarkdown.indexOf("## Language parity\n");
+  if (start < 0) throw new Error("verification spec has no Language parity section");
+  const end = verificationMarkdown.indexOf("\n## ", start + 1);
+  const lines = verificationMarkdown.slice(start, end < 0 ? undefined : end).split("\n");
+  const first = lines.findIndex((line) => line.startsWith("|"));
+  const table = [];
+  for (let index = first; first >= 0 && index < lines.length && lines[index].startsWith("|"); index += 1) table.push(lines[index]);
+  const header = table.length === 0 ? [] : tableCells(table[0]);
+  const expected = ["Left", "Right", "Table", "Columns", "Rows"];
+  if (header.join(" | ") !== expected.join(" | ")) {
+    throw new Error(`Language parity table has the columns ${header.join(" | ")}, not ${expected.join(" | ")}`);
+  }
+  const tables = new Map([LANGUAGE_TABLE, FRAMEWORK_TABLE].map((known) => [known.title, known]));
+  const pairs = table.slice(2).map((line) => {
+    const [leftCell, rightCell, title, columns, letter] = tableCells(line);
+    const pathOf = (cell, side) => {
+      const match = /^`([^`]+)`$/.exec(cell);
+      if (!match) throw new Error(`Language parity row ${leftCell.replaceAll("`", "")} names its ${side} package without one code span: ${cell}`);
+      return match[1];
+    };
+    const left = pathOf(leftCell, "left");
+    const right = pathOf(rightCell, "right");
+    const known = tables.get(title);
+    if (!known) throw new Error(`Language parity row ${left} names the table ${title}, which is neither ${[...tables.keys()].join(" nor ")}`);
+    const names = columns.split(",").map((name) => name.trim());
+    if (names.length !== 2 || names.some((name) => name === "")) throw new Error(`Language parity row ${left} names the columns ${columns}, not two columns`);
+    if (!/^[A-Z]$/.test(letter)) throw new Error(`Language parity row ${left} names the rows ${letter}, not one capital letter`);
+    return { left, right, table: { title: known.title, left: names[0], right: names[1] }, letter };
+  });
+  if (pairs.length === 0) throw new Error("Language parity table has no pair");
+  return pairs;
+}
 
 const allowed = (path, files) => files.some((key) => key.endsWith("/") ? path.startsWith(key) : path === key);
 
@@ -101,7 +127,7 @@ export function allowedFileDifferences(hostsMarkdown, pair) {
   return result;
 }
 
-export function auditHostPairs(tracked, pairs = PAIRS, hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8")) {
+export function auditHostPairs(tracked, pairs, hostsMarkdown = readFileSync(`${ROOT}docs/spec/hosts.md`, "utf8")) {
   const errors = [];
   for (const pair of pairs) {
     const only = allowedFileDifferences(hostsMarkdown, pair);
@@ -118,6 +144,65 @@ export function auditHostPairs(tracked, pairs = PAIRS, hostsMarkdown = readFileS
     }
     for (const path of right) {
       if (!left.has(path) && !allowed(path, only.right)) errors.push(`${pair.right}/${path}: no counterpart in ${pair.left}`);
+    }
+  }
+  return errors;
+}
+
+// A module is a .go or .rs file of src/ that is no test file, is not generated and declares a function outside its comments: a Go
+// declaration starts a line with func, and a Rust declaration is the word fn before a name whose signature is followed by a body
+// ({), not by ; as a trait method without a body is. A Go interface declares its methods without func lines, so a Rust file that
+// declares only a trait of methods without a body is no module either, and a default trait method with a body is a function. A ;
+// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A Go file whose first line is
+// the standard header of generated code is no module, because the check of its generator verifies it and no person edits it; Rust
+// has no standard header of generated code.
+const MODULE_DECLARATION = {
+  go: (code) => /^func\s/m.test(code),
+  rust: (code) => [...code.matchAll(/\bfn\s+[A-Za-z_]\w*/g)].some((match) => {
+    let depth = 0;
+    for (let index = match.index + match[0].length; index < code.length; index += 1) {
+      const char = code[index];
+      if (char === "(" || char === "[") depth += 1;
+      else if (char === ")" || char === "]") depth -= 1;
+      else if (depth === 0 && char === "{") return true;
+      else if (depth === 0 && char === ";") return false;
+    }
+    return false;
+  }),
+};
+const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/;
+
+/**
+ * Returns an error for each module of a package of pairs without its test file (docs/spec/verification.md#language-parity, rule 2).
+ * A generated Go file is no module.
+ * The test file of src/<folder>/<module>.<ext> is <module>_test.<ext> in src/<folder>/ beside it, in tests/<folder>/, or in
+ * tests/<folder>/<module>/, the folder that holds the child test module of a Rust module that Cargo would otherwise build as its own
+ * integration test. A test file of another folder does not count, so a module and a module of the same name in another folder each
+ * need their own. tracked are repository-relative paths and read(path) is their text; each package is read once, in the order of
+ * pairs, and a file that cannot be read fails with its path.
+ */
+export function untestedModules(tracked, pairs, read) {
+  const files = new Set(tracked);
+  const packages = [...new Set(pairs.flatMap((pair) => [pair.left, pair.right]))];
+  const errors = [];
+  for (const root of packages) {
+    for (const path of tracked) {
+      const match = /^(.*\/)?([^/]+)\.(go|rs)$/.exec(path.startsWith(`${root}/src/`) ? path.slice(root.length + 5) : "");
+      if (!match || match[2].endsWith("_test")) continue;
+      const [, folder = "", module, ext] = match;
+      let text;
+      try {
+        text = read(path);
+      } catch (error) {
+        throw new Error(`${path}: ${error.message}`, { cause: error });
+      }
+      const language = ext === "go" ? "go" : "rust";
+      if (language === "go" && GENERATED_GO.test(text.split("\n", 1)[0])) continue;
+      if (!MODULE_DECLARATION[language](withoutComments(text, language))) continue;
+      const test = `${module}_test.${ext}`;
+      const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
+      if (folders.some((place) => files.has(`${root}/${place}${test}`))) continue;
+      errors.push(`${path}: no test file ${test} in ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`);
     }
   }
   return errors;
@@ -689,8 +774,9 @@ async function auditFolder(folder, paths, platform) {
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const tracked = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
     { cwd: ROOT, encoding: "utf8" }).split("\0").filter((path) => path && existsSync(`${ROOT}${path}`));
+  const pairs = languagePairs(readFileSync(`${ROOT}docs/spec/verification.md`, "utf8"));
   const errors = auditPrefixes(tracked);
-  errors.push(...auditHostPairs(tracked));
+  errors.push(...auditHostPairs(tracked, pairs));
   errors.push(...auditLibraryImports(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
   errors.push(...auditLibraryNames(tracked, (file) => readFileSync(`${ROOT}${file}`, "utf8")));
   for (const file of tracked.filter((path) => path.startsWith(COMMAND_SOURCES) && path.endsWith(".rs"))) {
@@ -709,6 +795,6 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     console.error(errors.join("\n"));
     process.exitCode = 1;
   } else if (markerErrors.length === 0) {
-    console.log(`Host structure checks passed: ${PAIRS.length} pairs`);
+    console.log(`Host structure checks passed: ${pairs.length} pairs`);
   }
 }

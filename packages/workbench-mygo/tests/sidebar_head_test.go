@@ -229,7 +229,7 @@ func TestTheHeadOfAWindowSidebarStandsAtItsTopWithTheSetNameAndBadge(t *testing.
 }
 
 // The head text of a window sidebar is the design text: the name is 11 px at the base size in the mono font at weight 600, and the
-// layout word is 11.5 px (settings-36 11.html, .sb-h and .c-desc).
+// layout word is 11.5 px (docs/design/settings-projects-plugins.html, .sb-h and .c-desc).
 func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -250,7 +250,7 @@ func TestTheHeadTextDeclaresItsSizeWeightAndFont(t *testing.T) {
 }
 
 // The caption of a section in a list sidebar is the design caption: 10.5 px at the base size in the mono font at weight 600, in fg3
-// (settings-36 11.html, .sb-sec).
+// (docs/design/settings-projects-plugins.html, .sb-sec).
 func TestTheSectionCaptionDeclaresItsSizeWeightAndFont(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -318,7 +318,7 @@ func sidebarHeadGap(t *testing.T) float32 {
 }
 
 // The set name of the head is drawn at its text width, so the space after it stays free for the layout word and the spacer
-// (settings-36 11.html, .sb-h: the name is a flex item of its natural width).
+// (docs/design/settings-projects-plugins.html, .sb-h: the name is a flex item of its natural width).
 func TestTheSetNameOfTheHeadIsDrawnAtItsTextWidth(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
 	name, ok := f.tester.Find("탐색기")
@@ -331,7 +331,7 @@ func TestTheSetNameOfTheHeadIsDrawnAtItsTextWidth(t *testing.T) {
 }
 
 // The layout word follows the set name at the head gap, as the design places the word after the name and before the spacer
-// (settings-36 11.html, .c-desc).
+// (docs/design/settings-projects-plugins.html, .c-desc).
 func TestTheLayoutWordFollowsTheSetNameAtTheHeadGap(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
 	name, _ := f.tester.Find("탐색기")
@@ -346,7 +346,7 @@ func TestTheLayoutWordFollowsTheSetNameAtTheHeadGap(t *testing.T) {
 }
 
 // The hide button stands at the end of the head with the spacer before it, so the space between the layout word and the button
-// is more than the head gap (settings-36 11.html, .sp{flex:1}).
+// is more than the head gap (docs/design/settings-projects-plugins.html, .sp{flex:1}).
 func TestTheSpacerLeavesFreeSpaceBeforeTheHideButton(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)
 	left := f.box("core.card", "left")

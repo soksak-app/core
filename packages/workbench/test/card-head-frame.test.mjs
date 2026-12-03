@@ -1,4 +1,4 @@
-// The header of a card has the gap of 8px and the side padding of 10px of the design .card-h (settings-36 11.html), declared as the chrome metrics card-head-gap and card-head-pad.
+// The header of a card has the gap of 8px and the side padding of 10px of the design .card-h (docs/design/settings-projects-plugins.html), declared as the chrome metrics card-head-gap and card-head-pad.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

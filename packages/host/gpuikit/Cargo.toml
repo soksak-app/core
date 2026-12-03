@@ -23,7 +23,7 @@ wry = "0.57"
 http = "1"
 futures = "0.3"
 tokio = { version = "1", features = ["sync", "rt-multi-thread"] }
-block2 = "0.6"
+dirs = "6"
 soksak-host = { path = "../rust" }
 soksak-sok = { path = "../../sok/rust" }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -31,6 +31,7 @@ serde = { version = "1", features = ["derive"] }
 url = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = [
     "NSApplication",
@@ -62,6 +63,8 @@ raw-window-handle = "0.6"
 [dev-dependencies]
 tempfile = "3"
 soksak-host = { path = "../rust", features = ["test-seam"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
 objc2-app-kit = { version = "0.3", features = ["NSEvent"] }
 
 [lints]
@@ -73,3 +76,12 @@ name = "darwin_window_test"
 path = "tests/platform/darwin/darwin_window_test.rs"
 harness = false
 required-features = ["test-seam"]
+
+# The AppKit facts of the menu keys and the window notifications hold only on macOS, so these targets sit under platform/darwin.
+[[test]]
+name = "darwin_menu_test"
+path = "tests/platform/darwin/menu_test.rs"
+
+[[test]]
+name = "darwin_framework_test"
+path = "tests/platform/darwin/framework_test.rs"

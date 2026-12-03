@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The search field of the project home is the design's .ln-search input (settings-36 11.html): 46 points high (home-search-h), with the
+// The search field of the project home is the design's .ln-search input (docs/design/settings-projects-plugins.html): 46 points high (home-search-h), with the
 // search icon inside at 14 from its start and the shortcut ⌘O inside at 12 from its end (home-search-icon-x, home-search-key-end).
 func TestTheHomeSearchFieldHasTheDesignBox(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)

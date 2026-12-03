@@ -1,4 +1,4 @@
-// The removal confirmation of a row of the project home has the error tint at 8 percent, as the design launcher does (settings-36 11,
+// The removal confirmation of a row of the project home has the error tint at 8 percent, as the design launcher does (docs/design/settings-projects-plugins.html,
 // .ln-row.conf). The web error color is the token --no, which the error display path uses.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

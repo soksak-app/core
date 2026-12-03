@@ -31,7 +31,7 @@ func edgeLabelPixels(base, drawn []color.RGBA, token color.RGBA) int {
 }
 
 // TestTheEdgeLabelDrawsFg3AtRestAndFgWhenHovered: the edge button of a hidden side shows while the pointer is in the content area, and
-// its label is fg3 there; the label is fg while the pointer is on the button (settings-36 11.html, .area:hover .edge and .edge:hover).
+// its label is fg3 there; the label is fg while the pointer is on the button (docs/design/settings-projects-plugins.html, .area:hover .edge and .edge:hover).
 // The right edge is used.
 func TestTheEdgeLabelDrawsFg3AtRestAndFgWhenHovered(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)

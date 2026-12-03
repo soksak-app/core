@@ -1,4 +1,4 @@
-// The header of a card is 28px high, the design height of .card-h (settings-36 11.html), declared as the chrome metric head-h.
+// The header of a card is 28px high, the design height of .card-h (docs/design/settings-projects-plugins.html), declared as the chrome metric head-h.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

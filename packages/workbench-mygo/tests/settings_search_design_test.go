@@ -25,7 +25,7 @@ func searchDesignColor(t *testing.T, hex string) ui.Color {
 	return ui.Color{R: channels[0], G: channels[1], B: channels[2], A: 255}
 }
 
-// The search field of the settings is the design .c-search, .c-input and .c-kbd of settings-36 11.html. This table holds every value
+// The search field of the settings is the design .c-search, .c-input and .c-kbd of docs/design/settings-projects-plugins.html. This table holds every value
 // the field reads: each length is the declaration of the design, and each color is the token of the midnight theme in dark mode, which
 // the Search keys read through the palette (muted, edge, bg, fg, rail). Every mismatch is reported.
 func TestTheSearchFieldDrawsTheDesignValues(t *testing.T) {

@@ -60,7 +60,6 @@ const MATRIX = [
   lane("page-wire case recording", "js-ts", ["scripts/record-page-wire-cases.mjs"], ["scripts/test/record-page-wire-cases.test.mjs"]),
   lane("page-wire case names", "js-ts", ["scripts/check-page-wire-cases.mjs"], ["scripts/test/check-page-wire-cases.test.mjs", "scripts/test/fixtures/page-wire-cases/**/*"]),
   lane("test inventory", "js-ts", ["scripts/check-tests.mjs"], ["scripts/test/check-tests.test.mjs", "scripts/test/check-tests-stand-ins.test.mjs"]),
-  lane("platform install", "js-ts", ["scripts/install-platform.mjs"], ["scripts/test/install-platform.test.mjs"]),
   lane("host contract audit", "js-ts", ["scripts/test-hosts.mjs"], ["scripts/test/test-hosts.test.mjs", "scripts/test/view-region-calls.test.mjs", "scripts/test/plugin-host-calls.test.mjs", "scripts/test/fixtures/host-contract-rust/**/*"], { testExtensions: new Set([".mjs", ".rs", ".toml", ".lock"]) }),
 lane("command supervision", "js-ts", ["scripts/test-command.mjs"], ["scripts/test/test-command.test.mjs", "scripts/test/fixtures/test-command/**/*"], { testExtensions: new Set([".mjs", ".cjs"]) }),
 lane("test runner", "js-ts", ["scripts/test-runner.mjs", "scripts/test-event-reporter.mjs", "scripts/rust-tests.mjs", "scripts/macos-minimum.mjs", "scripts/node-warnings.mjs"], ["scripts/test/test-runner.test.mjs", "scripts/test/platform/darwin/test-runner-temporary.test.mjs", "scripts/test/repeat-rust.test.mjs", "scripts/test/macos-minimum.test.mjs", "scripts/test/fixtures/repeat-rust/**/*", "scripts/test/fixtures/test-runner-temporary/**/*"], { sharedTests: true, testExtensions: new Set([".mjs", ".cjs", ".rs", ".c", ".toml", ".lock"]) }),
@@ -128,7 +127,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
     "packages/soksak/scripts/workspace-copy.mjs",
   ], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/break-copy-cleanup.test.mjs"], { sharedTests: true }),
   lane("component check", "js-ts", ["scripts/check-components.mjs"], ["scripts/test/check-components.test.mjs"]),
-  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
+  lane("host structure audit", "js-ts", ["scripts/check-host-files.mjs"], ["scripts/test/check-host-files.test.mjs", "scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/host-structure.test.mjs"], { sharedTests: true }),
   lane("main-thread audit Go reader", "go", ["scripts/cgo-sources.go"], ["scripts/test/main-thread-calls.test.mjs", "scripts/test/platform/darwin/system/main-thread-calls.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("release diagnostic audit", "js-ts", ["scripts/check-release.mjs"], ["scripts/test/soksak-scripts.test.mjs", "scripts/test/check-release-paths.test.mjs"], { sharedTests: true }),
   lane("installed format mentions", "js-ts", ["scripts/test/format-mentions.test.mjs"], ["scripts/test/format-mentions.test.mjs"]),
@@ -154,7 +153,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
-  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
+  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
@@ -1563,7 +1562,7 @@ const FEATURE_LINKS = [
   {
     id: "F1439",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.1-prebuilt.tgz" },
+      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.2-prebuilt.tgz" },
     ],
     tests: [
       { file: "scripts/test/pack-release-packages.test.mjs", id: "a dependency named by an address is held by the release file as its installed copy" },
@@ -3012,7 +3011,7 @@ const FEATURE_LINKS = [
       { file: "docs/spec/hosts.md", symbol: "| C19 | `tests/plugin_category_test.go` | `src/manifest_categories_test.rs` |" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The allowed differences of the host specification pair the sok Go test plugin_category_test.go with the Rust test manifest_categories_test.rs, so the host file audit lists neither as unpaired.",
     levels: ["unit"],
@@ -3047,7 +3046,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/rust/src/diagnostics_motion_test.rs", id: "diagnostics_motion_accepts_a_boolean_or_null_and_refuses_any_other_value" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Rust test of the diagnostics motion has the name of its Go counterpart, diagnostics_motion_test, so the host file audit pairs them.",
     levels: ["unit"],
@@ -3094,7 +3093,7 @@ const FEATURE_LINKS = [
     ],
     tests: [
       { file: "packages/host/go/src/documents_reload_bindings_test.go", id: "TestAReloadKeepsEachViewBoundToItsOwnSurface" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit compares the language host libraries, the framework adapters and the command lines" },
     ],
     expected: "The Go test of the reload bindings has the name of its Rust counterpart, documents_reload_bindings_test, and keeps each view bound to its own surface after a reload.",
     levels: ["unit"],
@@ -6892,8 +6891,8 @@ const FEATURE_LINKS = [
       { file: "Makefile", symbol: "@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system" },
       { file: "Makefile", symbol: "@$(CARGO_ENV) $(CARGO) check --locked -p soksak-host --target $(WINDOWS_RUST_TARGET) --features diagnostics" },
       { file: ".github/workflows/ci.yml", symbol: "run: make -C core test-headless-owners" },
-      { file: ".github/workflows/ci.yml", symbol: "run: node core/scripts/install-platform.mjs linux" },
-      { file: "scripts/install-platform.mjs", symbol: "export function installArguments(projects, platform, options = []) {" },
+      { file: ".github/workflows/ci.yml", symbol: "run: pnpm -C core install --frozen-lockfile" },
+      { file: "native/darwin/process-identity/Makefile", symbol: "build-on-darwin:" },
     ],
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "a repeated only selects the files that contain any of its values" },
@@ -6901,12 +6900,11 @@ const FEATURE_LINKS = [
       { file: "scripts/test/workflows.test.mjs", id: "make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system" },
       { file: "scripts/test/workflows.test.mjs", id: "every system owner under platform/darwin/system runs in a macOS job of CI and in no Linux job" },
       { file: "scripts/test/node-tests.test.mjs", id: "an excluded folder removes its files under every folder of the workspace and nothing else" },
-      { file: "scripts/test/install-platform.test.mjs", id: "the install of a platform filters out every project whose os field excludes it and keeps the others" },
-      { file: "scripts/test/install-platform.test.mjs", id: "the Linux install of the workspace leaves out every project of native/darwin and every other project whose os field excludes Linux" },
+      { file: "native/darwin/process-identity/tests/package.test.mjs", id: "the prepare of the package builds nothing on a system other than Darwin and states the declared os" },
       { file: "scripts/test/workflows.test.mjs", id: "make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target" },
       { file: "scripts/test/workflows.test.mjs", id: "ci keeps language host checks independent and gates release on every required job" },
     ],
-    expected: "A Linux job of CI installs the locked Node dependencies of every workspace project whose os field admits Linux and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
+    expected: "A Linux job of CI installs the locked Node dependencies of the workspace, where the prepare of a project whose os field excludes Linux builds nothing, and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
     levels: ["unit"],
   },
   {
@@ -8713,7 +8711,7 @@ const FEATURE_LINKS = [
       { file: "scripts/fixture-registry.mjs", symbol: "platform = releasePlatform()" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "scripts/test/platform.test.mjs", id: "evidence dispatch refuses unsupported and unknown process platforms explicitly" },
       { file: "scripts/test/platform.test.mjs", id: "metadata-only evidence remains importable on a platform without process lookup" },
       { file: "scripts/test/platform.test.mjs", id: "release platform keys match declared operating systems and architectures" },
@@ -8951,7 +8949,7 @@ const FEATURE_LINKS = [
   {
     id: "F724",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/platform/darwin/system/folder-wait-overlap.test.mjs", id: "waits whose watches end while the next watches start leave no stream open and the process continues" },
@@ -10169,7 +10167,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
       { file: "scripts/test/test-kinds.test.mjs", id: "every script of the e2e package that drives an application is run by a root target of its kind" },
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestAChromeNumberThatIsNotDeclaredIsRefusedWithItsName" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryChromeNameThatASourceReadsIsDeclared" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryThemeHoldsTheShapeThatItsPreviewReads" },
@@ -10257,7 +10255,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust host reports a failed volume UUID read as errno <n> or the system error text without a value of its own, and the tests of the macOS folder identity sit under platform/darwin/, so the default, event source and platform file checks pass.",
     levels: ["unit"],
@@ -13293,7 +13291,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "G2-1",
-    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "PAIRS" }],
+    implementation: [{ file: "scripts/check-host-files.mjs", symbol: "export function languagePairs(verificationMarkdown)" }],
     tests: [{ file: "scripts/test/platform/darwin/system/host-structure.test.mjs", id: "host structure audit reports a clean paired-host graph" }],
     expected: "The paired Tauri/Wails host and application structure contains only declared differences and no missing counterpart or obsolete process path.",
     levels: ["unit"],
@@ -13342,7 +13340,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/check-tests.test.mjs", id: "inventory reports uncovered implementations and tests as separate results" },
       { file: "scripts/test/test-language-test-adapters.test.mjs", id: "parses each language result and rejects zero, skipped, and crashed outcomes" },
       { file: "scripts/test/test-evidence.test.mjs", id: "evidence records content hashes, dirty state, expected/actual result, and retry history" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
+      { file: "scripts/test/check-host-files.test.mjs", id: "host structure audit rejects a missing host and a missing counterpart" },
     ],
     expected: "Structural and execution audits reject missing implementation or test files, excluded or skipped execution, invalid evidence links, stale evidence and missing host counterparts. Product behavior remains the responsibility of the owning behavior tests.",
     levels: ["unit"],
@@ -18205,7 +18203,7 @@ const FEATURE_LINKS = [
   {
     id: "F285-3",
     implementation: [{ file: "scripts/check-host-files.mjs", symbol: "const FRAMEWORK_ARGUMENT" }],
-    tests: [{ file: "scripts/test/soksak-scripts.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
+    tests: [{ file: "scripts/test/check-host-files.test.mjs", id: "command argument audit accepts the application handle of a command that is generic over the runtime" }],
     expected: "The command argument check accepts AppHandle<R> as the framework application handle.",
     levels: ["unit"],
   },
@@ -22032,12 +22030,36 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
-    id: "F1248",
+    id: "F1798-13",
     implementation: [
-      { file: "packages/host/rust/tests/support/platform/platform.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
+      { file: "scripts/check-boundaries.mjs", symbol: "export function boundarySources(tracked) {" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-boundaries.test.mjs", id: "the boundary rule covers the specification cases and leaves out the design document" },
+      { file: "scripts/test/soksak-scripts.test.mjs", id: "boundary audit reports a clean component graph" },
+    ],
+    expected: "The boundary rule reads no design document of docs/design as a core source, so the names of its sample data are no finding and make check-boundaries passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1798-12",
+    implementation: [
+      { file: "scripts/check-tests.mjs", symbol: "if (file.startsWith(DESIGN_ROOT)) continue;" },
+    ],
+    tests: [
+      { file: "scripts/test/check-tests.test.mjs", id: "the design documents of docs/design are no implementation of the inventory" },
+      { file: "scripts/test/check-tests.test.mjs", id: "completed capability entries all have feature evidence links" },
+    ],
+    expected: "The test inventory counts no design document of docs/design as an implementation, and each completed item without product behavior is named as such, so make check-tests passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1248",
+    implementation: [
+      { file: "packages/host/rust/tests/support/platform/darwin/installation.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
+    ],
+    tests: [
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust surface test fixture reads the sidecar OS key from platform/<os>/ and no cfg of the fixture selects it, so the platform audit reports no selector outside platform directories.",
     levels: ["unit"],
@@ -22418,6 +22440,10 @@ const GENERATED_ROOTS = new Map([
   ["packages/soksak/dist/", "generated library output; verified by make test-all"],
 ]);
 
+// The design that the component tests take their measures from is a document of docs/, as the specifications are; no build or
+// check runs it, so it is no implementation of the inventory.
+const DESIGN_ROOT = "docs/design/";
+
 const sourceLanguages = new Map([
   [".js", "js-ts"], [".mjs", "js-ts"], [".cjs", "js-ts"], [".ts", "js-ts"], [".tsx", "js-ts"],
   [".rs", "rust"], [".go", "go"], [".m", "objective-c"], [".mm", "objective-c"],
@@ -22755,6 +22781,7 @@ export function discoverInventory(files) {
       generated.push({ file, reason: excluded[1] });
       continue;
     }
+    if (file.startsWith(DESIGN_ROOT)) continue;
     const name = file.split("/").at(-1);
     if (manifestNames.has(name)) manifests.push(file);
     const language = declarationNames.has(name) ? "declaration" : sourceLanguages.get(extname(file));
@@ -23321,7 +23348,8 @@ export function auditFeatureLinks(features, files, readSource = (file) => readFi
 // F1652 records the verification that the tests of a file are isolated and adds no product behavior.
 // F1546 records the page-wire cases again from their tests and adds no product behavior.
 // F1410 and F1410-2 connect settings and surface tests to their page-wire cases and add no product behavior.
-const NON_CAPABILITY_COMPLETIONS = new Set(["F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691","F1690","F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2","F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258"]);
+// F1798-3, F1798-5, F1798-7 and F1798-8 state rules of the development guidance, and F1798-6 tracks the design document; they add no product behavior.
+const NON_CAPABILITY_COMPLETIONS = new Set(["F1787", "F1787-2", "F1781", "F1781-2", "F1233", "F1253", "F1282", "F1283", "F1283-2", "F1650", "F1452", "F1652", "F1546", "F1410", "F1410-2", "F1464", "F1662", "F1669", "F1368", "F1227", "F1716", "F1289-2", "F1289-2-9", "F1289-2-9-5", "F1561", "F1555-1", "F1289-2-9-10", "F1289-2-9-11", "F1289-2-9-9", "F1289-2-9-8", "F1711", "F1715", "F1699", "F1714", "F1713", "F1712", "F1710", "F1709", "F1708", "F1707", "F1706", "F1334", "F1695", "F1661", "F1669-1", "F1661-2", "F1217-18-16-3", "F1217-18-16-2", "F1250-4-9-1", "F1691-1", "F1691","F1690","F1690-5", "F1690-8", "F1690-7", "F1690-6", "F1690-4", "F1690-3", "F1690-2", "F1690-1", "F1689", "F1682", "F1688", "F1687", "F1686", "F1685", "F1684", "F1683", "F1681", "F1680", "F1679", "F1678", "F1677", "F1675", "F1674", "F1673", "F1671", "F1437", "F1651", "F1250", "F909", "F1264", "F1426-4", "F1426-2","F1423", "F1414", "F1361", "F1349", "F1384", "F1381", "F1358", "F1391", "F1377", "F1366", "F1296-1", "F1330", "F1329", "F1333", "F1276", "F1283-1", "F1283-3", "F1312", "F1316", "F1319", "F1210-5", "F1210-6", "F1215-6", "F1215-1", "F1213", "F1213-2", "F1212", "F1211", "F1208", "F1208-2", "F1203", "F1202", "F1201", "F1201-2", "F1199", "F1199-2", "F1128-4", "F1128", "F1195", "F1191", "F1191-2", "F1189-1", "F1188", "F1188-2", "F1177", "F1177-2", "F1183", "F1184", "F1181", "F1180", "F1179", "F1176", "F1174", "F1172", "F1168", "F1168-1", "F1168-2", "F1166", "F1166-1", "F1166-2", "F1155", "F1156", "F1155-1", "F1144-2", "F1144", "F1144-1", "F1137-1", "F1137", "F1132", "F1125", "F1125-1", "F1123", "F1120", "F1114-2", "F1117", "F1117-4", "F1117-3", "F1117-2", "F1117-1", "F1118", "F1114-4", "F1114-3", "F1116-1", "F1116", "F1114", "F1113", "F1113-1", "F1113-2", "F1113-3", "F1103", "F1102", "F1100", "F1095", "F1077", "F1077-2", "F1061", "F1060", "F1059", "F1058", "F1054", "F1057", "F1056", "F1053", "F1052", "F1051", "F1050", "F1049", "F1048", "F1047", "F1046", "F1043", "F1040", "F1036", "F1041", "F1031", "F1017", "F1005", "F982-7", "F982-8", "F982-10", "F993", "F989", "F904", "F907", "F897", "F887", "F886", "F883-1", "F873", "F872", "F871", "F870", "F869", "F867-11", "F867-10", "F867-9", "F867-8", "F867-7", "F867", "F523", "F866", "F865", "F864", "F863","F862", "F861", "F860", "F859", "F858", "F857", "F856", "F855", "F854", "F853", "F852", "F851", "F850", "F849", "F848", "F847", "F846", "F845", "F835", "F843", "F842", "F841", "F840", "F839", "F838", "F837", "F836", "F834", "F833", "F832", "F830-3", "F830-2", "F830-1", "F830", "F825-1", "F829", "F827-1", "F827", "F828", "F826", "F825", "F820-1", "F823-1", "F824", "F822", "F823", "F821", "F819", "F818", "F817", "F816", "F814", "F813", "F812", "F811", "F810", "F809", "F808", "F805", "F804", "F803", "F802", "F801", "F800", "F799", "F795-5", "F798", "F795-1-1", "F795-7", "F796", "F795-2", "F795-1", "F788", "F676", "F673", "F510", "F664-1", "F648", "F646", "F582", "F497", "F496", "F494", "F492", "F495", "F493", "F491", "F490", "F489", "F488", "F639", "F637", "F629", "F486", "F487", "F485", "F484", "F435-8-2", "F483-1", "F435-8-1", "F435-7", "F483", "F482", "F435-6", "F631", "F481", "F479", "F435-5", "F478", "F477", "F476", "F474", "F475", "F473", "F472", "F471", "F239-276", "F97", "F16", "F470", "F469", "F468", "F466", "F467", "F465", "F463", "F464", "F561", "F581", "F462", "F453", "F461", "F460", "F459", "F458", "F457", "F455", "F435-4", "F435-3", "F435-2", "F443", "F454", "F446-2", "F446", "F452", "F451", "F450-1", "F447-2", "F447-1", "F450", "F449", "F448", "F446-1", "F445", "F532", "F524", "F521", "F517", "F503", "F433", "F239-273", "F239-273-1", "F239-273-2", "F432", "F431", "F402", "F401", "F292-70-5", "F400", "F317", "F394", "F393-2", "F393-1", "F393", "F392", "F391", "F390", "F389", "F386-7", "F387", "F382", "F385", "F383", "F325", "F379", "F331-1", "F330-1", "F378", "F367", "F366", "F364", "F363", "F361", "F360", "F359", "F357", "F355", "F334", "F329", "F292-34", "F314", "F240", "F239-289", "F239-286", "F239-285", "F239-279", "F239-287", "F239-284", "F239-275", "F239-274", "F239-268", "F239-190", "F239-228", "F239-227", "F239-217", "F239-215", "F205", "F252", "F13", "F25", "G1.4-2", "R2", "R4", "R6", "V3", "F96", "F99", "F99.1", "F99.2", "F99.3", "F99.4", "F106", "F108", "F194", "F206", "F211", "F214-1", "F215", "F216", "F243", "F247", "F253", "F256", "F257-2", "F261", "F266", "F267", "F239-47-5", "F239-47-34", "F239-113", "F239-113-2", "F239-114", "F239-114-3", "F239-115", "F239-116", "F239-117", "F239-120", "F239-126", "F239-129", "F239-135", "F239-138", "F239-140", "F239-142", "F239-71", "F239-195", "F239-198", "F239-47-30-4", "F239-199", "F239-202", "F239-203", "F239-244", "F239-246", "F239-248", "F239-249", "F239-250", "F239-251", "F239-253", "F239-254", "F239-256", "F239-257", "F239-258", "F1798-3", "F1798-5", "F1798-6", "F1798-7", "F1798-8"]);
 
 // Completed capabilities whose implementation and tests are in a plugin or sidecar repository: those that
 // moved there (R1-5, docs/spec/plugins.md#repositories) and changes made there (F98, F100, F101, F109, and F203, the service exits of vt item S66), the window checks of plugins (F110) and the registry listing of the hwp plugin (F141, registry items G37 and G38). Core cannot read

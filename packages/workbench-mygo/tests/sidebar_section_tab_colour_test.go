@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The label of an unselected section tab is the fg2 token of the palette, as the design draws .sb-tab (settings-36 11.html,
+// The label of an unselected section tab is the fg2 token of the palette, as the design draws .sb-tab (docs/design/settings-projects-plugins.html,
 // docs/spec/external-sidebars.md#sidebar-head-and-edge).
 func TestTheUnselectedSectionTabLabelIsDrawnInFg2(t *testing.T) {
 	f, _ := surfaceShellOf(t, sidebarsInstalled)

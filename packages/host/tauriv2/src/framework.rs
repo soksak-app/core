@@ -137,7 +137,8 @@ impl port::Framework for Framework {
             }
             None => created,
         };
-        let window = crate::platform::prepare_window(created)?
+        let window = crate::platform::current()
+            .prepare_window(created)?
             .build()
             .map_err(error)?
             .as_ref()

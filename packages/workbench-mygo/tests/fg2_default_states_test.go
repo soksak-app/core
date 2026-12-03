@@ -21,7 +21,7 @@ func fg2Glyphs(t *testing.T, f *shellFixture, label string) (int, bool) {
 	return count, true
 }
 
-// The default states of the settings controls draw the token fg2, as the design draws them (settings-36 11.html: .c-nav-i, .c-seg-b,
+// The default states of the settings controls draw the token fg2, as the design draws them (docs/design/settings-projects-plugins.html: .c-nav-i, .c-seg-b,
 // .c-step, .c-btn.ghost and .c-theme-n default to fg2). Each case reads one default state; none draws the token muted.
 func TestTheDefaultStatesOfTheSettingsControlsDrawFg2(t *testing.T) {
 	type stateCase struct {

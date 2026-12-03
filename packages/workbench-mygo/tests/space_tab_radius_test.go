@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The space tab is rounded on all four corners with the design radius of 5 points (settings-36 11.html, .ptab{border-radius:5px}).
+// The space tab is rounded on all four corners with the design radius of 5 points (docs/design/settings-projects-plugins.html, .ptab{border-radius:5px}).
 func TestTheSpaceTabIsRoundedOnAllCornersAsTheDesign(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.space-tab.add", "")

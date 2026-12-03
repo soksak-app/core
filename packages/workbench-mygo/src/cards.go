@@ -18,7 +18,7 @@ import (
 // draws them.
 
 // stageInset is the space around the plane. With a gap the plane holds the gutter on all four sides (.cards padding of
-// settings-36 11.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
+// docs/design/settings-projects-plugins.html, shape.gutter). At the seam the gutter is 0 and the plane edge sits on the line of the stage, so the inset is
 // that line (docs/spec/settings.md#values).
 func (s *Shell) stageInset() float32 {
 	if s.palette.Seam() {
@@ -520,7 +520,7 @@ func (s *Shell) forgetStrips() {
 	}
 }
 
-// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (settings-36 11.html, .card-h color fg2).
+// cardTabColor is the text colour of a card tab: fg while the tab is on, otherwise fg2 (docs/design/settings-projects-plugins.html, .card-h color fg2).
 func (s *Shell) cardTabColor(on bool) ui.Color {
 	if on {
 		return s.palette.Fg
@@ -528,7 +528,7 @@ func (s *Shell) cardTabColor(on bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (settings-36 11.html, .card-h).
+// tabText is the size and the font of the text of a tab: the mono font at the declared size of card-tab-at-base (docs/design/settings-projects-plugins.html, .card-h).
 func (s *Shell) tabText() (float32, string) {
 	return float32(s.settings.Value("size").(float64)) * s.metrics.cardTabAtBase / s.metrics.textBase, s.metrics.cardTabFont
 }

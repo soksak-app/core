@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The selected space tab takes the acc-soft token over the row bg1, as the design .ptab.on does (settings-36 11.html).
+// The selected space tab takes the acc-soft token over the row bg1, as the design .ptab.on does (docs/design/settings-projects-plugins.html).
 func TestTheSelectedSpaceTabTakesTheAccSoftToken(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.space-tab.add", "")

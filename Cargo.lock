@@ -7613,6 +7613,7 @@ name = "soksak-host-gpuikit"
 version = "0.0.64"
 dependencies = [
  "block2 0.6.2",
+ "dirs 6.0.0",
  "futures",
  "gpui-kit",
  "http",

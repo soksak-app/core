@@ -1,5 +1,5 @@
 // The surface of the component sheet fixture. It publishes the two statuses that the Badge and Status components of the sheet read,
-// with the values of the form components section of the design (settings-36 11.html), and registers each declared command of the
+// with the values of the form components section of the design (docs/design/settings-projects-plugins.html), and registers each declared command of the
 // sheet with an empty answer, because the sheet's actions do nothing.
 import { createExpose } from "@soksak/plugin-api";
 import { createViewBridge, createViewReporter } from "@soksak/plugin-api/view";

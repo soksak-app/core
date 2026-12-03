@@ -3,7 +3,7 @@ package workbench_test
 import "testing"
 
 // TestTheCenterCloseGlyphIsFg2AtRestAndFgWhenHovered: the close glyph of the open notice center is the design's ghost close button, whose
-// icon is drawn in fg2 at rest and in fg while the pointer is on the button (settings-36 11.html, .c-btn.ghost on line 180 and
+// icon is drawn in fg2 at rest and in fg while the pointer is on the button (docs/design/settings-projects-plugins.html, .c-btn.ghost on line 180 and
 // .c-btn.ghost:hover on line 181).
 func TestTheCenterCloseGlyphIsFg2AtRestAndFgWhenHovered(t *testing.T) {
 	f := layoutShell(t, oneCard(tab("tab-aaaaaa", "plain")))

@@ -436,7 +436,7 @@ func TestAPressOnAHomeRowOpensItsProject(t *testing.T) {
 	}
 }
 
-// The key hint line is the last child of the launcher column, below the list, so it scrolls with the list (settings-36 11.html,
+// The key hint line is the last child of the launcher column, below the list, so it scrolls with the list (docs/design/settings-projects-plugins.html,
 // .ln-foot inside .ln-in; docs/spec/projects.md#project-home).
 func TestTheHomeKeyHintFollowsTheListWhenItScrolls(t *testing.T) {
 	var projects []map[string]any
@@ -579,7 +579,7 @@ func TestTheSearchFieldShowsItsShortcut(t *testing.T) {
 }
 
 // The launcher column is at most home-w wide and centred in the window, so its left edge is at least (window - home-w) / 2 in from the
-// left of the window (settings-36 11.html, .ln-in: width min(660px, 100%)).
+// left of the window (docs/design/settings-projects-plugins.html, .ln-in: width min(660px, 100%)).
 func TestTheHomeColumnIsAtMostHomeWideAndCentred(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	declared, err := workbench.Declared()
@@ -594,7 +594,7 @@ func TestTheHomeColumnIsAtMostHomeWideAndCentred(t *testing.T) {
 	}
 }
 
-// The mark of a project shows the first letter of its name in capitals (settings-36 11.html, pIcon: name.slice(0, 1).toUpperCase()).
+// The mark of a project shows the first letter of its name in capitals (docs/design/settings-projects-plugins.html, pIcon: name.slice(0, 1).toUpperCase()).
 func TestTheHomeMarkShowsTheCapitalInitialOfTheName(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	for _, initial := range []string{"A", "B"} {
@@ -604,7 +604,7 @@ func TestTheHomeMarkShowsTheCapitalInitialOfTheName(t *testing.T) {
 	}
 }
 
-// markRGB is the colour of a project mark: the hue of the id, which the hash of settings-36 11.html (pIcon) gives over the code units of
+// markRGB is the colour of a project mark: the hue of the id, which the hash of docs/design/settings-projects-plugins.html (pIcon) gives over the code units of
 // the id, at saturation 42% and lightness 42%, converted to RGB.
 func markRGB(id string) [3]float64 {
 	hue := 0
@@ -641,7 +641,7 @@ func absFloat(v float64) float64 {
 	return v
 }
 
-// The mark of a project is a square of 28 points (settings-36 11.html, .p-ic) in the colour of its id. The sample lies 13 points left
+// The mark of a project is a square of 28 points (docs/design/settings-projects-plugins.html, .p-ic) in the colour of its id. The sample lies 13 points left
 // of the letter: outside a square of 24 points, inside one of 28.
 func TestTheMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
@@ -662,7 +662,7 @@ func TestTheMarkIsA28PointSquareOfItsIdHue(t *testing.T) {
 	}
 }
 
-// The corner of a mark is rounded at mark-r, 6 points, whatever the theme radius is (settings-36 11.html, .p-ic). The theme slate has
+// The corner of a mark is rounded at mark-r, 6 points, whatever the theme radius is (docs/design/settings-projects-plugins.html, .p-ic). The theme slate has
 // no corner radius, so a mark that takes the theme radius has a square corner, and the sample 1 point inside both axes of the corner is
 // the mark colour; a mark of 6 points rounds that corner, and the sample shows the window instead.
 func TestTheMarkCornerIsRoundedAtMarkRWhateverTheTheme(t *testing.T) {
@@ -724,7 +724,7 @@ func homeBrand(f *shellFixture, below float32) (ui.ElementNode, bool) {
 	return found, ok
 }
 
-// The project home starts 48 points below the title bar and has 24 points on each side (settings-36 11.html, .ln-in: padding 48px 24px
+// The project home starts 48 points below the title bar and has 24 points on each side (docs/design/settings-projects-plugins.html, .ln-in: padding 48px 24px
 // 28px). The brand of the home is the first element of the column.
 func TestTheHomeStartsFortyEightPointsBelowTheTitleBar(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
@@ -739,7 +739,7 @@ func TestTheHomeStartsFortyEightPointsBelowTheTitleBar(t *testing.T) {
 }
 
 // The project home shows its logo without a press: the brand button of the title bar is the only control named soksak, since an element
-// name stands for one element (docs/spec/exposure.md#entry-fields) and the logo of the home is not a control (settings-36 11.html, .ln-brand).
+// name stands for one element (docs/spec/exposure.md#entry-fields) and the logo of the home is not a control (docs/design/settings-projects-plugins.html, .ln-brand).
 func TestTheHomeLogoIsNotASecondBrandControl(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	bar := f.box("core.chrome.bar", "")
@@ -748,7 +748,7 @@ func TestTheHomeLogoIsNotASecondBrandControl(t *testing.T) {
 	}
 }
 
-// The project list of the home is one list, as wide as the home column and centred in the window (settings-36 11.html, .ln-list in
+// The project list of the home is one list, as wide as the home column and centred in the window (docs/design/settings-projects-plugins.html, .ln-list in
 // .ln-in, which is min(660px, 100%) wide). Its role is a list named by its declared label, as the design's listbox is.
 func TestTheHomeListIsOneListAsWideAsTheColumnAndCentred(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
@@ -796,7 +796,7 @@ func TestTheHomeBrandIsTheSoksakLogoWithNoNameBesideIt(t *testing.T) {
 	}
 }
 
-// The logo of the project home is 22 points high (settings-36 11.html, .ln-brand .ico svg 22px).
+// The logo of the project home is 22 points high (docs/design/settings-projects-plugins.html, .ln-brand .ico svg 22px).
 func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	bar := f.box("core.chrome.bar", "")
@@ -810,7 +810,7 @@ func TestTheHomeLogoIsTwentyTwoPointsHigh(t *testing.T) {
 }
 
 // The search field starts below the brand by the column gap plus the brand's bottom margin: the design's .ln-brand has a margin of
-// home-brand-below under the brand, and the launcher column has a gap of space-3 (settings-36 11.html, .ln-brand and .ln-in).
+// home-brand-below under the brand, and the launcher column has a gap of space-3 (docs/design/settings-projects-plugins.html, .ln-brand and .ln-in).
 func TestTheHomeSearchStartsBelowTheBrandByTheGapAndTheBrandMargin(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	declared, err := workbench.Declared()

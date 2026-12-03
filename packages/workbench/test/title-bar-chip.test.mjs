@@ -1,5 +1,5 @@
 // The title bar of the web workbench follows the design of the settings tab: the settings chip (.tchip) with its states, the separator
-// (.tb-sep) and the spacing of the tools and the bar (settings-36 11.html). The lengths are the title-bar keys of workbench.json.
+// (.tb-sep) and the spacing of the tools and the bar (docs/design/settings-projects-plugins.html). The lengths are the title-bar keys of workbench.json.
 // A press on a project tab brings the work screen to the front and keeps the settings tab open behind it (docs/spec/settings.md#opening-and-closing).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

@@ -5,7 +5,7 @@ import (
 )
 
 // TestTheCardsStandTheGutterInsideTheWindowEdges reads the first content card of the grid in window coordinates at 1200 by 800 points.
-// The design (settings-36 11.html, .cards padding and gap = --gut) puts every card --gut (12 points) inside the plane on all four sides:
+// The design (docs/design/settings-projects-plugins.html, .cards padding and gap = --gut) puts every card --gut (12 points) inside the plane on all four sides:
 // the title bar is 38 points, the space row is 31 points (22 + 2 x 4 + 1), and the status bar is 24 points at the bottom. So the card
 // top is 38 + 31 + 12 = 81, and the card bottom is the status bar top minus 12, which is 800 - 24 - 12 = 764.
 func TestTheCardsStandTheGutterInsideTheWindowEdges(t *testing.T) {

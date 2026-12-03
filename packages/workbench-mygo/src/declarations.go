@@ -235,18 +235,18 @@ func (d *Declarations) HeightMetric(name string) (float64, bool) {
 // Palette is the colors and the shape of a theme in one mode.
 type Palette struct {
 	Bg, Card, Fg, Muted, Edge, Rule, Rail, Focus, No, Fail ui.Color
-	// Bg0 and Bg1 are the surfaces bg0 and bg1 of the theme, the preview container and the preview card (settings-36 11.html, .c-pv and .card).
+	// Bg0 and Bg1 are the surfaces bg0 and bg1 of the theme, the preview container and the preview card (docs/design/settings-projects-plugins.html, .c-pv and .card).
 	Bg0, Bg1 ui.Color
 	// Bg4 is the surface token bg4 of the theme: the fill of a chip and of a chip group, of a hovered button and of a hovered theme swatch
 	// (.c-chip, .c-btn:hover); Line2 is the border token line2 of a chip group (docs/spec/settings.md#theme).
 	Bg4, Line2 ui.Color
-	// Bg2 is the surface of the status bar, the token bg2 of the theme (settings-36 11.html, .sbar).
+	// Bg2 is the surface of the status bar, the token bg2 of the theme (docs/design/settings-projects-plugins.html, .sbar).
 	Bg2 ui.Color
-	// Line is the top border of the status bar, the token line of the theme (settings-36 11.html, .sbar).
+	// Line is the top border of the status bar, the token line of the theme (docs/design/settings-projects-plugins.html, .sbar).
 	Line ui.Color
 	// Fg3 is the text color of the help text of a set card, the token fg3 of the theme (docs/spec/settings.md#theme).
 	Fg3 ui.Color
-	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (settings-36 11.html, .ln-foot kbd).
+	// Fg2 is the text color of the key chips of the project home, the token fg2 of the theme (docs/design/settings-projects-plugins.html, .ln-foot kbd).
 	Fg2 ui.Color
 	// Ok and Warn are the status tokens of the success and warning notices, read from the mode of the theme (docs/spec/settings.md#theme).
 	Ok, Warn ui.Color

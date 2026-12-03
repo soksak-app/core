@@ -10,7 +10,7 @@ import (
 )
 
 // checkPrimaryButton asserts the primary look of the button with label: the fill is the accent rail in full, and the label glyphs
-// are the accent foreground (settings-36 11.html, .c-btn.primary: background acc, border acc, color acc-fg; docs/spec/settings.md#controls).
+// are the accent foreground (docs/design/settings-projects-plugins.html, .c-btn.primary: background acc, border acc, color acc-fg; docs/spec/settings.md#controls).
 func checkPrimaryButton(t *testing.T, f *shellFixture, label string) {
 	t.Helper()
 	f.settle()
@@ -65,7 +65,7 @@ func TestThePrimaryConfirmButtonFillsWithTheAccent(t *testing.T) {
 }
 
 // The open button of the closed hint is the primary button with the gear of the design, the settings icon of the title bar
-// (settings-36 11.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
+// (docs/design/settings-projects-plugins.html, UI.button('Open settings',{variant:'primary', icon:'gear'})).
 func TestTheClosedHintOpenButtonIsPrimaryWithTheGear(t *testing.T) {
 	f := projectWithPlugins(t)
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})
