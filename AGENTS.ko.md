@@ -42,6 +42,7 @@
 - 기존 코드의 예상과 다른 점은 결함으로 보고하고 고치거나 옳다는 검증을 기록한다. 규칙이 빠졌으면 규칙을 추가한다. 기존 코드라는 사실만으로는 근거가 되지 않는다.
 - 보고되었거나 가정한 동작 결함은 프로덕션 코드를 바꾸기 전에 소유 모듈에 재현하는 추적 test를 추가하고, Red와 Green 결과를 기록한다([에이전트 검증 규칙](docs/spec/verification.ko.md#에이전트-검증-규칙)).
 - 요청을 정석으로 충족할 수 없으면 구현 전에 어느 부분에 다른 방법이 필요한지와 이유를 밝힌다. 우회는 받아들이지 않는다. 증상이 아니라 원인을 고치며, 문제를 또 다른 문제를 더해 풀지 않는다.
+- 요청도 규칙과 같이 판단한다. 증거가 요청이 틀렸음을 보이면 그 부분을 거부하고, 증거를 밝히고, 대신 올바른 대안을 구현한다.
 - 계약, 규칙, 측정된 사실이 정하는 것은 스스로 정하고 선택지 없이 진행한다. 사용자의 몫인 결정이거나 새 발견이 이전 결정을 바꿀 때만 묻는다. 그때는 발견, 영향받는 결정, 구체적 변경을 명확히 적는다. 이미 정해진 사항은 다시 묻지 않는다.
 - 판단이나 변경이 잘못되었으면 원인과 자신의 몫을 먼저 완전히 밝힌다. 변명하지 않고, 결함을 예상된 동작으로 만들려고 계약을 바꾸지 않으며, 다른 변경으로 덮지 않는다.
 
@@ -52,7 +53,8 @@
 - 하나의 계약의 구현들은, 예를 들어 세 workbench는([gpuikit host](docs/spec/hosts.ko.md#gpuikit-host)), 그 계약으로만 만난다. 계약이 shared case를 정하고, 각 구현은 자기 test에서 그것을 돌리며, 한 구현의 test는 다른 구현의 source, 경로, build, 이름을 읽지 않는다. test는 경계의 자기 쪽만 fixture로 확인하고, 조합이 무엇을 담는지는 그 설정과 declaration으로만 알려진다.
 - 공통 기능은 코어에 둔다. plugin 기능은 코어로 옮기지 않는다. sidecar는 한 영역의 네이티브 기능을 담는다.
 - 플랫폼 코드는 소유 패키지의 `platform/<os>/`(`darwin`, `windows`, `linux`) 아래에만 둔다. 다른 플랫폼용 빈 파일은 두지 않는다. 네이티브 패키지의 배치(`src/`, `tests/`, 루트 매니페스트, `_test` 파일)는 [네이티브 호스트 명세](docs/spec/hosts.ko.md)를 따른다.
-- 테스트 배치, 공통 계약 사례, 실제 입력 규칙은 [test 종류](docs/operations/examples.ko.md#test-종류)를 따른다.
+- 테스트 배치, 공통 계약 사례, 실제 입력 규칙은 [test 종류](docs/operations/examples.ko.md#test-종류)를 따른다. 기능은 그것을 소유한 folder나 repository에서 test하고, consumer는 자기 사용만 test한다. end-to-end check는 core에 둔다. 모든 repository가 실행하는 check는 kit에 두고 repository의 선언을 읽으며, 한 계약의 의미를 판단하는 check는 그 계약의 owner에 둔다.
+- 여러 언어로 된 한 계약의 구현은 한 구조를 유지한다. 같은 folder, 같은 module file, module마다 같은 level의 같은 test를 두며, 파일 이름의 대소문자, test file의 위치, manifest처럼 언어의 관례가 요구하는 곳만 다르다([language parity](docs/spec/verification.ko.md#language-parity)).
 - 프레임워크 비공개 선언은 플랫폼 디렉터리의 `private/`에 두며 [비공개 네이티브 API](docs/operations/private-native-apis.ko.md)를 따른다. 인터페이스가 없다고 프레임워크 상태를 흉내 내지 않는다.
 - 플랫폼은 호스트 플랫폼 인터페이스의 각 기능을 구현하거나 `platform/<os>/unsupported.*`에서 `not implemented on <os>`를 반환한다. 기능을 제공하지 못하는 호스트는 시작할 때 실패한다([호스트 명세](docs/spec/hosts.ko.md)).
 - 검사가 시작한 녹화, 프로세스, 서비스는 검사가 끝나면 종료하거나 제거한다. 남으면 검사가 실패한다.
@@ -83,6 +85,8 @@
 - 완료 기준, 항목 중 검사, 전체 모음 시점, 시간 상한, 진행 출력, 증거 규칙은 [에이전트 검증 규칙](docs/spec/verification.ko.md#에이전트-검증-규칙)에 있다. 네이티브와 예제 검사는 [예제 검증](docs/operations/examples.ko.md)을 따른다.
 - 창 검사, 캡처, 녹화, 시각과 시간 증거, IME 검증은 [창 검사 운영](docs/operations/examples.ko.md#창-검사-운영)을 따른다.
 - 모든 변경에 `make check-docs`를 실행하고 문서를 코드와 대조한다. 구조 검사는 의미를 검증하지 않는다. `make check-docs`는 모든 텍스트 파일의 문서 절 참조가 가리키는 문서와 anchor, 그리고 문서 링크의 모든 대상이 있는지 요구한다. 문서 절 참조 `docs/<path>.md#<anchor>`의 anchor는 글자, 숫자, `-`, `_`가 아닌 첫 문자에서 끝나므로, 참조 뒤의 한국어 조사에는 code span을 쓴다.
+- 기준은 그것을 강제하는 check로만 유지된다. 추적 파일이 지켜야 하는 각 기준에는 그 파일을 읽고 위반마다 파일과 빠진 대응물을 밝히며 실패하는 check가 있다. check를 먼저 작성하고, 첫 실행은 기존 위반을 모두 나열하는 Red이며, 통과할 때까지 각 위반을 고친다. check가 찾을 수 있는 사실은 agent의 읽기로 대신하지 않는다.
+- 다른 session이 작업을 막으면 그 session에 원인과 작업에 필요한 변경을 보내고, 막힘이 풀릴 때까지 따라간다.
 - 간헐 실패는 추적되는 반복 대상([간헐 실패 반복](docs/operations/examples.ko.md#간헐-실패-반복))으로만 수용한다.
 - 대기와 보류 항목은 기록된 조건이 분명히 해소되기 전까지 작업 선정에서 제외하고, 그 구현이나 검증을 미리 실행하지 않는다.
 - 독립 개발은 병렬로 할 수 있으나, 빌드와 검증 명령은 lead만 실행하고 일정도 정한다. 디스크와 정리 규칙은 [임시 폴더](docs/operations/examples.ko.md#임시-폴더)를 따른다.
