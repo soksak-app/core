@@ -13,7 +13,7 @@ for (const app of Object.values(APPS))
     const s = await open(t, app);
     await fresh(s);
     const folder = mkdtempSync(join(app.configDir, "stall-dump-"));
-    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    s.cleanup(() => rmSync(folder, { recursive: true, force: true }));
     const path = join(folder, "stall.txt");
     writeFileSync(path, "the sample of the check\n");
     const offsets = currentEventOffsets(app.configDir);
