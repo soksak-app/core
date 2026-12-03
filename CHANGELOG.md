@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1810: Core 0.0.67 is released.
 - F1810-1: Declare version 0.0.67.
 - F1809: A sample of the main thread names the caller that only the link register holds, in a leaf, a prologue or an epilogue.
 

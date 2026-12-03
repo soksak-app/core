@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1810: core 0.0.67을 릴리즈했다.
 - F1810-1: 버전 0.0.67을 선언한다.
 - F1809: main thread의 sample은 leaf, prologue, epilogue에서 link register에만 있는 caller를 가리킨다.
 
