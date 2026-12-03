@@ -130,9 +130,6 @@ char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_cur
 
 // host_api_layout.h
 
-// host_api_link.h
-char *main_sp_link_open(const char *url) { unsupported("main_sp_link_open"); }
-
 // host_api_page_objects.h
 void countPageObjects(void *view, bool document, uintptr_t handle) { unsupported("countPageObjects"); }
 
