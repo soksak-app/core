@@ -2,7 +2,8 @@
 // docs/spec/native-modals.md#keyboard): the keys of a window wait for the decision of the workbench and for a modal, injected keys
 // and keys of the X server alike, and go to the page in their order when the last wait ends; a press ends the decision and goes
 // after the keys; the close of the window drops the keys; the workbench takes the keyboard unless a modal web view holds it, and the
-// close of a modal returns the keyboard to the last move; a move waits for the release of an open left press.
+// close of a modal returns the keyboard to the last move; a move waits for the release of an open left press; the host gives the
+// keyboard to a modal web view.
 #include "host_api_input.h"
 #include "host_api_webview.h"
 #include "window_keyboard.h"
@@ -203,7 +204,9 @@ int main(int argc, char **argv) {
     gtk_widget_set_size_request(other, 20, 10);
     gtk_box_pack_start(GTK_BOX(box), other, FALSE, FALSE, 0);
     gtk_widget_show(other);
-    gtk_widget_grab_focus(other);
+    char *error = NULL;
+    check(sp_window_focus_webview(other, &error) && focusOf(page) == other, "the host gives the keyboard to a modal web view", error);
+    free(error);
     main_sp_window_focus_workbench(window);
     check(focusOf(page) == other, "a modal web view keeps the keyboard from the workbench", NULL);
     check(!sp_window_keyboard_after_modal(page->window, NULL), "the keyboard stays with a modal web view that does not close",
@@ -212,6 +215,13 @@ int main(int argc, char **argv) {
     check(sp_window_keyboard_after_modal(page->window, other), "the close of the modal returns the keyboard", NULL);
     check(focusOf(page) == GTK_WIDGET(page->view), "the keyboard returns to the main web view", NULL);
     gtk_widget_destroy(other);
+    GtkWidget *loose = g_object_ref_sink(webkit_web_view_new_with_related_view(page->view));
+    error = NULL;
+    check(!sp_window_focus_webview(loose, &error) && error && strcmp(error, "the web view is not in a shown window") == 0,
+          "a web view outside a shown window does not take the keyboard", error);
+    free(error);
+    gtk_widget_destroy(loose);
+    g_object_unref(loose);
 
     GtkWidget *entry = gtk_entry_new();
     gtk_box_pack_start(GTK_BOX(box), entry, FALSE, FALSE, 0);

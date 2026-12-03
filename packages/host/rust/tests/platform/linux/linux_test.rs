@@ -15,6 +15,9 @@ mod gtk_window;
 #[path = "input_test.rs"]
 mod input_test;
 #[cfg(target_os = "linux")]
+#[path = "webview_test.rs"]
+mod webview_test;
+#[cfg(target_os = "linux")]
 #[path = "window_test.rs"]
 mod window_test;
 
@@ -72,6 +75,14 @@ fn input_tests() -> Vec<MainTest> {
     ]
 }
 
+/// The tests of the keyboard of a web view.
+#[cfg(target_os = "linux")]
+fn webview_tests() -> Vec<MainTest> {
+    vec![("the_host_gives_the_keyboard_to_a_web_view", || {
+        on_display(webview_test::the_host_gives_the_keyboard_to_a_web_view)
+    })]
+}
+
 /// The tests of the target in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn tests() -> Vec<MainTest> {
@@ -80,6 +91,7 @@ fn tests() -> Vec<MainTest> {
         window_number_tests(),
         capture_tests(),
         input_tests(),
+        webview_tests(),
     ]
     .concat()
 }
@@ -87,7 +99,7 @@ fn tests() -> Vec<MainTest> {
 /// The tests of the target in a build without diagnostics.
 #[cfg(all(target_os = "linux", not(feature = "diagnostics")))]
 fn tests() -> Vec<MainTest> {
-    [window_tests(), input_tests()].concat()
+    [window_tests(), input_tests(), webview_tests()].concat()
 }
 
 /// Another system has no tests in this target.

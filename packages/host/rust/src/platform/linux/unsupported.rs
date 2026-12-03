@@ -125,10 +125,6 @@ pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String
     missing("webview corners")
 }
 
-pub fn focus_webview(_view: &PlatformWebview) -> Result<(), String> {
-    missing("webview focus")
-}
-
 pub fn create_document(
     _surface: Handle,
     _options: DocumentOptions<'_>,

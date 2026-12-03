@@ -1,0 +1,168 @@
+//! The keyboard of a web view of the Linux module (src/platform/linux/webview.rs) against a real WebKitWebView in a GTK window on the
+//! X server.
+
+use std::cell::Cell;
+use std::ffi::{c_int, c_uint, c_void};
+
+use soksak_host::framework::PlatformWebview;
+
+use super::gtk_window::{TestWindow, wait_until};
+
+#[link(name = "webkit2gtk-4.1")]
+unsafe extern "C" {
+    fn webkit_web_context_new() -> *mut c_void;
+    fn webkit_web_view_new_with_context(context: *mut c_void) -> *mut c_void;
+}
+
+#[link(name = "gtk-3")]
+unsafe extern "C" {
+    fn gtk_bin_get_child(bin: *mut c_void) -> *mut c_void;
+    fn gtk_container_add(container: *mut c_void, widget: *mut c_void);
+    fn gtk_widget_show(widget: *mut c_void);
+    fn gtk_widget_destroy(widget: *mut c_void);
+    fn gtk_window_get_focus(window: *mut c_void) -> *mut c_void;
+}
+
+#[link(name = "gobject-2.0")]
+unsafe extern "C" {
+    fn g_object_ref_sink(object: *mut c_void) -> *mut c_void;
+    fn g_object_unref(object: *mut c_void);
+}
+
+#[link(name = "glib-2.0")]
+unsafe extern "C" {
+    fn g_unix_fd_add_full(
+        priority: c_int,
+        fd: c_int,
+        condition: c_uint,
+        function: extern "C" fn(c_int, c_uint, *mut c_void) -> c_int,
+        data: *mut c_void,
+        notify: *const c_void,
+    ) -> c_uint;
+}
+
+/// G_IO_IN of GIOCondition.
+const G_IO_IN: c_uint = 1;
+
+/// The platform web view of a WebKitWebView, as the framework adapter gives it to the host.
+fn platform_webview(view: *mut c_void, window: *mut c_void) -> PlatformWebview {
+    PlatformWebview {
+        webview: view,
+        controller: std::ptr::null_mut(),
+        window,
+    }
+}
+
+/// The processes whose parent is this process, read from the process table of /proc.
+fn child_processes() -> Result<Vec<i32>, String> {
+    let own = std::process::id().to_string();
+    let mut children = Vec::new();
+    for entry in
+        std::fs::read_dir("/proc").map_err(|error| format!("/proc cannot be read: {error}"))?
+    {
+        let entry = entry.map_err(|error| format!("/proc cannot be read: {error}"))?;
+        let Ok(pid) = entry.file_name().to_string_lossy().parse::<i32>() else {
+            continue;
+        };
+        // A process that ended after the read of the folder has no stat file.
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+            continue;
+        };
+        let after = stat
+            .rsplit_once(')')
+            .map(|(_, after)| after)
+            .ok_or_else(|| format!("/proc/{pid}/stat holds no name: {stat}"))?;
+        let parent = after
+            .split_whitespace()
+            .nth(1)
+            .ok_or_else(|| format!("/proc/{pid}/stat holds no parent: {stat}"))?;
+        if parent == own {
+            children.push(pid);
+        }
+    }
+    Ok(children)
+}
+
+extern "C" fn exited(fd: c_int, _condition: c_uint, running: *mut c_void) -> c_int {
+    // SAFETY: fd is the pidfd that ended_processes opened for this source, which closes it once.
+    unsafe { libc::close(fd) };
+    // SAFETY: running is the counter of ended_processes, which waits until every source ran.
+    let running = unsafe { &*(running as *const Cell<usize>) };
+    running.set(running.get() - 1);
+    0
+}
+
+/// Waits until every child process of this process exited: the web and network processes that WebKit started for the web context
+/// of the test end once the context is released. A pidfd becomes readable when its process exits and does not reap it, so GLib,
+/// which started the processes for WebKit, still takes their wait status.
+fn wait_for_child_processes() -> Result<(), String> {
+    let running = Cell::new(0usize);
+    for pid in child_processes()? {
+        // SAFETY: pidfd_open takes a pid and flags and returns a new descriptor.
+        let fd = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) } as c_int;
+        if fd < 0 {
+            let error = std::io::Error::last_os_error();
+            // A process that ended after the read of the table has no pidfd.
+            if error.raw_os_error() == Some(libc::ESRCH) {
+                continue;
+            }
+            return Err(format!("pidfd_open of the child process {pid}: {error}"));
+        }
+        running.set(running.get() + 1);
+        // SAFETY: the counter outlives the sources, because the wait below returns only after each of them ran.
+        unsafe {
+            g_unix_fd_add_full(
+                0,
+                fd,
+                G_IO_IN,
+                exited,
+                &running as *const Cell<usize> as *mut c_void,
+                std::ptr::null(),
+            )
+        };
+    }
+    wait_until(|| (running.get() == 0).then_some(()));
+    Ok(())
+}
+
+// The host gives the keyboard of the window to a web view in it, and a web view that is in no shown window is refused with the
+// reason of the library.
+pub fn the_host_gives_the_keyboard_to_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys the web view with
+    // itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let focused = platform.focus_webview(&platform_webview(view, handle));
+    // SAFETY: the window is alive.
+    let holder = unsafe { gtk_window_get_focus(handle) };
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
+    let refused = platform.focus_webview(&platform_webview(loose, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
+    unsafe {
+        gtk_widget_destroy(loose);
+        g_object_unref(loose);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    focused?;
+    if holder != view {
+        return Err("the web view does not hold the keyboard of its window after the focus".into());
+    }
+    match refused {
+        Err(reason) if reason == "the web view is not in a shown window" => Ok(()),
+        other => Err(format!(
+            "a web view outside a window answered {other:?} for the focus"
+        )),
+    }
+}

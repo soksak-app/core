@@ -367,7 +367,7 @@ impl Platform for Linux {
         unsupported::round_corners(view, radius)
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::focus_webview(view)
+        webview::focus(view)
     }
     fn create_document(
         &self,

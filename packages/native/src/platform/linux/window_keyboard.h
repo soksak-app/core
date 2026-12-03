@@ -19,6 +19,11 @@
 // that press (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 void sp_window_focus_workbench(void *window);
 
+// Gives the keyboard of the window of the web view view to view at once, as the move of a person's click does
+// (gtk_widget_grab_focus): the host gives it to a modal web view that takes the keyboard. Returns false and sets *error to a
+// text that the caller frees with free when view is no web view in a shown window or GTK left the keyboard with another widget.
+bool sp_window_focus_webview(void *view, char **error);
+
 // The workbench decided where the keyboard goes: the keys that waited for the decision go, once no modal waits. A window whose
 // keys do not wait changes nothing.
 void sp_window_keys_decided(void *window);

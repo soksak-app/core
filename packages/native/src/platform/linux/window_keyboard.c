@@ -11,6 +11,8 @@
 
 #include <gdk/gdkx.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
@@ -344,6 +346,30 @@ static void pressEnded(GtkWindow *window, bool lost) {
 }
 
 void sp_window_press_released(GtkWindow *window, bool lost) { pressEnded(window, lost); }
+
+bool sp_window_focus_webview(void *view, char **error) {
+    *error = NULL;
+    if (!WEBKIT_IS_WEB_VIEW(view)) {
+        *error = strdup("the view is no web view");
+        return false;
+    }
+    GtkWidget *widget = GTK_WIDGET(view);
+    GtkWidget *top = gtk_widget_get_toplevel(widget);
+    if (!GTK_IS_WINDOW(top) || !gtk_widget_get_visible(top)) {
+        *error = strdup("the web view is not in a shown window");
+        return false;
+    }
+    gtk_widget_grab_focus(widget);
+    GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(top));
+    if (focus != widget) {
+        char text[160];
+        snprintf(text, sizeof text, "the window did not give the web view keyboard focus; %s holds it",
+            focus ? G_OBJECT_TYPE_NAME(focus) : "no widget");
+        *error = strdup(text);
+        return false;
+    }
+    return true;
+}
 
 void sp_window_focus_workbench(void *window) {
     if (!GTK_IS_WINDOW(window)) {

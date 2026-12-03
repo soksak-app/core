@@ -15,6 +15,7 @@ unsafe extern "C" {
     fn main_sp_window_modal_hold(window: usize);
     fn main_sp_window_modal_hold_end(window: usize);
     fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
+    fn sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
 }
@@ -103,6 +104,26 @@ pub fn keyboard_after_modal(window: Handle) {
     // not a failure. The modal left the window before this call, so no closing modal is named.
     // SAFETY: as in focus_workbench; the library checks the window on the main thread.
     unsafe { sp_window_keyboard_after_modal(window as *mut c_void, std::ptr::null_mut()) };
+}
+
+/// Gives the keyboard of the window of the web view to the web view, as the host does for a modal web view that takes it. Call it
+/// on the main thread, as the macOS module calls the function of the same name, so it calls the library function itself.
+pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    if unsafe { sp_window_focus_webview(webview.inner(), &mut error) } {
+        return Ok(());
+    }
+    if error.is_null() {
+        return Err("sp_window_focus_webview refused the web view without its reason".into());
+    }
+    // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees.
+    let text = unsafe { CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: error came from malloc in the library and is freed once.
+    unsafe { libc::free(error.cast()) };
+    Err(text)
 }
 
 /// Lets the keys of window wait for its modal.
