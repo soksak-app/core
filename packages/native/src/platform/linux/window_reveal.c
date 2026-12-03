@@ -1,5 +1,6 @@
 // Places a new window, shows it after its first screen is presented, and shows a window without taking the input focus from
-// another application (window_reveal.h).
+// another application (window_reveal.h); moves, raises and lowers a window (sp_window_move, sp_window_raise and sp_window_lower of
+// window_facts.h), which act on the same top-level window as the placement and the show.
 #define _GNU_SOURCE
 #include "window_reveal.h"
 #include "application_log.h"
@@ -14,6 +15,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -163,7 +165,7 @@ static GdkMonitor *monitorOf(GdkDisplay *display, GdkScreen *screen, Window wind
 static void restack(Display *display, int screen, Window window, Window sibling, int mode) {
     XWindowChanges changes = {.sibling = sibling, .stack_mode = mode};
     if (!XReconfigureWMWindow(display, window, screen, CWStackMode | (sibling != None ? CWSibling : 0), &changes)) {
-        fprintf(stderr, "window show: the X server took no stacking request for window 0x%lx\n", window);
+        fprintf(stderr, "window order: the X server took no stacking request for window 0x%lx\n", window);
         abort();
     }
 }
@@ -304,6 +306,103 @@ bool sp_window_place_new(GtkWindow *window, char **error) {
         *error = failureText("the X server did not move the top-level window 0x%lx (error %d)", top, code);
         return false;
     }
+    return true;
+}
+
+// The X protocol carries the position of a window in 16 bits with a sign.
+static bool xCoordinate(double value) { return value >= INT16_MIN && value <= INT16_MAX; }
+
+bool sp_window_move(void *handle, double x, double y) {
+    if (handle == NULL || !GTK_IS_WINDOW(handle)) {
+        sp_log_error("window move", "the window to move is missing");
+        return false;
+    }
+    GtkWindow *window = handle;
+    GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(window));
+    int scale = screenScale(gtk_widget_get_screen(GTK_WIDGET(window)));
+    if (!isfinite(x) || !isfinite(y) || !xCoordinate(round(x) * scale) || !xCoordinate(round(y) * scale)) {
+        reportFailure("window move", failureText("the position %g,%g lies outside the coordinates of the X server", x, y));
+        return false;
+    }
+    Window top = None;
+    bool foreign = false;
+    char *failure = NULL;
+    if (!topLevelOf(window, &top, &foreign, &failure)) {
+        reportFailure("window move", failure);
+        return false;
+    }
+    // gtk_window_move positions the frame of a window manager with the gravity of the window, which is the top left of the frame
+    // for the default gravity, and moves a window that is not realized when GTK realizes it.
+    if (!foreign) {
+        gtk_window_move(window, (int)round(x), (int)round(y));
+        return true;
+    }
+    // gtk_window_move of a GtkWindow around a foreign GdkWindow moves that window inside its parent, so the top-level window is
+    // moved instead; a window manager that manages it receives the request and positions its frame with the gravity of the window.
+    gdk_x11_display_error_trap_push(display);
+    XMoveWindow(GDK_DISPLAY_XDISPLAY(display), top, (int)round(x) * scale, (int)round(y) * scale);
+    int code = gdk_x11_display_error_trap_pop(display);
+    if (code != 0) {
+        reportFailure("window move", failureText("the X server did not move the top-level window 0x%lx (error %d)", top, code));
+        return false;
+    }
+    return true;
+}
+
+// Sets *top to the top-level window of window (topLevelOf) when it is ordered in: mapped and not iconified, as the X server
+// reports for the top-level window of a foreign GdkWindow, whose map state GDK does not follow, and a window manager unmaps an
+// iconified client window. Returns false and writes the reason to the application log as where otherwise.
+static bool orderedIn(void *handle, const char *where, Window *top) {
+    if (handle == NULL || !GTK_IS_WINDOW(handle)) {
+        sp_log_error(where, "the window is missing");
+        return false;
+    }
+    GtkWindow *window = handle;
+    GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(window));
+    bool foreign = false;
+    char *failure = NULL;
+    if (!topLevelOf(window, top, &foreign, &failure)) {
+        reportFailure(where, failure);
+        return false;
+    }
+    bool shown = false;
+    if (*top == None) {
+        shown = false;
+    } else if (foreign) {
+        XWindowAttributes attributes;
+        gdk_x11_display_error_trap_push(display);
+        Status read = XGetWindowAttributes(GDK_DISPLAY_XDISPLAY(display), *top, &attributes);
+        int code = gdk_x11_display_error_trap_pop(display);
+        if (code != 0 || !read) {
+            reportFailure(where, failureText("the X server gave no attributes of window 0x%lx (error %d)", *top, code));
+            return false;
+        }
+        shown = attributes.map_state == IsViewable;
+    } else {
+        shown = gtk_widget_get_mapped(GTK_WIDGET(window)) &&
+            (gdk_window_get_state(gtk_widget_get_window(GTK_WIDGET(window))) &
+                (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) == 0;
+    }
+    if (!shown) sp_log_error(where, "the window is not ordered in: it is not realized, not mapped or iconified");
+    return shown;
+}
+
+// Raising or lowering the top-level window through the window manager changes neither the input focus nor the active window.
+bool sp_window_raise(void *handle) {
+    Window top = None;
+    if (!orderedIn(handle, "window raise", &top)) return false;
+    GtkWidget *widget = GTK_WIDGET(handle);
+    restack(GDK_DISPLAY_XDISPLAY(gtk_widget_get_display(widget)), gdk_x11_screen_get_screen_number(gtk_widget_get_screen(widget)),
+        top, None, Above);
+    return true;
+}
+
+bool sp_window_lower(void *handle) {
+    Window top = None;
+    if (!orderedIn(handle, "window lower", &top)) return false;
+    GtkWidget *widget = GTK_WIDGET(handle);
+    restack(GDK_DISPLAY_XDISPLAY(gtk_widget_get_display(widget)), gdk_x11_screen_get_screen_number(gtk_widget_get_screen(widget)),
+        top, None, Below);
     return true;
 }
 

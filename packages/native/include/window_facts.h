@@ -72,7 +72,10 @@ char *sp_window_hit(void *window, void *view, double x, double y);
 // is the work area of the monitor, and a missing X11 display returns NULL with its reason in the application log.
 char *sp_screens(void);
 
-// Moves the top left of the window frame to screen coordinates (x, y).
+// Moves the top left of the window frame to screen coordinates (x, y). On Linux the window is a GtkWindow, moved with
+// gtk_window_move at the rounded position, which a window manager applies to its frame, or the top-level window of a GtkWindow
+// around a foreign GdkWindow, moved with XMoveWindow; a position that is not finite or that the X protocol cannot carry, and a move
+// that the X server refuses, return false with the reason in the application log.
 bool sp_window_move(void *window, double x, double y);
 
 // Orders the window in front of every window of its window level, of this and of other applications, without activating the
@@ -83,6 +86,9 @@ bool sp_window_raise(void *window);
 // Orders the window behind every window of its window level, of this and of other applications, without changing the active
 // application, the key window or the main window (host.window.lower). Returns false, and orders nothing, when there is no window
 // or the window is not ordered in.
+// On Linux the raise and the lower restack the X window of a mapped, not iconified GtkWindow, or the viewable top-level window of
+// a GtkWindow around a foreign GdkWindow, with XReconfigureWMWindow, which a window manager receives as a request; a false result
+// writes its reason to the application log.
 bool sp_window_lower(void *window);
 
 // Application menu (JSON array). Each submenu is {title, items: [{title, key}]}; separators are omitted.

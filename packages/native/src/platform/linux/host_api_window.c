@@ -162,6 +162,42 @@ char *main_sp_window_hit(uintptr_t window, double x, double y) {
     return call.hit;
 }
 
+typedef struct {
+    uintptr_t window;
+    double x, y;
+    bool done;
+} orderCall;
+
+static void moveOnMain(void *context) {
+    orderCall *call = context;
+    call->done = sp_window_move((void *)call->window, call->x, call->y);
+}
+bool main_sp_window_move(uintptr_t window, double x, double y) {
+    orderCall call = {window, x, y, false};
+    hostRunOnMain(moveOnMain, &call);
+    return call.done;
+}
+
+static void raiseOnMain(void *context) {
+    orderCall *call = context;
+    call->done = sp_window_raise((void *)call->window);
+}
+bool main_sp_window_raise(uintptr_t window) {
+    orderCall call = {.window = window};
+    hostRunOnMain(raiseOnMain, &call);
+    return call.done;
+}
+
+static void lowerOnMain(void *context) {
+    orderCall *call = context;
+    call->done = sp_window_lower((void *)call->window);
+}
+bool main_sp_window_lower(uintptr_t window) {
+    orderCall call = {.window = window};
+    hostRunOnMain(lowerOnMain, &call);
+    return call.done;
+}
+
 static void screensOnMain(void *context) { *(char **)context = sp_screens(); }
 char *main_sp_screens(void) {
     char *screens = NULL;
