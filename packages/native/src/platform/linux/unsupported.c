@@ -175,9 +175,6 @@ bool nativeWindowJoinView(uintptr_t window, uint64_t ticket, void *view, uintptr
 }
 void nativeWindowLayoutBegin(uintptr_t window, uint64_t ticket, uintptr_t callback) { unsupported("nativeWindowLayoutBegin"); }
 void *nativeWindowMainPresentation(uintptr_t window) { unsupported("nativeWindowMainPresentation"); }
-void nativeWindowStartPage(uintptr_t window, uint64_t ticket, double height, uintptr_t callback) {
-    unsupported("nativeWindowStartPage");
-}
 
 // host_api_link.h
 char *main_sp_link_open(const char *url) { unsupported("main_sp_link_open"); }
@@ -259,16 +256,9 @@ void main_sp_window_end_sheet_observation(void *observation) { unsupported("main
 char *main_sp_window_hit(uintptr_t window, double x, double y) { unsupported("main_sp_window_hit"); }
 bool main_sp_window_lower(uintptr_t window) { unsupported("main_sp_window_lower"); }
 bool main_sp_window_move(uintptr_t window, double x, double y) { unsupported("main_sp_window_move"); }
-bool main_sp_window_place_new(uintptr_t window, char **error) { unsupported("main_sp_window_place_new"); }
 bool main_sp_window_raise(uintptr_t window) { unsupported("main_sp_window_raise"); }
 long main_sp_window_refresh_rate(uintptr_t window) { unsupported("main_sp_window_refresh_rate"); }
 void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_release_dialogs"); }
-bool main_sp_window_reveal_after_load(uintptr_t window, char **error) { unsupported("main_sp_window_reveal_after_load"); }
-void main_windowControls(uintptr_t window, double *out) { unsupported("main_windowControls"); }
-bool main_windowSetTitlebarHeight(uintptr_t window, double height, char **failure) {
-    unsupported("main_windowSetTitlebarHeight");
-}
-double main_windowTitlebarHeight(uintptr_t window) { unsupported("main_windowTitlebarHeight"); }
 void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
     unsupported("nativeDialogAnswer");
 }

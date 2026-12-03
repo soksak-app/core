@@ -8,6 +8,7 @@
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
 #include "webview_input.h"
+#include "window_controls.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
 
@@ -95,3 +96,41 @@ char *nativeWindowSetMainWebview(uintptr_t window) {
 }
 
 void nativeLayoutObserve(void) { hostRunOnMain(observeLayoutOnMain, NULL); }
+
+typedef struct {
+    GtkWindow *window;
+    double height;
+    char *failure;
+} startPageCall;
+
+// The macOS implementation sets the title bar of a visible window inside a start transaction, so the new height appears with the
+// first draw of the new page. No title bar lies in the page of a Linux window (window_controls.h), so a new page changes nothing
+// in the window that a transaction would have to hold back: the start checks the registration and the height and begins no
+// transaction (docs/spec/native-surfaces.md#title-bar-height).
+static void startPageOnMain(void *context) {
+    startPageCall *call = context;
+    if (!sp_window_main_webview(call->window)) {
+        call->failure = strdup("the start title bar needs a registered main webview");
+        return;
+    }
+    windowSetTitlebarHeight(call->window, call->height, &call->failure);
+}
+
+typedef struct {
+    uintptr_t callback;
+    char *failure;
+} startPageReady;
+
+static void startPageReadyOnWorker(void *context) {
+    startPageReady *ready = context;
+    sp_host_callback_native_start_page_ready(ready->callback, ready->failure);
+}
+
+void nativeWindowStartPage(uintptr_t window, uint64_t ticket, double height, uintptr_t callback) {
+    (void)ticket;
+    startPageCall call = {.window = (GtkWindow *)window, .height = height};
+    hostRunOnMain(startPageOnMain, &call);
+    startPageReady ready = {callback, call.failure};
+    hostRunOnWorker(startPageReadyOnWorker, &ready);
+    free(call.failure);
+}

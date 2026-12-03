@@ -696,6 +696,10 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_prepare_test \
   window_resize_instant_test \
   window_show_test \
+  window_place_new_test \
+  window_reveal_test \
+  window_controls_test \
+  window_start_page_test \
   surface_layout_observe_test \
   capture_test \
   window_facts_test \
@@ -730,6 +734,8 @@ LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
 # A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
 # library makes its own input in the process and links no XTEST.
 $(LINUX_BUILD)/input_pointers_test $(LINUX_BUILD)/mouse_buttons_test $(LINUX_BUILD)/window_keyboard_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xtst)
+# The check of the placement of a new window divides the screen of Xvfb into two RandR monitors.
+$(LINUX_BUILD)/window_place_new_test: LINUX_TEST_LIBS := $(shell pkg-config --libs xrandr)
 
 $(LINUX_BUILD)/document_view_import_map_test: tests/platform/linux/document_view_import_map_test.c $(LINUX_TEST_SUPPORT) $(LINUX_LIBRARY) $(VIEW_PAGE_CASES) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
 	@$(CC) $(LINUX_CFLAGS) -DVIEW_PAGE_CASES='"$(VIEW_PAGE_CASES)"' -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@

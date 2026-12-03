@@ -1,12 +1,16 @@
-// Shows a window without taking the input focus from another application (window_reveal.h).
+// Places a new window, shows it after its first screen is presented, and shows a window without taking the input focus from
+// another application (window_reveal.h).
 #include "window_reveal.h"
 #include "window_facts.h"
 
 #include <X11/Xlib.h>
 #include <gdk/gdkx.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <webkit2/webkit2.h>
 
 static bool applicationActive(void) {
     GList *toplevels = gtk_window_list_toplevels();
@@ -117,4 +121,165 @@ void sp_window_show(GtkWindow *window) {
     int number = gdk_x11_screen_get_screen_number(screen);
     if (front != None) restack(xdisplay, number, shown, front, Above);
     else if (!wasMapped) restack(xdisplay, number, shown, None, Below);
+}
+
+bool sp_window_place_new(GtkWindow *window, char **error) {
+    *error = NULL;
+    GtkWidget *widget = GTK_WIDGET(window);
+    GdkDisplay *display = gtk_widget_get_display(widget);
+    GdkScreen *screen = gtk_widget_get_screen(widget);
+    Display *xdisplay = GDK_DISPLAY_XDISPLAY(display);
+    Window root = GDK_WINDOW_XID(gdk_screen_get_root_window(screen));
+    Window front = frontmostOther(window, xdisplay, root);
+    // gdk_display_get_monitor_at_window gives the monitor that holds most of the window.
+    GdkMonitor *monitor = NULL;
+    if (front != None) monitor = gdk_display_get_monitor_at_window(display, gdk_x11_window_lookup_for_display(display, front));
+    else monitor = gdk_display_get_primary_monitor(display);
+    if (!monitor) {
+        *error = strdup("window placement found no monitor");
+        return false;
+    }
+    GdkRectangle area;
+    gdk_monitor_get_workarea(monitor, &area);
+    int width = 0, height = 0;
+    gtk_window_get_size(window, &width, &height);
+    gtk_window_move(window, area.x + (int)floor((area.width - width) / 2.0), area.y + (int)floor((area.height - height) / 2.0));
+    return true;
+}
+
+// A waiter of sp_window_after_reveal.
+typedef struct {
+    sp_window_revealed done;
+    void *context;
+} revealWaiter;
+
+// The pending reveal of a window, held as data of the GtkWindow from sp_window_reveal_after_load until the reveal or the destroy
+// of the window. Each handler is 0 while it is not connected.
+typedef struct {
+    GtkWindow *window;
+    WebKitWebView *main;
+    GdkFrameClock *clock;
+    GArray *waiters;
+    gulong realizeHandler;
+    gulong loadHandler;
+    gulong mapHandler;
+    gulong paintHandler;
+    gulong destroyHandler;
+} windowReveal;
+
+static const char *const revealKey = "sp-window-reveal";
+
+static windowReveal *pendingReveal(GtkWindow *window) { return g_object_get_data(G_OBJECT(window), revealKey); }
+
+// Ends the observations of a reveal and frees it; the data of the window runs it when the reveal is removed from the window.
+static void revealFree(gpointer data) {
+    windowReveal *reveal = data;
+    if (reveal->realizeHandler) g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);
+    if (reveal->loadHandler) g_signal_handler_disconnect(reveal->main, reveal->loadHandler);
+    if (reveal->mapHandler) g_signal_handler_disconnect(reveal->window, reveal->mapHandler);
+    if (reveal->destroyHandler) g_signal_handler_disconnect(reveal->window, reveal->destroyHandler);
+    if (reveal->paintHandler) g_signal_handler_disconnect(reveal->clock, reveal->paintHandler);
+    if (reveal->clock) g_object_unref(reveal->clock);
+    g_object_unref(reveal->main);
+    g_array_unref(reveal->waiters);
+    g_free(reveal);
+}
+
+// Removes the reveal from its window, then calls its waiters with revealed, so a waiter that asks for the reveal of the window
+// again is answered at once.
+static void revealEnd(windowReveal *reveal, bool revealed) {
+    GArray *waiters = g_array_ref(reveal->waiters);
+    g_object_set_data(G_OBJECT(reveal->window), revealKey, NULL);
+    for (guint index = 0; index < waiters->len; index++) {
+        revealWaiter waiter = g_array_index(waiters, revealWaiter, index);
+        waiter.done(waiter.context, revealed);
+    }
+    g_array_unref(waiters);
+}
+
+static void revealPainted(GdkFrameClock *clock, gpointer data) {
+    (void)clock;
+    windowReveal *reveal = data;
+    gtk_widget_set_opacity(GTK_WIDGET(reveal->window), 1);
+    revealEnd(reveal, true);
+}
+
+// Waits for the next after-paint of the frame clock of the mapped window and asks the clock for a paint, so a frame comes also
+// when nothing of the window changed.
+static void revealAfterPaint(windowReveal *reveal) {
+    reveal->clock = g_object_ref(gtk_widget_get_frame_clock(GTK_WIDGET(reveal->window)));
+    reveal->paintHandler = g_signal_connect(reveal->clock, "after-paint", G_CALLBACK(revealPainted), reveal);
+    gdk_frame_clock_request_phase(reveal->clock, GDK_FRAME_CLOCK_PHASE_PAINT);
+}
+
+static void revealMapped(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    windowReveal *reveal = data;
+    g_signal_handler_disconnect(reveal->window, reveal->mapHandler);
+    reveal->mapHandler = 0;
+    revealAfterPaint(reveal);
+}
+
+// The load of the main web view ended: the window is revealed after its next paint, which waits for its map.
+static void revealLoaded(windowReveal *reveal) {
+    if (reveal->loadHandler) {
+        g_signal_handler_disconnect(reveal->main, reveal->loadHandler);
+        reveal->loadHandler = 0;
+    }
+    if (gtk_widget_get_mapped(GTK_WIDGET(reveal->window))) revealAfterPaint(reveal);
+    else reveal->mapHandler = g_signal_connect(reveal->window, "map", G_CALLBACK(revealMapped), reveal);
+}
+
+static void revealLoadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer data) {
+    (void)view;
+    if (event == WEBKIT_LOAD_FINISHED) revealLoaded(data);
+}
+
+// GTK 3 gives the opacity of a toplevel to its GdkWindow only when the opacity changes while the window is realized, so the
+// opacity 0 that was set before the realize is given to the GdkWindow at its realize.
+static void revealRealized(GtkWidget *widget, gpointer data) {
+    windowReveal *reveal = data;
+    g_signal_handler_disconnect(reveal->window, reveal->realizeHandler);
+    reveal->realizeHandler = 0;
+    gdk_window_set_opacity(gtk_widget_get_window(widget), 0);
+}
+
+static void revealDestroyed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    revealEnd(data, false);
+}
+
+bool sp_window_reveal_after_load(GtkWindow *window, char **error) {
+    *error = NULL;
+    WebKitWebView *main = sp_window_main_webview(window);
+    if (!main) {
+        *error = strdup("window reveal needs a registered main webview");
+        return false;
+    }
+    if (pendingReveal(window)) return true;
+    gtk_widget_set_opacity(GTK_WIDGET(window), 0);
+    windowReveal *reveal = g_new0(windowReveal, 1);
+    reveal->window = window;
+    reveal->main = g_object_ref(main);
+    reveal->waiters = g_array_new(FALSE, FALSE, sizeof(revealWaiter));
+    g_object_set_data_full(G_OBJECT(window), revealKey, reveal, revealFree);
+    reveal->destroyHandler = g_signal_connect(window, "destroy", G_CALLBACK(revealDestroyed), reveal);
+    if (!gtk_widget_get_realized(GTK_WIDGET(window))) {
+        reveal->realizeHandler = g_signal_connect_after(window, "realize", G_CALLBACK(revealRealized), reveal);
+    }
+    // A load that ended before this call still has its URI; a web view that loads, or that has not started a load, reports the
+    // end of its load through load-changed.
+    if (!webkit_web_view_is_loading(main) && webkit_web_view_get_uri(main)) revealLoaded(reveal);
+    else reveal->loadHandler = g_signal_connect(main, "load-changed", G_CALLBACK(revealLoadChanged), reveal);
+    return true;
+}
+
+void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *context) {
+    windowReveal *reveal = pendingReveal(window);
+    if (!reveal) {
+        done(context, true);
+        return;
+    }
+    revealWaiter waiter = {done, context};
+    g_array_append_val(reveal->waiters, waiter);
 }

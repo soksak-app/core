@@ -1,5 +1,6 @@
 #include "host_api_window.h"
 #include "main_thread_linux.h"
+#include "window_controls.h"
 #include "window_reveal.h"
 #include "window_facts.h"
 
@@ -14,6 +15,69 @@ void main_windowResizeInstant(void) {}
 
 static void showOnMain(void *window) { sp_window_show(window); }
 void main_sp_window_show(uintptr_t window) { hostRunOnMain(showOnMain, (void *)window); }
+
+typedef struct {
+    uintptr_t window;
+    char **error;
+    bool done;
+} windowStepCall;
+
+static void placeNewOnMain(void *context) {
+    windowStepCall *call = context;
+    call->done = sp_window_place_new((GtkWindow *)call->window, call->error);
+}
+bool main_sp_window_place_new(uintptr_t window, char **error) {
+    windowStepCall call = {window, error, false};
+    hostRunOnMain(placeNewOnMain, &call);
+    return call.done;
+}
+
+static void revealAfterLoadOnMain(void *context) {
+    windowStepCall *call = context;
+    call->done = sp_window_reveal_after_load((GtkWindow *)call->window, call->error);
+}
+bool main_sp_window_reveal_after_load(uintptr_t window, char **error) {
+    windowStepCall call = {window, error, false};
+    hostRunOnMain(revealAfterLoadOnMain, &call);
+    return call.done;
+}
+
+typedef struct {
+    uintptr_t window;
+    double height;
+    double *out;
+    char **failure;
+    bool set;
+} titlebarCall;
+
+static void titlebarHeightOnMain(void *context) {
+    titlebarCall *call = context;
+    call->height = windowTitlebarHeight((GtkWindow *)call->window);
+}
+double main_windowTitlebarHeight(uintptr_t window) {
+    titlebarCall call = {.window = window};
+    hostRunOnMain(titlebarHeightOnMain, &call);
+    return call.height;
+}
+
+static void setTitlebarHeightOnMain(void *context) {
+    titlebarCall *call = context;
+    call->set = windowSetTitlebarHeight((GtkWindow *)call->window, call->height, call->failure);
+}
+bool main_windowSetTitlebarHeight(uintptr_t window, double height, char **failure) {
+    titlebarCall call = {.window = window, .height = height, .failure = failure};
+    hostRunOnMain(setTitlebarHeightOnMain, &call);
+    return call.set;
+}
+
+static void controlsOnMain(void *context) {
+    titlebarCall *call = context;
+    windowControls((GtkWindow *)call->window, call->out);
+}
+void main_windowControls(uintptr_t window, double *out) {
+    titlebarCall call = {.window = window, .out = out};
+    hostRunOnMain(controlsOnMain, &call);
+}
 
 typedef struct {
     uintptr_t window;
