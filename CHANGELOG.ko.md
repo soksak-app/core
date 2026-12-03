@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-17: Linux에서 공유 native library는 XRandR로 주사율을 가진 화면 목록을 보고, 창의 주사율과 content 크기를 읽으며, 창을 hit test하고 옮기고 올리고 내리며, monitor의 ICC profile로 창의 colour space를 보고하고, `_NET_WM_STATE`로 창을 전체 화면으로 바꾼다. Rust와 Go host library가 이 operation들을 bind하며, 창 사실의 Go binding은 library의 error 인자를 넘긴다. unsupported test는 Linux에 대응하는 것이 없는 Dock menu를 부른다.
 - F1798-56: Linux test target은 display run으로 display를 시작한다. display run은 command 하나를 위해 창 검사의 display session을 열고, 실행의 SIGINT, SIGTERM, SIGHUP 뒤에도 command가 끝난 뒤 그것을 끝낸다. `xvfb-run`은 signal이 자신을 끝내면 Xvfb server를 남겼다.
 - F1798-20-17: Linux에서 공유 native library는 `GtkClipboard`로 clipboard를 읽고 쓰며(text, GdkPixbuf로 16 MiB까지 decode하는 `image/png`, `text/uri-list`의 file URL), owner가 없는 selection과 data를 주지 않은 owner를 구별한다. libsecret으로 Secret Service의 기본 collection에 schema `app.soksak.Secret`의 binary item으로 secret을 보관하며, native build와 CI가 그 development package를 선언한다. OpenURI portal로 link를 열고 portal의 응답을 기록한다. Rust와 Go host library가 Linux에서 이 operation들을 bind한다.
 - F1798-20-16: Linux host plan은 더 이상 frame 전송을 제안하지 않는다. specification이 그것을 정의하기 때문이다. 축소와 확장을 막는 seal을 한 memfd를 persistent socket의 `SCM_RIGHTS`로 보내며, 이는 Wayland의 shared memory buffer(`wl_shm`)가 쓰는 전송이다. plan은 열린 결정을 구현하는 항목이 그것을 측정하고, specification에 적고, plan에서 지운다고 적는다.
