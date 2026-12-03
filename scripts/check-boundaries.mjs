@@ -278,13 +278,22 @@ export function checkGateSources(files, readSource = (file) => readFileSync(join
   return errors;
 }
 
-/** The tracked source files of the checkout that the boundary rule covers. */
-function trackedSources(root) {
-  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
-    .split("\0")
-    .filter((file) => file !== "")
+// The design of docs/design is a document whose sample data names plugins and sidecars; no build or check runs it, so
+// it is no core source.
+const DESIGN_ROOT = "docs/design/";
+
+/** The files of tracked that the boundary rule covers. */
+export function boundarySources(tracked) {
+  return tracked
+    .filter((file) => file !== "" && !file.startsWith(DESIGN_ROOT))
     .filter((file) => SOURCE.test(file) && !SKIP_FILES.has(file.split("/").pop()))
     .filter((file) => !file.split("/").some((segment) => SKIP_DIRS.has(segment)));
+}
+
+/** The tracked source files of the checkout that the boundary rule covers. */
+function trackedSources(root) {
+  return boundarySources(execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+    .split("\0"));
 }
 
 // The folders of declared core packages that tests belong to. Workspace package manifests include applications and the

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  CORE_OWNERS, GATE_SOURCES, absentPluginIds, checkGateSources, checkNames, checkPluginNames, checkSpecReads, checkTestPathReads, classifiedFiles,
+  CORE_OWNERS, GATE_SOURCES, absentPluginIds, boundarySources, checkGateSources, checkNames, checkPluginNames, checkSpecReads, checkTestPathReads, classifiedFiles,
   corePackageFolders, corePackageNames, fixtureSidecarNames, namedPlugins, namedSidecars, pluginNameScope,
 } from "../check-boundaries.mjs";
 import { fixturePluginIds } from "../fixture-registry.mjs";
@@ -344,4 +344,11 @@ test("fixture payload manifests of a package's tests do not create independent c
   assert.deepEqual(checkTestPathReads(owners, [support], () => other), [
     `${support}:1: test of packages/host/go reads a path of packages/host/rust: ${other.trim()}`,
   ]);
+});
+
+test("the boundary rule covers the specification cases and leaves out the design document", { timeout: 1000 }, () => {
+  assert.deepEqual(boundarySources([
+    "docs/design/settings-projects-plugins.html", "docs/spec/cases/activity.json", "packages/workbench/index.html", "",
+    "packages/workbench/package.json", "packages/workbench/node_modules/a.js",
+  ]), ["docs/spec/cases/activity.json", "packages/workbench/index.html"]);
 });
