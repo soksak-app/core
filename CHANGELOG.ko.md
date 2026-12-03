@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1806-1: 버전 0.0.66을 선언한다.
 - F1805: native workbench의 project home에서 Enter가 선택된 project를 연다.
 - F1802: core 0.0.65를 릴리즈했다.
 - F1804: native 반복 target은 `image_region_test,--activation`처럼 인자를 가진 suite 변형을 받는다.

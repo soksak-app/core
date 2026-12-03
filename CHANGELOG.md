@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1806-1: Declare version 0.0.66.
 - F1805: Enter on the project home of the native workbench opens the selected project.
 - F1802: Core 0.0.65 is released.
 - F1804: The native repeat target takes a variant of the suite with its arguments, such as `image_region_test,--activation`.
