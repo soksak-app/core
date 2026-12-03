@@ -28,7 +28,7 @@ pub use menu::accelerator;
 pub fn prepare_window<'a>(
     builder: tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>,
 ) -> Result<tauri::WebviewWindowBuilder<'a, tauri::Wry, tauri::AppHandle>, String> {
-    platform::prepare_window(builder)
+    platform::current().prepare_window(builder)
 }
 
 /// The origin of the main page, which the start document answers with CORS.
@@ -162,7 +162,7 @@ fn launch_activation(
     builder: tauri::Builder<tauri::Wry>,
 ) -> Result<tauri::Builder<tauri::Wry>, String> {
     soksak_host::platform::current()?;
-    platform::launch_activation(builder, launch_activates_ignoring_other_apps())
+    platform::current().launch_activation(builder, launch_activates_ignoring_other_apps())
 }
 
 /// Gives Tauri the asynchronous runtime of the host, before anything asks for the default runtime of Tauri, which holds one worker
@@ -250,9 +250,12 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
             },
         );
     // A platform that cannot watch the end of a page process ends with status 1 before it opens a window.
-    let builder = match platform::watch_page_process_end(builder, move |webview| {
-        soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
-    }) {
+    let builder = match platform::current().watch_page_process_end(
+        builder,
+        Box::new(move |webview: &tauri::Webview| {
+            soksak_host::web_content_process_terminated(&webview_of(&terminated_app, webview))
+        }),
+    ) {
         Ok(builder) => builder,
         Err(error) => {
             eprintln!("{error}");

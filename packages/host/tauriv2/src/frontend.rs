@@ -43,7 +43,8 @@ impl Frontend {
             .ok_or_else(|| port::Error::from("the main webview is gone"))?;
         let (tx, rx) = mpsc::channel();
         main.with_webview(move |view| {
-            let answer = crate::platform::platform_webview(&view)
+            let answer = crate::platform::current()
+                .platform_webview(&view)
                 .map_err(|error| error.to_string())
                 .and_then(|view| work(&view));
             if tx.send(answer).is_err() {
@@ -94,7 +95,7 @@ impl port::Frontend for Frontend {
     }
 
     fn show(&self) -> port::Result<()> {
-        crate::platform::show_window(&self.window)
+        crate::platform::current().show_window(&self.window)
     }
 
     fn focus(&self) -> port::Result<()> {
@@ -168,7 +169,7 @@ impl port::Frontend for Frontend {
     }
 
     fn native_window(&self) -> port::Result<*mut c_void> {
-        crate::platform::ns_window(&self.window)
+        crate::platform::current().ns_window(&self.window)
     }
 
     fn webviews(&self) -> Vec<String> {
@@ -275,10 +276,12 @@ impl port::Frontend for Frontend {
         work: Box<dyn FnOnce(PlatformWebview) + Send>,
     ) -> port::Result<()> {
         self.webview(webview)?
-            .with_webview(move |view| match crate::platform::platform_webview(&view) {
-                Ok(view) => work(view),
-                Err(error) => log_error("web view", error.to_string()),
-            })
+            .with_webview(
+                move |view| match crate::platform::current().platform_webview(&view) {
+                    Ok(view) => work(view),
+                    Err(error) => log_error("web view", error.to_string()),
+                },
+            )
             .map_err(error)
     }
 
