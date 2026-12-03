@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1774-139: stall dump 뒤에도 wailsv3와 mygo가 계속 실행된다: Go host는 layout transaction의 settle state를 native 읽기가 속한 main thread의 step으로 읽는다. e2e/stall-dump-hosts가 모든 host에서 확인한다.
 - F1779: settings tab이나 project home이 앞에 있는 동안 `core.grid`가 모든 host에서 빈 plane과 null pane을 보고한다.
 - F1778: mygo 상태줄의 카드 수가 web host처럼 side 이름을 뺀다.
 - F1259-5-4: mygo 창이 각 frame을 바로 보여 준다: framework fork release v0.7.4-244-g4abb83d-soksak.32가 이전 frame을 다음 frame 너머로 보이던 0.25초 crossfade를 없앤다.

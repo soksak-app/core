@@ -1655,7 +1655,11 @@ func diagnosticStallDump(e *Endpoint, _ *endpointConn, params json.RawMessage, _
 		if !ok {
 			return "the settle state is not implemented on this platform"
 		}
-		return capturer.SettleState()
+		// The native read belongs to the UI thread; a main-thread function of the framework runs a call of another thread at
+		// once on that thread, so the read runs as a step of the main thread like every other native read.
+		var state string
+		mainThreadStep(func() { state = capturer.SettleState() })
+		return state
 	})
 	return reply, nil
 }

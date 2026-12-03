@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-139: A stall dump leaves wailsv3 and mygo running: the Go host reads the settle state of the layout transactions as a step of the main thread, where the native read belongs; e2e/stall-dump-hosts checks it on every host.
 - F1779: `core.grid` reports the empty plane and no pane while the settings tab or the project home is in front, on every host.
 - F1778: The card count of the mygo status bar leaves out the side names, as the web hosts count.
 - F1259-5-4: The mygo window shows each frame at once: the framework fork release v0.7.4-244-g4abb83d-soksak.32 removes the crossfade of a quarter of a second that showed the frame before through the next one.
