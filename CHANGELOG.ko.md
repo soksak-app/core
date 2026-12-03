@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-17: fixture registry build와 test runner가 지울 수 없는 폴더의 test는 모든 user에 대해 폴더를 잠근다. 쓰기 권한이 없는 mode를 주고, mode가 막지 않는 user에게는 immutable attribute를 설정하므로 두 test가 uid 0에서 통과한다.
 - F1798-20-1: 명세는 Linux 결정을 적는다. 네 application을 위한 GTK 3, WebKitGTK 4.1, X11 위의 공유 native library 하나이며, `make check-linux-build`는 Wails를 `gtk3` build tag로 build한다.
 - F1798-19: mygo workbench의 plugin page test는 F1790 이후 registry index처럼 plugin dependency를 그 package로 적는다.
 - F1798-18: GPUI와 Tauri adapter의 launch activation test는 adapter trait이 platform code를 둔 곳을 읽는다.

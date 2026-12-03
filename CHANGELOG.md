@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-17: The tests of a folder that the fixture registry build and the test runner cannot remove lock the folder for every user: a mode without write permission, and the immutable attribute for a user that the mode does not stop, so both pass under uid 0.
 - F1798-20-1: The specification states the Linux decision: one shared native library on GTK 3, WebKitGTK 4.1 and X11 for the four applications, and `make check-linux-build` builds Wails with the `gtk3` build tag.
 - F1798-19: The plugin page tests of the mygo workbench name a plugin dependency by its package, as the registry index does since F1790.
 - F1798-18: The launch activation tests of the GPUI and the Tauri adapter read the platform code where the adapter trait holds it.

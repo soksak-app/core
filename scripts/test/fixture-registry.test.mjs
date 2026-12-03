@@ -14,6 +14,7 @@ import { releasePlatform } from "../platform/platform.js";
 import { FIXTURES, STEP_TIMEOUT_MS, listedManifests, pluginManifest, WRONG_SHA256, buildFixtureRegistry, fixturePluginIds, fixtureRegistry, fixtureSources, main, nextPatch, npmSidecarRelease, pluginEntry,
   readIndex, repositoryText, servedIndex, serveRegistry, sidecarEntry, sidecarFileName, withRevoked, withWrongHash } from "../fixture-registry.mjs";
 import { startGithubStub } from "@soksak/kit/github-stub";
+import { lockFolder, unlockFolder } from "./fixtures/read-only-folder.mjs";
 
 const SHA = "a".repeat(64);
 const MODULE = fileURLToPath(new URL("../fixture-registry.mjs", import.meta.url));
@@ -448,11 +449,12 @@ test("a fixture registry is a new folder that the fixture registry build writes 
 
 test("a failed fixture registry build whose folder cannot be removed rejects with both failures", { timeout: 20000 }, async (t) => {
   const sok = requireSok();
-  // The folder of the registry is in a folder that the test makes read-only while the pack is held, so the build is cancelled and the
-  // removal of its folder, an entry of the read-only folder, fails with the permission error of the file system.
+  // The folder of the registry is in a folder that the test makes read-only for every user while the pack is held (lockFolder), so the
+  // build is cancelled and the removal of its folder, an entry of the read-only folder, fails with the error of the file system:
+  // EACCES of the mode, or EPERM of the immutable attribute for a user that overrides the mode.
   const parent = mkdtempSync(join(tmpdir(), "fixture-registry-readonly-"));
   t.after(() => {
-    chmodSync(parent, 0o755);
+    unlockFolder(parent, 0o755);
     rmSync(parent, { recursive: true, force: true });
   });
   const fixture = slowPackFixture(t);
@@ -469,8 +471,12 @@ test("a failed fixture registry build whose folder cannot be removed rejects wit
     else process.env.TMPDIR = previous;
   }
   await held;
-  chmodSync(parent, 0o555);
-  controller.abort();
+  try {
+    lockFolder(parent, 0o555);
+  } finally {
+    // The abort ends the held pack also when the lock fails, so the build does not outlive the test.
+    controller.abort();
+  }
   await assert.rejects(registry, (error) => {
     assert.ok(error instanceof AggregateError);
     assert.match(error.errors[0].message, /: cancelled: /);
