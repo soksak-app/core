@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-36: comment language 검사가 `go.mod`와 `go.work`를 Go의 comment 문법으로 읽고, `go.work`의 comment는 영어다.
 - F1798-27: Go language host library의 `src/` test는 한 운영체제의 package를 import하지 않는다. 창 facade와 main thread의 main loop는 `tests/platform`에서 온다(macOS에서는 main CFRunLoop, Linux에서는 default main context의 GLib main loop). 그래서 Linux에서 `go vet ./src/`가 통과하고 package test가 실행된다.
 - F1798-20-3: Xvfb 아래에서 `sok-tauriv2`는 미리 load한 library 없이 Linux에서 시작하고 `windows.list`에 `ready: true`로 답하며 workbench의 시작 화면을 그린다.
 - F1798-20-9: Linux library는 각 창의 layout transaction과 그 presentation wait를 page의 animation frame과 창의 frame clock으로 두고, press나 key down은 workbench의 결정을 기다리는 key가 가기 전에 열린 모든 transaction을 끝낸다. Rust host library가 이를 bind한다. 창의 update를 멈추면 WebKitGTK의 animation frame도 멈추므로 Linux는 transaction 동안 그리기를 붙잡지 않는다.

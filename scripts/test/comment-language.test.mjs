@@ -60,6 +60,14 @@ test("bash and zsh scripts are checked by their extension or the name of a zsh s
   ]);
 });
 
+test("the module and workspace files of Go are checked for their comments", () => {
+  assert.deepEqual(scan({
+    "go.work": "go 1.26\n\n// 호스트 의존성을 해석한다.\nuse ./a\n",
+    "packages/a/go.mod": "module a\n\n// 한글 설명\ngo 1.26\n",
+    "packages/a/go.sum": "a v1.0.0 h1:한글=\n",
+  }), ["go.work:3", "packages/a/go.mod:3"]);
+});
+
 test("a Rust lifetime does not start a string", () => {
   assert.deepEqual(comments("a.rs", "fn f<'a>(x: &'a str) {} // returns the slice\n").map((item) => item.line), [1]);
 });
