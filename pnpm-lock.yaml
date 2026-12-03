@@ -157,8 +157,8 @@ importers:
   packages/window-check:
     dependencies:
       '@parcel/watcher':
-        specifier: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz
-        version: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz
+        specifier: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz
+        version: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz
       '@soksak/client':
         specifier: workspace:*
         version: link:../client
@@ -353,13 +353,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz':
-    resolution: {integrity: sha512-Eddl2uTZz8AWNVfPAEPPuu6kFp2a+oPg3M+8+Uw6MoLa/6JY/8qaqdFpWWPftSMAgUKAreRpj7j1KgXVnN+ppQ==, tarball: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz}
-    version: 2.6.0-soksak.1
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz':
+    resolution: {integrity: sha512-aSDVKT9hQWu2mUB01GzNWta3Rc6QVecGQLljrFWnqt3fGRSN3cTypwr3hH+rOZ/ectTen8ecMbWpSDiI4yVKCw==, tarball: https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz}
+    version: 2.6.0-soksak.2
     engines: {node: '>= 10.0.0'}
     bundledDependencies:
       - '@parcel/watcher-darwin-arm64'
       - '@parcel/watcher-linux-arm64-glibc'
+      - '@parcel/watcher-linux-x64-glibc'
 
   '@soksak/kit@https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz':
     resolution: {integrity: sha512-P7BEQsgocmKC7gJ96DMLc6i9/O9wd6eMXUpm0XPCM8pEqGZgmKAnK2sqXUnpKBvusV+8UDEqJ2dLNK7ocs0Okw==, tarball: https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz}
@@ -782,7 +783,7 @@ snapshots:
   '@koromix/koffi-win32-x64@3.3.7':
     optional: true
 
-  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz':
+  '@parcel/watcher@https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz':
     dependencies:
       detect-libc: 2.1.2
       is-glob: 4.0.3
