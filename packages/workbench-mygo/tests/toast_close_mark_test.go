@@ -21,7 +21,7 @@ func closeMarkPixels(f *tabShell, node ui.ElementNode, token color.RGBA) int {
 }
 
 // TestTheToastCloseMarkDrawsFg2AtRestAndFgWhenHovered: the close mark of a toast that stays is the design's ghost close button, whose
-// icon is drawn in fg2 at rest and in fg while the pointer is on the button (settings-36 11.html, .c-btn.ghost on line 180 and
+// icon is drawn in fg2 at rest and in fg while the pointer is on the button (docs/design/settings-projects-plugins.html, .c-btn.ghost on line 180 and
 // .c-btn.ghost:hover on line 181).
 func TestTheToastCloseMarkDrawsFg2AtRestAndFgWhenHovered(t *testing.T) {
 	f := noticeShell(t, nil, "first failed")

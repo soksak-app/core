@@ -1,4 +1,4 @@
-// The sidebar tab strip of a window sidebar follows the design (settings-36 11, sbContent and the .sb-tab rules). Each design value is a metric of workbench.json; app.css reads the metric and holds no pixel literal in these rules.
+// The sidebar tab strip of a window sidebar follows the design (docs/design/settings-projects-plugins.html, sbContent and the .sb-tab rules). Each design value is a metric of workbench.json; app.css reads the metric and holds no pixel literal in these rules.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

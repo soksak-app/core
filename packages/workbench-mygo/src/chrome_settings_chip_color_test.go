@@ -5,7 +5,7 @@ import (
 )
 
 // The settings chip of the title bar draws its icon and text in the fg token while its tab is in front, and in the fg2 token behind it,
-// as the design's .tgroup.on .tchip and .tchip do (settings-36 11.html, docs/spec/settings.md#opening-and-closing).
+// as the design's .tgroup.on .tchip and .tchip do (docs/design/settings-projects-plugins.html, docs/spec/settings.md#opening-and-closing).
 func TestTheSettingsChipDrawsFrontInFgAndBehindInFg2(t *testing.T) {
 	declared, err := Declared()
 	if err != nil {

@@ -1,4 +1,4 @@
-// The name of a group card in its header is drawn in the token fg2, as the card header of the design draws its text (settings-36 11.html, .card-h).
+// The name of a group card in its header is drawn in the token fg2, as the card header of the design draws its text (docs/design/settings-projects-plugins.html, .card-h).
 package workbench_test
 
 import "testing"

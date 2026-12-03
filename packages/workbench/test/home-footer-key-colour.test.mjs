@@ -1,4 +1,4 @@
-// The keys of the footer hint of the project home take the fg2 color, as the design launcher does (settings-36 11, .ln-foot kbd).
+// The keys of the footer hint of the project home take the fg2 color, as the design launcher does (docs/design/settings-projects-plugins.html, .ln-foot kbd).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

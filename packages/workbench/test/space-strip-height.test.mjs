@@ -1,4 +1,4 @@
-// The space strip is the design height of .ptabs (settings-36 11.html): the 22px tab, 4px of padding above and below it and the 1px line under it.
+// The space strip is the design height of .ptabs (docs/design/settings-projects-plugins.html): the 22px tab, 4px of padding above and below it and the 1px line under it.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

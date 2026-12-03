@@ -156,7 +156,7 @@ func TestTheWholeOfACardTabIsItsButton(t *testing.T) {
 	}
 	pad, _ := declared.Metric("tab-pad-y")
 	line, _ := declared.Metric("line-height")
-	small, _ := declared.Metric("card-tab-at-base") // the name of a card tab is the card tab size (settings-36 11.html, .card-h)
+	small, _ := declared.Metric("card-tab-at-base") // the name of a card tab is the card tab size (docs/design/settings-projects-plugins.html, .card-h)
 	// A line box takes the whole points of its line height (docs/spec/settings.md#layout-values).
 	if want := 2*pad + math.Floor(small*line+1e-3); math.Abs(float64(box.H)-want) > .01 {
 		t.Fatalf("the tab is %v high, the page %v", box.H, want)

@@ -1,4 +1,4 @@
-// The status bar pads its ends by 10 points and spaces its items by 14 points, as the design status bar does (settings-36 11.html, .sbar).
+// The status bar pads its ends by 10 points and spaces its items by 14 points, as the design status bar does (docs/design/settings-projects-plugins.html, .sbar).
 package workbench_test
 
 import "testing"

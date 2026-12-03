@@ -1,5 +1,5 @@
 // The look preview draws the two sample cards with the text of the design: each card has its name and its sample lines, as the design's
-// miniPreview draws them (settings-36 11.html, docs/spec/settings.md#pages).
+// miniPreview draws them (docs/design/settings-projects-plugins.html, docs/spec/settings.md#pages).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

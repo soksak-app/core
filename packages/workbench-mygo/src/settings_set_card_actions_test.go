@@ -2,7 +2,7 @@ package workbench
 
 import "testing"
 
-// The actions of a set card are the buttons of the web set card (settings-components.js setRow and setConfirm, settings-36 11.html
+// The actions of a set card are the buttons of the web set card (settings-components.js setRow and setConfirm, docs/design/settings-projects-plugins.html
 // .set-act): Edit is secondary and Done is primary while the set is edited, Delete is ghost, and the confirmation draws Cancel as ghost and Delete
 // as danger (docs/spec/settings.md#sidebar-sets).
 func TestTheSetCardActionsHaveTheVariantsOfTheWebSetCard(t *testing.T) {

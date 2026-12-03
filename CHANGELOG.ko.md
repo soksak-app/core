@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1789: 설정, 프로젝트 홈, 플러그인 페이지의 design을 `docs/design/settings-projects-plugins.html`로 추적하고, design의 모든 인용이 그 경로를 이름한다.
 - F1788: 개발 지침은 외부 library의 변경을 용도마다 patch branch 하나와, manifest가 그 release tag를 고정하는 merge branch 하나를 둔 fork에서 하고, upstream에 pull request를 보내지 않도록 정한다.
 - F1786: 개발 지침은 규칙을 따르기 전에 그 이유를 확인하게 하고, 기록이 지시를 자기 말로 적도록 정한다.
 - F1783: checklist 시험 fixture의 active 항목이 남은 일을 적는다. kit 0.0.21이 이를 요구한다.
@@ -628,19 +629,19 @@
 - F1217-18-9-16-1: 숨겨진 side의 edge 버튼은 디자인 `.edge`대로 배치된다. 변에서 2pt 떨어지고 양 끝이 30%씩 짧은 22pt 띠이며, plus 아이콘과 변의 이름을 보인다(왼쪽과 오른쪽은 글자를 한 줄에 하나씩 쌓는다). 내용 영역이 가리켜질 때 보이며, 휴지에서 fg3이고 버튼에서 포커스 테두리와 acc-soft 배경이다. 기하는 선언된 `sidebar-edge-w`, `sidebar-edge-inset`, `sidebar-edge-offset`에서 온다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1217-18-9-17: mygo 글자 지점 27개를 8개 파일에서 디자인 class와 cascade 색에 맞춰 대조했다. 1개가 어긋나 F1217-18-9-18로 고쳤다.
-- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(settings-36 11.html, .c-btn.ghost).
+- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(docs/design/settings-projects-plugins.html, .c-btn.ghost).
 - F1403-6: 전역 키는 `settingsPages`에서 `scope`가 `"global"`인 설정 항목의 key다. `workbench.json` 사본 다섯 개에서 목록 `settings.global`을 지웠고, web workbench, 브라우저 런타임, Go와 Rust host, mygo가 항목에서 키를 얻으며, 각 reader는 목록을 가진 선언을 `workbench.json`을 적어 거부한다. host 거부 case는 `language`와 사이드바 크기 세 개를 다룬다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
 - F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.
-- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(settings-36 11.html, `.ptabs`).
+- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`).
 - F1424: 모든 host 호출과 view 메시지는 0인 generation을 두 host에서 `<call> source generation must be positive`로 거부하며, viewSidecarRoute와 view 메시지 문구는 viewSidecarSend 문구를 따른다.
-- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(settings-36 11.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
-- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(settings-36 11.html, `.ptab`).
-- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(settings-36 11.html, `.ptab`).
-- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(settings-36 11.html, `.card-h`).
-- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(settings-36 11.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
-- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(settings-36 11.html, .ptabs).
-- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
+- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
+- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(docs/design/settings-projects-plugins.html, `.card-h`).
+- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(docs/design/settings-projects-plugins.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
+- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(docs/design/settings-projects-plugins.html, .ptabs).
+- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(docs/design/settings-projects-plugins.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
 - F1415-2: `docs/spec/external-sidebars.md`가 창 plane과 thin window 너비를 각 항의 출처와 함께 명시한다. `thinWindow`는 다섯 gap(stage, 두 window sidebar corridor, 두 kid corridor)을 이름으로 드러낸다. Green: `TestARefusedLayoutOpenChangesNothing`이 1311 point에서 통과하고, 1310 point에서는 실패한다.
 - F1415-3: `stillFits`가 node를 최소 크기와 slack 0.01 point 없이 정확히 비교한다. `TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance`가 그 slack이 받아들이던 삽입을 다룬다.

@@ -5,7 +5,7 @@ import (
 )
 
 // The pill of a card tab has the radius of a small control, and its fill is the faded Fg of the chip selection when the tab is on, with
-// no fill when it is off (the chip look of .tab in settings-36 11.html, docs/spec/example-model.md#example-model). The look is read from the
+// no fill when it is off (the chip look of .tab in docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). The look is read from the
 // declared component tabPillLook, which tabPill applies to the button of the tab.
 func TestTheTabPillLookIsTheSelectionFadeWhenOnAndNoFillWhenOff(t *testing.T) {
 	declared, err := Declared()

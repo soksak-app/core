@@ -1,4 +1,4 @@
-// Checks the chrome of the main window of each host against the design (settings-36 11.html, row F1217-18-16 of docs/features.md). The
+// Checks the chrome of the main window of each host against the design (docs/design/settings-projects-plugins.html, row F1217-18-16 of docs/features.md). The
 // sizes are the rects of the declared elements: the title bar row is 38 points (.tb), a card header is 28 points (.card-h), the top-bar
 // project chip is 24 points (.tchip), and a space tab is 22 points (.ptab). The colours are pixels of a frame that the window delivers,
 // at each element's rect, compared with the design tokens of the midnight theme in dark and light mode (themeVars in the design file):

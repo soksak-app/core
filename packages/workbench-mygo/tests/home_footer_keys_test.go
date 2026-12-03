@@ -7,7 +7,7 @@ import (
 )
 
 // The key hint line of the project home draws each key as its own chip, followed by its label, in the order of the design's
-// footer (settings-36 11.html, .ln-foot: kbd, then the label, with a gap of 14 points between the pairs).
+// footer (docs/design/settings-projects-plugins.html, .ln-foot: kbd, then the label, with a gap of 14 points between the pairs).
 func TestTheHomeKeyHintDrawsEachKeyAsAChipBeforeItsLabel(t *testing.T) {
 	f := newShell(t, &storedHost{})
 	f.run("core.projects.browse", nil)
@@ -36,7 +36,7 @@ func TestTheHomeKeyHintDrawsEachKeyAsAChipBeforeItsLabel(t *testing.T) {
 // centre is the vertical middle of a drawn node, so that a chip and its label share one line.
 func centre(node ui.Rect) float32 { return node.Y + node.H/2 }
 
-// The text of a key chip of the project home is the token fg2 of the theme, as the design's footer kbd is (settings-36 11.html,
+// The text of a key chip of the project home is the token fg2 of the theme, as the design's footer kbd is (docs/design/settings-projects-plugins.html,
 // `.ln-foot kbd` with color var(--fg2)), and no pixel of the chip is the token fg.
 func TestTheHomeKeyChipTextIsTheFg2Token(t *testing.T) {
 	f := newShell(t, &storedHost{})

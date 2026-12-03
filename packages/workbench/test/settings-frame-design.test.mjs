@@ -91,7 +91,7 @@ test("the page head description draws 12 points with a top margin of 2 points", 
 });
 
 // The description of the page head is only .set-head__desc: a second class such as .set-caption comes later in settings.css and would
-// replace its size, color and top margin with the caption's (settings-36 11.html, .c-head p).
+// replace its size, color and top margin with the caption's (docs/design/settings-projects-plugins.html, .c-head p).
 test("the page head description carries no class whose rule replaces the design head description", () => {
   const source = readFileSync(new URL("../settings-components.js", import.meta.url), "utf8");
   const line = source.match(/const line = element\("p", "([^"]*)", description\)/);

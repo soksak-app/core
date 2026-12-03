@@ -1,4 +1,4 @@
-// The header of a card has the gap of 8 points and the side padding of 10 points of the design .card-h (settings-36 11.html).
+// The header of a card has the gap of 8 points and the side padding of 10 points of the design .card-h (docs/design/settings-projects-plugins.html).
 package workbench_test
 
 import (

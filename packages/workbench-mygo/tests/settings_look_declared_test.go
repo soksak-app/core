@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// The mode choice of the look page is a Select of the design (settings-36 11.html, type select): it draws its current value, and its
+// The mode choice of the look page is a Select of the design (docs/design/settings-projects-plugins.html, type select): it draws its current value, and its
 // choice offers the three values of its declaration in order, system among them (docs/spec/settings.md#controls).
 func TestTheModeChoiceOfTheLookPageOffersEveryDeclaredValue(t *testing.T) {
 	f := opened(t)

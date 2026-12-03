@@ -64,7 +64,7 @@ func rowNameInk(t *testing.T, f *shellFixture, item string) (x0, y0, x1, y1 floa
 	return float32(runStart) / scale, float32(minY) / scale, float32(runEnd+1) / scale, float32(maxY+1) / scale
 }
 
-// The name of a project row is 13 points at weight 600, as the design's row name is (settings-36 11.html, .ln-name button: 13px,
+// The name of a project row is 13 points at weight 600, as the design's row name is (docs/design/settings-projects-plugins.html, .ln-name button: 13px,
 // weight 600). Measured on the frame of the home, its ink is 38 points wide at that size and weight, and the test allows one point.
 func TestTheHomeRowNameInkIsThirteenPointsSemibold(t *testing.T) {
 	f, first, _ := homeOfTwoProjects(t)

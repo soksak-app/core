@@ -17,7 +17,7 @@ func TestInstallsLabelMatchesWebsInstallsLabel(t *testing.T) {
 }
 
 // TestUninstalledPluginShowsInstallsBetweenMakerAndUpdate checks the info rows of an uninstalled plugin in the order of the design
-// (settings-36 11.html, pluginPreviewC), with the count of installs of the registry entry.
+// (docs/design/settings-projects-plugins.html, pluginPreviewC), with the count of installs of the registry entry.
 func TestUninstalledPluginShowsInstallsBetweenMakerAndUpdate(t *testing.T) {
 	_, shell := browseShell(t, 1, func(map[string]any) {})
 	maker := "soksak"

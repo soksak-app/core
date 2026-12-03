@@ -1,4 +1,4 @@
-// The space strip is the design height of .ptabs (settings-36 11.html): the 22 point tab, 4 points of padding above and below it and the
+// The space strip is the design height of .ptabs (docs/design/settings-projects-plugins.html): the 22 point tab, 4 points of padding above and below it and the
 // 1 point line under it, so the tab sits 4 points below the top of the strip and the line lies 30 points below that top.
 package workbench_test
 

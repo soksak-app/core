@@ -11,7 +11,7 @@ import (
 )
 
 // TestTheHomeRowButtonsAreTheDesignSmallIconButton checks that the pin and remove buttons of a selected row are 24 points square, the
-// design's .c-btn.sm.icon (settings-36 11.html, .c-btn.sm.icon at 24px), as the web row buttons are.
+// design's .c-btn.sm.icon (docs/design/settings-projects-plugins.html, .c-btn.sm.icon at 24px), as the web row buttons are.
 func TestTheHomeRowButtonsAreTheDesignSmallIconButton(t *testing.T) {
 	f, alpha, _ := homeOfTwoProjects(t)
 	selectRow(t, f, alpha)

@@ -4,7 +4,7 @@ import "testing"
 
 // The preview cards take the design's card rules: the container is bg0 with the line border, the card is bg1 with the line2
 // border, the head rule is the line token, the head text is fg2 in the head font, and the body text is fg2
-// (settings-36 11.html, .c-pv, .card, .card-h, .card-b; docs/spec/settings.md#look).
+// (docs/design/settings-projects-plugins.html, .c-pv, .card, .card-h, .card-b; docs/spec/settings.md#look).
 func TestThePreviewCardsDrawTheDesignTokens(t *testing.T) {
 	declared, err := Declared()
 	if err != nil {

@@ -1305,7 +1305,7 @@ func (s *Shell) drawChips(c *ui.Context, control *SettingsControl, pane settings
 	})
 }
 
-// chipButton draws one chip on its pressed element (.set-cat, settings-36 11.html .bl-cat): the label in fg2 and the count in the mono font
+// chipButton draws one chip on its pressed element (.set-cat, docs/design/settings-projects-plugins.html .bl-cat): the label in fg2 and the count in the mono font
 // of fg3 at set-text-sm in a pill of the chip height on the surface bg, with the line2 border; the chosen one has the accent-soft fill, the
 // accent border at its token share and the weight 600, and a disabled chip stands at its own opacity token.
 func (s *Shell) chipButton(c *ui.Context, button ui.Element, label string, count int, on, disabled bool, pane settingsPane) {

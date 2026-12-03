@@ -1,4 +1,4 @@
-// The header of a card begins with a dot of 7 points in the accent colour, as the design .card-h draws it (settings-36 11.html).
+// The header of a card begins with a dot of 7 points in the accent colour, as the design .card-h draws it (docs/design/settings-projects-plugins.html).
 package workbench_test
 
 import (

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1789: The design of the settings, the project home and the plugin pages is tracked as `docs/design/settings-projects-plugins.html`, and every citation of the design names that path.
 - F1788: The development guidance states that a change to an external library is made in a fork with one patch branch per purpose and one merged branch whose release tag the manifest pins, and sends no pull request to the upstream.
 - F1786: The development guidance requires the reason of a rule to be confirmed before it is followed and states that a record words an instruction in its own terms.
 - F1783: The active items of the checklist test fixtures state their remaining work, which the kit 0.0.21 requires.
@@ -628,19 +629,19 @@
 - F1217-18-9-16-1: The edge button of a hidden side is laid out as the design `.edge`: a 22 pt strip 2 pt from its side and 30% short at each end, with the plus icon, then the side name (stacked one character per line for a left or right side). It shows while the content area is hovered, with fg3 at rest and the focus border and accent-soft background on the button. The geometry comes from the declared `sidebar-edge-w`, `sidebar-edge-inset` and `sidebar-edge-offset`.
 - F1217-18-9-17-2: The body text of an error toast is drawn in fg, as the design's `.c-toast` draws its text.
 - F1217-18-9-17: The text sites of mygo are mapped to their design classes and the cascade colours, 27 sites in 8 files; 1 site mismatched and is fixed by F1217-18-9-18.
-- F1217-18-9-18: The close glyph of the notice centre, its head toggle and its entry remove control, is fg2 at rest and fg while hovered in mygo, as the design's ghost close button draws it (settings-36 11.html, .c-btn.ghost).
+- F1217-18-9-18: The close glyph of the notice centre, its head toggle and its entry remove control, is fg2 at rest and fg while hovered in mygo, as the design's ghost close button draws it (docs/design/settings-projects-plugins.html, .c-btn.ghost).
 - F1403-6: The global keys are the keys of the setting items with `scope` `"global"` in `settingsPages`: the list `settings.global` is removed from the five copies of `workbench.json`, the web workbench, the browser runtime, the Go and Rust hosts and mygo derive the keys from the items, and each reader refuses a declaration with the list, naming `workbench.json`. The host refusal cases cover `language` and the three sidebar sizes.
 - F1217-18-9-5: The close mark of an error toast is tested by a pixel Red on the pre-change glyph: no fg2 pixel at rest.
 - F1403-7: The settings declarations state the choices of a core setting: the values its store accepts, with a declared label for each; `language` takes `auto` and the menu languages of `workbench.json`.
-- F1290-11-1-8: The space strip spaces its tabs by the design gap of 4px, from the declared `space-tabs-gap` in both hosts (settings-36 11.html, `.ptabs`).
+- F1290-11-1-8: The space strip spaces its tabs by the design gap of 4px, from the declared `space-tabs-gap` in both hosts (docs/design/settings-projects-plugins.html, `.ptabs`).
 - F1424: Every host call and view message names a zero generation with `<call> source generation must be positive` in both hosts, and the viewSidecarRoute and view message texts follow the viewSidecarSend text.
-- F1290-11-1-9: The space strip pads its ends by 8 points horizontally in both hosts, from the declared `space-tabs-pad-x` (settings-36 11.html, `.ptabs`); the vertical padding is not changed.
-- F1290-11-1-10: The space tab pads its sides by 10 points in both hosts, from the declared `space-tab-pad` (settings-36 11.html, `.ptab`).
-- F1290-11-1-11: The space tab is rounded on all four corners with the declared bar tab radius in both hosts (settings-36 11.html, `.ptab`).
-- F1290-11-1-13: The header of a card draws its bottom rule in the line colour of the theme in every seam mode, in both hosts, as the design `.card-h` does (settings-36 11.html).
-- F1290-11-1-14: The space strip is the design height of `.ptabs` in both hosts: the 22 point tab, 4 points of padding above and below it and the 1 point line under it, from the declared `space-tabs-pad-y` (settings-36 11.html). The mygo strip is derived from the tab height and that padding, not from `chrome-row-h`.
-- F1290-11-1-17: The space strip spec in projects.md and projects.ko.md states the design strip: the 22 point tab, 4 points of padding above and below it, the 1 point line (31 points) and the 8 point end padding (settings-36 11.html, .ptabs).
-- F1290-11-1-12: The selected space tab takes the acc-soft token over the card in both hosts, as the design `.ptab.on` (settings-36 11.html); the bar tab fill test expects that fill.
+- F1290-11-1-9: The space strip pads its ends by 8 points horizontally in both hosts, from the declared `space-tabs-pad-x` (docs/design/settings-projects-plugins.html, `.ptabs`); the vertical padding is not changed.
+- F1290-11-1-10: The space tab pads its sides by 10 points in both hosts, from the declared `space-tab-pad` (docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-11: The space tab is rounded on all four corners with the declared bar tab radius in both hosts (docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-13: The header of a card draws its bottom rule in the line colour of the theme in every seam mode, in both hosts, as the design `.card-h` does (docs/design/settings-projects-plugins.html).
+- F1290-11-1-14: The space strip is the design height of `.ptabs` in both hosts: the 22 point tab, 4 points of padding above and below it and the 1 point line under it, from the declared `space-tabs-pad-y` (docs/design/settings-projects-plugins.html). The mygo strip is derived from the tab height and that padding, not from `chrome-row-h`.
+- F1290-11-1-17: The space strip spec in projects.md and projects.ko.md states the design strip: the 22 point tab, 4 points of padding above and below it, the 1 point line (31 points) and the 8 point end padding (docs/design/settings-projects-plugins.html, .ptabs).
+- F1290-11-1-12: The selected space tab takes the acc-soft token over the card in both hosts, as the design `.ptab.on` (docs/design/settings-projects-plugins.html); the bar tab fill test expects that fill.
 - F1415-1: The minimum-size rule of `docs/spec/groups.md` states that group corridors repeat per equal share and that group cards at the plane edges take their outer corridors. The layout tests `TestARefusedLayoutOpenChangesNothing` and `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond` derive their window width from the declared minimum width, gap and sidebar width; both failed at the shared window of 1200 points and pass at the derived width.
 - F1415-2: The spec `docs/spec/external-sidebars.md` states the window plane and the thin window width with the source of each term. `thinWindow` names its five gaps, which are the stage, two window sidebar corridors and two kid corridors. Green: `TestARefusedLayoutOpenChangesNothing` passes at 1311 points; Red at 1310 points fails.
 - F1415-3: `stillFits` compares a node with its minimum exactly, without the 0.01 point slack. `TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance` covers the insertion that the slack accepted.

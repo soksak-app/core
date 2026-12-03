@@ -1,4 +1,4 @@
-// Checks every key of the midnight theme in both modes against the settings design (settings-36 11.html, lines 585 to 593): each key
+// Checks every key of the midnight theme in both modes against the settings design (docs/design/settings-projects-plugins.html, lines 585 to 593): each key
 // takes the design token it plays, computed from the theme hue 232 and the saturation 20 with the design's H(lightness, saturation).
 // The mapping is docs/spec/settings.md#theme: bg takes bg3, card takes bg2, edge takes line2, rule takes line, muted takes fg3,
 // fg takes fg, rail takes the accent, no takes the design's --err, and the keys bg0, bg2, bg1, bg4, fg2, fg3, line2 and acc-soft take

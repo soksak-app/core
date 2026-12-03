@@ -1,6 +1,6 @@
 // The preview cards of the look page take the design's card rules: the head is 28 px high with a 7 px dot in the rail
 // accent, its 11.5 px mono text scales with the text size and is fg2, the head rule and the card border are the line tokens,
-// the card is bg1 and the body is fg2 (settings-36 11.html, .card, .card-h, .card-b; docs/spec/settings.md#look).
+// the card is bg1 and the body is fg2 (docs/design/settings-projects-plugins.html, .card, .card-h, .card-b; docs/spec/settings.md#look).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

@@ -63,7 +63,7 @@ body[data-screen=home] .chrome-bar__acts{margin-left:auto}
 .sidebar-edge{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:auto}
 .sidebar-edge[hidden]{display:none}
 /* The edge of a left or right side is a strip of the edge width, 2 points from its side and 30% from the top and the bottom; a top or bottom edge is
-   the same strip across the width (design: .edge.l, .edge.r, .edge.t and .edge.b, settings-36 11.html). */
+   the same strip across the width (design: .edge.l, .edge.r, .edge.t and .edge.b, docs/design/settings-projects-plugins.html). */
 .sidebar-edge[data-side=left]{left:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
 .sidebar-edge[data-side=right]{right:var(--sidebar-edge-inset);top:var(--sidebar-edge-offset);bottom:var(--sidebar-edge-offset);width:var(--sidebar-edge-w)}
 .sidebar-edge[data-side=top]{top:var(--sidebar-edge-inset);left:var(--sidebar-edge-offset);right:var(--sidebar-edge-offset);height:var(--sidebar-edge-w)}

@@ -30,7 +30,7 @@ func (s *Shell) statusText(c *ui.Context, name, text string, color ui.Color) {
 // color color.
 func (s *Shell) statusButton(c *ui.Context, name, command, label string, color ui.Color) {
 	button := s.binder.Press(c, name, command, "", nil).Role(ui.RoleButton).Label(label)
-	// The hover draws the label in the token fg and underlines it, as the design button of the bar does (settings-36 11.html, .sbar
+	// The hover draws the label in the token fg and underlines it, as the design button of the bar does (docs/design/settings-projects-plugins.html, .sbar
 	// button:hover).
 	hovered := button.Hovered()
 	if hovered {

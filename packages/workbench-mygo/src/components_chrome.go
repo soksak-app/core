@@ -143,7 +143,7 @@ func (s *Shell) drawBrand(c *ui.Context) {
 }
 
 // drawLogo draws the logo image of the workbench in its declared box, in the color of the mode. It is not a control: the title bar
-// presses it, and the project home shows it without a press, since its brand is not a control (settings-36 11.html, .ln-brand).
+// presses it, and the project home shows it without a press, since its brand is not a control (docs/design/settings-projects-plugins.html, .ln-brand).
 func (s *Shell) drawLogo(c *ui.Context) {
 	s.drawLogoAt(c, s.frameLength(float32(s.settings.Value("size").(float64))*s.metrics.brandLogoAtBase/s.metrics.textBase))
 }
@@ -223,7 +223,7 @@ func (s *Shell) drawWindowRoot(c *ui.Context, width, height float32) ui.Element 
 }
 
 // settingsChipColor is the colour of the icon and the text of the settings chip: fg while its tab is in front, fg2 behind it
-// (settings-36 11.html, .tgroup.on .tchip and .tchip; docs/spec/settings.md#opening-and-closing).
+// (docs/design/settings-projects-plugins.html, .tgroup.on .tchip and .tchip; docs/spec/settings.md#opening-and-closing).
 func (s *Shell) settingsChipColor(front bool) ui.Color {
 	if front {
 		return s.palette.Fg
@@ -232,7 +232,7 @@ func (s *Shell) settingsChipColor(front bool) ui.Color {
 }
 
 // actColor is the colour of the icon or text of a switch of the title bar: fg2 at rest, and fg when hovered. The on state does not
-// change the colour: in the design cascade .c-btn.ghost (settings-36 11.html line 180) comes after .tb-tg[aria-pressed=true]
+// change the colour: in the design cascade .c-btn.ghost (docs/design/settings-projects-plugins.html line 180) comes after .tb-tg[aria-pressed=true]
 // (line 87) with the same specificity, so the pressed switch keeps fg2, and only the hover rule (line 181) draws fg.
 func (s *Shell) actColor(on, hovered bool) ui.Color {
 	if hovered {

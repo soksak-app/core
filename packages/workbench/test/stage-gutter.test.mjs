@@ -1,5 +1,5 @@
 // The plane stands the gutter inside the stage on each side, as .cards of the design pads the cards by --gut, and the space tab row is
-// as high as its padding, a tab and its bottom rule, as .ptabs is (settings-36 11.html, docs/spec/settings.md#values).
+// as high as its padding, a tab and its bottom rule, as .ptabs is (docs/design/settings-projects-plugins.html, docs/spec/settings.md#values).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

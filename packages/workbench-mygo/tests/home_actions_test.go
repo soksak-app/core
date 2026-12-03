@@ -61,7 +61,7 @@ func buttonInkRuns(f *shellFixture, button ui.ElementNode) [][2]float32 {
 	return runs
 }
 
-// TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel checks each action button of the home (settings-36 11.html, .ln-acts): the icon
+// TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel checks each action button of the home (docs/design/settings-projects-plugins.html, .ln-acts): the icon
 // of the declared size act-icon stands at the button's padding space-3, and the label starts the declared gap home-acts-gap after it.
 // The icon is decorative for assistive technology, so the check reads its ink in the frame.
 func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {

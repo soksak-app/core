@@ -1,4 +1,4 @@
-// The row of the project home takes the hover background when it is not selected, as the design launcher does (settings-36 11,
+// The row of the project home takes the hover background when it is not selected, as the design launcher does (docs/design/settings-projects-plugins.html,
 // .ln-row:hover:not(.hi)). The hover background is bg4, the value of the design rule (F1290-22-10).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

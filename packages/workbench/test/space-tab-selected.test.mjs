@@ -1,4 +1,4 @@
-// The selected space tab takes the acc-soft token as its background, as the design .ptab.on does (settings-36 11.html).
+// The selected space tab takes the acc-soft token as its background, as the design .ptab.on does (docs/design/settings-projects-plugins.html).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
