@@ -56,7 +56,6 @@ mod unbound {
         native_message(c_ulonglong, *mut c_char);
         image_released(usize, u64, u64, c_int);
         image_changed(usize, *mut c_char);
-        native_start_page_ready(usize, *mut c_char);
         native_layout_ready(usize, bool);
         native_presentation_done(usize);
         native_join_ended(usize, *mut c_char);
@@ -101,7 +100,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     file_drop_released: fn(usize) = super::webview::released;
     image_released: fn(usize, u64, u64, c_int) = unbound::image_released;
     image_changed: fn(usize, *mut c_char) = unbound::image_changed;
-    native_start_page_ready: fn(usize, *mut c_char) = unbound::native_start_page_ready;
+    native_start_page_ready: fn(usize, *mut c_char) = super::layout::start_page_ready;
     native_layout_ready: fn(usize, bool) = unbound::native_layout_ready;
     native_presentation_done: fn(usize) = unbound::native_presentation_done;
     native_join_ended: fn(usize, *mut c_char) = unbound::native_join_ended;

@@ -1,5 +1,5 @@
-//! The identity of a web view in the input chain of a window, the file drop of the main web view and the keyboard of the
-//! workbench (host_api_webview.h).
+//! The identity of a web view in the input chain of a window, the appearance and the file drop of the main web view and the
+//! keyboard of the workbench (host_api_webview.h).
 
 use std::ffi::{CStr, c_char, c_void};
 
@@ -15,12 +15,32 @@ unsafe extern "C" {
     fn main_sp_window_modal_hold(window: usize);
     fn main_sp_window_modal_hold_end(window: usize);
     fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
+    fn main_sp_window_main_webview(window: usize) -> *mut c_void;
+    fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
 /// It is compared with the widget addresses of the input chain to identify the web view.
 pub fn id(webview: &PlatformWebview) -> Handle {
     webview.inner() as Handle
+}
+
+/// Applies the light or the dark appearance to the main web view through the configuration of its window
+/// (nativeWindowConfigureMain). GTK 3 has one theme for the windows of a process, the `GtkSettings` of the screen, from which
+/// WebKitGTK derives `prefers-color-scheme` of its pages, so the appearance applies to every window of the process
+/// (docs/spec/hosts.md#linux-state).
+pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), String> {
+    let window = view.ns_window() as usize;
+    // SAFETY: window is the address of the GtkWindow of the web view.
+    let main = unsafe { main_sp_window_main_webview(window) };
+    if main != view.inner() {
+        return Err("the web view is not the registered main web view of its window".into());
+    }
+    // SAFETY: window is the address of the GtkWindow of the web view.
+    if !unsafe { nativeWindowConfigureMain(window, dark) } {
+        return Err("the window has no registered main web view".into());
+    }
+    Ok(())
 }
 
 /// The function that receives the files dropped on the main web view. It stays alive while the library uses it, and the library

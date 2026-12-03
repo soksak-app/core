@@ -20,9 +20,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
 pub fn window_color_space(_window: Handle) -> Result<Value, String> {
     missing("window color space")
 }
-pub fn set_main_appearance(_view: &PlatformWebview, _dark: bool) -> Result<(), String> {
-    missing("main webview appearance")
-}
 
 pub fn fullscreen(
     _window: Handle,
@@ -52,18 +49,6 @@ pub fn answer_dialog(
     answered: Box<dyn FnOnce(Result<(), String>) + Send>,
 ) {
     answered(missing("dialog answer"))
-}
-
-pub fn titlebar_height(_window: Handle) -> Result<f64, String> {
-    missing("window title bar")
-}
-
-pub fn set_titlebar_height(_window: Handle, _height: f64) -> Result<(), String> {
-    missing("window title bar")
-}
-
-pub fn window_controls(_window: Handle) -> Result<Frame, String> {
-    missing("window controls")
 }
 
 pub fn clipboard_read(_kind: &str) -> Result<ClipboardValue, String> {
@@ -312,15 +297,6 @@ pub fn join_view(
     _ended: Box<dyn FnOnce(&str) + Send>,
 ) -> Result<Option<crate::platform::ViewAbandon>, String> {
     missing("view presentation wait")
-}
-
-pub fn start_page_titlebar(
-    _window: Handle,
-    _ticket: u64,
-    _height: f64,
-    _ready: Box<dyn Fn(Result<(), String>)>,
-) -> Result<(), String> {
-    missing("start title bar")
 }
 
 pub fn main_presentation(_view: &PlatformWebview) -> Result<Handle, String> {

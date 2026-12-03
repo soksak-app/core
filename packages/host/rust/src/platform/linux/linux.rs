@@ -148,7 +148,7 @@ impl Platform for Linux {
         window::show_window(window)
     }
     fn set_main_appearance(&self, view: &PlatformWebview, dark: bool) -> Result<(), String> {
-        unsupported::set_main_appearance(view, dark)
+        webview::set_main_appearance(view, dark)
     }
     fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
         unsupported::observe_occlusion(window, changed)
@@ -200,13 +200,13 @@ impl Platform for Linux {
         unsupported::fullscreen(window, on, done)
     }
     fn titlebar_height(&self, window: Handle) -> Result<f64, String> {
-        unsupported::titlebar_height(window)
+        window::titlebar_height(window)
     }
     fn set_titlebar_height(&self, window: Handle, height: f64) -> Result<(), String> {
-        unsupported::set_titlebar_height(window, height)
+        window::set_titlebar_height(window, height)
     }
     fn window_controls(&self, window: Handle) -> Result<Frame, String> {
-        unsupported::window_controls(window)
+        Ok(window::controls(window))
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
@@ -597,7 +597,8 @@ impl Platform for Linux {
         height: f64,
         ready: Box<dyn Fn(Result<(), String>)>,
     ) -> Result<(), String> {
-        unsupported::start_page_titlebar(window, ticket, height, ready)
+        layout::start_page(window, ticket, height, ready);
+        Ok(())
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
         unsupported::main_presentation(view)

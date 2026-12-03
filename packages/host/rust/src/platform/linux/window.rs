@@ -7,7 +7,7 @@ use std::ffi::{CStr, c_char, c_long, c_void};
 use crate::framework::Window;
 use serde_json::Value;
 
-use super::super::{Handle, WindowFactsRead};
+use super::super::{Frame, Handle, WindowFactsRead};
 
 unsafe extern "C" {
     fn nativeWindowSetMainWebview(window: usize) -> *mut c_char;
@@ -22,6 +22,9 @@ unsafe extern "C" {
     fn main_sp_window_on_screen(window: usize) -> bool;
     #[cfg(feature = "diagnostics")]
     fn windowNumbers(window: usize, out: *mut c_long, max: i32) -> i32;
+    fn main_windowTitlebarHeight(window: usize) -> f64;
+    fn main_windowSetTitlebarHeight(window: usize, height: f64, failure: *mut *mut c_char) -> bool;
+    fn main_windowControls(window: usize, out: *mut f64);
     fn free(pointer: *mut c_void);
 }
 
@@ -194,4 +197,35 @@ pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
         }
         capacity *= 2;
     }
+}
+/// Returns the title bar height (pt) in the content of the window, which is 0 on Linux: the window manager draws the title bar
+/// outside the content (packages/native/src/platform/linux/window_controls.h). It returns an error for a handle that is not a
+/// window.
+pub fn titlebar_height(window: Handle) -> Result<f64, String> {
+    // SAFETY: window is the address of a GtkWindow.
+    let row = unsafe { main_windowTitlebarHeight(window) };
+    if row >= 0.0 {
+        Ok(row)
+    } else {
+        Err("the handle is not a GtkWindow, so it has no title bar".into())
+    }
+}
+
+/// Checks the title bar height (pt) of the window, which changes nothing on Linux, and returns the failure text of the library for
+/// a height that is not a positive finite number.
+pub fn set_titlebar_height(window: Handle, height: f64) -> Result<(), String> {
+    let mut failure = std::ptr::null_mut();
+    // SAFETY: window is the address of a GtkWindow, and failure receives a text of the library on a failure.
+    if unsafe { main_windowSetTitlebarHeight(window, height, &mut failure) } {
+        return Ok(());
+    }
+    Err(owned_text(failure))
+}
+
+/// Reads the area of the window buttons in the page, which is empty on Linux.
+pub fn controls(window: Handle) -> Frame {
+    let mut rect = [0.0; 4];
+    // SAFETY: window is the address of a GtkWindow, and rect holds the four values that the library writes.
+    unsafe { main_windowControls(window, rect.as_mut_ptr()) };
+    (rect[0], rect[1], rect[2], rect[3])
 }
