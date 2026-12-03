@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1787-2: core 0.0.63이 릴리즈됐다.
 - F1787-1: 버전 0.0.63을 선언한다.
 - F1786: Go와 Rust의 sok manifest reader는 schema keyword `secret`을 받으므로, `sok plugin install`은 parameter에 secret을 단 command의 plugin을 받는다.
 - F1781-2: core 0.0.62가 릴리즈되었다.
