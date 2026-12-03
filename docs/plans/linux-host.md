@@ -102,22 +102,15 @@ The macOS sidecar draws each frame with CoreText into a global IOSurface (`kIOSu
 1. Pango with cairo, written in C under the sidecar's `platform/linux/`: Pango lays out and draws glyph strings into a cairo context [S48], and its fontconfig base (PangoFc) finds fonts through fontconfig and FreeType [S49]. The structure matches `frame.m`: a font descriptor instead of `CTFontDescriptor`, a cairo image surface instead of a `CGBitmapContext`.
 2. A Rust text stack such as cosmic-text: shaping with harfrust, font discovery with fontdb, rasterization with swash [S50]. Whether fontdb applies the user's fontconfig substitution and fallback rules is **unverified**.
 
-### Frame transport
-
-The persistent transport is a Unix socket between the host and the service ([persistent services](../spec/persistent-services.md)). Proposed token: `token.kind` `memfd`. The sidecar creates the transfer image with `memfd_create` (Linux 3.17 [S51]), seals it against shrinking (`F_SEAL_SHRINK`, which protects the receiver from `SIGBUS` [S51]), and sends the descriptor with the envelope line as `SCM_RIGHTS` ancillary data on the same socket; `memfd_create` documents this transfer [S51]. The host maps the descriptor read-only, checks its size against `stride × height`, copies it into its cairo surface, closes it, and replies `consumed`. The sidecar then reuses or closes its own descriptor. The authenticated connection replaces the nonce: only the peer that holds the descriptor can name the image, so `notFound` and `forbidden` become a missing or extra descriptor on the message.
-
-Each language reads ancillary data differently. Go has `UnixConn.ReadMsgUnix` with an out-of-band buffer in the standard library [S52]. Rust's `UnixStream` ancillary-data methods are nightly-only (feature `unix_socket_ancillary_data`) [S53], so the Tauri host needs a crate for `recvmsg`, which is a new dependency. Both hosts must read the line and its descriptor with the same `recvmsg` call, because a buffered line reader cannot associate a descriptor with its line.
-
 ### Composition in the host
 
 Group 12: the region is a `GtkDrawingArea` in its surface's `GtkFixed`, painting the host-owned `CAIRO_FORMAT_ARGB32` surface [S30] at device scale [S31]. A frame is accepted only when its width, height, and scale equal the region's raster at the integer GTK scale [S26]. The commit rule of [native surfaces](../spec/native-surfaces.md) (every visible region has its exact current raster before a layout commits) is unchanged.
 
-### Decisions for the user
+### Open decisions
 
-Each decision states the recommended choice and the reason. The choice is the user's because it fixes a dependency or a contract that later items build on.
+Each decision states the recommended choice and the reason. The item that implements a decision measures what this section marks as unverified, states the decision in the specification, and removes it from this plan.
 
 - **D3 Font rasterizer.** Recommended: Pango with cairo (option 1). Reason: GTK3 and WebKitGTK already require these libraries on every machine that runs the host, fontconfig applies the user's font configuration and fallback [S49], and the C structure mirrors `frame.m`.
-- **D4 Frame transport.** Recommended: sealed memfd passed with `SCM_RIGHTS` on the persistent socket. Reason: no file name exists that another process could open, the descriptor is the authorization, and the copy-then-`consumed` rule needs no change. The cost is a Rust `recvmsg` dependency [S53].
 - **D5 Presentation wait.** Recommended: make F1798-20-8 a prototype that measures, in a tracked test, whether the toplevel frame clock's `after-paint` [S24] after a DOM change follows WebKitGTK's drawing of that change. If it does not, the [native surfaces](../spec/native-surfaces.md) commit contract cannot be met with public WebKitGTK API, and that finding returns to the user before any other Linux host item.
 - **D6 Window buttons.** Recommended: a `GtkHeaderBar` title bar [S25] above the page, so the page reserves no button area on Linux and `WindowControls` reports the header bar's button box. Reason: the macOS layout depends on AppKit centring the buttons in a title bar of the height that the page requests ([hosts](../spec/hosts.md#window-buttons)), which GTK does not provide.
 - **D7 Window motion.** Recommended: move `InstantWindowResize` out of the cross-platform interface into the macOS window preparation. Reason: no GTK3 resize animation to shorten was found (**unverified**), and [hosts](../spec/hosts.md#rules) forbids an operation that succeeds without effect.
@@ -177,6 +170,3 @@ Framework sources were read from the resolved versions in [`go.mod`](../../packa
 - [S48] [PangoCairo](https://docs.gtk.org/PangoCairo/)
 - [S49] [PangoFc](https://docs.gtk.org/PangoFc/)
 - [S50] [cosmic-text](https://docs.rs/cosmic-text/latest/cosmic_text/)
-- [S51] Linux [`memfd_create(2)`](https://man7.org/linux/man-pages/man2/memfd_create.2.html)
-- [S52] Go [`net.UnixConn.ReadMsgUnix`](https://pkg.go.dev/net#UnixConn.ReadMsgUnix)
-- [S53] Rust [`std::os::unix::net::UnixStream`](https://doc.rust-lang.org/std/os/unix/net/struct.UnixStream.html), `recv_vectored_with_ancillary`

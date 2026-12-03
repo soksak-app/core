@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-16: Linux host plan은 더 이상 frame 전송을 제안하지 않는다. specification이 그것을 정의하기 때문이다. 축소와 확장을 막는 seal을 한 memfd를 persistent socket의 `SCM_RIGHTS`로 보내며, 이는 Wayland의 shared memory buffer(`wl_shm`)가 쓰는 전송이다. plan은 열린 결정을 구현하는 항목이 그것을 측정하고, specification에 적고, plan에서 지운다고 적는다.
 - F1798-44: 검증: lavapipe를 쓰는 Xvfb 아래 `sok-gpuikit`의 page는 menu bar 아래의 GPUI 창을 왼쪽 위 모서리부터 채운다.
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
 - F1798-20-16: Linux native library는 축소와 확장을 막는 seal을 한 memfd의 descriptor에서 image region의 frame을 받아, seal, 크기, raster, scale을 검사하고 자기가 가진 저장소로 복사해 창의 frame clock의 다음 paint에서 그린다. specification은 Linux image token(`memfd`, persistent socket에서 `SCM_RIGHTS`로 보냄)을 정한다.

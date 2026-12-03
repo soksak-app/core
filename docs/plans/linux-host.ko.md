@@ -102,22 +102,15 @@ macOS 사이드카는 각 프레임을 CoreText 로 전역 IOSurface(`kIOSurface
 1. 사이드카의 `platform/linux/` 아래에 C 로 작성하는 Pango 와 cairo: Pango 는 glyph string 을 배치해 cairo context 에 그리고 [S48], 그 fontconfig 기반(PangoFc)은 fontconfig 와 FreeType 으로 글꼴을 찾는다 [S49]. 구조는 `frame.m` 과 같다: `CTFontDescriptor` 대신 font descriptor, `CGBitmapContext` 대신 cairo image surface.
 2. cosmic-text 같은 Rust text stack: harfrust 로 shaping, fontdb 로 글꼴 탐색, swash 로 rasterization [S50]. fontdb 가 사용자의 fontconfig 대체와 fallback 규칙을 적용하는지는 **unverified**.
 
-### 프레임 전송
-
-persistent transport 는 호스트와 서비스 사이의 Unix socket 이다([영속 서비스](../spec/persistent-services.ko.md)). 제안 token: `token.kind` `memfd`. 사이드카는 `memfd_create`(Linux 3.17 [S51])로 전송 그림을 만들고, 축소를 막는 seal(`F_SEAL_SHRINK`, 수신자를 `SIGBUS` 에서 보호한다 [S51])을 걸고, descriptor 를 같은 socket 에서 봉투 줄과 함께 `SCM_RIGHTS` ancillary data 로 보낸다. `memfd_create` 는 이 전달을 문서화한다 [S51]. 호스트는 descriptor 를 읽기 전용으로 map 하고, 크기를 `stride × height` 와 대조하고, cairo surface 로 복사하고, 닫은 뒤 `consumed` 로 답한다. 그 뒤 사이드카는 자기 descriptor 를 재사용하거나 닫는다. 인증된 연결이 nonce 를 대신한다: descriptor 를 가진 상대만 그림을 지정할 수 있으므로, `notFound` 와 `forbidden` 은 message 의 descriptor 가 없거나 남는 경우가 된다.
-
-ancillary data 를 읽는 방법은 언어마다 다르다. Go 는 표준 라이브러리에 out-of-band buffer 를 받는 `UnixConn.ReadMsgUnix` 가 있다 [S52]. Rust `UnixStream` 의 ancillary data method 는 nightly 전용(기능 `unix_socket_ancillary_data`)이므로 [S53], Tauri 호스트는 `recvmsg` 를 위한 crate 가 필요하며 이는 새 의존성이다. buffer 를 쓰는 줄 reader 는 descriptor 를 그 줄과 연결할 수 없으므로, 두 호스트 모두 줄과 descriptor 를 같은 `recvmsg` 호출로 읽어야 한다.
-
 ### 호스트의 합성
 
 그룹 12: 영역은 표면의 `GtkFixed` 안의 `GtkDrawingArea` 이며, 호스트 소유 `CAIRO_FORMAT_ARGB32` surface [S30]를 장치 배율로 [S31] 그린다. 프레임은 너비, 높이, 배율이 정수 GTK 배율에서의 영역 raster 와 같을 때만 받아들인다 [S26]. [네이티브 표면](../spec/native-surfaces.ko.md)의 commit 규칙(배치를 commit 하기 전에 보이는 모든 영역이 정확한 현재 raster 를 가진다)은 바뀌지 않는다.
 
 ### 열린 결정
 
-각 결정은 권장 선택과 그 이유를 적는다. 이후 항목이 기대는 의존성이나 계약을 정하므로 선택은 사용자의 몫이다.
+각 결정은 권장 선택과 그 이유를 적는다. 결정을 구현하는 항목은 이 절이 unverified로 표시한 것을 측정하고, 결정을 specification에 적고, 이 plan에서 지운다.
 
 - **D3 글꼴 rasterizer.** 권장: Pango 와 cairo(선택 1). 이유: GTK3 와 WebKitGTK 가 호스트를 실행하는 모든 기계에 이 라이브러리를 이미 요구하고, fontconfig 가 사용자의 글꼴 설정과 fallback 을 적용하며 [S49], C 구조가 `frame.m` 과 대응한다.
-- **D4 프레임 전송.** 권장: seal 한 memfd 를 persistent socket 의 `SCM_RIGHTS` 로 전달. 이유: 다른 프로세스가 열 수 있는 파일 이름이 없고, descriptor 자체가 권한이며, 복사 후 `consumed` 규칙을 바꿀 필요가 없다. 비용은 Rust `recvmsg` 의존성이다 [S53].
 - **D5 표시 대기.** 권장: F1798-20-8 을 prototype 으로 두고, DOM 변경 뒤 toplevel frame clock 의 `after-paint` [S24]가 WebKitGTK 의 그 변경 그리기 뒤에 오는지를 tracked test 로 측정한다. 그렇지 않으면 공개 WebKitGTK API 로는 [네이티브 표면](../spec/native-surfaces.ko.md)의 commit 계약을 충족할 수 없으며, 그 발견은 다른 Linux 호스트 항목보다 먼저 사용자에게 돌아간다.
 - **D6 창 단추.** 권장: 페이지 위의 `GtkHeaderBar` 제목줄 [S25]. Linux 에서 페이지는 단추 영역을 예약하지 않고 `WindowControls` 는 header bar 의 단추 box 를 보고한다. 이유: macOS 배치는 AppKit 이 페이지가 요청한 높이의 제목줄 안에서 단추를 가운데 두는 동작에 기대며([호스트](../spec/hosts.ko.md#창-단추)), GTK 는 이를 제공하지 않는다.
 - **D7 창 동작.** 권장: `InstantWindowResize` 를 플랫폼 공통 인터페이스에서 빼고 macOS 창 준비로 옮긴다. 이유: 줄일 GTK3 크기 변경 애니메이션을 찾지 못했고(**unverified**), 효과 없이 성공하는 연산은 [호스트](../spec/hosts.ko.md#규칙)가 금지한다.
@@ -177,6 +170,3 @@ ancillary data 를 읽는 방법은 언어마다 다르다. Go 는 표준 라이
 - [S48] [PangoCairo](https://docs.gtk.org/PangoCairo/)
 - [S49] [PangoFc](https://docs.gtk.org/PangoFc/)
 - [S50] [cosmic-text](https://docs.rs/cosmic-text/latest/cosmic_text/)
-- [S51] Linux [`memfd_create(2)`](https://man7.org/linux/man-pages/man2/memfd_create.2.html)
-- [S52] Go [`net.UnixConn.ReadMsgUnix`](https://pkg.go.dev/net#UnixConn.ReadMsgUnix)
-- [S53] Rust [`std::os::unix::net::UnixStream`](https://doc.rust-lang.org/std/os/unix/net/struct.UnixStream.html), `recv_vectored_with_ancillary`
