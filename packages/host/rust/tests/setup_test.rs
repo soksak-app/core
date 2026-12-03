@@ -4,6 +4,7 @@
 //! (tests/fixtures/setup/sok) and the fixture program of the claude command (docs/spec/cases/setup/fixture.sh).
 
 use soksak_host_test_support::folder;
+use soksak_host_test_support::platform::process_exit::wait_exited;
 use soksak_host_test_support::records;
 
 use std::path::{Path, PathBuf};
@@ -175,31 +176,6 @@ fn pid_of(file: &Path) -> i32 {
         .trim()
         .parse()
         .unwrap()
-}
-
-/// Waits for the exit of the process pid through the process exit event of kqueue; a process that already ended is refused by the
-/// registration with ESRCH.
-fn wait_exited(pid: i32) {
-    unsafe {
-        let queue = libc::kqueue();
-        assert!(queue >= 0, "kqueue: {}", std::io::Error::last_os_error());
-        let change = libc::kevent {
-            ident: pid as libc::uintptr_t,
-            filter: libc::EVFILT_PROC,
-            flags: libc::EV_ADD | libc::EV_ONESHOT,
-            fflags: libc::NOTE_EXIT,
-            data: 0,
-            udata: std::ptr::null_mut(),
-        };
-        let mut event: libc::kevent = std::mem::zeroed();
-        let result = libc::kevent(queue, &change, 1, &mut event, 1, std::ptr::null());
-        let error = std::io::Error::last_os_error();
-        libc::close(queue);
-        assert!(
-            result >= 0 || error.raw_os_error() == Some(libc::ESRCH),
-            "watch the exit of {pid}: {error}"
-        );
-    }
 }
 
 /// The parts as `part | file | state | reason | step` lines without the user PATH registration, and the step of that registration.

@@ -1,7 +1,11 @@
-//! The endpoint client of the integration tests: the implementation of the operating system.
+//! The endpoint client and the platform fixtures of the integration tests: the implementation of the operating system.
 
 #[cfg(target_os = "macos")]
 #[path = "darwin/endpoint_client.rs"]
+mod implementation;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/unsupported.rs"]
 mod implementation;
 
 #[cfg(windows)]
@@ -22,8 +26,50 @@ pub mod surface_drawing;
 #[path = "darwin/installation.rs"]
 mod installation;
 
+#[cfg(target_os = "linux")]
+#[path = "linux/installation.rs"]
+mod installation;
+
 #[cfg(windows)]
 #[path = "windows/installation.rs"]
 mod installation;
 
 pub use installation::SIDECAR_OS;
+
+/// The wait for the exit of a process that is not a child of the test.
+#[cfg(target_os = "macos")]
+#[path = "darwin/process_exit.rs"]
+pub mod process_exit;
+
+#[cfg(target_os = "linux")]
+#[path = "linux/process_exit.rs"]
+pub mod process_exit;
+
+/// The scenarios of the stall watch test on macOS (tests/stall_watch_test.rs).
+#[cfg(target_os = "macos")]
+#[path = "darwin/stall_watch.rs"]
+pub mod stall_watch;
+
+/// The tests of the binary store of a view on macOS (tests/view_binary_test.rs).
+#[cfg(target_os = "macos")]
+#[path = "darwin/view_binary.rs"]
+pub mod view_binary;
+
+/// The tests of the close of a window on macOS (tests/window_close_layout_test.rs).
+#[cfg(target_os = "macos")]
+#[path = "darwin/window_close_layout.rs"]
+pub mod window_close_layout;
+
+/// The same main-thread targets on Linux, which hold no test.
+#[cfg(target_os = "linux")]
+#[path = "linux/main_thread_targets.rs"]
+pub mod main_thread_targets;
+
+#[cfg(target_os = "linux")]
+pub use main_thread_targets as stall_watch;
+
+#[cfg(target_os = "linux")]
+pub use main_thread_targets as view_binary;
+
+#[cfg(target_os = "linux")]
+pub use main_thread_targets as window_close_layout;
