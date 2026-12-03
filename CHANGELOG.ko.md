@@ -5,6 +5,8 @@
 
 ## 2026-12-03
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-20-14: Linux에서 native library와 Rust host library가 창을 녹화한다(`diagnostics.capture.start`와 `stop`). still은 계획의 gap마다 composited pixmap에서 찍어 `stills.jsonl`과 sRGB profile과 함께 LZ4 frame으로 쓰고, X server가 display의 refresh를 보고하지 않으므로 `display-link.json`은 `unavailable`을 적으며, library는 liblz4, zlib, lcms2를 link한다.
+- F1798-30: Go Linux module이 거부된 key의 이유를 돌려준다.
 - F1798-20-10: Go host library에 purego로 공유 native library를 부르는 Linux module이 생겼으므로, Wails application은 `CGO_ENABLED=0`과 tag `purego gtk3`로 build되고 Linux에서 시작한다. host는 `Prepare`에서 GDK의 X11 backend를 고르고 첫 started 단계에서 display를 검사하며, library가 구현하지 않는 각 operation은 `<operation> is not implemented on linux`를 반환한다.
 - F1798-20-13: Linux에서 GPUI framework adapter는 main web view를 그것을 담은 `GtkWindow`로 등록하고, session bus의 `org.freedesktop.Application` `Open` 호출로 deep link를 받으며, application menu를 muda menu bar로 보여 주고, `gtk_init` 뒤에 display를 검사한다. Xvfb에서 `sok-gpuikit`는 `windows.list`에 `ready: true`로 답하고 시작 page를 그린다.
 - F1798-20-5: end-to-end runner가 Linux에서 자기 Xvfb display와 session bus로 application을 시작하고, `make test-app-start-linux`가 `sok-tauriv2`가 시작해 ready가 되고 Control+Q로 종료하며 process를 남기지 않는지 검사한다.
