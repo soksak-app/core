@@ -197,3 +197,30 @@ func TestTheMoveAndTheOrderOfAWindowReturnTheFailureOfTheLibrary(t *testing.T) {
 		t.Fatal("a refused move or order returned no error")
 	}
 }
+
+// sp_window_facts_begin and sp_window_facts_finish write the reason of a failed read to their error argument, a text that the
+// caller frees with free (window_facts.h); the error of the operation holds that reason.
+func TestAFailedFactsReadReturnsTheReasonOfTheLibrary(t *testing.T) {
+	savedBegin, savedFinish, savedFree := mainSpWindowFactsBegin, spWindowFactsFinish, free
+	t.Cleanup(func() { mainSpWindowFactsBegin, spWindowFactsFinish, free = savedBegin, savedFinish, savedFree })
+	freed := 0
+	free = func(unsafe.Pointer) { freed++ }
+	mainSpWindowFactsBegin = func(_ uintptr, _ *int64, failure **byte) unsafe.Pointer {
+		*failure = text("the window is not realized")
+		return nil
+	}
+	if _, err := (implementation{}).WindowFactsBegin(0x10); err == nil || !strings.Contains(err.Error(), "the window is not realized") {
+		t.Fatalf("the failed begin returned %v, want the reason of the library", err)
+	}
+	spWindowFactsFinish = func(_ unsafe.Pointer, _ int64, failure **byte) *byte {
+		*failure = text("the X server answered GetProperty with error 3")
+		return nil
+	}
+	if _, err := (implementation{}).WindowFactsFinish(platform.WindowFactsRead{}); err == nil ||
+		!strings.Contains(err.Error(), "the X server answered GetProperty with error 3") {
+		t.Fatalf("the failed finish returned %v, want the reason of the library", err)
+	}
+	if freed != 2 {
+		t.Fatalf("the operations freed %d reasons, want 2", freed)
+	}
+}

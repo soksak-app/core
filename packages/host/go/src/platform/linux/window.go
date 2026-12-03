@@ -27,8 +27,8 @@ var (
 	mainSpWindowPlaceNew        func(window uintptr, failure **byte) bool
 	mainSpWindowRevealAfterLoad func(window uintptr, failure **byte) bool
 	mainWindowResizeInstant     func()
-	mainSpWindowFactsBegin      func(window uintptr, order *int64) unsafe.Pointer
-	spWindowFactsFinish         func(facts unsafe.Pointer, order int64) *byte
+	mainSpWindowFactsBegin      func(window uintptr, order *int64, failure **byte) unsafe.Pointer
+	spWindowFactsFinish         func(facts unsafe.Pointer, order int64, failure **byte) *byte
 	spFactsFree                 func(text *byte)
 	mainSpWindowOnScreen        func(window uintptr) bool
 	mainWindowTitlebarHeight    func(window uintptr) float64
@@ -128,7 +128,7 @@ func (implementation) InstantWindowResize() error {
 // facts moves the JSON text that packages/native returned into a Go string and releases it.
 func facts(text *byte, what string) (string, error) {
 	if text == nil {
-		return "", fmt.Errorf("%s: the native library read no facts of the window and wrote the reason to standard error", what)
+		return "", fmt.Errorf("%s: the native library read no facts and wrote the reason to the application log", what)
 	}
 	defer spFactsFree(text)
 	return goString(text), nil
@@ -138,9 +138,10 @@ func facts(text *byte, what string) (string, error) {
 // X server holds.
 func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
 	var order int64
-	read := mainSpWindowFactsBegin(uintptr(window), &order)
+	var failure *byte
+	read := mainSpWindowFactsBegin(uintptr(window), &order, &failure)
 	if read == nil {
-		return platform.WindowFactsRead{}, errors.New("window state: the native library read no facts of the window and wrote the reason to standard error")
+		return platform.WindowFactsRead{}, fmt.Errorf("window state: %s", ownedText(failure))
 	}
 	return platform.WindowFactsRead{Read: read, Order: order}, nil
 }
@@ -148,7 +149,12 @@ func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowF
 // WindowFactsFinish adds the order of the window, which the X server answers on the calling thread, to the facts that
 // WindowFactsBegin read.
 func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, error) {
-	return facts(spWindowFactsFinish(read.Read, read.Order), "window state")
+	var failure *byte
+	text := spWindowFactsFinish(read.Read, read.Order, &failure)
+	if text == nil {
+		return "", fmt.Errorf("window state: %s", ownedText(failure))
+	}
+	return facts(text, "window state")
 }
 
 // WindowOnScreen reports whether some part of the window is visible on screen: mapped, viewable, neither iconified nor withdrawn,
