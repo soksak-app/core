@@ -9,7 +9,7 @@
     "lib/pkgconfig/soksak-process-identity.pc"
   ],
   "scripts": {
-    "prepare": "make",
+    "prepare": "make prepare",
     "test": "node --test tests/package.test.mjs"
   },
   "os": [

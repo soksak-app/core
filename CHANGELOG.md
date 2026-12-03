@@ -4,7 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
-- F1792-1: `make install` installs the workspace for the platform of the machine and leaves out each project whose `os` field excludes it, so it passes on Linux.
+- F1792-1: The `prepare` of `native/darwin/process-identity` builds only on Darwin and states on any other system that the package declares os darwin, so the plain locked install passes on Linux; `scripts/install-platform.mjs` is removed and every CI job runs the same install.
 - F1791: A new object first reuses the components of the set; when none fits, the change decides a new component, declares it once and reuses it.
 - F1790: The development guidance states that every visible object is a component instance whose look comes from the design and that code invents no look; an object the design does not draw is composed from components and is not removed for that reason.
 - F1789: The design of the settings, the project home and the plugin pages is tracked as `docs/design/settings-projects-plugins.html`, and every citation of the design names that path.
