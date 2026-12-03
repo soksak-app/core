@@ -15,7 +15,7 @@ const objectFields = (properties = {}, required = Object.keys(properties)) => ({
 
 const catalog = {
   schema: 3,
-  layers: ['host', 'sidecar'],
+  layers: ['host', 'native', 'sidecar'],
   chains: { input: ['host.sidecar.request'] },
   budget: { lifecycle: { events: 1e12, bytes: 1e15 }, io: { events: 1e12, bytes: 1e15 } },
   events: {
@@ -25,6 +25,7 @@ const catalog = {
     'host.test.end': { layer: 'host', class: 'lifecycle', level: 'info', fields: objectFields({ name: { type: 'string' }, run: { type: 'string' }, result: { type: 'string' } }) },
     'host.window.event': { layer: 'host', class: 'lifecycle', level: 'info', fields: objectFields({ window: { type: 'string' }, kind: { type: 'string' } }) },
     'host.update.start': { layer: 'host', class: 'lifecycle', level: 'info', fields: objectFields() },
+    'native.workspace.notified': { layer: 'native', class: 'lifecycle', level: 'info', fields: objectFields({ name: { type: 'string' }, bundle: { type: ['string', 'null'] } }) },
     'log.policy': { layer: 'host', class: 'lifecycle', level: 'info', fields: objectFields({ source: { type: 'string' }, classes: { type: 'object' } }) },
     'host.record.<level>': { layer: 'host', class: 'lifecycle', level: ['error', 'info'], fields: objectFields({ where: { type: 'string' }, text: { type: 'string' } }) },
     'sidecar.record.<level>': { layer: 'sidecar', class: 'lifecycle', level: ['error', 'info'], fields: objectFields({ where: { type: 'string' }, text: { type: 'string' } }) },
@@ -38,6 +39,7 @@ const open = (role, boot, seq = 1) => event(seq, 'log.open', { schema: 3, pid: 3
 const start = (seq, name) => event(seq, 'host.test.start', { name, run: 'run-1' });
 const end = (seq, name, result = 'pass') => event(seq, 'host.test.end', { name, run: 'run-1', result });
 const failure = (seq, text) => event(seq, 'host.record.error', { where: 'place', text }, { level: 'error' });
+const workspace = (seq, name) => event(seq, 'native.workspace.notified', { name, bundle: null }, { layer: 'native' });
 const focus = (seq) => event(seq, 'host.window.event', { window: 'w', kind: 'focus' });
 
 /** A run folder with a configuration folder holding `files` (name to lines) and `marks` (records of marks.jsonl). */
@@ -87,7 +89,7 @@ test('a test whose range holds its expected events and only declared errors pass
     name: 't1', app: 'fixture', result: 'pass', boot: BOOT,
     from: { seq: 2, file: host, line: 2 }, to: { seq: 5, file: host, line: 5 },
     errors: [{ file: host, line: 4, text: 'error host place: cannot open: /x', declared: true }],
-    expected: [{ event: 'host.window.event', found: 1 }], missing: [],
+    expected: [{ event: 'host.window.event', found: 1 }], missing: [], sleeps: [],
   });
 });
 
@@ -100,6 +102,25 @@ test('an error in the range that the test did not declare is a finding with the 
   const [row] = judgment(folder).tests;
   assert.equal(row.result, 'fail');
   assert.deepEqual(row.errors.map(({ declared }) => declared), [false]);
+});
+
+test('a sleep of the system or of the displays in the range of a test is a finding that names it, and the row fails', (t) => {
+  const { folder, host } = fixture(t, {
+    files: { [`host-${BOOT}.jsonl`]: [open('host', BOOT), start(2, 't1'), workspace(3, 'NSWorkspaceWillSleepNotification'),
+      workspace(4, 'NSWorkspaceDidWakeNotification'), end(5, 't1'), start(6, 't2'), workspace(7, 'NSWorkspaceScreensDidSleepNotification'),
+      end(8, 't2'), start(9, 't3'), workspace(10, 'NSWorkspaceDidActivateApplicationNotification'), end(11, 't3')] },
+    marks: (mark) => [mark({ kind: 'start', boot: BOOT, seq: 2 }), mark({ kind: 'end', boot: BOOT, seq: 5 }),
+      mark({ kind: 'start', name: 't2', boot: BOOT, seq: 6 }), mark({ kind: 'end', name: 't2', boot: BOOT, seq: 8 }),
+      mark({ kind: 'start', name: 't3', boot: BOOT, seq: 9 }), mark({ kind: 'end', name: 't3', boot: BOOT, seq: 11 })],
+  });
+  assert.deepEqual(auditRun(catalog, folder), [
+    `${host}:3: test t1 of fixture ran while the system slept (NSWorkspaceWillSleepNotification), so its waits for frames and its times measured no work of the application`,
+    `${host}:7: test t2 of fixture ran while the displays slept (NSWorkspaceScreensDidSleepNotification), so its waits for frames and its times measured no work of the application`,
+  ]);
+  const rows = judgment(folder).tests;
+  assert.deepEqual(rows.map(({ result }) => result), ['fail', 'fail', 'pass']);
+  assert.deepEqual(rows[0].sleeps, [{ file: host, line: 3, name: 'NSWorkspaceWillSleepNotification' }]);
+  assert.deepEqual(rows[2].sleeps, []);
 });
 
 test('a test that omits an expected event fails with the missing name at its end mark', (t) => {

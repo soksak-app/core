@@ -16,6 +16,9 @@ import { catalogOf, eventFiles } from './check-events.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const KINDS = ['start', 'end', 'expect_error', 'expect_event'];
+// The notifications of the workspace (native.workspace.notified) that start a sleep of the system or of the displays. While either
+// sleeps, no window receives display frames, so a test whose range holds one measured no work of the application.
+const SLEEPS = { NSWorkspaceWillSleepNotification: 'the system', NSWorkspaceScreensDidSleepNotification: 'the displays' };
 
 /** The records of `marks.jsonl` with their line numbers. A record outside the form is an error that names the line. */
 function readMarks(folder) {
@@ -91,7 +94,7 @@ function casesOf(file, marks) {
   for (const mark of marks) {
     const key = `${mark.app}\0${mark.name}`;
     if (mark.kind === 'start') {
-      const made = { name: mark.name, app: mark.app, config: mark.config, run: mark.run, start: mark, end: null, patterns: [], expected: [], errors: [], found: new Map() };
+      const made = { name: mark.name, app: mark.app, config: mark.config, run: mark.run, start: mark, end: null, patterns: [], expected: [], errors: [], found: new Map(), sleeps: [] };
       cases.push(made);
       open.set(key, made);
       continue;
@@ -160,6 +163,9 @@ function judgeRun(catalog, folder) {
     for (const { file, process, entries } of parsed) {
       for (const entry of entries) {
         const isError = entry.event.level === 'error';
+        if (entry.event.event === 'native.workspace.notified' && Object.hasOwn(SLEEPS, entry.event.fields?.name)) {
+          for (const made of mine.filter((one) => inRange(one, process, entry))) made.sleeps.push({ file, line: entry.line, name: entry.event.fields.name });
+        }
         if (!isError && !expectedNames.has(entry.event.event)) continue;
         const inside = mine.filter((made) => inRange(made, process, entry));
         if (expectedNames.has(entry.event.event)) {
@@ -232,14 +238,18 @@ function judgeRun(catalog, folder) {
     const missing = made.expected.filter((name) => !made.found.has(name));
     const row = {
       name: made.name, app: made.app,
-      result: made.end !== null && missing.length === 0 && made.errors.every(({ declared }) => declared) ? 'pass' : 'fail',
+      result: made.end !== null && missing.length === 0 && made.sleeps.length === 0 && made.errors.every(({ declared }) => declared) ? 'pass' : 'fail',
       boot: made.boot,
       from: { seq: made.from.seq, file: made.from.file, line: made.from.line },
       to: made.to === null ? null : { seq: made.to.seq, file: made.to.file, line: made.to.line },
       errors: made.errors,
       expected: made.expected.map((event) => ({ event, found: made.found.get(event) ?? 0 })),
       missing,
+      sleeps: made.sleeps,
     };
+    for (const { file, line, name } of made.sleeps) {
+      findings.push(`${file}:${line}: test ${made.name} of ${made.app} ran while ${SLEEPS[name]} slept (${name}), so its waits for frames and its times measured no work of the application`);
+    }
     if (made.end === null) {
       findings.push(`${marksFile}:${made.start.line}: test ${made.name} of ${made.app} has a start mark and no end mark; its range ends with its file process ${made.fileEnd.name}`);
     } else if (missing.length > 0) {

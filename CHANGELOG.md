@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1774-140: The audit of a window run reports a sleep of the system or of the displays in the range of a test as a finding that names the test and fails its row, so a run that the machine slept through names that cause.
 - F1774-139: A stall dump leaves wailsv3 and mygo running: the Go host reads the settle state of the layout transactions as a step of the main thread, where the native read belongs; e2e/stall-dump-hosts checks it on every host.
 - F1779: `core.grid` reports the empty plane and no pane while the settings tab or the project home is in front, on every host.
 - F1778: The card count of the mygo status bar leaves out the side names, as the web hosts count.
