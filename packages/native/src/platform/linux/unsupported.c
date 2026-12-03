@@ -154,14 +154,10 @@ void main_sp_region_text(void *region, const char *utf8) { unsupported("main_sp_
 void main_sp_region_want_frame(void *region) { unsupported("main_sp_region_want_frame"); }
 
 // host_api_input.h
-int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down) {
-    unsupported("main_sp_input_key");
-}
 int main_sp_input_text(uintptr_t window, int phase, const char *text, long selection_start, long selection_length,
     long replacement_start, long replacement_length) {
     unsupported("main_sp_input_text");
 }
-void main_sp_input_virtual_end(const char *reason) { unsupported("main_sp_input_virtual_end"); }
 void surfaceUnwatchMouse(uintptr_t monitor) { unsupported("surfaceUnwatchMouse"); }
 uintptr_t surfaceWatchMouse(uintptr_t nsWindow, uintptr_t owner) { unsupported("surfaceWatchMouse"); }
 

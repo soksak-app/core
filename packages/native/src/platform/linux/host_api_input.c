@@ -81,3 +81,35 @@ void injectPointer(uintptr_t window, char *pointer, double x, double y, int phas
     hostRunOnMain(pointerOnMain, &call);
     free(pointer);
 }
+
+typedef struct {
+    uintptr_t window;
+    const char *key;
+    const char *text;
+    unsigned int modifiers;
+    bool down;
+    int result;
+} keyCall;
+
+static void keyOnMain(void *context) {
+    keyCall *call = context;
+    call->result = sp_input_key((void *)call->window, call->key, call->text, call->modifiers, call->down);
+}
+
+int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down) {
+    keyCall call = {window, key, text, modifiers, down, SP_INPUT_REJECTED};
+    hostRunOnMain(keyOnMain, &call);
+    return call.result;
+}
+
+static void virtualEndOnMain(void *context) { sp_input_virtual_end(context); }
+
+// A reason is required (docs/spec/exposure.md#methods); the binding rejects a request without one before it calls, so a NULL
+// reason is a defect of the binding, which ends the process with the name of the function.
+void main_sp_input_virtual_end(const char *reason) {
+    if (reason == NULL) {
+        fprintf(stderr, "main_sp_input_virtual_end requires a reason\n");
+        abort();
+    }
+    hostRunOnMain(virtualEndOnMain, (void *)reason);
+}

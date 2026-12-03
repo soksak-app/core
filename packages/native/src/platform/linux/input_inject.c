@@ -5,7 +5,8 @@
 //
 // A pointer event goes to the deepest shown GdkWindow of the toplevel at its point, as GDK routes the event of a person; a drag
 // and a release go to the GdkWindow of the press of their pointer and button, as the implicit grab of the X server routes a
-// person's gesture.
+// person's gesture. A key goes to the toplevel, which GTK gives to its focus widget, after the window became active: in an
+// application that is not really active the window becomes the virtual key window (input_virtual.h).
 #define _GNU_SOURCE
 #include "input_inject.h"
 
@@ -964,4 +965,179 @@ void sp_input_activate_at(void *window, double x, double y, sp_activate_done don
         }
     }
     activateWindow(window, target, false, done, context);
+}
+
+// The keyval of a key name of input.key (docs/spec/exposure.md#methods), or 0 for another name.
+static guint namedKey(const char *key) {
+    static const struct { const char *name; guint keyval; } keys[] = {
+        {"Enter", GDK_KEY_Return}, {"Tab", GDK_KEY_Tab}, {"Escape", GDK_KEY_Escape}, {"Backspace", GDK_KEY_BackSpace},
+        {"Delete", GDK_KEY_Delete}, {"Space", GDK_KEY_space}, {"ArrowLeft", GDK_KEY_Left}, {"ArrowRight", GDK_KEY_Right},
+        {"ArrowDown", GDK_KEY_Down}, {"ArrowUp", GDK_KEY_Up}, {"Home", GDK_KEY_Home}, {"End", GDK_KEY_End},
+        {"PageUp", GDK_KEY_Page_Up}, {"PageDown", GDK_KEY_Page_Down},
+    };
+    for (size_t index = 0; index < G_N_ELEMENTS(keys); index++) if (strcmp(keys[index].name, key) == 0) return keys[index].keyval;
+    return 0;
+}
+
+// The keyval of a text of exactly one character, or 0.
+static guint characterKey(const char *text) {
+    if (!g_utf8_validate(text, -1, NULL) || g_utf8_strlen(text, -1) != 1) return 0;
+    return gdk_unicode_to_keyval(g_utf8_get_char(text));
+}
+
+// The real modifier state of the modifiers of input.key: 1 Shift, 2 Control, 4 Option (Alt, which X binds to Mod1) and 8 Command
+// (Super, which the keymap of the display binds to a real modifier).
+static guint modifierState(GdkKeymap *keymap, unsigned modifiers) {
+    GdkModifierType state = 0;
+    if (modifiers & 1) state |= GDK_SHIFT_MASK;
+    if (modifiers & 2) state |= GDK_CONTROL_MASK;
+    if (modifiers & 4) state |= GDK_MOD1_MASK;
+    if (modifiers & 8) {
+        GdkModifierType super = GDK_SUPER_MASK;
+        gdk_keymap_map_virtual_modifiers(keymap, &super);
+        state |= super & ~(GDK_SUPER_MASK | GDK_HYPER_MASK | GDK_META_MASK);
+    }
+    return state;
+}
+
+// The keys of a window that a key made the virtual key window wait until its pages heard the active state (activateWindow), so the
+// page of the focus of the window has the focus when it receives the first key, as for a person who activates a window and then
+// types. The keys keep their order, and the result of each kept key is SP_INPUT_DELIVERED; the close of the window drops them.
+static GtkWindow *heldWindow;
+static gulong heldWindowDestroyed;
+static GQueue heldKeys = G_QUEUE_INIT;
+static unsigned heldActivation; // the activation whose answer releases the keys
+
+static void forgetHeldWindow(void) {
+    if (heldWindowDestroyed) g_signal_handler_disconnect(heldWindow, heldWindowDestroyed);
+    heldWindowDestroyed = 0;
+    heldWindow = NULL;
+    heldActivation++;
+}
+
+static void releaseKeys(void) {
+    forgetHeldWindow();
+    // A key can hold keys again while it runs, so each one leaves the queue before its delivery.
+    GQueue keys = heldKeys;
+    g_queue_init(&heldKeys);
+    for (GdkEvent *event; (event = g_queue_pop_head(&keys));) {
+        sp_input_virtual_deliver(event);
+        gdk_event_free(event);
+    }
+}
+
+static void heldWindowClosed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    (void)data;
+    heldWindowDestroyed = 0;
+    forgetHeldWindow();
+    g_queue_free_full(&heldKeys, (GDestroyNotify)gdk_event_free);
+    g_queue_init(&heldKeys);
+}
+
+// Every answer of the activation releases the keys: a page that did not hear the state, because the window lost it or a web view
+// ended, still receives the keys that the window took.
+static void keysActivated(void *context, sp_activate_result result, const char *frontmost) {
+    (void)result;
+    (void)frontmost;
+    if ((uintptr_t)context == heldActivation && heldWindow) releaseKeys();
+}
+
+static void holdKey(GtkWindow *window, GdkEvent *event) {
+    g_queue_push_tail(&heldKeys, event);
+    if (heldWindow == window) return;
+    heldWindow = window;
+    heldWindowDestroyed = g_signal_connect(window, "destroy", G_CALLBACK(heldWindowClosed), NULL);
+    sp_input_activate(window, keysActivated, (void *)(uintptr_t)heldActivation);
+}
+
+static sp_input_result keyInput(void *handle, const char *key, const char *text, unsigned modifiers, bool down, const char **why) {
+    *why = "";
+    if (!onMainThread() || !GTK_IS_WINDOW(handle) || !key) {
+        *why = "no window, no key or not the main thread";
+        return SP_INPUT_REJECTED;
+    }
+    GtkWindow *window = GTK_WINDOW(handle);
+    GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
+    if (!top || !windowShown(window)) {
+        *why = "the window is not shown";
+        return SP_INPUT_REJECTED;
+    }
+    if (text && !*text) text = NULL;
+    guint named = namedKey(key);
+    guint keyKeyval = named ? named : characterKey(key);
+    if (!keyKeyval) {
+        *why = "unknown key name";
+        return SP_INPUT_REJECTED;
+    }
+    if (named && text) {
+        *why = "a named key types no stated text";
+        return SP_INPUT_REJECTED;
+    }
+    guint textKeyval = 0;
+    if (text) {
+        textKeyval = characterKey(text);
+        if (!textKeyval) {
+            *why = "a key types one character on linux; a longer text is a step of a composition (input.text)";
+            return SP_INPUT_REJECTED;
+        }
+    }
+    GdkKeymap *keymap = gdk_keymap_get_for_display(gdk_window_get_display(top));
+    GdkKeymapKey *entries = NULL;
+    gint count = 0;
+    if (!gdk_keymap_get_entries_for_keyval(keymap, keyKeyval, &entries, &count) || count == 0) {
+        g_free(entries);
+        *why = "the keymap of the display has no key for the key name";
+        return SP_INPUT_REJECTED;
+    }
+    GdkKeymapKey entry = entries[0];
+    g_free(entries);
+    guint state = modifierState(keymap, modifiers);
+    // A character of the second level of its key, such as an upper case letter, is typed with Shift, as a person types it.
+    if (!named && entry.level % 2 == 1) state |= GDK_SHIFT_MASK;
+    guint keyval = textKeyval;
+    if (!keyval) {
+        GdkModifierType consumed;
+        gint level, group;
+        if (!gdk_keymap_translate_keyboard_state(keymap, entry.keycode, state, entry.group, &keyval, &group, &level, &consumed)) {
+            *why = "the keymap of the display translates no keyval for the key";
+            return SP_INPUT_REJECTED;
+        }
+    }
+    // The keys that wait for another window go first, in their order.
+    if (heldWindow && heldWindow != window) releaseKeys();
+    bool entering = !gtk_window_is_active(window);
+    if (entering && !sp_input_virtual_enter(window)) {
+        *why = "another window of the application is active";
+        return SP_INPUT_INACTIVE;
+    }
+    GdkEvent *event = gdk_event_new(down ? GDK_KEY_PRESS : GDK_KEY_RELEASE);
+    event->key.window = g_object_ref(top);
+    event->key.time = eventTime();
+    event->key.state = state;
+    event->key.keyval = keyval;
+    event->key.hardware_keycode = (guint16)entry.keycode;
+    event->key.group = (guint8)entry.group;
+    gunichar character = gdk_keyval_to_unicode(keyval);
+    char utf8[8] = {0};
+    if (character && !g_unichar_iscntrl(character)) g_unichar_to_utf8(character, utf8);
+    event->key.string = g_strdup(utf8);
+    event->key.length = (gint)strlen(utf8);
+    GdkDevice *keyboard = seatDevice(top, true);
+    if (keyboard) {
+        gdk_event_set_device(event, keyboard);
+        gdk_event_set_source_device(event, keyboard);
+    }
+    if (entering || heldWindow == window) {
+        holdKey(window, event);
+        return SP_INPUT_DELIVERED;
+    }
+    sp_input_virtual_deliver(event);
+    gdk_event_free(event);
+    return SP_INPUT_DELIVERED;
+}
+
+sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down) {
+    const char *why;
+    return keyInput(window, key, text, modifiers, down, &why);
 }
