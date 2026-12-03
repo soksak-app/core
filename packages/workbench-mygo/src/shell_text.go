@@ -99,7 +99,7 @@ func (s *Shell) chromeHeight() float32 {
 }
 
 // spaceRowHeight is the height of the row of the spaces: the space tab, the vertical padding above and below it and the line under the
-// row (settings-36 11.html, .ptabs). It grows with the frame factor and stays on whole pixels.
+// row (docs/design/settings-projects-plugins.html, .ptabs). It grows with the frame factor and stays on whole pixels.
 func (s *Shell) spaceRowHeight() float32 {
 	m := s.metrics
 	return float32(math.Round(float64(s.frameLength(m.spaceTabH) + 2*s.frameLength(m.spaceStripPadY) + s.palette.BorderWidth)))

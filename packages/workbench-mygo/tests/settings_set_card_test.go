@@ -179,7 +179,7 @@ func TestTheTextOfASetCardIsAsHighAsItsLineHeight(t *testing.T) {
 }
 
 // TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign checks the name of a set as the .set-n of the design: weight 600 at the text size of
-// the settings tab, 12.5 points, which the width of the name shows (design settings-36 11.html line 289, docs/spec/settings.md#sidebar-sets).
+// the settings tab, 12.5 points, which the width of the name shows (design docs/design/settings-projects-plugins.html line 289, docs/spec/settings.md#sidebar-sets).
 func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})
@@ -203,7 +203,7 @@ func TestTheNameOfASetCardIsTheSemiboldControlTextOfTheDesign(t *testing.T) {
 }
 
 // TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign checks the caption of a set without sections as the .c-desc of the design: the help text size
-// set-text-help at weight 400, one line of that size high (design settings-36 11.html line 267, docs/spec/settings.md#sidebar-sets).
+// set-text-help at weight 400, one line of that size high (design docs/design/settings-projects-plugins.html line 267, docs/spec/settings.md#sidebar-sets).
 func TestTheCaptionOfAnEmptySetIsTheHelpTextOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "sets"})

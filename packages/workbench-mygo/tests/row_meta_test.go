@@ -8,7 +8,7 @@ import (
 	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
-// The meta of a row is two lines, the space count and the date, right-aligned in one block (settings-36 11.html, .home-row__meta:
+// The meta of a row is two lines, the space count and the date, right-aligned in one block (docs/design/settings-projects-plugins.html, .home-row__meta:
 // text-align right, one block below the name line).
 func TestTheRowMetaIsTwoRightAlignedLines(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)

@@ -213,7 +213,7 @@ func TestASelectBoxASliderAndADebugSwitchChangeTheirSettings(t *testing.T) {
 	// The window is tall enough to show the whole general section, whose sidebar group holds the four sides and their order.
 	f.tester.SetSize(1200, 3200)
 	f.settle()
-	// The mode is a Select of the design (settings-36 11.html, type select), so it opens its options and a press takes one of them.
+	// The mode is a Select of the design (docs/design/settings-projects-plugins.html, type select), so it opens its options and a press takes one of them.
 	f.click("core.settings-tab.choice", "mode")
 	if err := f.tester.Click("밝음"); err != nil {
 		t.Fatalf("%v; the texts are %q", err, f.tester.Texts())
@@ -1211,7 +1211,7 @@ func TestTabSelectsTheTextOfTheSearchItReaches(t *testing.T) {
 	f.run("core.settings-tab.search", map[string]string{"query": "term"})
 	f.settle()
 	// The element before the search in the visual order is the last item of the nav, nav:browse (index 7 of core.settings-tab.nav,
-	// the item before the content of the page in the design, settings-36 11.html).
+	// the item before the content of the page in the design, docs/design/settings-projects-plugins.html).
 	f.run("core.focus.set", map[string]any{"name": "core.settings-tab.nav", "index": 7})
 	f.settle()
 	f.tester.Key(0, ui.KeyTab)

@@ -1,4 +1,4 @@
-// A pinned row of the project home shows its removal button with its pin, as the design launcher does (settings-36 11, .ln-ra.pinned).
+// A pinned row of the project home shows its removal button with its pin, as the design launcher does (docs/design/settings-projects-plugins.html, .ln-ra.pinned).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

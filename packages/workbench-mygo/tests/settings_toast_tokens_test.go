@@ -24,7 +24,7 @@ func settingsToastNode(f *shellFixture, text string) (ui.ElementNode, bool) {
 }
 
 // TestTheSettingsToastIsTheDesignToastTokens: the undo toast of the settings tab is the design's .c-toast, with the background bg4, the
-// border line2 and the gap of 8px between its text and its button (settings-36 11.html, .c-toast).
+// border line2 and the gap of 8px between its text and its button (docs/design/settings-projects-plugins.html, .c-toast).
 func TestTheSettingsToastIsTheDesignToastTokens(t *testing.T) {
 	f := newShell(t, acme())
 	f.run("core.settings.theme", map[string]any{"name": "midnight", "mode": "dark"})

@@ -1,4 +1,4 @@
-// The header of a card draws its bottom rule in the line colour of the palette in every seam mode, as the design .card-h does (settings-36 11.html).
+// The header of a card draws its bottom rule in the line colour of the palette in every seam mode, as the design .card-h does (docs/design/settings-projects-plugins.html).
 package workbench_test
 
 import (

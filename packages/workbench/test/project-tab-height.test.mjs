@@ -1,4 +1,4 @@
-// A project tab of the top bar is the design chip of 24px high (settings-36 11.html, .tchip in the .tb top bar), declared as the chrome metric project-chip-h.
+// A project tab of the top bar is the design chip of 24px high (docs/design/settings-projects-plugins.html, .tchip in the .tb top bar), declared as the chrome metric project-chip-h.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

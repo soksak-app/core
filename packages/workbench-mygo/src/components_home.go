@@ -9,7 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (settings-36 11.html, .ln and
+// drawHomeFrame draws the project home frame of width by height: the launcher column in a scroll area (docs/design/settings-projects-plugins.html, .ln and
 // .ln-in), whose last child is the key hint line, so the line scrolls with the list.
 // drawHomeStart draws the logo and the start line that asks where to start.
 func (s *Shell) drawHomeStart(c *ui.Context) {
@@ -64,7 +64,7 @@ func (s *Shell) drawHomeButtons(c *ui.Context) {
 }
 
 // drawHomeList draws the project list of the home as one list named by its declared label: a bordered card of the column's width, which holds the
-// group rows and the lines that stand in for them (settings-36 11.html, .ln-list).
+// group rows and the lines that stand in for them (docs/design/settings-projects-plugins.html, .ln-list).
 func (s *Shell) drawHomeList(c *ui.Context) {
 	m := s.metrics
 	ui.Column(c).FillWidth().Radius(m.homeListR).Border(s.palette.BorderWidth, s.palette.Rule).Background(s.palette.Card).Role(ui.RoleList).Label("프로젝트").Children(func() {
@@ -163,7 +163,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 		line.Background(s.palette.Bg4)
 	}
 	line.Children(func() {
-		// The mark is outside the open button, which holds the name only, as the design's .ln-name button does (settings-36 11.html).
+		// The mark is outside the open button, which holds the name only, as the design's .ln-name button does (docs/design/settings-projects-plugins.html).
 		s.drawMark(c, project.ID, project.Title)
 		ui.Column(c).FillWidth().MinWidth(0).Children(func() {
 			row := s.binder.Press(c, "core.home.open", "core.home.open", project.ID, projectParam{project.ID})
@@ -204,7 +204,7 @@ func (s *Shell) drawHomeRow(c *ui.Context, project projectRecord, selected, sepa
 }
 
 // drawMark draws the mark of a project id: the capital first letter of the name on the colour of the id, in the square and the corner
-// radius of the design (settings-36 11.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
+// radius of the design (docs/design/settings-projects-plugins.html, .p-ic). The plugin icon draws the same mark (projects.md#mark).
 func (s *Shell) drawMark(c *ui.Context, id, name string) {
 	m := s.metrics
 	letter := ""
@@ -218,7 +218,7 @@ func (s *Shell) drawMark(c *ui.Context, id, name string) {
 }
 
 // markColor is the colour of the mark of an id: the hue of markHue at the saturation and lightness of the design, converted from
-// HSL to RGB (settings-36 11.html, pIcon: hsl(hue 42% 42%)).
+// HSL to RGB (docs/design/settings-projects-plugins.html, pIcon: hsl(hue 42% 42%)).
 func markColor(id string, saturation, lightness float32) ui.Color {
 	chroma := (1 - math.Abs(2*float64(lightness)-1)) * float64(saturation)
 	hp := float64(markHue(id)) / 60
@@ -242,7 +242,7 @@ func markColor(id string, saturation, lightness float32) ui.Color {
 	return ui.Color{R: uint8(math.Round((r + m) * 255)), G: uint8(math.Round((g + m) * 255)), B: uint8(math.Round((b + m) * 255)), A: 255}
 }
 
-// markHue is the hue of an id in degrees: the hash of settings-36 11.html (pIcon), which folds the first UTF-16 code unit
+// markHue is the hue of an id in degrees: the hash of docs/design/settings-projects-plugins.html (pIcon), which folds the first UTF-16 code unit
 // of each code point of the id with the multiplier 31 modulo 360.
 func markHue(id string) int {
 	hue := 0
@@ -282,7 +282,7 @@ func (s *Shell) drawHomeRemove(c *ui.Context, project projectRecord) ui.Element 
 	return button
 }
 
-// drawHomeKeys draws the key hint line as the footer of the launcher (settings-36 11.html, .ln-foot): each key is a chip, and its
+// drawHomeKeys draws the key hint line as the footer of the launcher (docs/design/settings-projects-plugins.html, .ln-foot): each key is a chip, and its
 // label follows it, and the pairs are apart by home-foot-gap. Only the keys that the home binds are named.
 func (s *Shell) drawHomeKeys(c *ui.Context) {
 	m := s.metrics
@@ -304,7 +304,7 @@ func (s *Shell) uiButton(c *ui.Context, button ui.Element, label string, primary
 }
 
 // uiIconButton is uiButton with an icon before the label, when icon is not nil. The icon has the size act-icon, and the label
-// starts after the gap home-acts-gap (settings-36 11.html, .ln-acts .c-btn with its icon).
+// starts after the gap home-acts-gap (docs/design/settings-projects-plugins.html, .ln-acts .c-btn with its icon).
 func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, label string, primary bool) {
 	m := s.metrics
 	edge := s.palette.Edge
@@ -329,7 +329,7 @@ func (s *Shell) uiIconButton(c *ui.Context, button ui.Element, icon *ui.SVG, lab
 	})
 }
 
-// homeIcon is the declared icon name of the home, drawn in the stroke of the design (settings-36 11.html, .ico).
+// homeIcon is the declared icon name of the home, drawn in the stroke of the design (docs/design/settings-projects-plugins.html, .ico).
 func (s *Shell) homeIcon(name string) *ui.SVG {
 	return s.declaredIcon("0 0 16 16", fmt.Sprintf(`fill="none" stroke="currentColor" stroke-width="%g"`, s.metrics.homeIconStroke), s.options.Declared.Icons[name])
 }
@@ -345,7 +345,7 @@ func (s *Shell) drawHomeFrame(c *ui.Context, width, height float32, body func())
 	})
 }
 
-// homeHintColor is the colour of the text that asks for the path of the launcher row (settings-36 11.html, .ln-empty).
+// homeHintColor is the colour of the text that asks for the path of the launcher row (docs/design/settings-projects-plugins.html, .ln-empty).
 func (s *Shell) homeHintColor() ui.Color {
 	return s.palette.Fg2
 }

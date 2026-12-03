@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-// The core settings pages match the design (settings-36 11.html, mode 6) and the spec (docs/spec/settings.md, docs/spec/notifications.md):
+// The core settings pages match the design (docs/design/settings-projects-plugins.html, mode 6) and the spec (docs/spec/settings.md, docs/spec/notifications.md):
 // each test states the label, the description and the sections that one page declares.
 const core = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 

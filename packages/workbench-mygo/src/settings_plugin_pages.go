@@ -796,7 +796,7 @@ func (s *Shell) registryUpdated(row PluginRow) string {
 	return s.homeDay(*row.updatedDay)
 }
 
-// registryInfo are the rows Category, Author, Installs and Update of an uninstalled plugin, in the order of the design (settings-36 11.html, pluginPreviewC).
+// registryInfo are the rows Category, Author, Installs and Update of an uninstalled plugin, in the order of the design (docs/design/settings-projects-plugins.html, pluginPreviewC).
 func (s *Shell) registryInfo(item PluginRow) []settingsRow {
 	return []settingsRow{
 		{name: "분류", description: s.registryCategories(item)},

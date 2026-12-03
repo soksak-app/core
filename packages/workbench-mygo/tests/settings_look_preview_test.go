@@ -8,7 +8,7 @@ import (
 )
 
 // The look preview draws each sample line of its two cards with the text of the design: the terminal card shows its command line and its
-// count line, the browser card its address and its status line (settings-36 11.html, miniPreview; docs/spec/settings.md#pages).
+// count line, the browser card its address and its status line (docs/design/settings-projects-plugins.html, miniPreview; docs/spec/settings.md#pages).
 func TestTheLookPreviewDrawsTheSampleLinesOfTheDesign(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})
@@ -34,7 +34,7 @@ func labelNode(nodes []ui.ElementNode, label string) *ui.ElementNode {
 }
 
 // The name of the terminal line is the design's bold span, the dot is its accent span and the rest of the line is the body color
-// (settings-36 11.html, .card-b b and .card-b em; docs/spec/settings.md#pages).
+// (docs/design/settings-projects-plugins.html, .card-b b and .card-b em; docs/spec/settings.md#pages).
 func TestTheLookPreviewDrawsTheNameAndTheDotAsTheDesignSpans(t *testing.T) {
 	f := opened(t)
 	f.run("core.settings-tab.nav", map[string]any{"page": "look"})

@@ -1,4 +1,4 @@
-// The captions of a set card are the help text of the design (.c-desc of settings-36 11.html line 267): the size set-text-help and the
+// The captions of a set card are the help text of the design (.c-desc of docs/design/settings-projects-plugins.html line 267): the size set-text-help and the
 // color fg3. The empty and confirm captions take weight 400; the usage line stays inside .set-n (line 289), so it keeps the weight 600
 // of the name line. The rules are read from settings.css (docs/spec/settings.md#sidebar-sets).
 import assert from "node:assert/strict";

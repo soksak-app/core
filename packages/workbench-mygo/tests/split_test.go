@@ -424,7 +424,7 @@ func TestThePlaneHasTheGapOfThePage(t *testing.T) {
 	if got := terminal.X - (left.X + left.W); got != 12 {
 		t.Fatalf("the cards are %v apart, want 12", got)
 	}
-	// The plane holds the gutter on each side, which is 12 points with the default gap (settings-36 11.html, .cards padding).
+	// The plane holds the gutter on each side, which is 12 points with the default gap (docs/design/settings-projects-plugins.html, .cards padding).
 	if left.X != 12 {
 		t.Fatalf("the plane starts at %v, want 12", left.X)
 	}
@@ -783,7 +783,7 @@ func themeToken(t *testing.T, name, mode, token string) color.RGBA {
 }
 
 // The first row is a band of the card color with its edge under it, and the row of the spaces is the band bg1 with the line color under
-// it, as the design .ptabs draws it (settings-36 11.html), over the background of the stage.
+// it, as the design .ptabs draws it (docs/design/settings-projects-plugins.html), over the background of the stage.
 // At the seam (gap 0) the stage shares its top line with the line under the row of the spaces (docs/spec/settings.md#values), and the
 // focus ring of a focused card at the top of the plane colors that shared line, as it colors each line of the card.
 func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
@@ -850,7 +850,7 @@ func TestTheBarsOfTheWindowTakeTheCardColorOfTheTheme(t *testing.T) {
 }
 
 // The cards start under the title row and the row of the spaces, whose heights the page declares. The row of the spaces is the design strip
-// of .ptabs: the space tab, its padding above and below and the 1 point line under it (settings-36 11.html).
+// of .ptabs: the space tab, its padding above and below and the 1 point line under it (docs/design/settings-projects-plugins.html).
 func TestTheCardsStartUnderTheTwoRows(t *testing.T) {
 	declared, err := workbench.Declared()
 	if err != nil {
@@ -874,7 +874,7 @@ func TestTheCardsStartUnderTheTwoRows(t *testing.T) {
 
 // The tabs of the bars are chips over their bands, the card color of the title row and bg1 of the row of the spaces: the selected space
 // tab in acc-soft, a selected project in its own color, the
-// others with no fill over the band, and the close button stands inside the chip. An inactive tab has no fill, as the design of .ptab (settings-36 11.html)
+// others with no fill over the band, and the close button stands inside the chip. An inactive tab has no fill, as the design of .ptab (docs/design/settings-projects-plugins.html)
 // draws it, so the band shows through it.
 func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 	declared, err := workbench.Declared()
@@ -912,7 +912,7 @@ func TestATabOfABarIsAChipOverTheBand(t *testing.T) {
 			off = id
 		}
 	}
-	// The selected space tab takes acc-soft over the row bg1, as the design .ptab.on does (settings-36 11.html), not the rail at chip-on-mix.
+	// The selected space tab takes acc-soft over the row bg1, as the design .ptab.on does (docs/design/settings-projects-plugins.html), not the rail at chip-on-mix.
 	selected := tinted(f.palette().Bg1, f.palette().AccSoft)
 	selectedFill := color.RGBA{selected.R, selected.G, selected.B, 255}
 	if got, want := inside(f.box("core.space-tab", on)), selectedFill; !near(got, want) {

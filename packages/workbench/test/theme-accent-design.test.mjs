@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const chrome = JSON.parse(readFileSync(new URL("../workbench.json", import.meta.url), "utf8"));
 
-// The dark accent a and light accent al of each theme, as the design declares them (THEMES in settings-36 11.html).
+// The dark accent a and light accent al of each theme, as the design declares them (THEMES in docs/design/settings-projects-plugins.html).
 const DESIGN_ACCENT = {
   midnight: ["#7b82ff", "#4a50d0"], nord: ["#88c0d0", "#2d6b86"], solar: ["#e8742c", "#ad4d18"],
   forest: ["#d8a640", "#7f5c0e"], ember: ["#f08c42", "#a94c16"], slate: ["#c9ced6", "#3b414b"],

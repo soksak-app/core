@@ -81,7 +81,7 @@ test("every switch of the settings tab is the one Toggle of the component set", 
 
 // The back link is the design link .vs-link.bl-back: the icon settings-left and the text, in the accent color (the declared rail) at set-text-sm, with
 // set-back-pad-y above and below, set-back-gap between the icon and the text and set-back-space below it, and no border or fill
-// (settings-36 11.html; docs/spec/settings.md#plugin-page).
+// (docs/design/settings-projects-plugins.html; docs/spec/settings.md#plugin-page).
 test("the back link is the design link with the left icon in the accent color", async () => {
   await ctx.run("core.settings-tab.plugin", { plugin: "fixture" });
   const back = document.querySelector('#settingsTab [data-expose="core.settings-tab.back"]');

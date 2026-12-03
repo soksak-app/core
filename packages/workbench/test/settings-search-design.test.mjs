@@ -1,4 +1,4 @@
-// The search field of the settings is the design .c-search, .c-input and .c-kbd of settings-36 11.html (docs/spec/settings.md#controls).
+// The search field of the settings is the design .c-search, .c-input and .c-kbd of docs/design/settings-projects-plugins.html (docs/spec/settings.md#controls).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

@@ -39,7 +39,7 @@ func (f *shellFixture) nodeHasColor(node ui.ElementNode, want color.RGBA) bool {
 }
 
 // The help error under an empty name is drawn in the error token of the palette, as the design draws .set-help--err
-// (settings-36 11.html, docs/spec/settings.md#controls).
+// (docs/design/settings-projects-plugins.html, docs/spec/settings.md#controls).
 func TestTheBlankSetNameHelpErrorIsDrawnInTheErrorToken(t *testing.T) {
 	f := blankSetName(t)
 	lines := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.text-error")
@@ -53,7 +53,7 @@ func TestTheBlankSetNameHelpErrorIsDrawnInTheErrorToken(t *testing.T) {
 }
 
 // The border of an invalid field is the error token of the palette, as the design draws .set-input--invalid
-// (settings-36 11.html, docs/spec/settings.md#controls).
+// (docs/design/settings-projects-plugins.html, docs/spec/settings.md#controls).
 func TestTheInvalidSetNameBorderIsDrawnInTheErrorToken(t *testing.T) {
 	f := blankSetName(t)
 	lines := exposedNodesOf(f.tester.ElementTree(), "core.settings-tab.text-error")

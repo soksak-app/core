@@ -1,4 +1,4 @@
-// The header of a card is 28 points high, the design height of .card-h (settings-36 11.html).
+// The header of a card is 28 points high, the design height of .card-h (docs/design/settings-projects-plugins.html).
 package workbench_test
 
 import "testing"

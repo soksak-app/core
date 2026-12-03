@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The space strip pads its ends by 8 points, as the design .ptabs padding does (settings-36 11.html, .ptabs{padding:4px 8px}).
+// The space strip pads its ends by 8 points, as the design .ptabs padding does (docs/design/settings-projects-plugins.html, .ptabs{padding:4px 8px}).
 // Without a project column the strip starts at the left edge of the window, so the first tab starts at the padding.
 func TestTheSpaceStripPadsItsEndsAsTheDesign(t *testing.T) {
 	f := openedShell(t)
