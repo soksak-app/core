@@ -1,0 +1,86 @@
+// The main web view of a window and the observer of the layout transactions (host_api_webview.h, host_api_window.h,
+// host_api_layout.h). The window handle is the GtkWindow of the framework, and each function runs its body on the thread that
+// runs the default GLib main context through hostRunOnMain (main_thread_linux.h).
+#include "host_api_layout.h"
+#include "host_api_webview.h"
+#include "host_api_window.h"
+#include "host_callbacks.h"
+#include "main_thread_linux.h"
+#include "surface_layout_linux.h"
+#include "window_facts.h"
+#include "window_facts_linux.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+// Finds the web view of the framework in the widget tree of the window, depth first, internal children included.
+static void findWebview(GtkWidget *widget, gpointer data) {
+    WebKitWebView **found = data;
+    if (*found) return;
+    if (WEBKIT_IS_WEB_VIEW(widget)) {
+        *found = WEBKIT_WEB_VIEW(widget);
+        return;
+    }
+    if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), findWebview, data);
+}
+
+typedef struct {
+    GtkWindow *window;
+    bool dark;
+    bool configured;
+    char *failure;
+} windowCall;
+
+static void setMainWebviewOnMain(void *context) {
+    windowCall *call = context;
+    if (sp_window_main_webview(call->window)) return;
+    WebKitWebView *main = NULL;
+    if (GTK_IS_WINDOW(call->window)) gtk_container_forall(GTK_CONTAINER(call->window), findWebview, &main);
+    if (!main) {
+        call->failure = strdup("the window holds no main web view in its widget tree");
+        return;
+    }
+    const char *failure = NULL;
+    if (!sp_window_register_main(call->window, main, &failure)) call->failure = strdup(failure);
+}
+
+// The page draws on the background of the window: the web view draws no background of its own, as on macOS. GTK 3 has one theme
+// for the windows of a process, the GtkSettings of the screen, so the preference of the dark variant applies to the window
+// decorations and widgets of every window, and WebKitGTK derives prefers-color-scheme of its pages from the same theme.
+static void configureMainOnMain(void *context) {
+    windowCall *call = context;
+    WebKitWebView *main = sp_window_main_webview(call->window);
+    if (!main) return;
+    const GdkRGBA transparent = {0, 0, 0, 0};
+    webkit_web_view_set_background_color(main, &transparent);
+    g_object_set(gtk_widget_get_settings(GTK_WIDGET(call->window)), "gtk-application-prefer-dark-theme", call->dark, NULL);
+    call->configured = true;
+}
+
+static void layoutStartedOnWorker(void *window) { sp_host_callback_native_layout_started((uintptr_t)window); }
+static void layoutEndedOnWorker(void *window) { sp_host_callback_native_layout_ended((uintptr_t)window); }
+static void layoutStarted(GtkWindow *window) { hostRunOnWorker(layoutStartedOnWorker, window); }
+static void layoutEnded(GtkWindow *window) { hostRunOnWorker(layoutEndedOnWorker, window); }
+static void observeLayoutOnMain(void *context) {
+    (void)context;
+    sp_surface_layout_observe(layoutStarted, layoutEnded);
+}
+
+// The macOS implementation fits the main web view to the content view, which Wails makes 1pt smaller than the web view. A GTK
+// container allocates its child the area of its own allocation that the packing of the framework gives it, and the window
+// allocates its child its content area, so the size of the main web view follows the window on Linux without a correction.
+void nativeWindowPrepare(uintptr_t window) { (void)window; }
+
+bool nativeWindowConfigureMain(uintptr_t window, bool dark) {
+    windowCall call = {.window = (GtkWindow *)window, .dark = dark};
+    hostRunOnMain(configureMainOnMain, &call);
+    return call.configured;
+}
+
+char *nativeWindowSetMainWebview(uintptr_t window) {
+    windowCall call = {.window = (GtkWindow *)window};
+    hostRunOnMain(setMainWebviewOnMain, &call);
+    return call.failure;
+}
+
+void nativeLayoutObserve(void) { hostRunOnMain(observeLayoutOnMain, NULL); }

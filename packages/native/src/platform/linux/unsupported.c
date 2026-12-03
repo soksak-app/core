@@ -200,7 +200,6 @@ void main_surfaceLayoutCancelTicket(uintptr_t window, uint64_t ticket) { unsuppo
 bool main_surfaceLayoutCommit(uintptr_t window, uint64_t ticket) { unsupported("main_surfaceLayoutCommit"); }
 void main_surfaceLayoutInjectSettledFailure(void) { unsupported("main_surfaceLayoutInjectSettledFailure"); }
 void *nativeFunctionPresentation(uintptr_t present) { unsupported("nativeFunctionPresentation"); }
-void nativeLayoutObserve(void) { unsupported("nativeLayoutObserve"); }
 bool nativeWindowAfterDrawn(uintptr_t window, uint64_t ticket, uintptr_t callback) { unsupported("nativeWindowAfterDrawn"); }
 bool nativeWindowAfterPresentation(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowAfterPresentation"); }
 void nativeWindowAfterRefresh(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowAfterRefresh"); }
@@ -279,7 +278,6 @@ bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_
 void main_sp_window_focus_workbench(uintptr_t window) { unsupported("main_sp_window_focus_workbench"); }
 void main_sp_window_keys_decided(uintptr_t window) { unsupported("main_sp_window_keys_decided"); }
 void main_sp_window_keys_page_ended(uintptr_t window) { unsupported("main_sp_window_keys_page_ended"); }
-void *main_sp_window_main_webview(uintptr_t window) { unsupported("main_sp_window_main_webview"); }
 void main_sp_window_modal_hold(uintptr_t window) { unsupported("main_sp_window_modal_hold"); }
 void main_sp_window_modal_hold_end(uintptr_t window) { unsupported("main_sp_window_modal_hold_end"); }
 void *main_sp_window_native_view(uintptr_t window) { unsupported("main_sp_window_native_view"); }
@@ -306,8 +304,6 @@ void *nativeWebviewCreate(uintptr_t window, unsigned long long identifier, const
 void nativeWebviewEval(void *view, const char *script) { unsupported("nativeWebviewEval"); }
 void nativeWebviewHidden(void *view, bool hidden) { unsupported("nativeWebviewHidden"); }
 bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWebviewNavigate"); }
-bool nativeWindowConfigureMain(uintptr_t window, bool dark) { unsupported("nativeWindowConfigureMain"); }
-char *nativeWindowSetMainWebview(uintptr_t window) { unsupported("nativeWindowSetMainWebview"); }
 bool windowFileDrop(void *main, uintptr_t context) { unsupported("windowFileDrop"); }
 
 // host_api_window.h
@@ -329,9 +325,7 @@ bool main_sp_window_raise(uintptr_t window) { unsupported("main_sp_window_raise"
 long main_sp_window_refresh_rate(uintptr_t window) { unsupported("main_sp_window_refresh_rate"); }
 void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_release_dialogs"); }
 bool main_sp_window_reveal_after_load(uintptr_t window, char **error) { unsupported("main_sp_window_reveal_after_load"); }
-void main_sp_window_show(uintptr_t window) { unsupported("main_sp_window_show"); }
 void main_windowControls(uintptr_t window, double *out) { unsupported("main_windowControls"); }
-void main_windowResizeInstant(void) { unsupported("main_windowResizeInstant"); }
 bool main_windowSetTitlebarHeight(uintptr_t window, double height, char **failure) {
     unsupported("main_windowSetTitlebarHeight");
 }
@@ -344,7 +338,6 @@ void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupporte
 void *nativeWindowObserveCursor(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveCursor"); }
 void *nativeWindowObserveResponder(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveResponder"); }
 void *nativeWindowObserveSheet(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowObserveSheet"); }
-void nativeWindowPrepare(uintptr_t window) { unsupported("nativeWindowPrepare"); }
 
 // host_api_window_objects.h
 void countWhen(const sp_window_objects *expected, uintptr_t handle) { unsupported("countWhen"); }

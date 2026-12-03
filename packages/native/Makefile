@@ -690,6 +690,12 @@ NATIVE_LINUX_TESTS = main_thread_test \
   ui_queue_test \
   signals_test \
   x11_display_test \
+  window_set_main_webview_test \
+  window_configure_main_test \
+  window_prepare_test \
+  window_resize_instant_test \
+  window_show_test \
+  surface_layout_observe_test \
   unsupported_test \
   host_api_symbols_test \
   frame_clock_presentation_test
@@ -697,8 +703,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
 
-$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c tests/platform/linux/support/event_wait.c $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
-	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< tests/platform/linux/support/event_wait.c -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+$(LINUX_BUILD)/%_test: tests/platform/linux/%_test.c tests/platform/linux/support/event_wait.c tests/platform/linux/support/main_window.c $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< tests/platform/linux/support/event_wait.c tests/platform/linux/support/main_window.c -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
 
 # Builds the one Linux test executable TEST=<name>_test, as build-test of macOS does.
 build-test: $(LINUX_BUILD)/$(TEST)
