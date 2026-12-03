@@ -597,7 +597,12 @@ repeat_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat requires TEST=
 	case "$(PARALLEL)" in ''|*[!0-9]*|0) echo "repeat requires a positive PARALLEL" >&2; exit 2;; esac
 repeat_suite_arguments = case "$(COUNT)" in ''|*[!0-9]*|0) echo "repeat-suite requires a positive COUNT" >&2; exit 2;; esac
 
+# NATIVE_TEST_FOLDER holds the test executables of this system and NATIVE_SUITE lists its unit suite; repeat and repeat-suite run
+# them, and scripts/test/native-repeat.test.mjs reads both through make.
 ifneq ($(SYSTEM),Linux)
+NATIVE_TEST_FOLDER = $(BUILD)
+NATIVE_SUITE = $(NATIVE_TESTS)
+
 repeat: $(BUILD)/$(TEST)
 	@$(repeat_arguments)
 	@$(call repeat_runs,$(BUILD))
@@ -767,17 +772,24 @@ build-test: $(LINUX_BUILD)/$(TEST)
 	@case "$(TEST)" in *_test) ;; *) echo "build-test requires TEST=<name>_test" >&2; exit 2;; esac
 
 # xvfb-run starts one Xvfb display with a display number that no other server uses, runs the tests on it one at a time through
-# the test runner, and ends the server and removes its authority file when the runner ends.
+# the test runner, and ends the server and removes its authority file when the runner ends. xvfb-run writes the standard error
+# of its command to its standard output, so each rule passes the standard error of make as descriptor 3 and the command writes
+# its standard error there, as the rules of macOS do.
+linux_display = xvfb-run -a -s '-screen 0 1280x800x24' sh -c 'exec 2>&3; $(1)' 3>&2
+
 test: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
-	@xvfb-run -a -s '-screen 0 1280x800x24' node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS)
+	@$(call linux_display,node $(NATIVE_TEST_RUNNER) $(abspath $(LINUX_BUILD)) $(NATIVE_LINUX_TESTS))
+
+NATIVE_TEST_FOLDER = $(LINUX_BUILD)
+NATIVE_SUITE = $(NATIVE_LINUX_TESTS)
 
 # repeat and repeat-suite run every run on one Xvfb display that xvfb-run starts for the whole repeat, as test does; the copies of
 # one run of repeat share that display.
 repeat: $(LINUX_BUILD)/$(TEST)
 	@$(repeat_arguments)
-	@xvfb-run -a -s '-screen 0 1280x800x24' sh -c '$(call repeat_runs,$(LINUX_BUILD))'
+	@$(call linux_display,$(call repeat_runs,$(LINUX_BUILD)))
 
 repeat-suite: $(addprefix $(LINUX_BUILD)/,$(NATIVE_LINUX_TESTS))
 	@$(repeat_suite_arguments)
-	@xvfb-run -a -s '-screen 0 1280x800x24' sh -c '$(call repeat_suite_runs,$(LINUX_BUILD),$(NATIVE_LINUX_TESTS))'
+	@$(call linux_display,$(call repeat_suite_runs,$(LINUX_BUILD),$(NATIVE_LINUX_TESTS)))
 endif
