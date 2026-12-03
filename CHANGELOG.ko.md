@@ -5,6 +5,10 @@
 
 ## 2026-12-03
 - F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-20-5: end-to-end runner가 Linux에서 자기 Xvfb display와 session bus로 application을 시작하고, `make test-app-start-linux`가 `sok-tauriv2`가 시작해 ready가 되고 Control+Q로 종료하며 process를 남기지 않는지 검사한다.
+- F1798-20-5: Makefile의 `.PHONY` 목록이 `test-app-capture-input-close`와 `test-app-host-go`를 두 target으로 적는다.
+- F1798-30: 거부된 key 입력은 일반 거부 대신 native library가 주는 이유(`the window is not shown`, `unknown key name` 등)를 알린다.
+- F1798-20-7: Linux에서 keyboard 이동은 열린 left press의 release를 기다리고, host는 `sp_window_focus_webview`로 web view에 keyboard를 준다.
 - F1798-40: `packages/native`의 Linux `test`, `repeat`, `repeat-suite` target이 command의 보고를 macOS처럼 standard error에 쓰고, `native-repeat.test.mjs`가 system의 test folder와 unit suite를 Makefile에서 읽는다.
 - F1798-29: Linux native library의 stall watch check가 자기가 읽는 wait을 붙잡으므로 부하에서도 통과하고, `make -C packages/native repeat`과 `repeat-suite`가 Linux에서 실행된다.
 - F1798-36: comment language 검사가 `go.mod`와 `go.work`를 Go의 comment 문법으로 읽고, `go.work`의 comment는 영어다.

@@ -5,6 +5,10 @@
 
 ## 2026-12-03
 - F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
+- F1798-20-5: The end-to-end runner starts applications on Linux in an Xvfb display and a session bus of its own, and `make test-app-start-linux` checks that `sok-tauriv2` starts, becomes ready, quits with Control+Q and leaves no process.
+- F1798-20-5: The `.PHONY` list of the Makefile names `test-app-capture-input-close` and `test-app-host-go` as two targets.
+- F1798-30: A refused key input states the reason that the native library gives, such as `the window is not shown` or `unknown key name`, instead of a general refusal.
+- F1798-20-7: On Linux a move of the keyboard waits for the release of an open left press, and the host gives the keyboard to a web view through `sp_window_focus_webview`.
 - F1798-40: The Linux `test`, `repeat` and `repeat-suite` targets of `packages/native` write the reports of their command to standard error, as on macOS, and `native-repeat.test.mjs` reads the test folder and the unit suite of the system from the Makefile.
 - F1798-29: The stall watch check of the Linux native library holds the wait that it reads, so it passes under load, and `make -C packages/native repeat` and `repeat-suite` run on Linux.
 - F1798-36: The comment language check reads `go.mod` and `go.work` with the comment syntax of Go, and the comment of `go.work` is English.
