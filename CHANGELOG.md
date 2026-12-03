@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1780: Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work; this completes F1729.
 - F1781-1: Declare version 0.0.62.
 - F1774-142: A synthetic press or release is delivered while a person holds a button in another application; 1007 refuses it only while the application is active. The manual check `test-app:person-button-elsewhere` covers it.
 - F1774-141: The idle window check measures a span again when the spinning watch of HIToolbox, armed by an event of a person before the span, runs a turn in it; the rule of the check is `outsideEvents` with a unit test.

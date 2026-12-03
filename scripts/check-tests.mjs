@@ -20790,8 +20790,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1780",
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
+    expected: "Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work, and the checklist checks of core pass on the pinned kit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1697",
+    implementation: [{ file: "e2e/sidebar.test.mjs", symbol: 'await s.run("core.card.split", { card: own, side: "right", plugin: SECOND })' }],
+    tests: [{ file: "e2e/sidebar.test.mjs", id: "${app.name}: an inset sidebar stands inside its card and folds or resizes without changing the card" }],
+    expected: "The window checks of the sidebars, the settings, the project directory and the window sidebars split the start card with a card of their second plugin, because the start layout has one content card.",
+    levels: ["application"],
+  },
+  {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.20/soksak-kit-0.0.20.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -20987,7 +21001,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1352",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.20/soksak-kit-0.0.20.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],

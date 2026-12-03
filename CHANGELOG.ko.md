@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1780: core는 kit 0.0.21을 고정한다. 그 checklist check는 남은 일이 없는 active 항목을 거부한다. 이로써 F1729가 완료된다.
 - F1781-1: 버전 0.0.62를 선언한다.
 - F1774-142: 사람이 다른 애플리케이션에서 버튼을 누르고 있는 동안에도 synthetic press와 release를 전달한다. 1007은 애플리케이션이 active인 동안에만 거부한다. manual check `test-app:person-button-elsewhere`가 이를 확인한다.
 - F1774-141: idle window check는 구간 전 사람의 event가 건 HIToolbox spinning 감시가 구간 안에서 turn을 실행하면 구간을 다시 잰다. check의 규칙은 단위 테스트가 있는 `outsideEvents`다.
