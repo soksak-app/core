@@ -20790,6 +20790,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1783",
+    implementation: [{ file: "scripts/test/checklist.test.mjs", symbol: "- [~] G2 — task. Remains: tests." }],
+    tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist permits translated text and linked follow-up identifiers" }],
+    expected: "Each active item of the checklist test fixtures states its remaining work, and the checklist tests pass on the kit 0.0.21.",
+    levels: ["unit"],
+  },
+  {
     id: "F1780",
     implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],

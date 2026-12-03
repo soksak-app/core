@@ -402,7 +402,7 @@ test("inventory totals follow declared test additions without copied documentati
   const matrix = [{ capability: "unit", language: "js-ts", implementation: ["unit.js"], tests: ["*.test.mjs"], testLanguage: "js-ts" }];
   const original = auditInventory(["unit.js", "first.test.mjs"], matrix, () => "");
   const added = auditInventory(["unit.js", "first.test.mjs", "second.test.mjs"], matrix, () => "");
-  const checklist = "- [ ] F1 — pending\n  - [~] F1-1 — executing\n- [o] F2 — complete\n";
+  const checklist = "- [ ] F1 — pending\n  - [~] F1-1 — executing. Remains: tests.\n- [o] F2 — complete\n";
   assert.match(inventorySummary(original, checklist), /^1 tracks, 1 implementation files, 1 test files\./);
   assert.match(inventorySummary(added, checklist), /^1 tracks, 1 implementation files, 2 test files\./);
   assert.match(inventorySummary(added, checklist), /1 waiting, 1 active, 0 held, 1 complete, 0 closed \(3 total/);

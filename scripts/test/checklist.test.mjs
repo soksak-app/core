@@ -41,7 +41,7 @@ function check(t, english, korean, previous = "", retirement, files = {}) {
 }
 
 test("checklist permits translated text and linked follow-up identifiers", { timeout: 3000 }, (t) => {
-  const result = check(t, "- [o] G1 — done\n- [~] G1-1 — follow up\n", "- [o] G1 — 완료\n- [~] G1-1 — 후속\n");
+  const result = check(t, "- [o] G1 — done\n- [~] G1-1 — follow up. Remains: tests.\n", "- [o] G1 — 완료\n- [~] G1-1 — 후속 남은 것: 시험.\n");
   assert.equal(result.status, 0, result.stderr);
 });
 
@@ -103,7 +103,7 @@ test("documentation audit accepts dated history and identified builds in both tr
 test("checklist totals count every current state including nested rows", { timeout: 1000 }, () => {
   const source = [
     "- [ ] F1 — pending",
-    "  - [~] F1-1 — implementing; tests remain",
+    "  - [~] F1-1 — implementing. Remains: tests.",
     "  - [o] F1-2 — complete",
     "- [!] F2 — held. Cause: missing package. Retry when: the package is available.",
     "- [-] F3 — Closed: superseded by the current contract.",
@@ -129,19 +129,19 @@ test("checklist permits retiring a completed entry when paired changelogs record
     korean: "- 체크리스트 항목 `G1` 폐기: 프로젝트 작업이 아니라 에이전트 업무 규칙을 기록한 항목이었다.",
   };
   const previous = "- [o] G1 — procedural rule\n";
-  const result = check(t, "- [~] G2 — task\n", "- [~] G2 — 작업\n", previous, retirement);
+  const result = check(t, "- [~] G2 — task. Remains: tests.\n", "- [~] G2 — 작업 남은 것: 시험.\n", previous, retirement);
   assert.equal(result.status, 0, result.stderr);
 });
 
 test("completed checklist items cannot be removed without a paired retirement record", { timeout: 3000 }, (t) => {
-  const result = check(t, "- [~] G2 — task\n", "- [~] G2 — 작업\n", "- [o] G1 — completed\n");
+  const result = check(t, "- [~] G2 — task. Remains: tests.\n", "- [~] G2 — 작업 남은 것: 시험.\n", "- [o] G1 — completed\n");
   assert.notEqual(result.status, 0, "documentation audit accepted an undocumented removal");
   assert.match(result.stderr, /completed checklist item G1 must remain complete/);
 });
 
 test("open, active and blocked checklist items cannot be removed without a paired retirement record", { timeout: 3000 }, (t) => {
   for (const state of [" ", "~", "!"]) {
-    const result = check(t, "- [~] G2 — task\n", "- [~] G2 — 작업\n", `- [${state}] G1 — open work\n- [~] G2 — task\n`);
+    const result = check(t, "- [~] G2 — task. Remains: tests.\n", "- [~] G2 — 작업 남은 것: 시험.\n", `- [${state}] G1 — open work\n- [~] G2 — task. Remains: tests.\n`);
     assert.notEqual(result.status, 0, `documentation audit accepted the removal of a [${state}] item`);
     assert.match(result.stderr, /open checklist item G1 was removed; record its completion or closure, or retire it/);
   }
@@ -213,12 +213,12 @@ for (const [name, english, korean, expectedError] of [
 
 test("an item closed as not reproduced cannot reopen", { timeout: 3000 }, (t) => {
   const previous = "- [-] G1 — failed once. Not reproduced: three runs.\n";
-  const result = check(t, "- [~] G1 — failed again\n", "- [~] G1 — 다시 실패했다\n", previous);
+  const result = check(t, "- [~] G1 — failed again. Remains: tests.\n", "- [~] G1 — 다시 실패했다 남은 것: 시험.\n", previous);
   assert.notEqual(result.status, 0, "a closed item was reopened");
   assert.match(result.stderr, /closed checklist item G1 must remain closed/);
 });
 
-for (const updated of ["- [~] G1 — reopened\n", "- [~] G1-1 — replaced\n"]) {
+for (const updated of ["- [~] G1 — reopened. Remains: tests.\n", "- [~] G1-1 — replaced. Remains: tests.\n"]) {
   test(`checklist preserves completed scope: ${updated.trim()}`, { timeout: 3000 }, (t) => {
     const result = check(t, updated, updated, "- [o] G1 — completed\n");
     assert.notEqual(result.status, 0, "completed task was reopened or removed");
@@ -228,10 +228,10 @@ for (const updated of ["- [~] G1 — reopened\n", "- [~] G1-1 — replaced\n"]) 
 for (const [name, english, korean, reason] of [
   ["duplicate IDs", "- [o] G1 — one\n- [ ] G1 — two\n", "- [o] G1 — 하나\n- [ ] G1 — 둘\n", "duplicate"],
   ["invalid states", "- [x] G1 — done\n", "- [x] G1 — 완료\n", "invalid checklist state"],
-  ["different states", "- [o] G1 — done\n", "- [~] G1 — 작업\n", "checklist translations differ"],
+  ["different states", "- [o] G1 — done\n", "- [~] G1 — 작업 남은 것: 시험.\n", "checklist translations differ"],
   ["different ordering", "- [ ] G1 — first\n- [ ] G2 — second\n", "- [ ] G2 — 둘\n- [ ] G1 — 하나\n", "checklist translations differ"],
-  ["different nested states", "- [~] G1 — first\n  - [o] nested\n", "- [~] G1 — 하나\n  - [ ] 하위\n", "checklist translations differ"],
-  ["different nesting", "- [~] G1 — first\n  - [o] nested\n", "- [~] G1 — 하나\n- [o] 하위\n", "checklist translations differ"],
+  ["different nested states", "- [~] G1 — first. Remains: tests.\n  - [o] nested\n", "- [~] G1 — 하나 남은 것: 시험.\n  - [ ] 하위\n", "checklist translations differ"],
+  ["different nesting", "- [~] G1 — first. Remains: tests.\n  - [o] nested\n", "- [~] G1 — 하나 남은 것: 시험.\n- [o] 하위\n", "checklist translations differ"],
 ]) {
   test(`checklist rejects ${name}`, { timeout: 3000 }, (t) => {
     const result = check(t, english, korean);
@@ -264,7 +264,7 @@ test("a missing, reordered, or altered changelog translation fails", () => {
 });
 
 test("the documentation audit rejects a specification that cites a checklist ID", { timeout: 3000 }, (t) => {
-  const result = check(t, "- [~] G1 — task\n", "- [~] G1 — 작업\n", "", undefined, {
+  const result = check(t, "- [~] G1 — task. Remains: tests.\n", "- [~] G1 — 작업 남은 것: 시험.\n", "", undefined, {
     "docs/spec/fixture.md": "# Contract\n\n[한국어](fixture.ko.md)\n\nThe service reconnects at once (V5-106).\n",
     "docs/spec/fixture.ko.md": "# 계약\n\n[English](fixture.md)\n\n서비스는 즉시 다시 연결한다(V5-106).\n",
   });
@@ -284,7 +284,7 @@ test("a specification that cites a checklist ID is rejected", () => {
 
 test("check-docs fails on a conflict marker in a document or a source file and names the file and the line", { timeout: 5000 }, (t) => {
   const [open, close] = ["<".repeat(7), ">".repeat(7)];
-  const result = check(t, "- [~] G1 — task\n", "- [~] G1 — 작업\n", "", undefined, {
+  const result = check(t, "- [~] G1 — task. Remains: tests.\n", "- [~] G1 — 작업 남은 것: 시험.\n", "", undefined, {
     "guide.md": `one\n${open} HEAD\ntwo\n=======\nthree\n${close} main\n`,
     "guide.ko.md": "하나\n",
     "source.mjs": `const a = 1;\n${close} main\n`,
@@ -302,7 +302,7 @@ test("check-docs fails on a section reference of a source, a message or a text w
   // The fixture names its folder through `docs`, so this file holds no reference to a document of the repository.
   const docs = "docs";
   const guide = "# Guide\n\n## Test parity\n\n<a id=\"following\"></a>The view follows the files.\n";
-  const result = check(t, "- [~] G1 — task\n", "- [~] G1 — 작업\n", "", undefined, {
+  const result = check(t, "- [~] G1 — task. Remains: tests.\n", "- [~] G1 — 작업 남은 것: 시험.\n", "", undefined, {
     [`${docs}/guide.md`]: guide,
     [`${docs}/guide.ko.md`]: "# 안내\n\n## 테스트 동등성\n",
     "source.mjs": `// Runs each test (${docs}/guide.md#test-parity) and follows (${docs}/guide.md#following).\n`
@@ -322,7 +322,7 @@ test("check-docs fails on a section reference of a source, a message or a text w
 });
 
 test("check-docs reads a link after a backtick that no run of its block closes", { timeout: 5000 }, (t) => {
-  const result = check(t, "- [~] G1 — task\n", "- [~] G1 — 작업\n", "", undefined, {
+  const result = check(t, "- [~] G1 — task. Remains: tests.\n", "- [~] G1 — 작업 남은 것: 시험.\n", "", undefined, {
     "guide.md": "# Guide\n\n- The `open quote of an item.\n- The [runner](missing.md) and `a span` and ``a `quoted` span``.\n",
     "guide.ko.md": "# 안내\n",
   });
@@ -331,7 +331,7 @@ test("check-docs reads a link after a backtick that no run of its block closes",
 });
 
 test("check-docs passes a text that holds no conflict marker at the start of a line", { timeout: 5000 }, (t) => {
-  const result = check(t, "- [~] G1 — task\n", "- [~] G1 — 작업\n", "", undefined, { "heading.md": "Title\n=======\n", "heading.ko.md": "제목\n=======\n" });
+  const result = check(t, "- [~] G1 — task. Remains: tests.\n", "- [~] G1 — 작업 남은 것: 시험.\n", "", undefined, { "heading.md": "Title\n=======\n", "heading.ko.md": "제목\n=======\n" });
   assert.equal(result.status, 0, result.stderr);
 });
 
