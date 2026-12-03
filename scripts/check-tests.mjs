@@ -1549,6 +1549,29 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1298",
+    implementation: [
+      { file: "packages/host/go/src/main_test.go", symbol: "func runOnMainThread(task func()) {" },
+    ],
+    tests: [
+      { file: "packages/host/go/src/view_call_record_test.go", id: "TestAViewCreatedAfterAReloadRecordsTheAppliedTheme" },
+      { file: "packages/host/go/src/view_call_record_test.go", id: "TestARuntimeLogOfAnotherGenerationIsAnErrorNamingBoth" },
+    ],
+    expected: "The surface drawing, view theme and clone tests declare their contract cases, and the host audit of every CI host job passes.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1439",
+    implementation: [
+      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.1-prebuilt.tgz" },
+    ],
+    tests: [
+      { file: "scripts/test/pack-release-packages.test.mjs", id: "a dependency named by an address is held by the release file as its installed copy" },
+    ],
+    expected: "Every installation of window-check runs the fixed watcher, which the release file holds as its installed copy.",
+    levels: ["unit"],
+  },
+  {
     id: "F1298-2-1",
     implementation: [
       { file: "packages/host/rust/src/documents.rs", symbol: "pub fn capture_result(reply: &str) -> Result<CaptureResult, String> {" },
