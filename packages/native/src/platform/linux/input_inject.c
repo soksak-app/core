@@ -20,6 +20,7 @@
 
 #include "application_log.h"
 #include "input_virtual.h"
+#include "surface_layout_linux.h"
 #include "webview_input.h"
 #include "window_keyboard.h"
 
@@ -455,7 +456,9 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         // GDK gives the second and the third press of a person's double and triple click their own event types, from which
         // WebKitGTK takes the click count of the page event.
         GdkEventType type = clicks == 3 ? GDK_3BUTTON_PRESS : clicks == 2 ? GDK_2BUTTON_PRESS : GDK_BUTTON_PRESS;
-        // A press ends the wait of the keys of the window for the decision of the workbench, and the keys go before it.
+        // A press ends the open layout transactions and then the wait of the keys of the window for the decision of the workbench,
+        // and the keys go before it (window_keyboard.c).
+        sp_surface_layout_end_by_input();
         sp_window_keys_pressed(window);
         deliverButton(type, target, localX, localY, button, before);
         return SP_INPUT_DELIVERED;
@@ -1168,6 +1171,8 @@ sp_input_result sp_input_key(void *window, const char *key, const char *text, un
     GdkEvent *event;
     sp_input_result result = keyEvent(window, key, text, modifiers, down, &why, &event);
     if (result != SP_INPUT_DELIVERED) return result;
+    // A key down ends the open layout transactions before it waits or goes on, as a key down of the X server does.
+    if (down) sp_surface_layout_end_by_input();
     if (sp_window_keys_take(GTK_WINDOW(window), event, true, deliverWaitedKey)) return SP_INPUT_DELIVERED;
     result = deliverKey(GTK_WINDOW(window), event, &why);
     gdk_event_free(event);

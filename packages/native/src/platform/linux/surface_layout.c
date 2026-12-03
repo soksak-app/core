@@ -4,6 +4,7 @@
 #include "application_log.h"
 #include "event_ring.h"
 #include "observe.h"
+#include "window_keyboard.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,7 +27,8 @@ void sp_surface_layout_ended(GtkWindow *window) {
 
 // The sources of the deliveries that this file receives (observe.h): the paint of a window that ends a presentation wait, the
 // paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
-// waiting preparations of a window and the destroy of a window that has a transaction or a main page.
+// waiting preparations of a window, the destroy of a window that has a transaction or a main page and the transaction that a
+// press or a key down ended.
 static void registerSources(void) {
     static bool registered;
     if (registered) return;
@@ -37,6 +39,7 @@ static void registerSources(void) {
     sp_observe_counter("surface_layout.drawn_notice", SP_OBSERVE_COUNT, "the drawing notices of the main pages");
     sp_observe_counter("surface_layout.start_waiting", SP_OBSERVE_RECORD, "the turns that start the waiting preparations");
     sp_observe_counter("surface_layout.window_destroy", SP_OBSERVE_RECORD, "the destroys of windows with a layout state");
+    sp_observe_counter("surface_layout.input_end", SP_OBSERVE_RECORD, "the transactions that a press or a key down ended");
 }
 
 static double nowMs(void) { return (double)sp_mono_ns() / 1e6; }
@@ -184,6 +187,8 @@ static void drawnMarkedLayout(windowLayout *layout, uint64_t ticket);
 
 static void startLayout(layoutRequest *request) {
     observeDestroy(request->owner);
+    // The event function of GDK, which the keyboard installs, observes the press or key down that ends the transaction.
+    sp_window_input_watch();
     if (!layouts) layouts = g_hash_table_new(NULL, NULL);
     windowLayout *layout = layoutOf(request->owner);
     if (!layout) {
@@ -300,12 +305,62 @@ static void finishDeferredCommit(void *owner) {
     if (layout && layout->committing && layout->joins->len == 0) finishTransaction(owner);
 }
 
-// Ends every join of layout without a presentation and without a call.
-static void endViewJoins(windowLayout *layout) {
-    while (layout->joins->len > 0) detachJoin(g_ptr_array_index(layout->joins, 0));
+// Ends every join of layout without a presentation; with a reason, each join is told why, and without one it calls nothing.
+static void endViewJoins(windowLayout *layout, const char *reason) {
+    while (layout->joins->len > 0) {
+        viewJoin *join = g_ptr_array_index(layout->joins, 0);
+        if (detachJoin(join) && reason) join->ended(reason, join->context);
+    }
+}
+
+// The preparations whose transaction a press or a key down ended before their commit: the commit of each reports success once,
+// also after a newer preparation of the window started, because the press committed what the views had presented.
+typedef struct {
+    void *owner;
+    uint64_t ticket;
+} inputEnd;
+
+static GArray *inputEnds;
+
+static void recordInputEnd(void *owner, uint64_t ticket) {
+    if (!inputEnds) inputEnds = g_array_new(FALSE, FALSE, sizeof(inputEnd));
+    inputEnd end = {owner, ticket};
+    g_array_append_val(inputEnds, end);
+}
+
+// Removes the records of owner; with exact, only the one of ticket. Returns whether one was removed.
+static bool takeInputEnd(void *owner, bool exact, uint64_t ticket) {
+    bool taken = false;
+    for (guint at = 0; inputEnds && at < inputEnds->len;) {
+        inputEnd *end = &g_array_index(inputEnds, inputEnd, at);
+        if (end->owner != owner || (exact && end->ticket != ticket)) {
+            at++;
+            continue;
+        }
+        g_array_remove_index(inputEnds, at);
+        taken = true;
+    }
+    return taken;
+}
+
+void sp_surface_layout_end_by_input(void) {
+    if (!layouts || g_hash_table_size(layouts) == 0) return;
+    GList *open = g_hash_table_get_values(layouts);
+    for (GList *item = open; item; item = item->next) {
+        windowLayout *layout = item->data;
+        void *owner = layout->owner;
+        // silent: a join that a preceding end told can cancel the transaction of another window, which then has nothing to end.
+        if (layoutOf(owner) != layout) continue;
+        sp_observe_delivered("surface_layout.input_end");
+        endViewJoins(layout, "input");
+        if (!layout->committing) recordInputEnd(owner, layout->preparation);
+        finishTransaction(owner);
+    }
+    g_list_free(open);
 }
 
 bool surfaceLayoutCommit(void *owner, uint64_t ticket) {
+    if (takeInputEnd(owner, true, ticket)) return true;
     windowLayout *layout = layoutOf(owner);
     if (!layout || ticket != layout->preparation || layout->committing) return false;
     if (layout->joins->len > 0) {
@@ -319,23 +374,25 @@ bool surfaceLayoutCommit(void *owner, uint64_t ticket) {
 bool surfaceLayoutIsPreparing(void *owner) { return layoutOf(owner) != NULL; }
 
 void surfaceLayoutCancel(void *owner) {
+    takeInputEnd(owner, false, 0);
     refuseStarting(owner, false, 0);
     windowLayout *layout = layoutOf(owner);
     if (layout) {
         refuseWaiting(layout, false, 0);
-        endViewJoins(layout);
+        endViewJoins(layout, NULL);
         finishTransaction(owner);
     }
     releaseSettled();
 }
 
 void surfaceLayoutCancelTicket(void *owner, uint64_t ticket) {
+    takeInputEnd(owner, true, ticket);
     refuseStarting(owner, true, ticket);
     windowLayout *layout = layoutOf(owner);
     if (layout) {
         refuseWaiting(layout, true, ticket);
         if (layout->preparation == ticket) {
-            endViewJoins(layout);
+            endViewJoins(layout, NULL);
             finishTransaction(owner);
         }
     }

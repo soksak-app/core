@@ -15,6 +15,7 @@
 
 #include "application_log.h"
 #include "event_ring.h"
+#include "surface_layout_linux.h"
 #include "window_facts.h"
 
 // One key that waits: the event and the function that gives it to its window.
@@ -108,10 +109,14 @@ static void deliverPerson(GtkWindow *window, GdkEvent *event) {
     gtk_main_do_event(event);
 }
 
-// The event function of GDK while a key wait exists in the process: a key event of a window whose keys wait waits, and a press of a
-// window ends the decision that its keys wait for before the press goes on.
+// The event function of GDK once a key wait or a layout transaction existed in the process: a press or a key down first ends the
+// open layout transactions, a key event of a window whose keys wait then waits, and a press of a window ends the decision that its
+// keys wait for before the press goes on. The end of the transactions comes first, so the keys that a press releases and the press
+// itself go to the widgets under the committed layout. A key release and the second and third press events of a click end no
+// transaction: a key release continues the action of its key down, and GDK reports a GDK_BUTTON_PRESS before each of the others.
 static void keyboardEvent(GdkEvent *event, gpointer data) {
     (void)data;
+    if (event->type == GDK_KEY_PRESS || event->type == GDK_BUTTON_PRESS) sp_surface_layout_end_by_input();
     switch (event->type) {
     case GDK_KEY_PRESS:
     case GDK_KEY_RELEASE: {
@@ -135,7 +140,7 @@ static void keyboardEvent(GdkEvent *event, gpointer data) {
     gtk_main_do_event(event);
 }
 
-static void watchKeys(void) {
+void sp_window_input_watch(void) {
     if (watching) return;
     watching = true;
     gdk_event_handler_set(keyboardEvent, NULL, NULL);
@@ -184,7 +189,7 @@ static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
 }
 
 static windowKeyboard *openWait(GtkWindow *window) {
-    watchKeys();
+    sp_window_input_watch();
     windowKeyboard *keyboard = keyboardOf(window, true);
     keyboard->waiting = true;
     return keyboard;

@@ -43,11 +43,19 @@ void sp_surface_layout_begin(GtkWindow *owner, uint64_t ticket, sp_surface_layou
 
 // Joins the web view view to the open transaction of owner with ticket, as surfaceLayoutJoinViewEnds of the macOS implementation
 // does: the commit of the transaction waits until the view presents (its presentation update) or the join is abandoned. ended(NULL)
-// runs once when the view presents; an abandon or a cancel ends the join without a call. Returns false when no transaction of
-// owner with ticket is open or its commit has begun.
+// runs once when the view presents, and ended("input") once when a press or a key down ends the transaction first; an abandon or a
+// cancel ends the join without a call. Returns false when no transaction of owner with ticket is open or its commit has begun.
 typedef void (*sp_surface_layout_join_ended)(const char *reason, void *context);
 bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebView *view, sp_surface_layout_join_ended ended,
     void *context);
+
+// A press or a key down of the process ends every open transaction at once, as the end of the hold by input of the macOS
+// implementation does: each join that has not presented ends with the reason input, and the transaction ends. A later commit of a
+// preparation whose commit had not begun reports success once, also after a newer preparation of the window started. The event
+// function of GDK (window_keyboard.c) and the injection of a press or a key down (input_inject.c) call it before the event goes
+// on and before the keys that wait for the decision of the workbench go, so GTK delivers those keys and the press to the widgets
+// under the layout that the end committed.
+void sp_surface_layout_end_by_input(void);
 
 // Ends the join of the web view view in the open transaction of owner without a presentation; the join calls nothing afterward.
 // Returns false when the view has no open join of owner.

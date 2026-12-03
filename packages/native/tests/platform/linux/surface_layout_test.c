@@ -2,7 +2,8 @@
 // packages/native/src/platform/linux/surface_layout_linux.h): preparations start, extend, wait and commit by window; a joined
 // view defers the commit until it presents or its join is abandoned; cancels refuse waiting preparations; the drawing notice of
 // the main page ends the drawing presentation; the settled wait waits for the end of the transaction of its window; the refresh
-// wait follows the frame clock of the window; and the destroy of a window ends what it held.
+// wait follows the frame clock of the window; a press or a key down of a person or of an injection ends the open transactions;
+// and the destroy of a window ends what it held.
 //
 // The main page of the checked window moves a box in every animation frame, so a rendering update is in flight when a DOM change
 // starts, the state in which the after-paint after a script reply does not show the change
@@ -12,6 +13,7 @@
 #include "host_api_layout.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
+#include "input_inject.h"
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "observe.h"
@@ -96,6 +98,46 @@ typedef struct {
 static bool counted(void *context) {
     countWait *wait = context;
     return sp_observe_count(wait->source) >= wait->count;
+}
+
+// Puts an event of a person into the event queue of GDK, from which the event function of the library takes it, as it takes an
+// event that GDK reads from the X server: a key event of the left Shift key or a press or release of the first button at the
+// point 10, 10 of the content of window.
+static void putPersonEvent(GtkWindow *window, GdkEventType type) {
+    GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(window));
+    GdkDisplay *display = gdk_window_get_display(surface);
+    GdkSeat *seat = gdk_display_get_default_seat(display);
+    GdkEvent *event = gdk_event_new(type);
+    if (type == GDK_KEY_PRESS || type == GDK_KEY_RELEASE) {
+        GdkKeymapKey *keys = NULL;
+        gint count = 0;
+        if (!gdk_keymap_get_entries_for_keyval(gdk_keymap_get_for_display(display), GDK_KEY_Shift_L, &keys, &count) ||
+            count == 0) {
+            fprintf(stderr, "FAIL: the keymap of the display has no left Shift key\n");
+            exit(1);
+        }
+        event->key.window = g_object_ref(surface);
+        event->key.time = GDK_CURRENT_TIME;
+        event->key.keyval = GDK_KEY_Shift_L;
+        event->key.hardware_keycode = (guint16)keys[0].keycode;
+        event->key.is_modifier = 1;
+        g_free(keys);
+        gdk_event_set_device(event, gdk_seat_get_keyboard(seat));
+    } else {
+        event->button.window = g_object_ref(surface);
+        event->button.time = GDK_CURRENT_TIME;
+        event->button.button = 1;
+        event->button.x = 10;
+        event->button.y = 10;
+        gdk_event_set_device(event, gdk_seat_get_pointer(seat));
+    }
+    gdk_display_put_event(display, event);
+    gdk_event_free(event);
+}
+
+static bool queueDispatched(void *context) {
+    (void)context;
+    return !gdk_events_pending();
 }
 
 static double nowMs(void) {
@@ -229,6 +271,54 @@ int main(int argc, char **argv) {
           "the cancel of the window refuses its waiting preparation and ends its transaction");
     main_surfaceLayoutCancel(window);
     check(!surfaceLayoutIsPreparing(main.window), "the cancel of a window without a transaction changes nothing");
+
+    // A press or a key down ends every open transaction at once: a join that has not presented ends with the reason input, a
+    // preparation whose commit had not begun commits once afterward, and a key release ends nothing.
+    nativeWindowLayoutBegin(window, 320, 60);
+    check(nativeWindowJoinView(window, 320, view, 61), "the input fixture joins a view before its commit");
+    nativeWindowLayoutBegin(otherWindow, 420, 62);
+    check(answers[60].allowed && answers[62].allowed, "the input fixture opens a transaction in each window");
+    putPersonEvent(main.window, GDK_KEY_RELEASE);
+    eventWait("the key release of a person is dispatched", queueDispatched, NULL);
+    check(surfaceLayoutIsPreparing(main.window) && surfaceLayoutIsPreparing(other.window), "a key release ends no transaction");
+    unsigned long long inputEnds = sp_observe_count("surface_layout.input_end");
+    ended = endedCount;
+    putPersonEvent(main.window, GDK_KEY_PRESS);
+    countWait keyEnd = {"surface_layout.input_end", inputEnds + 2};
+    eventWait("the key down of a person ends the transactions", counted, &keyEnd);
+    check(!surfaceLayoutIsPreparing(main.window) && !surfaceLayoutIsPreparing(other.window) && endedCount == ended + 2,
+          "the key down of a person ends the transaction of every window");
+    check(answers[61].calls == 1 && answers[61].text && strcmp(answers[61].text, "input") == 0,
+          "the join that had not presented ends with the reason input");
+    nativeWindowLayoutBegin(window, 321, 63);
+    check(answers[63].allowed && main_surfaceLayoutCommit(window, 320) && !main_surfaceLayoutCommit(window, 320),
+          "the commit of a preparation that input ended succeeds once after a newer preparation started");
+    check(main_surfaceLayoutCommit(window, 321) && main_surfaceLayoutCommit(otherWindow, 420),
+          "the newer preparation and the preparation of the other window commit");
+    putPersonEvent(main.window, GDK_KEY_RELEASE);
+    eventWait("the key release of the fixture is dispatched", queueDispatched, NULL);
+
+    nativeWindowLayoutBegin(window, 322, 64);
+    check(nativeWindowJoinView(window, 322, view, 65) && main_surfaceLayoutCommit(window, 322),
+          "the press fixture defers its commit");
+    inputEnds = sp_observe_count("surface_layout.input_end");
+    putPersonEvent(main.window, GDK_BUTTON_PRESS);
+    putPersonEvent(main.window, GDK_BUTTON_RELEASE);
+    countWait pressEnd = {"surface_layout.input_end", inputEnds + 1};
+    eventWait("the press of a person ends the transaction", counted, &pressEnd);
+    check(!surfaceLayoutIsPreparing(main.window) && answers[65].calls == 1 && answers[65].text &&
+              strcmp(answers[65].text, "input") == 0,
+          "the press of a person ends a deferred commit and its join with the reason input");
+    check(!main_surfaceLayoutCommit(window, 322), "a commit that had begun before the press does not commit again");
+    eventWait("the press of the fixture is dispatched", queueDispatched, NULL);
+
+    nativeWindowLayoutBegin(window, 323, 66);
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false) == SP_INPUT_DELIVERED && surfaceLayoutIsPreparing(main.window),
+          "an injected key release ends no transaction");
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, true) == SP_INPUT_DELIVERED && !surfaceLayoutIsPreparing(main.window),
+          "an injected key down ends the transaction in its call");
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false) == SP_INPUT_DELIVERED, "the injected key rises");
+    check(main_surfaceLayoutCommit(window, 323), "the commit of the preparation that the injected key ended succeeds");
 
     // The drawing presentation of a preparation waits for the drawing notice of the page and ends at the paint after the next
     // animation frame; a notice of the open preparation makes a later preparation wait for its commit.
