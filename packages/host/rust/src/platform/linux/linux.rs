@@ -1,11 +1,11 @@
 //! The Linux implementation.
 //!
-//! The window, notification, quit request, memory pressure, appearance, event ring, stall watch and core root functions call the
-//! shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and X11) through the functions of its host
-//! API declaration (`host_api.json`), as the Go host library calls the library on macOS (docs/spec/hosts.md#linux-state). The local
-//! endpoint is a Unix domain socket, and the private files, the process entries, the termination signals and the fatal signal
-//! records use the POSIX interfaces of Linux. Every other function returns a "not implemented on linux" error from unsupported
-//! before it calls the library, whose functions of those operations end the process.
+//! The window, window facts, still capture, notification, quit request, memory pressure, appearance, event ring, stall
+//! watch and core root functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
+//! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
+//! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
+//! termination signals and the fatal signal records use the POSIX interfaces of Linux. Every other function returns a "not
+//! implemented on linux" error from unsupported before it calls the library, whose functions of those operations end the process.
 
 use std::fs::Metadata;
 use std::path::Path;
@@ -27,6 +27,9 @@ use super::{
 mod application_appearance;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
+#[cfg(feature = "diagnostics")]
+#[path = "capture.rs"]
+mod capture;
 #[cfg(test)]
 #[path = "callback_handlers_test.rs"]
 mod callback_handlers_test;
@@ -82,6 +85,13 @@ mod webview;
 mod window;
 
 pub use display::check_display;
+
+/// Releases the native facts of a window facts read that was dropped unfinished.
+impl Drop for super::WindowFactsRead {
+    fn drop(&mut self) {
+        window::release_facts(self);
+    }
+}
 
 /// The Linux platform implementation.
 pub struct Linux;
@@ -195,19 +205,19 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {
-        unsupported::window_numbers(window)
+        window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         unsupported::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
-        unsupported::window_facts_begin(window)
+        window::facts_begin(window)
     }
     fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
-        unsupported::window_facts_finish(read)
+        window::facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
-        unsupported::window_on_screen(window)
+        window::on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
         unsupported::window_refresh_rate(window)
@@ -728,7 +738,7 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
-        unsupported::capture_still(window_number, path)
+        capture::still(window_number, path)
     }
     #[cfg(feature = "diagnostics")]
     fn delivered_notifications(&self, done: Box<dyn FnOnce(String) + Send>) -> Result<(), String> {

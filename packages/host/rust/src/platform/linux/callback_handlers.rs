@@ -98,7 +98,6 @@ mod unbound {
         delivered_notifications(usize, *mut c_char);
         input_reference_reply(usize, *mut c_char, *mut c_char);
         process_exit_answered(usize, bool);
-        capture_answered(usize, c_long, *mut c_char);
     }
 }
 
@@ -158,5 +157,5 @@ callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLB
     delivered_notifications: fn(usize, *mut c_char) = unbound::delivered_notifications;
     input_reference_reply: fn(usize, *mut c_char, *mut c_char) = unbound::input_reference_reply;
     process_exit_answered: fn(usize, bool) = unbound::process_exit_answered;
-    capture_answered: fn(usize, c_long, *mut c_char) = unbound::capture_answered;
+    capture_answered: fn(usize, c_long, *mut c_char) = super::capture::answered;
 });

@@ -1,0 +1,69 @@
+//! Tests of the Linux module of the host library (src/platform/linux/) against the shared native library on an X11 display. GTK and
+//! the library run on the main thread of the process, so this target runs its tests there through the runner of tests/support, one
+//! test per process. The target exists on every system, because Cargo declares a test target for all of them, and holds its tests
+//! only on Linux, where xvfb-run gives it the display.
+
+use soksak_host_test_support::main_thread::{self, MainTest};
+
+#[cfg(target_os = "linux")]
+#[path = "capture_test.rs"]
+mod capture_test;
+#[cfg(target_os = "linux")]
+#[path = "gtk_window.rs"]
+mod gtk_window;
+#[cfg(target_os = "linux")]
+#[path = "window_test.rs"]
+mod window_test;
+
+/// Starts GTK on the main thread and runs one test.
+#[cfg(target_os = "linux")]
+fn on_display(test: fn() -> Result<(), String>) -> Result<(), String> {
+    gtk_window::start()?;
+    test()
+}
+
+/// The tests of the window facts, the on-screen state and the window numbers.
+#[cfg(target_os = "linux")]
+fn window_tests() -> Vec<MainTest> {
+    vec![
+        ("the_facts_of_a_window_are_read_in_two_parts", || {
+            on_display(window_test::the_facts_of_a_window_are_read_in_two_parts)
+        }),
+        ("a_window_is_on_screen_while_it_is_shown", || {
+            on_display(window_test::a_window_is_on_screen_while_it_is_shown)
+        }),
+        (
+            "the_window_numbers_name_the_window_and_its_transient_windows",
+            || {
+                on_display(
+                    window_test::the_window_numbers_name_the_window_and_its_transient_windows,
+                )
+            },
+        ),
+    ]
+}
+
+/// The tests of the still capture.
+#[cfg(target_os = "linux")]
+fn capture_tests() -> Vec<MainTest> {
+    vec![(
+        "a_still_off_the_main_thread_writes_the_image_of_the_window",
+        || on_display(capture_test::a_still_off_the_main_thread_writes_the_image_of_the_window),
+    )]
+}
+
+/// The tests of the target.
+#[cfg(target_os = "linux")]
+fn tests() -> Vec<MainTest> {
+    [window_tests(), capture_tests()].concat()
+}
+
+/// Another system has no tests in this target.
+#[cfg(not(target_os = "linux"))]
+fn tests() -> Vec<MainTest> {
+    Vec::new()
+}
+
+fn main() {
+    main_thread::run(&tests());
+}

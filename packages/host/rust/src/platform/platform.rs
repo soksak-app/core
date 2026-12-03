@@ -106,10 +106,10 @@ impl Drop for StopWatch {
 /// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
 /// dropped unfinished releases its native facts.
 #[cfg_attr(
-    not(target_os = "macos"),
+    windows,
     expect(
         dead_code,
-        reason = "only the macOS implementation reads the window facts"
+        reason = "only the macOS and Linux implementations read the window facts"
     )
 )]
 pub struct WindowFactsRead {

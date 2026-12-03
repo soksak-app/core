@@ -4,8 +4,6 @@
 use std::path::Path;
 
 use crate::framework::PlatformWebview;
-#[cfg(feature = "diagnostics")]
-use crate::framework::Window;
 use serde_json::Value;
 
 use super::super::{
@@ -505,18 +503,6 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn window_facts_begin(_window: Handle) -> Result<super::super::WindowFactsRead, String> {
-    missing("window state")
-}
-
-pub fn window_facts_finish(_read: super::super::WindowFactsRead) -> Result<Value, String> {
-    missing("window state")
-}
-
-pub fn window_on_screen(_window: Handle) -> Result<bool, String> {
-    missing("window on screen")
-}
-
 pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
     missing("window refresh rate")
 }
@@ -609,11 +595,6 @@ pub fn input_reference() -> Result<serde_json::Value, String> {
     Err("input reference is not implemented on linux".into())
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn window_numbers(_window: &Window) -> Result<Vec<isize>, String> {
-    missing("window numbers")
-}
-
 pub fn raise_window(_window: Handle) -> Result<(), String> {
     missing("window raise")
 }
@@ -684,11 +665,6 @@ pub fn input_text(
 
 pub fn virtual_key_end(_reason: &str) -> Result<(), String> {
     missing("the virtual key window")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn capture_still(_window_number: isize, _path: &str) -> Result<(), String> {
-    missing("still capture")
 }
 
 #[cfg(feature = "diagnostics")]

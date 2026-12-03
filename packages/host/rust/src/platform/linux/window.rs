@@ -1,11 +1,13 @@
-//! Window settings through the window functions of the native library (host_api_window.h, host_api_webview.h). A window is the
-//! address of its `GtkWindow`, which the framework adapter gives as the native window.
+//! Window settings, window facts and window numbers through the window functions of the native library (host_api_window.h,
+//! host_api_webview.h, host_api_capture.h, window_facts.h). A window is the address of its `GtkWindow`, which the framework
+//! adapter gives as the native window.
 
-use std::ffi::{CStr, c_char, c_void};
+use std::ffi::{CStr, c_char, c_long, c_void};
 
 use crate::framework::Window;
+use serde_json::Value;
 
-use super::super::Handle;
+use super::super::{Handle, WindowFactsRead};
 
 unsafe extern "C" {
     fn nativeWindowSetMainWebview(window: usize) -> *mut c_char;
@@ -14,6 +16,12 @@ unsafe extern "C" {
     fn main_sp_window_place_new(window: usize, error: *mut *mut c_char) -> bool;
     fn main_sp_window_reveal_after_load(window: usize, error: *mut *mut c_char) -> bool;
     fn main_windowResizeInstant();
+    fn main_sp_window_facts_begin(window: usize, order: *mut c_long) -> *mut c_void;
+    fn sp_window_facts_finish(facts: *mut c_void, order_window: c_long) -> *mut c_char;
+    fn sp_facts_free(text: *mut c_char);
+    fn main_sp_window_on_screen(window: usize) -> bool;
+    #[cfg(feature = "diagnostics")]
+    fn windowNumbers(window: usize, out: *mut c_long, max: i32) -> i32;
     fn free(pointer: *mut c_void);
 }
 
@@ -90,4 +98,100 @@ pub fn instant_resize() -> Result<(), String> {
     // SAFETY: the function takes no arguments.
     unsafe { main_windowResizeInstant() };
     Ok(())
+}
+
+/// Reads and releases the JSON string that packages/native returned.
+fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String> {
+    if text.is_null() {
+        return Err(format!(
+            "{what}: the native library read no facts of the window and wrote the reason to standard error"
+        ));
+    }
+    // SAFETY: the library answers a NUL-terminated JSON text.
+    let parsed = serde_json::from_slice(unsafe { CStr::from_ptr(text) }.to_bytes())
+        .map_err(|e| format!("{what}: {e}"));
+    // SAFETY: the text was allocated by the library and is freed once.
+    unsafe { sp_facts_free(text) };
+    parsed
+}
+
+/// The facts of the window but its order, read on the main thread. The view that holds the surfaces is the child of the
+/// GtkWindow (host_api_window.c).
+pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
+    let mut order: c_long = 0;
+    // SAFETY: window is the address of a GtkWindow, and order receives the X window whose order the X server holds.
+    let read = unsafe { main_sp_window_facts_begin(window, &mut order) };
+    if read.is_null() {
+        return Err(
+            "window state: the native library read no facts of the window and wrote the reason to standard error".into(),
+        );
+    }
+    Ok(WindowFactsRead {
+        read: read as usize,
+        order,
+    })
+}
+
+/// The frame, the active state, the window buttons and the webviews of the window: the facts that facts_begin read with the
+/// order of the window, which the X server answers on the calling thread.
+pub fn facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
+    let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
+    facts_value(
+        // SAFETY: facts is the result of facts_begin, which this call takes.
+        unsafe { sp_window_facts_finish(facts, read.order as c_long) },
+        "window state",
+    )
+}
+
+/// Releases the native facts of a read that was not finished. The order 0 asks the X server nothing.
+pub fn release_facts(read: &mut WindowFactsRead) {
+    let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
+    if facts.is_null() {
+        return;
+    }
+    // SAFETY: facts is the result of facts_begin, which this call takes.
+    let text = unsafe { sp_window_facts_finish(facts, 0) };
+    if !text.is_null() {
+        // SAFETY: the text was allocated by the library and is freed once.
+        unsafe { sp_facts_free(text) };
+    }
+}
+
+/// Whether some part of the window is visible on screen: mapped, viewable, neither iconified nor withdrawn, and not covered by
+/// the windows that the X server stacks above it (window_facts.c).
+pub fn on_screen(window: Handle) -> Result<bool, String> {
+    if window == 0 {
+        return Err("window on screen: the window is gone".into());
+    }
+    // SAFETY: window is the address of a GtkWindow.
+    Ok(unsafe { main_sp_window_on_screen(window) })
+}
+
+/// Returns the X window number of the window and of the windows that are transient for it, the window first. The capture tool
+/// names a window by this number and reads the page, surfaces and dialogs that the X server holds without moving the window to
+/// the front. A window that GTK has not realized has no number, which is an error.
+#[cfg(feature = "diagnostics")]
+pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
+    // The library records at most the capacity, so a list that fills it is read again with a larger capacity until it ends
+    // below the capacity.
+    let mut capacity = 8;
+    loop {
+        let mut out: Vec<c_long> = vec![0; capacity];
+        // SAFETY: window is the address of a GtkWindow, and out holds capacity numbers.
+        let count = unsafe { windowNumbers(window, out.as_mut_ptr(), capacity as i32) };
+        let count = usize::try_from(count).map_err(|_| {
+            format!("window numbers: the native library answered the count {count}")
+        })?;
+        if count == 0 {
+            return Err(
+                "window numbers: the window has no X window, because GTK has not realized it"
+                    .into(),
+            );
+        }
+        if count < capacity {
+            out.truncate(count);
+            return Ok(out.into_iter().map(|number| number as isize).collect());
+        }
+        capacity *= 2;
+    }
 }
