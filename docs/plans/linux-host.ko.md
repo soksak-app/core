@@ -8,11 +8,11 @@ framework, toolkit, 시스템 인터페이스에 관한 모든 진술은 [출처
 
 ## Linux 의 프레임워크 사실
 
-### Wails v3.0.0-beta.27
+### Wails v3.1.0
 
-- 기본 Linux build 는 GTK4 와 WebKitGTK 6.0 을 쓴다: `linux_cgo.go` 의 build constraint 는 `linux && cgo && !gtk3` 이고 지시문은 `#cgo linux pkg-config: gtk4 webkitgtk-6.0` 이다 [S1].
-- GTK3 와 WebKitGTK 4.1 은 `gtk3` build tag 를 줄 때만 쓴다: `linux_cgo_gtk3.go` 의 constraint 는 `linux && cgo && gtk3` 이고 지시문은 `#cgo linux pkg-config: gtk+-3.0 webkit2gtk-4.1 gdk-3.0` 이다 [S2].
-- 네이티브 핸들: `WebviewWindow.NativeWindow()` 는 `impl.nativeWindow()` 를 반환하고, Linux 에서 그 값은 `linuxWebviewWindow` 의 `window` 필드인 `GtkWindow` 포인터다. 같은 struct 는 `webview` 와 `vbox` 포인터도 갖지만 export 하지 않는다 [S4]. GTK3 build 의 `windowNew` 는 세로 `GtkBox` 를 만들어 창에 넣고 `webkit_web_view_new_with_user_content_manager` 로 `WebKitWebView` 를 만든다 [S5]. 따라서 호스트는 받은 `GtkWindow` 의 자식을 따라가야만 `WebKitWebView` 에 도달하며, 이는 지금 macOS 호스트가 content view 를 따라가는 방식(`MainWebview`)과 같다.
+- 기본 Linux build 는 GTK4 와 WebKitGTK 6.0 을 쓴다: `linux_cgo.go` 의 build constraint 는 `linux && cgo && !gtk3 && !android && !server && !purego` 이고 지시문은 `#cgo linux pkg-config: gtk4 webkitgtk-6.0` 이다 [S1].
+- GTK3 와 WebKitGTK 4.1 은 `gtk3` build tag 를 줄 때만 쓴다: `linux_cgo_gtk3.go` 의 constraint 는 `linux && cgo && gtk3 && !android && !server && !purego` 이고 지시문은 `#cgo linux pkg-config: gtk+-3.0 webkit2gtk-4.1 gdk-3.0` 이다 [S2].
+- 네이티브 핸들: `WebviewWindow.NativeWindow()` 는 `impl.nativeWindow()` 를 반환하고, Linux 에서 그 값은 `linuxWebviewWindow` 의 `window` 필드인 `GtkWindow` 포인터다. 같은 struct 는 `webview` 와 `vbox` 포인터도 갖지만 export 하지 않는다 [S4]. GTK3 build 의 `windowNew` 는 `webkit_web_view_new_with_user_content_manager` 를 호출하는 `windowNewWebview` 로 `WebKitWebView` 를 만들고, 세로 `GtkBox` 를 만들어 창에 넣은 뒤 `WebKitWebView` 를 그 안에 넣는다 [S5]. 따라서 호스트는 받은 `GtkWindow` 의 자식을 따라가야만 `WebKitWebView` 에 도달하며, 이는 지금 macOS 호스트가 content view 를 따라가는 방식(`MainWebview`)과 같다.
 - Wails 는 어느 플랫폼에도 child-webview API 가 없다([호스트](../spec/hosts.ko.md#허용-차이)의 허용 차이 H4). Linux 에서도 호스트는 macOS 의 `webview.m` 처럼 표면, 모달, 문서 webview 를 C 로 만든다.
 
 ### Tauri v2.12.1 (tao 0.37.1, wry 0.57.0)
@@ -131,10 +131,10 @@ ancillary data 를 읽는 방법은 언어마다 다르다. Go 는 표준 라이
 
 프레임워크 소스는 [`go.mod`](../../packages/host/wailsv3/go.mod)와 [`Cargo.lock`](../../Cargo.lock)이 정한 버전에서 읽었다.
 
-- [S1] Wails v3.0.0-beta.27 [`v3/pkg/application/linux_cgo.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/linux_cgo.go), 1 행과 17 행
-- [S2] Wails v3.0.0-beta.27 [`v3/pkg/application/linux_cgo_gtk3.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/linux_cgo_gtk3.go), 1 행과 19 행
-- [S4] Wails v3.0.0-beta.27 [`v3/pkg/application/webview_window_linux.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/webview_window_linux.go), 29–36 행과 465–467 행. [`webview_window.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/webview_window.go), 1659–1665 행
-- [S5] Wails v3.0.0-beta.27 `linux_cgo_gtk3.go`([S2]와 같다), 1483–1516 행
+- [S1] Wails v3.1.0 [`v3/pkg/application/linux_cgo.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/linux_cgo.go), 1 행과 17 행
+- [S2] Wails v3.1.0 [`v3/pkg/application/linux_cgo_gtk3.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/linux_cgo_gtk3.go), 1 행과 18 행
+- [S4] Wails v3.1.0 [`v3/pkg/application/webview_window_linux.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/webview_window_linux.go), 29–36 행과 560–562 행. [`webview_window.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/webview_window.go), 1704–1709 행
+- [S5] Wails v3.1.0 `linux_cgo_gtk3.go`([S2]와 같다), 1467–1483 행과 1543–1571 행
 - [S6] wry 0.57.0 [`Cargo.toml`](https://docs.rs/crate/wry/0.57.0/source/Cargo.toml), Linux target 의존성 `gtk` 0.18 과 `v2_38` 의 `webkit2gtk` =2.0.2
 - [S7] webkit2gtk-sys 2.0.2 [`Cargo.toml`](https://docs.rs/crate/webkit2gtk-sys/2.0.2/source/Cargo.toml), `system-deps` 이름 `webkit2gtk-4.1`
 - [S8] tao 0.37.1 [`Cargo.toml`](https://docs.rs/crate/tao/0.37.1/source/Cargo.toml)(`gtk` 0.18)과 [`src/platform/unix.rs`](https://docs.rs/crate/tao/0.37.1/source/src/platform/unix.rs), 79–96 행

@@ -8,11 +8,11 @@ Every statement about a framework, toolkit, or system interface cites a source i
 
 ## Framework facts on Linux
 
-### Wails v3.0.0-beta.27
+### Wails v3.1.0
 
-- The default Linux build uses GTK4 and WebKitGTK 6.0: `linux_cgo.go` has the build constraint `linux && cgo && !gtk3` and the directive `#cgo linux pkg-config: gtk4 webkitgtk-6.0` [S1].
-- GTK3 and WebKitGTK 4.1 are used only with the `gtk3` build tag: `linux_cgo_gtk3.go` has the constraint `linux && cgo && gtk3` and `#cgo linux pkg-config: gtk+-3.0 webkit2gtk-4.1 gdk-3.0` [S2].
-- Native handles: `WebviewWindow.NativeWindow()` returns `impl.nativeWindow()`, which on Linux is the `window` field of `linuxWebviewWindow`, the `GtkWindow` pointer; the same struct also holds `webview` and `vbox` pointers, which are not exported [S4]. In the GTK3 build `windowNew` creates a vertical `GtkBox`, adds it to the window, and creates the `WebKitWebView` with `webkit_web_view_new_with_user_content_manager` [S5]. The host can therefore access the `WebKitWebView` only by walking the children of the `GtkWindow` it receives, as the macOS host walks the content view today (`MainWebview`).
+- The default Linux build uses GTK4 and WebKitGTK 6.0: `linux_cgo.go` has the build constraint `linux && cgo && !gtk3 && !android && !server && !purego` and the directive `#cgo linux pkg-config: gtk4 webkitgtk-6.0` [S1].
+- GTK3 and WebKitGTK 4.1 are used only with the `gtk3` build tag: `linux_cgo_gtk3.go` has the constraint `linux && cgo && gtk3 && !android && !server && !purego` and `#cgo linux pkg-config: gtk+-3.0 webkit2gtk-4.1 gdk-3.0` [S2].
+- Native handles: `WebviewWindow.NativeWindow()` returns `impl.nativeWindow()`, which on Linux is the `window` field of `linuxWebviewWindow`, the `GtkWindow` pointer; the same struct also holds `webview` and `vbox` pointers, which are not exported [S4]. In the GTK3 build `windowNew` creates the `WebKitWebView` through `windowNewWebview`, which calls `webkit_web_view_new_with_user_content_manager`, creates a vertical `GtkBox`, adds it to the window, and packs the `WebKitWebView` into it [S5]. The host can therefore access the `WebKitWebView` only by walking the children of the `GtkWindow` it receives, as the macOS host walks the content view today (`MainWebview`).
 - Wails has no child-webview API on any platform (allowed difference H4 in [hosts](../spec/hosts.md#allowed-differences)); on Linux the host would create surface, modal, and document webviews in C, as `webview.m` does on macOS.
 
 ### Tauri v2.12.1 (tao 0.37.1, wry 0.57.0)
@@ -131,10 +131,10 @@ The children of F1798-20 in [features](../features.md) hold the order of the Lin
 
 Framework sources were read from the resolved versions in [`go.mod`](../../packages/host/wailsv3/go.mod) and [`Cargo.lock`](../../Cargo.lock).
 
-- [S1] Wails v3.0.0-beta.27 [`v3/pkg/application/linux_cgo.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/linux_cgo.go), lines 1 and 17
-- [S2] Wails v3.0.0-beta.27 [`v3/pkg/application/linux_cgo_gtk3.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/linux_cgo_gtk3.go), lines 1 and 19
-- [S4] Wails v3.0.0-beta.27 [`v3/pkg/application/webview_window_linux.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/webview_window_linux.go), lines 29–36 and 465–467; [`webview_window.go`](https://github.com/wailsapp/wails/blob/v3.0.0-beta.27/v3/pkg/application/webview_window.go), lines 1659–1665
-- [S5] Wails v3.0.0-beta.27 `linux_cgo_gtk3.go` (as [S2]), lines 1483–1516
+- [S1] Wails v3.1.0 [`v3/pkg/application/linux_cgo.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/linux_cgo.go), lines 1 and 17
+- [S2] Wails v3.1.0 [`v3/pkg/application/linux_cgo_gtk3.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/linux_cgo_gtk3.go), lines 1 and 18
+- [S4] Wails v3.1.0 [`v3/pkg/application/webview_window_linux.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/webview_window_linux.go), lines 29–36 and 560–562; [`webview_window.go`](https://github.com/wailsapp/wails/blob/v3.1.0/v3/pkg/application/webview_window.go), lines 1704–1709
+- [S5] Wails v3.1.0 `linux_cgo_gtk3.go` (as [S2]), lines 1467–1483 and 1543–1571
 - [S6] wry 0.57.0 [`Cargo.toml`](https://docs.rs/crate/wry/0.57.0/source/Cargo.toml), Linux target dependencies `gtk` 0.18 and `webkit2gtk` =2.0.2 with `v2_38`
 - [S7] webkit2gtk-sys 2.0.2 [`Cargo.toml`](https://docs.rs/crate/webkit2gtk-sys/2.0.2/source/Cargo.toml), `system-deps` name `webkit2gtk-4.1`
 - [S8] tao 0.37.1 [`Cargo.toml`](https://docs.rs/crate/tao/0.37.1/source/Cargo.toml) (`gtk` 0.18) and [`src/platform/unix.rs`](https://docs.rs/crate/tao/0.37.1/source/src/platform/unix.rs), lines 79–96
