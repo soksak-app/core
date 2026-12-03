@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1803",
+    implementation: [{ file: "native/darwin/src/host_api_bundle_location.m", symbol: "CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *)bundle" }],
+    tests: [{ file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" }],
+    expected: "The bundle location call sends no Objective-C message on the calling thread.",
+    levels: ["unit"],
+  },
+  {
     id: "F1801",
     implementation: [
       { file: "native/darwin/src/host_api_bundle_location.m", symbol: "SecTranslocateCreateOriginalPathForURL" },
