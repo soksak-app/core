@@ -8,8 +8,9 @@ use soksak_host::framework::{
     self as port, AppHandle, LogicalPosition, LogicalSize, PlatformWebview, PresentationDone,
     WebviewBuilder, WebviewUrl, WindowEvent,
 };
-use wry::WebView;
+use wry::{WebView, WebViewBuilder};
 
+use crate::platform::current as platform;
 use crate::service;
 
 /// A wry web view of a window. The record reaches the view only on the main thread; the pointer lives until
@@ -64,7 +65,7 @@ pub(crate) fn write_locked<'a, T>(table: &'a RwLock<T>, name: &str) -> RwLockWri
 /// under the label of the window. The record changes its fields only on the main thread.
 pub(crate) struct Record {
     label: String,
-    /// The NSWindow of the GPUI window, which open_window fills when the window exists.
+    /// The native window of the GPUI window, which open_window fills when the window exists.
     window: Mutex<*mut c_void>,
     webviews: Mutex<HashMap<String, Webview>>,
     closing: Mutex<Option<Closing>>,
@@ -179,7 +180,8 @@ pub(crate) fn context(app: &AppHandle, label: &str) -> Option<(port::Window, por
     Some((window, webview))
 }
 
-/// Runs script in the web view with label. A page that defined no entry drops the delivery.
+/// Runs script in the web view with label. A page that defined no entry drops the delivery; a script that the view refuses is
+/// an error record, because the page waits for its delivery.
 pub(crate) fn deliver(label: &str, script: String) {
     let Some((record, _)) = record_of_webview(label) else {
         return;
@@ -188,21 +190,109 @@ pub(crate) fn deliver(label: &str, script: String) {
         return;
     };
     let view = view as usize;
-    if let Err(error) =
-        service::on_main(move || crate::platform::evaluate_webview(view as *mut WebView, &script))
-    {
-        soksak_host::application_log::log_error("page delivery", error);
+    match service::on_main(move || evaluate(view as *mut WebView, &script)) {
+        Ok(Ok(())) => {}
+        Ok(Err(error)) | Err(error) => {
+            soksak_host::application_log::log_error("page delivery", error)
+        }
     }
 }
 
-/// Runs the work with the native web view with label and returns its value on the main thread.
+/// The builder of one web view of the host with the soksak scheme of the start documents, the app scheme of the page files and
+/// the call channel of the runtime, which wry offers on every system. The web view opens url, or the page of the application.
+pub(crate) fn webview_builder<'a>(
+    app: AppHandle,
+    label: &'a str,
+    url: Option<String>,
+    background: Option<port::Color>,
+) -> WebViewBuilder<'a> {
+    let scheme_app = app.clone();
+    let page_app = app;
+    let label_text = label.to_string();
+    let mut builder = WebViewBuilder::new()
+        .with_id(label)
+        .with_initialization_script(crate::BOOTSTRAP)
+        .with_asynchronous_custom_protocol("soksak".into(), move |id, request, responder| {
+            let app = scheme_app.clone();
+            crate::answer_start(
+                request.uri(),
+                id.to_string(),
+                move |webview| soksak_host::start::start_page(&app, webview),
+                move |response| {
+                    // default: a responder of an ended task drops its response, which wry reports to WebKit.
+                    responder.respond(response);
+                },
+            );
+        })
+        .with_asynchronous_custom_protocol("app".into(), move |_id, request, responder| {
+            let path = request.uri().path().to_string();
+            // WebKit asks the scheme task on the main thread, so the file is read and answered on a
+            // thread of its own, as the start document is (docs/spec/hosts.md#mygo-host).
+            soksak_host::routine::spawn_named("page-file", move || {
+                responder.respond(crate::page_file(crate::page_assets(), &path));
+            });
+        })
+        .with_ipc_handler(move |request| {
+            crate::bindings::route(&page_app, &label_text, request.body().to_string());
+        })
+        .with_url(url.unwrap_or_else(|| format!("{}/", crate::PAGE_APP_ORIGIN)));
+    if let Some(port::Color(red, green, blue, alpha)) = background {
+        builder = builder.with_background_color((red, green, blue, alpha));
+    }
+    builder
+}
+
+// The operations of a wry web view that wry offers on every system. The pointer is a web view of a record, which lives until
+// close_webview drops it, and each operation runs on the main thread.
+
+/// Runs script in the web view.
+fn evaluate(view: *mut WebView, script: &str) -> Result<(), String> {
+    unsafe { (*view).evaluate_script(script) }.map_err(|error| format!("script: {error}"))
+}
+
+/// Sets the background colour of a web view that is already open, the same colour that a new web view takes at its creation.
+fn set_webview_background(view: *mut WebView, background: port::Color) -> Result<(), String> {
+    let port::Color(red, green, blue, alpha) = background;
+    unsafe { (*view).set_background_color((red, green, blue, alpha)) }
+        .map_err(|error| format!("background: {error}"))
+}
+
+fn navigate_webview(view: *mut WebView, url: &str) -> Result<(), String> {
+    unsafe { (*view).load_url(url) }.map_err(|error| format!("navigate {url}: {error}"))
+}
+
+fn webview_url(view: *mut WebView) -> Result<url::Url, String> {
+    let address = unsafe { (*view).url() }.map_err(|error| format!("webview url: {error}"))?;
+    url::Url::parse(&address).map_err(|error| format!("webview url: {error}"))
+}
+
+fn reload_webview(view: *mut WebView) -> Result<(), String> {
+    unsafe { (*view).reload() }.map_err(|error| format!("reload: {error}"))
+}
+
+fn set_webview_visible(view: *mut WebView, visible: bool) -> Result<(), String> {
+    unsafe { (*view).set_visible(visible) }.map_err(|error| format!("visibility: {error}"))
+}
+
+fn focus_webview(view: *mut WebView) -> Result<(), String> {
+    unsafe { (*view).focus() }.map_err(|error| format!("focus: {error}"))
+}
+
+/// Drops the wry web view, which removes its view from the window.
+fn drop_webview(view: *mut WebView) {
+    drop(unsafe { Box::from_raw(view) });
+}
+
+/// Runs the work with the native web view with label on the main thread and returns its answer.
 fn with_webview_value<T: Send + 'static>(
     record: &Record,
     label: &str,
-    work: impl FnOnce(*mut WebView) -> T + Send + 'static,
+    work: impl FnOnce(*mut WebView) -> Result<T, String> + Send + 'static,
 ) -> port::Result<T> {
     let view = record.webview(label)? as usize;
-    service::on_main(move || work(view as *mut WebView)).map_err(port::Error::from)
+    service::on_main(move || work(view as *mut WebView))
+        .map_err(port::Error::from)?
+        .map_err(port::Error::from)
 }
 
 /// The script that delivers an event with name and payload to the entry of the page runtime.
@@ -231,12 +321,12 @@ impl port::Frontend for Frontend {
     }
 
     fn title(&self) -> port::Result<String> {
-        self.with_window(crate::platform::title)
+        self.with_window(|window| platform().title(window))
     }
 
     fn set_title(&self, title: &str) -> port::Result<()> {
         let title = title.to_string();
-        self.with_window(move |window| crate::platform::set_title(window, &title))
+        self.with_window(move |window| platform().set_title(window, &title))
     }
 
     fn set_background(&self, background: Option<port::Color>) -> port::Result<()> {
@@ -246,11 +336,9 @@ impl port::Frontend for Frontend {
         let view = self.record.raw_webview(&self.record.label).ok_or_else(|| {
             port::Error::from(format!("webview {} is not open", self.record.label))
         })? as usize;
-        service::on_main(move || {
-            crate::platform::set_webview_background(view as *mut WebView, background)
-        })
-        .map_err(port::Error::from)?
-        .map_err(port::Error::from)
+        service::on_main(move || set_webview_background(view as *mut WebView, background))
+            .map_err(port::Error::from)?
+            .map_err(port::Error::from)
     }
 
     fn show(&self) -> port::Result<()> {
@@ -267,62 +355,57 @@ impl port::Frontend for Frontend {
     }
 
     fn focus(&self) -> port::Result<()> {
-        let window = self.record.window_handle() as usize;
-        service::on_main(move || crate::platform::focus_window(window as *mut c_void))
-            .map_err(port::Error::from)
+        self.with_window(|window| platform().focus_window(window))
     }
 
     fn is_focused(&self) -> port::Result<bool> {
-        self.with_window(crate::platform::is_focused)
+        self.with_window(|window| platform().is_focused(window))
     }
 
     fn close(&self) -> port::Result<()> {
-        let window = self.record.window_handle() as usize;
-        service::on_main(move || crate::platform::close_window(window as *mut c_void))
-            .map_err(port::Error::from)
+        self.with_window(|window| platform().close_window(window))
     }
 
     fn scale_factor(&self) -> port::Result<f64> {
-        self.with_window(crate::platform::scale_factor)
+        self.with_window(|window| platform().scale_factor(window))
     }
 
-    /// AppKit gives the size of the content in points, which are the logical pixels of the port.
     fn size(&self) -> port::Result<LogicalSize> {
-        self.with_window(crate::platform::size)
+        self.with_window(|window| platform().size(window))
     }
 
     /// The position is the top left of the window in screen coordinates whose origin is the top left of the main
     /// display, as the port states it.
     fn position(&self) -> port::Result<LogicalPosition> {
-        self.with_window(crate::platform::position)
+        self.with_window(|window| platform().position(window))
     }
 
     fn set_size(&self, size: LogicalSize) -> port::Result<()> {
-        self.with_window(move |window| crate::platform::set_size(window, size))
+        self.with_window(move |window| platform().set_size(window, size))
     }
 
     fn set_position(&self, position: LogicalPosition) -> port::Result<()> {
-        self.with_window(move |window| crate::platform::set_position(window, position))
+        self.with_window(move |window| platform().set_position(window, position))
     }
 
     fn maximize(&self) -> port::Result<()> {
-        self.with_window(crate::platform::maximize)
+        self.with_window(|window| platform().maximize(window))
     }
 
     fn unmaximize(&self) -> port::Result<()> {
-        self.with_window(crate::platform::unmaximize)
+        self.with_window(|window| platform().unmaximize(window))
     }
 
     fn is_maximized(&self) -> port::Result<bool> {
-        self.with_window(crate::platform::is_maximized)
+        self.with_window(|window| platform().is_maximized(window))
     }
 
     fn is_fullscreen(&self) -> port::Result<bool> {
-        self.with_window(crate::platform::is_fullscreen)
+        self.with_window(|window| platform().is_fullscreen(window))
     }
 
     fn is_minimized(&self) -> port::Result<bool> {
-        self.with_window(crate::platform::is_minimized)
+        self.with_window(|window| platform().is_minimized(window))
     }
 
     fn native_window(&self) -> port::Result<*mut c_void> {
@@ -337,9 +420,7 @@ impl port::Frontend for Frontend {
     fn emit(&self, name: &str, payload: serde_json::Value) -> port::Result<()> {
         let label = self.record.label.clone();
         let script = event_script(name, &payload)?;
-        with_webview_value(&self.record, &label, move |view| {
-            crate::platform::evaluate_webview(view, &script)
-        })
+        with_webview_value(&self.record, &label, move |view| evaluate(view, &script))
     }
 
     fn emit_webviews(&self, name: &str, payload: serde_json::Value) -> port::Result<()> {
@@ -347,17 +428,16 @@ impl port::Frontend for Frontend {
         for label in self.record.webview_labels() {
             with_webview_value(&self.record, &label, {
                 let script = script.clone();
-                move |view| crate::platform::evaluate_webview(view, &script)
+                move |view| evaluate(view, &script)
             })?;
         }
         Ok(())
     }
 
     fn on_window_event(&self, listener: Box<dyn Fn(&WindowEvent) + Send + Sync>) {
-        let window = self.record.window_handle() as usize;
-        if let Err(error) = service::on_main(move || {
-            crate::platform::observe_window(window as *mut c_void, listener)
-        }) {
+        if let Err(error) =
+            self.with_window(move |window| platform().observe_window(window, listener))
+        {
             soksak_host::application_log::log_error("frontend", format!("window events: {error}"));
         }
     }
@@ -372,9 +452,9 @@ impl port::Frontend for Frontend {
     fn after_presentation(&self, done: PresentationDone) -> port::Result<()> {
         let view = self.record.webview(&self.record.label)? as usize;
         let answered = service::on_main(move || {
-            let platform = soksak_host::platform::current()?;
-            let view = crate::platform::platform_webview(view as *mut WebView);
-            platform.after_presentation(&view, Box::new(move || done(Ok(()))))
+            let view = platform().platform_webview(view as *mut WebView)?;
+            soksak_host::platform::current()?
+                .after_presentation(&view, Box::new(move || done(Ok(()))))
         })
         .map_err(port::Error::from)?;
         answered.map_err(port::Error::from)
@@ -398,9 +478,8 @@ impl port::Frontend for Frontend {
     fn settled_presentation(&self) -> port::Result<*mut c_void> {
         let view = self.record.webview(&self.record.label)? as usize;
         let answered = service::on_main(move || {
-            let platform = soksak_host::platform::current()?;
-            let view = crate::platform::platform_webview(view as *mut WebView);
-            platform.main_presentation(&view)
+            let view = platform().platform_webview(view as *mut WebView)?;
+            soksak_host::platform::current()?.main_presentation(&view)
         })
         .map_err(port::Error::from)?;
         answered
@@ -432,7 +511,7 @@ impl port::Frontend for Frontend {
         let record = Arc::clone(&self.record);
         let added = label.clone();
         let added_view = service::on_main(move || {
-            let view = crate::platform::add_child(
+            let view = platform().add_child(
                 main as *mut WebView,
                 label.clone(),
                 url,
@@ -459,30 +538,29 @@ impl port::Frontend for Frontend {
         work: Box<dyn FnOnce(PlatformWebview) + Send>,
     ) -> port::Result<()> {
         let view = self.record.webview(webview)? as usize;
-        service::on_main(move || work(crate::platform::platform_webview(view as *mut WebView)))
+        service::on_main(move || platform().platform_webview(view as *mut WebView).map(work))
+            .map_err(port::Error::from)?
             .map_err(port::Error::from)
     }
 
     fn reload(&self, webview: &str) -> port::Result<()> {
-        with_webview_value(&self.record, webview, crate::platform::reload)
+        with_webview_value(&self.record, webview, reload_webview)
     }
 
     fn eval(&self, webview: &str, script: &str) -> port::Result<()> {
         let script = script.to_string();
-        with_webview_value(&self.record, webview, move |view| {
-            crate::platform::evaluate_webview(view, &script)
-        })
+        with_webview_value(&self.record, webview, move |view| evaluate(view, &script))
     }
 
     fn navigate(&self, webview: &str, url: url::Url) -> port::Result<()> {
         let url = url.to_string();
         with_webview_value(&self.record, webview, move |view| {
-            crate::platform::navigate(view, &url)
+            navigate_webview(view, &url)
         })
     }
 
     fn url(&self, webview: &str) -> port::Result<url::Url> {
-        with_webview_value(&self.record, webview, crate::platform::webview_url)?
+        with_webview_value(&self.record, webview, webview_url)
     }
 
     fn close_webview(&self, webview: &str) -> port::Result<()> {
@@ -490,46 +568,44 @@ impl port::Frontend for Frontend {
         let removed = webview.to_string();
         service::on_main(move || {
             self_record_remove(&removed);
-            crate::platform::close_webview(view as *mut WebView);
+            drop_webview(view as *mut WebView);
         })
         .map_err(port::Error::from)
     }
 
     fn show_webview(&self, webview: &str) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
-        service::on_main(move || crate::platform::set_webview_visible(view as *mut WebView, true))
-            .map_err(port::Error::from)
+        with_webview_value(&self.record, webview, |view| {
+            set_webview_visible(view, true)
+        })
     }
 
     fn hide_webview(&self, webview: &str) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
-        service::on_main(move || crate::platform::set_webview_visible(view as *mut WebView, false))
-            .map_err(port::Error::from)
+        with_webview_value(&self.record, webview, |view| {
+            set_webview_visible(view, false)
+        })
     }
 
     fn set_webview_focus(&self, webview: &str) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
-        service::on_main(move || crate::platform::focus_webview(view as *mut WebView))
-            .map_err(port::Error::from)
+        with_webview_value(&self.record, webview, focus_webview)
     }
 
     fn set_webview_auto_resize(&self, webview: &str, auto_resize: bool) -> port::Result<()> {
-        let view = self.record.webview(webview)? as usize;
-        service::on_main(move || {
-            crate::platform::set_webview_auto_resize(view as *mut WebView, auto_resize)
+        with_webview_value(&self.record, webview, move |view| {
+            platform().set_webview_auto_resize(view, auto_resize)
         })
-        .map_err(port::Error::from)
     }
 }
 
 impl Frontend {
-    /// Runs work with the NSWindow of the window on the main thread and returns its value.
+    /// Runs work with the native window of the window on the main thread and returns its answer.
     fn with_window<T: Send + 'static>(
         &self,
-        work: impl Fn(*mut c_void) -> T + Send + 'static,
+        work: impl FnOnce(*mut c_void) -> Result<T, String> + Send + 'static,
     ) -> port::Result<T> {
         let window = self.record.window_handle() as usize;
-        service::on_main(move || work(window as *mut c_void)).map_err(port::Error::from)
+        service::on_main(move || work(window as *mut c_void))
+            .map_err(port::Error::from)?
+            .map_err(port::Error::from)
     }
 }
 

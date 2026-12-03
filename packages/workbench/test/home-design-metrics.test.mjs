@@ -1,4 +1,4 @@
-// The project home sizes come from the design launcher (settings-36 11, renderLauncher and its .ln rules) through metrics of workbench.json.
+// The project home sizes come from the design launcher (docs/design/settings-projects-plugins.html, renderLauncher and its .ln rules) through metrics of workbench.json.
 // Each design value is one metric; a value that equals an existing metric reuses it. home.css uses the metrics and no pixel literal.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

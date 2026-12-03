@@ -5,7 +5,7 @@ import (
 )
 
 // A button of a card head has the radius of a small control, and when the pointer is over it, its fill is the faded Fg of the inset mix
-// (the hover of .chrome__act in settings-36 11.html, docs/spec/example-model.md#example-model). Without the pointer it has no fill. The look is
+// (the hover of .chrome__act in docs/design/settings-projects-plugins.html, docs/spec/example-model.md#example-model). Without the pointer it has no fill. The look is
 // read from the declared component headButtonLook, which headButton applies to the button.
 func TestTheCardHeadButtonLookIsTheInsetFadeWhenHoveredAndNoFillAtRest(t *testing.T) {
 	declared, err := Declared()

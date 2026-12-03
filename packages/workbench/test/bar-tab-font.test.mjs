@@ -1,4 +1,4 @@
-// A project tab of the bar draws its name in the mono font at 11.5 points at the base text size (settings-36 11.html, .ptab).
+// A project tab of the bar draws its name in the mono font at 11.5 points at the base text size (docs/design/settings-projects-plugins.html, .ptab).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

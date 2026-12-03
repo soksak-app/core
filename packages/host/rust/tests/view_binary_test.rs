@@ -9,7 +9,7 @@ use soksak_host_test_support::folder;
 
 use soksak_host_test_support::main_thread;
 
-use soksak_host_test_support::view_binary as system;
+use soksak_host_test_support::platform::view_binary as system;
 
 fn main() {
     system::main();

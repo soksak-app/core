@@ -5,7 +5,7 @@
 
 use soksak_host_test_support::main_thread;
 
-use soksak_host_test_support::window_close_layout as system;
+use soksak_host_test_support::platform::window_close_layout as system;
 
 fn main() {
     system::main();

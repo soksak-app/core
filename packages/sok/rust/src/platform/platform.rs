@@ -120,6 +120,16 @@ mod linux;
 #[path = "windows/windows.rs"]
 mod windows;
 
+// `native` returns the implementation of the current operating system.
+#[cfg(target_os = "macos")]
+use darwin::native;
+
+#[cfg(target_os = "linux")]
+use linux::native;
+
+#[cfg(windows)]
+use windows::native;
+
 /// The implementation that `register` set in place of the one of the operating system; a test of an operation registers one
 /// that records the calls of the operation, as the Go library does with platform.Register.
 static REGISTERED: std::sync::Mutex<Option<std::sync::Arc<dyn Platform + Send + Sync>>> =
@@ -140,12 +150,5 @@ pub fn current() -> Result<std::sync::Arc<dyn Platform + Send + Sync>, String> {
     if let Some(platform) = registered.clone() {
         return Ok(platform);
     }
-    #[cfg(target_os = "macos")]
-    return Ok(std::sync::Arc::new(darwin::Darwin));
-    #[cfg(target_os = "linux")]
-    return Ok(std::sync::Arc::new(linux::Linux));
-    #[cfg(windows)]
-    return Ok(std::sync::Arc::new(windows::Windows));
-    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-    return Err("no platform implementation exists for this operating system".into());
+    Ok(native())
 }

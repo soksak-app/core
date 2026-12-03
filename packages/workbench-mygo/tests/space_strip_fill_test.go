@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The space tab row takes the bg1 token as its background, as the design .ptabs does (settings-36 11.html).
+// The space tab row takes the bg1 token as its background, as the design .ptabs does (docs/design/settings-projects-plugins.html).
 func TestTheSpaceTabRowTakesTheBg1Token(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.space-tab.add", "")

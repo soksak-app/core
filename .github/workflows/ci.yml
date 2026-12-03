@@ -353,10 +353,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes zsh clang pkg-config unzip
-      # pnpm runs the lifecycle scripts of every workspace project without reading its os field, so the install leaves out the
-      # projects that exclude Linux, whose prepare builds native code against Apple frameworks.
+      # pnpm runs the lifecycle scripts of every workspace project without reading its os field; the prepare of a darwin-only
+      # project reads the system itself and builds nothing on Linux.
       - name: Fetch locked Node dependencies
-        run: node core/scripts/install-platform.mjs linux
+        run: pnpm -C core install --frozen-lockfile
       # The owner tests of scripts/test run the sok executable of the declared build, which the tests name when it is missing.
       - name: Build the sok executable
         run: make -C core build-sok
@@ -364,6 +364,12 @@ jobs:
         env:
           npm_config_offline: 'true'
         run: make -C core test-headless-owners
+      # The Linux build links GTK 3 and WebKitGTK 4.1 for Tauri, and GTK 4 and WebKitGTK 6.0 for Wails v3
+      # (docs/spec/hosts.md#linux-state).
+      - name: Install the system libraries of the Linux build
+        run: sudo apt-get install --yes libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev libgtk-4-dev libwebkitgtk-6.0-dev
+      - name: Check the Linux build
+        run: make -C core check-linux-build
       - name: Reject lockfile changes
         if: always()
         run: make -C core check-lockfiles

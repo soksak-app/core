@@ -187,7 +187,7 @@ func TestAPluginPageDrawsItsNameAndDescriptionOnceInTheHead(t *testing.T) {
 }
 
 // The page of an uninstalled plugin draws its name twice: once as the page title above the pane, and once as the first row of the preview
-// card, which the design draws as pluginPreviewC (settings-36 11.html, function pluginPreviewC, first row: the name of the plugin).
+// card, which the design draws as pluginPreviewC (docs/design/settings-projects-plugins.html, function pluginPreviewC, first row: the name of the plugin).
 func TestAnUninstalledPluginPageDrawsItsNameInTheTitleAndInThePreviewRow(t *testing.T) {
 	f := declaredPluginPage(t, `{"component":"Toggle","label":"WWWWWWWW","key":"wide","default":false}`)
 	texts := pageTextNodes(f)

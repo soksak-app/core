@@ -6,11 +6,7 @@ mod framework;
 mod frontend;
 mod menu;
 #[path = "platform/platform.rs"]
-#[cfg(feature = "test-seam")]
 pub mod platform;
-#[path = "platform/platform.rs"]
-#[cfg(not(feature = "test-seam"))]
-mod platform;
 mod service;
 
 use std::sync::Arc;
@@ -19,8 +15,7 @@ pub use framework::Framework;
 pub use frontend::Frontend;
 use gpui::{App, Styled as _};
 use gpui_kit as gpui;
-pub use menu::key_equivalent;
-pub use platform::window_notifications;
+pub use menu::{Modifier, menu_key};
 use soksak_host::assets::Assets;
 use soksak_host::framework::{AppHandle, BlockingBody, BlockingTask};
 use soksak_host::{RunEvent, Setup};
@@ -270,8 +265,13 @@ pub fn run(frontend: Arc<dyn Assets>) {
                 }
             });
         });
-        platform::register_deep_links(startup_app.clone());
-        // A platform that cannot provide this step ends with status 1 before it opens a window.
+        // A platform that cannot provide these steps ends with status 1 before it opens a window.
+        report_setup(soksak_host::startup::exit_on_failure(
+            "deep links",
+            platform::current()
+                .register_deep_links(startup_app.clone())
+                .map_err(Box::<dyn std::error::Error>::from),
+        ));
         report_setup(soksak_host::startup::exit_on_failure(
             "local endpoint",
             soksak_host::start_endpoint(&startup_app),

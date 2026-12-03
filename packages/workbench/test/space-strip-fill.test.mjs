@@ -1,5 +1,5 @@
 // The space tab row takes the bg1 token as its background and the line token as its bottom rule, as the design .ptabs does
-// (settings-36 11.html).
+// (docs/design/settings-projects-plugins.html).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

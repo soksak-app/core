@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The selected filter of the notice center is the segment choice of the design (settings-36 11.html, .c-seg-b.on: the accent soft
+// The selected filter of the notice center is the segment choice of the design (docs/design/settings-projects-plugins.html, .c-seg-b.on: the accent soft
 // fill, not the accent in full). Its fill is not the full rail, and an unselected filter draws no fill.
 func TestTheSelectedNoticeFilterIsASegmentChoice(t *testing.T) {
 	f := noticeShell(t, nil)

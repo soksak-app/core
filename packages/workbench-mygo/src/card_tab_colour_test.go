@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// The text of an inactive card tab takes the fg2 token of the design card header (settings-36 11.html, .card-h color fg2); the active
+// The text of an inactive card tab takes the fg2 token of the design card header (docs/design/settings-projects-plugins.html, .card-h color fg2); the active
 // tab keeps the fg token.
 func TestAnInactiveCardTabDrawsItsTextInFg2(t *testing.T) {
 	declared, err := Declared()

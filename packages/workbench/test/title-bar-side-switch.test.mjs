@@ -1,5 +1,5 @@
 // The side switches of the title bar are the design .tb-tg of .c-btn.ghost: fg2 at rest and when on, and fg when hovered
-// (settings-36 11.html, lines 87, 180 and 181). The global .act[data-on=true] keeps the focus colour of the full-screen toggle.
+// (docs/design/settings-projects-plugins.html, lines 87, 180 and 181). The global .act[data-on=true] keeps the focus colour of the full-screen toggle.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

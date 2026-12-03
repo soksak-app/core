@@ -18,7 +18,7 @@ test('every measure of a component is a number in px or a ratio and names the de
     for (const measure of component.measures) {
       assert.equal(typeof measure.value, 'number', `${component.name}.${measure.name}`);
       assert.ok(['px', 'ratio'].includes(measure.unit), `${component.name}.${measure.name}`);
-      assert.match(measure.source, /^settings-36 11\.html:\d+/, `${component.name}.${measure.name} has no design line`);
+      assert.match(measure.source, /^docs\/design\/settings-projects-plugins\.html:\d+/, `${component.name}.${measure.name} has no design line`);
     }
   }
 });

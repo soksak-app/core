@@ -2,7 +2,7 @@ package workbench_test
 
 import "testing"
 
-// The space strip spaces its tabs by the design gap of 4 points (settings-36 11.html, .ptabs{gap:4px}).
+// The space strip spaces its tabs by the design gap of 4 points (docs/design/settings-projects-plugins.html, .ptabs{gap:4px}).
 func TestTheSpaceStripSpacesItsTabsAsTheDesign(t *testing.T) {
 	f := openedShell(t)
 	f.click("core.space-tab.add", "")

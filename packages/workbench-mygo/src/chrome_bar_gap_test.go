@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// The title bar spaces its items by the design gap of .tb, 10px (settings-36 11.html), which the declaration names title-bar-gap.
+// The title bar spaces its items by the design gap of .tb, 10px (docs/design/settings-projects-plugins.html), which the declaration names title-bar-gap.
 func TestTheTitleBarSpacesItemsByTheDesignGap(t *testing.T) {
 	declared, err := Declared()
 	if err != nil {

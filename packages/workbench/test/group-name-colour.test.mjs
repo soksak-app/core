@@ -1,4 +1,4 @@
-// The name of a group card in its header is drawn in fg2, as the card header text .card-h of the design is (settings-36 11.html).
+// The name of a group card in its header is drawn in fg2, as the card header text .card-h of the design is (docs/design/settings-projects-plugins.html).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";

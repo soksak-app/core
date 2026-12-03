@@ -139,7 +139,7 @@ func TestASectionNameHasTheWeightOfThePage(t *testing.T) {
 }
 
 // A section name is the one line of the design caption .sb-sec: 10.5 points at the line height 1.5 of the design body, below the
-// caption margin of 6 points (settings-36 11.html).
+// caption margin of 6 points (docs/design/settings-projects-plugins.html).
 func TestASectionNameIsTheOneLineOfTheDesignCaption(t *testing.T) {
 	f := sidebarShell(t)
 	head := f.box("core.sidebar.section.header", "left/fieldprobe.tree")

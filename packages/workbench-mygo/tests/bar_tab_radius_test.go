@@ -1,4 +1,4 @@
-// A project tab of the bar has the corner radius 5 points of the design (settings-36 11.html, .ptab), declared as bar-tab-radius.
+// A project tab of the bar has the corner radius 5 points of the design (docs/design/settings-projects-plugins.html, .ptab), declared as bar-tab-radius.
 package workbench_test
 
 import (

@@ -1,4 +1,4 @@
-// The hint of a closed settings tab is the design's .closed-hint (settings-36 11.html): its padding closed-hint-pad-y, closed-hint-pad-end
+// The hint of a closed settings tab is the design's .closed-hint (docs/design/settings-projects-plugins.html): its padding closed-hint-pad-y, closed-hint-pad-end
 // and closed-hint-pad-start, the border line2, the radius closed-hint-radius, the surface bg2, its text at set-text-sm in fg2 and its shadow,
 // space-4 from the right and from the bottom of the work screen (docs/spec/settings.md#opening-and-closing).
 import { test } from "node:test";

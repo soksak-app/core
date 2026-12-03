@@ -383,6 +383,34 @@ check-windows-build: copy-sok-json
 	@cd packages/host/mygo && GOOS=windows GOARCH=$(WINDOWS_GOARCH) go build -tags diagnostics ./src/...
 	@echo "PASS: mygo diagnostics framework adapter for windows/$(WINDOWS_GOARCH)"
 
+# Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
+# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. An operation without a Linux
+# implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The applications embed the core
+# frontend at compile time, so it is staged.
+check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
+	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
+	@for package in go wailsv3 mygo; do \
+	  for tags in '' diagnostics; do \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags $$tags}"; \
+	    (cd packages/host/$$package && GOOS=linux go build $${tags:+-tags $$tags} ./src/...) || exit 1; \
+	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
+	  done; \
+	done
+	@for features in '' diagnostics; do \
+	  echo "START: Rust host and Tauri framework adapter cargo check --all-targets $${features:+--features $$features}"; \
+	  $(CARGO_ENV) $(CARGO) check --locked --all-targets -p soksak-host -p soksak-host-tauriv2 $${features:+--features $$features} || exit 1; \
+	  echo "PASS: Rust host and Tauri framework adapter with their tests for linux $${features:+with $$features}"; \
+	done
+	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
+	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
+	@echo "PASS: Tauri application with its tests for linux"
+	@echo "START: Wails application go build -tags \"$(WAILS_DEBUG_TAGS)\""
+	@go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: Wails application for linux"
+	@echo "START: mygo application go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "PASS: mygo application for linux"
+
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as
 # check-windows-build does for the Go hosts. Host tests run only on macOS (docs/spec/host-contract.md), so they are not compiled.
 # The target does not change the toolchain: it fails when the Windows target of rustup is not installed.

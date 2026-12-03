@@ -3,7 +3,7 @@ package workbench_test
 import "testing"
 
 // The pin and remove buttons of a project row draw their icons, pin and close of the declared icons, and no text glyph
-// (settings-36 11.html: the row pin ico and the row remove UI.button with icon close).
+// (docs/design/settings-projects-plugins.html: the row pin ico and the row remove UI.button with icon close).
 func TestTheRowPinAndRemoveDrawIconsNotGlyphs(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	for _, glyph := range []string{"★", "☆", "×"} {

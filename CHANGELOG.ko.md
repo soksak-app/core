@@ -10,6 +10,22 @@
 - F1787-1: 버전 0.0.63을 선언한다.
 - F1786: Go와 Rust의 sok manifest reader는 schema keyword `secret`을 받으므로, `sok plugin install`은 parameter에 secret을 단 command의 plugin을 받는다.
 - F1781-2: core 0.0.62가 릴리즈되었다.
+- F1798-9-6: `@soksak/window-check`는 Linux x64(glibc)용 addon도 담은 `@parcel/watcher` fork의 release `v2.6.0-soksak.2`에 의존하므로, core의 script가 Linux x64에서 실행된다.
+- F1798-13: `make check-boundaries`는 `docs/design/`의 design 문서를 core source로 읽지 않는다.
+- F1798-10-1: `make check-host-files`는 비교할 쌍을 verification specification의 language parity 표에서 읽는다.
+- F1798-12: `make check-tests`는 `docs/design/`의 design 문서를 구현으로 세지 않고, 지침 항목 F1798-3, F1798-5, F1798-7, F1798-8과 design 항목 F1798-6를 product behavior가 없는 완료로 둔다.
+- F1798-11-4: `make check-platform-files`는 `platform/<os>/` 밖의 모든 형태의 Rust 운영체제 조건과, `platform/platform.rs`에서 `mod`나 `use`가 아닌 항목의 운영체제 조건을 보고한다. Rust host와 command line은 그 항목으로만 platform 구현을 고른다.
+- F1798-9-5: CI의 `linux-node` job이 Linux build의 system library를 설치하고 `make check-linux-build`를 실행한다.
+- F1798-9-3: `make check-linux-build`가 Wails와 mygo application의 frontend를 stage하고 둘을 Linux용으로 빌드한다.
+- F1798-9-9: `native/darwin/process-identity`의 prepare의 make target은 선언된 동사로 시작하는 `build-on-darwin`이다.
+- F1798-9-2: Tauri framework adapter와 그 application이 Linux로 compile되며, Linux에서 platform module의 각 Tauri 함수는 not implemented on linux를 보고한다. `make check-linux-build`가 host, adapter, Tauri application을 Linux용으로 compile한다.
+- F1798-9-1: `native/darwin/process-identity`의 `prepare`는 Darwin에서만 빌드하고 다른 system에서는 package가 os darwin을 선언한다고 밝히므로, 일반 잠긴 install이 Linux에서 통과한다. `scripts/install-platform.mjs`는 제거되었고 모든 CI job이 같은 install을 실행한다.
+- F1798-8: 새 object는 먼저 set의 component를 재사용하고, 맞는 것이 없으면 그 변경이 새 component를 정해 한 번 선언하고 재사용한다.
+- F1798-7: 개발 지침은 보이는 모든 object가 design에서 모양을 가져오는 component instance이고 code가 모양을 창작하지 않는다고 정한다. design이 그리지 않은 object는 component로 조합하며 그 이유로 없애지 않는다.
+- F1798-6: 설정, 프로젝트 홈, 플러그인 페이지의 design을 `docs/design/settings-projects-plugins.html`로 추적하고, design의 모든 인용이 그 경로를 이름한다.
+- F1798-5: 개발 지침은 외부 library의 변경을 용도마다 patch branch 하나와, manifest가 그 release tag를 고정하는 merge branch 하나를 둔 fork에서 하고, upstream에 pull request를 보내지 않도록 정한다.
+- F1798-3: 개발 지침은 규칙을 따르기 전에 그 이유를 확인하게 하고, 기록이 지시를 자기 말로 적도록 정한다.
+- F1798: native GPUI 워크벤치, Linux build, host의 language parity, platform adapter의 항목은 main이 F1784부터 F1791을 다른 항목에 주었으므로 F1798의 하위 항목이다. 그 이전 커밋은 그것을 F1784 → F1798-1, F1785 → F1798-2, F1786 → F1798-3, F1787 → F1798-4, F1788 → F1798-5, F1789 → F1798-6, F1790 → F1798-7, F1791 → F1798-8, F1792 → F1798-9, F1793 → F1798-10, F1794 → F1798-11, F1795 → F1798-12, F1796 → F1798-13, F1797 → F1798-14로 이름한다.
 - F1783: checklist 시험 fixture의 active 항목이 남은 일을 적는다. kit 0.0.21이 이를 요구한다.
 - F1780: core는 kit 0.0.21을 고정한다. 그 checklist check는 남은 일이 없는 active 항목을 거부한다. 이로써 F1729가 완료된다.
 - F1781-1: 버전 0.0.62를 선언한다.
@@ -632,19 +648,19 @@
 - F1217-18-9-16-1: 숨겨진 side의 edge 버튼은 디자인 `.edge`대로 배치된다. 변에서 2pt 떨어지고 양 끝이 30%씩 짧은 22pt 띠이며, plus 아이콘과 변의 이름을 보인다(왼쪽과 오른쪽은 글자를 한 줄에 하나씩 쌓는다). 내용 영역이 가리켜질 때 보이며, 휴지에서 fg3이고 버튼에서 포커스 테두리와 acc-soft 배경이다. 기하는 선언된 `sidebar-edge-w`, `sidebar-edge-inset`, `sidebar-edge-offset`에서 온다.
 - F1217-18-9-17-2: 오류 토스트의 본문 글자를 디자인의 `.c-toast`처럼 fg로 그린다.
 - F1217-18-9-17: mygo 글자 지점 27개를 8개 파일에서 디자인 class와 cascade 색에 맞춰 대조했다. 1개가 어긋나 F1217-18-9-18로 고쳤다.
-- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(settings-36 11.html, .c-btn.ghost).
+- F1217-18-9-18: 알림 센터의 닫기 글리프(머리 토글과 항목 제거 단추)는 mygo에서 쉬는 상태 fg2, 가리킨 상태 fg로 그린다. 디자인의 ghost 닫기 단추와 같다(docs/design/settings-projects-plugins.html, .c-btn.ghost).
 - F1403-6: 전역 키는 `settingsPages`에서 `scope`가 `"global"`인 설정 항목의 key다. `workbench.json` 사본 다섯 개에서 목록 `settings.global`을 지웠고, web workbench, 브라우저 런타임, Go와 Rust host, mygo가 항목에서 키를 얻으며, 각 reader는 목록을 가진 선언을 `workbench.json`을 적어 거부한다. host 거부 case는 `language`와 사이드바 크기 세 개를 다룬다.
 - F1217-18-9-5: 오류 토스트의 닫기 표시는 변경 전 글리프에서 실패하는 픽셀 Red로 시험한다. 휴지에서 fg2 픽셀이 없다.
 - F1403-7: 설정 선언이 핵심 설정의 선택지를 정한다. 저장소가 받아들이는 값이며 각각 선언된 라벨을 가진다. `language`는 `auto`와 `workbench.json`의 메뉴 언어를 쓴다.
-- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(settings-36 11.html, `.ptabs`).
+- F1290-11-1-8: 공간 줄은 두 host에서 선언된 `space-tabs-gap`의 디자인 간격 4px로 탭을 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`).
 - F1424: 모든 host 호출과 view 메시지는 0인 generation을 두 host에서 `<call> source generation must be positive`로 거부하며, viewSidecarRoute와 view 메시지 문구는 viewSidecarSend 문구를 따른다.
-- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(settings-36 11.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
-- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(settings-36 11.html, `.ptab`).
-- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(settings-36 11.html, `.ptab`).
-- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(settings-36 11.html, `.card-h`).
-- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(settings-36 11.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
-- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(settings-36 11.html, .ptabs).
-- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(settings-36 11.html). 바 탭 채움 테스트가 그 채움을 기대한다.
+- F1290-11-1-9: 공간 줄은 두 host에서 선언된 `space-tabs-pad-x`로 양 끝을 가로 8 point 띄운다(docs/design/settings-projects-plugins.html, `.ptabs`). 세로 padding은 바꾸지 않는다.
+- F1290-11-1-10: 공간 탭은 두 host에서 선언된 `space-tab-pad`로 양쪽을 10 point 띄운다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-11: 공간 탭은 두 host에서 선언된 바 탭 radius로 네 모서리를 모두 둥글린다(docs/design/settings-projects-plugins.html, `.ptab`).
+- F1290-11-1-13: 카드 머리의 아래 선은 모든 seam 모드에서 두 host가 테마의 line 색으로 그린다(docs/design/settings-projects-plugins.html, `.card-h`).
+- F1290-11-1-14: 공간 줄은 두 host에서 디자인 `.ptabs`의 높이를 가진다. 22 point 탭, 위아래 4 point의 padding과 아래 1 point 선이며, padding은 선언된 `space-tabs-pad-y`에서 온다(docs/design/settings-projects-plugins.html). mygo 줄은 `chrome-row-h`가 아니라 탭 높이와 그 padding에서 얻는다.
+- F1290-11-1-17: 공간 줄 명세(projects.md, projects.ko.md)는 디자인 줄을 적는다: 22 point 탭, 위아래 4 point padding, 1 point 선(합 31 point), 양 끝 8 point padding(docs/design/settings-projects-plugins.html, .ptabs).
+- F1290-11-1-12: 선택된 공간 탭은 두 host에서 디자인 `.ptab.on`처럼 acc-soft 토큰을 카드 위에 얹는다(docs/design/settings-projects-plugins.html). 바 탭 채움 테스트가 그 채움을 기대한다.
 - F1415-1: `docs/spec/groups.md`의 최소 크기 규칙이 group corridor가 같은 몫마다 반복되고 plane 가장자리의 group card가 바깥 corridor를 빼는 것을 명시한다. 레이아웃 테스트 `TestARefusedLayoutOpenChangesNothing`과 `TestTwoGroupCardsBuiltByOneApplyKeepTheirIdentifiersWhenACardMovesIntoTheSecond`는 window 너비를 선언된 최소 너비, gap, sidebar 너비에서 구한다. 두 테스트 모두 공유 window 1200 point에서 실패했고, 구한 너비에서 통과한다.
 - F1415-2: `docs/spec/external-sidebars.md`가 창 plane과 thin window 너비를 각 항의 출처와 함께 명시한다. `thinWindow`는 다섯 gap(stage, 두 window sidebar corridor, 두 kid corridor)을 이름으로 드러낸다. Green: `TestARefusedLayoutOpenChangesNothing`이 1311 point에서 통과하고, 1310 point에서는 실패한다.
 - F1415-3: `stillFits`가 node를 최소 크기와 slack 0.01 point 없이 정확히 비교한다. `TestInsertionRefusesACardBelowItsMinimumWithinTheTolerance`가 그 slack이 받아들이던 삽입을 다룬다.

@@ -165,5 +165,11 @@ notify = "8.2"
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
 core-foundation = "0.10"
 
+# The tests signal, reap and wait for their processes and make their FIFOs through the POSIX calls of libc, and the termination
+# test raises its signals through signal-hook; the macOS dependencies of the library declare both on macOS.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+libc = "0.2"
+signal-hook = "0.3"
+
 [lints]
 workspace = true

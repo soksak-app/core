@@ -44,7 +44,7 @@ func TestTheClosedSettingsHintEndsAboveTheStatusBar(t *testing.T) {
 	}
 }
 
-// The text of the closed hint is the token fg2 of the theme, as the design's `.closed-hint` draws it (settings-36 11.html). Some pixel of
+// The text of the closed hint is the token fg2 of the theme, as the design's `.closed-hint` draws it (docs/design/settings-projects-plugins.html). Some pixel of
 // its glyphs matches fg2 within 2 per channel, the rule of the other text color tests: anti-aliased edges blend with the background and
 // are not judged.
 func TestTheClosedHintTextIsTheFg2Token(t *testing.T) {

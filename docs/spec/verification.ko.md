@@ -69,6 +69,30 @@ Presentation wait의 unit check는 queue completion reaction이 실행될 task�
 
 언어 증거 recorder(`scripts/test-evidence.mjs`)는 이 필드를 schema 1로 저장한다. `runWithEvidence`는 command 시작 전에 소스·테스트·의존성·dirty 작업 트리·빌드 옵션·프로세스 input을 기록하고 완료 후 비교한다. Input이 바뀌거나 읽을 수 없으면 acceptance가 실패하며 record는 원래 input snapshot, 실제 command 결과와 input 오류를 보존한다. 나중에 읽은 hash를 앞선 command가 검증한 구현으로 기록하지 않는다. `collectEvidence`는 한 시점의 metadata만 수집하며 command가 그 input으로 실행되었음을 입증하지 않는다. `make test-language`는 선언된 실행 언어 case마다 실행에 연결된 record를 출력한다. `--evidence-file PATH`를 전달하면 record를 보존하고, 이후 실행은 불변 input snapshot이 같을 때만 번호가 붙은 시도를 추가한다. 최초 실패를 보존하고 오래되거나 잘못된 record는 거부한다. 실행 중인 host·sidecar가 필요한 경우 PID와 실행 파일 경로를 받는다. 플랫폼 process API가 파일 내용 hash 전후에 같은 canonical 실행 파일을 반환해야 한다. 무관한 파일, 종료한 process, 사용할 수 없는 식별 정보는 명시적으로 실패한다. macOS에서는 공개 `proc_pidpath` API가 kernel 경로를 제공한다. `scripts/platform/platform.js`의 dispatcher는 조회를 요청할 때만 native 구현을 선택한다. Metadata만 사용하는 코드는 다른 플랫폼에서도 import할 수 있으며 미지원 조회는 operation 경계에서 명시적으로 실패한다. 이 모듈은 선언된 운영체제 이름(Node `win32`는 `windows`)으로 sidecar release key를 제공하고 알 수 없는 운영체제나 architecture를 거부한다. 공통 acceptance fixture는 플랫폼을 명시하며 실제 kernel 조회와 adapter 검사는 `scripts/test/platform/darwin/`에 둔다. 빈 process 목록은 해당 case가 소유한 실행 중 process가 없다는 명시적 증거다.
 
+## Language parity
+
+core는 한 계약의 구현을 서로 비교할 수 있도록 여러 계약을 둘 이상의 언어로 구현한다. 한 계약의 구현은 한 구조를 유지하며, `make check-host-files`는 자기 목록이 아니라 이 표의 pair에서 그것을 강제한다. 각 pair는 자기가 읽는 [허용 차이](hosts.ko.md#허용-차이)의 표, 그 표에서 왼쪽과 오른쪽 package의 열, 그리고 행의 글자를 이름한다.
+
+| Left | Right | Table | Columns | Rows |
+| --- | --- | --- | --- | --- |
+| `packages/host/go` | `packages/host/rust` | Language table | Go, Rust | H |
+| `packages/sok/go` | `packages/sok/rust` | Language table | Go, Rust | C |
+| `packages/host/wailsv3` | `packages/host/tauriv2` | Framework table | Wails, Tauri | H |
+| `packages/host/wailsv3` | `packages/host/mygo` | Framework table | Wails, mygo | H |
+| `packages/host/wailsv3` | `packages/host/gpuikit` | Framework table | Wails, gpuikit | H |
+| `apps/wailsv3` | `apps/tauriv2` | Framework table | Wails, Tauri | A |
+| `apps/wailsv3` | `apps/mygo` | Framework table | Wails, mygo | A |
+| `apps/wailsv3` | `apps/gpuikit` | Framework table | Wails, gpuikit | A |
+
+pair의 규칙:
+
+1. 같은 파일. `.go`와 `.rs` 파일은 확장자를 뺀 경로로, 다른 파일은 경로로 비교한다. 한쪽에만 있는 파일은 허용 차이의 행이 그것을 이름할 때만 통과한다.
+2. test된 module. module은 test 파일이 아니고 함수를 선언하는 `src/`의 source 파일이다. 첫 줄이 generated code의 표준 header(`// Code generated ... DO NOT EDIT.`)인 Go 파일은 generator의 check가 검증하고 사람이 고치지 않으므로 module이 아니다. 각 module `src/<folder>/<module>`은 양쪽 모두 자기 package에서 그 옆의 `src/<folder>/`, `tests/<folder>/`, 또는 `tests/<folder>/<module>/`에 자기 언어의 `<module>_test` test 파일을 가지며, 다른 folder의 test 파일은 세지 않는다. check는 그것이 없는 module을 모두 나열하므로, test 없는 함수와 module 없는 test 모두 실패다.
+3. 같은 level. 한 module의 두 test 파일은 같은 build 조건으로 실행된다. Go 파일의 build tag(`//go:build`)는 Rust 파일의 feature(`cfg(feature = ...)`)와 같으므로, 한쪽에서 unit tier로 실행되는 test가 다른 쪽에서 진단이나 end-to-end tier에서만 실행되지 않는다.
+4. 한 case 집합. 한쪽이 실행하는 계약 case(`// contract: <id>`)는 계약이 한 언어에 배정한 case가 아니면 다른 쪽도 실행한다.
+
+pair는 core 계약의 구현이고 허용 차이는 host 명세의 행이므로, check는 계약의 owner와 함께 core에 있다. kit은 모든 repository가 실행하는 check를 둔다([repositories](plugins.ko.md#repository)). workbench는 그 package가 생기는 대로 이 표에 들어온다([workbench implementations](hosts.ko.md#workbench-implementations)).
+
 ## CI와 release 소유권
 
 언어와 host job은 필요한 toolchain과 잠긴 의존성을 설치하고 자기 output을 build하며 소유 검사를 실행한다. Wails job은 Rust를 요구하지 않고 Tauri job은 Go를 요구하지 않는다. 필요한 frontend 생성과 native library는 각 host의 직접 prerequisite으로 유지한다. 공유 setup 절차는 각 job 안에서 독립 실행한다. Cache는 선택적인 가속 수단이며 다른 job이 제공하는 설치나 필수 build output이 아니다.

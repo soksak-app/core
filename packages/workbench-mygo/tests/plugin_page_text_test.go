@@ -32,7 +32,7 @@ func TestTheBackLinkOfAnInstalledPluginPageNamesInstalled(t *testing.T) {
 }
 
 // The back link of a plugin page is the design link .vs-link.bl-back: the icon settings-left and the text in the accent color at
-// set-text-sm, set-back-pad-y above and below the line, and no border or fill (settings-36 11.html; docs/spec/settings.md#plugin-page).
+// set-text-sm, set-back-pad-y above and below the line, and no border or fill (docs/design/settings-projects-plugins.html; docs/spec/settings.md#plugin-page).
 func TestTheBackLinkIsTheDesignLinkInTheAccent(t *testing.T) {
 	document := `{"plugins":[{"id":"decl","package":"decl","version":"1.0.0","folder":"/installed/plugin","manifest":{"maker": "acme", "id":"decl","name":"Name of decl",` +
 		`"description":"The description of decl in its manifest.","mark":"m","icon":"<path d=\"M1 1h14\"/>","surface":{"composition":{"kind":"view","page":"a.html"}}}}]}`

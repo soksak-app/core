@@ -206,7 +206,7 @@ test('the linux-node job runs the headless owner tests on Linux after the locked
   const job = ciJob('linux-node');
   assert.match(job, /^ {4}runs-on: ubuntu-26\.04-arm$/m, 'linux-node does not run on the hosted Linux runner');
   const list = steps(job);
-  const install = list.findIndex((step) => /run: node core\/scripts\/install-platform\.mjs linux$/m.test(step.text));
+  const install = list.findIndex((step) => /run: pnpm -C core install --frozen-lockfile$/m.test(step.text));
   const owners = list.findIndex((step) => step.name === 'Headless owner tests');
   assert.ok(install >= 0 && owners > install, 'linux-node does not install the locked dependencies before the headless owner tests');
   assert.match(list[owners].text, /run: make -C core test-headless-owners$/m);
@@ -248,6 +248,18 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
   assert.deepEqual(system.filter((name) => linux.includes(name)), [], 'a system owner runs in the Linux job');
   assert.deepEqual(linux.filter((name) => /\bspawnSync\(["']codesign["'],/.test(read(name))), [],
     'a test that calls the macOS signing tool is selected by the Linux job');
+});
+
+test('the linux-node job checks the Linux build after it installs the system libraries of that build', { timeout: 1000 }, () => {
+  const list = steps(ciJob('linux-node'));
+  const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
+  const build = list.findIndex((step) => step.name === 'Check the Linux build');
+  assert.ok(libraries >= 0, 'linux-node does not install the system libraries of the Linux build');
+  for (const name of ['libgtk-3-dev', 'libwebkit2gtk-4.1-dev', 'libsoup-3.0-dev', 'libgtk-4-dev', 'libwebkitgtk-6.0-dev']) {
+    assert.match(list[libraries].text, new RegExp(`\\b${name.replaceAll('.', '\\.')}\\b`), `linux-node does not install ${name}`);
+  }
+  assert.ok(build > libraries, 'linux-node does not check the Linux build after it installs the system libraries');
+  assert.match(list[build].text, /run: make -C core check-linux-build$/m);
 });
 
 test('make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target', { timeout: 10_000 }, () => {
@@ -317,9 +329,7 @@ test('the build-native job records the display session before the native tests',
 test('every CI job installs the locked workspace dependencies before its first core command', { timeout: 1000 }, () => {
   const jobs = read('.github/workflows/ci.yml').split(/^ {2}(?=[a-z-]+:$)/m).filter((part) => /^[a-z-]+:\n/.test(part));
   assert.ok(jobs.length > 0, 'ci.yml has no job');
-  // A job of another operating system installs through scripts/install-platform.mjs, which leaves out the projects whose os
-  // field excludes that system and runs the same locked install.
-  const install = /run: (?:pnpm -C core install --frozen-lockfile|node core\/scripts\/install-platform\.mjs [a-z0-9]+)$/m;
+  const install = /run: pnpm -C core install --frozen-lockfile$/m;
   const core = /run: (?:make -C core|node core\/|pnpm -C core(?! install))/m;
   for (const job of jobs) {
     const name = job.split(':')[0];
@@ -327,8 +337,7 @@ test('every CI job installs the locked workspace dependencies before its first c
     const first = list.findIndex((step) => core.test(step.text));
     if (first < 0) continue;
     const installed = list.findIndex((step) => install.test(step.text));
-    // The install through scripts/install-platform.mjs is itself the first core command of its job.
-    assert.ok(installed >= 0 && installed <= first,
+    assert.ok(installed >= 0 && installed < first,
       `${name}: the step ${list[first].name} runs a core command before the locked workspace dependencies are installed`);
   }
 });
