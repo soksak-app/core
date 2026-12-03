@@ -421,7 +421,7 @@ check-tools:
 	@scripts/check-tools.sh
 
 install: check-tools
-	@CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 node scripts/install-platform.mjs "$$(node -p process.platform)"
+	@CI=1 PNPM_DISABLE_SELF_UPDATE_CHECK=1 pnpm install --frozen-lockfile
 
 build: install
 	@pnpm build
