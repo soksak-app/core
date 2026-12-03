@@ -1,6 +1,7 @@
 //! The watch of a file through inotify (docs/spec/logging.md#classes-and-policy), with the inotify watcher of notify: the folder
-//! of the file is watched for the creation, the replacement, the removal and the writes of its entries, and the path itself
-//! while it exists, so that a folder at the path reports the changes of its entries. No timer reads the file.
+//! of the file is watched for the creation, the replacement, the removal, the writes and the attribute changes of its entries, and
+//! the path itself while it exists, so that a folder at the path reports the changes of its entries. An opening, a read or a close
+//! of an entry is no change and is not reported. No timer reads the file.
 //!
 //! notify calls its event handler on the thread of its event loop, and a watch that the handler added would wait for that loop,
 //! so the handler only passes each event to the thread of the watch, which renews the watch of the path after a replacement and
@@ -30,6 +31,25 @@ fn watch_path(watcher: &mut notify::INotifyWatcher, path: &Path) -> Result<(), S
         .map_err(|error| error.to_string())
 }
 
+/// The inotify watcher of `directory` and of `path` while it exists, which passes each event to `handler`.
+fn entry_watcher(
+    directory: &Path,
+    path: &Path,
+    handler: impl notify::EventHandler,
+) -> Result<notify::INotifyWatcher, String> {
+    // A read, a listing and a close open and close the entry and change nothing, so the watcher asks inotify for the creation, the
+    // removal, the rename, the writes and the attribute changes of the entries only. A process that reads the file after each
+    // notification would otherwise notify itself again with each read.
+    let config = notify::Config::default().with_event_kinds(notify::EventKindMask::CORE);
+    let mut watcher =
+        notify::INotifyWatcher::new(handler, config).map_err(|error| error.to_string())?;
+    watcher
+        .watch(directory, RecursiveMode::NonRecursive)
+        .map_err(|error| error.to_string())?;
+    watch_path(&mut watcher, path)?;
+    Ok(watcher)
+}
+
 /// Calls `changed` on a thread of the watch after the file at `path` was created, written, replaced, renamed or removed. A
 /// notification can follow another that already led to a read, so the reader of `changed` compares what it reads with what it
 /// holds. The result stops the watch and waits until its thread ended.
@@ -48,22 +68,14 @@ pub fn watch_file(
     let watched = path.to_path_buf();
     let (sender, receiver) = mpsc::channel();
     let events = sender.clone();
-    let mut watcher = notify::INotifyWatcher::new(
-        move |event| {
-            // The receiver ends only with the thread of the watch, after its stop, so an event after the stop has no reader and is
-            // reported.
-            if let Err(mpsc::SendError(Message::Event(event))) = events.send(Message::Event(event))
-            {
-                eprintln!("file watch: an event after the stop of the watch: {event:?}");
-            }
-        },
-        notify::Config::default(),
-    )
-    .map_err(|error| fail(error.to_string()))?;
-    watcher
-        .watch(&directory, RecursiveMode::NonRecursive)
-        .map_err(|error| fail(error.to_string()))?;
-    watch_path(&mut watcher, &watched).map_err(fail)?;
+    let mut watcher = entry_watcher(&directory, &watched, move |event| {
+        // The receiver ends only with the thread of the watch, after its stop, so an event after the stop has no reader and is
+        // reported.
+        if let Err(mpsc::SendError(Message::Event(event))) = events.send(Message::Event(event)) {
+            eprintln!("file watch: an event after the stop of the watch: {event:?}");
+        }
+    })
+    .map_err(fail)?;
     let thread_path = watched.clone();
     let handle = crate::routine::spawn_named("file-watch", move || {
         for message in receiver {
@@ -131,3 +143,7 @@ pub fn watch_file(
         }
     }))
 }
+
+#[cfg(test)]
+#[path = "file_watch_test.rs"]
+mod file_watch_test;

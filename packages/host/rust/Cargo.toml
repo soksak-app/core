@@ -144,10 +144,11 @@ block2 = "0.6"
 signal-hook = "0.3"
 
 # The Linux module calls the POSIX interfaces of the process, the endpoint socket and the signals through libc, and receives the
-# termination signals through signal-hook, as the macOS module does. The watch of a file uses the inotify watcher of notify.
+# termination signals through signal-hook, as the macOS module does. The watch of a file uses the inotify watcher of notify, whose
+# version 9 sets the inotify mask from the event kinds of its configuration, so the watch asks the kernel for no access event.
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
-notify = "8.2"
+notify = "9.0"
 signal-hook = "0.3"
 
 [target.'cfg(windows)'.dependencies]
@@ -174,7 +175,6 @@ soksak-host-test-support = { workspace = true }
 # The plugin tests register their registries with the release server of soksak-sok (src/release_server.rs).
 soksak-sok = { path = "../../sok/rust", features = ["release-server-fixture"] }
 hex = "0.4"
-notify = "8.2"
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 # The stall watch test runs the main run loop of its child process on the main thread (tests/stall_watch_test.rs).
