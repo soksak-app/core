@@ -36,7 +36,7 @@ fn the_application_leaves_the_launch_activation_to_the_system() {
         1,
         "the platform activates the application outside the focus of a window"
     );
-    assert!(body(platform, "pub(crate) fn focus_window").contains("app.activate()"));
+    assert!(body(platform, "    fn focus_window(").contains("app.activate()"));
 }
 
 // contract: application.window.opens-without-taking-the-front
