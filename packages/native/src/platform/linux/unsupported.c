@@ -143,16 +143,6 @@ int hostProcessFootprint(int pid, uint64_t *values, int *step, uint32_t *count, 
     unsupported("hostProcessFootprint");
 }
 
-// host_api_shapes.h
-void *shapeCreate(uintptr_t nsWindow, double x, double y, double w, double h) { unsupported("shapeCreate"); }
-void shapeDestroy(void *handle) { unsupported("shapeDestroy"); }
-void shapeSetFrame(void *handle, double x, double y, double w, double h) { unsupported("shapeSetFrame"); }
-void shapeSetStyle(void *handle, double radius, double lineWidth, double fr, double fg, double fb, double fa, double lr,
-    double lg, double lb, double la) {
-    unsupported("shapeSetStyle");
-}
-void surfaceRaise(void *handle) { unsupported("surfaceRaise"); }
-
 // host_api_webview.h
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }

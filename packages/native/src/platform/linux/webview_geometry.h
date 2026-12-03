@@ -13,7 +13,8 @@
 // web view as its child; the native view of a window without a main web view is a composition without a child. An overlay child
 // of the composition fills it: the container of the surface hosts, which passes the pointer through
 // (gtk_overlay_set_overlay_pass_through): GDK gives a pointer event in it only to a GdkWindow of its descendants whose input region
-// holds the point, and otherwise to the window below, the main web view or the widget of the framework under the native view. A
+// holds the point, and otherwise to the window below, the main web view or the widget of the framework under the native view. The
+// layer of shapes (host_api_shapes.h), a second overlay child above the container, fills the composition and takes no pointer. A
 // surface host has a GdkWindow of its own that passes the pointer through, and so has its native plane, the widget that fills the
 // host and in which its regions stand. A host therefore takes the pointer only where a region of its plane stands, as a surface
 // host without a web view of its own on macOS; a host has no web view on Linux, because no Linux operation makes a view document
@@ -33,6 +34,10 @@ GtkWidget *sp_window_composition(GtkWindow *window);
 // The native view of window: an empty composition that the framework puts in the window. The first call makes it, and the window
 // keeps a reference to it until the window is finalized.
 GtkWidget *sp_window_native_view(GtkWindow *window);
+
+// The layer of shapes of composition (host_api_shapes.h), a GtkFixed above the container of the surface hosts that fills the
+// composition and takes no pointer, or NULL for a widget that is no composition.
+GtkWidget *sp_composition_shapes(GtkWidget *composition);
 
 // Creates a surface host, hidden, on top of the hosts of the container of composition, or below the first dialog host of the
 // container. Returns NULL and writes the reason to the application log when composition is no composition in a window.

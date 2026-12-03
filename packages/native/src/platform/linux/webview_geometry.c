@@ -18,9 +18,10 @@ typedef struct {
     bool cut;
 } windowOverlay;
 
-// The record of a composition: its container of surface hosts and its window overlays.
+// The record of a composition: its container of surface hosts, its layer of shapes above the container and its window overlays.
 typedef struct {
     GtkWidget *container;
+    GtkWidget *shapes;
     GArray *overlays;
 } composition;
 
@@ -196,8 +197,23 @@ static void intersectShown(cairo_region_t *region, GtkWidget *fixed, GtkWidget *
 // draws in it: the children of the native planes of the shown surface hosts, inside the drawing regions of their plane, their host
 // and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side
 // draws through the cairo context of its toplevel, where the clipping widgets clip it, so only a native window takes the shape.
+// The layer of shapes takes the shape of its shown shapes in the same way.
 static void applyNativeShape(GtkWidget *overlay) {
     composition *record = compositionOf(overlay);
+    GdkWindow *shapes = record ? layerWindow(record->shapes) : NULL;
+    if (shapes && gdk_window_has_native(shapes)) {
+        cairo_region_t *drawn = cairo_region_create();
+        GList *children = gtk_container_get_children(GTK_CONTAINER(record->shapes));
+        for (GList *child = children; child; child = child->next) {
+            if (!gtk_widget_get_visible(child->data)) continue;
+            GtkAllocation allocation;
+            gtk_widget_get_allocation(child->data, &allocation);
+            cairo_region_union_rectangle(drawn, &allocation);
+        }
+        g_list_free(children);
+        gdk_window_shape_combine_region(shapes, drawn, 0, 0);
+        cairo_region_destroy(drawn);
+    }
     GdkWindow *layer = record ? layerWindow(record->container) : NULL;
     if (!layer || !gdk_window_has_native(layer)) return;
     cairo_region_t *drawn = cairo_region_create();
@@ -233,11 +249,20 @@ static void containerRealized(GtkWidget *container, gpointer data) {
     applyWindowOverlays(data);
 }
 
-// The hosts and their planes move, show and hide through the allocation of the container, which changes what draws in it.
-static void containerAllocated(GtkWidget *container, GdkRectangle *allocation, gpointer data) {
-    (void)container;
+// The hosts and their planes move, show and hide through the allocation of the container, which changes what draws in it, and so
+// do the shapes through the allocation of their layer.
+static void layerAllocated(GtkWidget *layer, GdkRectangle *allocation, gpointer data) {
+    (void)layer;
     (void)allocation;
     applyNativeShape(data);
+}
+
+// The layer of shapes takes no pointer: a shape is a drawing over the surfaces, and the pointer goes to what lies below it.
+static void shapesRealized(GtkWidget *shapes, gpointer data) {
+    (void)data;
+    cairo_region_t *none = cairo_region_create();
+    setInput(shapes, layerWindow(shapes), none);
+    cairo_region_destroy(none);
 }
 
 static void endComposition(gpointer data) {
@@ -262,7 +287,10 @@ static GtkWidget *makeComposition(void) {
     g_object_set_data_full(G_OBJECT(overlay), compositionKey, record, endComposition);
     record->container = addLayer(overlay);
     g_signal_connect_after(record->container, "realize", G_CALLBACK(containerRealized), record);
-    g_signal_connect_after(record->container, "size-allocate", G_CALLBACK(containerAllocated), overlay);
+    g_signal_connect_after(record->container, "size-allocate", G_CALLBACK(layerAllocated), overlay);
+    record->shapes = addLayer(overlay);
+    g_signal_connect_after(record->shapes, "realize", G_CALLBACK(shapesRealized), NULL);
+    g_signal_connect_after(record->shapes, "size-allocate", G_CALLBACK(layerAllocated), overlay);
     return overlay;
 }
 
@@ -454,6 +482,11 @@ GtkWidget *sp_surface_create(GtkWidget *view) {
     // A host made in a realized container takes its GdkWindow now, so the order of the windows is the order of creation.
     if (gtk_widget_get_realized(record->container)) gtk_widget_realize(widget);
     return widget;
+}
+
+GtkWidget *sp_composition_shapes(GtkWidget *view) {
+    composition *record = compositionOf(view);
+    return record ? record->shapes : NULL;
 }
 
 void sp_surface_mark_dialog(void *surface) {
