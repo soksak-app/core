@@ -236,7 +236,6 @@ void *nativeWebviewCreate(uintptr_t window, unsigned long long identifier, const
 void nativeWebviewEval(void *view, const char *script) { unsupported("nativeWebviewEval"); }
 void nativeWebviewHidden(void *view, bool hidden) { unsupported("nativeWebviewHidden"); }
 bool nativeWebviewNavigate(void *view, const char *url) { unsupported("nativeWebviewNavigate"); }
-bool windowFileDrop(void *main, uintptr_t context) { unsupported("windowFileDrop"); }
 
 // host_api_window.h
 char *main_sp_screens(void) { unsupported("main_sp_screens"); }
