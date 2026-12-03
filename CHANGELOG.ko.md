@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-3: Xvfb 아래에서 `sok-tauriv2`는 미리 load한 library 없이 Linux에서 시작하고 `windows.list`에 `ready: true`로 답하며 workbench의 시작 화면을 그린다.
 - F1798-20-9: Linux library는 각 창의 layout transaction과 그 presentation wait를 page의 animation frame과 창의 frame clock으로 두고, press나 key down은 workbench의 결정을 기다리는 key가 가기 전에 열린 모든 transaction을 끝낸다. Rust host library가 이를 bind한다. 창의 update를 멈추면 WebKitGTK의 animation frame도 멈추므로 Linux는 transaction 동안 그리기를 붙잡지 않는다.
 - F1798-20-3: Linux library는 X server의 focus로 application과 창의 activity를 기록하고, application이 active인지 답하며, 창의 first responder, cursor, sheet, occlusion을 관찰하고, main web view에 drop된 file을 받으며, observe entrance로 GLib signal handler, emission hook, GDK filter를 등록한다. Rust host library는 occlusion 관찰을 bind한다.
 - F1798-20-4: Rust host library의 Linux platform test target은 host의 모든 Rust run에서 build된다. diagnostic build에만 있는 window number와 still의 test만 feature `diagnostics`를 요구하므로, 그것이 없는 run은 target을 건너뛰지 않고 나머지 test를 실행한다. Rust run의 검사가 건너뛴 target을 찾았다.

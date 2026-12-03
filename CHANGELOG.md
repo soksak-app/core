@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-20-3: Under Xvfb `sok-tauriv2` starts on Linux without a preloaded library, answers `windows.list` with `ready: true` and draws the start screen of the workbench.
 - F1798-20-9: The Linux library holds the layout transaction of each window and its presentation waits on the animation frames of the page and the frame clock of the window, and a press or a key down ends every open transaction before the keys that wait for the decision of the workbench go; the Rust host library binds them. Linux holds no drawing during a transaction, because freezing the updates of the window stops the animation frames of WebKitGTK.
 - F1798-20-3: The Linux library records the activity of the application and of its windows from the focus of the X server, answers whether the application is active, observes the first responder, the cursor, the sheets and the occlusion of a window, takes the files dropped on the main web view, and registers GLib signal handlers, emission hooks and GDK filters through its observe entrance; the Rust host library binds the occlusion observation.
 - F1798-20-4: The Linux platform test target of the Rust host library builds in every Rust run of the host: only the tests of the window numbers and the still, which exist in a diagnostic build, need the feature `diagnostics`, so a run without it runs the other tests instead of skipping the target. The check of the Rust runs found the skipped target.
