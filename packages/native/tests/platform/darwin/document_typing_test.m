@@ -63,8 +63,8 @@ int main(void) { @autoreleasepool {
     check(pressed == SP_INPUT_DELIVERED && released == SP_INPUT_DELIVERED, [NSString stringWithFormat:
         @"a native press on the field is delivered (press %d, release %d; input_inject.h names each result)", pressed, released]);
     for (NSString *key in @[ @"x", @"y" ]) {
-        check(sp_input_key(window, key.UTF8String, key.UTF8String, 0, true) == SP_INPUT_DELIVERED
-            && sp_input_key(window, key.UTF8String, key.UTF8String, 0, false) == SP_INPUT_DELIVERED,
+        check(sp_input_key(window, key.UTF8String, key.UTF8String, 0, true, NULL) == SP_INPUT_DELIVERED
+            && sp_input_key(window, key.UTF8String, key.UTF8String, 0, false, NULL) == SP_INPUT_DELIVERED,
             [NSString stringWithFormat:@"the key %@ is delivered", key]);
     }
     eventWait(@"the document receives the keyup of the last key", ^BOOL{ return [latest[@"title"] containsString:@" ups:xy "]; });

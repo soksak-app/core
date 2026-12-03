@@ -774,9 +774,9 @@ static void checkIndependentWindowKeys(void) {
         @"second window receives its focus click");
     drain(firstView);
     drain(secondView);
-    check((sp_input_key(first, "a", "a", 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(first, "a", "a", 0, false) == SP_INPUT_DELIVERED),
+    check((sp_input_key(first, "a", "a", 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(first, "a", "a", 0, false, NULL) == SP_INPUT_DELIVERED),
         @"a key is delivered to the first window target");
-    check((sp_input_key(second, "Escape", NULL, 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(second, "Escape", NULL, 0, false) == SP_INPUT_DELIVERED),
+    check((sp_input_key(second, "Escape", NULL, 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(second, "Escape", NULL, 0, false, NULL) == SP_INPUT_DELIVERED),
         @"Escape is delivered to the second window target");
     awaitPage(firstView, @"the field of the first window takes the text a", @"input",
         @"document.getElementById('field').value === 'a'");
@@ -957,9 +957,9 @@ static void checkKeyOfInactiveApplicationArrives(void) {
     [window orderBack:nil];
     [window makeFirstResponder:view];
     namedKeyWindow = window;
-    check(sp_input_key(window, "a", "a", 0, true) == SP_INPUT_DELIVERED, @"a key of a named key window of an inactive application answers delivered");
+    check(sp_input_key(window, "a", "a", 0, true, NULL) == SP_INPUT_DELIVERED, @"a key of a named key window of an inactive application answers delivered");
     check(view.keys == 1, [NSString stringWithFormat:@"a key that answers delivered reaches the first responder (%lu)", (unsigned long)view.keys]);
-    sp_input_key(window, "a", "a", 0, false);
+    sp_input_key(window, "a", "a", 0, false, NULL);
     namedKeyWindow = nil;
     [window close];
     [window release];
@@ -1043,9 +1043,14 @@ int main(void) { @autoreleasepool {
     drain(view);
     check([evaluate(view, @"document.activeElement && document.activeElement.id") isEqual:@"field"], @"a click focuses the field in an inactive window");
     evaluate(view, @"probe.events.length=0; null");
-    check((sp_input_key(window, "a", "a", 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(window, "a", "a", 0, false) == SP_INPUT_DELIVERED), @"explicit text key accepted");
-    check((sp_input_key(window, "Enter", NULL, 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(window, "Enter", NULL, 0, false) == SP_INPUT_DELIVERED), @"named key accepted");
-    check(sp_input_key(window, "NoSuchKey", NULL, 0, true) == SP_INPUT_REJECTED, @"unknown key name rejected");
+    check((sp_input_key(window, "a", "a", 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(window, "a", "a", 0, false, NULL) == SP_INPUT_DELIVERED), @"explicit text key accepted");
+    check((sp_input_key(window, "Enter", NULL, 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(window, "Enter", NULL, 0, false, NULL) == SP_INPUT_DELIVERED), @"named key accepted");
+    {
+        const char *reason = NULL;
+        check(sp_input_key(window, "NoSuchKey", NULL, 0, true, &reason) == SP_INPUT_REJECTED && reason
+                  && strcmp(reason, "unknown key name") == 0,
+            @"an unknown key name is rejected with the reason of the library");
+    }
     // Every injected input leaves a record with its arguments, its result and the reason of a refusal.
     {
         // A window of its own receives these, so no page of the other checks sees them.
@@ -1054,9 +1059,9 @@ int main(void) { @autoreleasepool {
         recorded.releasedWhenClosed = NO;
         [recorded orderBack:nil];
         NSString *records = capturedRecords(^{
-            sp_input_key(recorded, "NoSuchKey", NULL, 0, true);
-            sp_input_key(recorded, "Escape", NULL, 1, true);
-            sp_input_key(recorded, "Escape", NULL, 1, false);
+            sp_input_key(recorded, "NoSuchKey", NULL, 0, true, NULL);
+            sp_input_key(recorded, "Escape", NULL, 1, true, NULL);
+            sp_input_key(recorded, "Escape", NULL, 1, false, NULL);
             sp_input_pointer(recorded, 10, 10, 2, 0, 0, 0);
         });
         check(hasRecord(records, @"info", @[@"\"kind\":\"key\"", @"\"key\":\"NoSuchKey\"", @"\"result\":\"rejected\"", @"\"reason\":\"unknown key name\""]),
@@ -1076,8 +1081,8 @@ int main(void) { @autoreleasepool {
     check([evaluate(view, @"document.getElementById('field').value") isEqual:@"a"], @"text input reaches the field");
 
     evaluate(view, @"probe.events.length=0; null");
-    sp_input_result equalDown = sp_input_key(window, "=", NULL, 0, true);
-    sp_input_result equalUp = sp_input_key(window, "=", NULL, 0, false);
+    sp_input_result equalDown = sp_input_key(window, "=", NULL, 0, true, NULL);
+    sp_input_result equalUp = sp_input_key(window, "=", NULL, 0, false, NULL);
     check(equalDown == SP_INPUT_DELIVERED && equalUp == SP_INPUT_DELIVERED,
         @"the equal character is delivered through its physical ANSI key");
     if (equalDown == SP_INPUT_DELIVERED && equalUp == SP_INPUT_DELIVERED) {
@@ -1088,8 +1093,8 @@ int main(void) { @autoreleasepool {
     }
 
     evaluate(view, @"probe.events.length=0; null");
-    sp_input_result minusDown = sp_input_key(window, "-", NULL, 0, true);
-    sp_input_result minusUp = sp_input_key(window, "-", NULL, 0, false);
+    sp_input_result minusDown = sp_input_key(window, "-", NULL, 0, true, NULL);
+    sp_input_result minusUp = sp_input_key(window, "-", NULL, 0, false, NULL);
     check(minusDown == SP_INPUT_DELIVERED && minusUp == SP_INPUT_DELIVERED,
         @"the minus character is delivered through its physical ANSI key");
     if (minusDown == SP_INPUT_DELIVERED && minusUp == SP_INPUT_DELIVERED) {
@@ -1124,7 +1129,7 @@ int main(void) { @autoreleasepool {
     check([childActiveElement isEqual:@"other"],
         [NSString stringWithFormat:@"child page remains responsive and focuses its input after click (got %@)", childActiveElement]);
     // In the focus routing check of the child web view, English b is specified without input source conversion.
-    check((sp_input_key(window, "b", "b", 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(window, "b", "b", 0, false) == SP_INPUT_DELIVERED), @"key after child click accepted");
+    check((sp_input_key(window, "b", "b", 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(window, "b", "b", 0, false, NULL) == SP_INPUT_DELIVERED), @"key after child click accepted");
     awaitPage(child, @"the field of the pressed webview takes the text b", @"input", @"document.getElementById('other').value === 'b'");
     check([evaluate(child, @"document.getElementById('other').value") isEqual:@"b"], @"keys reach the pressed webview");
     check([evaluate(view, @"document.getElementById('field').value") isEqual:@"a"], @"the previous webview keeps its text");

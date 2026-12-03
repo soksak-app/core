@@ -313,11 +313,11 @@ int main(int argc, char **argv) {
     eventWait("the press of the fixture is dispatched", queueDispatched, NULL);
 
     nativeWindowLayoutBegin(window, 323, 66);
-    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false) == SP_INPUT_DELIVERED && surfaceLayoutIsPreparing(main.window),
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false, NULL) == SP_INPUT_DELIVERED && surfaceLayoutIsPreparing(main.window),
           "an injected key release ends no transaction");
-    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, true) == SP_INPUT_DELIVERED && !surfaceLayoutIsPreparing(main.window),
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, true, NULL) == SP_INPUT_DELIVERED && !surfaceLayoutIsPreparing(main.window),
           "an injected key down ends the transaction in its call");
-    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false) == SP_INPUT_DELIVERED, "the injected key rises");
+    check(sp_input_key(main.window, "ArrowLeft", NULL, 0, false, NULL) == SP_INPUT_DELIVERED, "the injected key rises");
     check(main_surfaceLayoutCommit(window, 323), "the commit of the preparation that the injected key ended succeeds");
 
     // The drawing presentation of a preparation waits for the drawing notice of the page and ends at the paint after the next

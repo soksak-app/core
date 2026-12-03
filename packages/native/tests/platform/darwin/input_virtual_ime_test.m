@@ -236,8 +236,8 @@ static void clearView(SPRecordingTextView *view) {
 static BOOL typeKeys(NSWindow *window, NSArray<NSString *> *keys) {
     BOOL delivered = YES;
     for (NSString *key in keys) {
-        delivered = sp_input_key(window, key.UTF8String, NULL, 0, true) == SP_INPUT_DELIVERED
-            && sp_input_key(window, key.UTF8String, NULL, 0, false) == SP_INPUT_DELIVERED && delivered;
+        delivered = sp_input_key(window, key.UTF8String, NULL, 0, true, NULL) == SP_INPUT_DELIVERED
+            && sp_input_key(window, key.UTF8String, NULL, 0, false, NULL) == SP_INPUT_DELIVERED && delivered;
     }
     drainMainQueue(@"the blocks that the keys queued run");
     return delivered;

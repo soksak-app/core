@@ -32,8 +32,8 @@ static bool answered(void *count) { return answers >= *(int *)count; }
 // Presses and releases a key and waits until the page heard the release.
 static int type(inputPage *page, const char *key, const char *text, unsigned modifiers) {
     int ups = inputPageCount(page, "keyup");
-    int down = main_sp_input_key((uintptr_t)page->window, key, text, modifiers, true);
-    int up = main_sp_input_key((uintptr_t)page->window, key, text, modifiers, false);
+    int down = main_sp_input_key((uintptr_t)page->window, key, text, modifiers, true, NULL);
+    int up = main_sp_input_key((uintptr_t)page->window, key, text, modifiers, false, NULL);
     if (down != SP_INPUT_DELIVERED) return down;
     if (up != SP_INPUT_DELIVERED) return up;
     inputPageWait(page, "keyup", ups + 1);
@@ -80,13 +80,25 @@ int main(int argc, char **argv) {
           "Backspace deletes the character before the caret", value);
     g_free(value);
 
-    check(main_sp_input_key((uintptr_t)page->window, "Unknown", NULL, 0, true) == SP_INPUT_REJECTED, "an unknown key name is refused",
-          NULL);
-    check(main_sp_input_key((uintptr_t)page->window, "a", "ab", 0, true) == SP_INPUT_REJECTED,
-          "a stated text of more than one character is refused", NULL);
-    check(main_sp_input_key((uintptr_t)page->window, "Enter", "x", 0, true) == SP_INPUT_REJECTED,
-          "a named key with a stated text is refused", NULL);
-    check(inputPageCount(page, "keydown") == 4, "a refused key reaches no page", NULL);
+    // Each refusal carries the reason that the library judged.
+    const char *refusals[][3] = {
+        {"Unknown", NULL, "unknown key name"},
+        {"a", "ab", "a key types one character on linux; a longer text is a step of a composition (input.text)"},
+        {"Enter", "x", "a named key types no stated text"},
+    };
+    for (size_t i = 0; i < sizeof refusals / sizeof refusals[0]; i++) {
+        const char *reason = NULL;
+        int result = main_sp_input_key((uintptr_t)page->window, refusals[i][0], refusals[i][1], 0, true, &reason);
+        check(result == SP_INPUT_REJECTED && reason && strcmp(reason, refusals[i][2]) == 0, "a refused key carries its reason",
+              reason ? reason : "no reason");
+    }
+    const char *delivered = NULL;
+    int ups = inputPageCount(page, "keyup");
+    check(main_sp_input_key((uintptr_t)page->window, "c", NULL, 0, true, &delivered) == SP_INPUT_DELIVERED && delivered
+              && *delivered == 0, "a delivered key carries an empty reason", delivered ? delivered : "no reason");
+    check(main_sp_input_key((uintptr_t)page->window, "c", NULL, 0, false, NULL) == SP_INPUT_DELIVERED, "its release is delivered", NULL);
+    inputPageWait(page, "keyup", ups + 1);
+    check(inputPageCount(page, "keydown") == 5, "a refused key reaches no page", NULL);
 
     main_sp_input_virtual_end("the check ends the virtual key window");
     const char *blur = inputPageWait(page, "blur", 1);

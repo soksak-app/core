@@ -3625,9 +3625,12 @@ impl Host {
                 NOT_ACTIVE,
                 "keys reach only the key window of the active application",
             )),
-            Ok(_) => Err(Failure::new(
+            Ok(Delivery::Rejected(reason)) => {
+                Err(Failure::new(INVALID_PARAMS, rejected_message(&reason)))
+            }
+            Ok(other) => Err(Failure::new(
                 INVALID_PARAMS,
-                "the window did not accept the input",
+                format!("the key input answered {other:?}, which a key does not answer"),
             )),
             Err(failure) => Err(native_failure(window.label(), NO_INPUT)(failure)),
         }

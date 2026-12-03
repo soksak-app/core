@@ -78,8 +78,8 @@ static id watchTurnMarks(void) {
 
 static void type(NSWindow *window, const char *key, const char *text) {
     [transactions removeAllObjects];
-    BOOL down = sp_input_key(window, key, text, 0, true) == SP_INPUT_DELIVERED;
-    BOOL up = sp_input_key(window, key, text, 0, false) == SP_INPUT_DELIVERED;
+    BOOL down = sp_input_key(window, key, text, 0, true, NULL) == SP_INPUT_DELIVERED;
+    BOOL up = sp_input_key(window, key, text, 0, false, NULL) == SP_INPUT_DELIVERED;
     check(down && up, [NSString stringWithFormat:@"the key %s is delivered", key]);
     // A key takes its turn of the event queue of the application. A mark posted after the key comes out of the queue after
     // every turn that the key put in it, so what the key typed or refused is known when the application sends the mark.

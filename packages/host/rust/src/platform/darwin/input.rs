@@ -44,6 +44,7 @@ unsafe extern "C" {
         text: *const c_char,
         modifiers: u32,
         down: bool,
+        reason: *mut *const c_char,
     ) -> i32;
     fn sp_input_virtual_end(reason: *const c_char);
     fn sp_input_text(
@@ -273,8 +274,8 @@ pub fn virtual_end(reason: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Delivers key input to the window and returns whether it was delivered. Call it on the main thread. A key name or a
-/// string that contains a NUL character returns an error.
+/// Delivers key input to the window and returns whether it was delivered, with the reason that the library judged for a refusal.
+/// Call it on the main thread. A key name or a string that contains a NUL character returns an error.
 pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
     let name = CString::new(key.key.as_str()).map_err(|e| e.to_string())?;
     let text = key
@@ -284,6 +285,7 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
         .transpose()
         .map_err(|e| e.to_string())?;
     let text = text.as_ref().map_or(std::ptr::null(), |text| text.as_ptr());
+    let mut reason: *const c_char = std::ptr::null();
     let result = unsafe {
         sp_input_key(
             window as *mut c_void,
@@ -291,13 +293,28 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
             text,
             key.modifiers,
             key.down,
+            &mut reason,
         )
     };
-    Ok(match result {
+    Ok(key_delivery(result, reason))
+}
+
+/// The delivery of a result of sp_input_key with its reason. The library sets the reason of every answer, so an answer without it
+/// is a contract violation of the library, which stops and names the violation.
+pub(super) fn key_delivery(result: i32, reason: *const c_char) -> Delivery {
+    if reason.is_null() {
+        panic!("sp_input_key answered without its reason");
+    }
+    // The reason is a static NUL-terminated text of the library.
+    let reason = unsafe { std::ffi::CStr::from_ptr(reason) }
+        .to_string_lossy()
+        .into_owned();
+    match result {
         SP_INPUT_DELIVERED => Delivery::Delivered,
         SP_INPUT_INACTIVE => Delivery::Inactive,
-        _ => Delivery::Rejected(String::new()),
-    })
+        SP_INPUT_REJECTED => Delivery::Rejected(reason),
+        other => panic!("sp_input_key answered the unknown result {other}"),
+    }
 }
 
 /// Calls changed whenever the cursor that the application set for the window as the virtual key window changes, and returns the

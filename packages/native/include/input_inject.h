@@ -144,8 +144,10 @@ void sp_input_activate_at(void *window, double x, double y, sp_activate_done don
 
 // key is a key name (Enter, Tab, Escape, Backspace, ArrowLeft, and so on) or one character. text is the string to
 // type; when it is NULL, key is used. modifiers is a bit sum: 1 Shift, 2 Control, 4 Option, 8 Command. down true is a
-// press and false is a release.
-sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down);
+// press and false is a release. reason, when it is not NULL, receives the reason that the library judged for an answer other than
+// SP_INPUT_DELIVERED, such as `unknown key name` or `the window is not shown`, and an empty text for SP_INPUT_DELIVERED; the text is
+// static and stays valid. A caller that reads only the result passes NULL.
+sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down, const char **reason);
 
 // The steps of a composition that the input method of the system gives the text input client of the key responder.
 typedef enum {

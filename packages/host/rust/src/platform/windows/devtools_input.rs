@@ -229,7 +229,7 @@ pub(crate) fn key_call(key: &Key) -> Result<Call, Delivery> {
         .get(key.key.as_str())
         .cloned()
         .or_else(|| character_key(&key.key))
-        .ok_or(Delivery::Rejected(String::new()))?;
+        .ok_or_else(|| Delivery::Rejected("unknown key name".into()))?;
     let mut event = json!({"key": found.key, "modifiers": protocol_modifiers(key.modifiers)});
     if let Some((code, virtual_key)) = &found.code {
         event["code"] = json!(code);

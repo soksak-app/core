@@ -439,7 +439,7 @@ int main(void) { @autoreleasepool {
     NSArray *gesture = eventTypes(view);
     check([gesture containsObject:@"pointerdown"] && [gesture containsObject:@"pointerup"] && [gesture containsObject:@"click"], [NSString stringWithFormat:@"the gesture reaches the page (%@)", [gesture componentsJoinedByString:@","]]);
     check([evaluate(view, @"document.activeElement.id") isEqual:@"field"], @"the press focuses the field");
-    check(sp_input_key(window, "a", "a", 0, true) == SP_INPUT_DELIVERED && sp_input_key(window, "a", "a", 0, false) == SP_INPUT_DELIVERED, @"a key is delivered");
+    check(sp_input_key(window, "a", "a", 0, true, NULL) == SP_INPUT_DELIVERED && sp_input_key(window, "a", "a", 0, false, NULL) == SP_INPUT_DELIVERED, @"a key is delivered");
     awaitPage(view, @"the field takes the text a", @"input", @"document.getElementById('field').value === 'a'");
     check([evaluate(view, @"document.getElementById('field').value") isEqual:@"a"], [NSString stringWithFormat:@"the key types into the page (%@)", evaluate(view, @"document.getElementById('field').value")]);
     // A composition as the input method of the system gives it to the text input client of the key responder: the marked text,
@@ -467,8 +467,8 @@ int main(void) { @autoreleasepool {
         sp_input_text(window, SP_INPUT_TEXT_MARK, "\xed\x95\x98", 1, 0, -1, 0);
         awaitPage(view, @"the field shows the marked text 하", @"input", @"document.getElementById('field').value === 'a\ud558'");
         evaluate(view, @"seen.length=0;null");
-        BOOL delivered = sp_input_key(window, key.UTF8String, NULL, 0, true) == SP_INPUT_DELIVERED
-            && sp_input_key(window, key.UTF8String, NULL, 0, false) == SP_INPUT_DELIVERED;
+        BOOL delivered = sp_input_key(window, key.UTF8String, NULL, 0, true, NULL) == SP_INPUT_DELIVERED
+            && sp_input_key(window, key.UTF8String, NULL, 0, false, NULL) == SP_INPUT_DELIVERED;
         awaitPage(view, [NSString stringWithFormat:@"the key up of %@ reaches the page", key], @"keyup", @"ups >= 1");
         printf("MEASURE: input.key %s during the composition 하 of input.text: delivered %d, field '%s', events %s\n", key.UTF8String,
             delivered, [evaluate(view, @"document.getElementById('field').value") description].UTF8String,
@@ -512,8 +512,8 @@ int main(void) { @autoreleasepool {
     WKWebView *secondView = makePage(second);
     [second orderBack:nil];
     pageReady(secondView);
-    check(sp_input_key(second, "b", "b", 0, true) == SP_INPUT_DELIVERED, @"a key of another window is delivered");
-    sp_input_key(second, "b", "b", 0, false);
+    check(sp_input_key(second, "b", "b", 0, true, NULL) == SP_INPUT_DELIVERED, @"a key of another window is delivered");
+    sp_input_key(second, "b", "b", 0, false, NULL);
     check(second.isKeyWindow && !window.isKeyWindow && NSApp.keyWindow == second, @"at most one window answers as key");
     check(sp_input_pointer(window, 30, 30, 0, 0, 0, 0) == SP_INPUT_DELIVERED && window.isKeyWindow && !second.isKeyWindow, @"a move takes the state back");
 
@@ -580,7 +580,7 @@ int main(void) { @autoreleasepool {
         webviewSetSurfaceHidden(surface, false);
         awaitLoad(closing);
         check([window makeFirstResponder:closing], @"the page of the surface holds the keyboard");
-        check(sp_input_key(window, "c", "c", 0, true) == SP_INPUT_DELIVERED && sp_input_key(window, "c", "c", 0, false) == SP_INPUT_DELIVERED, @"a key reaches the page of the surface");
+        check(sp_input_key(window, "c", "c", 0, true, NULL) == SP_INPUT_DELIVERED && sp_input_key(window, "c", "c", 0, false, NULL) == SP_INPUT_DELIVERED, @"a key reaches the page of the surface");
         awaitPage(closing, @"the page of the surface receives the key up", @"keyup", @"ups > 0");
         sp_surface_close(surface);
     }

@@ -1804,36 +1804,43 @@ static NSString *jsonText(const char *text) {
     return data ? [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease] : @"null";
 }
 
-static sp_input_result keyNow(void *handle, const char *key, const char *text, unsigned modifiers, bool down, bool held);
+static sp_input_result keyNow(void *handle, const char *key, const char *text, unsigned modifiers, bool down, bool held,
+    const char **why);
 static void logKey(NSWindow *window, const char *key, const char *text, unsigned modifiers, bool down, sp_input_result result,
     const char *why, NSString *responderName, bool equivalent, bool typed, bool held);
 
 // Delivers a key behind the input of its window that waits. Whether the key is kept is the only answer the caller has until its
 // turn, and the record of that turn states the result and that the key waited; a key that the close of its window drops is
 // recorded as rejected, so each kept key has one result.
-sp_input_result sp_input_key(void *handle, const char *key, const char *text, unsigned modifiers, bool down) {
+sp_input_result sp_input_key(void *handle, const char *key, const char *text, unsigned modifiers, bool down, const char **reason) {
     NSWindow *window = (__bridge NSWindow *)handle;
     NSString *keptKey = key ? [NSString stringWithUTF8String:key] : nil, *keptText = text ? [NSString stringWithUTF8String:text] : nil;
+    if (reason) *reason = "";
     if (window && NSThread.isMainThread && surfaceLayoutHoldKey(window, ^{
-            keyNow(window, keptKey.UTF8String, keptText.UTF8String, modifiers, down, true);
+            // The caller had its answer when the key began to wait; the record of this turn states the reason of a refusal.
+            const char *why = "";
+            keyNow(window, keptKey.UTF8String, keptText.UTF8String, modifiers, down, true, &why);
         }, ^{
             logKey(window, keptKey.UTF8String, keptText.UTF8String, modifiers, down, SP_INPUT_REJECTED,
                 "the window closed while the key waited", @"none", false, false, true);
         })) {
         return SP_INPUT_DELIVERED;
     }
-    return keyNow(handle, key, text, modifiers, down, false);
+    const char *why = "";
+    sp_input_result result = keyNow(handle, key, text, modifiers, down, false, &why);
+    if (reason) *reason = why;
+    return result;
 }
 
-static sp_input_result keyNow(void *handle, const char *key, const char *text, unsigned modifiers, bool down, bool held) {
-    const char *why = "";
+static sp_input_result keyNow(void *handle, const char *key, const char *text, unsigned modifiers, bool down, bool held,
+    const char **why) {
     bool equivalent = false, typed = false;
     // The view that holds the keyboard when the key is sent receives it; the record names it with the key window.
     NSWindow *window = (__bridge NSWindow *)handle;
     NSResponder *responder = window.firstResponder;
     NSString *responderName = responder ? NSStringFromClass(responder.class) : @"none";
-    sp_input_result result = keyInput(handle, key, text, modifiers, down, &why, &equivalent, &typed);
-    logKey(window, key, text, modifiers, down, result, why, responderName, equivalent, typed, held);
+    sp_input_result result = keyInput(handle, key, text, modifiers, down, why, &equivalent, &typed);
+    logKey(window, key, text, modifiers, down, result, *why, responderName, equivalent, typed, held);
     return result;
 }
 

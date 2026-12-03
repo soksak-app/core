@@ -89,15 +89,16 @@ typedef struct {
     unsigned int modifiers;
     bool down;
     int result;
+    const char **reason;
 } keyCall;
 
 static void keyOnMain(void *context) {
     keyCall *call = context;
-    call->result = sp_input_key((void *)call->window, call->key, call->text, call->modifiers, call->down);
+    call->result = sp_input_key((void *)call->window, call->key, call->text, call->modifiers, call->down, call->reason);
 }
 
-int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down) {
-    keyCall call = {window, key, text, modifiers, down, SP_INPUT_REJECTED};
+int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down, const char **reason) {
+    keyCall call = {window, key, text, modifiers, down, SP_INPUT_REJECTED, reason};
     hostRunOnMain(keyOnMain, &call);
     return call.result;
 }

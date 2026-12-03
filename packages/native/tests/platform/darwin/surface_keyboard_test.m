@@ -72,8 +72,8 @@ static NSString *regionKeys(void (^block)(void)) {
 static void typeKeys(NSWindow *window, const char *text) {
     for (const char *at = text; *at; at++) {
         char key[2] = {*at, 0};
-        check(sp_input_key(window, key, key, 0, true) == SP_INPUT_DELIVERED, "a key press is delivered");
-        check(sp_input_key(window, key, key, 0, false) == SP_INPUT_DELIVERED, "a key release is delivered");
+        check(sp_input_key(window, key, key, 0, true, NULL) == SP_INPUT_DELIVERED, "a key press is delivered");
+        check(sp_input_key(window, key, key, 0, false, NULL) == SP_INPUT_DELIVERED, "a key release is delivered");
     }
 }
 
@@ -496,8 +496,8 @@ int main(void) { @autoreleasepool {
     sp_surface_focus_for_region(fullHost);
     NSArray<NSDictionary *> *filling = capturedEvents(^{
         for (int count = 0; count < 257; count++) {
-            sp_input_key(window, "a", "a", 0, true);
-            sp_input_key(window, "a", "a", 0, false);
+            sp_input_key(window, "a", "a", 0, true, NULL);
+            sp_input_key(window, "a", "a", 0, false, NULL);
         }
     });
     NSUInteger dropsWhenFull = 0;
@@ -792,8 +792,8 @@ int main(void) { @autoreleasepool {
     NSArray<NSDictionary *> *many = capturedEvents(^{
         releaseOnWorkbench(holding);
         for (int i = 0; i < 300; i++) {
-            sp_input_key(holding, "k", "k", 0, true);
-            sp_input_key(holding, "k", "k", 0, false);
+            sp_input_key(holding, "k", "k", 0, true, NULL);
+            sp_input_key(holding, "k", "k", 0, false, NULL);
         }
         sp_surface_focus(heldHost);
         sp_window_keys_decided(holding);

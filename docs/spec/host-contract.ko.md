@@ -490,7 +490,7 @@ fn invalid_json_closes_connection() {
 | `endpoint.input.pointer-name` | `pointer`의 기본값은 `main`이고, `a-z`, `0-9`, `-`로 된 1~32자 이름은 그대로 전달하며, 빈 이름, 다른 문자가 있는 이름, 더 긴 이름, 문자열이 아닌 값은 -32602를 반환한다. | all |
 | `endpoint.input.pointer-held-message` | 1011 메시지는 누름을 쥔 pointer와 그 누름이 쥔 상태를 두 host에서 같은 문장으로 밝힌다. | all |
 | `endpoint.input.resize-edge-refusal` | 창의 resize edge 위 `down`은 -32602와 점과 edge를 밝히는 native library의 메시지를 두 host에서 바꾸지 않고 반환한다. | all |
-| `endpoint.input.rejection-reason` | native library가 `SP_INPUT_REJECTED`로 거부한 pointer 입력은 library의 이유를 가지며, host는 그 이유를 바꾸지 않고 -32602 `the window did not accept the input: <reason>`을 두 host에서 같은 text로 반환한다. 이유를 밝히지 않는 platform은 `the window did not accept the input`을 반환한다. | all |
+| `endpoint.input.rejection-reason` | native library가 `SP_INPUT_REJECTED`로 거부한 pointer 또는 key 입력은 library의 이유를 가지며, host는 그 이유를 바꾸지 않고 -32602 `the window did not accept the input: <reason>`을 두 host에서 같은 text로 반환한다. 이유를 밝히지 않는 platform은 `the window did not accept the input`을 반환한다. | all |
 | `endpoint.input.interruption` | 사람의 누름, 이동, scroll이 끝낸 gesture의 `drag`나 `up`은 1013과 그 동작과 gesture를 놓은 점을 밝히는 native library의 메시지를 두 host에서 바꾸지 않고 반환한다. | all |
 | `endpoint.input.key-unknown-modifier-rejected` | 알 수 없는 키 수정자는 -32602를 반환한다. | all |
 | `endpoint.input.key-shift-command-mask` | shift와 command 수정자는 비트 마스크 9가 되고, 키와 phase는 그대로 전달된다. | all |

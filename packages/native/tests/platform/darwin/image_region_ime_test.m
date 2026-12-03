@@ -358,7 +358,7 @@ static void abandonRun(NSString *key) {
 
 static void typeKey(NSWindow *window, NSString *key, NSUInteger (^answered)(void)) {
     NSUInteger before = answered();
-    BOOL sent = (sp_input_key(window, key.UTF8String, NULL, 0, true) == SP_INPUT_DELIVERED) && (sp_input_key(window, key.UTF8String, NULL, 0, false) == SP_INPUT_DELIVERED);
+    BOOL sent = (sp_input_key(window, key.UTF8String, NULL, 0, true, NULL) == SP_INPUT_DELIVERED) && (sp_input_key(window, key.UTF8String, NULL, 0, false, NULL) == SP_INPUT_DELIVERED);
     if (!sent) {
         check(NO, [NSString stringWithFormat:@"the injector sends %@", key]);
         return;
@@ -393,8 +393,8 @@ static void typeDddHangul(NSWindow *window, NSTextInputContext *context, NSUInte
 
 static BOOL traceKey(NSWindow *window, NSString *key, NSUInteger (^answered)(void)) {
     NSUInteger before = answered();
-    sp_input_result down = sp_input_key(window, key.UTF8String, NULL, 0, true);
-    sp_input_result up = sp_input_key(window, key.UTF8String, NULL, 0, false);
+    sp_input_result down = sp_input_key(window, key.UTF8String, NULL, 0, true, NULL);
+    sp_input_result up = sp_input_key(window, key.UTF8String, NULL, 0, false, NULL);
     if (down != SP_INPUT_DELIVERED || up != SP_INPUT_DELIVERED) {
         check(NO, [NSString stringWithFormat:@"the trace sends %@ (down %@, up %@)", key,
             @(down), @(up)]);

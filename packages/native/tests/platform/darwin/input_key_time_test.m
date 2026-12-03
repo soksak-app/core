@@ -32,9 +32,9 @@ typedef struct { NSTimeInterval before, after, time; BOOL received; } KeyTime;
 static KeyTime press(NSWindow *window, Clock *clock, const char *key, const char *text, unsigned short code) {
     KeyTime result = {0};
     result.before = NSProcessInfo.processInfo.systemUptime;
-    BOOL down = sp_input_key(window, key, text, 0, true) == SP_INPUT_DELIVERED;
+    BOOL down = sp_input_key(window, key, text, 0, true, NULL) == SP_INPUT_DELIVERED;
     result.after = NSProcessInfo.processInfo.systemUptime;
-    BOOL up = sp_input_key(window, key, text, 0, false) == SP_INPUT_DELIVERED;
+    BOOL up = sp_input_key(window, key, text, 0, false, NULL) == SP_INPUT_DELIVERED;
     check(down && up, [NSString stringWithFormat:@"the key %s is delivered", key]);
     if (down && up) {
         eventWait([NSString stringWithFormat:@"the key down of %s reaches the clock view", key], ^BOOL {

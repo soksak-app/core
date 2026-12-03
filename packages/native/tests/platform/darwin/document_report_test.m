@@ -210,8 +210,8 @@ static void type(NSWindow *window, WKWebView *view, double x, double y, NSString
         printed = YES;
         return NO;
     });
-    sp_input_result down = sp_input_key(window, "a", "a", 0, true);
-    sp_input_result up = down == SP_INPUT_DELIVERED ? sp_input_key(window, "a", "a", 0, false) : SP_INPUT_REJECTED;
+    sp_input_result down = sp_input_key(window, "a", "a", 0, true, NULL);
+    sp_input_result up = down == SP_INPUT_DELIVERED ? sp_input_key(window, "a", "a", 0, false, NULL) : SP_INPUT_REJECTED;
     if (down != SP_INPUT_DELIVERED || up != SP_INPUT_DELIVERED) {
         failStep(step, [NSString stringWithFormat:@"the native key is not delivered (down result %d, up result %d)", down, up]);
     }

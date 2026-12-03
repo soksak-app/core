@@ -83,8 +83,8 @@ static void drainMainQueue(NSString *what) {
 static NSString *press(NSWindow *window, const char *key, unsigned modifiers) {
     __block BOOL down = NO, up = NO;
     NSString *records = capturedRecords(^{
-        down = sp_input_key(window, key, NULL, modifiers, true) == SP_INPUT_DELIVERED;
-        up = sp_input_key(window, key, NULL, modifiers, false) == SP_INPUT_DELIVERED;
+        down = sp_input_key(window, key, NULL, modifiers, true, NULL) == SP_INPUT_DELIVERED;
+        up = sp_input_key(window, key, NULL, modifiers, false, NULL) == SP_INPUT_DELIVERED;
     });
     check(down && up, [NSString stringWithFormat:@"the key %s with modifiers %u is delivered", key, modifiers]);
     drainMainQueue([NSString stringWithFormat:@"the blocks that the key %s queued run", key]);
@@ -183,7 +183,7 @@ int main(void) { @autoreleasepool {
     [clipboard.calls removeAllObjects];
     sp_window_modal_hold(window);
     records = capturedRecords(^{
-        check(sp_input_key(window, "a", NULL, 8, true) == SP_INPUT_DELIVERED && sp_input_key(window, "a", NULL, 8, false) == SP_INPUT_DELIVERED,
+        check(sp_input_key(window, "a", NULL, 8, true, NULL) == SP_INPUT_DELIVERED && sp_input_key(window, "a", NULL, 8, false, NULL) == SP_INPUT_DELIVERED,
             @"the held key Command+A is kept");
         check(clipboard.calls.count == 0, [NSString stringWithFormat:@"a held key waits for its turn (calls %@)", clipboard.calls]);
         sp_window_modal_hold_end(window);

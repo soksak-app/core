@@ -73,10 +73,10 @@ static NSArray<NSString *> *type(NSWindow *window, WKWebView *view, const char *
     static BOOL downSeen, upSeen;
     NSString *written = capturedRecords(^{
         whenSeen(view, @"keydown:", &downSeen);
-        down = sp_input_key(window, key, text.UTF8String, 0, true) == SP_INPUT_DELIVERED;
+        down = sp_input_key(window, key, text.UTF8String, 0, true, NULL) == SP_INPUT_DELIVERED;
         if (down) eventWait(@"the page sees the keydown", ^BOOL { return downSeen; });
         whenSeen(view, @"keyup:", &upSeen);
-        up = sp_input_key(window, key, text.UTF8String, 0, false) == SP_INPUT_DELIVERED;
+        up = sp_input_key(window, key, text.UTF8String, 0, false, NULL) == SP_INPUT_DELIVERED;
         if (up) eventWait(@"the page sees the keyup", ^BOOL { return upSeen; });
     });
     if (records) *records = written;
@@ -152,16 +152,16 @@ static void checkWebKitEditEquivalents(NSWindow *window, WKWebView *view) {
         [board clearContents];
         [board setString:@"ROUTING-SENTINEL" forType:NSPasteboardTypeString];
         NSString *selectRecords = capturedRecords(^{
-            check(sp_input_key(window, "a", NULL, 8, true) == SP_INPUT_DELIVERED &&
-                sp_input_key(window, "a", NULL, 8, false) == SP_INPUT_DELIVERED, @"real WebKit Command+A is delivered");
+            check(sp_input_key(window, "a", NULL, 8, true, NULL) == SP_INPUT_DELIVERED &&
+                sp_input_key(window, "a", NULL, 8, false, NULL) == SP_INPUT_DELIVERED, @"real WebKit Command+A is delivered");
         });
         NSDictionary *selected = evaluate(view, @"(()=>{const f=document.getElementById('field');return {value:f.value,focused:document.activeElement===f,start:f.selectionStart,end:f.selectionEnd,events:events.slice()};})()");
         check([selected[@"value"] isEqual:expected] && [selected[@"focused"] boolValue] &&
             [selected[@"start"] integerValue] == 0 && [selected[@"end"] integerValue] == expected.length,
             [NSString stringWithFormat:@"Command+A selects the actual WebKit input after its evaluation roundtrip: %@; records %@; responder %@", selected, selectRecords, window.firstResponder]);
         NSString *copyRecords = capturedRecords(^{
-            check(sp_input_key(window, "c", NULL, 8, true) == SP_INPUT_DELIVERED &&
-                sp_input_key(window, "c", NULL, 8, false) == SP_INPUT_DELIVERED, @"real WebKit Command+C is delivered");
+            check(sp_input_key(window, "c", NULL, 8, true, NULL) == SP_INPUT_DELIVERED &&
+                sp_input_key(window, "c", NULL, 8, false, NULL) == SP_INPUT_DELIVERED, @"real WebKit Command+C is delivered");
         });
         // The roundtrip observes the fixture context after native dispatch; it
         // never executes copy, writes the clipboard, or changes selection.

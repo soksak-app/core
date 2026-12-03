@@ -58,19 +58,20 @@ func (implementation) InjectText(platform.Window, int, string, int, int, int, in
 
 // InjectKey queues a key input through the DevTools protocol of the web view of the window. The next input reports a call that failed,
 // because this call answers on the UI thread before the call ends. Call it on the UI thread.
-func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, error) {
+func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
-		return platform.PointerRejected, err
+		return platform.PointerRejected, "", err
 	}
 	call, result := keyCall(key, text, modifiers, down)
 	if result != platform.PointerDelivered {
-		return result, nil
+		// keyCall refuses only a key name that it does not know.
+		return result, "unknown key name", nil
 	}
 	if err := view.queue.push(call, keyWait, nil); err != nil {
-		return platform.PointerRejected, err
+		return platform.PointerRejected, "", err
 	}
-	return platform.PointerDelivered, nil
+	return platform.PointerDelivered, "", nil
 }
 
 // ActivateWindow asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks

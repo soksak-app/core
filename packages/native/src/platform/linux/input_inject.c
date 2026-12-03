@@ -1166,15 +1166,21 @@ static void deliverWaitedKey(GtkWindow *window, GdkEvent *event) {
 
 // A key of a window whose keys wait for the keyboard of the window waits with them and answers SP_INPUT_DELIVERED; its delivery
 // comes at the end of the wait.
-sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down) {
-    const char *why;
+static sp_input_result keyInput(void *window, const char *key, const char *text, unsigned modifiers, bool down, const char **why) {
     GdkEvent *event;
-    sp_input_result result = keyEvent(window, key, text, modifiers, down, &why, &event);
+    sp_input_result result = keyEvent(window, key, text, modifiers, down, why, &event);
     if (result != SP_INPUT_DELIVERED) return result;
     // A key down ends the open layout transactions before it waits or goes on, as a key down of the X server does.
     if (down) sp_surface_layout_end_by_input();
     if (sp_window_keys_take(GTK_WINDOW(window), event, true, deliverWaitedKey)) return SP_INPUT_DELIVERED;
-    result = deliverKey(GTK_WINDOW(window), event, &why);
+    result = deliverKey(GTK_WINDOW(window), event, why);
     gdk_event_free(event);
+    return result;
+}
+
+sp_input_result sp_input_key(void *window, const char *key, const char *text, unsigned modifiers, bool down, const char **reason) {
+    const char *why = "";
+    sp_input_result result = keyInput(window, key, text, modifiers, down, &why);
+    if (reason) *reason = why;
     return result;
 }

@@ -169,7 +169,7 @@ type NativeFunctions struct {
 	MainSpDocumentStreamOn                 func(unsafe.Pointer, *byte, bool) bool
 	MainSpDocumentZoom                     func(unsafe.Pointer, float64) bool
 	MainSpHostPresentationComplete         func(unsafe.Pointer, *byte)
-	MainSpInputKey                         func(uintptr, *byte, *byte, uint32, bool) int32
+	MainSpInputKey                         func(uintptr, *byte, *byte, uint32, bool, **byte) int32
 	MainSpInputText                        func(uintptr, int32, *byte, int64, int64, int64, int64) int32
 	MainSpInputVirtualEnd                  func(*byte)
 	MainSpInputVirtualEndCursorObservation func(unsafe.Pointer)

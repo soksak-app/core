@@ -47,8 +47,8 @@ static NSString *regionKeys(void (^block)(void)) {
 static void typeKeys(NSWindow *window, const char *text) {
     for (const char *at = text; *at; at++) {
         char key[2] = {*at, 0};
-        check(sp_input_key(window, key, key, 0, true) == SP_INPUT_DELIVERED, @"a key press is delivered");
-        check(sp_input_key(window, key, key, 0, false) == SP_INPUT_DELIVERED, @"a key release is delivered");
+        check(sp_input_key(window, key, key, 0, true, NULL) == SP_INPUT_DELIVERED, @"a key press is delivered");
+        check(sp_input_key(window, key, key, 0, false, NULL) == SP_INPUT_DELIVERED, @"a key release is delivered");
     }
 }
 

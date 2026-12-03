@@ -159,8 +159,8 @@ static void installTrace(void) {
 // letter states its text, as the endpoint does for a typed letter.
 static void key(NSWindow *window, const char *name, NSString *what) {
     const char *text = strlen(name) == 1 ? name : NULL;
-    sp_input_result down = sp_input_key(window, name, text, 0, true);
-    sp_input_result up = sp_input_key(window, name, text, 0, false);
+    sp_input_result down = sp_input_key(window, name, text, 0, true, NULL);
+    sp_input_result up = sp_input_key(window, name, text, 0, false, NULL);
     note([NSString stringWithFormat:@"%@: key %s down %s, up %s", what, name, resultText(down), resultText(up)]);
 }
 
@@ -385,8 +385,8 @@ int main(void) { @autoreleasepool {
             const char *name = inputs[i].name, *text = inputs[i].text;
             unsigned modifiers = inputs[i].modifiers;
             __block sp_input_result down = SP_INPUT_DELIVERED;
-            NSString *records = capturedRecords(^{ down = sp_input_key(window, name, text, modifiers, true); });
-            sp_input_result up = sp_input_key(window, name, text, modifiers, false);
+            NSString *records = capturedRecords(^{ down = sp_input_key(window, name, text, modifiers, true, NULL); });
+            sp_input_result up = sp_input_key(window, name, text, modifiers, false, NULL);
             check(down == SP_INPUT_REJECTED && up == SP_INPUT_REJECTED && [records containsString:@"host.dialog"],
                 [NSString stringWithFormat:@"the key %s of %@ is refused with the reason (results %s, %s, records %@)", name, kind,
                     resultText(down), resultText(up), records]);

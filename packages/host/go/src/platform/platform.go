@@ -785,9 +785,9 @@ type Platform interface {
 	// or calls done with an error that names the stage where it stopped at the event that ended that stage; no stage has a limit.
 	// When the coordinates are a native surface, it does not wait for the web view state.
 	ActivateWindow(window Window, x, y float64, done func(error)) error
-	// InjectKey delivers a key input to the window and returns whether it delivered it. modifiers is the bit sum of 1 Shift, 2 Control,
-	// 4 Option and 8 Command.
-	InjectKey(window Window, key, text string, modifiers uint, down bool) (PointerResult, error)
+	// InjectKey delivers a key input to the window and returns whether it delivered it, with the reason that the platform judged for a
+	// result other than PointerDelivered. modifiers is the bit sum of 1 Shift, 2 Control, 4 Option and 8 Command.
+	InjectKey(window Window, key, text string, modifiers uint, down bool) (PointerResult, string, error)
 	// VirtualKeyEnd ends the virtual key window with its reason; it is idempotent and returns no result (input_virtual).
 	VirtualKeyEnd(reason string) error
 	// InjectText gives one step of a composition (0 mark, 1 insert, 2 unmark) to the text input client of the key responder of the

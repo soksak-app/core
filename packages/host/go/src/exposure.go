@@ -1076,17 +1076,6 @@ var pointerPhaseCodes = map[string]int{"move": 0, "down": 1, "drag": 2, "up": 3,
 // errInactive is the error for the case in which the window is not the key window and the move could not be delivered.
 func errInactive() *RPCError { return rpcError(codeInactive, "the window is not active") }
 
-// delivered converts the result of a native key input to an endpoint error.
-func delivered(ok bool, err error) error {
-	if err != nil {
-		return rpcError(codeNoInput, "%v", err)
-	}
-	if !ok {
-		return rpcError(codeInvalidParams, "the window did not accept the key: the key name is unknown")
-	}
-	return nil
-}
-
 func (b hostBackend) Pointer(window string, input PointerInput) error {
 	s, err := b.window(window)
 	if err != nil {
@@ -1155,8 +1144,8 @@ func (b hostBackend) Pointer(window string, input PointerInput) error {
 	return nil
 }
 
-// RejectedMessage builds the message of the -32602 refusal of a pointer input from the reason of the platform, which the native
-// library of macOS names (docs/spec/exposure.md#methods). A platform that names no reason gives the empty reason.
+// RejectedMessage builds the message of the -32602 refusal of a pointer or key input from the reason of the platform, which the
+// native library names (docs/spec/exposure.md#methods). A platform that names no reason gives the empty reason.
 func RejectedMessage(reason string) string {
 	if reason == "" {
 		return "the window did not accept the input"
@@ -1208,18 +1197,23 @@ func (b hostBackend) Key(window string, input KeyInput) error {
 		return err
 	}
 	var result platform.PointerResult
+	var reason string
 	err = s.useWindow(func(window platform.Window) error {
 		var injected error
-		result, injected = system.InjectKey(window, input.Key, input.Text, input.Modifiers, input.Down)
+		result, reason, injected = system.InjectKey(window, input.Key, input.Text, input.Modifiers, input.Down)
 		return injected
 	})
 	if err != nil {
 		return nativeError(codeNoInput, err)
 	}
-	if result == platform.PointerInactive {
+	switch result {
+	case platform.PointerDelivered:
+		return nil
+	case platform.PointerInactive:
 		return rpcError(codeInactive, "keys of an active application reach only its key window")
+	default:
+		return rpcError(codeInvalidParams, "%s", RejectedMessage(reason))
 	}
-	return delivered(result == platform.PointerDelivered, nil)
 }
 
 // HostWatched holds the dialogs of window, those of the host and those of its pages, while a client watches its host.dialog.

@@ -36,8 +36,8 @@ static bool answered(void *count) { return answers >= *(int *)count; }
 
 // Presses and releases a key through the library and reports whether both were accepted.
 static bool type(inputPage *page, const char *key) {
-    int down = main_sp_input_key((uintptr_t)page->window, key, NULL, 0, true);
-    int up = main_sp_input_key((uintptr_t)page->window, key, NULL, 0, false);
+    int down = main_sp_input_key((uintptr_t)page->window, key, NULL, 0, true, NULL);
+    int up = main_sp_input_key((uintptr_t)page->window, key, NULL, 0, false, NULL);
     return down == SP_INPUT_DELIVERED && up == SP_INPUT_DELIVERED;
 }
 

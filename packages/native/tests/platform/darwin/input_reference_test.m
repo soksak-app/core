@@ -141,8 +141,8 @@ static int runActivationReadiness(void) { @autoreleasepool {
                 ready.json ?: @"<no reply>"]);
         if (!current) return 1;
 
-        sp_input_result down = sp_input_key(window, "g", NULL, 0, true);
-        sp_input_result up = sp_input_key(window, "g", NULL, 0, false);
+        sp_input_result down = sp_input_key(window, "g", NULL, 0, true, NULL);
+        sp_input_result up = sp_input_key(window, "g", NULL, 0, false, NULL);
         check(down == SP_INPUT_DELIVERED && up == SP_INPUT_DELIVERED,
             @"the Korean g key is delivered after reference context readiness");
         SPReferenceReply *typed = request(window, "wait-document", "ㅎ");

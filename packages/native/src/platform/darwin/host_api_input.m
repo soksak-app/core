@@ -95,8 +95,8 @@ void surfaceUnwatchMouse(uintptr_t monitor) {
     hostRunOnMain(^{ if (monitor) [NSEvent removeMonitor:(id)monitor]; });
 }
 
-int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down) {
-    return ON_MAIN(sp_input_result, sp_input_key((void *)window, key, text, modifiers, down));
+int main_sp_input_key(uintptr_t window, const char *key, const char *text, unsigned int modifiers, bool down, const char **reason) {
+    return ON_MAIN(sp_input_result, sp_input_key((void *)window, key, text, modifiers, down, reason));
 }
 
 int main_sp_input_text(uintptr_t window, int phase, const char *text, long selection_start, long selection_length, long replacement_start,

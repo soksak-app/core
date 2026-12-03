@@ -587,8 +587,8 @@ static void checkHitTesting(WKWebView *main) {
     inputOrder = [NSMutableArray array];
     sp_input_result heldPressResult = SP_INPUT_UNRECEIVED, *heldPressResultRef = &heldPressResult;
     sp_input_pointer_then(main.window, SP_INPUT_POINTER_MAIN, pressInContent.x, pressY, 1, 0, 0, 0, 1, pressDelivered, &heldPressResult);
-    check(sp_input_key(main.window, "a", "a", 0, true) == SP_INPUT_DELIVERED, @"an injected key behind an injected press is taken");
-    sp_input_key(main.window, "a", "a", 0, false);
+    check(sp_input_key(main.window, "a", "a", 0, true, NULL) == SP_INPUT_DELIVERED, @"an injected key behind an injected press is taken");
+    sp_input_key(main.window, "a", "a", 0, false, NULL);
     sendQueued(@"the application sends the events queued behind the injected press and key");
     check(inputOrder.count == 0, [NSString stringWithFormat:@"injected input behind a press that waits reaches no view: %@", inputOrder]);
     check(surfaceLayoutCommit(main.window, 77007), @"the layout of the injected press and key commits");
@@ -606,8 +606,8 @@ static void checkHitTesting(WKWebView *main) {
     [NSApp postEvent:heldDown atStart:NO];
     sendQueued(@"the application sends the queued press of a person");
     check(!surfaceLayoutIsPreparing(main.window), @"a person's press ends the preparation of its window");
-    sp_input_key(main.window, "a", "a", 0, true);
-    sp_input_key(main.window, "a", "a", 0, false);
+    sp_input_key(main.window, "a", "a", 0, true, NULL);
+    sp_input_key(main.window, "a", "a", 0, false, NULL);
     sendQueued(@"the application sends the injected key after the press of a person");
     check([inputOrder isEqual:(@[ @"press", @"key" ])],
         [NSString stringWithFormat:@"a person's press reaches the view before the injected key after it: %@", inputOrder]);

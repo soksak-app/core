@@ -101,7 +101,7 @@ pub fn an_activation_is_answered_through_its_callback() -> Result<(), String> {
 }
 
 // A key of a shown window makes it the virtual key window and is delivered to the window, which receives its key press; the end of
-// the virtual key window makes the window inactive again, and a key of a window that is not shown is refused.
+// the virtual key window makes the window inactive again, and a key of a window that is not shown is refused with its reason.
 pub fn a_key_input_reaches_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -119,8 +119,9 @@ pub fn a_key_input_reaches_the_window() -> Result<(), String> {
     platform.virtual_key_end("the check ends the virtual key window")?;
     wait_until(|| (!window.active()).then_some(()));
     let hidden = TestWindow::new(40, 40);
+    // The refusal carries the reason that the library judged.
     match platform.input_key(hidden.window, &key)? {
-        Delivery::Rejected(_) => Ok(()),
+        Delivery::Rejected(reason) if reason == "the window is not shown" => Ok(()),
         other => Err(format!("the key of a hidden window answered {other:?}")),
     }
 }
