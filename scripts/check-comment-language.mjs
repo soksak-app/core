@@ -14,7 +14,11 @@ const SOURCE = /\.(js|mjs|cjs|ts|html|css|go|rs|m|h|sh|bash|zsh)$|(^|\/)Makefile
 const ZSH_START = /(^|\/)\.?z(shenv|shrc|profile|login)$/;
 /** Every tracked file of the hook folder is a script, whatever its name. */
 const HOOKS = /^\.githooks\//;
-const EXCLUDED = /(^|\/)(dist|node_modules|target)\//;
+/**
+ * Build output and installed packages are not written in the repository, and the design documents of docs/design are the design
+ * that the components take their look from, written in the language of the design and no source of the repository.
+ */
+const EXCLUDED = /(^|\/)(dist|node_modules|target)\/|^docs\/design\//;
 
 const HANGUL = /[가-힣]/;
 

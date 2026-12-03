@@ -88,6 +88,13 @@ test("a regular expression literal with a quote does not hide the comments after
   assert.deepEqual(scan({ "packages/a/b.js": "const ratio = a / b; // fine\nconst text = \"it's\"; // fine\n" }), []);
 });
 
+test("the design documents of docs/design are no source of the comment language check", () => {
+  assert.deepEqual(scan({
+    "docs/design/screens.html": "<script>\n// 설정 스키마\n</script>\n",
+    "docs/screens.html": "<!-- 화면 -->\n",
+  }), ["docs/screens.html:1"]);
+});
+
 test("no tracked source file of the repository holds a Hangul comment", () => {
   const files = workingTreeFiles((...args) => execFileSync("git", ["ls-files", ...args], { cwd: ROOT, encoding: "utf8" }).split("\n").filter(Boolean));
   const found = findKoreanComments(files, (file) => readFileSync(join(ROOT, file), "utf8")).map((item) => `${item.file}:${item.line} ${item.text}`);
