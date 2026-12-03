@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-31: 실패한 window facts 읽기가 host API의 `char **error`로 그 이유를 돌려주고, host는 그것을 읽기의 오류로 보고한다. Linux에서 실패한 stacking이나 order 읽기는 더 이상 정상처럼 보이는 값을 내지 않는다.
+- F1798-29: Linux native library의 stall watch check가 자기가 읽는 wait을 붙잡으므로 부하에서도 통과하고, `make -C packages/native repeat`과 `repeat-suite`가 Linux에서 실행된다.
 - F1798-36: comment language 검사가 `go.mod`와 `go.work`를 Go의 comment 문법으로 읽고, `go.work`의 comment는 영어다.
 - F1798-27: Go language host library의 `src/` test는 한 운영체제의 package를 import하지 않는다. 창 facade와 main thread의 main loop는 `tests/platform`에서 온다(macOS에서는 main CFRunLoop, Linux에서는 default main context의 GLib main loop). 그래서 Linux에서 `go vet ./src/`가 통과하고 package test가 실행된다.
 - F1798-20-3: Xvfb 아래에서 `sok-tauriv2`는 미리 load한 library 없이 Linux에서 시작하고 `windows.list`에 `ready: true`로 답하며 workbench의 시작 화면을 그린다.

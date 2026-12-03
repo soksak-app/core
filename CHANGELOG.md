@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-31: A failed read of the window facts returns its reason through `char **error` of the host API, and the hosts report it as the error of the read; on Linux a failed stacking or order read no longer gives a valid-looking value.
+- F1798-29: The stall watch check of the Linux native library holds the wait that it reads, so it passes under load, and `make -C packages/native repeat` and `repeat-suite` run on Linux.
 - F1798-36: The comment language check reads `go.mod` and `go.work` with the comment syntax of Go, and the comment of `go.work` is English.
 - F1798-27: The tests of the Go language host library in `src/` import no package of one operating system: the window facade and the main loop of the main thread come from `tests/platform` (the main CFRunLoop on macOS, the GLib main loop of the default main context on Linux), so `go vet ./src/` passes on Linux and the package tests run there.
 - F1798-20-3: Under Xvfb `sok-tauriv2` starts on Linux without a preloaded library, answers `windows.list` with `ready: true` and draws the start screen of the workbench.
