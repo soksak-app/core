@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-9: Linux library는 각 창의 layout transaction과 그 presentation wait를 page의 animation frame과 창의 frame clock으로 두고, press나 key down은 workbench의 결정을 기다리는 key가 가기 전에 열린 모든 transaction을 끝낸다. Rust host library가 이를 bind한다. 창의 update를 멈추면 WebKitGTK의 animation frame도 멈추므로 Linux는 transaction 동안 그리기를 붙잡지 않는다.
+- F1798-20-3: Linux library는 X server의 focus로 application과 창의 activity를 기록하고, application이 active인지 답하며, 창의 first responder, cursor, sheet, occlusion을 관찰하고, main web view에 drop된 file을 받으며, observe entrance로 GLib signal handler, emission hook, GDK filter를 등록한다. Rust host library는 occlusion 관찰을 bind한다.
 - F1798-20-4: Rust host library의 Linux platform test target은 host의 모든 Rust run에서 build된다. diagnostic build에만 있는 window number와 still의 test만 feature `diagnostics`를 요구하므로, 그것이 없는 run은 target을 건너뛰지 않고 나머지 test를 실행한다. Rust run의 검사가 건너뛴 target을 찾았다.
 - F1798-20-3: Linux library는 새 창을 application의 가장 앞 창이 있는 monitor에 두고, main web view의 첫 load 뒤에 보이며, title bar와 window controls가 없다고 답하고, transaction 없이 start title bar에 답하며, core root buffer를 page 단위로 만든다. Rust host library는 이것들과 main web view의 appearance를 bind한다. tao가 만든 창은 page 없이 background만 보였으므로, 창의 show는 main web view와 그 container를 map한다. `window_show_test`가 이 결함을 재현하고 변경 뒤에 통과한다.
 - F1798-9-11: Tauri framework adapter의 window race fixture가 native window 읽기와 launch, background activation 설정을 platform module로 하고, Linux의 Rust host library가 window facts, on-screen 상태, window numbers, still, pointer와 key input, activation, virtual key window의 끝을 bind한다. `make test-rust-linux`가 Xvfb에서 Rust host library의 Linux platform test를 실행한다. 검증: `window_race_test`는 Linux에서 `window on screen is not implemented on linux`로 실패했고 binding 뒤 2개 모두 통과한다. `make test-rust-linux`는 7개 모두 통과한다.
