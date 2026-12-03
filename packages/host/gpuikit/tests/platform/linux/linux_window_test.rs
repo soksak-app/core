@@ -260,10 +260,20 @@ fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String>
             .first()
             .and_then(|child| child.clone().downcast::<gtk::MenuBar>().ok())
             .ok_or("the first child of the box is not a menu bar")?;
+        // The registration of the main web view puts it into the window composition, a GtkOverlay that takes its place in the
+        // box (docs/spec/hosts.md#linux-state), so the page is the web view or the overlay that holds it.
         let web_view = children
             .iter()
-            .find(|child| child.is::<webkit2gtk::WebView>())
-            .ok_or("the box holds no web view")?;
+            .find(|child| {
+                child.is::<webkit2gtk::WebView>()
+                    || (*child)
+                        .clone()
+                        .downcast::<gtk::Overlay>()
+                        .ok()
+                        .and_then(|overlay| overlay.child())
+                        .is_some_and(|inner| inner.is::<webkit2gtk::WebView>())
+            })
+            .ok_or("the box holds no web view and no composition of one")?;
         // wry lays out the window only when it places the web view, so the menu bar has a place only when the adapter lays
         // the window out again after it added the bar.
         let (bar_place, view_place) = (bar.allocation(), web_view.allocation());
