@@ -1,0 +1,60 @@
+//go:build darwin
+
+package platform
+
+import (
+	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+)
+
+// The native test windows of the tests of a package: each function is the function of the same name of the native test interface of
+// the operating system, which states its contract (tests/platform/darwin/window.go).
+
+func Window(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return darwin.Window(t, onMain, width, height)
+}
+
+func TitledWindow(t testing.TB, onMain func(func()), width, height float64) platform.Window {
+	t.Helper()
+	return darwin.TitledWindow(t, onMain, width, height)
+}
+
+func WindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
+	t.Helper()
+	return darwin.WindowWithMainPage(t, onMain, width, height, fixture)
+}
+
+func TitledWindowWithMainPage(t testing.TB, onMain func(func()), width, height float64, fixture string) platform.Window {
+	t.Helper()
+	return darwin.TitledWindowWithMainPage(t, onMain, width, height, fixture)
+}
+
+func ReleaseHeldPresentations(t testing.TB) {
+	t.Helper()
+	darwin.ReleaseHeldPresentations(t)
+}
+
+func ImageRegions(t testing.TB, onMain func(func()), window platform.Window) uint64 {
+	t.Helper()
+	return darwin.ImageRegions(t, onMain, window)
+}
+
+func KeysWait(t testing.TB, onMain func(func()), window platform.Window) (waiting, decision, modal bool) {
+	t.Helper()
+	return darwin.KeysWait(t, onMain, window)
+}
+
+func PresentLeaseFrame(t testing.TB, onMain func(func()), region unsafe.Pointer, generation, raster uint64, sequence int32) {
+	t.Helper()
+	darwin.PresentLeaseFrame(t, onMain, region, generation, raster, sequence)
+}
+
+func EndDocumentStore(directory string) error { return darwin.EndDocumentStore(directory) }
+
+func DocumentStoreIsOpen(directory string) (bool, error) {
+	return darwin.DocumentStoreIsOpen(directory)
+}

@@ -8,7 +8,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // elementWindow is a window of pagelessFramework whose settled presentation fails when failing is set.
@@ -154,10 +154,10 @@ func newElementFixture(t *testing.T, presenting bool) *elementFixture {
 	holds := &viewHolds{Platform: current, changed: make(chan struct{}, 16)}
 	framework, system = nativePagelessFramework{}, holds
 	t.Cleanup(func() { framework, system = previousFramework, previousSystem })
-	surfaceWindow := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	surfaceWindow := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	native := surfaceWindow
 	if !presenting {
-		native = support.TitledWindow(t, runOnMainThread, 400, 300)
+		native = testplatform.TitledWindow(t, runOnMainThread, 400, 300)
 	}
 	f := &elementFixture{holds: holds, window: &settlingWindow{pagelessWindow: pagelessWindow{native: native}}}
 	for range 3 {
@@ -274,7 +274,7 @@ func titlebarSurfaces(t *testing.T) (*Surfaces, *titlebarCalls, platform.Window)
 	if err != nil {
 		t.Fatal(err)
 	}
-	window := support.TitledWindow(t, runOnMainThread, 400, 300)
+	window := testplatform.TitledWindow(t, runOnMainThread, 400, 300)
 	calls := &titlebarCalls{Platform: current}
 	previousFramework, previousSystem := framework, system
 	framework, system = nativePagelessFramework{}, calls

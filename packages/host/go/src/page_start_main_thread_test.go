@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // markedMainThreadFramework is a framework whose steps run on the main thread of the native library and mark the time inside them.
@@ -65,7 +65,7 @@ func TestTheStartOfAPageCallsTheWindowOnlyInStepsOfTheMainThread(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 500, 400, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 500, 400, "main-page.html")
 	inside := false
 	previousFramework := framework
 	framework = markedMainThreadFramework{inside: &inside}

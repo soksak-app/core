@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // The recordings of these tests record a window that is on the screen, which needs the window server images of a display, so they belong to
@@ -30,7 +30,7 @@ func realRecordingTarget(t *testing.T) (platformCapture, int) {
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	var shown error
 	runOnMainThread(func() { shown = system.ShowWindow(native) })
 	if shown != nil {

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: diagnostics.capture-start.preserves-display-option-parsing
@@ -198,7 +198,7 @@ func realLayoutTraceWindow(t *testing.T) (platformCapture, platform.Window) {
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	return platformCapture{Capturer: capturer}, native
 }

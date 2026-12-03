@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // openFrontend is the window of a frame that opens its layout: a layout test window with an id and the native window of the platform.
@@ -27,7 +27,7 @@ func TestAPreparationThatFailsCancelsTheLayoutThatAFrameOpened(t *testing.T) {
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	window := &openFrontend{native: native}
 	s := &Surfaces{window: window, images: NewImages(), documents: NewDocuments(), sourceOrigins: newSourceOrigins()}
@@ -66,7 +66,7 @@ func TestAPreparationThatFailsCancelsTheLayoutThatAFrameOpened(t *testing.T) {
 // contract: surface-layout.closed-window-begins-no-layout
 func TestAPreparationOfAClosedWindowBeginsNoLayout(t *testing.T) {
 	useCurrentPlatformForViews(t)
-	native := support.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	window := &openFrontend{native: native}
 	savedFramework := framework

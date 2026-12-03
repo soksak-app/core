@@ -9,7 +9,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // realPresentedFrontend is the window of a settled wait test whose settled presentation is the main presentation of its native window,
@@ -34,9 +34,9 @@ func realSettledSurfaces(t *testing.T, withMainPage bool) *Surfaces {
 	t.Cleanup(func() { framework = saved })
 	var native platform.Window
 	if withMainPage {
-		native = support.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+		native = testplatform.WindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	} else {
-		native = support.Window(t, runOnMainThread, 400, 300)
+		native = testplatform.Window(t, runOnMainThread, 400, 300)
 	}
 	return &Surfaces{window: &realPresentedFrontend{window: native}, images: NewImages()}
 }

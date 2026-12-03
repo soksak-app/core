@@ -18,7 +18,7 @@ import (
 	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
-	support "github.com/soksak-app/core/packages/host/go/tests/platform/darwin"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // contract: surface-layout.joins-root-views-before-awaiting-app-dom
@@ -1307,7 +1307,7 @@ func realLayoutSurfaces(t *testing.T) (*Surfaces, *openFrontend, platform.Window
 	savedFramework := framework
 	framework = mainThreadFramework{}
 	t.Cleanup(func() { framework = savedFramework })
-	native := support.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
+	native := testplatform.TitledWindowWithMainPage(t, runOnMainThread, 400, 300, "main-page.html")
 	t.Cleanup(func() { runOnMainThread(func() { system.CancelLayout(native) }) })
 	window := &openFrontend{noticeFrontend: noticeFrontend{notices: make(chan func(error), 1)}, native: native}
 	s := &Surfaces{window: window, images: NewImages(), documents: NewDocuments(), sourceOrigins: newSourceOrigins()}
