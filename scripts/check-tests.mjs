@@ -20798,6 +20798,13 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1807",
+    implementation: [{ file: "native/darwin/tests/input_activate_test.m", symbol: "[super _doAfterActivityStateUpdate:^{" }],
+    tests: [{ file: "native/darwin/tests/input_activate_test.m", id: "a window that loses key status before the state is applied reports lost" }],
+    expected: "The activation test moves the key window before the completion of the activity state wait runs.",
+    levels: ["unit"],
+  },
+  {
     id: "F1805",
     implementation: [{ file: "packages/workbench-mygo/src/shell.go", symbol: "s.registry.RunLater(command, raw, func(_ any, err error) {" }],
     tests: [{ file: "packages/workbench-mygo/tests/home_test.go", id: "TestEnterOpensTheSelectedRowOfTheHome" }],

@@ -124,9 +124,14 @@ static void runMarker(void) {
 @property(assign) NSWindow *other;
 @end
 @implementation SPYieldingWebView
+// The other window takes the key before the completion runs. WebKit calls the completion at once when no transmission is
+// scheduled, so a key change after the call to super would follow the completion in that case.
 - (void)_doAfterActivityStateUpdate:(void (^)(void))completionHandler {
-    [super _doAfterActivityStateUpdate:completionHandler];
-    [self.other makeKeyWindow];
+    NSWindow *other = self.other;
+    [super _doAfterActivityStateUpdate:^{
+        [other makeKeyWindow];
+        completionHandler();
+    }];
 }
 @end
 

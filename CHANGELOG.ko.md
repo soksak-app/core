@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1807: activation 시험은 activity state 대기의 completion이 돌기 전에 key window를 옮긴다.
 - F1806-1: 버전 0.0.66을 선언한다.
 - F1805: native workbench의 project home에서 Enter가 선택된 project를 연다.
 - F1802: core 0.0.65를 릴리즈했다.
