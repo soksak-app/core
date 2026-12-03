@@ -193,6 +193,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | recording start의 panic 뒤 cleanup이 capture를 멈추거나 소유한 directory를 삭제하지 못하거나, Tauri host 에서 새 창 녹화의 시작이 그 결과를 기다리는 owner 가 없어진 뒤 끝난다 | `error host recording: <reason>`. 뒤의 경우 reason 은 `the start of a new window recording ended after its recording` 이다; 원래 panic은 별도의 `host.panic` record로 유지한다 |
 | input reference의 reply가 요청 종료 후 도착한다 | `error host input reference: <reason>` |
 | 알림 센터가 실패를 알리거나, 이벤트를 읽지 못하거나, 알림의 종류를 모르거나, 창과 표면이 없거나, 닫힌 창을 가리킨다 | `error host notification: <reason>` |
+| 등록된 platform이 없는 Wails framework adapter처럼 framework가 main thread의 step 기록을 시작할 수 없다 | `error host step records: <reason>`. 기록은 실행되지 않고 어떤 step도 lost로 세지 않는다([hosts](hosts.ko.md#framework-변경)) |
 | 이전 실행의 crash report를 읽을 수 없거나, crash report 폴더를 나열하거나 알아낼 수 없다 | `error host crash reports: <reason>`, `error native diagnostic reports: the system names no Library folder for the user`. 이유는 파일이나 폴더를 밝히며, 읽을 수 없는 report는 한 번만 보고한다([로깅](logging.ko.md)) |
 | 설치된 plugin의 catalog를 쓸 수 없다: 없거나 JSON이 아니거나 `plugin.<plugin>.` 밖의 이름이나 모르는 class를 선언한다 | `error host plugin catalog: <file>: <reason>`. 그 plugin의 event는 `undeclared`로 남고 다른 plugin은 class를 유지한다([로깅](logging.ko.md#plugin-catalog)) |
 | 설치된 sidecar의 선언을 읽거나 검사할 수 없다: `sidecar.json`이 없거나 틀렸거나, `installed.json`에 그 version이 없다 | `error host sidecar declaration: sidecar <name>: <path>: <reason>`. 그 sidecar는 선언되지 않고, 그 sidecar에 대한 요청은 `sidecar <name>: <path>: <reason>`으로 실패하며, 다른 sidecar와 application은 시작한다([사이드카](sidecars.ko.md#선언과-시작)) |
