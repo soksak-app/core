@@ -60,8 +60,6 @@ char *main_sp_menu_items(void) { unsupported("main_sp_menu_items"); }
 const char *main_sp_menu_select(uintptr_t window, const char *menu, const char *title) { unsupported("main_sp_menu_select"); }
 
 // host_api_document.h
-void *coreRootBufferCreate(size_t length) { unsupported("coreRootBufferCreate"); }
-void coreRootBufferRelease(void *buffer, size_t length) { unsupported("coreRootBufferRelease"); }
 void documentAddScript(void *document, const char *source) { unsupported("documentAddScript"); }
 char *documentBinaryPut(void *document, const void *bytes, size_t length, const char *type, char *id) {
     unsupported("documentBinaryPut");

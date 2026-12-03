@@ -707,6 +707,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   notifications_test \
   host_api_dock_test \
   document_view_import_map_test \
+  core_root_buffer_test \
   stall_watch_test \
   connection_activity_test \
   diagnostic_reports_test \

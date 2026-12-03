@@ -1,8 +1,13 @@
 #include "document_view.h"
 
+#include "application_log.h"
+
+#include <errno.h>
 #include <glib.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 // The core root resolver of the application (sp_core_root_set_resolver) and its context. The main thread reads and writes them.
 static sp_core_root_resolver coreRootResolver;
@@ -19,6 +24,33 @@ void sp_core_root_set_resolver(sp_core_root_resolver resolver, void *context) {
 bool sp_core_root_resolve(const char *plugin, const char *path, void **bytes, size_t *length, char **type) {
     if (!coreRootResolver) return false;
     return coreRootResolver(coreRootContext, plugin, path, bytes, length, type);
+}
+
+// The size of the mapping of a core root buffer of length bytes: whole pages, and one page for an empty file, so every buffer is a
+// mapping of its own.
+static size_t coreBufferSize(size_t length) {
+    size_t page = (size_t)sysconf(_SC_PAGESIZE);
+    size_t bytes = length > 0 ? length : 1;
+    return (bytes + page - 1) / page * page;
+}
+
+void *sp_core_root_buffer_create(size_t length) {
+    void *buffer = mmap(NULL, coreBufferSize(length), PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (buffer == MAP_FAILED) {
+        char *text = g_strdup_printf("core root buffer of %zu bytes is not allocated: %s", length, g_strerror(errno));
+        sp_log_error("document view", text);
+        g_free(text);
+        return NULL;
+    }
+    return buffer;
+}
+
+void sp_core_root_buffer_release(void *buffer, size_t length) {
+    if (munmap(buffer, coreBufferSize(length)) != 0) {
+        char *text = g_strdup_printf("core root buffer of %zu bytes is not released: %s", length, g_strerror(errno));
+        sp_log_error("document view", text);
+        g_free(text);
+    }
 }
 
 void sp_view_import_map_set(const char *map) {

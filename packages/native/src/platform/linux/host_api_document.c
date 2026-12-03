@@ -28,6 +28,10 @@ static bool coreRootBridge(void *context, const char *plugin, const char *path, 
     return request.served;
 }
 
+// The core root resolver of the host fills its buffer on the worker, so these calls run on the calling thread.
+void *coreRootBufferCreate(size_t length) { return sp_core_root_buffer_create(length); }
+void coreRootBufferRelease(void *buffer, size_t length) { sp_core_root_buffer_release(buffer, length); }
+
 static void setResolver(void *context) { sp_core_root_set_resolver(coreRootBridge, context); }
 
 void coreRootSet(uintptr_t context) { hostRunOnMain(setResolver, (void *)context); }
