@@ -37,7 +37,6 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
 
-
 func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
 }
