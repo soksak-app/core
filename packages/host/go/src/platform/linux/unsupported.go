@@ -41,12 +41,6 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
 
-func (implementation) ClipboardRead(string) (platform.ClipboardValue, error) {
-	return platform.ClipboardValue{}, unsupported("clipboard read")
-}
-func (implementation) ClipboardWriteText(string) error { return unsupported("clipboard text write") }
-func (implementation) OpenLink(string) error           { return unsupported("link open") }
-
 func (implementation) WindowHit(platform.Window, float64, float64) (string, error) {
 	return "", unsupported("window hit testing")
 }
@@ -413,18 +407,6 @@ func (implementation) WindowColorSpace(platform.Window) (string, error) {
 
 func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
 	return platform.ProcessFootprint{}, unsupported("process footprint")
-}
-
-func (implementation) SecretSet(string, string, []byte) error {
-	return unsupported("secret store")
-}
-
-func (implementation) SecretGet(string, string) ([]byte, bool, error) {
-	return nil, false, unsupported("secret store")
-}
-
-func (implementation) SecretDelete(string, string) error {
-	return unsupported("secret store")
 }
 
 func (implementation) SampleThreads(string) error {
