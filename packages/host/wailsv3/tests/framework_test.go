@@ -75,11 +75,16 @@ func TestEachWindowEventOfTheFrontendIsAnEventOfWails(t *testing.T) {
 func TestTheWailsFrameworkRecordsTheStepsThatTheHostRequests(t *testing.T) {
 	var records []host.StepRecord
 	lost := uint64(0)
-	reported := make(chan struct{}, 1)
+	// A record and a lost count each end the wait, so a recording that loses the step fails with its count instead of waiting
+	// without end.
+	reported := make(chan struct{}, 2)
 	flush, stop := (adapter.Framework{}).RecordSteps(func(record host.StepRecord) {
 		records = append(records, record)
 		reported <- struct{}{}
-	}, func(count uint64) { lost += count })
+	}, func(count uint64) {
+		lost += count
+		reported <- struct{}{}
+	})
 	(adapter.Framework{}).Step(func() {})
 	// The record is reported without a flush, so the log receives it while the recording runs.
 	<-reported
