@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"unsafe"
 
+	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
@@ -34,6 +35,15 @@ var (
 	mainWindowSetTitlebarHeight func(window uintptr, height float64, failure **byte) bool
 	mainWindowControls          func(window uintptr, out *float64)
 	nativeWindowConfigureMain   func(window uintptr, dark bool) bool
+	nativeWindowFullscreen      func(window uintptr, on bool, callback uintptr) bool
+	mainSpWindowRefreshRate     func(window uintptr) int64
+	mainSpWindowContentSize     func(window uintptr, out *float64) bool
+	mainSpWindowColorSpace      func(window uintptr) *byte
+	mainSpWindowHit             func(window uintptr, x, y float64) *byte
+	mainSpWindowMove            func(window uintptr, x, y float64) bool
+	mainSpWindowRaise           func(window uintptr) bool
+	mainSpWindowLower           func(window uintptr) bool
+	mainSpScreens               func() *byte
 )
 
 func init() {
@@ -52,6 +62,15 @@ func init() {
 	bind("main_windowSetTitlebarHeight", &mainWindowSetTitlebarHeight)
 	bind("main_windowControls", &mainWindowControls)
 	bind("nativeWindowConfigureMain", &nativeWindowConfigureMain)
+	bind("nativeWindowFullscreen", &nativeWindowFullscreen)
+	bind("main_sp_window_refresh_rate", &mainSpWindowRefreshRate)
+	bind("main_sp_window_content_size", &mainSpWindowContentSize)
+	bind("main_sp_window_color_space_facts", &mainSpWindowColorSpace)
+	bind("main_sp_window_hit", &mainSpWindowHit)
+	bind("main_sp_window_move", &mainSpWindowMove)
+	bind("main_sp_window_raise", &mainSpWindowRaise)
+	bind("main_sp_window_lower", &mainSpWindowLower)
+	bind("main_sp_screens", &mainSpScreens)
 }
 
 func (implementation) PrepareWindow(window platform.Window) error {
@@ -176,4 +195,95 @@ func (implementation) ConfigureMainWindow(window platform.Window, dark bool) err
 		return errors.New("the window has no registered main web view")
 	}
 	return nil
+}
+
+// Fullscreen asks the window manager to put the top-level window of window into full screen or to take it out, and done receives
+// the answer: the window manager reported the asked state, refused the request in its turn (a window that is not shown or is
+// minimized, no window manager that supports _NET_WM_STATE_FULLSCREEN, or a later request that replaced it), the window closed,
+// or the X server failed a read or the request (packages/native/src/platform/linux/window_fullscreen.h).
+func (implementation) Fullscreen(window platform.Window, on bool, done func(platform.FullscreenResult, string)) error {
+	handle := handles.NewHandle(done)
+	if !nativeWindowFullscreen(uintptr(window), on, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the window does not support full screen: the handle is not a GtkWindow")
+	}
+	return nil
+}
+
+// fullscreenDone is the callback native_fullscreen_done: the result of a request (window_fullscreen.h, whose values are the
+// platform.FullscreenResult values) and its static message, nil for a request that ended in the asked state.
+func fullscreenDone(context uintptr, result int32, message *byte) {
+	handle := handles.Handle(context)
+	done := handle.Value().(func(platform.FullscreenResult, string))
+	handle.Delete()
+	text := ""
+	if message != nil {
+		text = goString(message)
+	}
+	done(platform.FullscreenResult(result), text)
+}
+
+// WindowRefreshRate returns the refresh rate (Hz) of the monitor that holds most of the window, or nil when the window is on no
+// monitor or the mode of the monitor reports no rate; the library writes that reason to the application log.
+func (implementation) WindowRefreshRate(window platform.Window) (*int, error) {
+	if window == 0 {
+		return nil, errors.New("window refresh rate: the window is gone")
+	}
+	rate := mainSpWindowRefreshRate(uintptr(window))
+	if rate < 0 {
+		return nil, fmt.Errorf("window refresh rate: the native library returned the rate %d, which is no refresh rate", rate)
+	}
+	if rate == 0 {
+		return nil, nil
+	}
+	value := int(rate)
+	return &value, nil
+}
+
+// WindowContentSize returns the size of the content of the window in the units of GDK.
+func (implementation) WindowContentSize(window platform.Window) (width, height float64, err error) {
+	var out [2]float64
+	if !mainSpWindowContentSize(uintptr(window), &out[0]) {
+		return 0, 0, errors.New("window content size: the window is gone or not realized, or the X server failed the read; the native library wrote the reason to the application log")
+	}
+	return out[0], out[1], nil
+}
+
+// WindowColorSpace returns {name, iccSHA256} of the ICC profile that a colour manager declares for the monitor of the window.
+func (implementation) WindowColorSpace(window platform.Window) (string, error) {
+	return facts(mainSpWindowColorSpace(uintptr(window)), "window color-space facts")
+}
+
+// WindowHit returns the hit test result {view, main, identifier, hit} at window coordinates (x, y).
+func (implementation) WindowHit(window platform.Window, x, y float64) (string, error) {
+	return facts(mainSpWindowHit(uintptr(window), x, y), "window hit testing")
+}
+
+// MoveWindow moves the top left of the window frame to screen coordinates (x, y).
+func (implementation) MoveWindow(window platform.Window, x, y float64) error {
+	if !mainSpWindowMove(uintptr(window), x, y) {
+		return errors.New("window placement: the window is gone, the position is not one that X11 carries, or the X server refused the move; the native library wrote the reason to the application log")
+	}
+	return nil
+}
+
+// RaiseWindow asks the window manager to order the window in front of the windows of its level.
+func (implementation) RaiseWindow(window platform.Window) error {
+	if !mainSpWindowRaise(uintptr(window)) {
+		return errors.New("the window is gone or not ordered in; the native library wrote the reason to the application log")
+	}
+	return nil
+}
+
+// LowerWindow asks the window manager to order the window behind the windows of its level.
+func (implementation) LowerWindow(window platform.Window) error {
+	if !mainSpWindowLower(uintptr(window)) {
+		return errors.New("the window is gone or not ordered in; the native library wrote the reason to the application log")
+	}
+	return nil
+}
+
+// Screens returns the monitors of GDK [{x, y, width, height, scale, visible}].
+func (implementation) Screens() (string, error) {
+	return facts(mainSpScreens(), "display list")
 }

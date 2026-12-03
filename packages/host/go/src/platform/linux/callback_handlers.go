@@ -50,7 +50,7 @@ var callbacks = []callback{
 	{"native_sheet_changed", observationChanged},
 	{"native_dialog_requested", func(uintptr, uint64, *byte) { abortArrival("native_dialog_requested") }},
 	{"native_dialog_answered", func(uintptr, *byte) { abortArrival("native_dialog_answered") }},
-	{"native_fullscreen_done", func(uintptr, int32, *byte) { abortArrival("native_fullscreen_done") }},
+	{"native_fullscreen_done", fullscreenDone},
 	{"surface_pressed", func(uintptr, unsafe.Pointer) { abortArrival("surface_pressed") }},
 	{"surface_point", func(uintptr, int32, float64, float64) { abortArrival("surface_point") }},
 	{"input_delivered", inputDelivered},

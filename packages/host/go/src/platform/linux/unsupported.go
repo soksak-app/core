@@ -23,10 +23,6 @@ func unreachable(name string) {
 	panic(unsupported(name))
 }
 
-func (implementation) Fullscreen(platform.Window, bool, func(platform.FullscreenResult, string)) error {
-	return unsupported("full screen")
-}
-
 func (implementation) HoldDialogs(platform.Window, func(uint64, string)) (unsafe.Pointer, error) {
 	return nil, unsupported("dialog hold")
 }
@@ -41,25 +37,6 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
 
-func (implementation) WindowHit(platform.Window, float64, float64) (string, error) {
-	return "", unsupported("window hit testing")
-}
-
-func (implementation) MoveWindow(platform.Window, float64, float64) error {
-	return unsupported("window placement")
-}
-
-func (implementation) RaiseWindow(platform.Window) error {
-	return unsupported("window raise")
-}
-
-func (implementation) LowerWindow(platform.Window) error {
-	return unsupported("window lower")
-}
-
-func (implementation) Screens() (string, error) {
-	return "", unsupported("display list")
-}
 
 func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
@@ -391,18 +368,6 @@ func (implementation) CloseImage(unsafe.Pointer) {
 
 func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
-}
-
-func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
-	return nil, unsupported("window refresh rate")
-}
-
-func (implementation) WindowContentSize(platform.Window) (float64, float64, error) {
-	return 0, 0, unsupported("window content size")
-}
-
-func (implementation) WindowColorSpace(platform.Window) (string, error) {
-	return "", unsupported("window color space")
 }
 
 func (implementation) ProcessFootprint(int) (platform.ProcessFootprint, error) {
