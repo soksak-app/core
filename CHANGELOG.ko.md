@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1791: 새 object는 먼저 set의 component를 재사용하고, 맞는 것이 없으면 그 변경이 새 component를 정해 한 번 선언하고 재사용한다.
 - F1790: 개발 지침은 보이는 모든 object가 design에서 모양을 가져오는 component instance이고 code가 모양을 창작하지 않는다고 정한다. design이 그리지 않은 object는 component로 조합하며 그 이유로 없애지 않는다.
 - F1789: 설정, 프로젝트 홈, 플러그인 페이지의 design을 `docs/design/settings-projects-plugins.html`로 추적하고, design의 모든 인용이 그 경로를 이름한다.
 - F1788: 개발 지침은 외부 library의 변경을 용도마다 patch branch 하나와, manifest가 그 release tag를 고정하는 merge branch 하나를 둔 fork에서 하고, upstream에 pull request를 보내지 않도록 정한다.
