@@ -205,68 +205,6 @@ func (implementation) CloseWebview(unsafe.Pointer) {
 	unreachable("native webview close")
 }
 
-func (implementation) NativeView(platform.Window) unsafe.Pointer {
-	unreachable("native view")
-	return nil
-}
-
-func (implementation) RetainView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) ReleaseView(unsafe.Pointer) {
-	unreachable("view retention")
-}
-
-func (implementation) CreateSurface(platform.Window) (unsafe.Pointer, error) {
-	return nil, unsupported("surface host")
-}
-
-func (implementation) CloseSurface(unsafe.Pointer) {
-	unreachable("surface host removal")
-}
-
-func (implementation) MarkDialogSurface(unsafe.Pointer) error {
-	return unsupported("dialog surface host")
-}
-
-func (implementation) SetSurfaceBounds(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("surface host placement")
-}
-
-func (implementation) SurfaceFrame(unsafe.Pointer) platform.Rect {
-	unreachable("surface host frame")
-	return platform.Rect{}
-}
-
-func (implementation) SetSurfaceClip(unsafe.Pointer, bool, float64, float64, float64, float64) {
-	unreachable("surface host clip")
-}
-
-func (implementation) SetSurfaceHiddenHandle(unsafe.Pointer, bool) {
-	unreachable("surface visibility")
-}
-
-func (implementation) FocusSurface(unsafe.Pointer) {
-	unreachable("surface keyboard")
-}
-
-func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
-	unreachable("surface keyboard")
-}
-
-func (implementation) SetSurfaceAlphaHandle(unsafe.Pointer, float64) {
-	unreachable("surface opacity")
-}
-
-func (implementation) SetWindowOverlays(unsafe.Pointer, []platform.WindowOverlay) error {
-	return unsupported("window DOM overlays")
-}
-
-func (implementation) SetSurfaceOverlays(unsafe.Pointer, []platform.DOMOverlay) {
-	unreachable("surface DOM overlays")
-}
-
 func (implementation) ConfigureModal(unsafe.Pointer, string, float64) {
 	unreachable("modal configuration")
 }
@@ -277,26 +215,6 @@ func (implementation) FocusModal(unsafe.Pointer, bool) {
 
 func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, float64, error) {
 	return platform.Rect{}, 0, unsupported("pixel alignment")
-}
-
-func (implementation) CreateShape(platform.Window, float64, float64, float64, float64) (unsafe.Pointer, error) {
-	return nil, unsupported("native shapes")
-}
-
-func (implementation) SetShapeFrame(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("native shape frame")
-}
-
-func (implementation) SetShapeStyle(unsafe.Pointer, float64, float64, [4]float64, [4]float64) {
-	unreachable("native shape style")
-}
-
-func (implementation) RaiseShape(unsafe.Pointer) {
-	unreachable("native shape raise")
-}
-
-func (implementation) DestroyShape(unsafe.Pointer) {
-	unreachable("native shape destroy")
 }
 
 func (implementation) WaitServiceProcessEnd(int, <-chan struct{}) (bool, error) {

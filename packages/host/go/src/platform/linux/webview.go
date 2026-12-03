@@ -2,7 +2,8 @@
 
 package linux
 
-// The file drop of the main web view and the keyboard of the workbench (host_api_webview.h).
+// The file drop of the main web view, the keyboard of the workbench and the surface hosts in the window composition of the main
+// web view (host_api_webview.h).
 
 import (
 	"errors"
@@ -19,6 +20,22 @@ var (
 	mainSpWindowKeysPageEnded  func(window uintptr)
 	mainSpWindowModalHold      func(window uintptr)
 	mainSpWindowModalHoldEnd   func(window uintptr)
+
+	mainSpWindowNativeView         func(window uintptr) unsafe.Pointer
+	mainViewRetain                 func(view unsafe.Pointer)
+	mainViewRelease                func(view unsafe.Pointer)
+	mainSpSurfaceCreate            func(window uintptr) unsafe.Pointer
+	mainSpSurfaceClose             func(surface unsafe.Pointer)
+	mainSpSurfaceMarkDialog        func(surface unsafe.Pointer)
+	mainSpSurfaceSetClip           func(surface unsafe.Pointer, clipped bool, x, y, width, height float64)
+	mainSpSurfaceFocus             func(surface unsafe.Pointer)
+	mainSpSurfaceFocusForRegion    func(surface unsafe.Pointer)
+	mainSpSurfaceSetWindowOverlays func(main unsafe.Pointer, rects *float64, count uint64)
+	mainWebviewSetFrame            func(view unsafe.Pointer, x, y, width, height float64)
+	mainWebviewGetFrame            func(view unsafe.Pointer, out *float64)
+	mainWebviewSetSurfaceHidden    func(view unsafe.Pointer, hidden bool)
+	mainWebviewSetSurfaceAlpha     func(view unsafe.Pointer, alpha float64)
+	mainWebviewSetSurfaceOverlays  func(view unsafe.Pointer, values *float64, count uint64)
 )
 
 func init() {
@@ -28,6 +45,21 @@ func init() {
 	bind("main_sp_window_keys_page_ended", &mainSpWindowKeysPageEnded)
 	bind("main_sp_window_modal_hold", &mainSpWindowModalHold)
 	bind("main_sp_window_modal_hold_end", &mainSpWindowModalHoldEnd)
+	bind("main_sp_window_native_view", &mainSpWindowNativeView)
+	bind("main_view_retain", &mainViewRetain)
+	bind("main_view_release", &mainViewRelease)
+	bind("main_sp_surface_create", &mainSpSurfaceCreate)
+	bind("main_sp_surface_close", &mainSpSurfaceClose)
+	bind("main_sp_surface_mark_dialog", &mainSpSurfaceMarkDialog)
+	bind("main_sp_surface_set_clip", &mainSpSurfaceSetClip)
+	bind("main_sp_surface_focus", &mainSpSurfaceFocus)
+	bind("main_sp_surface_focus_for_region", &mainSpSurfaceFocusForRegion)
+	bind("main_sp_surface_set_window_overlays", &mainSpSurfaceSetWindowOverlays)
+	bind("main_webviewSetFrame", &mainWebviewSetFrame)
+	bind("main_webviewGetFrame", &mainWebviewGetFrame)
+	bind("main_webviewSetSurfaceHidden", &mainWebviewSetSurfaceHidden)
+	bind("main_webviewSetSurfaceAlpha", &mainWebviewSetSurfaceAlpha)
+	bind("main_webviewSetSurfaceOverlays", &mainWebviewSetSurfaceOverlays)
 }
 
 // FileDrop gives the JSON of the files dropped on the main web view to dropped; the library delivers them through the host callback
@@ -74,4 +106,109 @@ func (implementation) ModalHold(window platform.Window) {
 // ModalHoldEnd ends the wait of the keys of window for its modal.
 func (implementation) ModalHoldEnd(window platform.Window) {
 	mainSpWindowModalHoldEnd(uintptr(window))
+}
+
+// NativeView returns the registered main web view of window, or the native view in it when no main web view is registered.
+func (implementation) NativeView(window platform.Window) unsafe.Pointer {
+	return mainSpWindowNativeView(uintptr(window))
+}
+
+// RetainView keeps view alive until ReleaseView.
+func (implementation) RetainView(view unsafe.Pointer) { mainViewRetain(view) }
+
+// ReleaseView ends a RetainView of view.
+func (implementation) ReleaseView(view unsafe.Pointer) { mainViewRelease(view) }
+
+// CreateSurface adds a surface host to the window composition of the main web view of window. The library writes the reason of
+// a refusal to the application log.
+func (implementation) CreateSurface(window platform.Window) (unsafe.Pointer, error) {
+	surface := mainSpSurfaceCreate(uintptr(window))
+	if surface == nil {
+		return nil, errors.New("the window has no registered main web view and no native view in it")
+	}
+	return surface, nil
+}
+
+// MarkDialogSurface marks surface as the host of a dialog.
+func (implementation) MarkDialogSurface(surface unsafe.Pointer) error {
+	mainSpSurfaceMarkDialog(surface)
+	return nil
+}
+
+// CloseSurface removes surface from its window composition.
+func (implementation) CloseSurface(surface unsafe.Pointer) { mainSpSurfaceClose(surface) }
+
+// SetSurfaceBounds places surface at the frame in the coordinates of the page of the main web view.
+func (implementation) SetSurfaceBounds(surface unsafe.Pointer, x, y, width, height float64) {
+	mainWebviewSetFrame(surface, x, y, width, height)
+}
+
+// SurfaceFrame returns the current frame of surface. The library fits the declared frame to pixels, so it can differ from the
+// frame that the page sent, and the page receives that difference.
+func (implementation) SurfaceFrame(surface unsafe.Pointer) platform.Rect {
+	var out [4]float64
+	mainWebviewGetFrame(surface, &out[0])
+	return platform.Rect{X: out[0], Y: out[1], W: out[2], H: out[3]}
+}
+
+// SetSurfaceClip limits the drawing of surface to the rectangle, or removes the limit when clipped is false.
+func (implementation) SetSurfaceClip(surface unsafe.Pointer, clipped bool, x, y, width, height float64) {
+	mainSpSurfaceSetClip(surface, clipped, x, y, width, height)
+}
+
+// SetSurfaceHiddenHandle hides or shows surface.
+func (implementation) SetSurfaceHiddenHandle(surface unsafe.Pointer, hidden bool) {
+	mainWebviewSetSurfaceHidden(surface, hidden)
+}
+
+// FocusSurface gives the keyboard of the window to surface, or records the move while a modal holds the keyboard.
+func (implementation) FocusSurface(surface unsafe.Pointer) { mainSpSurfaceFocus(surface) }
+
+// FocusSurfaceForRegion lets surface hold the keyboard and keep its keys until its region exists.
+func (implementation) FocusSurfaceForRegion(surface unsafe.Pointer) {
+	mainSpSurfaceFocusForRegion(surface)
+}
+
+// SetSurfaceAlphaHandle sets the opacity of surface.
+func (implementation) SetSurfaceAlphaHandle(surface unsafe.Pointer, alpha float64) {
+	mainWebviewSetSurfaceAlpha(surface, alpha)
+}
+
+// SetWindowOverlays gives the visible overlays of the window of the main web view main to the library, which leaves their
+// rectangles out of the surface hosts.
+func (implementation) SetWindowOverlays(main unsafe.Pointer, overlays []platform.WindowOverlay) error {
+	if main == nil {
+		return errors.New("cannot set window overlays without the registered main web view")
+	}
+	values := platform.VisibleWindowOverlayRects(overlays)
+	var data *float64
+	if len(values) > 0 {
+		data = &values[0]
+	}
+	mainSpSurfaceSetWindowOverlays(main, data, uint64(len(values)/5))
+	return nil
+}
+
+// surfaceOverlayValues returns the values of the native overlay call: five per overlay, the left, top, right and bottom insets
+// and then 1 when visible or 0 when not.
+func surfaceOverlayValues(overlays []platform.DOMOverlay) []float64 {
+	values := make([]float64, 0, len(overlays)*5)
+	for _, overlay := range overlays {
+		visible := 0.0
+		if overlay.Visible {
+			visible = 1
+		}
+		values = append(values, overlay.Left, overlay.Top, overlay.Right, overlay.Bottom, visible)
+	}
+	return values
+}
+
+// SetSurfaceOverlays gives the overlays of the page over surface to the library.
+func (implementation) SetSurfaceOverlays(surface unsafe.Pointer, overlays []platform.DOMOverlay) {
+	values := surfaceOverlayValues(overlays)
+	var data *float64
+	if len(values) > 0 {
+		data = &values[0]
+	}
+	mainWebviewSetSurfaceOverlays(surface, data, uint64(len(overlays)))
 }
