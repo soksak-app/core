@@ -26,16 +26,9 @@ func TestTheSettingsPageDescriptionIsTheFg2Token(t *testing.T) {
 	if !ok {
 		t.Fatal("the head holds no description")
 	}
+	f.tester.SetScale(tokenScale)
 	fg2 := themeToken(t, "midnight", "dark", "fg2")
-	drawnFg2 := 0
-	for y := description.Bounds.Y; y < description.Bounds.Y+description.Bounds.H; y++ {
-		for x := description.Bounds.X; x < description.Bounds.X+description.Bounds.W; x++ {
-			if closeTo(f.pixelOf(x, y), fg2, 2) {
-				drawnFg2++
-			}
-		}
-	}
-	if drawnFg2 == 0 {
+	if tokenPixels(f, description.Bounds, fg2) == 0 {
 		t.Fatalf("no pixel of the page description draws fg2 %v", fg2)
 	}
 }
