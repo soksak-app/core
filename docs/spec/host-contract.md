@@ -146,6 +146,7 @@ Items:
 | `manifest.setup-status.refused-on-a-plugin-page` | A SetupStatus component on a plugin page is refused as a core status, and the error names the page, the section and the item. | all |
 | `manifest.section.refuses-an-unknown-rule` | A section rule that names no known rule is refused with the error `rule must be minBelowMax or inRange`, which names the page, the section and the rule index. | all |
 | `manifest.section.takes-min-below-max-and-in-range` | A section with the rules `minBelowMax` and `inRange` that name known keys is accepted. | all |
+| `manifest.schema.takes-secret` | A schema of a command takes the keyword `secret` with a boolean, and a schema whose `secret` is no boolean is refused with `secret must be a boolean`. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | A secret text item with no consumer, a consumer that is not a plugin id, a default, a field that is unknown or a scope is refused with the reason that names it. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | A secret text item with a consumer is accepted by the manifest validator. | all |
 | `manifest.grant.names-a-dependency-and-a-global-folder` | A plugin without `grants` is accepted, and so is a grant whose `sidecar` is a dependency of the plugin and whose `setting` is a global folder setting of the plugin. | all |

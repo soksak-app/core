@@ -278,11 +278,11 @@ func sameJSON(a, b any) bool {
 var schemaTypes = []string{"string", "number", "integer", "boolean", "object", "array", "null"}
 
 // schemaKeywords are the keywords that a schema may hold (checkSchema of packages/plugin-api).
-var schemaKeywords = []string{"type", "properties", "required", "items", "enum"}
+var schemaKeywords = []string{"type", "properties", "required", "items", "enum", "secret"}
 
 // checkSchema checks a schema the way the reader does: only the keywords of schemaKeywords, a type that is a name of
 // schemaTypes or a non-empty list of them, an object of properties, a non-empty list of distinct names of properties as required,
-// a schema of items, and a non-empty list of enum.
+// a schema of items, a non-empty list of enum, and a boolean secret.
 // where names the schema in the error.
 func checkSchema(where string, value any) error {
 	schema, ok := value.(map[string]any)
@@ -291,6 +291,11 @@ func checkSchema(where string, value any) error {
 	}
 	if err := only(where, schema, schemaKeywords...); err != nil {
 		return err
+	}
+	if raw, ok := schema["secret"]; ok {
+		if _, isBool := raw.(bool); !isBool {
+			return fmt.Errorf("%s: secret must be a boolean", where)
+		}
 	}
 	if raw, ok := schema["type"]; ok && !validSchemaType(raw) {
 		return fmt.Errorf("%s: unknown schema type %s", where, quote(raw))

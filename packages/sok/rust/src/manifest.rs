@@ -133,7 +133,7 @@ fn check_plugin_categories(
 }
 
 /// The keywords that a schema may hold (checkSchema of packages/plugin-api).
-const SCHEMA_KEYWORDS: [&str; 5] = ["type", "properties", "required", "items", "enum"];
+const SCHEMA_KEYWORDS: [&str; 6] = ["type", "properties", "required", "items", "enum", "secret"];
 
 /// The names that a schema type may use (SCHEMA_TYPES of packages/plugin-api).
 const SCHEMA_TYPES: [&str; 7] = [
@@ -516,6 +516,11 @@ fn check_schema(at: &str, value: Option<&Value>) -> Result<(), String> {
         .and_then(Value::as_object)
         .ok_or_else(|| format!("{at}: schema must be an object"))?;
     only(at, schema, &SCHEMA_KEYWORDS)?;
+    if let Some(raw) = schema.get("secret")
+        && !raw.is_boolean()
+    {
+        return Err(format!("{at}: secret must be a boolean"));
+    }
     if let Some(raw) = schema.get("type")
         && !valid_schema_type(raw)
     {
@@ -3156,6 +3161,9 @@ mod depends_on_tests;
 #[path = "manifest_section_rules_test.rs"]
 mod section_rules_tests;
 
+#[cfg(test)]
+#[path = "manifest_schema_secret_test.rs"]
+mod schema_secret_tests;
 #[cfg(test)]
 #[path = "manifest_setup_status_test.rs"]
 mod setup_status_tests;

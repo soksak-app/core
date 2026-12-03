@@ -146,6 +146,7 @@ fn invalid_json_closes_connection() {
 | `manifest.setup-status.refused-on-a-plugin-page` | plugin page의 SetupStatus component는 core status로서 거부되며, 오류는 page, section, item을 이름으로 든다. | all |
 | `manifest.section.refuses-an-unknown-rule` | 알려진 rule이 없는 section rule은 page, section, rule 번호를 이름으로 든 `rule must be minBelowMax or inRange` 오류로 거부된다. | all |
 | `manifest.section.takes-min-below-max-and-in-range` | 알려진 key를 가리키는 `minBelowMax`와 `inRange` rule을 가진 section은 받아들여진다. | all |
+| `manifest.schema.takes-secret` | command의 schema는 keyword `secret`을 boolean으로 받고, `secret`이 boolean이 아닌 schema는 `secret must be a boolean`으로 거부된다. | all |
 | `manifest.secret-text.refuses-what-it-does-not-take` | consumer가 없거나 plugin id가 아니거나 default, 알 수 없는 field, scope가 있는 secret text item은 그 이유를 이름으로 든 오류로 거부된다. | all |
 | `manifest.secret-text.with-consumer-is-accepted` | consumer가 있는 secret text item은 manifest 검증기가 받아들인다. | all |
 | `manifest.grant.names-a-dependency-and-a-global-folder` | `grants`가 없는 plugin은 받아들여지고, `sidecar`가 plugin의 dependency이고 `setting`이 plugin의 global folder setting인 grant도 받아들여진다. | all |

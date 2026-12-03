@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1786: Go와 Rust의 sok manifest reader는 schema keyword `secret`을 받으므로, `sok plugin install`은 parameter에 secret을 단 command의 plugin을 받는다.
 - F1781-2: core 0.0.62가 릴리즈되었다.
 - F1783: checklist 시험 fixture의 active 항목이 남은 일을 적는다. kit 0.0.21이 이를 요구한다.
 - F1780: core는 kit 0.0.21을 고정한다. 그 checklist check는 남은 일이 없는 active 항목을 거부한다. 이로써 F1729가 완료된다.
