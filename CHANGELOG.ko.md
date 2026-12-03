@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1792-6: `@soksak/window-check`는 Linux x64(glibc)용 addon도 담은 `@parcel/watcher` fork의 release `v2.6.0-soksak.2`에 의존하므로, core의 script가 Linux x64에서 실행된다.
 - F1796: `make check-boundaries`는 `docs/design/`의 design 문서를 core source로 읽지 않는다.
 - F1793-1: `make check-host-files`는 비교할 쌍을 verification specification의 language parity 표에서 읽는다.
 - F1795: `make check-tests`는 `docs/design/`의 design 문서를 구현으로 세지 않고, 지침 항목 F1786, F1788, F1790, F1791과 design 항목 F1789를 product behavior가 없는 완료로 둔다.

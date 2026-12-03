@@ -1562,7 +1562,7 @@ const FEATURE_LINKS = [
   {
     id: "F1439",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.1-prebuilt.tgz" },
+      { file: "packages/window-check/package.json", symbol: "parcel-watcher-2.6.0-soksak.2-prebuilt.tgz" },
     ],
     tests: [
       { file: "scripts/test/pack-release-packages.test.mjs", id: "a dependency named by an address is held by the release file as its installed copy" },
@@ -8949,7 +8949,7 @@ const FEATURE_LINKS = [
   {
     id: "F724",
     implementation: [
-      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.1/parcel-watcher-2.6.0-soksak.1-prebuilt.tgz\"" },
+      { file: "packages/window-check/package.json", symbol: "\"@parcel/watcher\": \"https://github.com/min-0-max/watcher/releases/download/v2.6.0-soksak.2/parcel-watcher-2.6.0-soksak.2-prebuilt.tgz\"" },
     ],
     tests: [
       { file: "packages/window-check/test/platform/darwin/system/folder-wait-overlap.test.mjs", id: "waits whose watches end while the next watches start leave no stream open and the process continues" },

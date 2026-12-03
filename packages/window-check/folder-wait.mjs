@@ -9,8 +9,8 @@
 // @parcel/watcher `subscribe` resolves after FSEventStreamStart returned, so a read after it sees every earlier change and
 // every later change notifies; its file events also report content appended to a file of the folder.
 //
-// The package depends on the prebuilt release file of the fork min-0-max/watcher, release v2.6.0-soksak.1 of @parcel/watcher 2.6.0
-// with these fixes, each on its own branch from v2.6.0; the release file holds the addon for macOS and Linux arm64 and runs no
+// The package depends on the prebuilt release file of the fork min-0-max/watcher, release v2.6.0-soksak.2 of @parcel/watcher 2.6.0
+// with these fixes, each on its own branch from v2.6.0; the release file holds the addon for macOS arm64, Linux arm64 and Linux x64 (glibc) and runs no
 // install script, and no release of @parcel/watcher after 2.6.0 holds the fixes. The FSEvents backend of 2.6.0 assigns the tree of a new watch only after FSEventStreamStart
 // returned, while the run loop thread already runs the callback of the started stream, so a change that arrives during
 // the start ends the process with SIGSEGV in DirTree::remove or DirTree::add; the fork assigns the tree before the stream
