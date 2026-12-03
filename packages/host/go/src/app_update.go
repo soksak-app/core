@@ -24,21 +24,9 @@ func ReadAppUpdateState(configDir, running, key string) (*sok.AppUpdateState, er
 	return sok.ReadAppUpdateState(configDir, running, key)
 }
 
-// refuseTranslocated fails when the executable runs from a folder that macOS made for App Translocation: the bundle is then a read-only
-// copy, and an update that replaces it cannot succeed, so the refusal comes before any change.
-func refuseTranslocated(executable string) error {
-	if isTranslocated(executable) {
-		return fmt.Errorf("application update: %s runs from a translocated location of macOS, so the application bundle must be moved out of quarantine and started again", executable)
-	}
-	return nil
-}
-
-// StageAppUpdate prepares the candidate of the running executable: it refuses a translocated executable before it reads anything,
-// and fails when version is not the candidate for key, so the host stages only the version that the registry index offers now.
-func StageAppUpdate(configDir, executable, running, key, version string) (string, error) {
-	if err := refuseTranslocated(executable); err != nil {
-		return "", err
-	}
+// StageAppUpdate prepares the candidate of the running executable: it fails when version is not the candidate for key, so the
+// host stages only the version that the registry index offers now.
+func StageAppUpdate(configDir, running, key, version string) (string, error) {
 	state, err := sok.ReadAppUpdateState(configDir, running, key)
 	if err != nil {
 		return "", err
@@ -94,11 +82,7 @@ func (h *Host) AppUpdateStage(ctx context.Context, requestJSON json.RawMessage) 
 		return AppUpdateStaged{}, fmt.Errorf("application update: another update is being prepared")
 	}
 	defer appUpdateStaging.Unlock()
-	executable, err := os.Executable()
-	if err != nil {
-		return AppUpdateStaged{}, fmt.Errorf("application update: %w", err)
-	}
-	bundle, err := StageAppUpdate(h.configDir, executable, sok.CoreVersion, key, request.Version)
+	bundle, err := StageAppUpdate(h.configDir, sok.CoreVersion, key, request.Version)
 	if err != nil {
 		return AppUpdateStaged{}, err
 	}
@@ -111,14 +95,12 @@ func isBundleFolder(path string) bool {
 	return err == nil && info.Mode().IsRegular()
 }
 
-// PrepareAppUpdateStart checks the staged bundle and prepares the command that replaces the running bundle: sok runs
+// PrepareAppUpdateStart checks the staged bundle and prepares the command that replaces the bundle that the person keeps: the
+// original bundle when macOS runs the application from a copy of App Translocation, and the running bundle otherwise. sok runs
 // from a copy under updates/ of the configuration directory, because the bundle that holds the running sok is replaced.
 // The bundle must be a staged bundle under that folder, and the executable must run from an application bundle; the
 // arguments are those of the application that starts again.
 func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, arguments []string) (*exec.Cmd, error) {
-	if err := refuseTranslocated(executable); err != nil {
-		return nil, err
-	}
 	updates := filepath.Join(configDir, "updates")
 	relative, err := filepath.Rel(updates, bundle)
 	if err != nil || strings.HasPrefix(relative, "..") || !strings.HasSuffix(bundle, ".app") {
@@ -128,9 +110,17 @@ func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, argume
 		return nil, fmt.Errorf("application update: %s is not an application bundle", bundle)
 	}
 	macOS := filepath.Dir(executable)
-	target := filepath.Dir(filepath.Dir(macOS))
-	if filepath.Base(macOS) != "MacOS" || !strings.HasSuffix(target, ".app") {
+	running := filepath.Dir(filepath.Dir(macOS))
+	if filepath.Base(macOS) != "MacOS" || !strings.HasSuffix(running, ".app") {
 		return nil, fmt.Errorf("application update: %s does not run from an application bundle", executable)
+	}
+	current, err := platform.Current()
+	if err != nil {
+		return nil, fmt.Errorf("application update: %w", err)
+	}
+	target, err := current.BundleOriginalPath(running)
+	if err != nil {
+		return nil, fmt.Errorf("application update: %s: cannot read the original location of the bundle: %w", running, err)
 	}
 	data, err := os.ReadFile(filepath.Join(macOS, "sok"))
 	if err != nil {
@@ -149,10 +139,6 @@ func PrepareAppUpdateStart(configDir, executable, bundle string, pid int, argume
 	// The command outlives this process, so its failure message has no other reader than the standard error file of this run
 	// (docs/spec/logging.md#files); a command without a standard error would discard it.
 	command.Stderr = os.Stderr
-	current, err := platform.Current()
-	if err != nil {
-		return nil, fmt.Errorf("application update: %w", err)
-	}
 	if err := current.NewSession(command); err != nil {
 		return nil, fmt.Errorf("application update: %w", err)
 	}

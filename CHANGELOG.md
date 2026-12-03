@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1801: The application update replaces the bundle that the person keeps when macOS runs the application from a copy of App Translocation, instead of refusing the update.
 - F1791: Core 0.0.64 is released.
 - F1800: The registry fixtures of the mygo workbench tests name plugin dependencies by package.
 - F1799: `sok plugin install`, `enable` and `update` no longer refuse a plugin whose required category no enabled plugin serves; the workbench does not load such a plugin until a plugin of the category is enabled.

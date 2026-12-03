@@ -165,6 +165,9 @@ impl Platform for Windows {
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         unsupported::process_footprint(pid)
     }
+    fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+        unsupported::bundle_original_path(path)
+    }
     fn processor_time(&self) -> Result<std::time::Duration, String> {
         unsupported::processor_time()
     }

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1801: 애플리케이션 업데이트는 macOS가 App Translocation 사본으로 애플리케이션을 실행할 때 업데이트를 거부하지 않고 사람이 둔 bundle을 바꾼다.
 - F1791: core 0.0.64를 릴리즈했다.
 - F1800: mygo workbench 시험의 registry fixture는 plugin 의존을 package로 가리킨다.
 - F1799: `sok plugin install`, `enable`, `update`는 요구한 category를 켜진 plugin이 제공하지 않는 plugin을 더 이상 거부하지 않는다. workbench는 그 category의 plugin이 켜질 때까지 그런 plugin을 불러오지 않는다.

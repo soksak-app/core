@@ -288,6 +288,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Darwin host link bridge", "objective-c", ["native/darwin/src/host_api_link.m"], ["native/darwin/tests/link_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host notification bridge", "objective-c", ["native/darwin/src/host_api_notifications.m"], ["native/darwin/tests/notifications_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host object and exit bridges", "objective-c", ["native/darwin/src/host_api_page_objects.m", "native/darwin/src/host_api_window_objects.m", "native/darwin/src/host_api_process_exit.m"], ["e2e/modal-release.test.mjs", "e2e/reload-memory.test.mjs", "e2e/benchmark/main-page-footprint.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
+  lane("Darwin host bundle location bridge", "objective-c", ["native/darwin/src/host_api_bundle_location.m"], ["native/darwin/tests/host_api_bundle_location_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin host process footprint bridge", "objective-c", ["native/darwin/src/host_api_process_footprint.m"], ["native/darwin/tests/host_api_process_footprint_test.m"], { testLanguage: "objective-c", sharedTests: true }),
   lane("Darwin test native fixture", "objective-c", ["native/darwin/tests/support/host_test_api.m"], ["native/darwin/tests/host_test_api_test.m"], { sharedTests: true }),
   lane("Darwin test native facade", "go", ["packages/host/go/tests/platform/darwin/stack_sampler.go"], ["packages/host/go/tests/platform/darwin/stack_sampler_test.go", "packages/host/mygo/tests/platform/darwin/main_thread_stack_test.go", "packages/host/wailsv3/tests/platform/darwin/main_thread_stack_test.go"], { sharedTests: true }),
@@ -3267,12 +3268,12 @@ const FEATURE_LINKS = [
   {
     id: "F1160",
     implementation: [
-      { file: "packages/host/go/src/app_update.go", symbol: "func refuseTranslocated(executable string) error {" },
+      { file: "packages/host/go/src/app_update.go", symbol: "current.BundleOriginalPath(running)" },
     ],
     tests: [
-      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheHostRefusesATranslocatedBundleBeforeAnyChange" },
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok" },
     ],
-    expected: "An application update refuses a translocated bundle before it stages or quits, so the quit never targets a read-only copy.",
+    expected: "An application update of a translocated run targets the original bundle (F1801), so the quit never targets a read-only copy.",
     levels: ["unit"],
   },
   {
@@ -20794,6 +20795,22 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/test/checklist.test.mjs", symbol: "- [~] G2 — task. Remains: tests." }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist permits translated text and linked follow-up identifiers" }],
     expected: "Each active item of the checklist test fixtures states its remaining work, and the checklist tests pass on the kit 0.0.21.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1801",
+    implementation: [
+      { file: "native/darwin/src/host_api_bundle_location.m", symbol: "SecTranslocateCreateOriginalPathForURL" },
+      { file: "packages/host/go/src/app_update.go", symbol: "current.BundleOriginalPath(running)" },
+      { file: "packages/host/rust/src/app_update.rs", symbol: "platform.bundle_original_path(running)" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/app_update_test.go", id: "TestTheUpdateFailsWithoutTheOriginalBundleBeforeItCopiesSok" },
+      { file: "packages/host/rust/tests/app_update_test.rs", id: "the_update_fails_without_the_original_bundle_before_it_copies_sok" },
+      { file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a bundle that macOS did not translocate is its own original path" },
+      { file: "native/darwin/tests/host_api_bundle_location_test.m", id: "a path that cannot be read fails with the reason of SecTranslocateIsTranslocatedURL" },
+    ],
+    expected: "The application update targets the bundle that the person keeps, the original bundle of a translocated run.",
     levels: ["unit"],
   },
   {

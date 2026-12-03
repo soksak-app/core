@@ -705,6 +705,10 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Returns the physical footprint of the process pid and its parts, which count the pages that no other process shares. It
     /// is an error when the process cannot be read, such as a process that has ended.
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String>;
+    /// Returns the path of the application bundle that the person keeps for the bundle at path: the original path when macOS runs
+    /// the bundle from a copy of App Translocation, and path itself otherwise (docs/spec/installation.md#application-update). It
+    /// runs on the calling thread.
+    fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String>;
     /// Returns the processor time, user and system, that this process used since it started
     /// (docs/spec/performance-trace.md).
     fn processor_time(&self) -> Result<std::time::Duration, String>;

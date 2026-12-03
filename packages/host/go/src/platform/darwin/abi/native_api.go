@@ -135,6 +135,7 @@ type NativeFunctions struct {
 	DocumentSetViewMessage                 func(unsafe.Pointer, uintptr)
 	DocumentSetViewResponsiveness          func(unsafe.Pointer, uintptr)
 	Free                                   func(unsafe.Pointer)
+	HostBundleOriginalPath                 func(*byte, **byte) *byte
 	HostProcessFootprint                   func(int32, *uint64, *int32, *uint32, *uint32, *int32, *int64) int32
 	ImageCreate                            func(unsafe.Pointer, *byte, uintptr, uintptr) unsafe.Pointer
 	InjectPointer                          func(uintptr, *byte, float64, float64, int32, int32, float64, float64, int32, uintptr)
@@ -367,6 +368,9 @@ func (functions NativeFunctions) Validate() error {
 	}
 	if functions.Free == nil {
 		return fmt.Errorf("native API function is missing: free")
+	}
+	if functions.HostBundleOriginalPath == nil {
+		return fmt.Errorf("native API function is missing: hostBundleOriginalPath")
 	}
 	if functions.HostProcessFootprint == nil {
 		return fmt.Errorf("native API function is missing: hostProcessFootprint")

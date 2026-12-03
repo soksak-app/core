@@ -70,6 +70,7 @@ mod link;
 
 #[path = "application_appearance.rs"]
 mod application_appearance;
+mod bundle_location;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "events.rs"]
@@ -281,6 +282,9 @@ impl Platform for Darwin {
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         process_footprint::process_footprint(pid)
+    }
+    fn bundle_original_path(&self, path: &std::path::Path) -> Result<std::path::PathBuf, String> {
+        bundle_location::original_path(path)
     }
     fn processor_time(&self) -> Result<std::time::Duration, String> {
         processor_time::processor_time()
