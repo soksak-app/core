@@ -199,11 +199,11 @@ pub(crate) fn deliver(label: &str, script: String) {
 }
 
 /// The builder of one web view of the host with the soksak scheme of the start documents, the app scheme of the page files and
-/// the call channel of the runtime, which wry offers on every system. The web view opens url, or the page of the application.
+/// the call channel of the runtime, which wry offers on every system. The web view opens url.
 pub(crate) fn webview_builder<'a>(
     app: AppHandle,
     label: &'a str,
-    url: Option<String>,
+    url: String,
     background: Option<port::Color>,
 ) -> WebViewBuilder<'a> {
     let scheme_app = app.clone();
@@ -235,7 +235,7 @@ pub(crate) fn webview_builder<'a>(
         .with_ipc_handler(move |request| {
             crate::bindings::route(&page_app, &label_text, request.body().to_string());
         })
-        .with_url(url.unwrap_or_else(|| format!("{}/", crate::PAGE_APP_ORIGIN)));
+        .with_url(url);
     if let Some(port::Color(red, green, blue, alpha)) = background {
         builder = builder.with_background_color((red, green, blue, alpha));
     }

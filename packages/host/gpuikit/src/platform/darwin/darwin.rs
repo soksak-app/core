@@ -141,7 +141,15 @@ fn main_webview(
     let ns_window = ns_window_of(window)?;
     let parent = ParentView(content_view(ns_window)?);
     let content = content_size(ns_window)?;
-    let view = build_webview(parent, app, label, None, background, true, None)?;
+    let view = build_webview(
+        parent,
+        app,
+        label,
+        format!("{}/", crate::PAGE_APP_ORIGIN),
+        background,
+        true,
+        None,
+    )?;
     let platform = soksak_host::platform::current()?;
     platform
         .set_main_webview(ns_window as usize, raw_wk(view) as usize)
@@ -177,7 +185,7 @@ fn add_child(
         parent,
         app,
         &label,
-        Some(url.to_string()),
+        url.to_string(),
         background,
         focused,
         Some(shared_configuration(main)),
@@ -214,7 +222,7 @@ fn build_webview(
     parent: ParentView,
     app: port::AppHandle,
     label: &str,
-    url: Option<String>,
+    url: String,
     background: Option<port::Color>,
     focused: bool,
     shared: Option<Retained<objc2_web_kit::WKWebViewConfiguration>>,
