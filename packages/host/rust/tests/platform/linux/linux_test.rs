@@ -9,11 +9,17 @@ use soksak_host_test_support::main_thread::{self, MainTest};
 #[path = "capture_test.rs"]
 mod capture_test;
 #[cfg(target_os = "linux")]
+#[path = "clipboard_test.rs"]
+mod clipboard_test;
+#[cfg(target_os = "linux")]
 #[path = "gtk_window.rs"]
 mod gtk_window;
 #[cfg(target_os = "linux")]
 #[path = "input_test.rs"]
 mod input_test;
+#[cfg(target_os = "linux")]
+#[path = "link_test.rs"]
+mod link_test;
 #[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
@@ -85,6 +91,24 @@ fn input_tests() -> Vec<MainTest> {
     ]
 }
 
+/// The tests of the clipboard and the link opening.
+#[cfg(target_os = "linux")]
+fn service_tests() -> Vec<MainTest> {
+    vec![
+        ("a_written_text_is_read_back_from_the_clipboard", || {
+            on_display(clipboard_test::a_written_text_is_read_back_from_the_clipboard)
+        }),
+        (
+            "a_url_that_does_not_parse_is_refused_with_the_reason_of_the_library",
+            || {
+                on_display(
+                    link_test::a_url_that_does_not_parse_is_refused_with_the_reason_of_the_library,
+                )
+            },
+        ),
+    ]
+}
+
 /// The tests of the keyboard of a web view.
 #[cfg(target_os = "linux")]
 fn webview_tests() -> Vec<MainTest> {
@@ -102,6 +126,7 @@ fn tests() -> Vec<MainTest> {
         capture_tests(),
         input_tests(),
         webview_tests(),
+        service_tests(),
     ]
     .concat()
 }
@@ -109,7 +134,13 @@ fn tests() -> Vec<MainTest> {
 /// The tests of the target in a build without diagnostics.
 #[cfg(all(target_os = "linux", not(feature = "diagnostics")))]
 fn tests() -> Vec<MainTest> {
-    [window_tests(), input_tests(), webview_tests()].concat()
+    [
+        window_tests(),
+        input_tests(),
+        webview_tests(),
+        service_tests(),
+    ]
+    .concat()
 }
 
 /// Another system has no tests in this target.

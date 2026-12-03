@@ -7,8 +7,8 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    ClipboardValue, DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation,
-    ImageReleased, Insets, ProcessFootprint, Raster, WindowOverlay,
+    DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation, ImageReleased, Insets,
+    ProcessFootprint, Raster, WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -47,15 +47,6 @@ pub fn answer_dialog(
     answered(missing("dialog answer"))
 }
 
-pub fn clipboard_read(_kind: &str) -> Result<ClipboardValue, String> {
-    missing("clipboard read")
-}
-pub fn clipboard_write_text(_text: &str) -> Result<(), String> {
-    missing("clipboard text write")
-}
-pub fn open_link(_url: &str) -> Result<(), String> {
-    missing("link open")
-}
 pub fn hit(_window: Handle, _x: f64, _y: f64) -> Result<Hit, String> {
     missing("window hit testing")
 }
@@ -377,18 +368,6 @@ pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
 
 pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
     missing("process footprint")
-}
-
-pub fn secret_set(_service: &str, _account: &str, _value: &[u8]) -> Result<(), String> {
-    missing("secret store")
-}
-
-pub fn secret_get(_service: &str, _account: &str) -> Result<Option<Vec<u8>>, String> {
-    missing("secret store")
-}
-
-pub fn secret_delete(_service: &str, _account: &str) -> Result<(), String> {
-    missing("secret store")
 }
 
 pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {

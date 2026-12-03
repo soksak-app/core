@@ -1,7 +1,7 @@
 //! The Linux implementation.
 //!
 //! The window, window facts, input, still capture, recording, notification, quit request, memory pressure, appearance, event ring,
-//! stall watch and core root functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
+//! stall watch, core root, clipboard, link and secret store functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
 //! termination signals and the fatal signal records use the POSIX interfaces of Linux. Every other function returns a "not
@@ -33,6 +33,8 @@ mod callback_handlers_test;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "clipboard.rs"]
+mod clipboard;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "diagnostic_reports.rs"]
@@ -56,6 +58,8 @@ mod input;
 mod input_test;
 #[path = "layout.rs"]
 mod layout;
+#[path = "link.rs"]
+mod link;
 #[path = "login_shell.rs"]
 mod login_shell;
 #[cfg(test)]
@@ -75,6 +79,11 @@ mod observation;
 mod private_files;
 #[path = "processor_time.rs"]
 mod processor_time;
+#[path = "secret.rs"]
+mod secret;
+#[cfg(test)]
+#[path = "secret_test.rs"]
+mod secret_test;
 #[path = "stall_sample.rs"]
 mod stall_sample;
 #[path = "standard_error.rs"]
@@ -243,13 +252,13 @@ impl Platform for Linux {
         login_shell::login_shell()
     }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
-        unsupported::secret_set(service, account, value)
+        secret::set_secret(service, account, value)
     }
     fn secret_get(&self, service: &str, account: &str) -> Result<Option<Vec<u8>>, String> {
-        unsupported::secret_get(service, account)
+        secret::get_secret(service, account)
     }
     fn secret_delete(&self, service: &str, account: &str) -> Result<(), String> {
-        unsupported::secret_delete(service, account)
+        secret::delete_secret(service, account)
     }
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
         unsupported::move_window(window, x, y)
@@ -943,13 +952,13 @@ impl Platform for Linux {
     }
 
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {
-        unsupported::clipboard_read(kind)
+        clipboard::read(kind)
     }
     fn clipboard_write_text(&self, text: &str) -> Result<(), String> {
-        unsupported::clipboard_write_text(text)
+        clipboard::write_text(text)
     }
     fn open_link(&self, url: &str) -> Result<(), String> {
-        unsupported::open_link(url)
+        link::open(url)
     }
     fn diagnostic_reports_directory(&self) -> Result<std::path::PathBuf, String> {
         diagnostic_reports::directory()
