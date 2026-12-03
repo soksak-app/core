@@ -28,8 +28,8 @@ bool main_windowSetTitlebarHeight(uintptr_t window, double height, char **failur
 void main_windowControls(uintptr_t window, double *out) { hostRunOnMain(^{ windowControls((void *)window, out); }); }
 // The AppKit facts of the window; the host asks the window server for the order of the window with sp_window_facts_finish after its
 // main-thread step, so the main thread does not wait for the window server.
-void *main_sp_window_facts_begin(uintptr_t window, long *order) {
-    return ON_MAIN(void *, sp_window_facts_begin((void *)window, sp_window_composition((void *)window), order));
+void *main_sp_window_facts_begin(uintptr_t window, long *order, char **error) {
+    return ON_MAIN(void *, sp_window_facts_begin((void *)window, sp_window_composition((void *)window), order, error));
 }
 bool main_sp_window_on_screen(uintptr_t window) { return ON_MAIN(bool, sp_window_on_screen((void *)window)); }
 long main_sp_window_refresh_rate(uintptr_t window) { return ON_MAIN(long, sp_window_refresh_rate((void *)window)); }

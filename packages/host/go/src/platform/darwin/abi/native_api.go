@@ -213,7 +213,7 @@ type NativeFunctions struct {
 	MainSpWindowContentSize                func(uintptr, *float64) bool
 	MainSpWindowEndResponderObservation    func(unsafe.Pointer)
 	MainSpWindowEndSheetObservation        func(unsafe.Pointer)
-	MainSpWindowFactsBegin                 func(uintptr, *int64) unsafe.Pointer
+	MainSpWindowFactsBegin                 func(uintptr, *int64, **byte) unsafe.Pointer
 	MainSpWindowFocusWorkbench             func(uintptr)
 	MainSpWindowHit                        func(uintptr, float64, float64) *byte
 	MainSpWindowKeysDecided                func(uintptr)
@@ -291,7 +291,7 @@ type NativeFunctions struct {
 	SpEventTakeLoss                        func(uint8) SpEventRingLoss
 	SpEventWakeFd                          func() int32
 	SpFactsFree                            func(*byte)
-	SpWindowFactsFinish                    func(unsafe.Pointer, int64) *byte
+	SpWindowFactsFinish                    func(unsafe.Pointer, int64, **byte) *byte
 	SpMonoNs                               func() uint64
 	SpObserveFlush                         func()
 	SpStallAwaitAwake                      func()

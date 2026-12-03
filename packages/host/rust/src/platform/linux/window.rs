@@ -16,8 +16,16 @@ unsafe extern "C" {
     fn main_sp_window_place_new(window: usize, error: *mut *mut c_char) -> bool;
     fn main_sp_window_reveal_after_load(window: usize, error: *mut *mut c_char) -> bool;
     fn main_windowResizeInstant();
-    fn main_sp_window_facts_begin(window: usize, order: *mut c_long) -> *mut c_void;
-    fn sp_window_facts_finish(facts: *mut c_void, order_window: c_long) -> *mut c_char;
+    fn main_sp_window_facts_begin(
+        window: usize,
+        order: *mut c_long,
+        error: *mut *mut c_char,
+    ) -> *mut c_void;
+    fn sp_window_facts_finish(
+        facts: *mut c_void,
+        order_window: c_long,
+        error: *mut *mut c_char,
+    ) -> *mut c_char;
     fn sp_facts_free(text: *mut c_char);
     fn main_sp_window_on_screen(window: usize) -> bool;
     #[cfg(feature = "diagnostics")]
@@ -109,12 +117,10 @@ pub fn instant_resize() -> Result<(), String> {
     Ok(())
 }
 
-/// Reads and releases the JSON string that packages/native returned.
-fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String> {
+/// Reads and releases the JSON string that packages/native returned, or returns the reason of its failure, error.
+fn facts_value(text: *mut c_char, error: *mut c_char, what: &str) -> Result<Value, String> {
     if text.is_null() {
-        return Err(format!(
-            "{what}: the native library read no facts of the window and wrote the reason to standard error"
-        ));
+        return Err(format!("{what}: {}", owned_text(error)));
     }
     // SAFETY: the library answers a NUL-terminated JSON text.
     let parsed = serde_json::from_slice(unsafe { CStr::from_ptr(text) }.to_bytes())
@@ -128,12 +134,12 @@ fn facts_value(text: *mut c_char, what: &str) -> Result<Value, String> {
 /// GtkWindow (host_api_window.c).
 pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
     let mut order: c_long = 0;
-    // SAFETY: window is the address of a GtkWindow, and order receives the X window whose order the X server holds.
-    let read = unsafe { main_sp_window_facts_begin(window, &mut order) };
+    let mut error = std::ptr::null_mut();
+    // SAFETY: window is the address of a GtkWindow, order receives the X window whose order the X server holds, and error
+    // receives a text of the library on a failure.
+    let read = unsafe { main_sp_window_facts_begin(window, &mut order, &mut error) };
     if read.is_null() {
-        return Err(
-            "window state: the native library read no facts of the window and wrote the reason to standard error".into(),
-        );
+        return Err(format!("window state: {}", owned_text(error)));
     }
     Ok(WindowFactsRead {
         read: read as usize,
@@ -145,11 +151,10 @@ pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
 /// order of the window, which the X server answers on the calling thread.
 pub fn facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
     let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
-    facts_value(
-        // SAFETY: facts is the result of facts_begin, which this call takes.
-        unsafe { sp_window_facts_finish(facts, read.order as c_long) },
-        "window state",
-    )
+    let mut error = std::ptr::null_mut();
+    // SAFETY: facts is the result of facts_begin, which this call takes, and error receives a text of the library on a failure.
+    let text = unsafe { sp_window_facts_finish(facts, read.order as c_long, &mut error) };
+    facts_value(text, error, "window state")
 }
 
 /// Releases the native facts of a read that was not finished. The order 0 asks the X server nothing.
@@ -158,11 +163,16 @@ pub fn release_facts(read: &mut WindowFactsRead) {
     if facts.is_null() {
         return;
     }
-    // SAFETY: facts is the result of facts_begin, which this call takes.
-    let text = unsafe { sp_window_facts_finish(facts, 0) };
+    let mut error = std::ptr::null_mut();
+    // SAFETY: facts is the result of facts_begin, which this call takes, and error receives a text of the library on a failure.
+    let text = unsafe { sp_window_facts_finish(facts, 0, &mut error) };
     if !text.is_null() {
         // SAFETY: the text was allocated by the library and is freed once.
         unsafe { sp_facts_free(text) };
+    }
+    // The order 0 reads nothing of the X server, so the release fails only through a defect of the library, which the text names.
+    if !error.is_null() {
+        crate::application_log::log_error("window facts release", owned_text(error));
     }
 }
 

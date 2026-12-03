@@ -38,16 +38,19 @@ void *sp_window_main_webview(void *window);
 //   nativeSurfaces logical surface containers [{view, x, y, width, height, hidden}], window coordinates.
 //   documentWebviews   the web views of document regions
 //   appDomWebviews     every other web view: the app DOM and one web view for each view surface
-// view is the view that holds the container of the surface hosts. Returns NULL when there is no window or view is not in it.
-// It is sp_window_facts_begin and sp_window_facts_finish on the calling thread.
+// view is the view that holds the container of the surface hosts. Returns NULL when there is no window, view is not in it or a
+// read fails, and writes the reason to the application log. It is sp_window_facts_begin and sp_window_facts_finish on the
+// calling thread.
 char *sp_window_facts(void *window, void *view);
 
 // The two parts of sp_window_facts, so that the main thread does not wait for the window server. sp_window_facts_begin reads on
 // the main thread every fact but order and sets orderWindow to the window number whose order the window server holds, 0 when
-// AppKit does not show the window; it returns NULL as sp_window_facts does. sp_window_facts_finish reads order from the window
-// server on any thread, takes the result of sp_window_facts_begin and returns the JSON string, NULL for a NULL result.
-void *sp_window_facts_begin(void *window, void *view, long *orderWindow);
-char *sp_window_facts_finish(void *facts, long orderWindow);
+// the platform does not show the window. sp_window_facts_finish reads order from the window server on any thread, takes the result
+// of sp_window_facts_begin and returns the JSON string; a window that the window server no longer shows has the order null.
+// Each part returns NULL when its read fails and sets *error to the reason, a text that the caller frees with free; on success
+// it sets *error to NULL. sp_window_facts_finish of a NULL result fails.
+void *sp_window_facts_begin(void *window, void *view, long *orderWindow, char **error);
+char *sp_window_facts_finish(void *facts, long orderWindow, char **error);
 
 // Returns {name, iccSHA256} for the window's current AppKit backing color space. Both values are null when
 // the window has no backing color space; iccSHA256 is null when AppKit supplies no ICC profile data.

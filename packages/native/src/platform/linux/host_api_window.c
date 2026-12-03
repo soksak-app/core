@@ -82,6 +82,7 @@ void main_windowControls(uintptr_t window, double *out) {
 typedef struct {
     uintptr_t window;
     long *order;
+    char **error;
     void *read;
 } factsBeginCall;
 
@@ -92,10 +93,10 @@ static void factsBeginOnMain(void *context) {
     factsBeginCall *call = context;
     GtkWidget *window = (GtkWidget *)call->window;
     GtkWidget *view = window != NULL && GTK_IS_WINDOW(window) ? gtk_bin_get_child(GTK_BIN(window)) : NULL;
-    call->read = sp_window_facts_begin(window, view, call->order);
+    call->read = sp_window_facts_begin(window, view, call->order, call->error);
 }
-void *main_sp_window_facts_begin(uintptr_t window, long *order) {
-    factsBeginCall call = { window, order, NULL };
+void *main_sp_window_facts_begin(uintptr_t window, long *order, char **error) {
+    factsBeginCall call = { window, order, error, NULL };
     hostRunOnMain(factsBeginOnMain, &call);
     return call.read;
 }

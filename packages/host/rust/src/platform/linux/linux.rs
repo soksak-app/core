@@ -88,6 +88,9 @@ mod unsupported;
 mod webview;
 #[path = "window.rs"]
 mod window;
+#[cfg(test)]
+#[path = "window_test.rs"]
+mod window_test;
 
 pub use display::check_display;
 

@@ -383,7 +383,21 @@ unsafe extern "C" {
     fn sp_window_facts_finish(
         facts: *mut c_void,
         order_window: std::os::raw::c_long,
+        error: *mut *mut c_char,
     ) -> *mut c_char;
+    fn free(pointer: *mut c_void);
+}
+
+/// Takes the error text of a failed read of the facts, which the library allocated and the caller frees with free.
+fn facts_error(error: *mut c_char) -> String {
+    if error.is_null() {
+        return "the native library reported a failure without its error text".into();
+    }
+    let message = unsafe { CStr::from_ptr(error) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { free(error.cast()) };
+    message
 }
 
 /// The facts of the window but its order, read on the main thread.
@@ -394,15 +408,22 @@ pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
             window: *mut c_void,
             view: *mut c_void,
             order_window: *mut std::os::raw::c_long,
+            error: *mut *mut c_char,
         ) -> *mut c_void;
     }
     let mut order: std::os::raw::c_long = 0;
+    let mut error = std::ptr::null_mut();
     let read = unsafe {
         let window = window as *mut c_void;
-        sp_window_facts_begin(window, sp_window_composition(window), &mut order)
+        sp_window_facts_begin(
+            window,
+            sp_window_composition(window),
+            &mut order,
+            &mut error,
+        )
     };
     if read.is_null() {
-        return Err("window state: the window is gone".to_string());
+        return Err(format!("window state: {}", facts_error(error)));
     }
     Ok(WindowFactsRead {
         read: read as usize,
@@ -414,10 +435,13 @@ pub fn facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
 /// the order of the window, which the window server answers on the calling thread.
 pub fn facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
     let facts = std::mem::replace(&mut read.read, 0) as *mut c_void;
-    facts_value(
-        unsafe { sp_window_facts_finish(facts, read.order as std::os::raw::c_long) },
-        "window state",
-    )
+    let mut error = std::ptr::null_mut();
+    let text =
+        unsafe { sp_window_facts_finish(facts, read.order as std::os::raw::c_long, &mut error) };
+    if text.is_null() {
+        return Err(format!("window state: {}", facts_error(error)));
+    }
+    facts_value(text, "window state")
 }
 
 /// Releases the native facts of a read that was not finished. The order 0 asks the window server nothing.
@@ -429,9 +453,14 @@ pub fn release_facts(read: &mut WindowFactsRead) {
     unsafe extern "C" {
         fn sp_facts_free(text: *mut c_char);
     }
-    let text = unsafe { sp_window_facts_finish(facts, 0) };
+    let mut error = std::ptr::null_mut();
+    let text = unsafe { sp_window_facts_finish(facts, 0, &mut error) };
     if !text.is_null() {
         unsafe { sp_facts_free(text) };
+    }
+    // The order 0 asks the window server nothing, so the release fails only through a defect of the library, which the text names.
+    if !error.is_null() {
+        crate::application_log::log_error("window facts release", facts_error(error));
     }
 }
 

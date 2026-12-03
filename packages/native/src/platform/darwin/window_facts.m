@@ -98,15 +98,28 @@ static BOOL webviewFocused(NSView *view) {
     return [responder isKindOfClass:NSView.class] && [(NSView *)responder isDescendantOf:view];
 }
 
-static char *copyJSON(id value) {
+// The JSON text of value, which the caller frees with free, or NULL with *error set to the reason, which the caller frees with free.
+static char *serializedJSON(id value, char **error) {
+    *error = NULL;
     NSData *data = [NSJSONSerialization dataWithJSONObject:value options:0 error:nil];
     if (!data) {
-        sp_log_error("window facts", "the facts could not be serialized");
+        *error = strdup("the facts could not be serialized");
         return NULL;
     }
     char *text = malloc(data.length + 1);
     memcpy(text, data.bytes, data.length);
     text[data.length] = 0;
+    return text;
+}
+
+// The JSON text of value for a function without an error channel, which writes the reason of a failure to the application log.
+static char *copyJSON(id value) {
+    char *error = NULL;
+    char *text = serializedJSON(value, &error);
+    if (!text) {
+        sp_log_error("window facts", error);
+        free(error);
+    }
     return text;
 }
 
@@ -314,12 +327,13 @@ static id sheetFact(NSWindow *window) {
     return @{ @"kind": kind, @"frame": screenRect(sheet.frame) };
 }
 
-void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) {
+void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, char **error) {
     NSCAssert(NSThread.isMainThread, @"the window facts read AppKit on the main thread");
     NSWindow *window = (NSWindow *)handle;
     *orderWindow = 0;
+    *error = NULL;
     if (!window || !window.contentView || ((NSView *)surfaceView).window != window) {
-        sp_log_error("window facts", "the window has no content view or the view that holds its surfaces is not in it");
+        *error = strdup("the window has no content view or the view that holds its surfaces is not in it");
         return NULL;
     }
     if (window.isVisible) *orderWindow = window.windowNumber;
@@ -421,19 +435,29 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) 
     }];
 }
 
-char *sp_window_facts_finish(void *read, long orderWindow) {
-    if (!read) return NULL;
+char *sp_window_facts_finish(void *read, long orderWindow, char **error) {
+    *error = NULL;
+    if (!read) {
+        *error = strdup("there is no read of the window facts to finish");
+        return NULL;
+    }
     NSMutableDictionary *facts = (NSMutableDictionary *)read;
     facts[@"order"] = orderFact(orderWindow);
-    char *text = copyJSON(facts);
+    char *text = serializedJSON(facts, error);
     [facts release];
     return text;
 }
 
 char *sp_window_facts(void *handle, void *surfaceView) {
     long orderWindow = 0;
-    void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow);
-    return sp_window_facts_finish(read, orderWindow);
+    char *error = NULL;
+    void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow, &error);
+    char *text = read ? sp_window_facts_finish(read, orderWindow, &error) : NULL;
+    if (!text) {
+        sp_log_error("window facts", error);
+        free(error);
+    }
+    return text;
 }
 
 long sp_window_refresh_rate(void *handle) {

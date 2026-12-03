@@ -21,7 +21,7 @@ void main_sp_window_end_sheet_observation(void *observation);
 double main_windowTitlebarHeight(uintptr_t window);
 bool main_windowSetTitlebarHeight(uintptr_t window, double height, char **failure);
 void main_windowControls(uintptr_t window, double *out);
-void *main_sp_window_facts_begin(uintptr_t window, long *order);
+void *main_sp_window_facts_begin(uintptr_t window, long *order, char **error);
 bool main_sp_window_on_screen(uintptr_t window);
 long main_sp_window_refresh_rate(uintptr_t window);
 bool main_sp_window_content_size(uintptr_t window, double *out);

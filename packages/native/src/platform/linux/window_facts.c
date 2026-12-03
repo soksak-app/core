@@ -4,6 +4,7 @@
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
+#include "application_log.h"
 #include "input_virtual.h"
 
 #include <X11/Xlib-xcb.h>
@@ -70,10 +71,9 @@ static char *failureText(const char *format, ...) {
     return text;
 }
 
-// The library has no application log on Linux yet, so an error that a function without an error channel meets is written to
-// standard error in the form of an application log line.
+// An error that a function without an error channel meets goes to the application log.
 static void reportFailure(const char *where, char *failure) {
-    fprintf(stderr, "error: %s: %s\n", where, failure);
+    sp_log_error(where, failure);
     free(failure);
 }
 
@@ -306,9 +306,12 @@ bool sp_window_rows(xcb_connection_t *connection, uint32_t root, bool processes,
     return true;
 }
 
-bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top, char **failure) {
+// sp_window_top, which sets *known to false and returns true when the X server knows no such window, so a caller tells a window
+// that was destroyed from a failure of the X server.
+static bool windowTop(xcb_connection_t *connection, uint32_t window, uint32_t *top, bool *known, char **failure) {
     *failure = NULL;
     *top = 0;
+    *known = true;
     uint32_t current = window;
     for (;;) {
         xcb_generic_error_t *error = NULL;
@@ -316,10 +319,10 @@ bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top,
         if (tree == NULL) {
             if (error != NULL && error->error_code == XCB_WINDOW) {
                 free(error);
-                *failure = failureText("the X server knows no window %u", window);
-            } else {
-                *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
+                *known = false;
+                return true;
             }
+            *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
             return false;
         }
         uint32_t parent = tree->parent, root = tree->root;
@@ -334,6 +337,14 @@ bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top,
         }
         current = parent;
     }
+}
+
+bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top, char **failure) {
+    bool known = true;
+    if (!windowTop(connection, window, top, &known, failure)) return false;
+    if (known) return true;
+    *failure = failureText("the X server knows no window %u", window);
+    return false;
 }
 
 static bool meets(const sp_window_row *a, const sp_window_row *b) {
@@ -368,28 +379,28 @@ static uint32_t windowNumber(GtkWidget *window) {
     return native != NULL && GDK_IS_X11_WINDOW(native) ? (uint32_t)gdk_x11_window_get_xid(native) : 0;
 }
 
-bool sp_window_on_screen(void *handle) {
-    GtkWidget *window = handle;
-    if (window == NULL || !GTK_IS_WINDOW(window) || !gtk_widget_get_mapped(window)) return false;
+// Sets *shows to whether a part of window shows on the screen (sp_window_on_screen). Returns false and sets *failure (freed with
+// free) when the X server answers the read of the stacking with an error.
+static bool windowOnScreen(GtkWidget *window, bool *shows, char **failure) {
+    *shows = false;
+    *failure = NULL;
+    if (window == NULL || !GTK_IS_WINDOW(window) || !gtk_widget_get_mapped(window)) return true;
     GdkWindow *native = gtk_widget_get_window(window);
     if (native == NULL || !GDK_IS_X11_WINDOW(native) || !gdk_window_is_viewable(native) ||
         (gdk_window_get_state(native) & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) != 0)
-        return false;
+        return true;
     // The stacking is read through the connection of GDK after its pending requests, so a raise or a map that GDK sent before
     // counts. XCB returns the errors of these requests to this function, outside the error handler of GDK.
     Display *display = GDK_WINDOW_XDISPLAY(native);
     XFlush(display);
     xcb_connection_t *connection = XGetXCBConnection(display);
-    char *failure = NULL;
     uint32_t top = 0;
     sp_window_row *rows = NULL;
     size_t count = 0;
-    if (!sp_window_top(connection, windowNumber(window), &top, &failure) ||
+    if (!sp_window_top(connection, windowNumber(window), &top, failure) ||
         !sp_window_rows(connection, gdk_x11_window_get_xid(gdk_screen_get_root_window(gdk_window_get_screen(native))), false,
-            &rows, &count, &failure)) {
-        reportFailure("window on screen", failure);
+            &rows, &count, failure))
         return false;
-    }
     GdkScreen *screen = gdk_window_get_screen(native);
     G_GNUC_BEGIN_IGNORE_DEPRECATIONS
     cairo_rectangle_int_t bounds = { 0, 0, gdk_screen_get_width(screen) * gdk_window_get_scale_factor(native),
@@ -411,8 +422,15 @@ bool sp_window_on_screen(void *handle) {
         }
     }
     free(rows);
-    bool shows = visible != NULL && !cairo_region_is_empty(visible);
+    *shows = visible != NULL && !cairo_region_is_empty(visible);
     if (visible != NULL) cairo_region_destroy(visible);
+    return true;
+}
+
+bool sp_window_on_screen(void *handle) {
+    bool shows = false;
+    char *failure = NULL;
+    if (!windowOnScreen(handle, &shows, &failure)) reportFailure("window on screen", failure);
     return shows;
 }
 
@@ -459,21 +477,20 @@ static int displayIndex(GdkDisplay *display, const GdkRectangle *frame) {
     return best;
 }
 
-void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) {
+void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, char **error) {
     *orderWindow = 0;
+    *error = NULL;
     GtkWidget *window = handle;
     GtkWidget *view = surfaceView;
     if (window == NULL || !GTK_IS_WINDOW(window) || view == NULL || !GTK_IS_WIDGET(view) || gtk_widget_get_toplevel(view) != window ||
         gtk_widget_get_window(window) == NULL) {
-        reportFailure("window facts", failureText("the window is not realized or the view that holds its surfaces is not in it"));
+        *error = failureText("the window is not realized or the view that holds its surfaces is not in it");
         return NULL;
     }
     // The order is read off the main thread through the connection of the library, which opens on the main thread.
-    char *failure = NULL;
-    if (sp_window_server(&failure) == NULL) {
-        reportFailure("window facts", failure);
-        return NULL;
-    }
+    if (sp_window_server(error) == NULL) return NULL;
+    bool onScreen = false;
+    if (!windowOnScreen(window, &onScreen, error)) return NULL;
     GdkWindow *native = gtk_widget_get_window(window);
     GdkDisplay *display = gdk_window_get_display(native);
     if (gtk_widget_get_mapped(window)) *orderWindow = windowNumber(window);
@@ -553,7 +570,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) 
     addMember(builder, "active");
     json_builder_add_boolean_value(builder, active);
     addMember(builder, "occluded");
-    json_builder_add_boolean_value(builder, !sp_window_on_screen(window));
+    json_builder_add_boolean_value(builder, !onScreen);
     // A GTK dialog is a window of its own, transient for the window, so it counts among children; GTK attaches no sheet.
     addMember(builder, "children");
     json_builder_add_int_value(builder, children);
@@ -606,24 +623,31 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) 
     return builder;
 }
 
-// The place of the window orderWindow among the windows that the X server shows, or null when it shows no such window.
-static void addOrder(JsonBuilder *builder, long orderWindow) {
+// Adds the place of the window orderWindow among the windows that the X server shows, or null when orderWindow is 0 or the X server
+// shows no such window, as for a window destroyed after sp_window_facts_begin. Returns false and sets *failure (freed with free)
+// when the X server answers a read of the order with an error.
+static bool addOrder(JsonBuilder *builder, long orderWindow, char **failure) {
+    *failure = NULL;
     addMember(builder, "order");
-    char *failure = NULL;
-    xcb_connection_t *connection = orderWindow > 0 ? sp_window_server(&failure) : NULL;
+    if (orderWindow <= 0) {
+        json_builder_add_null_value(builder);
+        return true;
+    }
+    xcb_connection_t *connection = sp_window_server(failure);
+    if (connection == NULL) return false;
     uint32_t top = 0;
+    bool known = true;
+    if (!windowTop(connection, (uint32_t)orderWindow, &top, &known, failure)) return false;
     sp_window_row *rows = NULL;
     size_t count = 0;
+    if (known && !sp_window_rows(connection, serverRoot, true, &rows, &count, failure)) return false;
     sp_window_order order;
-    if (connection == NULL || !sp_window_top(connection, (uint32_t)orderWindow, &top, &failure) ||
-        !sp_window_rows(connection, serverRoot, true, &rows, &count, &failure) ||
-        !sp_window_order_in(rows, count, top, getpid(), &order)) {
-        if (failure != NULL) reportFailure("window facts order", failure);
-        free(rows);
-        json_builder_add_null_value(builder);
-        return;
-    }
+    bool shown = known && sp_window_order_in(rows, count, top, getpid(), &order);
     free(rows);
+    if (!shown) {
+        json_builder_add_null_value(builder);
+        return true;
+    }
     json_builder_begin_object(builder);
     addMember(builder, "index");
     json_builder_add_int_value(builder, (gint64)order.index);
@@ -632,12 +656,20 @@ static void addOrder(JsonBuilder *builder, long orderWindow) {
     addMember(builder, "otherInFront");
     json_builder_add_boolean_value(builder, order.otherInFront);
     json_builder_end_object(builder);
+    return true;
 }
 
-char *sp_window_facts_finish(void *read, long orderWindow) {
-    if (read == NULL) return NULL;
+char *sp_window_facts_finish(void *read, long orderWindow, char **error) {
+    *error = NULL;
+    if (read == NULL) {
+        *error = failureText("there is no read of the window facts to finish");
+        return NULL;
+    }
     JsonBuilder *builder = read;
-    addOrder(builder, orderWindow);
+    if (!addOrder(builder, orderWindow, error)) {
+        g_object_unref(builder);
+        return NULL;
+    }
     json_builder_end_object(builder);
     JsonNode *root = json_builder_get_root(builder);
     g_object_unref(builder);
@@ -654,6 +686,9 @@ char *sp_window_facts_finish(void *read, long orderWindow) {
 
 char *sp_window_facts(void *handle, void *surfaceView) {
     long orderWindow = 0;
-    void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow);
-    return sp_window_facts_finish(read, orderWindow);
+    char *error = NULL;
+    void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow, &error);
+    char *text = read != NULL ? sp_window_facts_finish(read, orderWindow, &error) : NULL;
+    if (text == NULL) reportFailure("window facts", error);
+    return text;
 }

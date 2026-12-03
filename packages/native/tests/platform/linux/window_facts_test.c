@@ -1,6 +1,8 @@
 // The window facts read the window from GTK and its place among the windows of the X server, and a window shows on the screen
-// while a part of it is not covered (docs/spec/hosts.md#linux-state).
+// while a part of it is not covered (docs/spec/hosts.md#linux-state). A read that fails returns its reason through the host API,
+// and a window destroyed between the two parts of a read has the order null.
 #define _GNU_SOURCE
+#include "host_api_window.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
@@ -179,6 +181,40 @@ int main(int argc, char **argv) {
     shown.onScreen = true;
     eventWait("the window shows again where the cover was", screenStateIs, &shown);
     check(true, "a window shows on screen while a window of another process covers only a part of it", NULL);
+
+    GtkWidget *unrealized = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_container_add(GTK_CONTAINER(unrealized), gtk_drawing_area_new());
+    long orderWindow = -1;
+    char *error = NULL;
+    void *read = main_sp_window_facts_begin((uintptr_t)unrealized, &orderWindow, &error);
+    check(read == NULL && orderWindow == 0 && error != NULL &&
+              strcmp(error, "the window is not realized or the view that holds its surfaces is not in it") == 0,
+        "a read of the facts of a window that is not realized fails with its reason", error);
+    free(error);
+    gtk_widget_destroy(unrealized);
+
+    char *finished = sp_window_facts_finish(NULL, 0, &error);
+    check(finished == NULL && error != NULL && strcmp(error, "there is no read of the window facts to finish") == 0,
+        "the end of a read that has no facts fails with its reason", error);
+    free(error);
+
+    GtkWidget *gone = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_default_size(GTK_WINDOW(gone), 100, 100);
+    gtk_container_add(GTK_CONTAINER(gone), gtk_drawing_area_new());
+    gtk_widget_show_all(gone);
+    read = main_sp_window_facts_begin((uintptr_t)gone, &orderWindow, &error);
+    check(read != NULL && orderWindow > 0 && error == NULL, "the facts of a shown window are read with its window number", error);
+    // The X server destroys the window before the order is read through the connection of the library.
+    gtk_widget_destroy(gone);
+    gdk_display_sync(gdk_display_get_default());
+    finished = read != NULL ? sp_window_facts_finish(read, orderWindow, &error) : NULL;
+    JsonObject *goneState = finished != NULL && json_parser_load_from_data(parser, finished, -1, NULL)
+        ? json_node_get_object(json_parser_get_root(parser))
+        : NULL;
+    check(goneState != NULL && error == NULL && JSON_NODE_HOLDS_NULL(json_object_get_member(goneState, "order")),
+        "a window destroyed between the two parts of a read has the order null", error ? error : finished);
+    free(error);
+    sp_facts_free(finished);
 
     close(command);
     int status = 0;

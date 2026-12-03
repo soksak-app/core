@@ -186,8 +186,8 @@ func Functions() abi.NativeFunctions {
 		},
 		MainSpWindowEndResponderObservation: func(a0 unsafe.Pointer) { C.main_sp_window_end_responder_observation(a0) },
 		MainSpWindowEndSheetObservation:     func(a0 unsafe.Pointer) { C.main_sp_window_end_sheet_observation(a0) },
-		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64) unsafe.Pointer {
-			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)))
+		MainSpWindowFactsBegin: func(a0 uintptr, a1 *int64, a2 **byte) unsafe.Pointer {
+			return C.main_sp_window_facts_begin(C.uintptr_t(a0), (*C.long)(unsafe.Pointer(a1)), (**C.char)(unsafe.Pointer(a2)))
 		},
 		MainSpWindowFocusWorkbench: func(a0 uintptr) { C.main_sp_window_focus_workbench(C.uintptr_t(a0)) },
 		MainSpWindowHit: func(a0 uintptr, a1 float64, a2 float64) *byte {
@@ -333,8 +333,8 @@ func Functions() abi.NativeFunctions {
 		},
 		SpEventWakeFd: func() int32 { return int32(C.sp_event_wake_fd()) },
 		SpFactsFree:   func(a0 *byte) { C.sp_facts_free((*C.char)(unsafe.Pointer(a0))) },
-		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64) *byte {
-			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1))))
+		SpWindowFactsFinish: func(a0 unsafe.Pointer, a1 int64, a2 **byte) *byte {
+			return (*byte)(unsafe.Pointer(C.sp_window_facts_finish(a0, C.long(a1), (**C.char)(unsafe.Pointer(a2)))))
 		},
 		SpMonoNs:          func() uint64 { return uint64(C.sp_mono_ns()) },
 		SpObserveFlush:    func() { C.sp_observe_flush() },
