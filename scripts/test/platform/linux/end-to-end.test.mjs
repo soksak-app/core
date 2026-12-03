@@ -1,0 +1,64 @@
+// The Linux implementation of the end-to-end platform operations: the application artifact, the lock release wait, the process list
+// and the files of the display session. The programs that the operations run are injected, so the owners run on any system;
+// `make test-app-start-linux` runs them against Xvfb, dbus-daemon and flock on Linux.
+import assert from 'node:assert/strict';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { verifyApplicationArtifact } from '../../../platform/linux/artifacts.mjs';
+import { listProcesses, waitForLockRelease } from '../../../platform/linux/end-to-end.mjs';
+import { busConfiguration, PORTALS_CONF, xauthority } from '../../../platform/linux/session.mjs';
+
+test('listProcesses lists this process with its parent, executable and arguments', { timeout: 10000 }, async () => {
+  const own = (await listProcesses()).find((record) => record.pid === process.pid);
+  assert.deepEqual([own.ppid, own.executable], [process.ppid, process.execPath]);
+  assert.ok(own.arguments.startsWith(process.execPath) && own.arguments.includes('end-to-end.test.mjs'), own.arguments);
+});
+
+test('waitForLockRelease reports a released lock, a lock still held at its limit, a removed lock file, and another end of flock as an error', { timeout: 10000 }, async () => {
+  const runs = [];
+  const closed = [];
+  const files = { open: (path, flags) => { assert.deepEqual([path, flags], ['/c/process.lock', 'r']); return 17; }, close: (fd) => closed.push(fd) };
+  const run = (code, signal = null) => async (spec, options) => { runs.push([spec, options]); return { code, signal }; };
+  assert.equal(await waitForLockRelease('/c/process.lock', 60, { run: run(0), ...files }), true);
+  assert.equal(await waitForLockRelease('/c/process.lock', 60, { run: run(75), ...files }), false);
+  await assert.rejects(() => waitForLockRelease('/c/process.lock', 60, { run: run(66), ...files }), /^Error: flock ended with code 66$/);
+  await assert.rejects(() => waitForLockRelease('/c/process.lock', 60, { run: run(null, 'SIGKILL'), ...files }), /^Error: flock ended with signal SIGKILL$/);
+  // flock gets the open file as its descriptor 3, so it creates no lock file, and the run closes the file after flock ended.
+  assert.deepEqual(runs[0], [{ file: 'flock', args: ['--shared', '--wait', '60', '--conflict-exit-code', '75', '3'] }, { stdio: ['ignore', 'ignore', 'ignore', 17] }]);
+  assert.deepEqual(closed, [17, 17, 17, 17]);
+  // The host removes process.lock at its normal close, so a file that no longer exists has no holder and flock does not run.
+  const missing = Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' });
+  assert.equal(await waitForLockRelease('/c/process.lock', 60, { run: run(0), open: () => { throw missing; }, close: () => {} }), true);
+  assert.equal(runs.length, 4);
+  const denied = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+  await assert.rejects(() => waitForLockRelease('/c/process.lock', 60, { run: run(0), open: () => { throw denied; }, close: () => {} }),
+    /^Error: cannot open \/c\/process.lock: EACCES: permission denied$/);
+});
+
+test('verifyApplicationArtifact accepts an executable file and names the executable and the reason otherwise', { timeout: 10000 }, async (t) => {
+  const folder = await mkdtemp(join(tmpdir(), 'soksak-linux-artifact-'));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const executable = join(folder, 'sok-tauriv2');
+  await writeFile(executable, '#!/bin/sh\n');
+  await chmod(executable, 0o755);
+  await verifyApplicationArtifact(executable);
+  const plain = join(folder, 'sok-mygo');
+  await writeFile(plain, '');
+  await chmod(plain, 0o644);
+  await assert.rejects(() => verifyApplicationArtifact(plain), new RegExp(`^Error: the executable ${plain} does not verify: EACCES`));
+  await assert.rejects(() => verifyApplicationArtifact(folder), new RegExp(`^Error: the executable ${folder} does not verify: it is not a regular file$`));
+  await assert.rejects(() => verifyApplicationArtifact(join(folder, 'sok-wailsv3')), /does not verify: ENOENT/);
+});
+
+test('the display session selects the gtk portal backend, listens on a socket of its own and admits the clients of its authority file', { timeout: 10000 }, () => {
+  assert.equal(PORTALS_CONF, '[preferred]\ndefault=gtk\n');
+  const bus = busConfiguration('/tmp');
+  assert.match(bus, /<listen>unix:tmpdir=\/tmp<\/listen>/);
+  assert.match(bus, /<standard_session_servicedirs\/>/);
+  // The Xau entry: family FamilyWild, an empty address, an empty display number, the name and the cookie, each with its length.
+  const cookie = Buffer.from('00112233445566778899aabbccddeeff', 'hex');
+  assert.equal(xauthority(cookie).toString('hex'),
+    `ffff000000000012${Buffer.from('MIT-MAGIC-COOKIE-1').toString('hex')}0010${cookie.toString('hex')}`);
+});

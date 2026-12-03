@@ -8,6 +8,7 @@
     "test-app": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs './*.test.mjs'",
     "test-app:capture-input-close": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs '--test-name-pattern=consecutive captures preserve finalized recordings|an image region draws its frame after the window is resized from outside|a click gives native focus to the clicked image region and its card|save replies that retain modified state keep the native tab open' capture-lifecycle.test.mjs view-surfaces.test.mjs save-close.test.mjs",
     "test-app:activation": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs 'activation/*.test.mjs'",
+    "test-app:start": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs window-ready.test.mjs",
     "repeat": "sok-repeat --setup ./setup.mjs",
     "test": "node --test test/",
     "test-app:window-batch": "node ./run.mjs --test --test-concurrency=1 --test-global-setup=./setup.mjs window-titlebar-start.test.mjs card-components.test.mjs shortcut-rows.test.mjs settings-chip-group.test.mjs settings-chip-padding.test.mjs chrome-design-metrics.test.mjs notification-surfaces.test.mjs host-call-refusal.test.mjs settings-browse-controls.test.mjs",

@@ -4,49 +4,28 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { processes } from '@soksak/window-check/platform/platform.mjs';
 import { crashFault } from '../../crash-fault.mjs';
+import { quitThroughEndpoint } from '../endpoint-quit.mjs';
 import { describeEnd, runProgram } from '../process.mjs';
 
-/** The Quit item of the application menu has the key equivalent Command+Q, which host.menu writes as `cmd+q`. */
-const QUIT_MENU_KEY = 'cmd+q';
+/** The quit key of macOS: Command+Q, the key equivalent of the Quit item of the application menu. */
 const QUIT_KEY = Object.freeze({ key: 'q', text: 'q', modifiers: ['command'] });
 
-/** The endpoint error of a window that does not exist (docs/spec/endpoint.md). */
-const WINDOW_GONE = 1003;
-
 /**
- * Quits the application of the endpoint `client` as a person does: `menu` performs the item of the application menu whose key
- * equivalent is Command+Q with host.menu.select, and `key` sends Command+Q down and up to a window with input.key. Returns the name
- * of the action for the messages of the step.
+ * Quits the application of the endpoint `client` as a person does: `menu` performs the Quit item of the application menu with
+ * host.menu.select, and `key` sends Command+Q down and up to a window with input.key. Returns the name of the action for the
+ * messages of the step.
  */
 export async function quitApplication(client, by) {
-  if (by === 'menu') {
-    const { menus } = await client.request('status.get', { window: 'main', name: 'host.menu' });
-    const menu = menus.find((entry) => entry.items.some((item) => item.key === QUIT_MENU_KEY));
-    if (menu === undefined) throw new Error(`the application menu has no item with the key equivalent ${QUIT_MENU_KEY}`);
-    const { title } = menu.items.find((item) => item.key === QUIT_MENU_KEY);
-    const reply = await client.request('command.run', { window: 'main', name: 'host.menu.select', params: { menu: menu.title, title } });
-    if (reply !== null) throw new Error(`host.menu.select of ${title} returned ${JSON.stringify(reply)}, expected null`);
-    return `the item ${title}`;
-  }
-  if (by === 'key') {
-    const [first] = await client.request('windows.list', {});
-    if (first === undefined) throw new Error('the application has no window to take Command+Q');
-    const press = async (phase) => {
-      const reply = await client.request('input.key', { window: first.window, ...QUIT_KEY, phase });
-      if (reply !== null) throw new Error(`input.key ${phase} of Command+Q returned ${JSON.stringify(reply)}, expected null`);
-    };
-    await press('down');
-    // The key down starts the quit, which closes the window and may end the process before the key up arrives. The up of a person
-    // then reaches no window of the application, so an up that finds the window gone (1003) or the connection closed completes the
-    // press.
-    try {
-      await press('up');
-    } catch (error) {
-      if (error.code !== WINDOW_GONE && !client.closed) throw error;
-    }
-    return 'Command+Q';
-  }
-  throw new Error(`unknown quit path ${JSON.stringify(by)}`);
+  return quitThroughEndpoint(client, by, QUIT_KEY, 'Command+Q');
+}
+
+/**
+ * The display and the session of a run on macOS: the applications of the run draw on the window server of the login session of the
+ * person who runs the checks and connect to its session services, which the run neither starts nor ends, so the run gets no variables and
+ * has nothing to end.
+ */
+export async function openDisplaySession() {
+  return { env: {}, end: async () => {} };
 }
 
 /** Runs the target `target` of the native library in packages/native to its end; another status than 0 rejects. */

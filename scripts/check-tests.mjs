@@ -91,8 +91,10 @@ lane("language test adapters", "js-ts", ["scripts/language-test-adapters.mjs"], 
 lane("language test adapter manifest", "declaration", ["scripts/language-test-cases.json"], ["scripts/test/test-language-test-manifest.test.mjs"], { testLanguage: "js-ts" }),
 lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/platform.js", "scripts/platform/darwin/process-executable.mjs", "scripts/platform/process.mjs",
   "scripts/platform/linux/linux.mjs", "scripts/platform/linux/process-executable.mjs", "scripts/platform/darwin/darwin.mjs", "scripts/platform/darwin/artifacts.mjs",
-  "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs", "scripts/test/platform/darwin/process-evidence.test.mjs",
-  "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/fixtures/test-evidence/**/*"]),
+  "scripts/platform/darwin/end-to-end.mjs", "scripts/platform/windows/windows.mjs", "scripts/platform/endpoint-quit.mjs", "scripts/platform/linux/artifacts.mjs",
+  "scripts/platform/linux/end-to-end.mjs", "scripts/platform/linux/session.mjs"], ["scripts/test/test-evidence.test.mjs", "scripts/test/platform.test.mjs",
+  "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
+  "scripts/test/fixtures/test-evidence/**/*"]),
 lane("candidate identity", "js-ts", ["scripts/candidate-identity.mjs"], ["scripts/test/candidate-identity.test.mjs"]),
 lane("candidate acceptance gate", "js-ts", ["scripts/candidate-acceptance.mjs"], ["scripts/test/candidate-acceptance.test.mjs"]),
 lane("release packages", "js-ts", ["scripts/pack-release-packages.mjs"], ["scripts/test/pack-release-packages.test.mjs"]),
@@ -9324,7 +9326,7 @@ const FEATURE_LINKS = [
       { file: "scripts/benchmark-b3.mjs", symbol: "export async function runUnit(unit, context) {" },
       { file: "Makefile", symbol: "benchmark-b3:" },
       { file: "Makefile", symbol: "check-b3:" },
-      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children) {" },
+      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children, sessionEnv) {" },
     ],
     tests: [
       { file: "scripts/test/performance-goals.test.mjs", id: "docs/spec/performance-goals.json names each value once and compares a value only with a value that it holds" },
@@ -18906,7 +18908,7 @@ const FEATURE_LINKS = [
   {
     id: "F350",
     implementation: [
-      { file: "scripts/test-app.mjs", symbol: "async function runCommand(item, interrupted)" },
+      { file: "scripts/test-app.mjs", symbol: "async function runCommand(item, interrupted, sessionEnv)" },
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "an interrupting signal ends the running step, runs the cleanup steps and fails the run with the signal" },
@@ -19258,7 +19260,7 @@ const FEATURE_LINKS = [
   {
     id: "F380",
     implementation: [
-      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children) {" },
+      { file: "scripts/test-app.mjs", symbol: "async function startApplication(item, children, sessionEnv) {" },
     ],
     tests: [
       { file: "scripts/test/test-app.test.mjs", id: "a start step ends when endpoint.json is written before the watch of the folder is active" },
@@ -19444,7 +19446,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/requests.go", symbol: "func (q *Requests) Answered(mark int, then func()) {" },
       { file: "packages/workbench-mygo/src/settings_tab_view.go", symbol: "func (s *Shell) afterSettingsWrites(from int, done func(err error)) {" },
       { file: "packages/workbench-mygo/src/project_data.go", symbol: "func (s *Shell) compareData(value any) error {" },
-      { file: "scripts/platform/darwin/end-to-end.mjs", symbol: "if (error.code !== WINDOW_GONE && !client.closed) throw error;" },
+      { file: "scripts/platform/endpoint-quit.mjs", symbol: "if (error.code !== WINDOW_GONE && !client.closed) throw error;" },
       { file: "packages/native/src/platform/darwin/input_source.m", symbol: "- (BOOL)hasActiveTextClient {" },
       { file: "e2e/fixture.mjs", symbol: "export async function paintProbeDocument(" },
       { file: "packages/workbench-mygo/src/view_calls.go", symbol: "s.calls.withContext(call.ctx).CallInOrder(" },

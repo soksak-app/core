@@ -148,7 +148,11 @@ E2E 실행기는 시험 child를 시작하기 전에 비어 있지 않은 `SOKSA
 
 ### end-to-end 실행
 
-실행은 애플리케이션을 시작하기 전에 그 bundle의 서명을 `codesign --verify --deep --strict`로 검증하고, 시작하는 대신 `the bundle <path> does not verify: <codesign output>`로 start 단계를 실패시키므로, 파일이 서명과 맞지 않는 bundle은 실행을 멈추고 시스템의 실행 검사를 실행하지 않는다([hosts](../spec/hosts.ko.md)).
+macOS에서 실행은 애플리케이션을 시작하기 전에 그 bundle의 서명을 `codesign --verify --deep --strict`로 검증하고, 시작하는 대신 `the bundle <path> does not verify: <codesign output>`로 start 단계를 실패시키므로, 파일이 서명과 맞지 않는 bundle은 실행을 멈추고 시스템의 실행 검사를 실행하지 않는다([hosts](../spec/hosts.ko.md)).
+
+Linux에서 application artifact는 build가 쓰는 executable `target/debug/sok-<host>`이고, `sok`은 그 옆 `target/debug/sok`이다. Linux build는 executable에 서명하지 않으므로 verify 단계는 사용자가 실행할 수 있는 regular file을 요구하고, 그렇지 않으면 `the executable <path> does not verify: <reason>`로 실패한다. 실행의 첫 단계는 platform의 display와 session을 열고, process 감사 앞의 단계가 그것을 끝낸다. Linux에서 실행은 실행의 portal 설정과 함께 자기 Xvfb display와 session bus를 시작하고([X11 display](../spec/hosts.ko.md#x11-display)), macOS에서 애플리케이션은 사람의 session을 쓰며 실행은 아무것도 시작하지 않는다. 종료 key는 macOS에서 Command+Q, Linux에서 Control+Q이고, lock 대기는 macOS에서 `lockf`, Linux에서 util-linux의 `flock`을 실행한다. 둘 다 `process.lock`에 shared lock을 잡으며, kernel은 host가 끝날 때 그것을 준다.
+
+`--application <host>`는 세 애플리케이션 대신 하나를 실행하고, 창 검사는 그 애플리케이션을 다룬다(`SOKSAK_APP`). `--without-plugins`는 fixture registry와 plugin 설치를 건너뛰므로 애플리케이션은 plugin 없이 시작한다. `make test-app-start-linux`는 Linux에서 Tauri 애플리케이션을 build하고 `node scripts/test-app.mjs --script test-app:start --application tauriv2 --without-plugins`를 실행한다. fixture sidecar agentprobe가 macOS용으로만 build되는 process identity library를 link하므로 fixture registry는 Linux에서 build되지 않기 때문이다. 그 창 검사 `e2e/window-ready.test.mjs`는 시작한 애플리케이션의 main window가 ready가 되기를 요구한다. 실행은 애플리케이션을 Control+Q로 종료하고, 상태 0으로 끝나지 않거나 실행의 process가 남으면 실패한다.
 
 일반 focused 검사를 실행하려면 `node scripts/test-app.mjs --script test-app --only window-end.test.mjs`를 사용한다. `--only`는 기존 Node runner의 파일 선택자를 준 횟수만큼 전달하므로, 반복한 `--only`는 그 값 중 하나라도 담은 파일을 고른다. 개별 테스트 이름은 선택하지 않는다. 부모 runner는 Wails와 Tauri의 선언된 Quit menu 항목을 실행하고 mygo에 Command+Q를 보내며 실제 프로세스 종료 상태 0과 잔류 프로세스 검사를 요구한다. 부모가 cohort를 시작하기 전에 같은 bundle 경로를 사용하는 기존 애플리케이션을 종료해야 한다.
 

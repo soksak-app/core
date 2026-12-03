@@ -106,6 +106,7 @@ test("the plan prepares, starts the three applications, checks and quits them in
   const configRoot = "/work/target/e2e/run";
   const plan = await e2ePlan({ root, configRoot, script: "verify", native: "e2e", platform: "darwin", fixtures: ["probe", "probe2"] });
   assert.deepEqual(plan.map((item) => [item.phase, item.name]), [
+    ["prepare", "display session"],
     ["prepare", "registry certificates"],
     ...["wailsv3", "tauriv2", "mygo"].flatMap((app) => [
       ["prepare", `registry ${app}`], ["prepare", `install probe ${app}`], ["prepare", `install probe2 ${app}`]]),
@@ -117,8 +118,10 @@ test("the plan prepares, starts the three applications, checks and quits them in
     ["cleanup", "quit tauriv2"],
     ["cleanup", "quit mygo"],
     ["cleanup", "persistent services end"],
+    ["cleanup", "display session end"],
     ["cleanup", "remaining processes"],
   ]);
+  assert.deepEqual(plan[0], { name: "display session", phase: "prepare", kind: "session", folder: "/work/target/e2e/run/session", platform: "darwin" });
   for (const item of plan.filter((entry) => entry.kind === "run")) assert.equal(item.env.SOKSAK_CONFIG_ROOT, configRoot, item.name);
   const start = plan.find((item) => item.name === "start wailsv3");
   assert.deepEqual(start.argv, [
@@ -167,11 +170,71 @@ test("test-app resolves the executables of each platform from its declared appli
     assert.equal(checks.env[`SOKSAK_BINARY_${app.toUpperCase()}`], application, app);
     assert.ok(plan.find((item) => item.name === "remaining processes").paths.includes(artifact), app);
   }
+  // On Linux the artifact is the executable that the build writes, and sok lies beside it.
+  const linux = await e2ePlan({ root, configRoot, script: "test-app", platform: "linux", fixtures: ["probe"] });
+  assert.deepEqual(linux.find((item) => item.name === "start tauriv2").argv.slice(0, 3), ["/work/target/debug/sok-tauriv2", "--config-dir",
+    "/work/target/e2e/run/soksak-check-tauriv2"]);
+  assert.deepEqual(linux.find((item) => item.name === "registry mygo").argv.slice(0, 1), ["/work/target/debug/sok"]);
+  assert.ok(linux.find((item) => item.name === "remaining processes").paths.includes("/work/target/debug/sok-wailsv3"));
   // A platform without a declared application artifact fails before any step can start an application, with the named operation.
-  for (const platform of ["linux", "win32"]) {
-    await assert.rejects(() => e2ePlan({ root, configRoot, script: "test-app", platform }),
-      { name: "PlatformOperationNotImplemented", message: `applicationArtifact is not implemented on ${platform}` }, platform);
-  }
+  await assert.rejects(() => e2ePlan({ root, configRoot, script: "test-app", platform: "win32" }),
+    { name: "PlatformOperationNotImplemented", message: "applicationArtifact is not implemented on win32" });
+});
+
+test("--application runs one application, and the window checks cover that application", { timeout: 5000 }, async () => {
+  const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app:start", platform: "linux",
+    fixtures: ["probe"], app: "tauriv2" });
+  assert.deepEqual(plan.map((item) => item.name), ["display session", "registry certificates", "registry tauriv2", "install probe tauriv2",
+    "verify artifact tauriv2", "start tauriv2", "window checks", "quit tauriv2", "persistent services end", "display session end",
+    "remaining processes"]);
+  const checks = plan.find((item) => item.name === "window checks");
+  assert.equal(checks.env.SOKSAK_APP, "tauriv2");
+  assert.deepEqual(Object.keys(checks.env).filter((name) => name.startsWith("SOKSAK_BINARY_")), ["SOKSAK_BINARY_TAURIV2"]);
+  // The one application ends by the quit key, as the last application of a run does.
+  assert.equal(plan.find((item) => item.name === "quit tauriv2").by, "key");
+  assert.deepEqual(plan.find((item) => item.name === "remaining processes").paths, ["/work/target/e2e/run", "/work/target/debug/sok-tauriv2"]);
+  await assert.rejects(() => e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app", platform: "linux", app: "browser" }),
+    /^Error: --application browser is not one of wailsv3, tauriv2, mygo$/);
+});
+
+test("--without-plugins starts the applications with the registry certificates and without a registry or a plugin", { timeout: 5000 }, async () => {
+  const plan = await e2ePlan({ root: "/work", configRoot: "/work/target/e2e/run", script: "test-app:start", platform: "linux",
+    fixtures: ["probe"], app: "tauriv2", plugins: false });
+  assert.deepEqual(plan.map((item) => item.name), ["display session", "registry certificates", "verify artifact tauriv2", "start tauriv2",
+    "window checks", "quit tauriv2", "persistent services end", "display session end", "remaining processes"]);
+  // Each application reads the certificate authority of --registry-ca at its start, so the certificates stay.
+  assert.ok(plan.find((item) => item.name === "start tauriv2").argv.includes("/work/target/e2e/run/soksak-check-registry-tls/ca.pem"));
+  assert.equal(Object.hasOwn(plan.find((item) => item.name === "window checks").env, "SOKSAK_CANDIDATE_REGISTRY"), false);
+});
+
+test("the display session reaches the commands and the applications of the run, and its end runs after the applications ended", { timeout: 10000 }, async (t) => {
+  const configDir = workspace(t);
+  const folder = join(configDir, "session");
+  const opened = [];
+  let ended = 0;
+  const displaySession = async (path, options) => {
+    opened.push([path, options]);
+    return { env: { SOKSAK_SESSION_PROBE: "on" }, end: async () => { ended += 1; } };
+  };
+  const { lines, write } = recorder();
+  const failures = await runPlan([
+    { name: "display session", phase: "prepare", kind: "session", folder, platform: "linux" },
+    step("command", "check", "if (process.env.SOKSAK_SESSION_PROBE !== 'on') process.exit(3)"),
+    { name: "display session end", phase: "cleanup", kind: "session-end" },
+  ], { write, displaySession });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(opened, [[folder, { platform: "linux" }]]);
+  assert.ok(existsSync(folder), "the session step creates its folder");
+  assert.equal(ended, 1);
+  // A session that did not open has nothing to end.
+  const skipped = recorder();
+  const notOpened = await runPlan([
+    { name: "display session", phase: "prepare", kind: "session", folder: join(configDir, "other"), platform: "linux" },
+    { name: "display session end", phase: "cleanup", kind: "session-end" },
+  ], { write: skipped.write, displaySession: async () => { throw new Error("Xvfb wrote no first line in 30s"); } });
+  assert.deepEqual(notOpened, ["display session: Xvfb wrote no first line in 30s"]);
+  assert.ok(skipped.lines.includes("skipped display session end: the display session was not opened"), skipped.lines.join("\n"));
+  assert.ok(lines.some((line) => line.startsWith("passed display session end")), lines.join("\n"));
 });
 
 test("the test-app plan carries platform operations as neutral steps, with no quit key, menu key or program of a platform", { timeout: 5000 }, async () => {
@@ -191,7 +254,7 @@ test("a quit step quits through the platform operation of its platform and fails
   const player = await startCasePlayer("no-request");
   t.after(() => player.close());
   // The failed quit ends the application that still runs, so each platform quits an application of its own.
-  for (const platform of ["linux", "win32"]) {
+  for (const platform of ["win32"]) {
     const app = await quittingApplication(t);
     const failures = await runPlan([{ name: "quit app", phase: "cleanup", kind: "quit", platform, by: "key", app: "app", configDir: player.configDir }],
       { write: () => {}, children: new Map([["app", app]]) });

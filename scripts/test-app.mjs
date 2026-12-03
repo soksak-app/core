@@ -1,13 +1,15 @@
 // Runs the end-to-end checks of core on this computer (docs/operations/examples.md#end-to-end-run):
-//   node scripts/test-app.mjs --script <name> [--native <target>] [--only <file>]... [--defaults Name=Value]...
+//   node scripts/test-app.mjs --script <name> [--application <name>] [--without-plugins] [--native <target>] [--only <file>]...
+//     [--defaults Name=Value]...
 // The e2e targets of the Makefile build the three debug applications, and then run this script with the window-check script of their
-// tier (`verify`, `test-app:activation`) and the native end-to-end target of that tier. Each run
+// tier (`verify`, `test-app:activation`) and the native end-to-end target of that tier; `--application` runs one application of the three
+// instead, and the window checks then cover that application (SOKSAK_APP). Each run opens the display and the session of its platform,
 // makes a new configuration root under target/e2e, prepares the registry certificates in it and installs every plugin of the fixture
 // registry of the core fixtures (`make build-fixture-registry`, target/fixture-registry) into the configuration of each application with
-// the `sok` of that application, starts the applications with that root, runs the window checks and the native end-to-end target, quits the
+// the `sok` of that application (`--without-plugins` installs none), starts the applications with that root, runs the window checks and the native end-to-end target, quits the
 // applications through the quit item of the application menu and the last one through the quit key, and fails when an application
-// ends with another status than 0 or when a process of the root or of an application artifact remains. The application artifacts,
-// the quit, the lock release wait, the native end-to-end tests, the process list and the crash reports are platform operations
+// ends with another status than 0 or when a process of the root or of an application artifact remains. The display and the session,
+// the application artifacts, the quit, the lock release wait, the native end-to-end tests, the process list and the crash reports are platform operations
 // (scripts/platform/platform.js); a platform that does not implement one fails the step with the name of that operation. A passed
 // run removes its root; a failed run keeps it with the logs of the applications, so a second run starts from the same state as the
 // first. Each step prints `running`, then `passed` or `failed` with its elapsed time, or `skipped` with the failed step that skipped it.
@@ -19,8 +21,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { connect } from '@soksak/client';
 import { untilFolderState } from '@soksak/window-check/folder-wait.mjs';
-import { applicationArtifact, applicationExecutables, crashReports, listProcesses, quitApplication as requestQuit, runNativeTests,
-  verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
+import { applicationArtifact, applicationExecutables, crashReports, listProcesses, openDisplaySession, quitApplication as requestQuit,
+  runNativeTests, verifyApplicationArtifact, waitForLockRelease } from './platform/platform.js';
 import { fixturePluginIds } from './fixture-registry.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -91,7 +93,8 @@ export function parseDefaults(entries) {
 
 /**
  * The steps of a run. A step of the phase `prepare` that fails skips every later step except those of `cleanup`; a failed `check`
- * skips nothing. `run` runs a command to its end, `verify` verifies that the application artifact is complete as its build signed it, `start` starts an application and ends when it writes endpoint.json, `native` runs
+ * skips nothing. `session` opens the display and the session of the platform in `folder`, whose variables every later `run`, `start`
+ * and `native` step gets, and `session-end` ends them after the applications and their services ended. `run` runs a command to its end, `verify` verifies that the application artifact is complete as its build signed it, `start` starts an application and ends when it writes endpoint.json, `native` runs
  * the native end-to-end tests `target` of the platform, `quit` quits a started application as a person does, through the quit item of
  * its menu (`by` `menu`) or through the quit key of the platform (`by` `key`), and `remaining` fails on a process whose executable or
  * arguments name the configuration root or an application artifact. `platform` selects the platform operations, the running
@@ -101,9 +104,14 @@ export function parseDefaults(entries) {
  * registry, which each application installs; they are read from e2e/fixtures of this checkout when not given. `defaults` are the
  * `Name=Value` entries of `--defaults`: each started application gets the pair `-Name Value` of the macOS argument domain
  * (docs/spec/hosts.md#application-arguments), so the value holds for that process alone, and the window checks read the entries as
- * the JSON object SOKSAK_DEFAULTS.
+ * the JSON object SOKSAK_DEFAULTS. `app` names the one application of the run, and the window checks then cover that application
+ * through SOKSAK_APP; without it the run starts every application. `plugins` false starts the applications with no registry and no
+ * plugin, for a check that reads the start alone (`--without-plugins`); the registry certificates stay, because each application
+ * reads the certificate authority of `--registry-ca` at its start.
  */
-export async function e2ePlan({ root, configRoot, script, native, only, platform, fixtures = fixturePluginIds(), defaults = [] }) {
+export async function e2ePlan({ root, configRoot, script, native, only, platform, app: selected, plugins = true, fixtures = fixturePluginIds(), defaults = [] }) {
+  if (selected !== undefined && !APPS.includes(selected)) throw new Error(`--application ${selected} is not one of ${APPS.join(', ')}`);
+  const apps = selected === undefined ? APPS : [selected];
   // `only` is one file selector or the list of a repeated --only, which scripts/node-tests.mjs widens to the files that hold any of them.
   const onlies = only === undefined ? [] : [only].flat();
   const defaultsPairs = parseDefaults(defaults);
@@ -112,7 +120,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
   // The application artifact of each application: the debug build output of the checkout.
   const located = new Map();
   const executables = new Map();
-  for (const app of APPS) {
+  for (const app of apps) {
     const artifact = await applicationArtifact(join(root, 'target', 'debug'), app, { platform });
     located.set(app, artifact);
     executables.set(app, await applicationExecutables(artifact, app, { platform }));
@@ -121,8 +129,9 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
   // The run installs the fixture registry that `make build-fixture-registry` of E2E_BUILD wrote.
   const registry = join(root, 'target', 'fixture-registry', 'index.json');
   return [
+    { name: 'display session', phase: 'prepare', kind: 'session', folder: join(configRoot, 'session'), platform },
     { name: 'registry certificates', phase: 'prepare', kind: 'run', argv: ['make', 'create-test-certificates'], env },
-    ...APPS.flatMap((app) => {
+    ...(plugins ? apps : []).flatMap((app) => {
       const { sok } = executables.get(app);
       const config = ['--config-dir', configDir(configRoot, app)];
       return [
@@ -134,7 +143,7 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
     }),
     // Each application starts right after the verification of the signature of its artifact, so a run never starts an artifact that a
     // build left half written (docs/operations/examples.md#end-to-end-run).
-    ...APPS.flatMap((app) => [
+    ...apps.flatMap((app) => [
       { name: `verify artifact ${app}`, phase: 'prepare', kind: 'verify', artifact: located.get(app), platform },
       {
         name: `start ${app}`, phase: 'prepare', kind: 'start', app, configDir: configDir(configRoot, app), output: join(configRoot, `${app}.out`),
@@ -147,22 +156,24 @@ export async function e2ePlan({ root, configRoot, script, native, only, platform
       argv: ['node', 'scripts/node-tests.mjs', '--script', script, '--concurrency', '1', '--timeout', '600', ...onlies.flatMap((value) => ['--only', value])],
       env: {
         ...env,
-        ...Object.fromEntries(APPS.map((app) => [`SOKSAK_BINARY_${app.toUpperCase()}`, appBinary(app)])),
-        SOKSAK_CANDIDATE_REGISTRY: pathToFileURL(registry).href,
+        ...Object.fromEntries(apps.map((app) => [`SOKSAK_BINARY_${app.toUpperCase()}`, appBinary(app)])),
+        ...(selected === undefined ? {} : { SOKSAK_APP: selected }),
+        ...(plugins ? { SOKSAK_CANDIDATE_REGISTRY: pathToFileURL(registry).href } : {}),
         ...(defaults.length ? { SOKSAK_DEFAULTS: JSON.stringify(defaultsPairs) } : {}),
       },
     },
     ...(native === undefined ? [] : [{ name: 'native end-to-end tests', phase: 'check', kind: 'native', target: native, platform, env }]),
     // A person quits through the quit item of the application menu or through the quit key: each application ends by the item and the
     // last one by the key, and the run, the parent of each process, checks that it exits with status 0.
-    ...APPS.map((app, index) => ({
-      name: `quit ${app}`, phase: 'cleanup', kind: 'quit', by: index === APPS.length - 1 ? 'key' : 'menu', app, configDir: configDir(configRoot, app),
+    ...apps.map((app, index) => ({
+      name: `quit ${app}`, phase: 'cleanup', kind: 'quit', by: index === apps.length - 1 ? 'key' : 'menu', app, configDir: configDir(configRoot, app),
       platform,
     })),
     // A persistent service exits when its folder is removed, or by SIGTERM (docs/spec/persistent-services.md), and a quit keeps the services,
     // so the run ends them before its audit of the processes.
-    { name: 'persistent services end', phase: 'cleanup', kind: 'services', directories: APPS.map((app) => join(configDir(configRoot, app), 'services')), platform },
-    { name: 'remaining processes', phase: 'cleanup', kind: 'remaining', paths: [configRoot, ...APPS.map((app) => located.get(app))], platform },
+    { name: 'persistent services end', phase: 'cleanup', kind: 'services', directories: apps.map((app) => join(configDir(configRoot, app), 'services')), platform },
+    { name: 'display session end', phase: 'cleanup', kind: 'session-end' },
+    { name: 'remaining processes', phase: 'cleanup', kind: 'remaining', paths: [configRoot, ...apps.map((app) => located.get(app))], platform },
   ];
 }
 
@@ -195,9 +206,12 @@ class Interrupted extends Error {}
 
 const interruptedBy = (signal) => new Interrupted(`interrupted by ${signal.reason}`);
 
-/** Runs a command; an interrupt of the run ends the command with SIGTERM and rejects with Interrupted. */
-async function runCommand(item, interrupted) {
-  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, env: { ...process.env, ...item.env }, stdio: 'inherit' });
+/**
+ * Runs a command with the variables `sessionEnv` of the display session and those of the step; an interrupt of the run ends the
+ * command with SIGTERM and rejects with Interrupted.
+ */
+async function runCommand(item, interrupted, sessionEnv) {
+  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, env: { ...process.env, ...sessionEnv, ...item.env }, stdio: 'inherit' });
   const stop = () => child.kill('SIGTERM');
   interrupted?.addEventListener('abort', stop, { once: true });
   try {
@@ -216,13 +230,14 @@ async function runCommand(item, interrupted) {
  * Starts an application and resolves when its configuration folder holds endpoint.json. The folder is read once its change watch is
  * active and again at each change (untilFolderState), so a file written before the watch became active is found too. The wait ends
  * with an error when the application cannot start or exits first; a start that fails ends the process that it started and leaves
- * no started application, so the quit step of that application is skipped.
+ * no started application, so the quit step of that application is skipped. The application gets the variables `sessionEnv` of the
+ * display session.
  */
-async function startApplication(item, children) {
+async function startApplication(item, children, sessionEnv) {
   mkdirSync(item.configDir, { recursive: true });
   const endpoint = join(item.configDir, 'endpoint.json');
   const output = openSync(item.output, 'a');
-  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, stdio: ['ignore', output, output] });
+  const child = spawn(item.argv[0], item.argv.slice(1), { cwd: ROOT, env: { ...process.env, ...sessionEnv }, stdio: ['ignore', output, output] });
   children.set(item.app, child);
   const ended = new AbortController();
   child.once('error', (error) => ended.abort(new Error(`cannot start ${item.argv[0]}: ${error.message}`)));
@@ -471,10 +486,13 @@ async function untilServicesEnd(platform, processes, named, limitMs) {
   }
 }
 
-/** Runs the native end-to-end tests of the platform; an interrupt of the run ends them and rejects with Interrupted. */
-async function runNative(item, interrupted) {
+/**
+ * Runs the native end-to-end tests of the platform with the variables `sessionEnv` of the display session; an interrupt of the run
+ * ends them and rejects with Interrupted.
+ */
+async function runNative(item, interrupted, sessionEnv) {
   try {
-    await runNativeTests(item.target, { platform: item.platform, cwd: ROOT, env: { ...process.env, ...item.env }, signal: interrupted });
+    await runNativeTests(item.target, { platform: item.platform, cwd: ROOT, env: { ...process.env, ...sessionEnv, ...item.env }, signal: interrupted });
   } catch (error) {
     if (interrupted?.aborted) throw interruptedBy(interrupted);
     throw error;
@@ -487,13 +505,18 @@ async function runNative(item, interrupted) {
  * step reaches the application of an earlier start step. An abort of `interrupted`, whose reason is the name of the signal, ends the
  * running command, skips the later steps that are not cleanup steps and runs the cleanup steps, so the applications and their services end.
  * `lockRelease` and `processes` are the lock release wait and the process list of the platform; a test passes its own readers.
- * `quitLimitMs` is the limit of each quit step (QUIT_LIMIT_MS by default); a test passes a shorter limit.
+ * `quitLimitMs` is the limit of each quit step (QUIT_LIMIT_MS by default); a test passes a shorter limit. `displaySession` opens the
+ * display and the session of a `session` step (openDisplaySession of the platform by default); a test passes its own.
  */
 export async function runPlan(steps, { write, children = new Map(), interrupted, outcome = () => {}, connectClient = connect,
-  lockRelease = waitForLockRelease, processes = listProcesses, quitLimitMs = QUIT_LIMIT_MS, serviceLimitMs = SERVICE_END_LIMIT_MS, serviceFolderLimitMs = SERVICE_FOLDER_LIMIT_MS }) {
+  lockRelease = waitForLockRelease, processes = listProcesses, quitLimitMs = QUIT_LIMIT_MS, serviceLimitMs = SERVICE_END_LIMIT_MS, serviceFolderLimitMs = SERVICE_FOLDER_LIMIT_MS,
+  displaySession = openDisplaySession }) {
   const failures = [];
   const since = Date.now();
   let stopped = null;
+  // The display session that a `session` step opened: its variables are given to every later command and application, and the
+  // `session-end` step ends it.
+  let session = null;
   for (const item of steps) {
     if (stopped !== null && item.phase !== 'cleanup') {
       write(`skipped ${item.name}: ${stopped} failed`);
@@ -502,6 +525,11 @@ export async function runPlan(steps, { write, children = new Map(), interrupted,
     }
     if (item.kind === 'quit' && !children.has(item.app)) {
       write(`skipped ${item.name}: ${item.app} was not started`);
+      outcome({ name: item.name, status: 'skip' });
+      continue;
+    }
+    if (item.kind === 'session-end' && session === null) {
+      write(`skipped ${item.name}: the display session was not opened`);
       outcome({ name: item.name, status: 'skip' });
       continue;
     }
@@ -514,11 +542,18 @@ export async function runPlan(steps, { write, children = new Map(), interrupted,
     const from = performance.now();
     try {
       // A cleanup step runs to its end after an interrupt, because it ends what the earlier steps started.
-      if (item.kind === 'run') await runCommand(item, item.phase === 'cleanup' ? undefined : interrupted);
+      if (item.kind === 'session') {
+        mkdirSync(item.folder);
+        session = await displaySession(item.folder, { platform: item.platform });
+      } else if (item.kind === 'session-end') {
+        const { end } = session;
+        session = null;
+        await end();
+      } else if (item.kind === 'run') await runCommand(item, item.phase === 'cleanup' ? undefined : interrupted, session?.env);
       else if (item.kind === 'verify') await verifyApplicationArtifact(item.artifact, { platform: item.platform });
-      else if (item.kind === 'start') await startApplication(item, children);
+      else if (item.kind === 'start') await startApplication(item, children, session?.env);
       else if (item.kind === 'quit') await quitApplication(item, children, since, write, connectClient, lockRelease, quitLimitMs, processes, interrupted);
-      else if (item.kind === 'native') await runNative(item, item.phase === 'cleanup' ? undefined : interrupted);
+      else if (item.kind === 'native') await runNative(item, item.phase === 'cleanup' ? undefined : interrupted, session?.env);
       else if (item.kind === 'services') await endServices(item, processes, serviceLimitMs, serviceFolderLimitMs);
       else if (item.kind === 'remaining') await checkRemaining(item, processes);
       else throw new Error(`unknown step kind ${JSON.stringify(item.kind)}`);
@@ -557,7 +592,7 @@ export function finishRoot(configRoot, failures, write) {
 async function main(argv) {
   const { values } = parseArgs({
     args: argv, strict: true, options: { script: { type: 'string' }, native: { type: 'string' }, only: { type: 'string', multiple: true },
-      defaults: { type: 'string', multiple: true } },
+      defaults: { type: 'string', multiple: true }, application: { type: 'string' }, 'without-plugins': { type: 'boolean' } },
   });
   if (values.script === undefined) throw new Error('--script names the window-check script of the run');
   const write = (line) => process.stdout.write(`${line}\n`);
@@ -573,7 +608,7 @@ async function main(argv) {
   write(`run ${configRoot}`);
   await endEndedRuns(join(ROOT, 'target', 'e2e'), configRoot, write);
   const failures = await runPlan(await e2ePlan({ root: ROOT, configRoot, script: values.script, native: values.native, only: values.only,
-    defaults: values.defaults ?? [] }), { write, interrupted: interrupt.signal });
+    app: values.application, plugins: values['without-plugins'] !== true, defaults: values.defaults ?? [] }), { write, interrupted: interrupt.signal });
   finishRoot(configRoot, failures, write);
   for (const failure of failures) write(`failure ${failure}`);
   return failures.length === 0 ? 0 : 1;

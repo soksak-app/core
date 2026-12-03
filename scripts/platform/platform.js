@@ -92,6 +92,15 @@ export async function openApplication(executable, { platform = process.platform 
   return (await implementation('openApplication', platform))(executable);
 }
 
+/**
+ * Opens the display and the session that the applications and the window checks of a run use, with the files of the platform in the
+ * new folder `folder`. Resolves with `{env, end}`: `env` holds the variables that each started application and each command of the run
+ * gets, and `end()` ends what the operation started and rejects with the reason when an end fails or a process of it remains.
+ */
+export async function openDisplaySession(folder, { platform = process.platform } = {}) {
+  return (await implementation('openDisplaySession', platform))(folder);
+}
+
 /** Resolves with true once no process holds the lock file `lock`, and with false when `seconds` pass first. */
 export async function waitForLockRelease(lock, seconds, { platform = process.platform } = {}) {
   return (await implementation('waitForLockRelease', platform))(lock, seconds);
