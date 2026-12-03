@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1790: The development guidance states that every visible object is a component instance whose look comes from the design and that code invents no look; an object the design does not draw is composed from components and is not removed for that reason.
 - F1789: The design of the settings, the project home and the plugin pages is tracked as `docs/design/settings-projects-plugins.html`, and every citation of the design names that path.
 - F1788: The development guidance states that a change to an external library is made in a fork with one patch branch per purpose and one merged branch whose release tag the manifest pins, and sends no pull request to the upstream.
 - F1786: The development guidance requires the reason of a rule to be confirmed before it is followed and states that a record words an instruction in its own terms.
