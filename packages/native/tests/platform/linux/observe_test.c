@@ -33,6 +33,24 @@ static void deadlinePassed(gpointer data) {
     if (data == &deadlineCalls) deadlineCalls++;
 }
 
+static int signalCalls;
+static void cancelled(GCancellable *cancellable, gpointer data) {
+    (void)cancellable;
+    if (data == &signalCalls) signalCalls++;
+}
+
+static int hookCalls;
+static gboolean hooked(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
+    (void)hint, (void)count, (void)values;
+    if (data == &hookCalls) hookCalls++;
+    return TRUE;
+}
+
+static GdkFilterReturn filtered(GdkXEvent *event, GdkEvent *translated, gpointer data) {
+    (void)event, (void)translated, (void)data;
+    return GDK_FILTER_CONTINUE;
+}
+
 static bool countReached(void *data) { return *(int *)data >= 1; }
 
 int main(void) {
@@ -96,5 +114,28 @@ int main(void) {
     g_source_unref(deadline);
     close(ends[0]);
     close(ends[1]);
+
+    GCancellable *cancellable = g_cancellable_new();
+    check(sp_observe_emission_hook("observe.test.hook", SP_OBSERVE_RECORD, G_TYPE_CANCELLABLE, "cancelled", hooked, &hookCalls),
+        "an emission hook registers");
+    gulong handler = sp_observe_signal("observe.test.signal", SP_OBSERVE_RECORD, cancellable, "cancelled", G_CALLBACK(cancelled),
+        &signalCalls, 0);
+    const test_record *signal = testRecordFind("native.observe.registered", "source", "observe.test.signal");
+    check(handler != 0 && signal && strcmp(testRecordString(signal, "kind"), "signal") == 0
+            && strcmp(testRecordString(signal, "target"), "GCancellable::cancelled") == 0,
+        "a signal handler registers with the type of its instance and the signal as its target");
+    g_cancellable_cancel(cancellable);
+    check(signalCalls == 1 && hookCalls == 1 && sp_observe_count("observe.test.signal") == 1
+            && sp_observe_count("observe.test.hook") == 1 && testRecordFind("native.observe.delivered", "source", "observe.test.signal"),
+        "an emission calls the handler and the hook with their data after their deliveries are counted and recorded");
+    g_signal_handler_disconnect(cancellable, handler);
+    g_object_unref(cancellable);
+    testRecordsClear();
+    check(!sp_observe_emission_hook("observe.test.notify", SP_OBSERVE_RECORD, G_TYPE_OBJECT, "notify", hooked, NULL)
+            && testRecordFind("native.observe.failed", "source", "observe.test.notify"),
+        "a signal that takes no emission hooks is refused with native.observe.failed");
+    check(!sp_observe_signal("observe.test.missing", SP_OBSERVE_RECORD, NULL, "cancelled", G_CALLBACK(cancelled), NULL, 0)
+            && !sp_observe_gdk_filter("observe.test.filter", SP_OBSERVE_COUNT, NULL, "none", filtered, NULL),
+        "a signal handler without an instance and a filter without a window are refused");
     return failures ? 1 : 0;
 }

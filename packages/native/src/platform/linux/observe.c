@@ -373,3 +373,111 @@ bool sp_observe_main_poll(const char *waits, const char *wakes, sp_observe_mode 
     g_main_context_set_poll_func(context, observedPoll);
     return true;
 }
+
+// A closure that counts each call of the closure of the handler that it holds, which a signal emission invokes.
+typedef struct {
+    GClosure closure;
+    source_record *record;
+    GClosure *handler;
+} counted_closure;
+
+static void invokeCounted(GClosure *closure, GValue *result, guint count, const GValue *values, gpointer hint, gpointer marshal) {
+    (void)marshal;
+    counted_closure *counted = (counted_closure *)closure;
+    deliver(counted->record);
+    g_closure_invoke(counted->handler, result, count, values, hint);
+}
+
+static void releaseCounted(gpointer data, GClosure *closure) {
+    (void)data;
+    g_closure_unref(((counted_closure *)closure)->handler);
+}
+
+gulong sp_observe_signal(const char *source, sp_observe_mode mode, gpointer instance, const char *signal, GCallback handler,
+    gpointer data, GConnectFlags flags) {
+    if (!G_IS_OBJECT(instance) || !signal || !handler) {
+        fail(source, "signal", "the instance, the signal or the handler is missing");
+        return 0;
+    }
+    char *target = g_strdup_printf("%s::%s", G_OBJECT_TYPE_NAME(instance), signal);
+    source_record *record = recordRegistration(source, mode, "signal", target);
+    g_free(target);
+    if (!record) return 0;
+    GClosure *inner = (flags & G_CONNECT_SWAPPED) ? g_cclosure_new_swap(handler, data, NULL) : g_cclosure_new(handler, data, NULL);
+    // The marshaller of libffi calls the C handler with the arguments of any signal, as the closure that g_signal_connect makes
+    // takes the marshaller of its signal.
+    g_closure_set_marshal(inner, g_cclosure_marshal_generic);
+    g_closure_ref(inner);
+    g_closure_sink(inner);
+    GClosure *outer = g_closure_new_simple(sizeof(counted_closure), NULL);
+    ((counted_closure *)outer)->record = record;
+    ((counted_closure *)outer)->handler = inner;
+    g_closure_set_marshal(outer, invokeCounted);
+    g_closure_add_finalize_notifier(outer, NULL, releaseCounted);
+    gulong identifier = g_signal_connect_closure(instance, signal, outer, (flags & G_CONNECT_AFTER) != 0);
+    if (identifier == 0) fail(source, "signal", "the instance has no such signal");
+    return identifier;
+}
+
+typedef struct {
+    source_record *record;
+    GSignalEmissionHook hook;
+    gpointer data;
+} hook_delivery;
+
+static gboolean deliverHook(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
+    hook_delivery *delivery = data;
+    deliver(delivery->record);
+    return delivery->hook(hint, count, values, delivery->data);
+}
+
+bool sp_observe_emission_hook(const char *source, sp_observe_mode mode, GType type, const char *signal, GSignalEmissionHook hook,
+    gpointer data) {
+    // The class of the type registers its signals; a reference keeps it, so a lookup before the first instance finds them.
+    gpointer typeClass = G_TYPE_IS_CLASSED(type) ? g_type_class_ref(type) : NULL;
+    guint identifier = signal ? g_signal_lookup(signal, type) : 0;
+    GSignalQuery query = {0};
+    if (identifier != 0) g_signal_query(identifier, &query);
+    if (!hook || identifier == 0 || (query.signal_flags & G_SIGNAL_NO_HOOKS)) {
+        if (typeClass) g_type_class_unref(typeClass);
+        fail(source, "emission_hook", "the type has no such signal, the signal takes no hooks or the hook is missing");
+        return false;
+    }
+    char *target = g_strdup_printf("%s::%s", g_type_name(type), signal);
+    source_record *record = recordRegistration(source, mode, "emission_hook", target);
+    g_free(target);
+    if (!record) {
+        g_type_class_unref(typeClass);
+        return false;
+    }
+    hook_delivery *delivery = g_new(hook_delivery, 1);
+    *delivery = (hook_delivery){record, hook, data};
+    g_signal_add_emission_hook(identifier, 0, deliverHook, delivery, g_free);
+    return true;
+}
+
+typedef struct {
+    source_record *record;
+    GdkFilterFunc filter;
+    gpointer data;
+} filter_delivery;
+
+static GdkFilterReturn deliverFilter(GdkXEvent *event, GdkEvent *translated, gpointer data) {
+    filter_delivery *delivery = data;
+    deliver(delivery->record);
+    return delivery->filter(event, translated, delivery->data);
+}
+
+bool sp_observe_gdk_filter(const char *source, sp_observe_mode mode, GdkWindow *window, const char *target, GdkFilterFunc filter,
+    gpointer data) {
+    if (!GDK_IS_WINDOW(window) || !filter) {
+        fail(source, "gdk_filter", "the window or the filter is missing");
+        return false;
+    }
+    source_record *record = recordRegistration(source, mode, "gdk_filter", target);
+    if (!record) return false;
+    filter_delivery *delivery = g_new(filter_delivery, 1);
+    *delivery = (filter_delivery){record, filter, data};
+    gdk_window_add_filter(window, deliverFilter, delivery);
+    return true;
+}
