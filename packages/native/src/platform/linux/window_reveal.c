@@ -1,5 +1,6 @@
 // Shows a window without taking the input focus from another application (window_reveal.h).
 #include "window_reveal.h"
+#include "window_facts.h"
 
 #include <X11/Xlib.h>
 #include <gdk/gdkx.h>
@@ -79,9 +80,22 @@ static void restack(Display *display, int screen, Window window, Window sibling,
     }
 }
 
+// Shows the registered main web view of the window and each of its containers. A framework can leave a container of the main web
+// view hidden until it shows the window: tao adds a box that it never shows to a window that is not visible and shows it only
+// through gtk_widget_show_all of the window. A map of the window maps only its visible children, so the window would show its
+// background without its page. gtk_widget_show_all is not used, because it would also show the widgets that the framework keeps
+// hidden, such as a hidden child web view.
+static void showMainWebview(GtkWindow *window) {
+    GtkWidget *main = sp_window_main_webview(window);
+    for (GtkWidget *widget = main; widget && widget != GTK_WIDGET(window); widget = gtk_widget_get_parent(widget)) {
+        gtk_widget_show(widget);
+    }
+}
+
 void sp_window_show(GtkWindow *window) {
     GtkWidget *widget = GTK_WIDGET(window);
     GdkDisplay *display = gtk_widget_get_display(widget);
+    showMainWebview(window);
     if (applicationActive()) {
         // gtk_window_present of a hidden window only maps it and leaves the input focus to a window manager, so the window is
         // mapped first and the present of the mapped window raises it and asks for the input focus: through _NET_ACTIVE_WINDOW

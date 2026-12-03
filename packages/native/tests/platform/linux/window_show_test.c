@@ -1,6 +1,7 @@
 // A window that the host shows goes on the screen with its page drawn, in front with the input focus while the application is
 // active, and without taking the input focus from another application otherwise (packages/native/src/platform/linux/window_reveal.h).
 // Xvfb runs no window manager, so the stacking order and the input focus are the ones that the library requests.
+#include "host_api_webview.h"
 #include "host_api_window.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
@@ -110,6 +111,25 @@ int main(int argc, char **argv) {
     check(stackIndex(xid(fourth.window)) == raised, "a show of the only window of the application leaves it where it is");
     XGetInputFocus(display(), &focus, &revert);
     check(focus == foreign, "the shows of an application that is not active never take the input focus");
+
+    // tao creates a window that is not visible with a vertical box that it never shows, and wry shows the main web view in it; tao
+    // shows the box only through gtk_widget_show_all of the window. A widget that the framework keeps hidden beside the main web
+    // view stays hidden.
+    mainWindow fifth = mainWindowCreate(160, 160, 320, 240, page("#ff00ff"));
+    GtkWidget *box = gtk_widget_get_parent(GTK_WIDGET(fifth.webview));
+    gtk_widget_hide(box);
+    GtkWidget *hidden = gtk_label_new("hidden");
+    gtk_box_pack_start(GTK_BOX(box), hidden, FALSE, FALSE, 0);
+    char *failure = nativeWindowSetMainWebview((uintptr_t)fifth.window);
+    if (failure) {
+        fprintf(stderr, "FAIL: the main web view is not registered: %s\n", failure);
+        return 1;
+    }
+    main_sp_window_show((uintptr_t)fifth.window);
+    check(gtk_widget_get_mapped(GTK_WIDGET(fifth.window)) && gtk_widget_get_mapped(GTK_WIDGET(fifth.webview)),
+          "a show maps the main web view of a window whose framework left its container hidden");
+    check(!gtk_widget_get_visible(hidden), "a show leaves a widget that the framework keeps hidden hidden");
+    mainWindowWaitPixel(fifth.window, 100, 100, 0xff00ff, "the page of the window with a hidden container is drawn");
 
     XDestroyWindow(other, foreign);
     XCloseDisplay(other);
