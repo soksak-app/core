@@ -4,6 +4,7 @@
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
+#include "input_virtual.h"
 
 #include <X11/Xlib-xcb.h>
 #include <gdk/gdkx.h>
@@ -414,6 +415,10 @@ bool sp_window_on_screen(void *handle) {
     if (visible != NULL) cairo_region_destroy(visible);
     return shows;
 }
+
+// The application is really active while a toplevel of it is active and is not the virtual key window: GTK makes a toplevel active
+// at the focus change of the X server, and the virtual key window only within the application (input_virtual.h).
+bool sp_application_active(void) { return sp_input_virtual_real_active(); }
 
 // The window coordinates of widget: relative to the top left of the X window of its toplevel.
 static void addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window) {

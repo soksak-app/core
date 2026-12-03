@@ -107,9 +107,6 @@ bool main_sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb
     unsupported("main_sp_document_viewport_marker");
 }
 
-// host_api_events.h
-void main_sp_observe_activity(void) { unsupported("main_sp_observe_activity"); }
-
 // host_api_image.h
 void *imageCreate(void *surface, const char *name, uintptr_t context, uintptr_t lease) { unsupported("imageCreate"); }
 void main_sp_region_background(void *region, bool enabled) { unsupported("main_sp_region_background"); }
@@ -201,9 +198,6 @@ void shapeSetStyle(void *handle, double radius, double lineWidth, double fr, dou
     unsupported("shapeSetStyle");
 }
 void surfaceRaise(void *handle) { unsupported("surfaceRaise"); }
-
-// host_api_system.h
-bool main_sp_application_active(void) { unsupported("main_sp_application_active"); }
 
 // host_api_webview.h
 void main_sp_surface_close(void *surface) { unsupported("main_sp_surface_close"); }
