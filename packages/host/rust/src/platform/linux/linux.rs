@@ -27,12 +27,12 @@ use super::{
 mod application_appearance;
 #[path = "callback_handlers.rs"]
 mod callback_handlers;
-#[cfg(feature = "diagnostics")]
-#[path = "capture.rs"]
-mod capture;
 #[cfg(test)]
 #[path = "callback_handlers_test.rs"]
 mod callback_handlers_test;
+#[cfg(feature = "diagnostics")]
+#[path = "capture.rs"]
+mod capture;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "diagnostic_reports.rs"]
