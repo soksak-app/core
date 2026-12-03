@@ -1,6 +1,6 @@
 {
   "name": "@soksak/native-process-identity-darwin",
-  "version": "0.0.61",
+  "version": "0.0.62",
   "private": true,
   "description": "Static macOS process display identity API for native sidecars.",
   "files": [
