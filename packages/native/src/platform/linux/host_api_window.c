@@ -1,6 +1,8 @@
 #include "host_api_window.h"
+#include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "window_controls.h"
+#include "window_fullscreen.h"
 #include "window_reveal.h"
 #include "window_facts.h"
 
@@ -211,6 +213,40 @@ char *main_sp_window_color_space_facts(uintptr_t window) {
     colorSpaceCall call = {window, NULL};
     hostRunOnMain(colorSpaceOnMain, &call);
     return call.facts;
+}
+
+// The answer of a full screen request, which the worker task reads while the main thread waits for it. The message of a result is
+// a static text, so it outlives the turn of the worker.
+typedef struct {
+    uintptr_t callback;
+    int result;
+    const char *message;
+} fullscreenAnswer;
+
+static void fullscreenDoneOnWorker(void *context) {
+    fullscreenAnswer *call = context;
+    sp_host_callback_native_fullscreen_done(call->callback, call->result, (char *)call->message);
+}
+static void fullscreenDone(void *context, int result, const char *message) {
+    fullscreenAnswer call = {(uintptr_t)context, result, message};
+    hostRunOnWorker(fullscreenDoneOnWorker, &call);
+}
+
+typedef struct {
+    uintptr_t window;
+    bool on;
+    uintptr_t callback;
+    bool accepted;
+} fullscreenCall;
+
+static void fullscreenOnMain(void *context) {
+    fullscreenCall *call = context;
+    call->accepted = sp_window_fullscreen((GtkWindow *)call->window, call->on, fullscreenDone, (void *)call->callback);
+}
+bool nativeWindowFullscreen(uintptr_t window, bool on, uintptr_t callback) {
+    fullscreenCall call = {window, on, callback, false};
+    hostRunOnMain(fullscreenOnMain, &call);
+    return call.accepted;
 }
 
 static void screensOnMain(void *context) { *(char **)context = sp_screens(); }

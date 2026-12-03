@@ -195,7 +195,6 @@ void main_sp_window_release_dialogs(void *hold) { unsupported("main_sp_window_re
 void nativeDialogAnswer(unsigned long long request, char **paths, size_t count, bool cancel, uintptr_t callback) {
     unsupported("nativeDialogAnswer");
 }
-bool nativeWindowFullscreen(uintptr_t window, bool on, uintptr_t callback) { unsupported("nativeWindowFullscreen"); }
 void *nativeWindowHoldDialogs(uintptr_t window, uintptr_t callback) { unsupported("nativeWindowHoldDialogs"); }
 
 // host_api_window_objects.h
