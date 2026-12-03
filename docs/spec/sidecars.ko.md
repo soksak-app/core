@@ -281,15 +281,15 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 상황 | 응답 | 의미 |
 | --- | --- | --- |
 | 영역이 선언되지 않았거나 세대가 끝났거나 발신자가 권한이 없음 | `{"image": {"error": "notAttached", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 현재 선언 합성에 영역이 없거나 다른 세대·사이드카에 속함 |
-| 형식이나 토큰 종류가 지원되지 않거나 논스가 잘못됨 | `{"image": {"error": "unsupported", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 형식은 `bgra8`, 토큰 종류는 `iosurface-global`이어야 함. 논스는 base64 디코딩하면 정확히 16바이트여야 함 |
-| IOSurface를 찾지 못했거나 접근 거부됨 | `{"image": {"error": "notFound", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | IOSurface 조회 실패 또는 권한 거부 |
-| 선언한 크기가 IOSurface의 실제 크기와 맞지 않음 | `{"image": {"error": "size", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 봉투의 가로와 세로가 IOSurface의 실제 픽셀 크기와 같아야 함 |
+| 형식이나 토큰 종류가 지원되지 않거나 논스가 잘못됨 | `{"image": {"error": "unsupported", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 형식은 `bgra8`, 토큰 종류는 플랫폼의 종류, 곧 macOS에서는 `iosurface-global`, Linux에서는 `memfd`여야 함. macOS에서 논스는 base64 디코딩하면 정확히 16바이트여야 하고, Linux에서 memfd는 seal `F_SEAL_SHRINK`와 `F_SEAL_GROW`를 가져야 함 |
+| IOSurface를 찾지 못했거나 접근 거부됨, 또는 Linux에서 봉투와 함께 descriptor가 오지 않음 | `{"image": {"error": "notFound", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | IOSurface 조회 실패 또는 권한 거부. Linux에서는 descriptor가 없거나 열려 있지 않음 |
+| 선언한 크기가 IOSurface의 실제 크기와 맞지 않음 | `{"image": {"error": "size", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 봉투의 가로와 세로가 IOSurface의 실제 픽셀 크기와 같아야 함. Linux에서 memfd는 정확히 `width × 4 × height` 바이트를 담아야 함 |
 | 그림 배율이 창의 백킹 배율과 다름 | `{"image": {"error": "scale", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 그림은 창의 현재 백킹 배율로 그려져야 함 |
 | 세대, 래스터 리비전, 시퀀스 또는 예상 크기가 오래됨 | `{"image": {"error": "stale", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 프레임이 현재 래스터를 교체할 수 없음 |
 | 성공, `copy` 방식 | `{"image": {"consumed": {"name": "...", "generation": ..., "raster": ..., "sequence": ...}}}` | 호스트가 전송 픽셀을 호스트 소유 불변 표시 저장소로 복사함 |
 | 성공, `lease` 방식 | `{"image": {"leased": {"name": "...", "generation": ..., "raster": ..., "sequence": ...}}}` | 호스트가 전송 IOSurface를 쥐고 그림 레이어가 그것을 보임 |
 
-논스는 IOSurface에 붙은 16바이트 값이고, 호스트는 전역 식별자로 표면을 찾을 때 이를 이용해 표면의 정체성을 검증한다. 세대는 페이지 부착 하나를, 래스터 리비전은 정확한 네이티브 크기·배율 하나를 식별하고, 순서 번호는 그 쌍 안에서 증가한다. 호스트는 응답에 셋을 모두 포함한다.
+논스는 IOSurface에 붙은 16바이트 값이고, 호스트는 전역 식별자로 표면을 찾을 때 이를 이용해 표면의 정체성을 검증한다. Linux에서 토큰은 식별자와 논스가 없는 `{"kind":"memfd"}`다. 그림은 공급자가 자기 persistent 연결에서 봉투의 줄과 함께 `SCM_RIGHTS` ancillary data로 보내는 sealed memfd의 descriptor다([Linux의 image frame](native-surfaces.ko.md#linux의-image-frame)). 세대는 페이지 부착 하나를, 래스터 리비전은 정확한 네이티브 크기·배율 하나를 식별하고, 순서 번호는 그 쌍 안에서 증가한다. 호스트는 응답에 셋을 모두 포함한다.
 
 호스트는 권한 있는 공급자에게 영역 이름, 세대, 래스터 리비전, 정확한 픽셀 크기, 배율을 담은 `configure` 본문을 보낸다. 공급자는 페이지 위치에서 이 값을 계산하면 안 된다. 호스트는 region의 부착 때와 바뀔 때마다 그 [그리기](native-surfaces.ko.md#그림-영역) 상태도 `{"image":{"drawing":{"name":"region-name","generation":2,"drawing":false}}}`로 공급자에게 보낸다. 공급자는 그리기 상태가 아닌 region에 아무것도 그리거나 보내지 않으며, 이 message에는 답이 없다. `copy` 방식에서 공급자는 보낸 전송 표면을 `consumed`나 오류가 올 때까지 수정하거나 재사용하면 안 된다. 호스트는 이 가변 전송 표면을 표시 레이어에 직접 연결하지 않으며, `consumed` 전에 완료한 복사가 재사용 경계다. `lease` 방식에서 호스트는 `leased`로 답한 표면을 더 쥐지 않게 될 때 `{"image":{"released":{"name","generation","raster","sequence"}}}`로 답하고, 공급자는 호스트가 쥐지 않았고 `IOSurfaceIsInUse`가 비었다고 보고하는 표면에만 그린다([그림 lease](native-surfaces.ko.md#그림-영역)). `released`에는 답이 없다.
 

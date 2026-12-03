@@ -1,0 +1,23 @@
+// The frames of an image region on Linux (docs/spec/native-surfaces.md#linux): a view that takes each frame from the descriptor of
+// a sealed memfd, copies it into storage that the library owns and paints that storage at the next paint of its window. Every
+// function runs on the main thread.
+#pragma once
+
+#include <gtk/gtk.h>
+#include <stdbool.h>
+
+// Creates the view of the frames of one region: a widget that paints the last accepted frame at its origin, one image pixel on
+// one device pixel, and paints nothing before the first frame.
+GtkWidget *sp_image_frame_view_new(void);
+
+// Takes the frame that descriptor holds: rows of width × 4 bytes of the bgra8 format, top row first, without padding, drawn at
+// scale device pixels per point. The view checks the frame in the order of the specification and answers NULL when it accepted
+// the frame, which it shows at the next paint of its window, or the reason of the refusal, `notFound`, `unsupported`, `size`,
+// `scale` or `presentFailed`, a string that the caller does not free. A refused frame changes nothing that the view shows. The
+// caller keeps the descriptor: the view does not close it and holds no reference to the file after the call. detail receives a
+// text that the caller frees with g_free(): what the view found for a refusal, NULL for an accepted frame.
+const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, int height, double scale, char **detail);
+
+// Writes the width and height in device pixels and the scale of the frame that the view shows to out[0..2]. Returns false when
+// the view shows no frame.
+bool sp_image_frame_presented(GtkWidget *view, double *out);

@@ -750,7 +750,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_keyboard_test \
   activity_observers_test \
   window_observation_test \
-  file_drop_test
+  file_drop_test \
+  image_frame_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
