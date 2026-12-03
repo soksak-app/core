@@ -15,9 +15,18 @@
 // Gives the keyboard of window to the workbench: the registered main web view, or, in a window without one, the first widget of
 // the content of the window that takes the keyboard. While a modal waits or holds the keyboard, the call records the move and
 // leaves the keyboard where it is; the close of the modal runs the recorded move. A move, that of the close of a modal included,
-// waits while a left press of a person or of a pointer of sp_input_pointer is open in the window, and runs at the release of
-// that press (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+// waits while a left press of a person or of a pointer of sp_input_pointer is open in the window, and the moves that wait run at
+// the release of that press in their order (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 void sp_window_focus_workbench(void *window);
+
+// Gives the keyboard of the window of the surface host surface to the surface (sp_surface_give_keyboard of webview_geometry.h), as
+// a move of the keyboard that sp_window_focus_workbench describes. awaitsRegion tells that the surface declared an image region
+// that has not shown. A surface that left its window by the time the move runs leaves the keyboard to the workbench.
+void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion);
+
+// The surface host surface closes: a last move to it becomes a move to the workbench, and a keyboard inside it goes to the
+// workbench now, unless a move waits for the release of a press. Call it before the host leaves its window.
+void sp_window_surface_closing(GtkWidget *surface);
 
 // Gives the keyboard of the window of the web view view to view at once, as the move of a person's click does
 // (gtk_widget_grab_focus): the host gives it to a modal web view that takes the keyboard. Returns false and sets *error to a

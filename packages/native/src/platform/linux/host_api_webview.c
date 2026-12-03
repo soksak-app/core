@@ -24,11 +24,15 @@ void *main_sp_window_main_webview(uintptr_t window) {
 
 // The keyboard of the workbench (window_keyboard.h).
 static void focusWorkbenchOnMain(void *window) { sp_window_focus_workbench(window); }
+static void focusSurfaceOnMain(void *surface) { sp_surface_focus(surface); }
+static void focusSurfaceForRegionOnMain(void *surface) { sp_surface_focus_for_region(surface); }
 static void keysDecidedOnMain(void *window) { sp_window_keys_decided(window); }
 static void keysPageEndedOnMain(void *window) { sp_window_keys_page_ended(window); }
 static void modalHoldOnMain(void *window) { sp_window_modal_hold(window); }
 static void modalHoldEndOnMain(void *window) { sp_window_modal_hold_end(window); }
 void main_sp_window_focus_workbench(uintptr_t window) { hostRunOnMain(focusWorkbenchOnMain, (void *)window); }
+void main_sp_surface_focus(void *surface) { hostRunOnMain(focusSurfaceOnMain, surface); }
+void main_sp_surface_focus_for_region(void *surface) { hostRunOnMain(focusSurfaceForRegionOnMain, surface); }
 void main_sp_window_keys_decided(uintptr_t window) { hostRunOnMain(keysDecidedOnMain, (void *)window); }
 void main_sp_window_keys_page_ended(uintptr_t window) { hostRunOnMain(keysPageEndedOnMain, (void *)window); }
 void main_sp_window_modal_hold(uintptr_t window) { hostRunOnMain(modalHoldOnMain, (void *)window); }

@@ -45,8 +45,20 @@ void sp_surface_mark_dialog(void *surface);
 // host draws and takes the pointer only inside the rectangle.
 void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);
 
-// Removes the surface host from its container and destroys it.
+// Removes the surface host from its container and destroys it. Records the keys that it kept as native.surface.keys_dropped with
+// reason "closed".
 void sp_surface_close(void *surface);
+
+// Gives the keyboard of the window to the surface host, as a move of window_keyboard.h (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+// sp_surface_focus_for_region moves it for an image region that the surface declared and that has not shown.
+void sp_surface_focus(void *surface);
+void sp_surface_focus_for_region(void *surface);
+
+// Gives the keyboard of the window of the surface host surface to the surface now. A host that awaits its region holds the
+// keyboard itself and keeps up to 256 key presses, which its page does not see; a key over the limit is dropped. Otherwise the
+// keyboard goes to the main web view, whose page is the surface module of a surface host on Linux: a host holds no web view and
+// no region that takes the keyboard on Linux, so the earlier steps of the rule find nothing.
+void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion);
 
 // The native plane of the surface host, or NULL for a handle that is no surface host.
 GtkWidget *sp_surface_native_plane(void *surface);

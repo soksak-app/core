@@ -20,6 +20,7 @@
 #include "input_inject.h"
 #include "input_press_context.h"
 #include "surface_layout_linux.h"
+#include "webview_geometry.h"
 #include "window_facts.h"
 
 // One key that waits: the event and the function that gives it to its window.
@@ -30,16 +31,21 @@ typedef struct {
     unsigned long number; // the number of the piece in the process, which its records of native.input.held carry
 } keyPiece;
 
-// The keyboard state of one window: its key wait, the last move of its keyboard that a modal kept from running and the move that
-// waits for the release of a left press. The state lives until the window is destroyed. Every move gives the keyboard to the
-// workbench until Linux has surface hosts (docs/spec/hosts.md#linux-state), so the moves that wait for one release are one move.
+// One move of the keyboard of a window: to a surface host, which the move holds, or to the workbench when surface is NULL.
+typedef struct {
+    GtkWidget *surface;
+    bool awaitsRegion;
+} keyboardMove;
+
+// The keyboard state of one window: its key wait, the last move of its keyboard, which the end of a modal runs, and the moves that
+// wait for the release of a left press, in their order. The state lives until the window is destroyed.
 typedef struct {
     bool waiting;
     bool decision;
     bool modal;
     GQueue keys;
-    bool moveAsked;
-    bool moveWaits;
+    keyboardMove *last;
+    GQueue waitingMoves;
 } windowKeyboard;
 
 static GHashTable *keyboards;
@@ -48,12 +54,29 @@ static bool watching;
 
 static void dropKeys(GtkWindow *window, windowKeyboard *keyboard);
 
+static keyboardMove *newMove(GtkWidget *surface, bool awaitsRegion) {
+    keyboardMove *move = g_new0(keyboardMove, 1);
+    move->surface = surface ? g_object_ref(surface) : NULL;
+    move->awaitsRegion = awaitsRegion;
+    return move;
+}
+
+static void freeMove(gpointer data) {
+    keyboardMove *move = data;
+    if (!move) return;
+    if (move->surface) g_object_unref(move->surface);
+    g_free(move);
+}
+
+// The close of a window drops its keys and the moves that wait for a release (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 static void windowDestroyed(GtkWidget *widget, gpointer data) {
     (void)data;
     windowKeyboard *keyboard = g_hash_table_lookup(keyboards, widget);
     if (!keyboard) return;
     g_hash_table_remove(keyboards, widget);
     dropKeys(GTK_WINDOW(widget), keyboard);
+    freeMove(keyboard->last);
+    g_queue_clear_full(&keyboard->waitingMoves, freeMove);
     g_free(keyboard);
 }
 
@@ -63,6 +86,7 @@ static windowKeyboard *keyboardOf(GtkWindow *window, bool create) {
     if (keyboard || !create) return keyboard;
     keyboard = g_new0(windowKeyboard, 1);
     g_queue_init(&keyboard->keys);
+    g_queue_init(&keyboard->waitingMoves);
     g_hash_table_insert(keyboards, window, keyboard);
     g_signal_connect(window, "destroy", G_CALLBACK(windowDestroyed), NULL);
     return keyboard;
@@ -273,7 +297,7 @@ static WebKitWebView *webViewOf(GtkWidget *widget) {
 }
 
 // Whether a modal web view holds the keyboard of window or the keys wait for one to take it. A modal web view is a web view of the
-// window other than the main web view; Linux has no surface host yet (docs/spec/hosts.md#linux-state), so no other web view of a
+// window other than the main web view; a surface host on Linux holds no web view (webview_geometry.h), so no other web view of a
 // window is the page of a surface. closing is a modal that closes and keeps the keyboard no longer.
 static bool modalKeepsKeyboard(GtkWindow *window, GtkWidget *closing) {
     windowKeyboard *keyboard = keyboardOf(window, false);
@@ -319,29 +343,79 @@ static void focusWorkbenchNow(GtkWindow *window) {
 // key window is open only as the input of another application, which gives the application no press (input_inject.h).
 static bool leftPressOpen(GtkWindow *window) { return (sp_input_person_buttons() & 1) != 0 || sp_input_press_open(window, 0); }
 
+// Gives the keyboard of window to the target of move now. A surface that left the window, as one that closed while its move
+// waited, leaves the keyboard to the workbench.
+static void runMoveNow(GtkWindow *window, const keyboardMove *move) {
+    if (move->surface && gtk_widget_get_toplevel(move->surface) == GTK_WIDGET(window))
+        sp_surface_give_keyboard(move->surface, move->awaitsRegion);
+    else focusWorkbenchNow(window);
+}
+
 // Runs the move of the keyboard of window that a call asked for, or lets it wait for the release of the open left press of the
-// window: the calls of a press run at its release, so the last call decides where the keyboard stays and no move lands inside the
-// gesture of the press (docs/spec/native-surfaces.md#keyboard-of-a-surface). The workbench is the only target on Linux until
-// surfaces exist. The event function sees the release of a person, so it is installed for the wait.
-static void runKeyboardMove(GtkWindow *window) {
+// window: the calls of a press run at its release in the order they came, so the last call decides where the keyboard stays, an
+// earlier call still runs, and no move lands inside the gesture of the press (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+// The event function sees the release of a person, so it is installed for the wait.
+static void runKeyboardMove(GtkWindow *window, const keyboardMove *move) {
     windowKeyboard *keyboard = keyboardOf(window, true);
     if (leftPressOpen(window)) {
         sp_window_input_watch();
-        keyboard->moveWaits = true;
+        g_queue_push_tail(&keyboard->waitingMoves, newMove(move->surface, move->awaitsRegion));
         return;
     }
-    keyboard->moveWaits = false;
-    focusWorkbenchNow(window);
+    runMoveNow(window, move);
 }
 
-// Runs the move that waits for the release of a left press of window, once no left press of the window is open. lost tells that
+// Runs the moves that wait for the release of a left press of window, once no left press of the window is open. lost tells that
 // the press of the person ended without its release in the window, so the person's button no longer holds the window.
 static void pressEnded(GtkWindow *window, bool lost) {
     windowKeyboard *keyboard = keyboardOf(window, false);
     // silent: a window without a waiting move has nothing to run at a release.
-    if (!keyboard || !keyboard->moveWaits) return;
+    if (!keyboard || g_queue_is_empty(&keyboard->waitingMoves)) return;
     if (sp_input_press_open(window, 0) || (!lost && (sp_input_person_buttons() & 1) != 0)) return;
-    keyboard->moveWaits = false;
+    GQueue moves = keyboard->waitingMoves;
+    g_queue_init(&keyboard->waitingMoves);
+    g_object_ref(window);
+    for (keyboardMove *move; (move = g_queue_pop_head(&moves)); freeMove(move)) {
+        // A move that destroys the window drops the moves after it, as the close of the window does.
+        if (keyboardOf(window, false) == keyboard) runMoveNow(window, move);
+    }
+    g_object_unref(window);
+}
+
+// Records the move of the keyboard of window as its last move and runs it, unless a modal keeps the keyboard: then the end of the
+// modal runs the last move.
+static void moveKeyboard(GtkWindow *window, GtkWidget *surface, bool awaitsRegion) {
+    windowKeyboard *keyboard = keyboardOf(window, true);
+    freeMove(keyboard->last);
+    keyboard->last = newMove(surface, awaitsRegion);
+    if (modalKeepsKeyboard(window, NULL)) return;
+    runKeyboardMove(window, keyboard->last);
+}
+
+void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion) {
+    GtkWidget *top = gtk_widget_get_toplevel(surface);
+    if (!GTK_IS_WINDOW(top)) {
+        sp_log_error("surface keyboard", "the surface that the host focuses is not in a window");
+        return;
+    }
+    moveKeyboard(GTK_WINDOW(top), surface, awaitsRegion);
+}
+
+void sp_window_surface_closing(GtkWidget *surface) {
+    GtkWidget *top = gtk_widget_get_toplevel(surface);
+    // silent: a surface outside a window holds no keyboard of a window.
+    if (!GTK_IS_WINDOW(top)) return;
+    GtkWindow *window = GTK_WINDOW(top);
+    windowKeyboard *keyboard = keyboardOf(window, false);
+    if (keyboard && keyboard->last && keyboard->last->surface == surface) {
+        freeMove(keyboard->last);
+        keyboard->last = newMove(NULL, false);
+    }
+    GtkWidget *focus = gtk_window_get_focus(window);
+    if (!focus || (focus != surface && !gtk_widget_is_ancestor(focus, surface))) return;
+    // A move that waits for a release decides where the keyboard goes once the press ends.
+    if (keyboard && !g_queue_is_empty(&keyboard->waitingMoves)) return;
+    gtk_window_set_focus(window, NULL);
     focusWorkbenchNow(window);
 }
 
@@ -376,9 +450,7 @@ void sp_window_focus_workbench(void *window) {
         sp_log_error("workbench keyboard", "the move of the keyboard names no window");
         return;
     }
-    keyboardOf(GTK_WINDOW(window), true)->moveAsked = true;
-    if (modalKeepsKeyboard(GTK_WINDOW(window), NULL)) return;
-    runKeyboardMove(GTK_WINDOW(window));
+    moveKeyboard(GTK_WINDOW(window), NULL, false);
 }
 
 void sp_window_modal_hold_end(void *window) {
@@ -392,7 +464,7 @@ void sp_window_modal_hold_end(void *window) {
     if (!keyboard || !keyboard->waiting || !keyboard->modal) return;
     keyboard->modal = false;
     // A modal that closed or failed before it took the keyboard leaves it to the last move that came while the modal waited.
-    if (keyboard->moveAsked && !modalKeepsKeyboard(gtkWindow, NULL)) runKeyboardMove(gtkWindow);
+    if (keyboard->last && !modalKeepsKeyboard(gtkWindow, NULL)) runKeyboardMove(gtkWindow, keyboard->last);
     if (!keyboard->decision) giveKeys(gtkWindow, keyboard);
 }
 
@@ -403,6 +475,8 @@ bool sp_window_keyboard_after_modal(void *window, void *closing) {
     }
     GtkWindow *gtkWindow = GTK_WINDOW(window);
     if (modalKeepsKeyboard(gtkWindow, closing)) return false;
-    runKeyboardMove(gtkWindow);
+    windowKeyboard *keyboard = keyboardOf(gtkWindow, false);
+    const keyboardMove workbench = {NULL, false};
+    runKeyboardMove(gtkWindow, keyboard && keyboard->last ? keyboard->last : &workbench);
     return true;
 }

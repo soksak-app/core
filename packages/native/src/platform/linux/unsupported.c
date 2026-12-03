@@ -154,8 +154,6 @@ void shapeSetStyle(void *handle, double radius, double lineWidth, double fr, dou
 void surfaceRaise(void *handle) { unsupported("surfaceRaise"); }
 
 // host_api_webview.h
-void main_sp_surface_focus(void *surface) { unsupported("main_sp_surface_focus"); }
-void main_sp_surface_focus_for_region(void *surface) { unsupported("main_sp_surface_focus_for_region"); }
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }
 void modalViewConfigure(void *handle, const char *title, double radius) { unsupported("modalViewConfigure"); }

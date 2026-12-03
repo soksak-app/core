@@ -5,7 +5,9 @@
 #include <stdio.h>
 
 #include "application_log.h"
+#include "event_ring.h"
 #include "window_facts.h"
+#include "window_keyboard.h"
 
 // X11 gives a window a width and a height of 16 bits, so this rectangle holds every point of a window; a region that leaves
 // rectangles out of a window starts from it.
@@ -36,7 +38,21 @@ typedef struct {
     double alpha;
     GdkRectangle frame;
     GArray *overlays;
+    bool awaitsRegion;
+    GQueue keptKeys;
+    unsigned droppedKeys;
 } surfaceHost;
+
+// The number of key presses that a surface host keeps for its region.
+enum { keptKeysLimit = 256 };
+
+static void recordKeys(const char *name, uint8_t level, unsigned count, const char *reason) {
+    char fields[96];
+    if (reason) snprintf(fields, sizeof fields, "{\"count\":%u,\"reason\":\"%s\"}", count, reason);
+    else snprintf(fields, sizeof fields, "{\"count\":%u}", count);
+    // events: native.surface.key_kept, native.surface.keys_dropped
+    sp_event(SP_CLASS_INPUT, level, name, fields);
+}
 
 static const char *const compositionKey = "soksak-composition";
 static const char *const hostKey = "soksak-surface-host";
@@ -379,7 +395,30 @@ static void hostDestroyed(GtkWidget *widget, gpointer data) {
 static void endHost(gpointer data) {
     surfaceHost *host = data;
     g_array_unref(host->overlays);
+    g_queue_clear_full(&host->keptKeys, (GDestroyNotify)gdk_event_free);
     g_free(host);
+}
+
+// A key press that reaches the host, which holds the keyboard for its region: the host keeps it, or drops it over the limit.
+static gboolean hostKeyPressed(GtkWidget *widget, GdkEventKey *event, gpointer data) {
+    (void)widget;
+    surfaceHost *host = data;
+    if (host->keptKeys.length >= keptKeysLimit) {
+        host->droppedKeys++;
+        if (host->droppedKeys == 1) recordKeys("native.surface.keys_dropped", SP_EVENT_WARN, 1, "full");
+        return TRUE;
+    }
+    g_queue_push_tail(&host->keptKeys, gdk_event_copy((GdkEvent *)event));
+    recordKeys("native.surface.key_kept", SP_EVENT_DEBUG, host->keptKeys.length, NULL);
+    return TRUE;
+}
+
+// The release of a kept key belongs to no widget: a region reads presses only.
+static gboolean hostKeyReleased(GtkWidget *widget, GdkEventKey *event, gpointer data) {
+    (void)widget;
+    (void)event;
+    (void)data;
+    return TRUE;
 }
 
 // A clipping GtkFixed with a GdkWindow of its own, whose input region and pass-through a host and a plane set.
@@ -406,6 +445,8 @@ GtkWidget *sp_surface_create(GtkWidget *view) {
     g_signal_connect_after(widget, "map", G_CALLBACK(hostMapped), NULL);
     g_signal_connect_after(host->plane, "realize", G_CALLBACK(planeRealized), host);
     g_signal_connect(widget, "destroy", G_CALLBACK(hostDestroyed), NULL);
+    g_signal_connect(widget, "key-press-event", G_CALLBACK(hostKeyPressed), host);
+    g_signal_connect(widget, "key-release-event", G_CALLBACK(hostKeyReleased), host);
     gtk_fixed_put(GTK_FIXED(widget), host->plane, 0, 0);
     gtk_widget_show(host->plane);
     gtk_fixed_put(GTK_FIXED(record->container), widget, 0, 0);
@@ -438,8 +479,41 @@ void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double
 }
 
 void sp_surface_close(void *surface) {
-    if (!hostOf(surface, "the close")) return;
+    surfaceHost *host = hostOf(surface, "the close");
+    if (!host) return;
+    // The first key over the limit recorded itself, so the counts of these events add up to the keys dropped.
+    unsigned dropped = host->keptKeys.length + (host->droppedKeys ? host->droppedKeys - 1 : 0);
+    if (dropped) recordKeys("native.surface.keys_dropped", SP_EVENT_WARN, dropped, "closed");
+    sp_window_surface_closing(surface);
     gtk_widget_destroy(surface);
+}
+
+void sp_surface_focus(void *surface) {
+    if (hostOf(surface, "the keyboard move")) sp_window_focus_surface(surface, false);
+}
+
+void sp_surface_focus_for_region(void *surface) {
+    if (hostOf(surface, "the keyboard move for a region")) sp_window_focus_surface(surface, true);
+}
+
+void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion) {
+    surfaceHost *host = hostOf(surface, "the keyboard");
+    if (!host) return;
+    host->awaitsRegion = awaitsRegion;
+    // The host takes the keyboard only for its region, so the focus chain of the window passes it otherwise.
+    gtk_widget_set_can_focus(surface, awaitsRegion);
+    GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(surface));
+    GtkWidget *target = awaitsRegion ? surface : GTK_WIDGET(sp_window_main_webview(window));
+    if (!target) {
+        sp_log_error("surface keyboard", "the surface has no widget that takes the keyboard");
+        return;
+    }
+    gtk_widget_grab_focus(target);
+    if (gtk_window_get_focus(window) != target) {
+        char text[128];
+        snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));
+        sp_log_error("surface keyboard", text);
+    }
 }
 
 GtkWidget *sp_surface_native_plane(void *surface) {
