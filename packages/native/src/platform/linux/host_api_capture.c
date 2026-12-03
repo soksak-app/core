@@ -12,7 +12,9 @@
 #include "main_thread_linux.h"
 
 // The callbacks run their Go functions on the worker, and the native calls of this file that use GTK run on the main thread
-// (main_thread_linux.h). A still waits for steps on the main thread, so it runs on a thread of its own.
+// (main_thread_linux.h). A still, and the open, the start and the stop of a recording, wait for steps on the main thread or for
+// the stills of the recording, so each runs on a thread of its own and answers its context with one capture_answered callback on
+// the worker: the window close and the page end that end their waits (endCaptureWait) reach the main thread while they wait.
 
 typedef struct {
     uintptr_t window;
@@ -87,3 +89,66 @@ void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context
     *call = (stillCall){ windowNumber, target, context };
     g_thread_unref(g_thread_new("soksak.capture.still", takeStill, call));
 }
+
+// The open, the start and the stop of a recording: the call and its arguments.
+typedef enum { RECORDING_OPEN, RECORDING_START, RECORDING_STOP } recordingCallKind;
+typedef struct {
+    recordingCallKind kind;
+    long windowNumber;
+    bool display;
+    char *directory;
+    double gap;
+    double seconds;
+    int frames;
+    double after;
+    uint64_t token;
+    uintptr_t context;
+} recordingCall;
+
+// Answers the context of the call: the open answers 1 or 0 with its error, the start 1 once still 0 is written or 0 with its
+// error, and the stop the number of written frames with the error of the recording.
+static gpointer runRecordingCall(gpointer data) {
+    recordingCall *call = data;
+    char *error = NULL;
+    long result = 0;
+    if (call->kind == RECORDING_OPEN) result = sp_capture_open(call->windowNumber, call->display, &error);
+    if (call->kind == RECORDING_START)
+        result = sp_capture_start(call->directory, call->gap, call->seconds, call->frames, call->token, &error);
+    if (call->kind == RECORDING_STOP) {
+        result = sp_capture_stop(call->after, call->token);
+        const char *recording = sp_capture_error();
+        error = recording[0] != 0 ? strdup(recording) : NULL;
+    }
+    captureAnswer answer = { call->context, result, error };
+    hostRunOnWorker(answerOnWorker, &answer);
+    free(error);
+    free(call->directory);
+    free(call);
+    return NULL;
+}
+static void scheduleRecordingCall(recordingCall call) {
+    recordingCall *queued = malloc(sizeof *queued);
+    if (queued == NULL) {
+        fprintf(stderr, "error: capture: no memory for a recording call\n");
+        abort();
+    }
+    *queued = call;
+    g_thread_unref(g_thread_new("soksak.capture.recording", runRecordingCall, queued));
+}
+void scheduleCaptureOpen(long windowNumber, bool display, uintptr_t context) {
+    scheduleRecordingCall((recordingCall){ .kind = RECORDING_OPEN, .windowNumber = windowNumber, .display = display,
+        .context = context });
+}
+void scheduleCaptureStart(const char *directory, double gap, double seconds, int frames, uint64_t token, uintptr_t context) {
+    char *folder = directory != NULL ? strdup(directory) : NULL;
+    if (directory != NULL && folder == NULL) {
+        fprintf(stderr, "error: capture: no memory for a recording folder\n");
+        abort();
+    }
+    scheduleRecordingCall((recordingCall){ .kind = RECORDING_START, .directory = folder, .gap = gap, .seconds = seconds,
+        .frames = frames, .token = token, .context = context });
+}
+void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) {
+    scheduleRecordingCall((recordingCall){ .kind = RECORDING_STOP, .after = after, .token = token, .context = context });
+}
+void endCaptureWait(uint64_t token, const char *reason) { sp_capture_end_wait(token, reason); }

@@ -15,15 +15,7 @@ _Noreturn static void unsupported(const char *operation) {
     abort();
 }
 
-// capture.h
-double sp_capture_clock(void) { unsupported("sp_capture_clock"); }
-const char *sp_capture_error(void) { unsupported("sp_capture_error"); }
-int sp_capture_late(void) { unsupported("sp_capture_late"); }
-double sp_capture_longest_gap(void) { unsupported("sp_capture_longest_gap"); }
-int sp_capture_missed(void) { unsupported("sp_capture_missed"); }
-
 // host_api_capture.h
-void endCaptureWait(uint64_t token, const char *reason) { unsupported("endCaptureWait"); }
 void listDeliveredNotifications(void) { unsupported("listDeliveredNotifications"); }
 bool main_sp_capture_hold_new_window(char **error) { unsupported("main_sp_capture_hold_new_window"); }
 char *main_surfaceLayoutSettleState(void) { unsupported("main_surfaceLayoutSettleState"); }
@@ -32,11 +24,6 @@ uint64_t main_surfaceLayoutTraceRequested(void) { unsupported("main_surfaceLayou
 void main_surfaceLayoutTraceStart(void) { unsupported("main_surfaceLayoutTraceStart"); }
 size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) { unsupported("main_surfaceLayoutTraceStop"); }
 void releaseCaptureNewWindow(void) { unsupported("releaseCaptureNewWindow"); }
-void scheduleCaptureOpen(long windowNumber, bool display, uintptr_t context) { unsupported("scheduleCaptureOpen"); }
-void scheduleCaptureStart(const char *directory, double gap, double seconds, int frames, uint64_t token, uintptr_t context) {
-    unsupported("scheduleCaptureStart");
-}
-void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) { unsupported("scheduleCaptureStop"); }
 void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupported("scheduleCaptureWaitNewWindow"); }
 
 // host_api_clipboard.h
