@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1788: 개발 지침은 외부 library의 변경을 용도마다 patch branch 하나와, manifest가 그 release tag를 고정하는 merge branch 하나를 둔 fork에서 하고, upstream에 pull request를 보내지 않도록 정한다.
 - F1786: 개발 지침은 규칙을 따르기 전에 그 이유를 확인하게 하고, 기록이 지시를 자기 말로 적도록 정한다.
 - F1783: checklist 시험 fixture의 active 항목이 남은 일을 적는다. kit 0.0.21이 이를 요구한다.
 - F1780: core는 kit 0.0.21을 고정한다. 그 checklist check는 남은 일이 없는 active 항목을 거부한다. 이로써 F1729가 완료된다.

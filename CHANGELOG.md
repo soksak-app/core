@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1788: The development guidance states that a change to an external library is made in a fork with one patch branch per purpose and one merged branch whose release tag the manifest pins, and sends no pull request to the upstream.
 - F1786: The development guidance requires the reason of a rule to be confirmed before it is followed and states that a record words an instruction in its own terms.
 - F1783: The active items of the checklist test fixtures state their remaining work, which the kit 0.0.21 requires.
 - F1780: Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work; this completes F1729.
