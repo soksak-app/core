@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	workbench "github.com/soksak-app/core/packages/workbench-mygo/src"
 )
 
 // homeButtonNode returns the first button with label in tree order.
@@ -61,13 +63,61 @@ func buttonInkRuns(f *shellFixture, button ui.ElementNode) [][2]float32 {
 	return runs
 }
 
+// labelBearing returns the distance, in DIPs, from the start of the box of label to its first ink, and the width of its ink, when the
+// label is drawn alone at x 0 in the font stack and the size given, fg on bg, and its ink is read as buttonInkRuns reads it. The first
+// glyph of a label starts its ink after its left side bearing, which the font gives and the design does not state: on Linux the ink
+// of the label of the open folder button starts 1 point into its box and that of the new project button at its start.
+func labelBearing(f *shellFixture, label, font string, size float32) (float32, float32) {
+	f.t.Helper()
+	palette := f.palette()
+	tester := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Size(400, 40).Background(palette.Bg).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, label).SingleLine().Font(font).FontSize(size).TextColor(palette.Fg)
+		})
+	}, 400, 40)
+	tester.Frame()
+	img := tester.Image()
+	bg := img.RGBAAt(399, 1)
+	diff := func(a, b uint8) int {
+		if a > b {
+			return int(a - b)
+		}
+		return int(b - a)
+	}
+	first, last := -1, -1
+	for px := 0; px < 400; px++ {
+		for py := 0; py < 40; py++ {
+			if c := img.RGBAAt(px, py); diff(c.R, bg.R)+diff(c.G, bg.G)+diff(c.B, bg.B) > 90 {
+				if first < 0 {
+					first = px
+				}
+				last = px
+				break
+			}
+		}
+	}
+	if first < 0 {
+		f.t.Fatalf("the label %s draws no ink alone", label)
+	}
+	return float32(first), float32(last + 1 - first)
+}
+
 // TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel checks each action button of the home (docs/design/settings-projects-plugins.html, .ln-acts): the icon
 // of the declared size act-icon stands at the button's padding space-3, and the label starts the declared gap home-acts-gap after it.
-// The icon is decorative for assistive technology, so the check reads its ink in the frame.
+// The icon is decorative for assistive technology, so the check reads its ink in the frame. The ink of the label starts at the start
+// of its box and the left side bearing of its first glyph, which labelBearing measures in the font and at the size of the label: the
+// font stack of the font setting, and the control text size of the size setting.
 func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {
 	f, _, _ := homeOfTwoProjects(t)
 	chrome := declaredChrome(t)
 	iconSize, gap, pad := chrome["act-icon"], chrome["home-acts-gap"], chrome["space-3"]
+	catalog, err := workbench.ReadSettingsCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := status[map[string]any](t, f, "core.settings")["values"].(map[string]any)
+	font := catalog.Stack(values["font"].(string))
+	size := float32(values["size"].(float64)) * chrome["text-control-at-base"] / chrome["text-base"]
 	for _, label := range []string{"새 프로젝트", "폴더 열기", "git 저장소 가져오기"} {
 		button, ok := homeButtonNode(f.tester.ElementTree(), label)
 		if !ok {
@@ -79,13 +129,18 @@ func TestTheHomeActionButtonsDrawTheirIconBeforeTheLabel(t *testing.T) {
 			continue
 		}
 		iconStart, iconEnd := runs[0][0], runs[0][1]
-		labelStart := runs[1][0]
+		labelStart, labelInk := runs[1][0], runs[len(runs)-1][1]-runs[1][0]
 		if iconStart < pad-0.5 || iconEnd > pad+iconSize+0.5 {
 			t.Errorf("the first ink of %s spans %v to %v, want the icon inside %v to %v", label, iconStart, iconEnd, pad, pad+iconSize)
 			continue
 		}
-		if want := pad + iconSize + gap; labelStart < want-1 || labelStart > want+1 {
-			t.Errorf("the label of %s starts at %v, want %v after the icon", label, labelStart, want)
+		bearing, alone := labelBearing(f, label, font, size)
+		if labelInk < alone-1 || labelInk > alone+1 {
+			t.Errorf("the ink of the label %s is %v wide in the button and %v alone at %v points: the button draws another font or size", label, labelInk, alone, size)
+			continue
+		}
+		if want := pad + iconSize + gap; labelStart-bearing < want-1 || labelStart-bearing > want+1 {
+			t.Errorf("the box of the label %s starts at %v (its ink at %v, %v after the box), want %v after the icon", label, labelStart-bearing, labelStart, bearing, want)
 		}
 	}
 }
