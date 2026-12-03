@@ -186,6 +186,7 @@ packages/host/mygo/
 
 두 호스트의 `platform/darwin/ui_queue.go`와 `ui_queue.rs`는 프레임워크 이벤트 잠금 밖의 네이티브 메인 큐 실행을 제공한다. 표면 커밋과 취소는 이 경계에서 실행한다.
 - Go와 Rust 파일 중 같은 역할을 하는 파일은 같은 이름을 쓴다.
+- 공유 native library는 package 하나다. 그 root는 계약, 곧 host API 선언과 공유 header를 담고, 그 구현은 자기 `platform/darwin/`과 `platform/linux/` 아래에 있다. Go와 Rust language host library와 framework adapter의 `src/platform/<os>/` 폴더는 그 library에 bind하며 두 언어에서 같은 이름의 파일을 담는다([Linux 상태](#linux-상태)).
 
 ## 플랫폼 선택
 
@@ -246,13 +247,35 @@ AppKit 이 창 자신의 단추를 소유한다. 제목줄 높이가 AppKit 이 
 
 단추를 페이지 쪽 뷰로 옮기면 제목이나 녹화 표시가 바뀔 때 AppKit 이 되찾아 갔고, 창 이동·크기 변경 48회당 한 번꼴로 단추가 사라지거나 제목줄 자리에 있는 프레임이 화면에 나왔다. 제목줄 높이는 도구막대에서 오지 않는다. 항목이 없는 unified compact 도구막대는 제목줄을 40pt 로 고정하므로, 프레임 배율이 키운 첫 행에서 단추가 가운데를 벗어난다.
 
-## Wayland 한계
+## X11 display
 
-Wayland에서 client는 toplevel을 배치하거나 focus할 수 없다. 둘 다 compositor가 정하고, GDK의 `set_accept_focus`와 `set_focus_on_map`은 거기서 아무 일도 하지 않는다. 둘 중 하나가 필요한 연산은 `<operation> is not implemented on wayland`를 반환하고, 둘 중 하나가 필요한 창 검사는 X11에서 실행한다. page 입력에는 둘 다 필요 없다. X11과 Wayland에서 host는 process 안에서 `GdkEvent` 값을 만들어 `gtk_main_do_event`에 주며, XTEST를 쓰지 않고 실제 pointer를 움직이지 않는다.
+Linux host는 X11 display에서 실행된다. Xorg server, Wayland session 안의 XWayland, 또는 창 검사용 Xvfb다. tao, Wails, mygo는 `gtk_init`을 스스로 부르므로, 각 application은 framework가 GTK를 초기화하기 전에 `gdk_set_allowed_backends("x11")`로, 또는 application이 자기 environment에 설정하는 `GDK_BACKEND=x11`로 GDK의 X11 backend를 고른다. 각 framework가 자기 `gtk_init` 앞에 application이 backend를 고를 지점을 남기는지는 검증되지 않았다. GPUI는 `WAYLAND_DISPLAY`가 설정되어 있으면 Wayland를 고르므로, gpuikit application은 X11만 담은 windowing mode로 GPUI를 시작한다. 공유 native library의 Linux 구현은 시작할 때 기본 `GdkDisplay`가 `GdkX11Display`인지 확인하고, 아니면 찾은 display type을 적은 오류로 실패한다.
+
+이유: 가려진 창의 capture(XComposite), 창 배치(`gtk_window_move`), 쌓임 순서(root window의 `XQueryTree`, `gdk_window_raise`, `gdk_window_lower`), 창 번호(XID), mouse button 감시(XInput2 raw event)는 X11 client에만 있다. Wayland에서는 compositor가 toplevel을 배치하고 focus하며, capture에는 사람이 답하는 dialog가 딸린 ScreenCast portal이 필요하다. 창 검사는 Xvfb에서 실행되므로 Wayland용 두 번째 경로는 어느 검사도 실행하지 않는 capture, 배치, 쌓임 code를 담게 되고, 기준은 그것을 강제하는 검사로만 유지된다. wry는 X11에서만 foreign window 안에 child web view를 만들므로 gpuikit host에는 Wayland 경로가 없다. Wayland session의 GTK3 application은 기본으로 GDK의 Wayland backend를 받으므로 library의 모든 X11 호출이 X11이 아닌 display에 작용하게 된다. 그래서 선택은 명시적이고, X11이 아닌 display는 시작할 때의 오류다.
+
+page 입력에는 window server가 필요 없다. host는 process 안에서 `GdkEvent` 값을 만들어 `gtk_main_do_event`에 주며, XTEST를 쓰지 않고 실제 pointer를 움직이지 않는다. toplevel에 준 합성 focus 변경(`in`이 true인 `GDK_FOCUS_CHANGE`)은 window manager 없이 page를 focus 상태로 만들고, 합성 button press와 release, 또는 keymap에서 그 `keyval`의 `hardware_keycode`를 가진 key press와 release는 WebKitGTK 4.1 web view의 page에 `isTrusted`가 true인 `pointerdown`과 `click`, 또는 `keydown`으로 도착한다.
 
 ## Linux 상태
 
-Linux에서 네 application이 빌드된다. `make build-wailsv3`, `make build-tauriv2`, `make build-mygo`, `make build-gpuikit`은 frontend를 담은 executable `target/debug/sok-<host>`를 빌드하고, `make install`은 macOS만 빌드하는 package를 준비하지 않는다. Linux 빌드는 Tauri와 wry에 GTK 3와 WebKitGTK 4.1을, Wails v3에 그 기본인 GTK 4와 WebKitGTK 6.0을, GPUI에 X11과 Wayland library를 쓴다. Linux 구현이 없는 platform interface의 각 operation은 owner의 Linux module(`src/platform/linux/`)에서 `<operation> is not implemented on linux`를 돌려주므로, 시작에 그런 operation이 필요한 application은 그 오류로 시작에서 실패한다([규칙](#규칙)). [Linux host proposal](../plans/linux-host.ko.md)이 그것을 대체할 구현을 정한다. `make check-linux-build`는 Linux host에서 host, framework adapter, application을 Linux용으로 compile한다.
+Linux에서 네 application은 GTK 3, WebKitGTK 4.1(`webkit2gtk-4.1`), X11(GDK X11, Xlib, XComposite, XDamage, XInput2)과 GLib, GIO 위의 C로 된 공유 native library 하나로 host platform operation을 구현한다. application은 macOS library를 쓰는 방식 그대로 이것을 쓴다. Rust language host library는 pkg-config로 link하고, Go language host library는 `gtk3` build tag로 build하는 Wails를 위해 cgo로 bind하며, mygo framework adapter는 purego로 그 shared object를 load한다. Go와 Rust host library의 `src/platform/linux/` 폴더는 그 `src/platform/darwin/` 폴더처럼 두 언어에서 같은 파일 이름을 가진 library binding이다([규칙](#규칙)).
+
+GTK 3와 WebKitGTK 4.1의 이유:
+
+- toolkit은 framework가 정한다. Tauri가 쓰고 gpuikit host가 web view를 만들 때 쓰는 tao와 wry에는 GTK 3 build만 있다. wry 0.57은 `gtk` 0.18과 `webkit2gtk` 2.0.2에 의존하고, 이들은 `gtk+-3.0`과 `webkit2gtk-4.1`을 link한다. mygo는 `libgtk-3.so.0`과 `libwebkit2gtk-4.1.so.0`을 load한다. Wails는 기본으로 GTK 4와 WebKitGTK 6.0을, `gtk3` build tag로 GTK 3와 WebKitGTK 4.1을 build한다. Linux host는 Wails v3.1.0을 `gtk3` build tag로 쓴다. 그 release에서 constraint `linux && cgo && gtk3`와 pkg-config package `gtk+-3.0`, `webkit2gtk-4.1`을 가진 `linux_cgo_gtk3.go`는 fork의 patch가 아니라 upstream code이며, v3.2.0 nightly build도 `gtk3` build의 파일을 여전히 담는다. toolkit 하나가 네 application에 library 하나를 준다. GTK 3와 GTK 4는 widget, event, drawing interface가 다르므로 GTK 3 library는 Wails의 GTK 4 build를 맡을 수 없다.
+- GTK 4에는 process 안에서 입력 event를 만드는 공개 방법이 없고, 입력이 Wails를 GTK 4 단독으로 build하지 않는 이유다. GTK 4는 `GdkEvent`의 constructor를 export하지 않는다. `gdk_display_put_event`는 system이 전달한 event를 다시 queue에 넣기만 한다. `gtk_im_context_filter_key`는 key를 input method에만 주며, input method는 text를 commit하고 `keydown`이나 `pointerdown`을 전달하지 않는다. WebKit automation은 remote inspector와 WebDriver client를 통해 automation session이 만든 web view에서만 event를 합성하므로 framework의 main web view, host widget, gpuikit은 빠지며, WebKitGTK는 그 합성 함수를 하나도 export하지 않는다. 창에 X event를 보내는 것(`XSendEvent`), AT-SPI device event, uinput, libei는 process 밖에서 오는 입력이고, host의 입력은 그것을 배제한다.
+- WebKitGTK 4.1은 유지된다. WebKit은 GTK 4 option이 꺼져 있으면 4.1 API를 build하고, WebKitGTK 2.54는 새 interface를 GTK 4 API에만 더한다.
+- 어떤 fork도 Wails의 GTK 3 build를 싣지 않는다. upstream 문서는 `gtk3` build를 legacy라 하고 그 제거를 알리지만, release된 code는 그것을 유지한다. upstream이 제거한 backend를 유지하는 patch에는 fork rule이 요구하는, fork를 없애는 upstream release가 없다. 그러므로 이 repository가 upgrade하는 Wails release에 `gtk3` build가 없거나 WebKitGTK release가 4.1 API를 제거하면 이 결정을 다시 연다. 그때의 선택지는 GTK 3 library 옆의 Wails용 GTK 4 library, 또는 tao, wry, mygo가 GTK 4 build를 가진 뒤 모든 application의 GTK 4다.
+
+각 언어의 구현 대신 C로 된 공유 library 하나를 쓰는 이유: GTK와 WebKitGTK는 C interface이므로 각 언어에 C binding이 필요하다. mygo application은 `CGO_ENABLED=0`으로 build하고 purego로 native code를 load하므로, Go 구현은 Wails의 cgo build 옆에서 purego로 GTK를 bind하게 된다. C 구현 하나는 약 220개 operation과 그 시험의 두 사본을 피한다. GTK 3의 Rust binding(gtk3-rs)은 repository가 archived 상태라고 보고되며, 유지되는 library 규칙은 새 code에 그것을 거부한다. 그 보고는 확인되지 않았다. Windows는 Go와 Rust가 Win32를 직접 부르므로 언어마다 구현을 둔다.
+
+gpuikit host는 나머지 셋과 다르다. GPUI는 x11rb로 X11 창을 그리고, host는 `GtkWindow`를 소유하지 않는다.
+
+- Web view: host는 wry child web view를 GPUI 창에 둔다. wry 0.57은 Xlib window handle로만 child web view를 만들고 GPUI는 Xcb window handle을 주므로, `new_as_child`는 그것을 `UnsupportedWindowHandle`로 거부한다. child web view는 Xcb handle을 받는 wry fork의 patch branch(같은 XID이며, wry는 자기 Xlib display를 연다)를 통해, 그 이유와 그것을 없애는 upstream release를 manifest에 적고, 또는 window id를 직접 받아 wry 없이 web view를 만드는 공유 native library를 통해 GPUI 창의 X window id를 받는다. host가 둘 중 어느 것을 쓰는지는 정해지지 않았다.
+- GPU backend: GPUI는 Vulkan과 GL backend로 wgpu instance를 만든다. Linux 검사 환경은 검사가 쓰는 GPU backend 하나, Mesa Vulkan software driver(lavapipe) 또는 Mesa의 GL 경로를 선언한다. Xvfb에서 둘 중 어느 것이 GPUI를 그리는지는 측정되지 않았다.
+- 입력: GPUI는 x11rb로 X 입력을 읽으므로 공유 native library의 GTK event는 GPUI가 그리는 content에 도착하지 않는다. gpuikit framework adapter는 GPUI의 `Window::dispatch_event`와 `PlatformInput`으로 process 안에서 그 content에 입력을 전달하고, 공유 native library는 GTK widget과 web view에만 입력을 전달한다.
+- Event loop: GPUI는 calloop event loop를 실행한다. GTK의 GLib main context는 그 안에서 calloop event source, 곧 `g_main_context_query`가 주는 file descriptor와 그 뒤의 `g_main_context_check`, `g_main_context_dispatch`로 실행되며, wry처럼 loop 옆에서 `gtk::main_iteration_do`를 부르는 polling으로 실행되지 않는다.
+
+현재 상태: Linux host에서 `make check-linux-build`는 default와 diagnostic build에서 Go language host library와 Wails, mygo framework adapter를 compile하고, Rust language host library, Tauri framework adapter, Tauri application을 check하며, Wails와 mygo application을 build한다. gpuikit crate는 compile하지 않고, Wails adapter와 application을 `gtk3` build tag로 GTK 3와 WebKitGTK 4.1에 대해 compile한다. Wails 의존은 v3.1.0이 아니라 v3.0.0-beta.27에 기반한 fork release `v3.0.0-beta.27-soksak.1`이다. `make build-wailsv3`, `make build-tauriv2`, `make build-mygo`, `make build-gpuikit`은 `native/darwin`으로 macOS application을 build하며 Linux에서는 아무것도 build하지 않는다. `make install`은 macOS만 build하는 package를 준비하지 않는다. 공유 native library에는 Linux 구현이 없고, macOS library `native/darwin`은 `platform/<os>/`를 가진 package 밖의 폴더이며 `scripts/check-platform-files.mjs`가 그것을 건너뛴다. Rust language host library는 Linux에서 `no platform implementation is registered`를 돌려주고, Go language host library에는 `platform/linux` 폴더가 없으며 `platform.Current()`가 같은 오류를 돌려주고, Tauri와 gpuikit framework adapter는 자기 `src/platform/linux/`에서 `<operation> is not implemented on linux`를 돌려주므로, 시작에 그런 operation이 필요한 application은 그 오류로 시작에서 실패한다([host 명세 규칙](#규칙)). [Linux host proposal](../plans/linux-host.ko.md)은 각 operation 묶음의 Linux mechanism에 대한 보류 중인 제안을 담는다.
 
 ## Windows 상태
 

@@ -384,15 +384,18 @@ check-windows-build: copy-sok-json
 	@echo "PASS: mygo diagnostics framework adapter for windows/$(WINDOWS_GOARCH)"
 
 # Compiles the hosts, the framework adapters and the applications for Linux in the default build and the diagnostic build. The Rust
-# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. An operation without a Linux
+# crates link the system libraries of Linux (GTK and WebKitGTK), so the target runs on a Linux host. Wails builds with the gtk3 build
+# tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do (docs/spec/hosts.md#linux-state). An operation without a Linux
 # implementation compiles to its "not implemented on linux" error (docs/spec/hosts.md#linux-state). The applications embed the core
 # frontend at compile time, so it is staged.
 check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-frontend-mygo
 	@test "$$(uname -s)" = Linux || { echo "check-linux-build links the system libraries of Linux and runs on a Linux host, not on $$(uname -s)" >&2; exit 1; }
 	@for package in go wailsv3 mygo; do \
-	  for tags in '' diagnostics; do \
-	    echo "START: $$package host go build GOOS=linux $${tags:+-tags $$tags}"; \
-	    (cd packages/host/$$package && GOOS=linux go build $${tags:+-tags $$tags} ./src/...) || exit 1; \
+	  toolkit=; if [ "$$package" = wailsv3 ]; then toolkit=gtk3; fi; \
+	  for diagnostic in '' diagnostics; do \
+	    tags=$$(echo $$toolkit $$diagnostic); \
+	    echo "START: $$package host go build GOOS=linux $${tags:+-tags \"$$tags\"}"; \
+	    (cd packages/host/$$package && GOOS=linux go build $${tags:+-tags "$$tags"} ./src/...) || exit 1; \
 	    echo "PASS: $$package host for linux $${tags:+with $$tags}"; \
 	  done; \
 	done
@@ -404,8 +407,8 @@ check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-
 	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application with its tests for linux"
-	@echo "START: Wails application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\""
-	@GOOS=linux go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "START: Wails application GOOS=linux go build -tags \"gtk3 $(WAILS_DEBUG_TAGS)\""
+	@GOOS=linux go build -C apps/wailsv3 -tags "gtk3 $(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"
 	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
 	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src

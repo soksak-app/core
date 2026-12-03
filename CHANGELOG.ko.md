@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-1: 명세는 Linux 결정을 적는다. 네 application을 위한 GTK 3, WebKitGTK 4.1, X11 위의 공유 native library 하나이며, `make check-linux-build`는 Wails를 `gtk3` build tag로 build한다.
 - F1798-19: mygo workbench의 plugin page test는 F1790 이후 registry index처럼 plugin dependency를 그 package로 적는다.
 - F1798-18: GPUI와 Tauri adapter의 launch activation test는 adapter trait이 platform code를 둔 곳을 읽는다.
 - F1798-16: make 명령의 macOS minimum 검사는 macOS용 build만 판정하고, `make check-linux-build`의 application build는 `GOOS=linux`를 명시한다.
