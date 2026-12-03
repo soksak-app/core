@@ -5,3 +5,8 @@ mod unsupported;
 
 /// The Windows implementation.
 pub struct Windows;
+
+/// Returns the Windows implementation.
+pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
+    std::sync::Arc::new(Windows)
+}

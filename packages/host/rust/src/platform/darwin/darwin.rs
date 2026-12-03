@@ -102,7 +102,7 @@ mod shapes;
 mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
-pub(crate) use standard_error::end_on_exception;
+pub use standard_error::end_on_exception;
 #[path = "secret.rs"]
 mod secret;
 #[cfg(all(test, feature = "diagnostics"))]
@@ -118,8 +118,10 @@ mod webview;
 mod window;
 
 /// Releases the native facts of a window facts read that was dropped unfinished.
-pub(super) fn release_window_facts(read: &mut super::WindowFactsRead) {
-    window::release_facts(read);
+impl Drop for super::WindowFactsRead {
+    fn drop(&mut self) {
+        window::release_facts(self);
+    }
 }
 #[cfg(feature = "diagnostics")]
 #[path = "window_objects.rs"]
@@ -163,6 +165,11 @@ unsafe impl objc2::Encode for NSRect {
 
 /// The macOS platform implementation.
 pub struct Darwin;
+
+/// Returns the macOS implementation.
+pub fn current() -> Result<&'static dyn Platform, String> {
+    Ok(&Darwin)
+}
 
 impl CoreRootHost for Darwin {
     fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {

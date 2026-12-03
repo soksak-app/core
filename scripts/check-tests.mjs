@@ -153,7 +153,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Go repeat inputs", "js-ts", ["scripts/go-repeat-inputs.mjs"], ["scripts/test/go-repeat-inputs.test.mjs"], { sharedTests: true }),
   lane("Temporary folders of runs", "js-ts", ["scripts/temporary-folder.mjs"], ["scripts/test/temporary-folder.test.mjs"]),
   lane("fixture registry", "js-ts", ["scripts/fixture-registry.mjs"], ["scripts/test/fixture-registry.test.mjs", "scripts/test/fixtures/fixture-registry/**/*"], { testExtensions: new Set([".mjs", ".json", "worker"]) }),
-  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/soksak-scripts.test.mjs"], { sharedTests: true }),
+  lane("platform boundary audit", "js-ts", ["scripts/check-platform-files.mjs"], ["scripts/test/check-platform-files.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
@@ -8711,7 +8711,7 @@ const FEATURE_LINKS = [
       { file: "scripts/fixture-registry.mjs", symbol: "platform = releasePlatform()" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "scripts/test/platform.test.mjs", id: "evidence dispatch refuses unsupported and unknown process platforms explicitly" },
       { file: "scripts/test/platform.test.mjs", id: "metadata-only evidence remains importable on a platform without process lookup" },
       { file: "scripts/test/platform.test.mjs", id: "release platform keys match declared operating systems and architectures" },
@@ -10167,7 +10167,7 @@ const FEATURE_LINKS = [
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
       { file: "scripts/test/test-kinds.test.mjs", id: "every script of the e2e package that drives an application is run by a root target of its kind" },
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestAChromeNumberThatIsNotDeclaredIsRefusedWithItsName" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryChromeNameThatASourceReadsIsDeclared" },
       { file: "packages/workbench-mygo/tests/declarations_test.go", id: "TestEveryThemeHoldsTheShapeThatItsPreviewReads" },
@@ -10255,7 +10255,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/fallbacks.test.mjs", id: "the repository states a reason for every default and discarded error in product code" },
       { file: "scripts/test/event-sources.test.mjs", id: "the repository passes the event source check of its enabled rules and prints every pending rule with its item and count" },
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust host reports a failed volume UUID read as errno <n> or the system error text without a value of its own, and the tests of the macOS folder identity sit under platform/darwin/, so the default, event source and platform file checks pass.",
     levels: ["unit"],
@@ -22006,10 +22006,10 @@ const FEATURE_LINKS = [
   {
     id: "F1248",
     implementation: [
-      { file: "packages/host/rust/tests/support/platform/platform.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
+      { file: "packages/host/rust/tests/support/platform/darwin/installation.rs", symbol: "pub const SIDECAR_OS: &str = \"darwin\";" },
     ],
     tests: [
-      { file: "scripts/test/soksak-scripts.test.mjs", id: "platform audit finds no selectors outside platform directories" },
+      { file: "scripts/test/check-platform-files.test.mjs", id: "platform audit finds no selectors outside platform directories" },
     ],
     expected: "The Rust surface test fixture reads the sidecar OS key from platform/<os>/ and no cfg of the fixture selects it, so the platform audit reports no selector outside platform directories.",
     levels: ["unit"],

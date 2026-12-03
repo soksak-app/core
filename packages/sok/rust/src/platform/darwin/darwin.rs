@@ -19,6 +19,11 @@ mod process_wait_signal_test;
 /// The macOS implementation.
 pub struct Darwin;
 
+/// Returns the macOS implementation.
+pub(crate) fn native() -> std::sync::Arc<dyn super::Platform + Send + Sync> {
+    std::sync::Arc::new(Darwin)
+}
+
 impl Connection for UnixStream {
     fn try_clone(&self) -> Result<Box<dyn Connection>, String> {
         let stream = UnixStream::try_clone(self)

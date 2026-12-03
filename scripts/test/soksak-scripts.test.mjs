@@ -17,7 +17,6 @@ import test from "node:test";
 import { BREAKS } from "../../packages/soksak/scripts/breaks.mjs";
 import { find as findReleaseMarkers } from "../check-release.mjs";
 import { FRAMEWORK_TABLE, LANGUAGE_TABLE, auditHostPairs, findUnimplementedMarkers, findUndecodedCommandArguments } from "../check-host-files.mjs";
-import { auditPlatformSource } from "../check-platform-files.mjs";
 import { GATE_SOURCES } from "../check-boundaries.mjs";
 import { auditUnboundNames, auditE2ESource, auditedSources } from "../check-app-tests.mjs";
 import { untilFolderState } from "@soksak/window-check/folder-wait.mjs";
@@ -942,42 +941,3 @@ test("release marker scanner finds capture code in an executable without symbols
   assert.match(errors[0], /window capture/);
 });
 
-test("platform audit finds no selectors outside platform directories", { timeout: TREE_AUDIT_LIMIT_MS }, async () => {
-  const result = await run(node, [join(root, "scripts/check-platform-files.mjs")]);
-  const output = `${result.stdout}\n${result.stderr}`;
-  assert.equal(result.code, 0, output);
-  assert.match(output, /Platform checks passed: \d+ files/);
-});
-
-test("platform audit permits direct runtime metadata but rejects all other selectors", { timeout: 2000 }, () => {
-  assert.deepEqual(auditPlatformSource("packages/workbench/benchmark/declared-ui.mjs",
-    `function environment() { return { packageVersion, platform: process.platform, arch: process.arch }; }`), []);
-  assert.deepEqual(auditPlatformSource("packages/workbench/test/declared-ui-benchmark.test.mjs",
-    `assert.equal(result.environment.platform, process.platform);`), []);
-  assert.deepEqual(auditPlatformSource("packages/workbench/benchmark/other.mjs",
-    `assert.equal(result.environment.platform, process.platform);`), [
-    "packages/workbench/benchmark/other.mjs:1: Node process.platform outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("packages/workbench/benchmark/other.mjs",
-    `function other() { return { platform: process.platform }; }`), [
-    "packages/workbench/benchmark/other.mjs:1: Node process.platform outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("packages/workbench/benchmark/other.mjs",
-    `if (process.platform === 'darwin') useNativePath();`), [
-    "packages/workbench/benchmark/other.mjs:1: Node process.platform outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("packages/workbench/test/implementation.test.mjs",
-    `if (process.platform === 'darwin') useNativePath();`), [
-    "packages/workbench/test/implementation.test.mjs:1: Node process.platform outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("scripts/test/bundle-preparation.test.mjs",
-    `test('darwin case', { skip: process.platform !== 'darwin' });`), [
-    "scripts/test/bundle-preparation.test.mjs:1: Node process.platform outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("packages/sok/rust/tests/process_wait_test.rs",
-    '#[cfg(target_os = "macos")]'), [
-    "packages/sok/rust/tests/process_wait_test.rs:1: Rust OS cfg outside platform/<os>/",
-  ]);
-  assert.deepEqual(auditPlatformSource("scripts/test/soksak-scripts.test.mjs",
-    `const example = '#[cfg(target_os = "macos")] process.platform';`), []);
-});
