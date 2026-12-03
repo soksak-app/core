@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-20-8: Linux test `frame_clock_presentation_test`가 Xvfb에서 toplevel frame clock의 `after-paint`가 WebKitWebView의 DOM change를 보이는지 측정한다. rendering update가 진행 중일 때 시작한 change에서는 script reply 후 두 개의 `after-paint`가 이전 color를 보이므로, Linux host의 presentation wait는 WebKit fork patch가 주는 다음 presentation update의 끝을 필요로 한다.
 - F1798-20-2: 공유 native library는 root에 host API 선언과 공유 header를, `src/platform/darwin/`에 macOS 구현을 둔 package `packages/native`다. Process identity library는 같은 배치에 npm 이름이 바뀌지 않은 `packages/process-identity`다. `scripts/check-platform-files.mjs`는 두 package를 검사하며 `platform/<os>/` 밖의 Objective-C source와 C 파일의 OS include와 OS 조건을 보고한다.
 - F1798-17: fixture registry build와 test runner가 지울 수 없는 폴더의 test는 모든 user에 대해 폴더를 잠근다. 쓰기 권한이 없는 mode를 주고, mode가 막지 않는 user에게는 immutable attribute를 설정하므로 두 test가 uid 0에서 통과한다.
 - F1798-20-1: 명세는 Linux 결정을 적는다. 네 application을 위한 GTK 3, WebKitGTK 4.1, X11 위의 공유 native library 하나이며, `make check-linux-build`는 Wails를 `gtk3` build tag로 build한다.

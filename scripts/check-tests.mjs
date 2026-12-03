@@ -50,7 +50,10 @@ const MATRIX = [
   lane("CI workflows", "workflow", [".github/workflows/*.yml"], ["scripts/test/workflows.test.mjs", "scripts/test/test-kinds.test.mjs"], { testLanguage: "js-ts" }),
   lane("CI toolchain setup actions", "workflow", [".github/actions/setup-*/action.yml"], ["scripts/test/workflow-setup.test.mjs"], { testLanguage: "js-ts" }),
   lane("Rust workspace release profile", "build", ["Cargo.toml"], ["scripts/test/rust-release-profile.test.mjs"], { testLanguage: "js-ts" }),
-  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs"], { testLanguage: "js-ts" }),
+  // frame_clock_presentation_test measures the after-paint signal of GTK 3 and WebKitGTK 4.1 and tests no source of this
+  // repository: the Makefile of the package builds it and runs it with the Linux tests under Xvfb, and its result decides how the
+  // presentation wait of the Linux host ends.
+  lane("native library build and pkg-config", "build", ["packages/native/Makefile"], ["scripts/test/native-pkgconfig.test.mjs", "scripts/test/native-architecture.test.mjs", "packages/native/tests/platform/linux/frame_clock_presentation_test.c"], { testLanguage: "js-ts", testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
   lane("workspace audit scripts", "js-ts", [
     "scripts/check-app-tests.mjs",
     "scripts/check-e2e-host-parity.mjs",

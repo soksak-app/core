@@ -691,7 +691,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   signals_test \
   x11_display_test \
   unsupported_test \
-  host_api_symbols_test
+  host_api_symbols_test \
+  frame_clock_presentation_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@

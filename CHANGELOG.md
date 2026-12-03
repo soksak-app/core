@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-20-8: The Linux test `frame_clock_presentation_test` measures under Xvfb whether the `after-paint` of the toplevel frame clock shows a DOM change of a WebKitWebView; when the change starts while a rendering update is in flight, two `after-paint` signals after the script reply show the earlier color, so the presentation wait of the Linux host needs the end of the next presentation update from a patch of the WebKit fork.
 - F1798-20-2: The shared native library is the package `packages/native`, with the host API declaration and the shared headers at its root and the macOS implementation in `src/platform/darwin/`; the process identity library is `packages/process-identity` with the same layout and its unchanged npm name; `scripts/check-platform-files.mjs` checks both packages and reports Objective-C sources, OS includes and OS conditions of C files outside `platform/<os>/`.
 - F1798-17: The tests of a folder that the fixture registry build and the test runner cannot remove lock the folder for every user: a mode without write permission, and the immutable attribute for a user that the mode does not stop, so both pass under uid 0.
 - F1798-20-1: The specification states the Linux decision: one shared native library on GTK 3, WebKitGTK 4.1 and X11 for the four applications, and `make check-linux-build` builds Wails with the `gtk3` build tag.
