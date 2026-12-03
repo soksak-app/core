@@ -7,26 +7,13 @@ use crate::framework::PlatformWebview;
 use serde_json::Value;
 
 use super::super::{
-    DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation, ImageReleased, Insets,
+    DOMOverlay, DocumentOptions, Frame, Handle, ImagePresentation, ImageReleased, Insets,
     ProcessFootprint, Raster, WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn window_color_space(_window: Handle) -> Result<Value, String> {
-    missing("window color space")
-}
-
-pub fn fullscreen(
-    _window: Handle,
-    _on: bool,
-    _done: Box<dyn Fn(super::super::FullscreenResult, String)>,
-) -> Result<(), String> {
-    missing("full screen")
 }
 
 pub fn hold_dialogs(
@@ -45,10 +32,6 @@ pub fn answer_dialog(
     answered: Box<dyn FnOnce(Result<(), String>) + Send>,
 ) {
     answered(missing("dialog answer"))
-}
-
-pub fn hit(_window: Handle, _x: f64, _y: f64) -> Result<Hit, String> {
-    missing("window hit testing")
 }
 
 pub fn place_webview(
@@ -362,20 +345,8 @@ pub fn dock_select(_title: &str) -> Result<(), String> {
     missing("Dock menu")
 }
 
-pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
-    missing("window refresh rate")
-}
-
 pub fn process_footprint(_pid: u32) -> Result<ProcessFootprint, String> {
     missing("process footprint")
-}
-
-pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
-    missing("window placement")
-}
-
-pub fn screens() -> Result<Value, String> {
-    missing("display list")
 }
 
 pub fn create_image(
@@ -440,14 +411,6 @@ pub fn wait_service_process_end(
 #[cfg(feature = "diagnostics")]
 pub fn input_reference() -> Result<serde_json::Value, String> {
     Err("input reference is not implemented on linux".into())
-}
-
-pub fn raise_window(_window: Handle) -> Result<(), String> {
-    missing("window raise")
-}
-
-pub fn lower_window(_window: Handle) -> Result<(), String> {
-    missing("window lower")
 }
 
 #[cfg(feature = "diagnostics")]

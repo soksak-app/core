@@ -60,7 +60,6 @@ mod unbound {
         native_settled_present_ended(usize);
         native_dialog_requested(usize, c_ulonglong, *mut c_char);
         native_dialog_answered(usize, *mut c_char);
-        native_fullscreen_done(usize, c_int, *mut c_char);
         surface_pressed(usize, *mut c_void);
         surface_point(usize, c_int, f64, f64);
         document_changed(usize, *mut c_char);
@@ -113,7 +112,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     native_sheet_changed: fn(usize) = super::observation::changed;
     native_dialog_requested: fn(usize, c_ulonglong, *mut c_char) = unbound::native_dialog_requested;
     native_dialog_answered: fn(usize, *mut c_char) = unbound::native_dialog_answered;
-    native_fullscreen_done: fn(usize, c_int, *mut c_char) = unbound::native_fullscreen_done;
+    native_fullscreen_done: fn(usize, c_int, *mut c_char) = super::window::fullscreen_done;
     surface_pressed: fn(usize, *mut c_void) = unbound::surface_pressed;
     surface_point: fn(usize, c_int, f64, f64) = unbound::surface_point;
     input_delivered: fn(usize, c_int, *mut super::input::SpInputHeld, usize) = super::input::delivered;

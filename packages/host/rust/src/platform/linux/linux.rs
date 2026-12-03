@@ -148,7 +148,7 @@ impl Platform for Linux {
     }
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String> {
-        unsupported::window_color_space(window)
+        window::color_space(window)
     }
     fn set_main_webview(&self, window: Handle, main: Handle) -> Result<(), String> {
         window::set_main_webview(window, main)
@@ -212,7 +212,7 @@ impl Platform for Linux {
         on: bool,
         done: Box<dyn Fn(FullscreenResult, String)>,
     ) -> Result<(), String> {
-        unsupported::fullscreen(window, on, done)
+        window::fullscreen(window, on, done)
     }
     fn titlebar_height(&self, window: Handle) -> Result<f64, String> {
         window::titlebar_height(window)
@@ -228,7 +228,7 @@ impl Platform for Linux {
         window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-        unsupported::hit(window, x, y)
+        window::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
         window::facts_begin(window)
@@ -240,7 +240,7 @@ impl Platform for Linux {
         window::on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
-        unsupported::window_refresh_rate(window)
+        window::refresh_rate(window)
     }
     fn process_footprint(&self, pid: u32) -> Result<ProcessFootprint, String> {
         unsupported::process_footprint(pid)
@@ -261,16 +261,16 @@ impl Platform for Linux {
         secret::delete_secret(service, account)
     }
     fn move_window(&self, window: Handle, x: f64, y: f64) -> Result<(), String> {
-        unsupported::move_window(window, x, y)
+        window::move_to(window, x, y)
     }
     fn raise_window(&self, window: Handle) -> Result<(), String> {
-        unsupported::raise_window(window)
+        window::raise(window)
     }
     fn lower_window(&self, window: Handle) -> Result<(), String> {
-        unsupported::lower_window(window)
+        window::lower(window)
     }
     fn screens(&self) -> Result<Value, String> {
-        unsupported::screens()
+        window::screens()
     }
     /// A Linux application has no Dock that opens a new window, so it ends when its last window closes.
     fn stays_open_without_windows(&self) -> bool {

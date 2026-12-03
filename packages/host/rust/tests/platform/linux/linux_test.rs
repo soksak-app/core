@@ -44,16 +44,44 @@ fn window_tests() -> Vec<MainTest> {
         ("a_window_is_on_screen_while_it_is_shown", || {
             on_display(window_test::a_window_is_on_screen_while_it_is_shown)
         }),
+        (
+            "the_display_list_holds_the_monitors_of_the_x_server",
+            || on_display(window_test::the_display_list_holds_the_monitors_of_the_x_server),
+        ),
+        ("a_window_moves_and_is_ordered_through_the_library", || {
+            on_display(window_test::a_window_moves_and_is_ordered_through_the_library)
+        }),
+        ("the_hit_test_answers_the_widget_at_the_point", || {
+            on_display(window_test::the_hit_test_answers_the_widget_at_the_point)
+        }),
+        (
+            "a_window_on_a_monitor_without_a_rate_has_no_refresh_rate",
+            || on_display(window_test::a_window_on_a_monitor_without_a_rate_has_no_refresh_rate),
+        ),
+        (
+            "a_full_screen_request_is_answered_through_its_callback",
+            || on_display(window_test::a_full_screen_request_is_answered_through_its_callback),
+        ),
     ]
 }
 
-/// The tests of the window numbers, which exist only in a diagnostic build.
+/// The tests of the window numbers and the colour space, which exist only in a diagnostic build.
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
 fn window_number_tests() -> Vec<MainTest> {
-    vec![(
-        "the_window_numbers_name_the_window_and_its_transient_windows",
-        || on_display(window_test::the_window_numbers_name_the_window_and_its_transient_windows),
-    )]
+    vec![
+        (
+            "the_window_numbers_name_the_window_and_its_transient_windows",
+            || {
+                on_display(
+                    window_test::the_window_numbers_name_the_window_and_its_transient_windows,
+                )
+            },
+        ),
+        (
+            "a_window_on_a_monitor_without_a_profile_has_no_colour_space",
+            || on_display(window_test::a_window_on_a_monitor_without_a_profile_has_no_colour_space),
+        ),
+    ]
 }
 
 /// The tests of the still capture and the recording, which exist only in a diagnostic build.

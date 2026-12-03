@@ -359,7 +359,8 @@ pub struct FrontmostApplication {
     pub pid: i32,
 }
 
-/// How a full screen change ended. The values are those of packages/native/src/platform/darwin/window_fullscreen.h.
+/// How a full screen change ended. The values are those of window_fullscreen.h in packages/native/src/platform/darwin/ and
+/// packages/native/src/platform/linux/.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FullscreenResult {
     /// The transition ended in the asked state, or the window was already in it.
@@ -438,7 +439,8 @@ pub struct Key {
 
 /// The view at a point in window coordinates. chain is the addresses from the leaf view to the content view, and
 /// identifier is the identifier of the leaf view. view_class and view_frame are the actual class and the
-/// content-coordinate frame of that leaf.
+/// content-coordinate frame of that leaf. On Linux chain holds only the web view that contains the point, the view that the host
+/// looks for in it, because the hit result of the native library names that web view and the leaf, not the widgets between them.
 pub struct Hit {
     pub chain: Vec<Handle>,
     pub identifier: String,

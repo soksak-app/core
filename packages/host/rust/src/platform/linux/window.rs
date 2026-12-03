@@ -2,12 +2,12 @@
 //! host_api_webview.h, host_api_capture.h, window_facts.h). A window is the address of its `GtkWindow`, which the framework
 //! adapter gives as the native window.
 
-use std::ffi::{CStr, c_char, c_long, c_void};
+use std::ffi::{CStr, c_char, c_int, c_long, c_void};
 
 use crate::framework::Window;
 use serde_json::Value;
 
-use super::super::{Frame, Handle, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
 
 unsafe extern "C" {
     fn nativeWindowSetMainWebview(window: usize) -> *mut c_char;
@@ -39,6 +39,15 @@ unsafe extern "C" {
         release: extern "C" fn(*mut c_void),
         context: *mut c_void,
     ) -> bool;
+    fn nativeWindowFullscreen(window: usize, on: bool, callback: usize) -> bool;
+    fn main_sp_window_refresh_rate(window: usize) -> c_long;
+    #[cfg(feature = "diagnostics")]
+    fn main_sp_window_color_space_facts(window: usize) -> *mut c_char;
+    fn main_sp_window_hit(window: usize, x: f64, y: f64) -> *mut c_char;
+    fn main_sp_window_move(window: usize, x: f64, y: f64) -> bool;
+    fn main_sp_window_raise(window: usize) -> bool;
+    fn main_sp_window_lower(window: usize) -> bool;
+    fn main_sp_screens() -> *mut c_char;
     fn free(pointer: *mut c_void);
 }
 
@@ -275,4 +284,180 @@ pub fn observe_occlusion(window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(
     // SAFETY: the library refused the observation, so it holds no reference to the context.
     drop(unsafe { Box::from_raw(context as *mut OnScreenChanged) });
     Err("the window occlusion cannot be observed without a window".into())
+}
+
+/// The function that a full screen request answers.
+type FullscreenDone = Box<dyn Fn(FullscreenResult, String)>;
+
+/// Asks the window manager to put the top-level window of window into full screen or to take it out, and calls done once with
+/// the answer (packages/native/src/platform/linux/window_fullscreen.h): the window manager reported the asked state, the request
+/// was refused in its turn (a window that is not shown or is minimized, no window manager that supports
+/// _NET_WM_STATE_FULLSCREEN, or a later request that replaced it), the window closed, or the X server failed a read or the
+/// request.
+pub fn fullscreen(window: Handle, on: bool, done: FullscreenDone) -> Result<(), String> {
+    let context = Box::into_raw(Box::new(done)) as usize;
+    // SAFETY: window is the address of a GtkWindow, and the library answers an accepted request once through
+    // native_fullscreen_done with the context.
+    if unsafe { nativeWindowFullscreen(window, on, context) } {
+        return Ok(());
+    }
+    // SAFETY: the library did not accept the request, so it holds no reference to the context.
+    drop(unsafe { Box::from_raw(context as *mut FullscreenDone) });
+    Err("the window does not support full screen: the handle is not a GtkWindow".into())
+}
+
+/// The callback native_fullscreen_done: the result of a request, whose values are those of FullscreenResult in its order, and
+/// its static message, null for a request that ended in the asked state.
+pub extern "C" fn fullscreen_done(context: usize, result: c_int, message: *mut c_char) {
+    // SAFETY: context is the value that fullscreen passed with Box::into_raw, and the library answers each request once.
+    let done = unsafe { Box::from_raw(context as *mut FullscreenDone) };
+    let message = if message.is_null() {
+        String::new()
+    } else {
+        // SAFETY: the message of a result is a static NUL-terminated text of the library.
+        unsafe { CStr::from_ptr(message) }
+            .to_string_lossy()
+            .into_owned()
+    };
+    let result = match result {
+        0 => FullscreenResult::Done,
+        1 => FullscreenResult::Refused,
+        2 => FullscreenResult::Closed,
+        3 => FullscreenResult::Failed,
+        other => panic!(
+            "native_fullscreen_done delivered the result {other}, which window_fullscreen.h does not declare"
+        ),
+    };
+    done(result, message);
+}
+
+/// The refresh rate (Hz) of the monitor that holds most of the window, or None when the window is on no monitor or the mode of
+/// the monitor reports no rate, a reason that the library writes to the application log.
+pub fn refresh_rate(window: Handle) -> Result<Option<u64>, String> {
+    if window == 0 {
+        return Err("window refresh rate: the window is gone".into());
+    }
+    // SAFETY: window is the address of a GtkWindow.
+    match unsafe { main_sp_window_refresh_rate(window) } {
+        0 => Ok(None),
+        rate if rate > 0 => Ok(Some(rate as u64)),
+        rate => Err(format!(
+            "window refresh rate: the native read answered {rate}"
+        )),
+    }
+}
+
+/// Reads and releases a JSON text of the library whose failure the library wrote to the application log.
+fn logged_facts(text: *mut c_char, what: &str) -> Result<Value, String> {
+    if text.is_null() {
+        return Err(format!(
+            "{what}: the native library read no facts and wrote the reason to the application log"
+        ));
+    }
+    // SAFETY: the library answers a NUL-terminated JSON text.
+    let parsed = serde_json::from_slice(unsafe { CStr::from_ptr(text) }.to_bytes())
+        .map_err(|e| format!("{what}: {e}"));
+    // SAFETY: the text was allocated by the library and is freed once.
+    unsafe { sp_facts_free(text) };
+    parsed
+}
+
+/// {name, iccSHA256} of the ICC profile that a colour manager declares for the monitor of the window, for one diagnostic query.
+#[cfg(feature = "diagnostics")]
+pub fn color_space(window: Handle) -> Result<Value, String> {
+    // SAFETY: window is the address of a GtkWindow.
+    logged_facts(
+        unsafe { main_sp_window_color_space_facts(window) },
+        "window color-space facts",
+    )
+}
+
+/// The widget at window coordinates (x, y). The host looks for a web view in chain, so chain holds the web view that contains the
+/// point, which the library answers as view, and is empty when no web view contains it; the leaf is the deepest mapped widget at
+/// the point (window_facts.h).
+pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
+    // SAFETY: window is the address of a GtkWindow.
+    let facts = logged_facts(
+        unsafe { main_sp_window_hit(window, x, y) },
+        "window hit testing",
+    )?;
+    let malformed = || format!("window hit testing: the library answered {facts}");
+    let view = facts
+        .get("view")
+        .and_then(Value::as_u64)
+        .ok_or_else(malformed)?;
+    let identifier = facts
+        .get("identifier")
+        .and_then(Value::as_str)
+        .ok_or_else(malformed)?
+        .to_string();
+    let (view_class, view_frame) = match facts.get("hit") {
+        Some(Value::Null) => (None, None),
+        Some(leaf) => {
+            let class = leaf
+                .get("class")
+                .and_then(Value::as_str)
+                .ok_or_else(malformed)?;
+            let frame = leaf.get("frame").ok_or_else(malformed)?;
+            let number = |name: &str| {
+                frame
+                    .get(name)
+                    .and_then(Value::as_f64)
+                    .ok_or_else(malformed)
+            };
+            (
+                Some(class.to_string()),
+                Some((
+                    number("x")?,
+                    number("y")?,
+                    number("width")?,
+                    number("height")?,
+                )),
+            )
+        }
+        None => return Err(malformed()),
+    };
+    Ok(Hit {
+        chain: if view == 0 {
+            Vec::new()
+        } else {
+            vec![view as Handle]
+        },
+        identifier,
+        view_class,
+        view_frame,
+    })
+}
+
+/// Moves the top left of the window frame to screen coordinates.
+pub fn move_to(window: Handle, x: f64, y: f64) -> Result<(), String> {
+    // SAFETY: window is the address of a GtkWindow.
+    if unsafe { main_sp_window_move(window, x, y) } {
+        return Ok(());
+    }
+    Err("window placement: the window is gone, the position is not one that X11 carries, or the X server refused the move; the native library wrote the reason to the application log".into())
+}
+
+/// Asks the window manager to order the window in front of the windows of its level.
+pub fn raise(window: Handle) -> Result<(), String> {
+    // SAFETY: window is the address of a GtkWindow.
+    if unsafe { main_sp_window_raise(window) } {
+        return Ok(());
+    }
+    Err("the window is gone or not ordered in; the native library wrote the reason to the application log".into())
+}
+
+/// Asks the window manager to order the window behind the windows of its level.
+pub fn lower(window: Handle) -> Result<(), String> {
+    // SAFETY: window is the address of a GtkWindow.
+    if unsafe { main_sp_window_lower(window) } {
+        return Ok(());
+    }
+    Err("the window is gone or not ordered in; the native library wrote the reason to the application log".into())
+}
+
+/// The monitors of GDK [{x, y, width, height, scale, visible}].
+pub fn screens() -> Result<Value, String> {
+    // SAFETY: the function takes no arguments.
+    logged_facts(unsafe { main_sp_screens() }, "display list")
 }
