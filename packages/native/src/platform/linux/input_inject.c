@@ -22,6 +22,7 @@
 #include "input_press_context.h"
 #include "input_virtual.h"
 #include "surface_layout_linux.h"
+#include "webview_geometry.h"
 #include "webview_input.h"
 #include "window_keyboard.h"
 
@@ -123,7 +124,9 @@ static bool contentOrigin(GtkWindow *window, int *x, int *y) {
 }
 
 // The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. GDK keeps the
-// children of a window from the top one down, and routes an event of a person in the same way.
+// children of a window from the top one down, and routes an event of a person in the same way: a child holds the point only in
+// its input region, and a child that passes the pointer through (gdk_window_set_pass_through) holds it only when a window inside
+// it does, as the container and the surface hosts of a window composition do (webview_geometry.h).
 static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *localX, double *localY) {
     GList *children = gdk_window_get_children(window);
     GdkWindow *found = NULL;
@@ -135,7 +138,9 @@ static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *local
         if (x < childX || y < childY || x >= childX + gdk_window_get_width(child) || y >= childY + gdk_window_get_height(child)) {
             continue;
         }
+        if (!sp_window_input_holds(child, (int)floor(x - childX), (int)floor(y - childY))) continue;
         found = deepestAt(child, x - childX, y - childY, localX, localY);
+        if (found == child && gdk_window_get_pass_through(child)) found = NULL;
     }
     g_list_free(children);
     if (found) return found;

@@ -1,0 +1,79 @@
+#pragma once
+
+#include <gtk/gtk.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <webkit2/webkit2.h>
+
+// The surface hosts of the windows on Linux (docs/spec/native-surfaces.md#surface-host-container, docs/spec/hosts.md#linux-state),
+// as the functions of the same names of the macOS webview_geometry.h. Call every function on the thread that runs the default GLib
+// main context.
+//
+// The window composition is a GtkOverlay. Around the main web view it takes the place of the web view in its parent and holds the
+// web view as its child; the native view of a window without a main web view is a composition without a child. An overlay child
+// of the composition fills it: the container of the surface hosts, which passes the pointer through
+// (gtk_overlay_set_overlay_pass_through): GDK gives a pointer event in it only to a GdkWindow of its descendants whose input region
+// holds the point, and otherwise to the window below, the main web view or the widget of the framework under the native view. A
+// surface host has a GdkWindow of its own that passes the pointer through, and so has its native plane, the widget that fills the
+// host and in which its regions stand. A host therefore takes the pointer only where a region of its plane stands, as a surface
+// host without a web view of its own on macOS; a host has no web view on Linux, because no Linux operation makes a view document
+// yet. The container, a host and a plane draw inside a region of their own, the part of the container outside the cuts, the clip
+// of a host and the part of a plane outside the visible DOM overlays, and take the pointer in the same region. The coordinates of a
+// frame, a window overlay and a clip are the logical pixels of GTK from the top left of the composition, which are the coordinates
+// of the page of the main web view.
+
+// Wraps main, the registered main web view, in the window composition, or returns the composition that already wraps it. Returns
+// NULL and sets *failure to a static text when main is in no container. nativeWindowSetMainWebview calls it.
+GtkWidget *sp_webview_window_composition(WebKitWebView *main, const char **failure);
+
+// The composition that holds the surface hosts of window: the composition of its registered main web view, or its native view once
+// the framework put that view in the window. NULL for a window with neither.
+GtkWidget *sp_window_composition(GtkWindow *window);
+
+// The native view of window: an empty composition that the framework puts in the window. The first call makes it, and the window
+// keeps a reference to it until the window is finalized.
+GtkWidget *sp_window_native_view(GtkWindow *window);
+
+// Creates a surface host, hidden, on top of the hosts of the container of composition, or below the first dialog host of the
+// container. Returns NULL and writes the reason to the application log when composition is no composition in a window.
+GtkWidget *sp_surface_create(GtkWidget *composition);
+
+// Marks the surface host as a dialog host: it stays above every surface host of its container that is not a dialog host.
+void sp_surface_mark_dialog(void *surface);
+
+// Clips the surface host to the rectangle in its own coordinates when clipped is true, and removes the clip when it is false. The
+// host draws and takes the pointer only inside the rectangle.
+void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height);
+
+// Removes the surface host from its container and destroys it.
+void sp_surface_close(void *surface);
+
+// The native plane of the surface host, or NULL for a handle that is no surface host.
+GtkWidget *sp_surface_native_plane(void *surface);
+
+// The window overlays of the composition of the main web view main as (x, y, w, h, cut) in the coordinates of the composition: the
+// main web view takes the pointer in each rectangle, and the container of the surface hosts draws nothing in each rectangle whose
+// cut is not 0.
+void sp_surface_set_window_overlays(void *main, const double *rects, size_t count);
+
+// The frame of the surface host in the coordinates of its composition. The edges are rounded to the logical pixels of GTK, which
+// places a widget only at a whole logical pixel; webviewGetFrame reads the frame that the host took.
+void webviewSetFrame(void *surface, double x, double y, double width, double height);
+void webviewGetFrame(void *surface, double *out);
+
+// Shows or hides the surface host.
+void webviewSetSurfaceHidden(void *surface, bool hidden);
+
+// Sets the opacity of the surface host, from 0 to 1. A host of opacity 0 takes no pointer.
+void webviewSetSurfaceAlpha(void *surface, double alpha);
+
+// The DOM overlays of the page of the surface host: five values per overlay, the left, top, right and bottom insets in CSS pixels
+// and 1 when it is visible. The native plane draws nothing and takes no pointer under a visible overlay.
+void webviewSetSurfaceOverlays(void *surface, const double *values, size_t count);
+
+// Whether the input region that the library set on the GdkWindow window holds the point x, y of the window. A window without an
+// input region of the library holds every point.
+bool sp_window_input_holds(GdkWindow *window, int x, int y);
+
+// Adds the surface hosts of window to hosts, in the order of their container.
+void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);

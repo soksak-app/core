@@ -1,0 +1,533 @@
+// The surface hosts of the windows on Linux (webview_geometry.h).
+#include "webview_geometry.h"
+
+#include <math.h>
+#include <stdio.h>
+
+#include "application_log.h"
+#include "window_facts.h"
+
+// X11 gives a window a width and a height of 16 bits, so this rectangle holds every point of a window; a region that leaves
+// rectangles out of a window starts from it.
+static const cairo_rectangle_int_t everything = {0, 0, 65535, 65535};
+
+typedef struct {
+    double x, y, width, height;
+    bool cut;
+} windowOverlay;
+
+// The record of a composition: its container of surface hosts and its window overlays.
+typedef struct {
+    GtkWidget *container;
+    GArray *overlays;
+} composition;
+
+typedef struct {
+    double left, top, right, bottom;
+    bool visible;
+} domOverlay;
+
+// The record of a surface host.
+typedef struct {
+    GtkWidget *plane;
+    bool dialog;
+    bool clipped;
+    cairo_rectangle_int_t clip;
+    double alpha;
+    GdkRectangle frame;
+    GArray *overlays;
+} surfaceHost;
+
+static const char *const compositionKey = "soksak-composition";
+static const char *const hostKey = "soksak-surface-host";
+static const char *const nativeViewKey = "soksak-native-view";
+
+// A GtkFixed that draws itself and its children only inside a region of its own coordinates, or everywhere without one. GTK 3
+// draws the widgets of a toplevel through one cairo context, which gtk_container_propagate_draw passes from a container to its
+// children, and clips a child only to its allocation: the region of a GdkWindow (gdk_window_shape_combine_region) of a window
+// that GDK draws on the client side changes no drawing. The clip of the drawing is therefore the clip of this context.
+#define SP_TYPE_CLIP_FIXED (sp_clip_fixed_get_type())
+G_DECLARE_FINAL_TYPE(SPClipFixed, sp_clip_fixed, SP, CLIP_FIXED, GtkFixed)
+
+struct _SPClipFixed {
+    GtkFixed parent;
+    cairo_region_t *shown;
+};
+
+G_DEFINE_TYPE(SPClipFixed, sp_clip_fixed, GTK_TYPE_FIXED)
+
+static gboolean clipFixedDraw(GtkWidget *widget, cairo_t *cr) {
+    SPClipFixed *fixed = SP_CLIP_FIXED(widget);
+    cairo_save(cr);
+    if (fixed->shown) {
+        gdk_cairo_region(cr, fixed->shown);
+        cairo_clip(cr);
+    }
+    // GtkFixed draws its children in the order of its list; GtkContainer draws the children that have a GdkWindow in the order in
+    // which their windows stand, the order in which GDK also gives them the pointer, so the drawing follows that order.
+    gboolean handled = GTK_WIDGET_CLASS(g_type_class_peek(GTK_TYPE_CONTAINER))->draw(widget, cr);
+    cairo_restore(cr);
+    return handled;
+}
+
+static void clipFixedFinalize(GObject *object) {
+    SPClipFixed *fixed = SP_CLIP_FIXED(object);
+    if (fixed->shown) cairo_region_destroy(fixed->shown);
+    G_OBJECT_CLASS(sp_clip_fixed_parent_class)->finalize(object);
+}
+
+static void sp_clip_fixed_class_init(SPClipFixedClass *class) {
+    GTK_WIDGET_CLASS(class)->draw = clipFixedDraw;
+    G_OBJECT_CLASS(class)->finalize = clipFixedFinalize;
+}
+
+static void sp_clip_fixed_init(SPClipFixed *fixed) { fixed->shown = NULL; }
+
+static void applyNativeShape(GtkWidget *composition);
+
+// Takes shown, or NULL for no clip, as the region in which the widget draws, and asks for a draw of its composition. GDK takes the
+// area of a GdkWindow as covered by that window, so a draw that only the window of a host asks for paints the host and not the
+// main web view under the part of the host that the new region leaves out; a draw of the composition paints both.
+static void setShown(GtkWidget *widget, cairo_region_t *shown) {
+    SPClipFixed *fixed = SP_CLIP_FIXED(widget);
+    if (fixed->shown) cairo_region_destroy(fixed->shown);
+    fixed->shown = shown;
+    GtkWidget *above = widget;
+    while (above && !g_object_get_data(G_OBJECT(above), compositionKey)) above = gtk_widget_get_parent(above);
+    gtk_widget_queue_draw(above ? above : widget);
+    if (above) applyNativeShape(above);
+}
+
+static const char *const inputKey = "soksak-input-region";
+
+// Sets the input region of the GdkWindow of a realized widget; GDK gives a pointer event to the window or a window inside it only
+// in that region. GDK 3 has no function that reads the input region of a window back, so the window keeps a copy for
+// sp_window_input_holds.
+static void setInput(GtkWidget *widget, GdkWindow *window, cairo_region_t *input) {
+    if (!window || !gtk_widget_get_realized(widget)) return;
+    gdk_window_input_shape_combine_region(window, input, 0, 0);
+    g_object_set_data_full(G_OBJECT(window), inputKey, cairo_region_copy(input), (GDestroyNotify)cairo_region_destroy);
+}
+
+bool sp_window_input_holds(GdkWindow *window, int x, int y) {
+    cairo_region_t *input = g_object_get_data(G_OBJECT(window), inputKey);
+    return !input || cairo_region_contains_point(input, x, y);
+}
+
+
+// The surface hosts that exist, so a call with a handle of a closed host is refused instead of reading freed memory.
+static GHashTable *hosts;
+
+static composition *compositionOf(GtkWidget *widget) {
+    return widget && GTK_IS_OVERLAY(widget) ? g_object_get_data(G_OBJECT(widget), compositionKey) : NULL;
+}
+
+static surfaceHost *hostOf(void *handle, const char *operation) {
+    surfaceHost *host = hosts && g_hash_table_contains(hosts, handle) ? g_object_get_data(G_OBJECT(handle), hostKey) : NULL;
+    if (!host) {
+        char text[160];
+        snprintf(text, sizeof text, "%s names no surface host", operation);
+        sp_log_error("surface", text);
+    }
+    return host;
+}
+
+// The GdkWindow that GtkOverlay made for an overlay child, or NULL before the overlay is realized.
+static GdkWindow *layerWindow(GtkWidget *layer) {
+    return gtk_widget_get_realized(layer) ? gtk_widget_get_parent_window(layer) : NULL;
+}
+
+// Leaves the rectangle out of region, covering every pixel that it touches.
+static void subtractRect(cairo_region_t *region, double x, double y, double width, double height) {
+    int left = (int)floor(x), top = (int)floor(y);
+    cairo_rectangle_int_t rect = {left, top, (int)ceil(x + width) - left, (int)ceil(y + height) - top};
+    if (rect.width > 0 && rect.height > 0) cairo_region_subtract_rectangle(region, &rect);
+}
+
+// The container takes the pointer outside every window overlay and draws outside every overlay that cuts. The container fills the
+// GdkWindow that GtkOverlay made for it, so the coordinates of the container are those of that window.
+static void applyWindowOverlays(composition *record) {
+    cairo_region_t *input = NULL, *shown = NULL;
+    for (guint index = 0; index < record->overlays->len; index++) {
+        windowOverlay *overlay = &g_array_index(record->overlays, windowOverlay, index);
+        if (!input) input = cairo_region_create_rectangle(&everything);
+        subtractRect(input, overlay->x, overlay->y, overlay->width, overlay->height);
+        if (!overlay->cut) continue;
+        if (!shown) shown = cairo_region_create_rectangle(&everything);
+        subtractRect(shown, overlay->x, overlay->y, overlay->width, overlay->height);
+    }
+    setInput(record->container, layerWindow(record->container), input);
+    if (input) cairo_region_destroy(input);
+    setShown(record->container, shown);
+}
+
+// Intersects region, in the coordinates of container, with the region in which the clipping widget fixed inside container draws.
+static void intersectShown(cairo_region_t *region, GtkWidget *fixed, GtkWidget *container) {
+    cairo_region_t *shown = SP_CLIP_FIXED(fixed)->shown;
+    if (!shown) return;
+    int x = 0, y = 0;
+    gtk_widget_translate_coordinates(fixed, container, 0, 0, &x, &y);
+    cairo_region_t *moved = cairo_region_copy(shown);
+    cairo_region_translate(moved, x, y);
+    cairo_region_intersect(region, moved);
+    cairo_region_destroy(moved);
+}
+
+// A GdkWindow whose parent is a foreign window, as the GtkWindow that wry makes around a container X window of a child web view,
+// is a native X window (docs/spec/hosts.md#linux-state): the X server draws its background, black, wherever the window paints
+// nothing, and covers the main web view with it, because an X window without a compositing manager shows no window below it. The
+// GdkWindow of the container then takes the bounding shape of the X Shape extension (gdk_window_shape_combine_region) of what
+// draws in it: the children of the native planes of the shown surface hosts, inside the drawing regions of their plane, their host
+// and the container. The X server clips the windows of the hosts to it as well. A GdkWindow that GDK draws on the client side
+// draws through the cairo context of its toplevel, where the clipping widgets clip it, so only a native window takes the shape.
+static void applyNativeShape(GtkWidget *overlay) {
+    composition *record = compositionOf(overlay);
+    GdkWindow *layer = record ? layerWindow(record->container) : NULL;
+    if (!layer || !gdk_window_has_native(layer)) return;
+    cairo_region_t *drawn = cairo_region_create();
+    GList *hosts = gtk_container_get_children(GTK_CONTAINER(record->container));
+    for (GList *item = hosts; item; item = item->next) {
+        GtkWidget *widget = item->data;
+        surfaceHost *host = g_object_get_data(G_OBJECT(widget), hostKey);
+        if (!host || !gtk_widget_get_visible(widget)) continue;
+        GList *children = gtk_container_get_children(GTK_CONTAINER(host->plane));
+        for (GList *child = children; child; child = child->next) {
+            if (!gtk_widget_get_visible(child->data)) continue;
+            GtkAllocation allocation;
+            gtk_widget_get_allocation(child->data, &allocation);
+            int x = 0, y = 0;
+            gtk_widget_translate_coordinates(child->data, record->container, 0, 0, &x, &y);
+            cairo_rectangle_int_t rect = {x, y, allocation.width, allocation.height};
+            cairo_region_t *part = cairo_region_create_rectangle(&rect);
+            intersectShown(part, host->plane, record->container);
+            intersectShown(part, widget, record->container);
+            cairo_region_union(drawn, part);
+            cairo_region_destroy(part);
+        }
+        g_list_free(children);
+    }
+    g_list_free(hosts);
+    intersectShown(drawn, record->container, record->container);
+    gdk_window_shape_combine_region(layer, drawn, 0, 0);
+    cairo_region_destroy(drawn);
+}
+
+static void containerRealized(GtkWidget *container, gpointer data) {
+    (void)container;
+    applyWindowOverlays(data);
+}
+
+// The hosts and their planes move, show and hide through the allocation of the container, which changes what draws in it.
+static void containerAllocated(GtkWidget *container, GdkRectangle *allocation, gpointer data) {
+    (void)container;
+    (void)allocation;
+    applyNativeShape(data);
+}
+
+static void endComposition(gpointer data) {
+    composition *record = data;
+    g_array_unref(record->overlays);
+    g_free(record);
+}
+
+// An overlay child that fills the composition and passes the pointer to the window below where no window of its descendants takes it.
+static GtkWidget *addLayer(GtkWidget *overlay) {
+    GtkWidget *layer = g_object_new(SP_TYPE_CLIP_FIXED, NULL);
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), layer);
+    gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(overlay), layer, TRUE);
+    gtk_widget_show(layer);
+    return layer;
+}
+
+static GtkWidget *makeComposition(void) {
+    GtkWidget *overlay = gtk_overlay_new();
+    composition *record = g_new0(composition, 1);
+    record->overlays = g_array_new(FALSE, FALSE, sizeof(windowOverlay));
+    g_object_set_data_full(G_OBJECT(overlay), compositionKey, record, endComposition);
+    record->container = addLayer(overlay);
+    g_signal_connect_after(record->container, "realize", G_CALLBACK(containerRealized), record);
+    g_signal_connect_after(record->container, "size-allocate", G_CALLBACK(containerAllocated), overlay);
+    return overlay;
+}
+
+GtkWidget *sp_webview_window_composition(WebKitWebView *main, const char **failure) {
+    GtkWidget *view = GTK_WIDGET(main);
+    GtkWidget *parent = gtk_widget_get_parent(view);
+    if (compositionOf(parent)) return parent;
+    if (!GTK_IS_CONTAINER(parent)) {
+        *failure = "the main web view is in no container, so no composition can wrap it";
+        return NULL;
+    }
+    // The composition takes the place of the web view in its parent with the child properties of the web view there, such as the
+    // packing of a GtkBox, so the parent lays it out as it laid out the web view.
+    guint count = 0;
+    GParamSpec **properties = gtk_container_class_list_child_properties(G_OBJECT_GET_CLASS(parent), &count);
+    GValue *values = g_new0(GValue, count);
+    for (guint index = 0; index < count; index++) {
+        g_value_init(&values[index], properties[index]->value_type);
+        gtk_container_child_get_property(GTK_CONTAINER(parent), view, properties[index]->name, &values[index]);
+    }
+    GtkWidget *top = gtk_widget_get_toplevel(view);
+    bool focused = GTK_IS_WINDOW(top) && gtk_window_get_focus(GTK_WINDOW(top)) == view;
+    bool allocated = gtk_widget_get_mapped(view);
+    GtkAllocation allocation;
+    gtk_widget_get_allocation(view, &allocation);
+    GtkWidget *overlay = makeComposition();
+    g_object_ref(view);
+    gtk_container_remove(GTK_CONTAINER(parent), view);
+    gtk_container_add(GTK_CONTAINER(overlay), view);
+    g_object_unref(view);
+    gtk_container_add(GTK_CONTAINER(parent), overlay);
+    for (guint index = 0; index < count; index++) {
+        if (properties[index]->flags & G_PARAM_WRITABLE)
+            gtk_container_child_set_property(GTK_CONTAINER(parent), overlay, properties[index]->name, &values[index]);
+        g_value_unset(&values[index]);
+    }
+    g_free(values);
+    g_free(properties);
+    gtk_widget_show(overlay);
+    // The parent lays the composition out in its next layout pass; until then the composition takes the allocation of the web view
+    // at once, so the web view keeps its size and place and a pointer event in the meantime reaches the page where it did.
+    if (allocated) {
+        GtkRequisition minimum;
+        gtk_widget_get_preferred_size(overlay, &minimum, NULL);
+        gtk_widget_size_allocate(overlay, &allocation);
+    }
+    if (focused) gtk_widget_grab_focus(view);
+    return overlay;
+}
+
+GtkWidget *sp_window_native_view(GtkWindow *window) {
+    GtkWidget *view = g_object_get_data(G_OBJECT(window), nativeViewKey);
+    if (view) return view;
+    view = g_object_ref_sink(makeComposition());
+    g_object_set_data_full(G_OBJECT(window), nativeViewKey, view, g_object_unref);
+    return view;
+}
+
+GtkWidget *sp_window_composition(GtkWindow *window) {
+    WebKitWebView *main = sp_window_main_webview(window);
+    GtkWidget *parent = main ? gtk_widget_get_parent(GTK_WIDGET(main)) : NULL;
+    if (compositionOf(parent)) return parent;
+    GtkWidget *view = g_object_get_data(G_OBJECT(window), nativeViewKey);
+    return view && gtk_widget_get_toplevel(view) == GTK_WIDGET(window) ? view : NULL;
+}
+
+// The container of the surface hosts that holds host.
+static GtkWidget *containerOf(GtkWidget *host) { return gtk_widget_get_parent(host); }
+
+// The GdkWindows of the hosts of container stand in the order of the container, the dialog hosts above the others: GDK puts a
+// window on top of its siblings when it makes the window, at the realize of its host, and when it shows the window
+// (gdk_window_show), at each map of its host, so the order is set again after each of them.
+static void restackHosts(GtkWidget *container) {
+    GList *children = gtk_container_get_children(GTK_CONTAINER(container));
+    for (int pass = 0; pass < 2; pass++) {
+        for (GList *child = children; child; child = child->next) {
+            surfaceHost *host = g_object_get_data(G_OBJECT(child->data), hostKey);
+            if (host && host->dialog == (pass == 1) && gtk_widget_get_realized(child->data))
+                gdk_window_raise(gtk_widget_get_window(child->data));
+        }
+    }
+    g_list_free(children);
+}
+
+// The clip limits what the host draws and where it takes the pointer, and a host of opacity 0 takes no pointer.
+static void applyHostClip(GtkWidget *widget, surfaceHost *host) {
+    cairo_region_t *input = host->alpha > 0 ? NULL : cairo_region_create();
+    if (!input && host->clipped) input = cairo_region_create_rectangle(&host->clip);
+    setInput(widget, gtk_widget_get_window(widget), input);
+    if (input) cairo_region_destroy(input);
+    setShown(widget, host->clipped ? cairo_region_create_rectangle(&host->clip) : NULL);
+}
+
+// The native plane draws nothing and takes no pointer under each visible DOM overlay of the page of its surface. The page of a
+// surface on Linux is the main page, whose zoom is that of the composition, so an inset in CSS pixels is a logical pixel.
+static void applyPlaneMask(surfaceHost *host) {
+    cairo_region_t *mask = NULL;
+    for (guint index = 0; index < host->overlays->len; index++) {
+        domOverlay *overlay = &g_array_index(host->overlays, domOverlay, index);
+        if (!overlay->visible) continue;
+        if (!mask) mask = cairo_region_create_rectangle(&everything);
+        subtractRect(mask, overlay->left, overlay->top, fmax(host->frame.width - overlay->left - overlay->right, 0),
+            fmax(host->frame.height - overlay->top - overlay->bottom, 0));
+    }
+    setInput(host->plane, gtk_widget_get_window(host->plane), mask);
+    setShown(host->plane, mask);
+}
+
+static void hostRealized(GtkWidget *widget, gpointer data) {
+    gdk_window_set_pass_through(gtk_widget_get_window(widget), TRUE);
+    applyHostClip(widget, data);
+    restackHosts(containerOf(widget));
+}
+
+static void hostMapped(GtkWidget *widget, gpointer data) {
+    (void)data;
+    restackHosts(containerOf(widget));
+}
+
+static void planeRealized(GtkWidget *plane, gpointer data) {
+    gdk_window_set_pass_through(gtk_widget_get_window(plane), TRUE);
+    applyPlaneMask(data);
+}
+
+static void hostDestroyed(GtkWidget *widget, gpointer data) {
+    (void)data;
+    g_hash_table_remove(hosts, widget);
+}
+
+static void endHost(gpointer data) {
+    surfaceHost *host = data;
+    g_array_unref(host->overlays);
+    g_free(host);
+}
+
+// A clipping GtkFixed with a GdkWindow of its own, whose input region and pass-through a host and a plane set.
+static GtkWidget *windowedFixed(void) {
+    GtkWidget *fixed = g_object_new(SP_TYPE_CLIP_FIXED, NULL);
+    gtk_widget_set_has_window(fixed, TRUE);
+    return fixed;
+}
+
+GtkWidget *sp_surface_create(GtkWidget *view) {
+    composition *record = compositionOf(view);
+    if (!record || !GTK_IS_WINDOW(gtk_widget_get_toplevel(view))) {
+        sp_log_error("surface", "the view that holds the surface container is no composition in a window");
+        return NULL;
+    }
+    if (!hosts) hosts = g_hash_table_new(NULL, NULL);
+    surfaceHost *host = g_new0(surfaceHost, 1);
+    host->alpha = 1;
+    host->overlays = g_array_new(FALSE, FALSE, sizeof(domOverlay));
+    GtkWidget *widget = windowedFixed();
+    host->plane = windowedFixed();
+    g_object_set_data_full(G_OBJECT(widget), hostKey, host, endHost);
+    g_signal_connect_after(widget, "realize", G_CALLBACK(hostRealized), host);
+    g_signal_connect_after(widget, "map", G_CALLBACK(hostMapped), NULL);
+    g_signal_connect_after(host->plane, "realize", G_CALLBACK(planeRealized), host);
+    g_signal_connect(widget, "destroy", G_CALLBACK(hostDestroyed), NULL);
+    gtk_fixed_put(GTK_FIXED(widget), host->plane, 0, 0);
+    gtk_widget_show(host->plane);
+    gtk_fixed_put(GTK_FIXED(record->container), widget, 0, 0);
+    g_hash_table_add(hosts, widget);
+    // A host made in a realized container takes its GdkWindow now, so the order of the windows is the order of creation.
+    if (gtk_widget_get_realized(record->container)) gtk_widget_realize(widget);
+    return widget;
+}
+
+void sp_surface_mark_dialog(void *surface) {
+    surfaceHost *host = hostOf(surface, "the dialog mark");
+    if (!host) return;
+    host->dialog = true;
+    restackHosts(containerOf(surface));
+}
+
+void sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height) {
+    surfaceHost *host = hostOf(surface, "the clip");
+    if (!host) return;
+    if (clipped && !(isfinite(x) && isfinite(y) && isfinite(width) && isfinite(height) && width >= 0 && height >= 0)) {
+        sp_log_error("surface", "the clip of a surface host is no rectangle");
+        return;
+    }
+    host->clipped = clipped;
+    if (clipped) {
+        long left = lround(x), top = lround(y);
+        host->clip = (cairo_rectangle_int_t){(int)left, (int)top, (int)(lround(x + width) - left), (int)(lround(y + height) - top)};
+    }
+    applyHostClip(surface, host);
+}
+
+void sp_surface_close(void *surface) {
+    if (!hostOf(surface, "the close")) return;
+    gtk_widget_destroy(surface);
+}
+
+GtkWidget *sp_surface_native_plane(void *surface) {
+    surfaceHost *host = hostOf(surface, "the native plane");
+    return host ? host->plane : NULL;
+}
+
+void sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
+    GtkWidget *view = WEBKIT_IS_WEB_VIEW(main) ? GTK_WIDGET(main) : NULL;
+    composition *record = view ? compositionOf(gtk_widget_get_parent(view)) : NULL;
+    if (!record) {
+        sp_log_error("surface", "the window overlays name no main web view in a composition");
+        return;
+    }
+    g_array_set_size(record->overlays, 0);
+    for (size_t index = 0; index < count; index++) {
+        const double *rect = rects + index * 5;
+        if (!(isfinite(rect[0]) && isfinite(rect[1]) && isfinite(rect[2]) && isfinite(rect[3]))) {
+            sp_log_error("surface", "a window overlay is no rectangle");
+            continue;
+        }
+        windowOverlay overlay = {rect[0], rect[1], rect[2], rect[3], rect[4] != 0};
+        g_array_append_val(record->overlays, overlay);
+    }
+    applyWindowOverlays(record);
+}
+
+void webviewSetFrame(void *surface, double x, double y, double width, double height) {
+    surfaceHost *host = hostOf(surface, "the frame");
+    if (!host) return;
+    if (!(isfinite(x) && isfinite(y) && isfinite(width) && isfinite(height) && width >= 0 && height >= 0)) {
+        sp_log_error("surface", "the frame of a surface host is no rectangle");
+        return;
+    }
+    long left = lround(x), top = lround(y);
+    host->frame = (GdkRectangle){(int)left, (int)top, (int)(lround(x + width) - left), (int)(lround(y + height) - top)};
+    gtk_fixed_move(GTK_FIXED(containerOf(surface)), surface, host->frame.x, host->frame.y);
+    gtk_widget_set_size_request(surface, host->frame.width, host->frame.height);
+    gtk_widget_set_size_request(host->plane, host->frame.width, host->frame.height);
+    applyPlaneMask(host);
+}
+
+void webviewGetFrame(void *surface, double *out) {
+    surfaceHost *host = hostOf(surface, "the frame read");
+    if (!host) return;
+    out[0] = host->frame.x;
+    out[1] = host->frame.y;
+    out[2] = host->frame.width;
+    out[3] = host->frame.height;
+}
+
+void webviewSetSurfaceHidden(void *surface, bool hidden) {
+    if (!hostOf(surface, "the visibility")) return;
+    gtk_widget_set_visible(surface, !hidden);
+}
+
+void webviewSetSurfaceAlpha(void *surface, double alpha) {
+    surfaceHost *host = hostOf(surface, "the opacity");
+    if (!host) return;
+    if (!(alpha >= 0 && alpha <= 1)) {
+        sp_log_error("surface", "the opacity of a surface host is outside 0 to 1");
+        return;
+    }
+    host->alpha = alpha;
+    gtk_widget_set_opacity(surface, alpha);
+    applyHostClip(surface, host);
+}
+
+void webviewSetSurfaceOverlays(void *surface, const double *values, size_t count) {
+    surfaceHost *host = hostOf(surface, "the DOM overlays");
+    if (!host) return;
+    g_array_set_size(host->overlays, 0);
+    for (size_t index = 0; index < count; index++) {
+        const double *item = values + index * 5;
+        if (!(isfinite(item[0]) && isfinite(item[1]) && isfinite(item[2]) && isfinite(item[3]))) {
+            sp_log_error("surface", "a DOM overlay of a surface has no finite insets");
+            continue;
+        }
+        domOverlay overlay = {item[0], item[1], item[2], item[3], item[4] != 0};
+        g_array_append_val(host->overlays, overlay);
+    }
+    applyPlaneMask(host);
+}
+
+void sp_window_surface_hosts(GtkWindow *window, GPtrArray *found) {
+    composition *record = compositionOf(sp_window_composition(window));
+    if (!record) return;
+    GList *children = gtk_container_get_children(GTK_CONTAINER(record->container));
+    for (GList *child = children; child; child = child->next) g_ptr_array_add(found, child->data);
+    g_list_free(children);
+}

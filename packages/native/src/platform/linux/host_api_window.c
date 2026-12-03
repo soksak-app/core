@@ -5,6 +5,7 @@
 #include "window_fullscreen.h"
 #include "window_reveal.h"
 #include "window_facts.h"
+#include "webview_geometry.h"
 
 #include <gtk/gtk.h>
 
@@ -89,12 +90,13 @@ typedef struct {
 } factsBeginCall;
 
 // The GTK facts of the window; the host asks the X server for the order of the window with sp_window_facts_finish after its
-// main-thread step. The view that holds the surfaces of a window is the child of the GtkWindow, because no Linux operation makes a
-// window composition yet.
+// main-thread step. The view that holds the surfaces of a window is its composition (webview_geometry.h), and the child of the
+// GtkWindow for a window that has none.
 static void factsBeginOnMain(void *context) {
     factsBeginCall *call = context;
     GtkWidget *window = (GtkWidget *)call->window;
-    GtkWidget *view = window != NULL && GTK_IS_WINDOW(window) ? gtk_bin_get_child(GTK_BIN(window)) : NULL;
+    GtkWidget *view = window != NULL && GTK_IS_WINDOW(window) ? sp_window_composition(GTK_WINDOW(window)) : NULL;
+    if (view == NULL && window != NULL && GTK_IS_WINDOW(window)) view = gtk_bin_get_child(GTK_BIN(window));
     call->read = sp_window_facts_begin(window, view, call->order, call->error);
 }
 void *main_sp_window_facts_begin(uintptr_t window, long *order, char **error) {

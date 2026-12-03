@@ -154,28 +154,9 @@ void shapeSetStyle(void *handle, double radius, double lineWidth, double fr, dou
 void surfaceRaise(void *handle) { unsupported("surfaceRaise"); }
 
 // host_api_webview.h
-void main_sp_surface_close(void *surface) { unsupported("main_sp_surface_close"); }
-void *main_sp_surface_create(uintptr_t window) { unsupported("main_sp_surface_create"); }
 void main_sp_surface_focus(void *surface) { unsupported("main_sp_surface_focus"); }
 void main_sp_surface_focus_for_region(void *surface) { unsupported("main_sp_surface_focus_for_region"); }
-void main_sp_surface_mark_dialog(void *surface) { unsupported("main_sp_surface_mark_dialog"); }
-void main_sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height) {
-    unsupported("main_sp_surface_set_clip");
-}
-void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
-    unsupported("main_sp_surface_set_window_overlays");
-}
 bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }
-void *main_sp_window_native_view(uintptr_t window) { unsupported("main_sp_window_native_view"); }
-void main_view_release(void *view) { unsupported("main_view_release"); }
-void main_view_retain(void *view) { unsupported("main_view_retain"); }
-void main_webviewGetFrame(void *view, double *out) { unsupported("main_webviewGetFrame"); }
-void main_webviewSetFrame(void *view, double x, double y, double width, double height) { unsupported("main_webviewSetFrame"); }
-void main_webviewSetSurfaceAlpha(void *view, double alpha) { unsupported("main_webviewSetSurfaceAlpha"); }
-void main_webviewSetSurfaceHidden(void *view, bool hidden) { unsupported("main_webviewSetSurfaceHidden"); }
-void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count) {
-    unsupported("main_webviewSetSurfaceOverlays");
-}
 void modalAligned(uintptr_t parentWindow, double x, double y, double w, double h, double *out) { unsupported("modalAligned"); }
 void modalViewConfigure(void *handle, const char *title, double radius) { unsupported("modalViewConfigure"); }
 void modalViewFocus(void *handle, int take) { unsupported("modalViewFocus"); }

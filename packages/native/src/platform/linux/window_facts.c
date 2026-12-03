@@ -6,6 +6,7 @@
 #include "window_order.h"
 #include "application_log.h"
 #include "input_virtual.h"
+#include "webview_geometry.h"
 
 #include <X11/Xatom.h>
 #include <X11/Xlib-xcb.h>
@@ -729,9 +730,22 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         json_builder_end_object(builder);
     }
     json_builder_end_array(builder);
+    GPtrArray *hosts = g_ptr_array_new();
+    sp_window_surface_hosts(GTK_WINDOW(window), hosts);
     addMember(builder, "nativeSurfaces");
     json_builder_begin_array(builder);
+    for (guint at = 0; at < hosts->len; at++) {
+        GtkWidget *host = g_ptr_array_index(hosts, at);
+        json_builder_begin_object(builder);
+        addWindowRect(builder, host, window);
+        addMember(builder, "view");
+        json_builder_add_int_value(builder, (gint64)(uintptr_t)host);
+        addMember(builder, "hidden");
+        json_builder_add_boolean_value(builder, !gtk_widget_is_visible(host));
+        json_builder_end_object(builder);
+    }
     json_builder_end_array(builder);
+    g_ptr_array_unref(hosts);
     addMember(builder, "appDomWebviews");
     json_builder_add_int_value(builder, views->len);
     addMember(builder, "documentWebviews");

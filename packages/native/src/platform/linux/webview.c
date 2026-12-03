@@ -7,6 +7,7 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
+#include "webview_geometry.h"
 #include "webview_input.h"
 #include "window_controls.h"
 #include "window_facts.h"
@@ -44,6 +45,12 @@ static void setMainWebviewOnMain(void *context) {
     }
     const char *failure = NULL;
     if (!sp_window_register_main(call->window, main, &failure)) {
+        call->failure = strdup(failure);
+        return;
+    }
+    // The window composition holds the window overlays and, above the main web view, the container of the surface hosts
+    // (docs/spec/native-surfaces.md#surface-host-container).
+    if (!sp_webview_window_composition(main, &failure)) {
         call->failure = strdup(failure);
         return;
     }

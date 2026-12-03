@@ -1,5 +1,7 @@
 #include "host_api_webview.h"
+#include "application_log.h"
 #include "main_thread_linux.h"
+#include "webview_geometry.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
 
@@ -31,3 +33,138 @@ void main_sp_window_keys_decided(uintptr_t window) { hostRunOnMain(keysDecidedOn
 void main_sp_window_keys_page_ended(uintptr_t window) { hostRunOnMain(keysPageEndedOnMain, (void *)window); }
 void main_sp_window_modal_hold(uintptr_t window) { hostRunOnMain(modalHoldOnMain, (void *)window); }
 void main_sp_window_modal_hold_end(uintptr_t window) { hostRunOnMain(modalHoldEndOnMain, (void *)window); }
+
+// The surface hosts (webview_geometry.h). A window handle is the GtkWindow of the framework, and a surface handle is the GtkWidget
+// of a surface host that main_sp_surface_create returned.
+typedef struct {
+    uintptr_t window;
+    void *view;
+} viewCall;
+
+static void nativeViewOnMain(void *context) {
+    viewCall *call = context;
+    if (!GTK_IS_WINDOW(call->window)) {
+        sp_log_error("surface", "the native view names no window");
+        return;
+    }
+    call->view = sp_window_native_view((GtkWindow *)call->window);
+}
+void *main_sp_window_native_view(uintptr_t window) {
+    viewCall call = {.window = window};
+    hostRunOnMain(nativeViewOnMain, &call);
+    return call.view;
+}
+
+static void surfaceCreateOnMain(void *context) {
+    viewCall *call = context;
+    if (!GTK_IS_WINDOW(call->window)) {
+        sp_log_error("surface", "the surface host names no window");
+        return;
+    }
+    GtkWidget *composition = sp_window_composition((GtkWindow *)call->window);
+    if (!composition) {
+        sp_log_error("surface", "the window has no registered main web view and no native view in it");
+        return;
+    }
+    call->view = sp_surface_create(composition);
+}
+void *main_sp_surface_create(uintptr_t window) {
+    viewCall call = {.window = window};
+    hostRunOnMain(surfaceCreateOnMain, &call);
+    return call.view;
+}
+
+// A view of the host is a GObject, such as a surface host or the widget of a framework, which the host keeps alive through its close.
+static void retainOnMain(void *view) {
+    if (!G_IS_OBJECT(view)) {
+        sp_log_error("surface", "the retain names no object");
+        return;
+    }
+    g_object_ref(view);
+}
+static void releaseOnMain(void *view) {
+    if (!G_IS_OBJECT(view)) {
+        sp_log_error("surface", "the release names no object");
+        return;
+    }
+    g_object_unref(view);
+}
+void main_view_retain(void *view) { hostRunOnMain(retainOnMain, view); }
+void main_view_release(void *view) { hostRunOnMain(releaseOnMain, view); }
+
+static void surfaceCloseOnMain(void *surface) { sp_surface_close(surface); }
+static void markDialogOnMain(void *surface) { sp_surface_mark_dialog(surface); }
+void main_sp_surface_close(void *surface) { hostRunOnMain(surfaceCloseOnMain, surface); }
+void main_sp_surface_mark_dialog(void *surface) { hostRunOnMain(markDialogOnMain, surface); }
+
+typedef struct {
+    void *surface;
+    bool flag;
+    double x, y, width, height;
+    double *out;
+    const double *values;
+    size_t count;
+} surfaceCall;
+
+static void setClipOnMain(void *context) {
+    surfaceCall *call = context;
+    sp_surface_set_clip(call->surface, call->flag, call->x, call->y, call->width, call->height);
+}
+void main_sp_surface_set_clip(void *surface, bool clipped, double x, double y, double width, double height) {
+    surfaceCall call = {.surface = surface, .flag = clipped, .x = x, .y = y, .width = width, .height = height};
+    hostRunOnMain(setClipOnMain, &call);
+}
+
+static void setFrameOnMain(void *context) {
+    surfaceCall *call = context;
+    webviewSetFrame(call->surface, call->x, call->y, call->width, call->height);
+}
+void main_webviewSetFrame(void *view, double x, double y, double width, double height) {
+    surfaceCall call = {.surface = view, .x = x, .y = y, .width = width, .height = height};
+    hostRunOnMain(setFrameOnMain, &call);
+}
+
+static void getFrameOnMain(void *context) {
+    surfaceCall *call = context;
+    webviewGetFrame(call->surface, call->out);
+}
+void main_webviewGetFrame(void *view, double *out) {
+    surfaceCall call = {.surface = view, .out = out};
+    hostRunOnMain(getFrameOnMain, &call);
+}
+
+static void setHiddenOnMain(void *context) {
+    surfaceCall *call = context;
+    webviewSetSurfaceHidden(call->surface, call->flag);
+}
+void main_webviewSetSurfaceHidden(void *view, bool hidden) {
+    surfaceCall call = {.surface = view, .flag = hidden};
+    hostRunOnMain(setHiddenOnMain, &call);
+}
+
+static void setAlphaOnMain(void *context) {
+    surfaceCall *call = context;
+    webviewSetSurfaceAlpha(call->surface, call->x);
+}
+void main_webviewSetSurfaceAlpha(void *view, double alpha) {
+    surfaceCall call = {.surface = view, .x = alpha};
+    hostRunOnMain(setAlphaOnMain, &call);
+}
+
+static void setWindowOverlaysOnMain(void *context) {
+    surfaceCall *call = context;
+    sp_surface_set_window_overlays(call->surface, call->values, call->count);
+}
+void main_sp_surface_set_window_overlays(void *main, const double *rects, size_t count) {
+    surfaceCall call = {.surface = main, .values = rects, .count = count};
+    hostRunOnMain(setWindowOverlaysOnMain, &call);
+}
+
+static void setSurfaceOverlaysOnMain(void *context) {
+    surfaceCall *call = context;
+    webviewSetSurfaceOverlays(call->surface, call->values, call->count);
+}
+void main_webviewSetSurfaceOverlays(void *view, const double *values, size_t count) {
+    surfaceCall call = {.surface = view, .values = values, .count = count};
+    hostRunOnMain(setSurfaceOverlaysOnMain, &call);
+}
