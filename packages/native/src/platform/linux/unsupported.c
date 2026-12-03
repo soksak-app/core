@@ -26,14 +26,6 @@ size_t main_surfaceLayoutTraceStop(double *out, size_t capacity) { unsupported("
 void releaseCaptureNewWindow(void) { unsupported("releaseCaptureNewWindow"); }
 void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupported("scheduleCaptureWaitNewWindow"); }
 
-// host_api_clipboard.h
-void main_sp_clipboard_close(void *clipboard) { unsupported("main_sp_clipboard_close"); }
-void *main_sp_clipboard_open(const char *name) { unsupported("main_sp_clipboard_open"); }
-char *main_sp_clipboard_read_file_urls(void *clipboard) { unsupported("main_sp_clipboard_read_file_urls"); }
-char *main_sp_clipboard_read_png(void *clipboard) { unsupported("main_sp_clipboard_read_png"); }
-char *main_sp_clipboard_read_text(void *clipboard) { unsupported("main_sp_clipboard_read_text"); }
-char *main_sp_clipboard_write_text(void *clipboard, const char *text) { unsupported("main_sp_clipboard_write_text"); }
-
 // host_api_dock.h
 bool installDockMenu(void) { unsupported("installDockMenu"); }
 uintptr_t main_sp_app_main_window(void) { unsupported("main_sp_app_main_window"); }
