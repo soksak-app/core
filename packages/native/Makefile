@@ -440,6 +440,7 @@ NATIVE_E2E_TESTS = input_cursor_rect_test \
   capture_presentation_test \
   capture_resize_test \
   capture_test \
+  window_facts_test \
   capture_covered_test \
   capture_checker_test \
   capture_file_checker_test \
@@ -643,7 +644,7 @@ test-host-test: build-host-test $(BUILD)/host_test_api_test
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1 and
 # Xlib, and its failure ends make with its message.
 ifeq ($(SYSTEM),Linux)
-LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11
+LINUX_PACKAGES  := gtk+-3.0 webkit2gtk-4.1 x11 x11-xcb xcb xcb-composite xcb-res json-glib-1.0
 LINUX_FLAGS     := $(shell pkg-config --cflags $(LINUX_PACKAGES))
 ifneq ($(.SHELLSTATUS),0)
 $(error pkg-config finds no $(LINUX_PACKAGES): the Linux build needs the development files of GTK 3, WebKitGTK 4.1 and Xlib)
@@ -696,6 +697,8 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_resize_instant_test \
   window_show_test \
   surface_layout_observe_test \
+  capture_test \
+  window_facts_test \
   unsupported_test \
   host_api_symbols_test \
   frame_clock_presentation_test

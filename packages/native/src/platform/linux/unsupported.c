@@ -58,10 +58,8 @@ void scheduleCaptureOpen(long windowNumber, bool display, uintptr_t context) { u
 void scheduleCaptureStart(const char *directory, double gap, double seconds, int frames, uint64_t token, uintptr_t context) {
     unsupported("scheduleCaptureStart");
 }
-void scheduleCaptureStill(long windowNumber, const char *path, uintptr_t context) { unsupported("scheduleCaptureStill"); }
 void scheduleCaptureStop(double after, uint64_t token, uintptr_t context) { unsupported("scheduleCaptureStop"); }
 void scheduleCaptureWaitNewWindow(uint64_t token, uintptr_t context) { unsupported("scheduleCaptureWaitNewWindow"); }
-int windowNumbers(uintptr_t nsWindow, long *out, int max) { unsupported("windowNumbers"); }
 
 // host_api_clipboard.h
 void main_sp_clipboard_close(void *clipboard) { unsupported("main_sp_clipboard_close"); }
@@ -315,11 +313,9 @@ char *main_sp_window_color_space_facts(uintptr_t window) { unsupported("main_sp_
 bool main_sp_window_content_size(uintptr_t window, double *out) { unsupported("main_sp_window_content_size"); }
 void main_sp_window_end_responder_observation(void *observation) { unsupported("main_sp_window_end_responder_observation"); }
 void main_sp_window_end_sheet_observation(void *observation) { unsupported("main_sp_window_end_sheet_observation"); }
-void *main_sp_window_facts_begin(uintptr_t window, long *order) { unsupported("main_sp_window_facts_begin"); }
 char *main_sp_window_hit(uintptr_t window, double x, double y) { unsupported("main_sp_window_hit"); }
 bool main_sp_window_lower(uintptr_t window) { unsupported("main_sp_window_lower"); }
 bool main_sp_window_move(uintptr_t window, double x, double y) { unsupported("main_sp_window_move"); }
-bool main_sp_window_on_screen(uintptr_t window) { unsupported("main_sp_window_on_screen"); }
 bool main_sp_window_place_new(uintptr_t window, char **error) { unsupported("main_sp_window_place_new"); }
 bool main_sp_window_raise(uintptr_t window) { unsupported("main_sp_window_raise"); }
 long main_sp_window_refresh_rate(uintptr_t window) { unsupported("main_sp_window_refresh_rate"); }
@@ -357,7 +353,3 @@ char *sp_secret_set(const char *service, const char *account, const unsigned cha
 void sp_stall_await_awake(void) { unsupported("sp_stall_await_awake"); }
 void sp_stall_heartbeat(uint64_t *now, uint64_t *answered) { unsupported("sp_stall_heartbeat"); }
 int sp_stall_schedule(int32_t *priority, uint64_t *cpu_ns) { unsupported("sp_stall_schedule"); }
-
-// window_facts.h
-void sp_facts_free(char *text) { unsupported("sp_facts_free"); }
-char *sp_window_facts_finish(void *facts, long orderWindow) { unsupported("sp_window_facts_finish"); }

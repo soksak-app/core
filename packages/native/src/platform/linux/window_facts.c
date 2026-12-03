@@ -1,6 +1,20 @@
-// The main web view of a window (window_facts.h, window_facts_linux.h).
+// The main web view of a window (window_facts.h, window_facts_linux.h) and the native values of the window state that the host
+// publishes (host.window) from GTK, GDK and the X server (docs/spec/hosts.md#linux-state).
+#define _GNU_SOURCE
 #include "window_facts.h"
 #include "window_facts_linux.h"
+#include "window_order.h"
+
+#include <X11/Xlib-xcb.h>
+#include <gdk/gdkx.h>
+#include <json-glib/json-glib.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <xcb/composite.h>
+#include <xcb/res.h>
 
 // The registration of a window: a weak pointer to its main web view, which GObject clears when the web view is finalized. The
 // window owns the record, which removes the weak pointer when the window is finalized first.
@@ -40,4 +54,601 @@ void *sp_window_main_webview(void *handle) {
     if (!GTK_IS_WINDOW(handle)) return NULL;
     mainRegistration *registration = g_object_get_data(G_OBJECT(handle), registrationKey);
     return registration ? registration->main : NULL;
+}
+
+// Returns a new text that the caller frees with free.
+static char *failureText(const char *format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    char *text = NULL;
+    if (vasprintf(&text, format, arguments) < 0) {
+        fprintf(stderr, "error: window facts: no memory for an error text\n");
+        abort();
+    }
+    va_end(arguments);
+    return text;
+}
+
+// The library has no application log on Linux yet, so an error that a function without an error channel meets is written to
+// standard error in the form of an application log line.
+static void reportFailure(const char *where, char *failure) {
+    fprintf(stderr, "error: %s: %s\n", where, failure);
+    free(failure);
+}
+
+static char *xError(const char *request, xcb_generic_error_t *error) {
+    char *text = failureText("the X server answered %s with error %u", request, error->error_code);
+    free(error);
+    return text;
+}
+
+static GMutex serverLock;
+static xcb_connection_t *server;
+static uint32_t serverRoot;
+static bool serverComposite;
+static bool serverResource;
+
+static bool onMainThread(void) { return gettid() == getpid(); }
+
+xcb_connection_t *sp_window_server(char **failure) {
+    *failure = NULL;
+    g_mutex_lock(&serverLock);
+    xcb_connection_t *connection = server;
+    if (connection != NULL) {
+        g_mutex_unlock(&serverLock);
+        return connection;
+    }
+    GdkDisplay *display = onMainThread() ? gdk_display_get_default() : NULL;
+    int screenNumber = 0;
+    if (!onMainThread()) {
+        *failure = failureText("the connection to the X server opens on the main thread");
+    } else if (display == NULL || !GDK_IS_X11_DISPLAY(display)) {
+        *failure = failureText("no X11 display is open");
+    } else {
+        connection = xcb_connect(gdk_display_get_name(display), &screenNumber);
+        int error = xcb_connection_has_error(connection);
+        if (error != 0) {
+            *failure = failureText("cannot connect to the X server of %s: XCB error %d", gdk_display_get_name(display), error);
+            xcb_disconnect(connection);
+            connection = NULL;
+        }
+    }
+    if (connection != NULL) {
+        xcb_screen_iterator_t screens = xcb_setup_roots_iterator(xcb_get_setup(connection));
+        for (int index = 0; index < screenNumber && screens.rem > 0; index++) xcb_screen_next(&screens);
+        serverRoot = screens.rem > 0 ? screens.data->root : 0;
+        const xcb_query_extension_reply_t *composite = xcb_get_extension_data(connection, &xcb_composite_id);
+        if (composite != NULL && composite->present) {
+            xcb_composite_query_version_reply_t *version =
+                xcb_composite_query_version_reply(connection, xcb_composite_query_version(connection, 0, 4), NULL);
+            serverComposite = version != NULL && (version->major_version > 0 || version->minor_version >= 2);
+            free(version);
+        }
+        const xcb_query_extension_reply_t *resource = xcb_get_extension_data(connection, &xcb_res_id);
+        if (resource != NULL && resource->present) {
+            xcb_res_query_version_reply_t *version =
+                xcb_res_query_version_reply(connection, xcb_res_query_version(connection, 1, 2), NULL);
+            serverResource = version != NULL &&
+                (version->server_major > 1 || (version->server_major == 1 && version->server_minor >= 2));
+            free(version);
+        }
+        if (serverRoot == 0) {
+            *failure = failureText("the X server lists no screen %d", screenNumber);
+            xcb_disconnect(connection);
+            connection = NULL;
+        }
+    }
+    server = connection;
+    g_mutex_unlock(&serverLock);
+    return connection;
+}
+
+char *sp_window_server_composite(void) {
+    return serverComposite ? NULL : failureText("the X server has no Composite extension of version 0.2 or later");
+}
+
+// The process of the client of window, or 0 when the X server names none.
+static pid_t windowProcess(xcb_connection_t *connection, uint32_t window, char **failure) {
+    xcb_res_client_id_spec_t spec = { .client = window, .mask = XCB_RES_CLIENT_ID_MASK_LOCAL_CLIENT_PID };
+    xcb_generic_error_t *error = NULL;
+    xcb_res_query_client_ids_reply_t *reply =
+        xcb_res_query_client_ids_reply(connection, xcb_res_query_client_ids(connection, 1, &spec), &error);
+    if (reply == NULL) {
+        *failure = error ? xError("X-Resource QueryClientIds", error) : failureText("the connection to the X server ended");
+        return 0;
+    }
+    pid_t pid = 0;
+    for (xcb_res_client_id_value_iterator_t ids = xcb_res_query_client_ids_ids_iterator(reply); ids.rem > 0;
+         xcb_res_client_id_value_next(&ids)) {
+        if ((ids.data->spec.mask & XCB_RES_CLIENT_ID_MASK_LOCAL_CLIENT_PID) && ids.data->length >= 4)
+            pid = (pid_t)xcb_res_client_id_value_value(ids.data)[0];
+    }
+    free(reply);
+    return pid;
+}
+
+// Whether window holds the property atom. A window that the X server no longer knows holds none.
+static bool holdsProperty(xcb_connection_t *connection, uint32_t window, xcb_atom_t atom, char **failure) {
+    xcb_generic_error_t *error = NULL;
+    xcb_get_property_reply_t *reply = xcb_get_property_reply(connection,
+        xcb_get_property(connection, 0, window, atom, XCB_GET_PROPERTY_TYPE_ANY, 0, 0), &error);
+    if (reply == NULL) {
+        if (error != NULL && error->error_code == XCB_WINDOW) {
+            free(error);
+            return false;
+        }
+        *failure = error ? xError("GetProperty", error) : failureText("the connection to the X server ended");
+        return false;
+    }
+    bool holds = reply->type != XCB_NONE;
+    free(reply);
+    return holds;
+}
+
+// The client window of an ICCCM window manager under window: the first inferior, depth first, that holds WM_STATE. XmuClientWindow
+// of libXmu searches the same way but takes an Xlib display, and this connection is an XCB connection.
+static uint32_t inferiorClient(xcb_connection_t *connection, uint32_t window, xcb_atom_t state, char **failure) {
+    xcb_generic_error_t *error = NULL;
+    xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, window), &error);
+    if (tree == NULL) {
+        if (error != NULL && error->error_code == XCB_WINDOW) free(error);
+        else *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
+        return 0;
+    }
+    xcb_window_t *children = xcb_query_tree_children(tree);
+    int count = xcb_query_tree_children_length(tree);
+    uint32_t found = 0;
+    for (int index = 0; index < count && found == 0 && *failure == NULL; index++) {
+        if (holdsProperty(connection, children[index], state, failure)) found = children[index];
+    }
+    for (int index = 0; index < count && found == 0 && *failure == NULL; index++)
+        found = inferiorClient(connection, children[index], state, failure);
+    free(tree);
+    return found;
+}
+
+static uint32_t clientWindow(xcb_connection_t *connection, uint32_t window, xcb_atom_t state, char **failure) {
+    if (state == XCB_NONE || holdsProperty(connection, window, state, failure) || *failure != NULL) return window;
+    uint32_t client = inferiorClient(connection, window, state, failure);
+    return client != 0 ? client : window;
+}
+
+static xcb_atom_t stateAtom(xcb_connection_t *connection, char **failure) {
+    xcb_generic_error_t *error = NULL;
+    xcb_intern_atom_reply_t *reply =
+        xcb_intern_atom_reply(connection, xcb_intern_atom(connection, 1, strlen("WM_STATE"), "WM_STATE"), &error);
+    if (reply == NULL) {
+        *failure = error ? xError("InternAtom", error) : failureText("the connection to the X server ended");
+        return XCB_NONE;
+    }
+    xcb_atom_t atom = reply->atom;
+    free(reply);
+    return atom;
+}
+
+bool sp_window_rows(xcb_connection_t *connection, uint32_t root, bool processes, sp_window_row **rows, size_t *count,
+    char **failure) {
+    *failure = NULL;
+    *rows = NULL;
+    *count = 0;
+    if (processes && !serverResource) {
+        *failure = failureText("the X server has no X-Resource extension of version 1.2 or later");
+        return false;
+    }
+    xcb_generic_error_t *error = NULL;
+    xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, root), &error);
+    if (tree == NULL) {
+        *failure = error ? xError("QueryTree of the root window", error) : failureText("the connection to the X server ended");
+        return false;
+    }
+    xcb_window_t *children = xcb_query_tree_children(tree);
+    int length = xcb_query_tree_children_length(tree);
+    xcb_get_window_attributes_cookie_t *attributes = calloc((size_t)length + 1, sizeof *attributes);
+    xcb_get_geometry_cookie_t *geometries = calloc((size_t)length + 1, sizeof *geometries);
+    sp_window_row *found = calloc((size_t)length + 1, sizeof *found);
+    if (attributes == NULL || geometries == NULL || found == NULL) {
+        fprintf(stderr, "error: window facts: no memory for %d windows\n", length);
+        abort();
+    }
+    // The requests of every window go out before the first reply is read, so the read waits for one round trip.
+    for (int index = 0; index < length; index++) {
+        attributes[index] = xcb_get_window_attributes(connection, children[index]);
+        geometries[index] = xcb_get_geometry(connection, children[index]);
+    }
+    size_t shown = 0;
+    // QueryTree lists the children from bottom to top; the rows go from front to back.
+    for (int index = length - 1; index >= 0; index--) {
+        xcb_generic_error_t *attributeError = NULL, *geometryError = NULL;
+        xcb_get_window_attributes_reply_t *attribute =
+            xcb_get_window_attributes_reply(connection, attributes[index], &attributeError);
+        xcb_get_geometry_reply_t *geometry = xcb_get_geometry_reply(connection, geometries[index], &geometryError);
+        // A window that was destroyed after QueryTree is not shown.
+        bool gone = (attributeError && attributeError->error_code == XCB_WINDOW) ||
+            (geometryError && geometryError->error_code == XCB_DRAWABLE);
+        if (*failure == NULL && !gone && (attribute == NULL || geometry == NULL)) {
+            *failure = attributeError ? xError("GetWindowAttributes", attributeError)
+                : geometryError ? xError("GetGeometry", geometryError) : failureText("the connection to the X server ended");
+            attributeError = geometryError = NULL;
+        }
+        if (*failure == NULL && !gone && attribute->map_state == XCB_MAP_STATE_VIEWABLE &&
+            attribute->_class == XCB_WINDOW_CLASS_INPUT_OUTPUT) {
+            found[shown++] = (sp_window_row){
+                .window = children[index],
+                .x = geometry->x,
+                .y = geometry->y,
+                .width = geometry->width + 2 * geometry->border_width,
+                .height = geometry->height + 2 * geometry->border_width,
+                .overrideRedirect = attribute->override_redirect,
+            };
+        }
+        free(attributeError);
+        free(geometryError);
+        free(attribute);
+        free(geometry);
+    }
+    free(attributes);
+    free(geometries);
+    free(tree);
+    if (*failure == NULL && processes) {
+        xcb_atom_t state = stateAtom(connection, failure);
+        for (size_t index = 0; index < shown && *failure == NULL; index++) {
+            uint32_t client = clientWindow(connection, found[index].window, state, failure);
+            if (*failure == NULL) found[index].pid = windowProcess(connection, client, failure);
+        }
+    }
+    if (*failure != NULL) {
+        free(found);
+        return false;
+    }
+    *rows = found;
+    *count = shown;
+    return true;
+}
+
+bool sp_window_top(xcb_connection_t *connection, uint32_t window, uint32_t *top, char **failure) {
+    *failure = NULL;
+    *top = 0;
+    uint32_t current = window;
+    for (;;) {
+        xcb_generic_error_t *error = NULL;
+        xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, current), &error);
+        if (tree == NULL) {
+            if (error != NULL && error->error_code == XCB_WINDOW) {
+                free(error);
+                *failure = failureText("the X server knows no window %u", window);
+            } else {
+                *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
+            }
+            return false;
+        }
+        uint32_t parent = tree->parent, root = tree->root;
+        free(tree);
+        if (current == root) {
+            *failure = failureText("window %u is the root window", window);
+            return false;
+        }
+        if (parent == root) {
+            *top = current;
+            return true;
+        }
+        current = parent;
+    }
+}
+
+static bool meets(const sp_window_row *a, const sp_window_row *b) {
+    return a->x < b->x + b->width && b->x < a->x + a->width && a->y < b->y + b->height && b->y < a->y + a->height;
+}
+
+bool sp_window_order_in(const sp_window_row *rows, size_t count, uint32_t top, pid_t pid, sp_window_order *order) {
+    size_t own = count;
+    for (size_t at = 0; at < count; at++) {
+        if (rows[at].window == top) {
+            own = at;
+            break;
+        }
+    }
+    if (own == count) return false;
+    *order = (sp_window_order){ 0 };
+    for (size_t at = 0; at < count; at++) {
+        if (rows[at].overrideRedirect != rows[own].overrideRedirect) continue;
+        order->count++;
+        if (at >= own) continue;
+        order->index++;
+        if (rows[at].pid != pid && meets(&rows[at], &rows[own])) order->otherInFront = true;
+    }
+    return true;
+}
+
+void sp_facts_free(char *text) { free(text); }
+
+// The X window of a realized GtkWindow, 0 for another widget or a window without one.
+static uint32_t windowNumber(GtkWidget *window) {
+    GdkWindow *native = GTK_IS_WINDOW(window) ? gtk_widget_get_window(window) : NULL;
+    return native != NULL && GDK_IS_X11_WINDOW(native) ? (uint32_t)gdk_x11_window_get_xid(native) : 0;
+}
+
+bool sp_window_on_screen(void *handle) {
+    GtkWidget *window = handle;
+    if (window == NULL || !GTK_IS_WINDOW(window) || !gtk_widget_get_mapped(window)) return false;
+    GdkWindow *native = gtk_widget_get_window(window);
+    if (native == NULL || !GDK_IS_X11_WINDOW(native) || !gdk_window_is_viewable(native) ||
+        (gdk_window_get_state(native) & (GDK_WINDOW_STATE_ICONIFIED | GDK_WINDOW_STATE_WITHDRAWN)) != 0)
+        return false;
+    // The stacking is read through the connection of GDK after its pending requests, so a raise or a map that GDK sent before
+    // counts. XCB returns the errors of these requests to this function, outside the error handler of GDK.
+    Display *display = GDK_WINDOW_XDISPLAY(native);
+    XFlush(display);
+    xcb_connection_t *connection = XGetXCBConnection(display);
+    char *failure = NULL;
+    uint32_t top = 0;
+    sp_window_row *rows = NULL;
+    size_t count = 0;
+    if (!sp_window_top(connection, windowNumber(window), &top, &failure) ||
+        !sp_window_rows(connection, gdk_x11_window_get_xid(gdk_screen_get_root_window(gdk_window_get_screen(native))), false,
+            &rows, &count, &failure)) {
+        reportFailure("window on screen", failure);
+        return false;
+    }
+    GdkScreen *screen = gdk_window_get_screen(native);
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    cairo_rectangle_int_t bounds = { 0, 0, gdk_screen_get_width(screen) * gdk_window_get_scale_factor(native),
+        gdk_screen_get_height(screen) * gdk_window_get_scale_factor(native) };
+    G_GNUC_END_IGNORE_DEPRECATIONS
+    cairo_region_t *visible = NULL;
+    // Each window in front of the window, of either level, covers its bounds; the window shows while a part of it on the screen
+    // stays uncovered.
+    for (size_t at = 0; at < count; at++) {
+        cairo_rectangle_int_t rect = { rows[at].x, rows[at].y, rows[at].width, rows[at].height };
+        if (rows[at].window == top) {
+            visible = cairo_region_create_rectangle(&rect);
+            cairo_region_intersect_rectangle(visible, &bounds);
+            for (size_t front = 0; front < at; front++) {
+                cairo_rectangle_int_t cover = { rows[front].x, rows[front].y, rows[front].width, rows[front].height };
+                cairo_region_subtract_rectangle(visible, &cover);
+            }
+            break;
+        }
+    }
+    free(rows);
+    bool shows = visible != NULL && !cairo_region_is_empty(visible);
+    if (visible != NULL) cairo_region_destroy(visible);
+    return shows;
+}
+
+// The window coordinates of widget: relative to the top left of the X window of its toplevel.
+static void addWindowRect(JsonBuilder *builder, GtkWidget *widget, GtkWidget *window) {
+    int x = 0, y = 0;
+    gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y);
+    json_builder_set_member_name(builder, "x");
+    json_builder_add_int_value(builder, x);
+    json_builder_set_member_name(builder, "y");
+    json_builder_add_int_value(builder, y);
+    json_builder_set_member_name(builder, "width");
+    json_builder_add_int_value(builder, gtk_widget_get_allocated_width(widget));
+    json_builder_set_member_name(builder, "height");
+    json_builder_add_int_value(builder, gtk_widget_get_allocated_height(widget));
+}
+
+static void collectWebViews(GtkWidget *widget, gpointer found) {
+    if (WEBKIT_IS_WEB_VIEW(widget)) g_ptr_array_add(found, widget);
+    // gtk_container_forall also lists the internal children, so a web view inside a composite widget is found.
+    if (GTK_IS_CONTAINER(widget)) gtk_container_forall(GTK_CONTAINER(widget), collectWebViews, found);
+}
+
+static void addMember(JsonBuilder *builder, const char *name) { json_builder_set_member_name(builder, name); }
+
+// The index of the monitor that holds most of frame in the list of gdk_display_get_monitor, or -1 when no monitor holds a part.
+static int displayIndex(GdkDisplay *display, const GdkRectangle *frame) {
+    int best = -1;
+    long bestArea = 0;
+    for (int index = 0; index < gdk_display_get_n_monitors(display); index++) {
+        GdkRectangle geometry, part;
+        gdk_monitor_get_geometry(gdk_display_get_monitor(display, index), &geometry);
+        if (!gdk_rectangle_intersect(frame, &geometry, &part)) continue;
+        long area = (long)part.width * part.height;
+        if (area > bestArea) {
+            bestArea = area;
+            best = index;
+        }
+    }
+    return best;
+}
+
+void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow) {
+    *orderWindow = 0;
+    GtkWidget *window = handle;
+    GtkWidget *view = surfaceView;
+    if (window == NULL || !GTK_IS_WINDOW(window) || view == NULL || !GTK_IS_WIDGET(view) || gtk_widget_get_toplevel(view) != window ||
+        gtk_widget_get_window(window) == NULL) {
+        reportFailure("window facts", failureText("the window is not realized or the view that holds its surfaces is not in it"));
+        return NULL;
+    }
+    // The order is read off the main thread through the connection of the library, which opens on the main thread.
+    char *failure = NULL;
+    if (sp_window_server(&failure) == NULL) {
+        reportFailure("window facts", failure);
+        return NULL;
+    }
+    GdkWindow *native = gtk_widget_get_window(window);
+    GdkDisplay *display = gdk_window_get_display(native);
+    if (gtk_widget_get_mapped(window)) *orderWindow = windowNumber(window);
+    GdkRectangle frame;
+    gdk_window_get_frame_extents(native, &frame);
+    JsonBuilder *builder = json_builder_new();
+    json_builder_begin_object(builder);
+
+    GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(window));
+    GtkWidget *owner = focus;
+    while (owner != NULL && !WEBKIT_IS_WEB_VIEW(owner)) owner = gtk_widget_get_parent(owner);
+    addMember(builder, "responder");
+    json_builder_begin_object(builder);
+    addMember(builder, "class");
+    json_builder_add_string_value(builder, focus != NULL ? G_OBJECT_TYPE_NAME(focus) : "");
+    addMember(builder, "webview");
+    json_builder_add_int_value(builder, (gint64)(uintptr_t)owner);
+    addMember(builder, "main");
+    json_builder_add_boolean_value(builder, owner != NULL && owner == sp_window_main_webview(window));
+    json_builder_end_object(builder);
+
+    addMember(builder, "frame");
+    json_builder_begin_object(builder);
+    addMember(builder, "x");
+    json_builder_add_int_value(builder, frame.x);
+    addMember(builder, "y");
+    json_builder_add_int_value(builder, frame.y);
+    addMember(builder, "width");
+    json_builder_add_int_value(builder, frame.width);
+    addMember(builder, "height");
+    json_builder_add_int_value(builder, frame.height);
+    json_builder_end_object(builder);
+
+    int index = displayIndex(display, &frame);
+    addMember(builder, "display");
+    if (index < 0) json_builder_add_null_value(builder);
+    else json_builder_add_int_value(builder, index);
+
+    int pointerX = 0, pointerY = 0;
+    gdk_device_get_position(gdk_seat_get_pointer(gdk_display_get_default_seat(display)), NULL, &pointerX, &pointerY);
+    addMember(builder, "pointer");
+    json_builder_begin_object(builder);
+    addMember(builder, "x");
+    json_builder_add_int_value(builder, pointerX);
+    addMember(builder, "y");
+    json_builder_add_int_value(builder, pointerY);
+    json_builder_end_object(builder);
+
+    addMember(builder, "content");
+    json_builder_begin_object(builder);
+    addMember(builder, "width");
+    json_builder_add_int_value(builder, gdk_window_get_width(native));
+    addMember(builder, "height");
+    json_builder_add_int_value(builder, gdk_window_get_height(native));
+    json_builder_end_object(builder);
+
+    addMember(builder, "scale");
+    json_builder_add_int_value(builder, gdk_window_get_scale_factor(native));
+    // GDK gives the refresh rate of a monitor in millihertz and 0 when the X server does not report it, as Xvfb does not.
+    GdkMonitor *monitor = index < 0 ? NULL : gdk_display_get_monitor(display, index);
+    int millihertz = monitor != NULL ? gdk_monitor_get_refresh_rate(monitor) : 0;
+    addMember(builder, "refreshRate");
+    if (millihertz <= 0) json_builder_add_null_value(builder);
+    else json_builder_add_int_value(builder, (millihertz + 500) / 1000);
+    addMember(builder, "zoomed");
+    json_builder_add_boolean_value(builder, gtk_window_is_maximized(GTK_WINDOW(window)));
+    addMember(builder, "key");
+    json_builder_add_boolean_value(builder, gtk_window_is_active(GTK_WINDOW(window)));
+    bool active = false;
+    GList *toplevels = gtk_window_list_toplevels();
+    int children = 0;
+    for (GList *item = toplevels; item != NULL; item = item->next) {
+        if (gtk_window_is_active(item->data)) active = true;
+        if (gtk_window_get_transient_for(item->data) == GTK_WINDOW(window)) children++;
+    }
+    g_list_free(toplevels);
+    addMember(builder, "active");
+    json_builder_add_boolean_value(builder, active);
+    addMember(builder, "occluded");
+    json_builder_add_boolean_value(builder, !sp_window_on_screen(window));
+    // A GTK dialog is a window of its own, transient for the window, so it counts among children; GTK attaches no sheet.
+    addMember(builder, "children");
+    json_builder_add_int_value(builder, children);
+    addMember(builder, "sheet");
+    json_builder_add_null_value(builder);
+    addMember(builder, "pagelessProcesses");
+    json_builder_add_null_value(builder);
+    // A GtkWindow on X11 has no window buttons of its own: the window manager draws them in its frame.
+    addMember(builder, "controls");
+    json_builder_begin_array(builder);
+    json_builder_end_array(builder);
+
+    GPtrArray *views = g_ptr_array_new();
+    collectWebViews(window, views);
+    addMember(builder, "webviews");
+    json_builder_begin_array(builder);
+    for (guint at = 0; at < views->len; at++) {
+        GtkWidget *webview = g_ptr_array_index(views, at);
+        GdkRGBA background;
+        webkit_web_view_get_background_color(WEBKIT_WEB_VIEW(webview), &background);
+        json_builder_begin_object(builder);
+        addWindowRect(builder, webview, window);
+        addMember(builder, "view");
+        json_builder_add_int_value(builder, (gint64)(uintptr_t)webview);
+        addMember(builder, "hidden");
+        json_builder_add_boolean_value(builder, !gtk_widget_is_visible(webview));
+        addMember(builder, "focused");
+        json_builder_add_boolean_value(builder, focus != NULL && (focus == webview || gtk_widget_is_ancestor(focus, webview)));
+        // WebKitGTK paints the background colour of the web view under the page and paints no background when its alpha is 0.
+        addMember(builder, "draws");
+        json_builder_add_boolean_value(builder, background.alpha > 0);
+        addMember(builder, "alpha");
+        json_builder_add_double_value(builder, background.alpha);
+        addMember(builder, "main");
+        json_builder_add_boolean_value(builder, webview == sp_window_main_webview(window));
+        // No Linux operation makes document regions yet, so no web view is the web view of a document region.
+        addMember(builder, "document");
+        json_builder_add_boolean_value(builder, false);
+        json_builder_end_object(builder);
+    }
+    json_builder_end_array(builder);
+    addMember(builder, "nativeSurfaces");
+    json_builder_begin_array(builder);
+    json_builder_end_array(builder);
+    addMember(builder, "appDomWebviews");
+    json_builder_add_int_value(builder, views->len);
+    addMember(builder, "documentWebviews");
+    json_builder_add_int_value(builder, 0);
+    g_ptr_array_unref(views);
+    return builder;
+}
+
+// The place of the window orderWindow among the windows that the X server shows, or null when it shows no such window.
+static void addOrder(JsonBuilder *builder, long orderWindow) {
+    addMember(builder, "order");
+    char *failure = NULL;
+    xcb_connection_t *connection = orderWindow > 0 ? sp_window_server(&failure) : NULL;
+    uint32_t top = 0;
+    sp_window_row *rows = NULL;
+    size_t count = 0;
+    sp_window_order order;
+    if (connection == NULL || !sp_window_top(connection, (uint32_t)orderWindow, &top, &failure) ||
+        !sp_window_rows(connection, serverRoot, true, &rows, &count, &failure) ||
+        !sp_window_order_in(rows, count, top, getpid(), &order)) {
+        if (failure != NULL) reportFailure("window facts order", failure);
+        free(rows);
+        json_builder_add_null_value(builder);
+        return;
+    }
+    free(rows);
+    json_builder_begin_object(builder);
+    addMember(builder, "index");
+    json_builder_add_int_value(builder, (gint64)order.index);
+    addMember(builder, "count");
+    json_builder_add_int_value(builder, (gint64)order.count);
+    addMember(builder, "otherInFront");
+    json_builder_add_boolean_value(builder, order.otherInFront);
+    json_builder_end_object(builder);
+}
+
+char *sp_window_facts_finish(void *read, long orderWindow) {
+    if (read == NULL) return NULL;
+    JsonBuilder *builder = read;
+    addOrder(builder, orderWindow);
+    json_builder_end_object(builder);
+    JsonNode *root = json_builder_get_root(builder);
+    g_object_unref(builder);
+    gchar *json = json_to_string(root, FALSE);
+    json_node_unref(root);
+    char *text = strdup(json);
+    g_free(json);
+    if (text == NULL) {
+        fprintf(stderr, "error: window facts: no memory for the facts\n");
+        abort();
+    }
+    return text;
+}
+
+char *sp_window_facts(void *handle, void *surfaceView) {
+    long orderWindow = 0;
+    void *read = sp_window_facts_begin(handle, surfaceView, &orderWindow);
+    return sp_window_facts_finish(read, orderWindow);
 }
