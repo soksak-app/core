@@ -404,11 +404,11 @@ check-linux-build: check-cargo copy-frontend-wailsv3 copy-frontend-tauriv2 copy-
 	@echo "START: Tauri application cargo check --all-targets --features $(TAURI_DEBUG_FEATURES)"
 	@$(CARGO_ENV) $(CARGO) check --locked -p sok-tauriv2 --all-targets --features $(TAURI_DEBUG_FEATURES)
 	@echo "PASS: Tauri application with its tests for linux"
-	@echo "START: Wails application go build -tags \"$(WAILS_DEBUG_TAGS)\""
-	@go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "START: Wails application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\""
+	@GOOS=linux go build -C apps/wailsv3 -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: Wails application for linux"
-	@echo "START: mygo application go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
-	@CGO_ENABLED=0 go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
+	@echo "START: mygo application GOOS=linux go build -tags \"$(WAILS_DEBUG_TAGS)\" with CGO_ENABLED=0"
+	@CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -tags "$(WAILS_DEBUG_TAGS)" -o /dev/null ./src
 	@echo "PASS: mygo application for linux"
 
 # Compiles the sources of the Rust host library for the Windows target in the default build and the diagnostic build, as

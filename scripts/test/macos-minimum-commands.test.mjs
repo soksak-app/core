@@ -51,20 +51,20 @@ function toolchains(line) {
   const rustRunner = /scripts\/(?:rust-tests\.mjs|benchmarks\.mjs cargo )/.test(line)
     || (/scripts\/test-hosts\.mjs/.test(line) && !/--host (?:wailsv3|mygo)/.test(line));
   const languages = /scripts\/language-test-adapters\.mjs/.test(line);
-  // A cross compile for Windows builds no cgo package, so it compiles and links nothing for macOS.
-  const windows = /\bGOOS=windows\b/.test(line);
+  // A Go build whose GOOS names Windows or Linux compiles and links nothing for macOS, so the macOS minimum does not apply to it.
+  const otherSystem = /\bGOOS=(?:windows|linux)\b/.test(line);
   const hostRunner = /scripts\/test-hosts\.mjs/.test(line);
   const mygo = hostRunner && /--host(?:=|\s+)mygo\b/.test(line);
   const wails = hostRunner && /--host(?:=|\s+)wailsv3\b/.test(line);
   const mixed = hostRunner && !/--host(?:=|\s+)(?:wailsv3|mygo|tauriv2|gpuikit)\b/.test(line);
   const cgoFree = /\bCGO_ENABLED=0\b/.test(line) || mygo;
-  const linksGo = !windows && ((go !== null && go[1] !== "vet") || goRunner);
+  const linksGo = !otherSystem && ((go !== null && go[1] !== "vet") || goRunner);
   return {
-    go: !windows && (go !== null || goRunner || languages),
+    go: !otherSystem && (go !== null || goRunner || languages),
     // The Go case of the language test cases is a package without cgo, which the Go linker links itself.
     goLink: linksGo,
     goInternal: linksGo && (mixed || cgoFree && !wails),
-    goCgo: !windows && !languages && (go !== null || goRunner) && (mixed || wails || !cgoFree),
+    goCgo: !otherSystem && !languages && (go !== null || goRunner) && (mixed || wails || !cgoFree),
     rust: RUST_COMMAND.test(line) || rustRunner || languages,
   };
 }
@@ -100,6 +100,14 @@ test("every Go and Rust command of a make target compiles and links for the decl
     assert.ok(seen.has(entry), `the expansion found no command of ${entry}: ${[...seen].join(", ")}`);
   }
   assert.deepEqual(failures, [], `commands that do not apply MACOS_MINIMUM=${PROBE}:\n${failures.join("\n")}`);
+});
+
+test("a Go build whose GOOS names another system than macOS needs no macOS minimum", () => {
+  assert.deepEqual(missing("GOOS=linux go build -tags diagnostics ./src/...", PROBE).absent, []);
+  assert.deepEqual(missing("CGO_ENABLED=0 GOOS=linux go build -C apps/mygo -o /dev/null ./src", PROBE).absent, []);
+  assert.deepEqual(missing("GOOS=windows go build ./src/...", PROBE).absent, []);
+  assert.ok(missing("go build -C apps/wailsv3 -o /dev/null ./src", PROBE).absent.includes(`MACOSX_DEPLOYMENT_TARGET=${PROBE}`));
+  assert.ok(missing("GOOS=darwin go build ./src/...", PROBE).absent.includes(`MACOSX_DEPLOYMENT_TARGET=${PROBE}`));
 });
 
 test("CGO0 minimum verification requires the exact internal flag rather than cgo settings or an arbitrary generic flag", () => {

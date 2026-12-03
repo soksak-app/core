@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-03
+- F1798-16: make 명령의 macOS minimum 검사는 macOS용 build만 판정하고, `make check-linux-build`의 application build는 `GOOS=linux`를 명시한다.
 - F1798-15: comment language 검사는 `docs/design/`의 design 문서를 읽지 않는다.
 - F1791-1: 버전 0.0.64를 선언한다.
 - F1790: plugin 상태는 각 의존을 plugin id로 가리키므로, 빠진 의존을 설치하는 버튼이 그것을 설치한다.

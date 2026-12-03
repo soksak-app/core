@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-03
+- F1798-16: The macOS minimum check of the make commands judges only builds for macOS, and the application builds of `make check-linux-build` name `GOOS=linux`.
 - F1798-15: The comment language check reads no design document of `docs/design/`.
 - F1791-1: Declare version 0.0.64.
 - F1790: The plugin status names each dependency by its plugin id, so the button that installs a missing dependency installs it.
