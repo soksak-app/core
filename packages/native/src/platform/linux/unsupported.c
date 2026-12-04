@@ -35,12 +35,6 @@ const char *main_sp_menu_select(uintptr_t window, const char *menu, const char *
 
 // host_api_document.h
 void documentAddScript(void *document, const char *source) { unsupported("documentAddScript"); }
-char *documentBinaryPut(void *document, const void *bytes, size_t length, const char *type, char *id) {
-    unsupported("documentBinaryPut");
-}
-const char *documentBinaryTake(void *document, const char *id, void **bytes, size_t *length) {
-    unsupported("documentBinaryTake");
-}
 void documentCapture(void *document, const char *options, const char *path, uintptr_t context) { unsupported("documentCapture"); }
 void documentSetViewEnded(void *document, uintptr_t context) { unsupported("documentSetViewEnded"); }
 void documentSetViewMessage(void *document, uintptr_t context) { unsupported("documentSetViewMessage"); }

@@ -1,6 +1,6 @@
 // The parts of a document region on Linux that its files share (document_region.c, document_scheme.c, document_blur.c,
-// document_page.c). The functions of document_view.h are the interface of the regions; this header holds their record and the
-// functions between the files. Every function runs on the thread that runs the default GLib main context.
+// document_page.c, document_binary.c). The functions of document_view.h are the interface of the regions; this header holds
+// their record and the functions between the files. Every function runs on the thread that runs the default GLib main context.
 #pragma once
 
 #include <gtk/gtk.h>
@@ -68,6 +68,10 @@ typedef struct {
     unsigned long long lastSeq, unacknowledged;
     // The identifiers of the frames whose form is edited and not submitted.
     GHashTable *formFrames;
+    // The binary store: each id with its bytes and content type, or NULL before the first id, and the bytes that it holds
+    // (document_binary.c).
+    GHashTable *binaries;
+    gsize binaryTotal;
 } sp_document_region;
 
 // The record of the open region handle, or NULL with an error record that names the operation for a handle of no open region.
@@ -99,6 +103,19 @@ void sp_document_committed(sp_document_region *region);
 
 // Releases the parts of the page channel of a region when its record is released (document_page.c).
 void sp_document_page_free(sp_document_region *region);
+
+// Sets the content type and the length of a response of the scheme, as its fields and as its headers (document_scheme.c).
+void sp_document_response_headers(WebKitURISchemeResponse *response, const char *type, goffset length);
+
+// Whether the path of a soksak address is a path of the binary store, which the scheme answers before it looks up a file
+// (document_binary.c).
+bool sp_document_binary_path(const char *path);
+
+// Answers a request of the binary store of region at uri (document_binary.c).
+void sp_document_binary_answer(sp_document_region *region, WebKitURISchemeRequest *request, GUri *uri);
+
+// Releases every id of the binary store of region (document_binary.c).
+void sp_document_binary_release(sp_document_region *region);
 
 // Connects the drawing of the blur of a dialog to the web view of a new region, and draws the blur again after a change of the
 // zoom (document_blur.c).

@@ -153,3 +153,13 @@ typedef void (*sp_document_boxes_reply)(void *context, const char *json);
 // Measures the elements of the main frame document of the region that match selector: properties is a JSON array of CSS property
 // names. A fixed script of the script world of the host runs the measurement, so the page supplies no code. reply is called once.
 void sp_document_boxes(void *document, const char *selector, const char *properties, sp_document_boxes_reply reply, void *context);
+
+// Takes the bytes that the binary store of the region keeps under id and releases the id (docs/spec/native-surfaces.md#document-regions).
+// Returns NULL and sets bytes to a copy that the caller releases with free and length to its size, or returns the static reason of
+// the failure: a closed region, an id that is not given or not stored, or a copy that fails.
+const char *sp_document_binary_take(void *document, const char *id, void **bytes, size_t *length);
+
+// Stores length bytes with the content type type in the binary store of the region under an id that it mints and writes to id with
+// its terminating NUL. Returns NULL, or the reason of the refusal, which the caller releases with free: a closed region, a missing
+// id buffer or content type, a content type that is not UTF-8, no bytes, more than 16 MiB, or a store that would hold over 64 MiB.
+char *sp_document_binary_put(void *document, const void *bytes, size_t length, const char *type, char id[33]);

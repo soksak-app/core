@@ -526,6 +526,7 @@ void sp_document_close(void *document) {
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
     g_signal_handlers_disconnect_by_data(region->view, region);
     webkit_web_view_stop_loading(region->view);
+    sp_document_binary_release(region);
     // The plane holds the only reference to the web view, so its removal releases the view and its record.
     gtk_widget_destroy(GTK_WIDGET(region->view));
 }
@@ -538,6 +539,7 @@ void sp_document_region_free(gpointer data) {
     g_free(region->committed);
     g_free(region->link);
     sp_document_page_free(region);
+    sp_document_binary_release(region);
     g_free(region);
 }
 

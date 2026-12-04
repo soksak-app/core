@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <gio/gunixinputstream.h>
+#include <libsoup/soup.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -100,6 +101,11 @@ static void schemeRequest(WebKitURISchemeRequest *request, gpointer data) {
     const char *url = webkit_uri_scheme_request_get_uri(request);
     sp_document_region *region = sp_document_region_of_view(webkit_uri_scheme_request_get_web_view(request));
     GUri *uri = g_uri_parse(url, G_URI_FLAGS_NONE, NULL);
+    if (region && uri && sp_document_binary_path(g_uri_get_path(uri))) {
+        sp_document_binary_answer(region, request, uri);
+        g_uri_unref(uri);
+        return;
+    }
     char *file = region && uri ? pluginFile(region, uri) : NULL;
     if (uri) g_uri_unref(uri);
     int descriptor = file ? open(file, O_RDONLY | O_CLOEXEC) : -1;
@@ -118,10 +124,20 @@ static void schemeRequest(WebKitURISchemeRequest *request, gpointer data) {
     WebKitURISchemeResponse *response = webkit_uri_scheme_response_new(G_INPUT_STREAM(stream), facts.st_size);
     g_object_unref(stream);
     webkit_uri_scheme_response_set_status(response, 200, NULL);
-    webkit_uri_scheme_response_set_content_type(response, contentType(file));
+    sp_document_response_headers(response, contentType(file), facts.st_size);
     g_free(file);
     webkit_uri_scheme_request_finish_with_response(request, response);
     g_object_unref(response);
+}
+
+// WebKitGTK gives a page the headers that a response sets, and not its content type and length, so the response sets both as
+// headers too.
+void sp_document_response_headers(WebKitURISchemeResponse *response, const char *type, goffset length) {
+    webkit_uri_scheme_response_set_content_type(response, type);
+    SoupMessageHeaders *headers = soup_message_headers_new(SOUP_MESSAGE_HEADERS_RESPONSE);
+    soup_message_headers_replace(headers, "Content-Type", type);
+    soup_message_headers_set_content_length(headers, length);
+    webkit_uri_scheme_response_set_http_headers(response, headers);
 }
 
 // The scheme is secure, so a plugin document is a secure context, in which WebKit gives the interfaces of secure contexts, such as

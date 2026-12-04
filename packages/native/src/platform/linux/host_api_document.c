@@ -269,6 +269,39 @@ bool main_sp_document_stream_on(void *document, const char *stream, bool on) {
 
 typedef struct {
     void *document;
+    const void *input;
+    const char *text, *type;
+    void **bytes;
+    size_t length, *size;
+    char *id;
+    const char *failure;
+    char *refusal;
+} binaryCall;
+
+static void takeOnMain(void *context) {
+    binaryCall *call = context;
+    call->failure = sp_document_binary_take(call->document, call->text, call->bytes, call->size);
+}
+
+const char *documentBinaryTake(void *document, const char *id, void **bytes, size_t *length) {
+    binaryCall call = {.document = document, .text = id, .bytes = bytes, .size = length};
+    hostRunOnMain(takeOnMain, &call);
+    return call.failure;
+}
+
+static void putOnMain(void *context) {
+    binaryCall *call = context;
+    call->refusal = sp_document_binary_put(call->document, call->input, call->length, call->type, call->id);
+}
+
+char *documentBinaryPut(void *document, const void *bytes, size_t length, const char *type, char *id) {
+    binaryCall call = {.document = document, .input = bytes, .length = length, .type = type, .id = id};
+    hostRunOnMain(putOnMain, &call);
+    return call.refusal;
+}
+
+typedef struct {
+    void *document;
     unsigned long long seq;
     bool result;
 } ackCall;
