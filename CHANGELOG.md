@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-167: Every host installs the launcher actions through `installDockMenu`, which takes the application identifier.
 - F1798-42: The Linux window facts name the responder surface.
 - F1798-52: The waits and the still of a gpuikit window use the frame clocks that paint it.
 - F1798-53: The window state of a gpuikit window follows the GPUI window.

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-167: 모든 host가 application identifier를 받는 `installDockMenu`로 launcher action을 설치한다.
 - F1798-42: Linux window facts는 responder surface를 밝힌다.
 - F1798-52: Gpuikit 창의 wait와 still은 그것을 그리는 frame clock을 쓴다.
 - F1798-53: Gpuikit 창의 상태는 GPUI 창을 따른다.
