@@ -1352,9 +1352,11 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
     return builderText(builder);
 }
 
-// The index of the RandR monitor that holds most of area, a rectangle in the pixels of the X server, in the list of XRRGetMonitors,
-// or -1 when no monitor holds a part of it. Returns -2 and sets *failure (freed with free) when the X server has no RandR 1.5,
-// which lists the monitors.
+// The index of the RandR monitor that holds most of area, a rectangle in the pixels of the X server, in the list of XRRGetMonitors.
+// When no monitor holds a part of area, it is the monitor nearest to the centre of area, the first one at the least sum of the
+// horizontal and the vertical distance, as gdk_display_get_monitor_at_window and gdk_display_get_monitor_at_point of GDK 3 choose a
+// monitor for a window outside every monitor; -1 when the X server lists no monitor. Returns -2 and sets *failure (freed with free)
+// when the X server has no RandR 1.5, which lists the monitors.
 static int profileMonitor(Display *display, Window root, const GdkRectangle *area, char **failure) {
     int major = 0, minor = 0;
     if (!XRRQueryVersion(display, &major, &minor) || major < 1 || (major == 1 && minor < 5)) {
@@ -1363,16 +1365,25 @@ static int profileMonitor(Display *display, Window root, const GdkRectangle *are
     }
     int count = 0;
     XRRMonitorInfo *monitors = XRRGetMonitors(display, root, True, &count);
-    int best = -1;
-    long bestArea = 0;
+    int best = -1, nearest = -1;
+    long bestArea = 0, nearestDistance = 0;
+    long x = area->x + area->width / 2, y = area->y + area->height / 2;
     for (int index = 0; index < count; index++) {
         GdkRectangle bounds = {monitors[index].x, monitors[index].y, monitors[index].width, monitors[index].height}, part;
+        long right = (long)bounds.x + bounds.width, bottom = (long)bounds.y + bounds.height;
+        long distance = (x < bounds.x ? bounds.x - x : x >= right ? x - right + 1 : 0)
+            + (y < bounds.y ? bounds.y - y : y >= bottom ? y - bottom + 1 : 0);
+        if (nearest == -1 || distance < nearestDistance) {
+            nearest = index;
+            nearestDistance = distance;
+        }
         if (!gdk_rectangle_intersect(area, &bounds, &part)) continue;
         if ((long)part.width * part.height > bestArea) {
             bestArea = (long)part.width * part.height;
             best = index;
         }
     }
+    if (best == -1) best = nearest;
     if (monitors != NULL) XRRFreeMonitors(monitors);
     return best;
 }
@@ -1420,7 +1431,7 @@ char *sp_window_color_space_facts(void *handle) {
     int scale = gdk_window_get_scale_factor(native);
     GdkRectangle pixels = {area.x * scale, area.y * scale, area.width * scale, area.height * scale};
     int monitor = profileMonitor(xdisplay, root, &pixels, &failure);
-    if (monitor == -1) failure = failureText("no monitor holds the window");
+    if (monitor == -1) failure = failureText("the X server lists no monitor");
     if (failure != NULL) {
         reportFailure("window color-space facts", failure);
         return NULL;
@@ -1428,7 +1439,7 @@ char *sp_window_color_space_facts(void *handle) {
     // An X server gives a window no colour space. A colour manager declares the ICC profile of each monitor in a property of the
     // root window (ICC Profiles in X Specification 0.4): _ICC_PROFILE for the first monitor and _ICC_PROFILE_<n> for the monitor
     // n, numbered as the X server lists its monitors, so the colour space of the window is the profile of the monitor that holds
-    // most of it. A monitor without the property has no declared colour space.
+    // most of it, or of the monitor nearest to a window that no monitor holds. A monitor without the property has no declared colour space.
     char property[32];
     if (monitor == 0) snprintf(property, sizeof property, "_ICC_PROFILE");
     else snprintf(property, sizeof property, "_ICC_PROFILE_%d", monitor);
