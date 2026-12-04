@@ -1000,7 +1000,7 @@ impl Platform for Windows {
         endpoint::listen(directory, name)
     }
     fn connect_service(&self, address: &str) -> Result<Box<dyn PersistentStream>, String> {
-        unsupported::connect_service(address)
+        endpoint::connect_service(address)
     }
     fn secure_service_directory(&self, path: &Path) -> Result<(), String> {
         private_files::secure_service_directory(path)

@@ -2624,7 +2624,7 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 	if endpoint.PID == 0 || endpoint.Socket == "" || endpoint.Token == "" {
 		return nil, fmt.Errorf("sidecar %s: service endpoint is incomplete", name)
 	}
-	conn, err := net.Dial("unix", endpoint.Socket)
+	conn, err := current.ConnectService(endpoint.Socket)
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: connect authenticated service: %w", name, err)
 	}

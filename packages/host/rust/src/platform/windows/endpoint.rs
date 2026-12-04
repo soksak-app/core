@@ -7,6 +7,7 @@
 //! handle one at a time, so a read that waits for the client would hold a write of the host until the client sends.
 
 use std::io::{Read, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use std::sync::Arc;
@@ -18,8 +19,8 @@ use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemPr
 use windows::Win32::Foundation::{
     DUPLICATE_SAME_ACCESS, DuplicateHandle, ERROR_BROKEN_PIPE, ERROR_INSUFFICIENT_BUFFER,
     ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED,
-    ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE,
-    LocalFree, STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
+    ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL,
+    INVALID_HANDLE_VALUE, LocalFree, STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -33,8 +34,9 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, PIPE_READMODE_BYTE,
-    PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
+    ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, NMPWAIT_WAIT_FOREVER,
+    PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
+    PIPE_WAIT, WaitNamedPipeW,
 };
 use windows::Win32::System::Threading::{
     CreateEventW, GetCurrentProcess, INFINITE, OpenProcess, OpenProcessToken, PROCESS_SYNCHRONIZE,
@@ -43,7 +45,7 @@ use windows::Win32::System::Threading::{
 use windows::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows::core::{PCWSTR, PWSTR};
 
-use super::super::{Connection, Listener, ProcessEntry};
+use super::super::{Connection, Listener, PersistentStream, ProcessEntry};
 
 /// The size in bytes of the input and the output buffer of each pipe instance.
 const PIPE_BUFFER: u32 = 64 * 1024;
@@ -364,6 +366,32 @@ impl PipeConnection {
         })
     }
 
+    /// Another handle of the same pipe end (DuplicateHandle) with its own events, which shares the close of this value.
+    fn duplicate(&self) -> Result<Self, String> {
+        let mut duplicate = HANDLE::default();
+        // SAFETY: the pseudo handles of the process and the open pipe handle; duplicate receives a new handle.
+        unsafe {
+            DuplicateHandle(
+                GetCurrentProcess(),
+                raw(&self.pipe),
+                GetCurrentProcess(),
+                &mut duplicate,
+                0,
+                false,
+                DUPLICATE_SAME_ACCESS,
+            )
+        }
+        .map_err(|error| format!("cannot duplicate the pipe handle: {error}"))?;
+        // SAFETY: duplicate is a new handle that nothing else owns.
+        let pipe = unsafe { OwnedHandle::from_raw_handle(duplicate.0) };
+        Ok(Self {
+            pipe,
+            read: event().map_err(|error| error.to_string())?,
+            write: event().map_err(|error| error.to_string())?,
+            closed: Arc::clone(&self.closed),
+        })
+    }
+
     /// Runs the overlapped operation that start begins with the event event and waits for its end. An operation that begins
     /// after `close` set `closed` is cancelled here, because the cancel of `close` ran before it began.
     fn transfer(
@@ -449,31 +477,54 @@ impl Write for PipeConnection {
     }
 }
 
+impl PersistentStream for PipeConnection {
+    fn try_clone(&self) -> Result<Box<dyn PersistentStream>, String> {
+        Ok(Box::new(self.duplicate()?))
+    }
+
+    /// Ends the reads and the writes of every clone, as `close` does; the service reads the end of the stream when the last
+    /// handle of this end is dropped.
+    fn shutdown(&self) -> std::io::Result<()> {
+        Connection::close(self).map_err(std::io::Error::other)
+    }
+}
+
+/// Opens the named pipe of a persistent service at `address` with an overlapped handle. The open waits while every instance of
+/// the pipe serves another client (ERROR_PIPE_BUSY, WaitNamedPipeW) and fails at once when the pipe does not exist.
+pub fn connect_service(address: &str) -> Result<Box<dyn PersistentStream>, String> {
+    let wide: Vec<u16> = address.encode_utf16().chain(Some(0)).collect();
+    loop {
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .custom_flags(FILE_FLAG_OVERLAPPED.0)
+            .open(address)
+        {
+            Ok(file) => {
+                return PipeConnection::new(OwnedHandle::from(file))
+                    .map(|connection| Box::new(connection) as Box<dyn PersistentStream>)
+                    .map_err(|error| format!("{address}: {error}"));
+            }
+            Err(error) if is_io(&error, ERROR_PIPE_BUSY) => {
+                // SAFETY: wide is a NUL-terminated name.
+                if !unsafe { WaitNamedPipeW(PCWSTR(wide.as_ptr()), NMPWAIT_WAIT_FOREVER) }.as_bool()
+                {
+                    let error = std::io::Error::last_os_error();
+                    // The instance that freed can be taken by another client before this open; the next open waits again.
+                    if !is_io(&error, ERROR_PIPE_BUSY) {
+                        return Err(format!("{address}: {error}"));
+                    }
+                }
+            }
+            Err(error) => return Err(format!("{address}: {error}")),
+        }
+    }
+}
+
 impl Connection for PipeConnection {
     /// Another handle of the same pipe end (DuplicateHandle) with its own events, which shares the close of this value.
     fn try_clone(&self) -> Result<Box<dyn Connection>, String> {
-        let mut duplicate = HANDLE::default();
-        // SAFETY: the pseudo handles of the process and the open pipe handle; duplicate receives a new handle.
-        unsafe {
-            DuplicateHandle(
-                GetCurrentProcess(),
-                raw(&self.pipe),
-                GetCurrentProcess(),
-                &mut duplicate,
-                0,
-                false,
-                DUPLICATE_SAME_ACCESS,
-            )
-        }
-        .map_err(|error| format!("cannot duplicate the pipe handle: {error}"))?;
-        // SAFETY: duplicate is a new handle that nothing else owns.
-        let pipe = unsafe { OwnedHandle::from_raw_handle(duplicate.0) };
-        Ok(Box::new(Self {
-            pipe,
-            read: event().map_err(|error| error.to_string())?,
-            write: event().map_err(|error| error.to_string())?,
-            closed: Arc::clone(&self.closed),
-        }))
+        Ok(Box::new(self.duplicate()?))
     }
 
     /// Ends the reads and the writes of every clone: it marks the connection closed and cancels the operations that wait.

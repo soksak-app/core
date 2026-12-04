@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::super::{
     ClipboardValue, DOMOverlay, DocumentOptions, Frame, Handle, Hit, ImagePresentation,
-    ImageReleased, Insets, PersistentStream, ProcessFootprint, Raster, WindowOverlay,
+    ImageReleased, Insets, ProcessFootprint, Raster, WindowOverlay,
 };
 
 /// Returns an error that contains operation in its name.
@@ -638,10 +638,6 @@ pub fn move_window(_window: Handle, _x: f64, _y: f64) -> Result<(), String> {
 
 pub fn screens() -> Result<Value, String> {
     missing("display list")
-}
-
-pub fn connect_service(_address: &str) -> Result<Box<dyn PersistentStream>, String> {
-    missing("persistent sidecar transport")
 }
 
 pub fn create_image(

@@ -9,6 +9,7 @@ package windows
 // name with FILE_CREATE, the disposition that fails when the name exists, and every instance with PIPE_REJECT_REMOTE_CLIENTS.
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -60,6 +61,12 @@ func (implementation) Listen(_ string, application string) (net.Listener, platfo
 		return nil, platform.Endpoint{}, fmt.Errorf("%s: %w", name, err)
 	}
 	return listener, platform.Endpoint{Transport: "pipe", Address: name}, nil
+}
+
+// ConnectService opens the named pipe of a persistent service at address. The open waits while every instance of the pipe serves
+// another client (ERROR_PIPE_BUSY) and fails at once when the pipe does not exist.
+func (implementation) ConnectService(address string) (net.Conn, error) {
+	return winio.DialPipeContext(context.Background(), address)
 }
 
 // PeerProcess reads the process of the client of conn with GetNamedPipeClientProcessId, which the pipe file system records when
