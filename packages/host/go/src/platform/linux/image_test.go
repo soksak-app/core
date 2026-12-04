@@ -99,7 +99,7 @@ func TestARegionGivesItsEventsAndTheReasonOfARefusedFrame(t *testing.T) {
 // that receive returns a line without an image before it, and no image with the other lines
 // (docs/spec/native-surfaces.md#image-frames-on-linux).
 func TestAFrameLineBringsItsTransferImage(t *testing.T) {
-	address := filepath.Join(t.TempDir(), "service.sock")
+	address := serviceAddress(t)
 	listener, err := net.Listen("unix", address)
 	if err != nil {
 		t.Fatal(err)
@@ -178,7 +178,7 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 // connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
 // ECONNRESET (unix(7)).
 func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
-	address := filepath.Join(t.TempDir(), "service.sock")
+	address := serviceAddress(t)
 	listener, err := net.Listen("unix", address)
 	if err != nil {
 		t.Fatal(err)
@@ -208,4 +208,21 @@ func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
 	if err == nil || !strings.HasPrefix(err.Error(), "cannot receive from the service: ") || !errors.Is(err, unix.ECONNRESET) {
 		t.Fatalf("the failed receive gave the error %v, want a reset that names the receive of the service", err)
 	}
+}
+
+// serviceAddress is the address of a socket of the service in a new folder directly under the temporary folder. The folder of
+// t.TempDir holds the name of the test, so the address of a test with a long name passes the 108 bytes of sun_path (unix(7)) and
+// bind fails with EINVAL.
+func serviceAddress(t *testing.T) string {
+	t.Helper()
+	folder, err := os.MkdirTemp("", "service")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(folder); err != nil {
+			t.Error(err)
+		}
+	})
+	return filepath.Join(folder, "s")
 }
