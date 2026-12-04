@@ -14,6 +14,7 @@ use support::run;
 const CHILD: &str = "SOKSAK_PROCESS_WAIT_CHILD";
 
 /// The body of the child: the test named by `--exact` returns at once in the parent and acts as the child in the child.
+// contract: cli.process-wait.takes-no-time-limit, cli.process-wait.reports-pid-absent
 #[test]
 fn controlled_child() {
     if std::env::var(CHILD).as_deref() == Ok("stdin") {
