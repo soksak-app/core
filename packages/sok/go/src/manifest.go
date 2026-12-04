@@ -224,7 +224,11 @@ func isRangeForm(s string) bool {
 	if m := lowerRangeRe.FindStringSubmatch(s); m != nil {
 		return versionPattern.MatchString(m[1])
 	}
-	return versionPattern.MatchString(strings.TrimPrefix(strings.TrimPrefix(s, "^"), "~"))
+	// One operator ^ or ~ comes before the version; a second operator makes no range.
+	if strings.HasPrefix(s, "^") || strings.HasPrefix(s, "~") {
+		s = s[1:]
+	}
+	return versionPattern.MatchString(s)
 }
 
 // sameJSON reports whether two values are equal as JSON values: objects have the same members whatever their order, and

@@ -3172,3 +3172,7 @@ mod secret_tests;
 #[cfg(test)]
 #[path = "manifest_values_test.rs"]
 mod values_tests;
+
+#[cfg(test)]
+#[path = "manifest_test.rs"]
+mod tests;
