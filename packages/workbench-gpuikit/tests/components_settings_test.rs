@@ -5,16 +5,17 @@ use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
-    IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled, TestAppContext, Window,
-    base::test_support, div, px, size,
+    IntoElement, LayoutId, ParentElement, Pixels, Point, Render, Style, Styled, TestAppContext,
+    Window, base::test_support, div, px, size,
 };
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
     components_binder::Root,
     components_settings::{
-        BackLink, MenuGroup, MenuItem, PageHead, SettingsPane, menu, page_head, section,
-        settings_row, wide_row,
+        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, SettingsPane, foot, key_line,
+        main_column, menu, page_head, pane as settings_pane, section, settings_row, settings_tab,
+        toast, wide_row,
     },
 };
 
@@ -566,4 +567,144 @@ fn the_head_of_a_core_page_draws_its_title_and_wraps_its_side_below_a_narrow_tit
         tree.iter()
             .all(|element| element.name != "core.settings-tab.plugins.about")
     );
+}
+
+/// The tab draws the menu and the main column: the head takes the height of its content, the foot set-foot-h at the bottom of the tab,
+/// and the pane core.settings-tab.pane the room between them; the undo toast core.settings-tab.toast with the role status is set-toast-h
+/// high at the end of the foot and holds its undo button (docs/spec/settings.md#frame-components).
+#[test]
+fn the_main_column_gives_the_pane_the_room_between_the_head_and_the_foot() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let scroll = Rc::new(PaneScroll::default());
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let pane = &drawn_pane;
+        let head = Control {
+            binder: binder.clone(),
+            name: "head".into(),
+            width: 300.,
+            height: 60.,
+        };
+        let page = Control {
+            binder: binder.clone(),
+            name: "page".into(),
+            width: 300.,
+            height: 100.,
+        };
+        let undo = Control {
+            binder: binder.clone(),
+            name: "undo".into(),
+            width: 60.,
+            height: 24.,
+        };
+        let search = Control {
+            binder: binder.clone(),
+            name: "search".into(),
+            width: 100.,
+            height: 28.,
+        };
+        let column = main_column(
+            head,
+            settings_pane(binder, pane, &scroll, "look", page),
+            foot(
+                pane,
+                "icons/badge-ok.svg",
+                "saved at once",
+                Some(toast(binder, pane, "theme changed", undo)),
+            ),
+        );
+        settings_tab(pane, menu(binder, pane, search, Vec::new()), column).into_any_element()
+    });
+    let (head, pane_box, page) = (
+        bounds(&tree, "head"),
+        bounds(&tree, "core.settings-tab.pane"),
+        bounds(&tree, "page"),
+    );
+    let foot_h = px(metric("set-foot-h"));
+    assert_eq!(head.origin.x, px(metric("set-menu-w")));
+    assert_eq!(pane_box.origin.y, head.origin.y + head.size.height);
+    assert_eq!(
+        pane_box.origin.y + pane_box.size.height,
+        px(SHEET_WINDOW.1) - foot_h
+    );
+    assert_eq!(
+        (page.origin.x, page.origin.y),
+        (
+            pane_box.origin.x + px(metric("set-pad-x")),
+            pane_box.origin.y + px(metric("space-4"))
+        )
+    );
+    let toast = element(&tree, "core.settings-tab.toast");
+    let place = toast.bounds.expect("the toast in the layout");
+    assert_eq!(
+        (toast.role, place.size.height),
+        (Some("status"), px(metric("set-toast-h")))
+    );
+    assert_eq!(
+        place.origin.x + place.size.width,
+        px(SHEET_WINDOW.0 - metric("space-4"))
+    );
+    let undo = bounds(&tree, "undo");
+    assert!(
+        undo.origin.x + undo.size.width <= place.origin.x + place.size.width
+            && undo.origin.x > place.origin.x
+    );
+    let saving = text(&texts, "saved at once").bounds();
+    assert!(saving.origin.y > px(SHEET_WINDOW.1) - foot_h && saving.origin.x < place.origin.x);
+}
+
+/// The pane keeps its scroll while its page keeps its scroll key and returns to its top when the key changes
+/// (docs/spec/settings.md#frame-components).
+#[test]
+fn the_pane_returns_to_its_top_when_its_scroll_key_changes() {
+    let pane = pane();
+    let scroll = PaneScroll::default();
+    let down = Point {
+        x: px(0.),
+        y: px(-120.),
+    };
+    // A page of the key look, scrolled down, keeps its offset when it draws again.
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    scroll.handle().set_offset(down);
+    let _ = settings_pane(&Rc::new(Binder::default()), &pane, &scroll, "look", div());
+    assert_eq!(scroll.handle().offset(), down);
+    let _ = settings_pane(
+        &Rc::new(Binder::default()),
+        &pane,
+        &scroll,
+        "workspace",
+        div(),
+    );
+    assert_eq!(scroll.handle().offset(), Point::default());
+}
+
+/// The key line wraps: each key and its label stay together, and a pair that does not fit beside the one before it starts a new line
+/// set-keys-gap-y below it (docs/spec/settings.md#order-rows).
+#[test]
+fn the_key_line_wraps_its_pairs() {
+    let pane = pane();
+    let (_, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |_| {
+        let keys = vec![
+            KeyPair {
+                key: "Ctrl+1".into(),
+                label: "left sidebar".into(),
+            },
+            KeyPair {
+                key: "Ctrl+2".into(),
+                label: "right sidebar".into(),
+            },
+        ];
+        div()
+            .w(px(150.))
+            .child(key_line(&pane, keys))
+            .into_any_element()
+    });
+    let (first, label) = (
+        text(&texts, "Ctrl+1").bounds(),
+        text(&texts, " left sidebar").bounds(),
+    );
+    let second = text(&texts, "Ctrl+2").bounds();
+    assert_eq!(label.origin.x, first.origin.x + first.size.width);
+    assert_eq!(second.origin.x, first.origin.x);
+    assert!(second.origin.y >= first.origin.y + first.size.height + px(metric("set-keys-gap-y")));
 }

@@ -3,13 +3,13 @@
 //! `components_controls`, and draw no part by hand. A component takes its measures and colors from `SettingsPane`, which reads them from
 //! the declaration of the workbench, `workbench.json`.
 
-use std::rc::Rc;
+use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Element, ElementId, FontWeight, GlobalElementId, Hsla,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Role,
-    SharedString, Styled, Window,
-    base::{Button, TestTextExt},
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Point,
+    Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
+    base::{Button, Scrollbar, TestTextExt},
     div,
     prelude::FluentBuilder,
     px, relative, rgba, svg,
@@ -92,8 +92,25 @@ pub struct SettingsPane {
     /// The title size and the extra small text size at the size setting (set-head-title, set-text-xs).
     pub head_title: Pixels,
     pub text_xs: Pixels,
+    /// The space under the page in the pane (set-pane-pad-b).
+    pub pane_bottom: Pixels,
+    /// The foot: its height and the padding at its sides (set-foot-h, space-4).
+    pub foot_h: Pixels,
+    pub foot_pad_x: Pixels,
+    /// The undo toast: its height and its padding at its start and its end (set-toast-h, set-toast-pad-l, space-1).
+    pub toast_h: Pixels,
+    pub toast_pad_l: Pixels,
+    pub toast_pad_r: Pixels,
+    /// The key line: its gaps, the corner of a key box and the key text size at the size setting (set-keys-gap-x, set-keys-gap-y,
+    /// set-r-in, set-text-kbd).
+    pub keys_gap_x: Pixels,
+    pub keys_gap_y: Pixels,
+    pub kbd_r: Pixels,
+    pub text_kbd: Pixels,
     /// The colors of the theme in the color scheme.
     pub fg: Hsla,
+    pub line2: Hsla,
+    pub bg4: Hsla,
     pub fg2: Hsla,
     pub rail: Hsla,
     pub ok: Hsla,
@@ -131,6 +148,18 @@ impl SettingsPane {
             text: text("set-text")?,
             text_sm: text("set-text-sm")?,
             text_help: text("set-text-help")?,
+            pane_bottom: metric("set-pane-pad-b")?,
+            foot_h: metric("set-foot-h")?,
+            foot_pad_x: metric("space-4")?,
+            toast_h: metric("set-toast-h")?,
+            toast_pad_l: metric("set-toast-pad-l")?,
+            toast_pad_r: metric("space-1")?,
+            keys_gap_x: metric("set-keys-gap-x")?,
+            keys_gap_y: metric("set-keys-gap-y")?,
+            kbd_r: metric("set-r-in")?,
+            text_kbd: text("set-text-kbd")?,
+            line2: declared.color("line2")?,
+            bg4: declared.color("bg4")?,
             pane_top: metric("space-4")?,
             pane_x: metric("set-pad-x")?,
             head_pad_b: metric("set-head-pad-b")?,
@@ -942,4 +971,242 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
         .line_height(relative(pane.line_height))
         .child(title)
         .child(side)
+}
+
+/// PaneScroll is the scroll of the pane and the scroll key of the page that it shows: the page, the scope, the chosen plugin and the
+/// edited set of the tab ([pages](../../../docs/spec/settings.md#pages)). The page of the tab holds it across frames.
+#[derive(Default)]
+pub struct PaneScroll {
+    handle: ScrollHandle,
+    key: RefCell<SharedString>,
+}
+
+impl PaneScroll {
+    /// handle is the scroll handle of the pane.
+    pub fn handle(&self) -> &ScrollHandle {
+        &self.handle
+    }
+
+    /// show takes the scroll key of the shown page and returns the pane to its top when the key changed since the last frame.
+    fn show(&self, key: &SharedString) {
+        if *self.key.borrow() != *key {
+            self.handle.set_offset(Point::default());
+            *self.key.borrow_mut() = key.clone();
+        }
+    }
+}
+
+/// pane draws the pane of the tab, the element core.settings-tab.pane: the box below the head that takes the room above the foot and
+/// scrolls the page or the search result inside the padding of space-4 above, set-pad-x at each side and set-pane-pad-b below, with the
+/// scrollbar of gpui_base. It returns to its top when the scroll key of its page changes
+/// ([frame components](../../../docs/spec/settings.md#frame-components)).
+pub fn pane(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    scroll: &PaneScroll,
+    key: impl Into<SharedString>,
+    page: impl IntoElement,
+) -> impl IntoElement {
+    scroll.show(&key.into());
+    let content = div()
+        .id("core.settings-tab.pane")
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&scroll.handle)
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .pt(pane.pane_top)
+                .px(pane.pane_x)
+                .pb(pane.pane_bottom)
+                .child(page),
+        );
+    Named::new(
+        binder,
+        "core.settings-tab.pane",
+        div()
+            .relative()
+            .w_full()
+            .flex_grow(1.)
+            .flex_basis(px(0.))
+            .min_h(px(0.))
+            .child(content)
+            .child(Scrollbar::vertical(&scroll.handle)),
+    )
+}
+
+/// toast draws the undo toast of the last change, the element core.settings-tab.toast with the role status: one box of set-toast-h on
+/// the bg4 color with the line2 edge and the set-r corner, its text on one line at set-text-help in the text color, and the undo button
+/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+pub fn toast(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    text: impl Into<SharedString>,
+    undo: impl IntoElement,
+) -> impl IntoElement {
+    let text: SharedString = text.into();
+    Named::new(
+        binder,
+        "core.settings-tab.toast",
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .flex_shrink(1.)
+            .min_w(px(0.))
+            .h(pane.toast_h)
+            .gap(pane.row_gap)
+            .pl(pane.toast_pad_l)
+            .pr(pane.toast_pad_r)
+            .border(pane.border)
+            .border_color(pane.line2)
+            .rounded(pane.menu_item_r)
+            .bg(pane.bg4)
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .flex_shrink(1.)
+                    .truncate()
+                    .text_size(pane.text_help)
+                    .text_color(pane.fg)
+                    .child(text.clone())
+                    .test_text(text),
+            )
+            .child(undo),
+    )
+    .role("status")
+}
+
+/// foot draws the foot of the tab, the line of saving: set-foot-h high under the rule line, padded by space-4 at each side, with the ok
+/// icon and the saving text at set-text-help in the muted color at its start and the undo toast at its end while the tab holds one
+/// ([saving and undo](../../../docs/spec/settings.md#saving-and-undo)).
+pub fn foot(
+    pane: &SettingsPane,
+    icon: impl Into<SharedString>,
+    saving: impl Into<SharedString>,
+    toast: Option<impl IntoElement>,
+) -> impl IntoElement {
+    let saving: SharedString = saving.into();
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .h(pane.foot_h)
+        .flex_shrink_0()
+        .border_t(pane.border)
+        .border_color(pane.rule)
+        .px(pane.foot_pad_x)
+        .items_center()
+        .justify_between()
+        .gap(pane.row_gap)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .flex_shrink_0()
+                .gap(pane.row_gap)
+                .child(
+                    svg()
+                        .path(icon.into())
+                        .size(pane.menu_icon)
+                        .flex_shrink_0()
+                        .text_color(pane.ok),
+                )
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .text_size(pane.text_help)
+                        .text_color(pane.muted)
+                        .child(saving.clone())
+                        .test_text(saving),
+                ),
+        )
+        .children(toast)
+}
+
+/// main_column draws the column beside the menu: the page head, which takes the height of its content, the pane, which takes the room
+/// between the head and the foot, and the foot ([frame components](../../../docs/spec/settings.md#frame-components)).
+pub fn main_column(
+    head: impl IntoElement,
+    pane: impl IntoElement,
+    foot: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .flex_grow(1.)
+        .min_w(px(0.))
+        .h_full()
+        .child(head)
+        .child(pane)
+        .child(foot)
+}
+
+/// settings_tab draws the settings tab: the menu and the main column in a row on the card color, with the line height of the text
+/// ([pages](../../../docs/spec/settings.md#pages)).
+pub fn settings_tab(
+    pane: &SettingsPane,
+    menu: impl IntoElement,
+    column: impl IntoElement,
+) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .size_full()
+        .overflow_hidden()
+        .bg(pane.card)
+        .line_height(relative(pane.line_height))
+        .child(menu)
+        .child(column)
+}
+
+/// KeyPair is a key of the key line and its label.
+pub struct KeyPair {
+    pub key: SharedString,
+    pub label: SharedString,
+}
+
+/// key_line draws a line of keys that wraps, set-keys-gap-x and set-keys-gap-y apart and space-2 under the box above it: each key is in
+/// a key box with the edge line and the set-r-in corner, at set-text-kbd in fg2, padded by space-1 at each side, and its label follows
+/// it at set-text-help in fg3. It is the shortcut line of the workspace sidebar group ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .w_full()
+        .items_center()
+        .gap_x(pane.keys_gap_x)
+        .gap_y(pane.keys_gap_y)
+        .mt(pane.space2)
+        .children(keys.into_iter().map(|pair| {
+            let label = SharedString::from(format!(" {}", pair.label));
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .px(pane.space1)
+                        .rounded(pane.kbd_r)
+                        .border(pane.border)
+                        .border_color(pane.edge)
+                        .text_size(pane.text_kbd)
+                        .text_color(pane.fg2)
+                        .child(pair.key.clone())
+                        .test_text(pair.key),
+                )
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .text_size(pane.text_help)
+                        .text_color(pane.fg3)
+                        .child(label.clone())
+                        .test_text(label),
+                )
+        }))
 }
