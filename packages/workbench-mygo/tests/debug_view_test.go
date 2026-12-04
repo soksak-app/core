@@ -255,12 +255,12 @@ func TestEveryFilterControlOfTheTimelineHasItsName(t *testing.T) {
 }
 
 func TestAStateFileIsReadInFileOrderAsTreeLines(t *testing.T) {
-	text := `{"time":"t","host":"mygo","versions":{"core":"1"},"workbench":[],"windows":[{"id":1,"open":{}}],"zeta":null}`
+	text := `{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":[],"windows":[{"id":1,"open":{}}],"zeta":null}`
 	state, err := workbench.ParseDebugState("logs/state-a.json", text, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{`time: "t"`, `host: "mygo"`, "versions {1}", `  core: "1"`, "workbench: []", "windows [1]", "  [0] {2}", "    id: 1", "    open: {}", "zeta: null"}
+	want := []string{`time: "t"`, `host: "mygo"`, "versions {3}", `  core: "1"`, `  os: "26.1"`, "  installed: {}", "workbench: []", "windows [1]", "  [0] {2}", "    id: 1", "    open: {}", "zeta: null"}
 	if got := workbench.DebugStateLines(state); !slices.Equal(got, want) {
 		t.Fatalf("lines %q, want %q", got, want)
 	}
@@ -268,7 +268,7 @@ func TestAStateFileIsReadInFileOrderAsTreeLines(t *testing.T) {
 
 func TestAStateFileThatBreaksItsFormIsRefusedByName(t *testing.T) {
 	const file = "logs/state-a.json"
-	good := `"time":"t","host":"mygo","versions":{},"workbench":{},"windows":[]`
+	good := `"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":{},"windows":[]`
 	for _, test := range []struct {
 		text      string
 		truncated bool
@@ -279,8 +279,12 @@ func TestAStateFileThatBreaksItsFormIsRefusedByName(t *testing.T) {
 		{`{"host":"mygo"}`, false, file + ": time must be a string, found undefined"},
 		{`{"time":"t","host":"other"}`, false, file + `: host "other" is not one of wailsv3, tauriv2, mygo`},
 		{`{"time":"t","host":"mygo","versions":[]}`, false, file + ": versions must be an object, found []"},
-		{`{"time":"t","host":"mygo","versions":{},"workbench":1}`, false, file + ": workbench must be an object or an array, found 1"},
-		{`{"time":"t","host":"mygo","versions":{},"workbench":{},"windows":{}}`, false, file + ": windows must be an array, found {}"},
+		{`{"time":"t","host":"mygo","versions":{"core":"1","macos":"26.1","installed":{}}}`, false,
+			file + `: versions must have exactly the members core, os and installed, found ["core","macos","installed"]`},
+		{`{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{},"macos":"26.1"}}`, false,
+			file + `: versions must have exactly the members core, os and installed, found ["core","os","installed","macos"]`},
+		{`{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":1}`, false, file + ": workbench must be an object or an array, found 1"},
+		{`{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":{},"windows":{}}`, false, file + ": windows must be an array, found {}"},
 	} {
 		if _, err := workbench.ParseDebugState(file, test.text, test.truncated); err == nil || err.Error() != test.want {
 			t.Errorf("%s fails with %v, want %s", test.text, err, test.want)
@@ -295,11 +299,11 @@ func TestAStateFileThatBreaksItsFormIsRefusedByName(t *testing.T) {
 }
 
 func TestTwoStatesCompareByPath(t *testing.T) {
-	first, err := workbench.ParseDebugState("a", `{"time":"t","host":"mygo","versions":{"a b":1},"workbench":[],"windows":[1,2],"only":{"x-y":true}}`, false)
+	first, err := workbench.ParseDebugState("a", `{"time":"t","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":[],"windows":[1,2],"only":{"x-y":true}}`, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := workbench.ParseDebugState("b", `{"time":"u","host":"mygo","versions":{"a b":1},"workbench":[],"windows":[1,3],"more":0}`, false)
+	second, err := workbench.ParseDebugState("b", `{"time":"u","host":"mygo","versions":{"core":"1","os":"26.1","installed":{}},"workbench":[],"windows":[1,3],"more":0}`, false)
 	if err != nil {
 		t.Fatal(err)
 	}

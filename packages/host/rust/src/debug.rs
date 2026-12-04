@@ -333,6 +333,21 @@ pub fn state_document(
     json!({"host": host, "versions": versions, "windows": windows, "workbench": request.workbench})
 }
 
+/// The versions object of a state file (docs/spec/debug.md#opening): the core version, the version of the operating system
+/// or its error, and the content of `plugins/installed.json` of `config`.
+pub fn state_versions(config: &Path, os_version: Result<String, String>) -> Value {
+    let os = os_version
+        .map(Value::String)
+        // default: a value that cannot be read is recorded with its error, because the state file keeps every other value.
+        .unwrap_or_else(|error| json!({"error": error}));
+    let installed = std::fs::read(config.join("plugins").join("installed.json"))
+        .map_err(|error| error.to_string())
+        .and_then(|data| serde_json::from_slice::<Value>(&data).map_err(|error| error.to_string()))
+        // default: a value that cannot be read is recorded with its error, because the state file keeps every other value.
+        .unwrap_or_else(|error| json!({"error": error}));
+    json!({"core": soksak_sok::version::CORE_VERSION, "os": os, "installed": installed})
+}
+
 /// The argument of the debugSave call.
 #[derive(Debug, Deserialize)]
 pub struct SaveRequest {
@@ -419,19 +434,11 @@ pub fn record(app: &AppHandle, request: RecordRequest) -> Result<Value, String> 
         }
         windows.push(Value::Object(record));
     }
-    let macos = crate::platform::current()
-        .and_then(|platform| platform.os_version())
-        .map(Value::String)
-        // default: a value that cannot be read is recorded with its error, because the state file keeps every other value.
-        .unwrap_or_else(|error| json!({"error": error}));
     let directory = config(app);
-    let installed = std::fs::read(directory.join("plugins").join("installed.json"))
-        .map_err(|error| error.to_string())
-        .and_then(|data| serde_json::from_slice::<Value>(&data).map_err(|error| error.to_string()))
-        // default: a value that cannot be read is recorded with its error, because the state file keeps every other value.
-        .unwrap_or_else(|error| json!({"error": error}));
-    let versions =
-        json!({"core": soksak_sok::version::CORE_VERSION, "macos": macos, "installed": installed});
+    let versions = state_versions(
+        &directory,
+        crate::platform::current().and_then(|platform| platform.os_version()),
+    );
     let path = write_state(
         &directory,
         SystemTime::now(),

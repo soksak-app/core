@@ -5,10 +5,12 @@ import (
 	"compress/gzip"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -177,6 +179,36 @@ func TestDebugStateNamesTheValueOfTheWorkbench(t *testing.T) {
 	}
 	if _, has := state["page"]; has || fmt.Sprint(state["workbench"]) != "map[core.layout:map[tabs:1]]" || state["host"] != "fixture" {
 		t.Fatalf("state %s", data)
+	}
+}
+
+// contract: debug.record.names-the-versions
+func TestDebugStateVersionsNameTheOperatingSystemByOneKey(t *testing.T) {
+	config := debugConfig(t)
+	for _, test := range []struct {
+		version string
+		err     error
+		want    string
+	}{
+		{"Ubuntu 24.04.3 LTS", nil, `"Ubuntu 24.04.3 LTS"`},
+		{"", errors.New("os-release has no PRETTY_NAME"), `{"error":"os-release has no PRETTY_NAME"}`},
+	} {
+		data, err := json.Marshal(host.DebugStateVersions(config, test.version, test.err))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var versions map[string]json.RawMessage
+		if err := json.Unmarshal(data, &versions); err != nil {
+			t.Fatal(err)
+		}
+		var keys []string
+		for key := range versions {
+			keys = append(keys, key)
+		}
+		slices.Sort(keys)
+		if strings.Join(keys, ",") != "core,installed,os" || string(versions["os"]) != test.want || string(versions["installed"]) != "{}" {
+			t.Fatalf("versions %s, want the keys core, installed and os with os %s", data, test.want)
+		}
 	}
 }
 

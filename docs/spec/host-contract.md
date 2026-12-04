@@ -1342,6 +1342,7 @@ Items:
 | `project.shown.ignores-unknown-fields` | The project-shown input requires the `project` member, which may be `null`; omission is rejected. It ignores unknown outer and nested fields and commits the recognized project data, with explicit `null` clearing the committed project. | all |
 | `debug.record.writes-the-state-file` | Recording writes `logs/state-<time>.json` with the given state and its UTC `time` `YYYYMMDDTHHMMSSZ` and answers its relative path. | all |
 | `debug.record.names-the-value-of-the-workbench` | The state file holds the value of the workbench that the request gives in its member `workbench`, and has no member `page`. | all |
+| `debug.record.names-the-versions` | The `versions` member of a state file has exactly the members `core`, `os` and `installed`, and `os` holds the version of the operating system or `{error}` with the text of the error. | all |
 | `debug.record.keeps-the-newest-20-state-files` | After a state file is written, the host removes the `logs/state-<time>.json` files beyond the newest 20 by their time and keeps other files of `logs/`. | all |
 | `cli.identity.build-identifier` | A build with the `dev` flag uses `app.soksak.<wails, mygo or tauri>.dev`; any other build, also a diagnostic one, uses `app.soksak.<wails, mygo or tauri>`. | all |
 | `cli.command.host-command-without-page` | A `host.` command is checked against `exposure.list` with `owner` `host`, so it runs through `command.run` while the workbench answers no exposure list. | all |

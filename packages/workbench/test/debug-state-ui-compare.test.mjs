@@ -23,7 +23,7 @@ test("a state file is shown as a tree and two state files are compared", async (
           size: 98,
           truncated: false,
           kind: "text",
-          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10"},"windows":[],"workbench":{"modal":null}}',
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.10","os":"26.1","installed":{}},"windows":[],"workbench":{"modal":null}}',
         },
       },
       {
@@ -32,7 +32,7 @@ test("a state file is shown as a tree and two state files are compared", async (
           size: 101,
           truncated: false,
           kind: "text",
-          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.11"},"windows":[],"workbench":{"modal":"debug"}}',
+          text: '{"time":"t","host":"tauriv2","versions":{"core":"0.0.11","os":"26.1","installed":{}},"windows":[],"workbench":{"modal":"debug"}}',
         },
       },
     ],
@@ -41,11 +41,11 @@ test("a state file is shown as a tree and two state files are compared", async (
   try {
     await ui.showDebugState("logs/state-1.json");
     assert.ok(linesText().some((line) => line.endsWith('core: "0.0.10"')));
-    assert.deepEqual(ui.debugState().state, { path: "logs/state-1.json", lines: 7, with: null, differences: 0 });
+    assert.deepEqual(ui.debugState().state, { path: "logs/state-1.json", lines: 9, with: null, differences: 0 });
     assert.equal(ui.debugState().viewing, null);
     await ui.compareDebugState("logs/state-2.json");
     assert.deepEqual(diffText(), ['versions.core: "0.0.10" -> "0.0.11"', 'workbench.modal: null -> "debug"']);
-    assert.deepEqual(ui.debugState().state, { path: "logs/state-1.json", lines: 7, with: "logs/state-2.json", differences: 2 });
+    assert.deepEqual(ui.debugState().state, { path: "logs/state-1.json", lines: 9, with: "logs/state-2.json", differences: 2 });
     const select = document.querySelector('[data-expose="core.debug.state.with"]');
     assert.equal(select.dataset.command, "core.debug.state.compare");
     assert.equal(select.dataset.value, "with");

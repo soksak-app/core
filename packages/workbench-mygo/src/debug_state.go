@@ -47,6 +47,9 @@ var (
 	stateFilePath = regexp.MustCompile(`^logs/state-[^/]+\.json$`)
 	identifier    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_-]*$`)
 	stateHosts    = []string{"wailsv3", "tauriv2", "mygo"}
+	// versionMembers are the members of `versions` of a state file: the core version, the version of the operating system and
+	// the installed plugins.
+	versionMembers = []string{"core", "os", "installed"}
 )
 
 // NewestFirst returns the entries in the order of the list: the newest first, and files of the same time by path.
@@ -192,6 +195,18 @@ func ParseDebugState(file, text string, truncated bool) (DebugState, error) {
 	versions, ok := root.member("versions")
 	if !ok || !versions.isObject() {
 		return DebugState{}, fmt.Errorf("%s: versions must be an object, found %s", file, foundText(versions, ok))
+	}
+	members := make([]string, len(versions.members))
+	for i, member := range versions.members {
+		members[i] = member.name
+	}
+	missing := slices.ContainsFunc(versionMembers, func(name string) bool { return !slices.Contains(members, name) })
+	if len(members) != len(versionMembers) || missing {
+		found, err := json.Marshal(members)
+		if err != nil {
+			return DebugState{}, fmt.Errorf("%s: versions members: %w", file, err)
+		}
+		return DebugState{}, fmt.Errorf("%s: versions must have exactly the members core, os and installed, found %s", file, found)
 	}
 	// `workbench` is the value the workbench sent: the entries of its exposure, so an array is as valid as an object.
 	workbench, ok := root.member("workbench")

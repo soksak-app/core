@@ -329,6 +329,24 @@ func DebugStateDocument(hostName string, versions map[string]any, windows []map[
 	return map[string]any{"host": hostName, "versions": versions, "windows": windows, "workbench": request.Workbench}
 }
 
+// DebugStateVersions is the versions object of a state file (docs/spec/debug.md#opening): the core version, the version of the
+// operating system osVersion or its error osErr, and the content of plugins/installed.json of config. A value that cannot be
+// read is recorded with its error, because the state file keeps every other value.
+func DebugStateVersions(config, osVersion string, osErr error) map[string]any {
+	versions := map[string]any{"core": sok.CoreVersion}
+	if osErr != nil {
+		versions["os"] = map[string]string{"error": osErr.Error()}
+	} else {
+		versions["os"] = osVersion
+	}
+	if installed, err := os.ReadFile(filepath.Join(config, "plugins", "installed.json")); err != nil {
+		versions["installed"] = map[string]string{"error": err.Error()}
+	} else {
+		versions["installed"] = json.RawMessage(installed)
+	}
+	return versions
+}
+
 // DebugSaveRequest is the argument of the debugSave call.
 type DebugSaveRequest struct {
 	Path string `json:"path"`
@@ -409,19 +427,13 @@ func (h *Host) DebugRecord(requestJSON json.RawMessage) (map[string]any, error) 
 		}
 		windows = append(windows, record)
 	}
-	versions := map[string]any{"core": sok.CoreVersion}
+	osVersion, osErr := "", error(nil)
 	if system, err := platform.Current(); err != nil {
-		versions["macos"] = map[string]string{"error": err.Error()}
-	} else if version, err := system.OSVersion(); err != nil {
-		versions["macos"] = map[string]string{"error": err.Error()}
+		osErr = err
 	} else {
-		versions["macos"] = version
+		osVersion, osErr = system.OSVersion()
 	}
-	if installed, err := os.ReadFile(filepath.Join(h.configDir, "plugins", "installed.json")); err != nil {
-		versions["installed"] = map[string]string{"error": err.Error()}
-	} else {
-		versions["installed"] = json.RawMessage(installed)
-	}
+	versions := DebugStateVersions(h.configDir, osVersion, osErr)
 	path, err := DebugWriteState(h.configDir, time.Now(), DebugStateDocument(framework.ApplicationName(), versions, windows, request))
 	if err != nil {
 		return nil, err
