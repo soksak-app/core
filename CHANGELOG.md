@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-70: On Linux the Go host records a window and holds the show of a new window through the shared native library.
+- F1798-20-15: On Linux the shared native library creates native web views as overlay children of the main web view with their own position, order, corners, message handler and scripts, and configures and focuses modal views; the Go host binds them.
 - F1798-68: On Linux the cursor observation finds the window of a web view through the widget tree, also for a web view in a foreign top-level window.
 - F1798-64: The shortcut labels of the workbenches name `Ctrl`, `Alt` and `Shift` on Linux and Windows and keep the symbols of macOS on macOS.
 - F1798-20-17: On Linux the shared native library holds and answers the dialogs of a window, reads and performs the application menu and judges the main window, and holds the show of a new window for its recording; the Rust host binds them and the Go host binds the dialogs and the menu.
