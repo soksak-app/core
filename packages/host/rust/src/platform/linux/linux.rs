@@ -1141,6 +1141,10 @@ impl Platform for Linux {
     fn remove_notification(&self, identifier: &str) -> Result<(), String> {
         notifications::remove(identifier)
     }
+    /// Sets nothing: the desktop names the application by its desktop file and the notification server by the name that the native library gives, so the process holds no identifier of its own.
+    fn set_application_identifier(&self, _identifier: &str) -> Result<(), String> {
+        Ok(())
+    }
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
         private_files::create_private_directories(path)

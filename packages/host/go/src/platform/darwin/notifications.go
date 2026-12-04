@@ -14,6 +14,10 @@ func goHost_notification_event(_ uintptr, json *byte) {
 	notificationReceiver(native.GoString(json))
 }
 
+// SetApplicationIdentifier sets nothing: macOS names the application by the bundle identifier of its Info.plist, which the
+// process cannot change.
+func (implementation) SetApplicationIdentifier(string) error { return nil }
+
 func (implementation) StartNotifications(receive func(event string)) error {
 	notificationReceiver = receive
 	if failure := native.StartNotifications(); failure != nil {

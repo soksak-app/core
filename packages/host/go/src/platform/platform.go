@@ -549,6 +549,10 @@ type Platform interface {
 	PostNotification(identifier, title, body string) error
 	// RemoveNotification removes the notification of identifier. Call it on the UI thread.
 	RemoveNotification(identifier string) error
+	// SetApplicationIdentifier names the process to the operating system by the application identifier before a window opens: on
+	// Windows the identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear.
+	// Call it once before the framework creates a window.
+	SetApplicationIdentifier(identifier string) error
 	// WindowHit returns the hit test result {view, main, identifier} at the window coordinates (x, y) as JSON.
 	// Call it on the UI thread.
 	WindowHit(window Window, x, y float64) (string, error)

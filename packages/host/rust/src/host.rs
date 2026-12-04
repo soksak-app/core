@@ -305,6 +305,14 @@ pub fn prepare_platform() {
         eprintln!("{error}");
         std::process::exit(1);
     }
+    // The operating system names the windows, the jump list and the toasts of the process by the application identifier,
+    // which is set before the first window (docs/spec/hosts.md#windows-state).
+    if let Err(error) = platform::current()
+        .and_then(|platform| platform.set_application_identifier(soksak_sok::identity::identity()))
+    {
+        eprintln!("application identifier: {error}");
+        std::process::exit(1);
+    }
 }
 
 /// Adds the state values that the start of the endpoint reads to the application.
