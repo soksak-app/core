@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-73: Go host는 Rust host와 같이 Linux 통합 test에서 실제 창을 녹화하고 새 창을 hold한다.
 - F1798-11-7: Linux에서 Rust host는 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal을 platform interface로 구현한다.
 - F1798-11-7: Rust host library가 Windows용으로 컴파일된다. 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal은 platform interface의 method다.
 - F1798-20-15: Linux에서 공유 native library는 plugin surface의 view를 그 channel과 함께 만들고, 첫 document를 유지하며, plugin의 view 사이에 web process 하나를 공유하고, view의 끝과 responsiveness를 보고한다. Rust와 Go host가 이를 bind한다.

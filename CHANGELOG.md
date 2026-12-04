@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-73: The Go host records a real window and holds a new window in a Linux integration test, as the Rust host does.
 - F1798-11-7: On Linux the Rust host implements the permission bits of a file, the name with which a program starts and the signal that ended a process through its platform interface.
 - F1798-11-7: The Rust host library compiles for Windows; the permission bits of a file, the name with which a program starts and the signal that ended a process are methods of its platform interface.
 - F1798-20-15: On Linux the shared native library creates the views of plugin surfaces with their channel, keeps their first document, shares one web process among the views of a plugin and reports the end and the responsiveness of a view; the Rust and Go hosts bind them.
