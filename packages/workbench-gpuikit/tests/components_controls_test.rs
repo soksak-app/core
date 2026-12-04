@@ -1,0 +1,419 @@
+//! The controls of the component set in a window of the GPUI test platform: each records its element with its element name, its
+//! role, the bounds of the measures of the design sheet and the handler that its press runs ([controls](../../../docs/spec/settings.md#controls),
+//! `docs/spec/cases/form-components-sheet.json`).
+
+use std::{cell::RefCell, rc::Rc};
+
+use gpui_kit::{
+    AnyElement, App, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext,
+    VisualTestContext, Window, div, px,
+};
+use serde_json::Value;
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element, Press},
+    components::{Look, declared},
+    components_binder::Root,
+    components_controls::{
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Segmented, Toggle,
+        Tone, Variant, button_look,
+    },
+};
+
+/// The measure name of the component component of the design sheet.
+fn sheet(component: &str, name: &str) -> f32 {
+    let path = format!(
+        "{}/../../docs/spec/cases/form-components-sheet.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let root: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let measures = root["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["name"] == component)
+        .unwrap_or_else(|| panic!("the sheet has no component {component}"))["measures"]
+        .as_array()
+        .unwrap()
+        .clone();
+    measures
+        .iter()
+        .find(|measure| measure["name"] == name)
+        .unwrap_or_else(|| panic!("the sheet has no measure {name} of {component}"))["value"]
+        .as_f64()
+        .unwrap() as f32
+}
+
+fn look() -> Look {
+    Look {
+        palette: declared().palette("midnight", "dark").unwrap(),
+        size: 13.,
+    }
+}
+
+/// Page draws the controls that its draw function gives, in a column under the root of the window.
+struct Page {
+    binder: Rc<Binder>,
+    draw: Box<dyn Fn(&Rc<Binder>) -> Vec<AnyElement>>,
+}
+
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child(
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .children((self.draw)(&self.binder)),
+        )
+    }
+}
+
+/// draw opens a window that draws the controls of draw, draws a frame and returns the binder and the window.
+fn draw(
+    app: &mut TestAppContext,
+    draw: impl Fn(&Rc<Binder>) -> Vec<AnyElement> + 'static,
+) -> (Rc<Binder>, &mut VisualTestContext) {
+    app.update(gpui_kit::init);
+    let binder = Rc::new(Binder::default());
+    let (_, cx) = app.add_window_view({
+        let binder = binder.clone();
+        move |_, _| Page {
+            binder,
+            draw: Box::new(draw),
+        }
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    (binder, cx)
+}
+
+fn named(binder: &Binder, name: &str) -> Vec<Element> {
+    binder
+        .tree()
+        .into_iter()
+        .filter(|element| element.name == name)
+        .collect()
+}
+
+fn size_of(element: &Element) -> (Pixels, Pixels) {
+    let bounds = element.bounds.expect("the element has bounds");
+    (bounds.size.width, bounds.size.height)
+}
+
+/// press runs the press handler of element in the window cx, as an element request does.
+fn press(cx: &mut VisualTestContext, element: &Element) {
+    let press = element
+        .press
+        .clone()
+        .expect("the element has a press handler");
+    cx.update(|window, cx| press(window, cx));
+}
+
+fn log() -> (Rc<RefCell<Vec<String>>>, impl Fn(&str) -> Press) {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let make = {
+        let seen = seen.clone();
+        move |text: &str| -> Press {
+            let seen = seen.clone();
+            let text = text.to_string();
+            Rc::new(move |_, _| seen.borrow_mut().push(text.clone()))
+        }
+    };
+    (seen, make)
+}
+
+#[gpui_kit::test]
+fn a_button_has_the_measures_of_its_size_and_runs_its_press(app: &mut TestAppContext) {
+    let (seen, make) = log();
+    let presses = [make("md"), make("sm"), make("icon"), make("disabled")];
+    let (binder, cx) = draw(app, move |binder| {
+        vec![
+            Button::new(binder, "core.settings-tab.button", "확인", look())
+                .on_press(presses[0].clone())
+                .into_any_element(),
+            Button::new(binder, "core.settings-tab.button", "작게", look())
+                .small()
+                .on_press(presses[1].clone())
+                .into_any_element(),
+            Button::new(binder, "core.settings-tab.button", "찾기", look())
+                .icon("search")
+                .icon_only()
+                .small()
+                .on_press(presses[2].clone())
+                .into_any_element(),
+            Button::new(binder, "core.settings-tab.button", "꺼짐", look())
+                .disabled(true)
+                .on_press(presses[3].clone())
+                .into_any_element(),
+        ]
+    });
+    let buttons = named(&binder, "core.settings-tab.button");
+    assert_eq!(buttons.len(), 4);
+    assert!(buttons.iter().all(|button| button.role == Some("button")));
+    assert_eq!(size_of(&buttons[0]).1, px(sheet("Button", "height")));
+    assert_eq!(size_of(&buttons[1]).1, px(sheet("Button", "height.sm")));
+    assert_eq!(
+        size_of(&buttons[2]),
+        (
+            px(sheet("Button", "icon-width.sm")),
+            px(sheet("Button", "height.sm"))
+        )
+    );
+    press(cx, &buttons[0]);
+    press(cx, &buttons[2]);
+    assert_eq!(*seen.borrow(), ["md", "icon"]);
+    assert!(
+        buttons[3].press.is_none(),
+        "a disabled button takes no press"
+    );
+}
+
+#[test]
+fn the_look_of_a_button_has_the_measures_of_the_sheet() {
+    let look = look();
+    let md: ButtonLook = button_look(&look, Variant::Secondary, false);
+    let sm = button_look(&look, Variant::Secondary, true);
+    assert_eq!(
+        (md.height, md.padding_x, md.text),
+        (
+            sheet("Button", "height"),
+            sheet("Button", "padding-x"),
+            sheet("Button", "font-size")
+        )
+    );
+    assert_eq!(
+        (sm.height, sm.padding_x, sm.text),
+        (
+            sheet("Button", "height.sm"),
+            sheet("Button", "padding-x.sm"),
+            sheet("Button", "font-size.sm")
+        )
+    );
+    let d = declared();
+    assert_eq!(d.number("set-r"), sheet("Button", "radius"));
+    assert_eq!(
+        d.number("set-disabled-opacity"),
+        sheet("Button", "disabled-opacity")
+    );
+    let p = look.palette;
+    let primary = button_look(&look, Variant::Primary, false);
+    assert_eq!(
+        (primary.fill, primary.edge, primary.ink),
+        (p.rail, p.rail, p.acc_fg)
+    );
+    let danger = button_look(&look, Variant::Danger, false);
+    assert_eq!(danger.ink, p.no);
+    let ghost = button_look(&look, Variant::Ghost, false);
+    assert_eq!((ghost.ink, ghost.hover_ink), (p.fg2, p.fg));
+}
+
+#[gpui_kit::test]
+fn a_toggle_is_a_switch_whose_press_runs_the_other_state(app: &mut TestAppContext) {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let (binder, cx) = draw(app, {
+        let seen = seen.clone();
+        move |binder| {
+            let change = {
+                let seen = seen.clone();
+                Rc::new(move |value: bool, _: &mut Window, _: &mut App| {
+                    seen.borrow_mut().push(value)
+                })
+            };
+            vec![
+                Toggle::new(binder, "core.settings-tab.set", "켜기", false, look())
+                    .on_change(change.clone())
+                    .into_any_element(),
+                Toggle::new(binder, "core.settings-tab.set", "끄기", true, look())
+                    .on_change(change.clone())
+                    .into_any_element(),
+                Toggle::new(binder, "core.settings-tab.set", "막힘", true, look())
+                    .disabled(true)
+                    .on_change(change)
+                    .into_any_element(),
+            ]
+        }
+    });
+    let toggles = named(&binder, "core.settings-tab.set");
+    assert_eq!(toggles.len(), 3);
+    assert!(toggles.iter().all(|toggle| toggle.role == Some("switch")));
+    assert_eq!(
+        size_of(&toggles[0]),
+        (px(sheet("Toggle", "width")), px(sheet("Toggle", "height")))
+    );
+    press(cx, &toggles[0]);
+    press(cx, &toggles[1]);
+    assert_eq!(*seen.borrow(), [true, false]);
+    assert!(
+        toggles[2].press.is_none(),
+        "a disabled switch takes no press"
+    );
+    let d = declared();
+    assert_eq!(d.number("set-knob"), sheet("Toggle", "knob-size"));
+    assert_eq!(d.number("set-knob-inset"), sheet("Toggle", "knob-inset"));
+    assert_eq!(
+        d.number("set-toggle-w") - d.number("set-knob") - 2. * d.number("set-knob-inset"),
+        sheet("Toggle", "knob-travel")
+    );
+    assert_eq!(d.number("set-r-pill"), sheet("Toggle", "radius"));
+}
+
+#[gpui_kit::test]
+fn a_segmented_is_a_radio_group_whose_segments_run_their_value(app: &mut TestAppContext) {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let (binder, cx) = draw(app, {
+        let seen = seen.clone();
+        move |binder| {
+            let choose = {
+                let seen = seen.clone();
+                Rc::new(
+                    move |value: gpui_kit::SharedString, _: &mut Window, _: &mut App| {
+                        seen.borrow_mut().push(value.to_string())
+                    },
+                )
+            };
+            let choices = vec![
+                Choice {
+                    value: "dark".into(),
+                    text: "어둡게".into(),
+                    icon: Some("settings-moon".into()),
+                },
+                Choice {
+                    value: "light".into(),
+                    text: "밝게".into(),
+                    icon: None,
+                },
+            ];
+            vec![
+                Segmented::new(
+                    binder,
+                    "core.settings-tab.segmented",
+                    "core.settings-tab.choice",
+                    choices,
+                    "dark",
+                    look(),
+                )
+                .label("모드")
+                .on_choose(choose)
+                .into_any_element(),
+            ]
+        }
+    });
+    let boxes = named(&binder, "core.settings-tab.segmented");
+    assert_eq!(boxes.len(), 1);
+    assert_eq!(boxes[0].role, Some("radiogroup"));
+    assert_eq!(size_of(&boxes[0]).1, px(sheet("Segmented", "height")));
+    let segments = named(&binder, "core.settings-tab.choice");
+    assert_eq!(segments.len(), 2);
+    assert!(segments.iter().all(|segment| segment.role == Some("radio")));
+    let pad = px(sheet("Segmented", "padding"));
+    let first = segments[0].bounds.unwrap();
+    let second = segments[1].bounds.unwrap();
+    assert_eq!(
+        second.origin.x - (first.origin.x + first.size.width),
+        px(sheet("Segmented", "gap"))
+    );
+    assert_eq!(
+        first.origin.x - boxes[0].bounds.unwrap().origin.x,
+        pad + px(sheet("Segmented", "border-width"))
+    );
+    press(cx, &segments[1]);
+    assert_eq!(*seen.borrow(), ["light"]);
+    let d = declared();
+    assert_eq!(
+        d.number("set-seg-b-pad"),
+        sheet("Segmented", "option-padding-x")
+    );
+    assert_eq!(d.number("set-r-in"), sheet("Segmented", "option-radius"));
+    assert_eq!(
+        d.number("set-text-sm"),
+        sheet("Segmented", "option-font-size")
+    );
+    assert_eq!(
+        d.number("set-input-disabled-opacity"),
+        sheet("Segmented", "disabled-opacity")
+    );
+}
+
+#[gpui_kit::test]
+fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
+    let (seen, make) = log();
+    let remove = make("remove");
+    let (binder, cx) = draw(app, move |binder| {
+        vec![
+            Badge::new("설치됨", Tone::Ok, look())
+                .named(binder, "core.settings-tab.badge")
+                .into_any_element(),
+            Badge::new("이름 없음", Tone::Warn, look()).into_any_element(),
+            Chip::new(binder, "core.settings-tab.value-chip", "agent", look())
+                .badge(Badge::new("2", Tone::Acc, look()))
+                .remove(ChipRemove {
+                    name: "core.settings-tab.row-act".into(),
+                    label: "agent 빼기".into(),
+                    press: remove.clone(),
+                })
+                .into_any_element(),
+            Chip::new(binder, "core.settings-tab.value-chip", "git", look())
+                .missing("플러그인이 없다")
+                .into_any_element(),
+        ]
+    });
+    let badges = named(&binder, "core.settings-tab.badge");
+    assert_eq!(badges.len(), 1, "a badge without a name is no element");
+    assert_eq!(size_of(&badges[0]).1, px(sheet("Badge", "height")));
+    let chips = named(&binder, "core.settings-tab.value-chip");
+    assert_eq!(chips.len(), 2);
+    assert_eq!(size_of(&chips[0]).1, px(sheet("Chip", "height")));
+    let removes = named(&binder, "core.settings-tab.row-act");
+    assert_eq!(removes.len(), 1);
+    assert_eq!(removes[0].role, Some("button"));
+    let side = px(sheet("Chip", "remove-button"));
+    assert_eq!(size_of(&removes[0]), (side, side));
+    let chip = chips[0].bounds.unwrap();
+    let x = removes[0].bounds.unwrap();
+    assert_eq!(
+        chip.right() - x.right(),
+        px(sheet("Chip", "padding-right.removable")) + px(sheet("Chip", "border-width"))
+    );
+    press(cx, &removes[0]);
+    assert_eq!(*seen.borrow(), ["remove"]);
+    let d = declared();
+    assert_eq!(d.number("set-badge-pad"), sheet("Badge", "padding-x"));
+    assert_eq!(d.number("set-text-xs"), sheet("Badge", "font-size"));
+    assert_eq!(d.number("set-chip-badge-h"), sheet("Chip", "badge-height"));
+    assert_eq!(
+        d.number("set-text-chip-badge"),
+        sheet("Chip", "badge-font-size")
+    );
+    assert_eq!(d.number("set-miss-opacity"), sheet("Chip", "miss-opacity"));
+    assert_eq!(d.number("set-r-chip"), sheet("Chip", "radius"));
+    assert_eq!(d.number("set-chip-gap"), sheet("Chip", "gap"));
+}
+
+#[gpui_kit::test]
+fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppContext) {
+    let (seen, make) = log();
+    let nav = make("nav");
+    let (binder, cx) = draw(app, move |binder| {
+        vec![
+            div()
+                .w(px(204.))
+                .child(
+                    MenuItem::new(binder, "core.settings-tab.nav", "모양", look())
+                        .icon("settings-look")
+                        .on(true)
+                        .end(Badge::new("1", Tone::Neutral, look()))
+                        .on_press(nav.clone()),
+                )
+                .into_any_element(),
+            Caption::new("설정이 닫혀 있다", look()).into_any_element(),
+        ]
+    });
+    let items = named(&binder, "core.settings-tab.nav");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].role, Some("menuitem"));
+    assert_eq!(
+        size_of(&items[0]),
+        (px(204.), declared().length("set-menu-item-h"))
+    );
+    press(cx, &items[0]);
+    assert_eq!(*seen.borrow(), ["nav"]);
+}
