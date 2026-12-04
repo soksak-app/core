@@ -4,6 +4,7 @@
 #include <gdk/gdkx.h>
 #include <gtk/gtk.h>
 #include <json-glib/json-glib.h>
+#include <stdatomic.h>
 #include <stdbool.h>
 
 #include "application_log.h"
@@ -47,6 +48,12 @@ static void emitWindow(const char *name, GtkWindow *window) {
 static bool applicationActive;
 static guint judgeSource;
 
+// The source that counts each activation of the application, which the window facts report (window_facts.h).
+static const char *const activationSource = "activity.app.activated";
+static _Atomic bool activationRegistered;
+
+bool sp_activity_activation_registered(void) { return atomic_load_explicit(&activationRegistered, memory_order_acquire); }
+
 // Records the change of the active state of the application. The X server names no application that it focuses, so the
 // activation names the process 0 and the empty bundle, and the deactivation names no frontmost process.
 static gboolean judgeActive(gpointer data) {
@@ -55,6 +62,7 @@ static gboolean judgeActive(gpointer data) {
     bool active = sp_input_virtual_real_active();
     if (active == applicationActive) return G_SOURCE_REMOVE;
     applicationActive = active;
+    if (active) sp_observe_delivered(activationSource);
     JsonBuilder *builder = json_builder_new();
     json_builder_begin_object(builder);
     if (active) {
@@ -130,25 +138,52 @@ static void keysChanged(GdkKeymap *keymap, gpointer data) {
     emitEmpty(SP_CLASS_INPUT, "native.input.source_changed");
 }
 
+// Observes the changes of the screen and of the keymap of its display.
+static void observeScreen(GdkScreen *screen) {
+    sp_observe_signal("activity.screen", SP_OBSERVE_STORED, screen, "monitors-changed", G_CALLBACK(screenChanged), NULL, 0);
+    sp_observe_signal("activity.screen", SP_OBSERVE_STORED, screen, "size-changed", G_CALLBACK(screenChanged), NULL, 0);
+    // GDK announces a new keyboard layout or a new keymap of the X server with `keys-changed`.
+    sp_observe_signal("activity.input_source", SP_OBSERVE_STORED, gdk_keymap_get_for_display(gdk_screen_get_display(screen)),
+        "keys-changed", G_CALLBACK(keysChanged), NULL, 0);
+}
+
+// The handler that waits for the default display, while no display is open at the installation.
+static gulong displayHandler;
+
+static void defaultDisplayChanged(GdkDisplayManager *manager, GParamSpec *spec, gpointer data) {
+    (void)spec;
+    (void)data;
+    GdkScreen *screen = gdk_screen_get_default();
+    if (!screen) return;
+    g_signal_handler_disconnect(manager, displayHandler);
+    displayHandler = 0;
+    observeScreen(screen);
+}
+
 void sp_observe_activity(void) {
     static bool installed;
     if (installed) return;
     installed = true;
     applicationActive = sp_input_virtual_real_active();
     // Each registration that the entrance refuses stores native.observe.failed, and the others still record their activity.
-    sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-in-event", focusChanged, NULL);
-    sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-out-event", focusChanged, NULL);
-    sp_observe_emission_hook("activity.window_unmap", SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "unmap", windowUnmapped, NULL);
+    bool focusIn =
+        sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-in-event", focusChanged, NULL);
+    bool focusOut =
+        sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-out-event", focusChanged, NULL);
+    bool unmap = sp_observe_emission_hook("activity.window_unmap", SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "unmap", windowUnmapped, NULL);
+    // The judgment of the active state counts each activation; the count exists only when the hooks that start a judgment exist.
+    bool counted = sp_observe_counter(activationSource, SP_OBSERVE_STORED, "the activation of the application");
+    if (focusIn && focusOut && unmap && counted) atomic_store_explicit(&activationRegistered, true, memory_order_release);
     sp_observe_emission_hook("activity.window_state", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "window-state-event", windowStateChanged,
         NULL);
     GdkScreen *screen = gdk_screen_get_default();
-    if (!screen) {
-        sp_log_error("activity", "no screen is open, so the changes of the screen and of the keymap are not observed");
+    if (screen) {
+        observeScreen(screen);
         return;
     }
-    sp_observe_signal("activity.screen", SP_OBSERVE_STORED, screen, "monitors-changed", G_CALLBACK(screenChanged), NULL, 0);
-    sp_observe_signal("activity.screen", SP_OBSERVE_STORED, screen, "size-changed", G_CALLBACK(screenChanged), NULL, 0);
-    // GDK announces a new keyboard layout or a new keymap of the X server with `keys-changed`.
-    sp_observe_signal("activity.input_source", SP_OBSERVE_STORED, gdk_keymap_get_for_display(gdk_screen_get_display(screen)),
-        "keys-changed", G_CALLBACK(keysChanged), NULL, 0);
+    // A host installs the observers after its first policy, which can come before its framework opens the display; GDK announces the
+    // display that GTK opens as the default display of its display manager.
+    GdkDisplayManager *manager = gdk_display_manager_get();
+    displayHandler = sp_observe_signal("activity.display", SP_OBSERVE_RECORD, manager, "notify::default-display",
+        G_CALLBACK(defaultDisplayChanged), NULL, 0);
 }

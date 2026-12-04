@@ -4,10 +4,12 @@
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
+#include "activity_observers.h"
 #include "application_log.h"
 #include "document_region_linux.h"
 #include "input_reference.h"
 #include "input_virtual.h"
+#include "observe.h"
 #include "webview_geometry.h"
 
 #include <X11/Xatom.h>
@@ -752,6 +754,16 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     g_list_free(toplevels);
     addMember(builder, "active");
     json_builder_add_boolean_value(builder, active);
+    // The count is a decimal string, because a JSON number of a reader loses an unsigned 64-bit value above 2^53.
+    addMember(builder, "activationObservation");
+    json_builder_begin_object(builder);
+    addMember(builder, "registered");
+    json_builder_add_boolean_value(builder, sp_activity_activation_registered());
+    addMember(builder, "count");
+    char *count = g_strdup_printf("%llu", sp_observe_count("activity.app.activated"));
+    json_builder_add_string_value(builder, count);
+    g_free(count);
+    json_builder_end_object(builder);
     addMember(builder, "occluded");
     json_builder_add_boolean_value(builder, !onScreen);
     // A GTK dialog is a window of its own, transient for the window, so it counts among children; GTK attaches no sheet.

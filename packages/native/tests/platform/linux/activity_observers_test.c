@@ -1,9 +1,13 @@
 // The activity of the application and of its windows is recorded as events of the ring (docs/spec/logging.md#entrances): the X
 // server focuses the windows of the check, and the check gives GTK the state event and the signals of the screen and the keymap
-// that GDK makes from the events of the X server, which the X server of a check without a window manager does not send.
+// that GDK makes from the events of the X server, which the X server of a check without a window manager does not send. The check
+// installs the observers before GTK opens the display, as the Go host does in Prepare before Wails runs its application.
+#include "activity_observers.h"
 #include "host_api_events.h"
 #include "host_api_system.h"
+#include "main_thread_linux.h"
 #include "observe.h"
+#include "window_facts.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 #include "support/records.h"
@@ -43,6 +47,34 @@ static void focusByServer(GtkWindow *window) {
     eventWait("the focus of the window by the X server", active, window);
 }
 
+// The activationObservation member of the window facts of window: whether the activation observer is installed and the count of
+// the activations as a canonical decimal string.
+static bool observationOf(GtkWindow *window, bool *registered, char **count) {
+    char *text = sp_window_facts(window, gtk_bin_get_child(GTK_BIN(window)));
+    if (!text) return false;
+    JsonParser *parser = json_parser_new();
+    bool parsed = json_parser_load_from_data(parser, text, -1, NULL) && JSON_NODE_HOLDS_OBJECT(json_parser_get_root(parser));
+    JsonObject *facts = parsed ? json_node_get_object(json_parser_get_root(parser)) : NULL;
+    JsonNode *member = facts && json_object_has_member(facts, "activationObservation")
+        ? json_object_get_member(facts, "activationObservation") : NULL;
+    JsonObject *observation = member && JSON_NODE_HOLDS_OBJECT(member) ? json_node_get_object(member) : NULL;
+    JsonNode *flag = observation && json_object_has_member(observation, "registered")
+        ? json_object_get_member(observation, "registered") : NULL;
+    JsonNode *number = observation && json_object_has_member(observation, "count")
+        ? json_object_get_member(observation, "count") : NULL;
+    bool found = flag && JSON_NODE_HOLDS_VALUE(flag) && json_node_get_value_type(flag) == G_TYPE_BOOLEAN && number &&
+                 JSON_NODE_HOLDS_VALUE(number) && json_node_get_value_type(number) == G_TYPE_STRING;
+    if (found) {
+        *registered = json_node_get_boolean(flag);
+        *count = g_strdup(json_node_get_string(number));
+    }
+    g_object_unref(parser);
+    sp_facts_free(text);
+    return found;
+}
+
+static void direct(sp_main_thread_task task, void *context) { task(context); }
+
 static gint64 windowNumber(GtkWindow *window) { return (gint64)GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window))); }
 
 // Waits until a turn of the default main context ran every source that was ready, so the judgment of the active state ran.
@@ -59,7 +91,20 @@ static void settle(void) {
 
 int main(int argc, char **argv) {
     check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted", NULL);
+    check(!sp_activity_activation_registered(), "the activation observer is not registered before the installation", NULL);
+    hostInstallMainThread(direct, direct);
+    gdk_set_allowed_backends("x11");
+    main_sp_observe_activity();
+    main_sp_observe_activity();
+    check(sp_activity_activation_registered(), "the installation before GTK opens the display registers the activation observer",
+        NULL);
+    check(!testRecordFind("native.observe.registered", "source", "activity.screen") &&
+              !testRecordFind("native.record.error", NULL, NULL),
+        "the observers of the screen wait for the display without an error", NULL);
     mainWindowStart(&argc, &argv);
+    check(testRecordFind("native.observe.registered", "source", "activity.screen") &&
+              testRecordFind("native.observe.registered", "source", "activity.input_source"),
+        "the observers of the screen and of the keymap register once GTK opened the display", NULL);
     mainWindow first = mainWindowCreate(0, 0, 200, 150, "<body></body>");
     mainWindow second = mainWindowCreate(300, 0, 200, 150, "<body></body>");
     gtk_widget_show(GTK_WIDGET(first.window));
@@ -67,9 +112,11 @@ int main(int argc, char **argv) {
     mainWindowWaitLoaded(first);
     mainWindowWaitLoaded(second);
     check(!main_sp_application_active(), "an application whose windows the X server does not focus is not active", NULL);
-
-    main_sp_observe_activity();
-    main_sp_observe_activity();
+    bool registered = false;
+    char *before = NULL;
+    check(observationOf(first.window, &registered, &before) && registered &&
+              strcmp(before, "0") == 0 && sp_observe_count("activity.app.activated") == 0,
+        "the window facts give the registered activation observer and the count 0 before an activation", before);
     testRecordsClear();
 
     focusByServer(first.window);
@@ -84,6 +131,12 @@ int main(int argc, char **argv) {
     check(key && json_object_get_int_member(key->object, "window") == windowNumber(first.window) &&
               testRecordString(key, "first_responder") != NULL,
         "the focus of a window records native.window.key with the X window and its first responder", key ? key->fields : NULL);
+    char *after = NULL;
+    check(observationOf(first.window, &registered, &after) && registered && strcmp(after, "1") == 0 &&
+              sp_observe_count("activity.app.activated") == 1,
+        "an activation counts once in the activation observation of the window facts", after);
+    g_free(before);
+    g_free(after);
 
     testRecordsClear();
     focusByServer(second.window);
