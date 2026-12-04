@@ -26,6 +26,7 @@ func registerTestWebview(t *testing.T, window uintptr, controller unsafe.Pointer
 
 // contract: platform.windows.webview.main-web-view-takes-its-window
 func TestTheMainWebViewIsTheWebViewThatTheFrameworkSet(t *testing.T) {
+	holdDesktop(t)
 	var controller byte
 	window := uintptr(0x7001)
 	registerTestWebview(t, window, unsafe.Pointer(&controller))
@@ -47,6 +48,7 @@ func TestTheMainWebViewIsTheWebViewThatTheFrameworkSet(t *testing.T) {
 
 // contract: platform.windows.webview.main-web-view-takes-its-window
 func TestAWindowWithoutAWebViewHasNoMainWebView(t *testing.T) {
+	holdDesktop(t)
 	window := platform.Window(0x7002)
 	want := fmt.Sprintf("the main web view was not registered: the framework set no web view of the window %#x", uintptr(window))
 	if err := (implementation{}).SetMainWebview(window); err == nil || err.Error() != want {
@@ -77,6 +79,7 @@ func mainTestWebview(t *testing.T, window uintptr) *nativeWebview {
 
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 func TestTheRevealWaitsForTheFirstLoadOfTheMainWebView(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	view := mainTestWebview(t, window)
 	if err := (implementation{}).RevealAfterLoad(platform.Window(window)); err != nil {
@@ -97,6 +100,7 @@ func TestTheRevealWaitsForTheFirstLoadOfTheMainWebView(t *testing.T) {
 
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 func TestARevealAfterTheFirstLoadHidesNothing(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	view := mainTestWebview(t, window)
 	view.loadEnded()
@@ -110,6 +114,7 @@ func TestARevealAfterTheFirstLoadHidesNothing(t *testing.T) {
 
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 func TestARevealNeedsAMainWebView(t *testing.T) {
+	holdDesktop(t)
 	want := "window reveal: the window has no registered main web view"
 	if err := (implementation{}).RevealAfterLoad(platform.Window(0x7004)); err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %q", err, want)
@@ -118,6 +123,7 @@ func TestARevealNeedsAMainWebView(t *testing.T) {
 
 // contract: platform.windows.webview.main-web-view-takes-its-window
 func TestAWebViewIsNoMainWebViewBeforeItsRegistration(t *testing.T) {
+	holdDesktop(t)
 	var controller byte
 	window := uintptr(0x7003)
 	registerTestWebview(t, window, unsafe.Pointer(&controller))
@@ -139,6 +145,7 @@ func handleOf(view unsafe.Pointer) uintptr { return *(*uintptr)(unsafe.Pointer(&
 
 // contract: platform.windows.native-view.hidden-child-of-its-window
 func TestTheNativeViewIsAHiddenChildOfItsWindow(t *testing.T) {
+	holdDesktop(t)
 	window := topLevelWindow(t)
 	view := handleOf(implementation{}.NativeView(window))
 	if view == 0 {
@@ -154,6 +161,7 @@ func TestTheNativeViewIsAHiddenChildOfItsWindow(t *testing.T) {
 
 // contract: platform.windows.native-view.one-view-for-each-window
 func TestTheNativeViewOfAWindowIsOneView(t *testing.T) {
+	holdDesktop(t)
 	window := topLevelWindow(t)
 	first := handleOf(implementation{}.NativeView(window))
 	if again := handleOf(implementation{}.NativeView(window)); again != first {
@@ -171,6 +179,7 @@ func TestTheNativeViewOfAWindowIsOneView(t *testing.T) {
 
 // contract: platform.windows.native-view.one-view-for-each-window
 func TestADestroyedNativeViewIsMadeAgain(t *testing.T) {
+	holdDesktop(t)
 	window := topLevelWindow(t)
 	first := handleOf(implementation{}.NativeView(window))
 	procDestroyWindow.Call(first)
@@ -185,6 +194,7 @@ func TestADestroyedNativeViewIsMadeAgain(t *testing.T) {
 
 // contract: platform.windows.native-view.takes-no-pointer
 func TestTheNativeViewLeavesThePointerToTheWindowUnderIt(t *testing.T) {
+	holdDesktop(t)
 	view := handleOf(implementation{}.NativeView(topLevelWindow(t)))
 	if hit, _, _ := procSendMessageW.Call(view, wmNcHitTest, 0, 0); hit != htTransparent {
 		t.Fatalf("the hit test of the native view answered %#x, want HTTRANSPARENT", hit)
@@ -193,6 +203,7 @@ func TestTheNativeViewLeavesThePointerToTheWindowUnderIt(t *testing.T) {
 
 // contract: platform.windows.native-view.hidden-child-of-its-window
 func TestTheNativeViewOfNoWindowIsNil(t *testing.T) {
+	holdDesktop(t)
 	window := topLevelWindow(t)
 	procDestroyWindow.Call(uintptr(window))
 	if view := (implementation{}).NativeView(window); view != nil {

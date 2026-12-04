@@ -25,6 +25,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use super::super::capture_recording::end_wait;
 use super::super::ui_thread::{post, start_task_window};
 
+use crate::platform::windows::window::tests::hold_desktop;
+
 /// The tokens of the stills of the tests, above the tokens of the recording tests, so no end of a test ends a wait of another.
 static TEST_TOKENS: AtomicU64 = AtomicU64::new(1 << 41);
 
@@ -258,6 +260,7 @@ fn decode(data: &[u8]) -> (Vec<u8>, usize, usize, Option<Vec<u8>>) {
 // contract: platform.windows.capture.still-holds-the-composed-window
 #[test]
 fn a_still_holds_the_window_its_child_window_and_its_owned_window() {
+    let _desktop = hold_desktop();
     let shown = show_colour_windows();
     let folder = tempfile::tempdir().expect("a test folder");
     let path = folder.path().join("window.png");
@@ -308,6 +311,7 @@ fn a_still_holds_the_window_its_child_window_and_its_owned_window() {
 // contract: platform.windows.capture.still-holds-the-composed-window
 #[test]
 fn the_window_numbers_are_the_window_and_the_windows_that_it_owns() {
+    let _desktop = hold_desktop();
     let shown = show_colour_windows();
     let window = shown.window;
     let numbers = on_ui(move || numbers_of(window)).expect("the window numbers");
@@ -317,6 +321,7 @@ fn the_window_numbers_are_the_window_and_the_windows_that_it_owns() {
 // contract: platform.windows.capture.still-of-a-window-off-the-screen-is-refused
 #[test]
 fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {
+    let _desktop = hold_desktop();
     start_test_ui_thread();
     let window = on_ui(|| colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (120, 120, 200, 150)));
     let folder = tempfile::tempdir().expect("a test folder");
@@ -353,6 +358,7 @@ fn set_extended_style(window: Handle, style: u32) {
 // contract: platform.windows.capture.still-holds-the-composed-window
 #[test]
 fn the_still_prints_the_windows_that_the_capture_does_not_take() {
+    let _desktop = hold_desktop();
     let shown = show_colour_windows();
     let (window, owned) = (shown.window, shown.owned);
     let (framed, windows) = on_ui(move || {
@@ -389,6 +395,7 @@ fn the_still_prints_the_windows_that_the_capture_does_not_take() {
 // contract: platform.windows.capture.still-ends-with-its-request
 #[test]
 fn a_still_of_a_window_that_left_the_screen_answers_the_end_of_its_request() {
+    let _desktop = hold_desktop();
     start_test_ui_thread();
     let window = on_ui(|| {
         colour_window(

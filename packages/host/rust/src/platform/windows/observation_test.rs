@@ -10,7 +10,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 };
 use ::windows::core::w;
 
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// The longest time that a test waits for a change; a change that arrives later is a failure of the test.
 const WAIT: Duration = Duration::from_secs(5);
@@ -69,6 +69,7 @@ fn hook_of(address: Handle) -> HWINEVENTHOOK {
 // contract: platform.windows.observation.responder-follows-the-focus-inside-the-window
 #[test]
 fn the_responder_observation_reports_a_focus_inside_its_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let child = edit_child(&window);
     let other = TestWindow::new();
@@ -93,6 +94,7 @@ fn the_responder_observation_reports_a_focus_inside_its_window() {
 // contract: platform.windows.observation.responder-follows-the-focus-inside-the-window
 #[test]
 fn the_focus_of_a_control_of_the_window_is_delivered() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let child = edit_child(&window);
     let (count, changed) = counter();
@@ -109,6 +111,7 @@ fn the_focus_of_a_control_of_the_window_is_delivered() {
 // contract: platform.windows.observation.cursor-and-sheet-never-change
 #[test]
 fn the_cursor_and_the_sheet_observations_never_change() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     for kind in [Kind::Cursor, Kind::Sheet] {
         let (count, changed) = counter();

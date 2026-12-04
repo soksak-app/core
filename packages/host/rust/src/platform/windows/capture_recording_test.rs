@@ -14,6 +14,8 @@ use super::super::capture::union;
 use super::super::capture_frame::tests::read_frame;
 use super::super::show_windows::show_window;
 
+use crate::platform::windows::window::tests::{DesktopHold, hold_desktop};
+
 /// Gives each capture call of a test a new, larger token, as the host does.
 static TEST_TOKENS: AtomicU64 = AtomicU64::new(1 << 40);
 
@@ -21,10 +23,10 @@ fn token() -> u64 {
     TEST_TOKENS.fetch_add(1, Ordering::SeqCst)
 }
 
-/// The recordings and the hold of a new window are one state of the process, so the tests of this module run one at a time.
-fn serial() -> MutexGuard<'static, ()> {
-    static SERIAL: Mutex<()> = Mutex::new(());
-    lock(&SERIAL)
+/// The recordings and the hold of a new window are one state of the process and capture windows on the screen, so the tests of
+/// this module run one at a time, under the desktop lock that every test of the desktop holds.
+fn serial() -> DesktopHold {
+    hold_desktop()
 }
 
 /// The rows of stills.jsonl of a recording folder.

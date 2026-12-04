@@ -11,6 +11,7 @@ import (
 
 // contract: platform.windows.layout.observer-without-transactions
 func TestTheLayoutObserverIsRegisteredWithoutTransactions(t *testing.T) {
+	holdDesktop(t)
 	called := false
 	note := func(platform.Window) { called = true }
 	if err := (implementation{}).ObserveLayout(note, note); err != nil {
@@ -26,6 +27,7 @@ func TestTheLayoutObserverIsRegisteredWithoutTransactions(t *testing.T) {
 
 // contract: platform.windows.presentation.waits-need-a-main-web-view
 func TestThePresentationWaitsNeedAMainWebView(t *testing.T) {
+	holdDesktop(t)
 	window := topLevelWindow(t)
 	if err := (implementation{}).AfterPresentation(window, func() { t.Error("a wait without a main web view ended") }); err == nil {
 		t.Fatal("a presentation wait started without a main web view")
@@ -40,6 +42,7 @@ func TestThePresentationWaitsNeedAMainWebView(t *testing.T) {
 
 // contract: platform.windows.presentation.settled-wait-takes-the-presentation
 func TestTheSettledWaitTakesTheMainPresentation(t *testing.T) {
+	holdDesktop(t)
 	window := uintptr(0x7005)
 	var controller byte
 	registerTestWebview(t, window, unsafe.Pointer(&controller))

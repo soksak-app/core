@@ -12,6 +12,7 @@ import (
 
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 func TestTheDrawingNoticeIsTheWebMessageOfItsTicket(t *testing.T) {
+	holdDesktop(t)
 	for message, want := range map[string]struct {
 		ticket uint64
 		ok     bool
@@ -43,6 +44,7 @@ func drawingTestWebview(t *testing.T, window uintptr) (*nativeWebview, *int) {
 
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 func TestTheDrawingWaitEndsAtThePresentationAfterTheNotice(t *testing.T) {
+	holdDesktop(t)
 	window := uintptr(0x7006)
 	view, presented := drawingTestWebview(t, window)
 	var answers []error
@@ -72,6 +74,7 @@ func TestTheDrawingWaitEndsAtThePresentationAfterTheNotice(t *testing.T) {
 
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 func TestTheCloseOfTheWindowEndsTheDrawingWait(t *testing.T) {
+	holdDesktop(t)
 	window := uintptr(0x7007)
 	view, _ := drawingTestWebview(t, window)
 	var answer error

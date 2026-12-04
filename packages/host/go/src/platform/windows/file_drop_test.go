@@ -129,6 +129,7 @@ func testTarget(t *testing.T, window uintptr) (*dropTarget, *[]string) {
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 func TestADropOfFilesDeliversTheirURLsAtThePagePoint(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	root := t.TempDir()
@@ -175,6 +176,7 @@ func TestADropOfFilesDeliversTheirURLsAtThePagePoint(t *testing.T) {
 
 // contract: platform.windows.file-drop.drag-without-files-is-refused
 func TestADragWithoutFilesIsRefused(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	target, received := testTarget(t, window)
@@ -199,6 +201,7 @@ func TestADragWithoutFilesIsRefused(t *testing.T) {
 
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 func TestTheFileDropTakesTheDropsOfTheWindowAndItsDescendants(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	class, _ := sys.UTF16PtrFromString("STATIC")
@@ -238,6 +241,7 @@ func TestTheFileDropTakesTheDropsOfTheWindowAndItsDescendants(t *testing.T) {
 
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 func TestAWebViewThatIsNoMainWebViewTakesNoFileDrop(t *testing.T) {
+	holdDesktop(t)
 	var controller byte
 	err := (implementation{}).FileDrop(unsafe.Pointer(&controller), func(string) {})
 	if err == nil || !strings.Contains(err.Error(), "is no registered main web view") {
@@ -251,9 +255,11 @@ const oleChild = "SOKSAK_TEST_FILE_DROP_OLE_CHILD"
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 func TestTheFileDropStartsOLEInAProcessWithOnlyCOM(t *testing.T) {
 	if os.Getenv(oleChild) != "" {
+		holdDesktop(t)
 		fileDropWithOnlyCOM(t)
 		return
 	}
+	// The child holds the desktop lock while it starts its file drop, so this process, which waits for the child, does not hold it.
 	// OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
 	// own, as in a framework that starts only the apartment that WebView2 requires.
 	child := exec.Command(os.Args[0], "-test.run=^TestTheFileDropStartsOLEInAProcessWithOnlyCOM$", "-test.count=1")
@@ -284,6 +290,7 @@ var (
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
+	holdDesktop(t)
 	testWindow(t)
 	startOLE(t)
 	// A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
@@ -332,6 +339,7 @@ func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 func TestAShortOrVerbatimNameOfADroppedPathIsReadAsItsLongPath(t *testing.T) {
+	holdDesktop(t)
 	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))
 	if err := os.MkdirAll(long, 0o700); err != nil {
 		t.Fatal(err)
@@ -368,6 +376,7 @@ func TestAShortOrVerbatimNameOfADroppedPathIsReadAsItsLongPath(t *testing.T) {
 
 // contract: platform.windows.file-drop.unpaired-surrogate-is-refused
 func TestAPathWithAnUnpairedSurrogateIsRefusedAndNotChanged(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	startOLE(t)
 	// A name of Windows may hold a surrogate without its pair; no file is needed, because the drop reads the names that the data offers.

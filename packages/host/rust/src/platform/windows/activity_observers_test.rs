@@ -1,7 +1,7 @@
 use super::*;
 
+use std::sync::OnceLock;
 use std::sync::mpsc;
-use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
@@ -20,16 +20,15 @@ use ::windows::core::{BOOL, PCWSTR};
 use serde_json::Value;
 
 use crate::event_record::buffered_events;
+use crate::platform::windows::window::tests::{DesktopHold, hold_desktop};
 
 /// The longest wait for a record or for a task of the UI thread.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// The tests of the activity share the foreground and the UI thread of the process, so they run one at a time.
-fn serial() -> MutexGuard<'static, ()> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    // A test that failed holds no state of the lock, so the next test runs.
-    LOCK.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+/// The tests of the activity share the foreground and the UI thread of the process, so they run one at a time, under the desktop
+/// lock that every test of the desktop holds.
+fn serial() -> DesktopHold {
+    hold_desktop()
 }
 
 /// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.

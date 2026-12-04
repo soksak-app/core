@@ -13,7 +13,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
-use crate::platform::windows::window::tests::{TestWindow, load_page};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
 
 /// The longest time that a test waits for a presentation; a wait that ends later is a failure of the test.
 const WAIT: Duration = Duration::from_secs(10);
@@ -66,6 +66,7 @@ fn platform_view(main: &TestWebview) -> PlatformWebview {
 // contract: platform.windows.presentation.waits-for-the-frames-of-the-page
 #[test]
 fn the_presentation_wait_ends_after_the_frames_of_the_page() {
+    let _desktop = hold_desktop();
     let (_window, main) = shown_main_page();
     let presented = Rc::new(Cell::new(false));
     let noting = presented.clone();
@@ -77,6 +78,7 @@ fn the_presentation_wait_ends_after_the_frames_of_the_page() {
 // contract: platform.windows.presentation.waits-need-a-main-web-view
 #[test]
 fn the_presentation_waits_need_a_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let view = TestWebview::new(&window);
     assert!(after_presentation(&platform_view(&view), Box::new(|| {})).is_err());
@@ -87,6 +89,7 @@ fn the_presentation_waits_need_a_main_web_view() {
 // contract: platform.windows.presentation.settled-wait-takes-the-presentation
 #[test]
 fn the_settled_wait_takes_the_main_presentation() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");

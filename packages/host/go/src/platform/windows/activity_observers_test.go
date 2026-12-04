@@ -201,6 +201,7 @@ func bringToFront(t *testing.T, window uintptr) {
 
 // contract: platform.windows.activity.registrations-are-recorded
 func TestEveryObserverOfTheActivityRecordsItsRegistration(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	for _, want := range []struct{ source, kind, target string }{
 		{"activity.window_focus", "win_event_hook", "EVENT_SYSTEM_FOREGROUND"},
@@ -235,6 +236,7 @@ func TestEveryObserverOfTheActivityRecordsItsRegistration(t *testing.T) {
 
 // contract: platform.windows.activity.foreground-records-the-application-and-its-windows
 func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var first, second, shell uintptr
 	onUI(t, func() {
@@ -299,6 +301,7 @@ func TestTheForegroundRecordsTheApplicationAndItsWindows(t *testing.T) {
 
 // contract: platform.windows.activity.minimize-and-restore-are-recorded
 func TestTheMinimizeAndTheRestoreOfAWindowAreRecorded(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var window uintptr
 	onUI(t, func() { window = shownTestWindow(t) })
@@ -312,6 +315,7 @@ func TestTheMinimizeAndTheRestoreOfAWindowAreRecorded(t *testing.T) {
 
 // contract: platform.windows.activity.screen-window-receives-broadcasts-and-is-listed-nowhere
 func TestTheScreenWindowReceivesTheBroadcastsAndIsListedNowhere(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	var window uintptr
 	onUI(t, func() { window = activity.screenWindow })
@@ -365,6 +369,7 @@ func TestTheScreenWindowReceivesTheBroadcastsAndIsListedNowhere(t *testing.T) {
 
 // contract: platform.windows.activity.keyboard-layout-change-is-recorded
 func TestTheChangeOfTheKeyboardLayoutIsRecorded(t *testing.T) {
+	holdDesktop(t)
 	observeOnTestThread(t)
 	// TSF reports the profiles of a thread whose window has the focus.
 	var window uintptr

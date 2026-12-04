@@ -64,6 +64,7 @@ func waitForDecision(t *testing.T, window uintptr) {
 
 // contract: platform.windows.keyboard.window-without-main-web-view-takes-the-keyboard
 func TestTheKeyboardMovesToAWindowWithoutAMainWebView(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	child := editChild(t, window)
 	procSetFocus.Call(child)
@@ -78,6 +79,7 @@ func TestTheKeyboardMovesToAWindowWithoutAMainWebView(t *testing.T) {
 
 // contract: platform.windows.keyboard.modal-wait-keeps-the-keyboard
 func TestAModalWaitKeepsTheKeyboardUntilItEnds(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	child := editChild(t, window)
 	procSetFocus.Call(child)
@@ -94,6 +96,7 @@ func TestAModalWaitKeepsTheKeyboardUntilItEnds(t *testing.T) {
 
 // contract: platform.windows.keyboard.modal-wait-keeps-the-keyboard
 func TestTheEndOfAModalWaitWithoutAMoveLeavesTheKeyboard(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	child := editChild(t, window)
 	procSetFocus.Call(child)
@@ -108,6 +111,7 @@ func TestTheEndOfAModalWaitWithoutAMoveLeavesTheKeyboard(t *testing.T) {
 
 // contract: platform.windows.keyboard.injected-keys-wait-in-order
 func TestInjectedKeysWaitForTheModalInTheirOrder(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	protocol := keyboardTestWebview(t, window)
 	(implementation{}).ModalHold(platform.Window(window))
@@ -126,6 +130,7 @@ func TestInjectedKeysWaitForTheModalInTheirOrder(t *testing.T) {
 
 // contract: platform.windows.keyboard.injected-keys-wait-in-order
 func TestKeysWaitWhileTheDecisionOrTheModalWaits(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	protocol := keyboardTestWebview(t, window)
 	waitForDecision(t, window)
@@ -144,6 +149,7 @@ func TestKeysWaitWhileTheDecisionOrTheModalWaits(t *testing.T) {
 
 // contract: platform.windows.keyboard.decision-ends-by-decided-page-end-or-press
 func TestTheDecisionEndsByTheDecidedCallTheEndOfThePageOrAPress(t *testing.T) {
+	holdDesktop(t)
 	for name, end := range map[string]func(*testing.T, uintptr){
 		"decided":    func(_ *testing.T, window uintptr) { (implementation{}).KeysDecided(platform.Window(window)) },
 		"page ended": func(_ *testing.T, window uintptr) { (implementation{}).KeysPageEnded(platform.Window(window)) },
@@ -179,6 +185,7 @@ func TestTheDecisionEndsByTheDecidedCallTheEndOfThePageOrAPress(t *testing.T) {
 
 // contract: platform.windows.keyboard.decision-ends-by-decided-page-end-or-press
 func TestAWindowWhoseKeysDoNotWaitChangesNothingAtTheEnds(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	protocol := keyboardTestWebview(t, window)
 	(implementation{}).KeysDecided(platform.Window(window))
@@ -193,6 +200,7 @@ func TestAWindowWhoseKeysDoNotWaitChangesNothingAtTheEnds(t *testing.T) {
 
 // contract: platform.windows.keyboard.close-drops-the-keys
 func TestTheCloseOfAWindowDropsItsWaitingKeys(t *testing.T) {
+	holdDesktop(t)
 	captureNativeRecords()
 	window := testWindow(t)
 	protocol := keyboardTestWebview(t, window)
@@ -218,6 +226,7 @@ func TestTheCloseOfAWindowDropsItsWaitingKeys(t *testing.T) {
 
 // contract: platform.windows.keyboard.window-without-main-web-view-takes-the-keyboard
 func TestKeyboardCallsForNoWindowMoveNothing(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
 	for _, call := range []func(platform.Window){

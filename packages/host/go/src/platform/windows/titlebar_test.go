@@ -32,6 +32,7 @@ func hitTestPoint(x, y int32) uintptr {
 
 // contract: platform.windows.titlebar.page-sets-the-height
 func TestTheTitlebarRefusesAHeightOutsideItsRange(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	for _, height := range []float64{31, 201, math.NaN(), math.Inf(1)} {
 		err := (implementation{}).SetTitlebarHeight(platform.Window(window), height)
@@ -43,6 +44,7 @@ func TestTheTitlebarRefusesAHeightOutsideItsRange(t *testing.T) {
 
 // contract: platform.windows.titlebar.page-sets-the-height
 func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	before, err := (implementation{}).TitlebarHeight(platform.Window(window))
 	if err != nil || before <= 0 {
@@ -89,6 +91,7 @@ func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
 
 // contract: platform.windows.titlebar.controls-are-the-system-buttons
 func TestTheControlsAreTheCaptionButtonsOfTheSystem(t *testing.T) {
+	holdDesktop(t)
 	window := transparentShownWindow(t)
 	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
 		t.Fatal(err)
@@ -108,6 +111,7 @@ func TestTheControlsAreTheCaptionButtonsOfTheSystem(t *testing.T) {
 
 // contract: platform.windows.titlebar.full-screen-and-no-caption
 func TestAWindowInFullScreenKeepsNoTitlebar(t *testing.T) {
+	holdDesktop(t)
 	probe := testWindow(t)
 	// default: MonitorFromWindow with MONITOR_DEFAULTTOPRIMARY answers a monitor for every window.
 	monitor, _, _ := procMonitorFromWindow.Call(probe, monitorDefaultToPrimary)
@@ -137,6 +141,7 @@ var (
 
 // contract: platform.windows.titlebar.start-page-sets-the-height
 func TestTheStartPageSetsTheTitlebar(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	var answers []error
 	ready := func(err error) { answers = append(answers, err) }
@@ -185,6 +190,7 @@ func holds(t *testing.T, child uintptr, x, y int32) bool {
 
 // contract: platform.windows.titlebar.children-leave-the-buttons-uncovered
 func TestTheChildWindowsLeaveTheCaptionButtonsUncovered(t *testing.T) {
+	holdDesktop(t)
 	window := transparentShownWindow(t)
 	before := coveringChild(t, window)
 	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {

@@ -13,7 +13,7 @@ use ::windows::core::w;
 
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// Starts OLE on the test thread, as the framework starts it on its UI thread.
 fn start_ole() {
@@ -131,6 +131,7 @@ fn receiver() -> (Rc<Box<Receive>>, Received) {
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 #[test]
 fn a_drop_of_files_delivers_their_urls_at_the_page_point() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -177,6 +178,7 @@ fn a_drop_of_files_delivers_their_urls_at_the_page_point() {
 // contract: platform.windows.file-drop.drag-without-files-is-refused
 #[test]
 fn a_drag_without_files_is_refused() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -207,6 +209,7 @@ fn a_drag_without_files_is_refused() {
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 #[test]
 fn the_file_drop_takes_the_drops_of_the_main_web_view_window() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let child = unsafe {
@@ -254,6 +257,7 @@ fn the_file_drop_takes_the_drops_of_the_main_web_view_window() {
 // contract: platform.windows.file-drop.main-web-view-takes-no-external-drop
 #[test]
 fn a_web_view_that_is_no_main_web_view_takes_no_file_drop() {
+    let _desktop = hold_desktop();
     start_ole();
     let window = TestWindow::new();
     let view = TestWebview::new(&window);
@@ -273,6 +277,7 @@ const OLE_CHILD: &str = "SOKSAK_TEST_FILE_DROP_OLE_CHILD";
 #[test]
 fn the_file_drop_starts_ole_in_a_process_with_only_com() {
     if std::env::var_os(OLE_CHILD).is_some() {
+        let _desktop = hold_desktop();
         // The test web view starts COM on the thread of the test, and no thread of this process started OLE.
         let window = TestWindow::new();
         let main = TestWebview::new(&window);
@@ -280,6 +285,7 @@ fn the_file_drop_starts_ole_in_a_process_with_only_com() {
         assert_eq!(file_drop(main.id(), Box::new(|_| {})), Ok(()));
         return;
     }
+    // The child holds the desktop lock while it shows its web view, so this process, which waits for the child, does not hold it.
     // OLE that a thread of the process started lets RegisterDragDrop succeed on the other threads, so the drop runs in a process of its
     // own, as in a framework that starts only the apartment that WebView2 requires.
     let output = std::process::Command::new(std::env::current_exe().expect("no test program"))
@@ -302,6 +308,7 @@ fn the_file_drop_starts_ole_in_a_process_with_only_com() {
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 #[test]
 fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
+    let _desktop = hold_desktop();
     use ::windows::Win32::UI::Shell::Common::ITEMIDLIST;
     use ::windows::Win32::UI::Shell::{
         ILClone, ILFindLastID, ILFree, ILRemoveLastID, SHParseDisplayName,
@@ -342,6 +349,7 @@ fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
 // contract: platform.windows.file-drop.drop-delivers-file-urls
 #[test]
 fn a_short_or_verbatim_name_of_a_dropped_path_is_read_as_its_long_path() {
+    let _desktop = hold_desktop();
     use ::windows::Win32::Storage::FileSystem::GetShortPathNameW;
     use std::os::windows::ffi::OsStrExt;
     let dropped = Dropped::new("names");
@@ -385,6 +393,7 @@ fn a_short_or_verbatim_name_of_a_dropped_path_is_read_as_its_long_path() {
 // contract: platform.windows.file-drop.unpaired-surrogate-is-refused
 #[test]
 fn a_path_with_an_unpaired_surrogate_is_refused_and_not_changed() {
+    let _desktop = hold_desktop();
     use std::os::windows::ffi::{OsStrExt, OsStringExt};
     start_ole();
     let window = TestWindow::new();

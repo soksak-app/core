@@ -1,14 +1,19 @@
 use super::*;
 
-use ::windows::Win32::Foundation::{E_INVALIDARG, HWND, RECT};
+use ::windows::Win32::Foundation::{
+    CloseHandle, E_INVALIDARG, HANDLE, HWND, RECT, WAIT_ABANDONED, WAIT_OBJECT_0,
+};
 use ::windows::Win32::Graphics::Dwm::{
     DWM_CLOAKED_APP, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DwmGetWindowAttribute,
+};
+use ::windows::Win32::System::Threading::{
+    CreateMutexW, INFINITE, ReleaseMutex, WaitForSingleObject,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
     ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
 };
-use ::windows::core::w;
+use ::windows::core::{PCWSTR, w};
 
 use std::sync::mpsc;
 
@@ -17,6 +22,41 @@ use webview2_com::NavigationCompletedEventHandler;
 use crate::platform::Handle;
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
+
+/// The name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Go tests take under the same name.
+const DESKTOP_LOCK: PCWSTR = w!(r"Local\soksak-windows-desktop-tests");
+
+/// The hold of the desktop lock by a test, which its drop releases on the thread that took it. The windows, the foreground window,
+/// the keyboard focus, the cursor and the input of the system belong to the one desktop of the session, so a test that shows a window,
+/// moves the foreground or the focus, sends input or captures a window on the screen changes what another such test reads; each of
+/// them holds the lock, so they run one at a time in a process and across the test processes of the Go and the Rust host.
+pub(in crate::platform) struct DesktopHold(HANDLE);
+
+impl Drop for DesktopHold {
+    fn drop(&mut self) {
+        // A test that panics drops the hold while it unwinds, so a failure here is a defect of the hold itself.
+        if let Err(failure) = unsafe { ReleaseMutex(self.0) } {
+            eprintln!("the desktop lock was not released: {failure}");
+        }
+        if let Err(failure) = unsafe { CloseHandle(self.0) } {
+            eprintln!("the desktop lock was not closed: {failure}");
+        }
+    }
+}
+
+/// Takes the desktop lock for the test on this thread. A lock that an ended test process left is taken over (WAIT_ABANDONED), because
+/// the desktop holds no state of the lock.
+pub(in crate::platform) fn hold_desktop() -> DesktopHold {
+    let lock = unsafe { CreateMutexW(None, false, DESKTOP_LOCK) }.expect("the desktop lock");
+    let waited = unsafe { WaitForSingleObject(lock, INFINITE) };
+    assert!(
+        waited == WAIT_OBJECT_0 || waited == WAIT_ABANDONED,
+        "the wait for the desktop lock answered {:#x}: {}",
+        waited.0,
+        ::windows::core::Error::from_thread()
+    );
+    DesktopHold(lock)
+}
 
 /// A hidden top-level window that a test creates on its thread and that ends with the test.
 pub(in crate::platform) struct TestWindow(pub(in crate::platform) HWND);
@@ -83,12 +123,14 @@ impl Drop for TestWindow {
 // contract: platform.windows.window.resize-animation-needs-no-process-setting
 #[test]
 fn the_instant_resize_changes_nothing_for_the_process() {
+    let _desktop = hold_desktop();
     assert_eq!(instant_window_resize(), Ok(()));
 }
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 #[test]
 fn the_preparation_turns_the_transitions_off_before_the_first_show() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(prepare(window.handle()), Ok(()));
     assert!(!unsafe { IsWindowVisible(window.0) }.as_bool());
@@ -109,6 +151,7 @@ fn the_preparation_turns_the_transitions_off_before_the_first_show() {
 // contract: platform.windows.window.preparation-turns-transitions-off
 #[test]
 fn the_preparation_of_a_gone_window_names_the_hresult() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let gone = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
@@ -145,6 +188,7 @@ fn show_cloaked(window: &TestWindow) {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn a_new_window_is_centered_in_the_work_area() {
+    let _desktop = hold_desktop();
     let work = RECT {
         left: 100,
         top: 40,
@@ -165,6 +209,7 @@ fn a_new_window_is_centered_in_the_work_area() {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn a_new_window_takes_the_work_area_of_the_front_window() {
+    let _desktop = hold_desktop();
     let front = TestWindow::new();
     show_cloaked(&front);
     let window = TestWindow::new();
@@ -179,6 +224,7 @@ fn a_new_window_takes_the_work_area_of_the_front_window() {
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 #[test]
 fn the_front_window_is_a_shown_window_of_this_process() {
+    let _desktop = hold_desktop();
     let front = TestWindow::new();
     show_cloaked(&front);
     let hidden = TestWindow::new();
@@ -192,6 +238,7 @@ fn the_front_window_is_a_shown_window_of_this_process() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_cloaked_window_is_cloaked_by_the_application() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(set_cloaked(window.handle(), true), Ok(()));
     assert_eq!(cloaked(window.0), DWM_CLOAKED_APP);
@@ -219,6 +266,7 @@ pub(in crate::platform) fn load_page(view: &TestWebview) {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn the_reveal_waits_for_the_first_load_of_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -233,6 +281,7 @@ fn the_reveal_waits_for_the_first_load_of_the_main_web_view() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_reveal_after_the_first_load_hides_nothing() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -244,6 +293,7 @@ fn a_reveal_after_the_first_load_hides_nothing() {
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 #[test]
 fn a_reveal_needs_a_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(
         reveal_after_load(window.handle()),
@@ -257,6 +307,7 @@ fn a_reveal_needs_a_main_web_view() {
 // contract: platform.windows.window.handle-is-the-framework-hwnd
 #[test]
 fn the_handle_of_a_window_is_its_hwnd() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(native_handle(window.0.0), Ok(window.handle()));
 }
@@ -264,6 +315,7 @@ fn the_handle_of_a_window_is_its_hwnd() {
 // contract: platform.windows.window.handle-is-the-framework-hwnd
 #[test]
 fn an_address_that_names_no_window_has_no_handle() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let gone = window.0.0;
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");
@@ -295,6 +347,7 @@ pub(in crate::platform) fn show_transparent(window: &TestWindow) {
 // contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
 #[test]
 fn a_window_is_on_the_screen_while_it_shows_uncloaked() {
+    let _desktop = hold_desktop();
     let hidden = TestWindow::new();
     assert_eq!(window_on_screen(hidden.handle()), Ok(false));
     let window = TestWindow::new();
@@ -319,6 +372,7 @@ fn read_facts(window: &TestWindow) -> Value {
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     show_transparent(&window);
     let facts = read_facts(&window);
@@ -351,6 +405,7 @@ fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn the_facts_list_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     set_main(window.handle(), main.id()).expect("the main web view was not registered");
@@ -364,6 +419,7 @@ fn the_facts_list_the_main_web_view() {
 // contract: platform.windows.window.facts-read-the-window
 #[test]
 fn a_window_off_the_screen_has_no_order() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let facts = read_facts(&window);
     assert_eq!(facts["order"], Value::Null);
@@ -404,6 +460,7 @@ fn run_messages_until(ended: impl Fn() -> bool) -> bool {
 // contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
 #[test]
 fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let states = Rc::new(RefCell::new(Vec::new()));
     let noting = states.clone();
@@ -435,6 +492,7 @@ fn the_occlusion_observation_follows_the_show_and_the_cloak_of_the_window() {
 // contract: platform.windows.observation.occlusion-follows-show-cloak-and-destruction
 #[test]
 fn a_gone_window_has_no_occlusion_observation() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let gone = window.handle();
     drop(window);

@@ -65,6 +65,7 @@ func observationAt(address unsafe.Pointer) *observation {
 
 // contract: platform.windows.observation.responder-follows-the-focus-inside-the-window
 func TestTheResponderObservationReportsAFocusInsideItsWindow(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	child := editChild(t, window)
 	other := testWindow(t)
@@ -102,6 +103,7 @@ func TestTheResponderObservationReportsAFocusInsideItsWindow(t *testing.T) {
 
 // contract: platform.windows.observation.responder-follows-the-focus-inside-the-window
 func TestTheFocusOfAControlOfTheWindowIsDelivered(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	child := editChild(t, window)
 	count := 0
@@ -119,6 +121,7 @@ func TestTheFocusOfAControlOfTheWindowIsDelivered(t *testing.T) {
 
 // contract: platform.windows.observation.cursor-and-sheet-never-change
 func TestTheCursorAndTheSheetObservationsNeverChange(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	called := false
 	cursor, err := (implementation{}).ObserveCursor(platform.Window(window), func() { called = true })
@@ -142,6 +145,7 @@ func TestTheCursorAndTheSheetObservationsNeverChange(t *testing.T) {
 
 // contract: platform.windows.layout.observer-without-transactions
 func TestTheLayoutEndsAreWatchedWithoutTransactions(t *testing.T) {
+	holdDesktop(t)
 	if err := (implementation{}).WatchLayoutEnds(func(platform.Window) { t.Error("a layout transaction ended on Windows") }); err != nil {
 		t.Fatal(err)
 	}

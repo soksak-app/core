@@ -23,6 +23,42 @@ var (
 	procDestroyWindow = user32.NewProc("DestroyWindow")
 )
 
+// desktopLock is the name of the desktop lock of the Windows tests of both hosts, a mutex of the session that the Rust tests take
+// under the same name.
+const desktopLock = `Local\soksak-windows-desktop-tests`
+
+// holdDesktop takes the desktop lock for the test until its end. The windows, the foreground window, the keyboard focus, the cursor
+// and the input of the system belong to the one desktop of the session, so a test that shows a window, moves the foreground or the
+// focus, sends input or captures a window on the screen changes what another such test reads; each of them holds the lock, so they
+// run one at a time in a process and across the test processes of the Go and the Rust host. A mutex belongs to the thread that took
+// it, so the test keeps its thread until the release. A lock that an ended test process left is taken over (WAIT_ABANDONED), because
+// the desktop holds no state of the lock.
+func holdDesktop(t *testing.T) {
+	t.Helper()
+	runtime.LockOSThread()
+	// silent: the constant name holds no NUL, so the conversion has no error.
+	name, _ := sys.UTF16PtrFromString(desktopLock)
+	// CreateMutex answers ERROR_ALREADY_EXISTS with the handle of a lock that another test made, so only a missing handle fails.
+	lock, err := sys.CreateMutex(nil, false, name)
+	if lock == 0 {
+		runtime.UnlockOSThread()
+		t.Fatalf("the desktop lock: %v", err)
+	}
+	if event, err := sys.WaitForSingleObject(lock, sys.INFINITE); event != sys.WAIT_OBJECT_0 && event != sys.WAIT_ABANDONED {
+		runtime.UnlockOSThread()
+		t.Fatalf("the wait for the desktop lock answered %#x: %v", event, err)
+	}
+	t.Cleanup(func() {
+		if err := sys.ReleaseMutex(lock); err != nil {
+			t.Errorf("the desktop lock was not released: %v", err)
+		}
+		if err := sys.CloseHandle(lock); err != nil {
+			t.Errorf("the desktop lock was not closed: %v", err)
+		}
+		runtime.UnlockOSThread()
+	})
+}
+
 // testWindow creates a hidden top-level window on the thread of the test, which it locks until the end of the test, when the window is
 // destroyed: a window belongs to the thread that created it.
 func testWindow(t *testing.T) uintptr {
@@ -67,6 +103,7 @@ func windowAttribute(t *testing.T, window uintptr, attribute uint32) int32 {
 
 // contract: platform.windows.window.resize-animation-needs-no-process-setting
 func TestTheInstantResizeChangesNothingForTheProcess(t *testing.T) {
+	holdDesktop(t)
 	if err := (implementation{}).InstantWindowResize(); err != nil {
 		t.Fatal(err)
 	}
@@ -74,6 +111,7 @@ func TestTheInstantResizeChangesNothingForTheProcess(t *testing.T) {
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 func TestThePreparationTurnsTheTransitionsOffBeforeTheFirstShow(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	if err := (implementation{}).PrepareWindow(platform.Window(window)); err != nil {
 		t.Fatal(err)
@@ -92,6 +130,7 @@ func TestThePreparationTurnsTheTransitionsOffBeforeTheFirstShow(t *testing.T) {
 
 // contract: platform.windows.window.preparation-turns-transitions-off
 func TestThePreparationOfAGoneWindowNamesTheHRESULT(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
 	err := (implementation{}).PrepareWindow(platform.Window(window))
@@ -102,6 +141,7 @@ func TestThePreparationOfAGoneWindowNamesTheHRESULT(t *testing.T) {
 
 // contract: platform.windows.webview.main-window-follows-the-appearance
 func TestTheCaptionFollowsTheAppearance(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	for _, dark := range []bool{true, false} {
 		if err := setDarkCaption(window, dark); err != nil {
@@ -119,6 +159,7 @@ func TestTheCaptionFollowsTheAppearance(t *testing.T) {
 
 // contract: platform.windows.webview.main-window-follows-the-appearance
 func TestTheCaptionOfAGoneWindowIsAnError(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	destroyTestWindow(t, window)
 	if err := setDarkCaption(window, true); err == nil {
@@ -128,6 +169,7 @@ func TestTheCaptionOfAGoneWindowIsAnError(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestANewWindowIsCenteredInTheWorkArea(t *testing.T) {
+	holdDesktop(t)
 	x, y := centeredOrigin(rect{left: 100, top: 40, right: 2020, bottom: 1080}, 1200, 760)
 	if x != 460 || y != 180 {
 		t.Fatalf("origin %d, %d, want 460, 180", x, y)
@@ -141,6 +183,7 @@ func TestANewWindowIsCenteredInTheWorkArea(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestANewWindowTakesTheWorkAreaOfTheFrontWindow(t *testing.T) {
+	holdDesktop(t)
 	front := testWindow(t)
 	// The front window is cloaked, so the test puts nothing on the screen while the window counts as shown.
 	if err := setCloaked(front, true); err != nil {
@@ -170,6 +213,7 @@ func TestANewWindowTakesTheWorkAreaOfTheFrontWindow(t *testing.T) {
 
 // contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
 func TestTheFrontWindowIsAShownWindowOfThisProcess(t *testing.T) {
+	holdDesktop(t)
 	front := testWindow(t)
 	if err := setCloaked(front, true); err != nil {
 		t.Fatal(err)
@@ -190,6 +234,7 @@ func TestTheFrontWindowIsAShownWindowOfThisProcess(t *testing.T) {
 
 // contract: platform.windows.window.reveal-waits-for-the-first-load
 func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	if err := setCloaked(window, true); err != nil {
 		t.Fatal(err)
@@ -231,6 +276,7 @@ func transparentShownWindow(t *testing.T) uintptr {
 
 // contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
 func TestAWindowIsOnTheScreenWhileItShowsUncloaked(t *testing.T) {
+	holdDesktop(t)
 	hidden := testWindow(t)
 	if shown, err := (implementation{}).WindowOnScreen(platform.Window(hidden)); err != nil || shown {
 		t.Fatalf("a hidden window: on screen %v, %v", shown, err)
@@ -253,6 +299,7 @@ func TestAWindowIsOnTheScreenWhileItShowsUncloaked(t *testing.T) {
 
 // contract: platform.windows.window.content-size-is-the-client-area-in-points
 func TestTheContentSizeIsTheClientAreaInPoints(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	var client rect
 	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
@@ -293,6 +340,7 @@ func readFacts(t *testing.T, window uintptr) map[string]any {
 
 // contract: platform.windows.window.facts-read-the-window
 func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
+	holdDesktop(t)
 	window := transparentShownWindow(t)
 	facts := readFacts(t, window)
 	frame, err := windowRect(window)
@@ -330,6 +378,7 @@ func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
 
 // contract: platform.windows.window.facts-read-the-window
 func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
+	holdDesktop(t)
 	window := testWindow(t)
 	facts := readFacts(t, window)
 	if facts["order"] != nil || facts["occluded"] != true {

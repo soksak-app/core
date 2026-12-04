@@ -203,6 +203,7 @@ func iccProfileOf(t *testing.T, data []byte) []byte {
 // the window that it owns over it, each with its colour, and the PNG names the colour space of the display by its ICC profile.
 // contract: platform.windows.capture.still-holds-the-composed-window
 func TestAStillHoldsTheWindowItsChildWindowAndItsOwnedWindow(t *testing.T) {
+	holdDesktop(t)
 	shown := showColourWindows(t)
 	path := filepath.Join(t.TempDir(), "window.png")
 	if err := (implementation{}).CaptureStill(int(shown.window), path, testStillTokens.Add(1)); err != nil {
@@ -248,6 +249,7 @@ func TestAStillHoldsTheWindowItsChildWindowAndItsOwnedWindow(t *testing.T) {
 
 // contract: platform.windows.capture.still-holds-the-composed-window
 func TestTheWindowNumbersAreTheWindowAndTheWindowsThatItOwns(t *testing.T) {
+	holdDesktop(t)
 	shown := showColourWindows(t)
 	var numbers []int
 	var err error
@@ -262,6 +264,7 @@ func TestTheWindowNumbersAreTheWindowAndTheWindowsThatItOwns(t *testing.T) {
 
 // contract: platform.windows.capture.still-of-a-window-off-the-screen-is-refused
 func TestAStillOfAWindowThatIsNotOnTheScreenIsRefused(t *testing.T) {
+	holdDesktop(t)
 	if err := startTestUIThread(); err != nil {
 		t.Fatal(err)
 	}
@@ -292,6 +295,7 @@ func setExtendedStyle(t *testing.T, window, style uintptr) {
 // window, which CreateForWindow refuses.
 // contract: platform.windows.capture.still-holds-the-composed-window
 func TestTheStillPrintsTheWindowsThatTheCaptureDoesNotTake(t *testing.T) {
+	holdDesktop(t)
 	shown := showColourWindows(t)
 	var framed, owned, appOwned, tool bool
 	var appWindow, toolWindow uintptr
@@ -328,6 +332,7 @@ func TestTheStillPrintsTheWindowsThatTheCaptureDoesNotTake(t *testing.T) {
 // the end and the reason.
 // contract: platform.windows.capture.still-ends-with-its-request
 func TestAStillOfAWindowThatLeftTheScreenAnswersTheEndOfItsRequest(t *testing.T) {
+	holdDesktop(t)
 	if err := startTestUIThread(); err != nil {
 		t.Fatal(err)
 	}

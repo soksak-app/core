@@ -8,7 +8,7 @@ use webview2_com::{
     CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
 };
 
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 
 /// A WebView2 that a test creates in window on its thread, as a framework creates the web view of its window. The test closes it.
 pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2Controller);
@@ -94,6 +94,7 @@ pub(in crate::platform) fn register_with_queue(
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn the_identity_of_a_web_view_is_its_controller() {
+    let _desktop = hold_desktop();
     let mut controller = 0u8;
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
@@ -106,6 +107,7 @@ fn the_identity_of_a_web_view_is_its_controller() {
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn a_web_view_without_a_controller_has_no_identity() {
+    let _desktop = hold_desktop();
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
         controller: std::ptr::null_mut(),
@@ -120,6 +122,7 @@ fn a_web_view_without_a_controller_has_no_identity() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn the_main_web_view_takes_the_input_of_its_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     assert_eq!(set_main(window.handle(), main.id()), Ok(()));
@@ -134,6 +137,7 @@ fn the_main_web_view_takes_the_input_of_its_window() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_web_view_in_a_child_window_is_the_main_web_view_of_its_top_level_window() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let container = TestWindow::child_of(&window);
     let main = TestWebview::new(&container);
@@ -154,6 +158,7 @@ fn a_web_view_in_a_child_window_is_the_main_web_view_of_its_top_level_window() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_web_view_of_another_window_is_not_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let other = TestWindow::new();
     let main = TestWebview::new(&window);
@@ -172,6 +177,7 @@ fn a_web_view_of_another_window_is_not_the_main_web_view() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_window_keeps_its_first_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let main = TestWebview::new(&window);
     let second = TestWebview::new(&window);
@@ -190,6 +196,7 @@ fn a_window_keeps_its_first_main_web_view() {
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_main_web_view_needs_a_controller() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     assert_eq!(
         set_main(window.handle(), 0),
@@ -200,6 +207,7 @@ fn a_main_web_view_needs_a_controller() {
 // contract: platform.windows.appearance.main-webview-takes-the-color-scheme
 #[test]
 fn the_appearance_of_a_web_view_without_a_controller_is_refused() {
+    let _desktop = hold_desktop();
     let view = PlatformWebview {
         webview: std::ptr::null_mut(),
         controller: std::ptr::null_mut(),

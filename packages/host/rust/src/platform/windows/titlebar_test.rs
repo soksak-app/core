@@ -7,7 +7,7 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
     GetClientRect, SendMessageW, SetWindowLongPtrW, WS_POPUP,
 };
 
-use crate::platform::windows::window::tests::{TestWindow, show_transparent};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop, show_transparent};
 
 /// A test window without a caption at frame, in pixels.
 fn popup_window(frame: RECT) -> TestWindow {
@@ -36,6 +36,7 @@ fn screen_pixel(x: i32, y: i32) -> LPARAM {
 // contract: platform.windows.titlebar.page-sets-the-height
 #[test]
 fn the_titlebar_refuses_a_height_outside_its_range() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     for height in [31.0, 201.0, f64::NAN, f64::INFINITY] {
         assert_eq!(
@@ -49,6 +50,7 @@ fn the_titlebar_refuses_a_height_outside_its_range() {
 // contract: platform.windows.titlebar.page-sets-the-height
 #[test]
 fn the_first_row_of_the_page_covers_the_titlebar() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let before = titlebar_height(window.handle()).expect("no caption of the system");
     assert!(before > 0.0);
@@ -81,6 +83,7 @@ fn the_first_row_of_the_page_covers_the_titlebar() {
 // contract: platform.windows.titlebar.controls-are-the-system-buttons
 #[test]
 fn the_controls_are_the_caption_buttons_of_the_system() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     show_transparent(&window);
     assert_eq!(set_titlebar_height(window.handle(), 40.0), Ok(()));
@@ -98,6 +101,7 @@ fn the_controls_are_the_caption_buttons_of_the_system() {
 // contract: platform.windows.titlebar.full-screen-and-no-caption
 #[test]
 fn a_window_in_full_screen_keeps_no_titlebar() {
+    let _desktop = hold_desktop();
     let probe = TestWindow::new();
     let monitor = unsafe { MonitorFromWindow(probe.0, MONITOR_DEFAULTTOPRIMARY) };
     let mut info = MONITORINFO {
@@ -127,6 +131,7 @@ fn a_window_in_full_screen_keeps_no_titlebar() {
 // contract: platform.windows.titlebar.start-page-sets-the-height
 #[test]
 fn the_start_page_sets_the_titlebar() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let answers = std::rc::Rc::new(RefCell::new(Vec::new()));
     let noting = answers.clone();
@@ -188,6 +193,7 @@ fn holds(child: HWND, x: i32, y: i32) -> bool {
 // contract: platform.windows.titlebar.children-leave-the-buttons-uncovered
 #[test]
 fn the_child_windows_leave_the_caption_buttons_uncovered() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     show_transparent(&window);
     let before = covering_child(&window);

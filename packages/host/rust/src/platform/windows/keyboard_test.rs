@@ -16,7 +16,7 @@ use webview2_com::FocusChangedEventHandler;
 use crate::event_record::buffered_events;
 use crate::platform::devtools_input::{After, Call, Complete, InputQueue, Transport};
 use crate::platform::windows::webview::tests::{TestWebview, register_with_queue};
-use crate::platform::windows::window::tests::TestWindow;
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop};
 use crate::platform::{Delivery, Key, Pointer};
 
 /// The longest time that a test waits for a change; a change that arrives later is a failure of the test.
@@ -162,6 +162,7 @@ fn wait_for_decision(window: Handle) {
 // contract: platform.windows.keyboard.window-without-main-web-view-takes-the-keyboard
 #[test]
 fn the_keyboard_moves_to_a_window_without_a_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     focus(edit_child(&window));
     assert_eq!(focus_workbench(window.handle()), Ok(()));
@@ -171,6 +172,7 @@ fn the_keyboard_moves_to_a_window_without_a_main_web_view() {
 // contract: platform.windows.keyboard.main-web-view-takes-the-keyboard
 #[test]
 fn the_keyboard_moves_to_the_main_web_view() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let _shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
     let web = TestWebview::new(&window);
@@ -198,6 +200,7 @@ fn the_keyboard_moves_to_the_main_web_view() {
 // contract: platform.windows.keyboard.modal-wait-keeps-the-keyboard
 #[test]
 fn a_modal_wait_keeps_the_keyboard_until_it_ends() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let child = edit_child(&window);
     focus(child);
@@ -219,6 +222,7 @@ fn a_modal_wait_keeps_the_keyboard_until_it_ends() {
 // contract: platform.windows.keyboard.modal-wait-keeps-the-keyboard
 #[test]
 fn the_end_of_a_modal_wait_without_a_move_leaves_the_keyboard() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let child = edit_child(&window);
     focus(child);
@@ -232,6 +236,7 @@ fn the_end_of_a_modal_wait_without_a_move_leaves_the_keyboard() {
 // contract: platform.windows.keyboard.after-modal-returns-to-the-workbench
 #[test]
 fn the_keyboard_returns_to_the_workbench_after_a_modal() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let child = edit_child(&window);
     focus(child);
@@ -251,6 +256,7 @@ fn the_keyboard_returns_to_the_workbench_after_a_modal() {
 // contract: platform.windows.keyboard.injected-keys-wait-in-order
 #[test]
 fn injected_keys_wait_for_the_modal_in_their_order() {
+    let _desktop = hold_desktop();
     let keys = KeyWindow::new();
     assert_eq!(modal_hold(keys.handle()), Ok(()));
     keys.key();
@@ -265,6 +271,7 @@ fn injected_keys_wait_for_the_modal_in_their_order() {
 // contract: platform.windows.keyboard.injected-keys-wait-in-order
 #[test]
 fn keys_wait_while_the_decision_or_the_modal_waits() {
+    let _desktop = hold_desktop();
     let keys = KeyWindow::new();
     wait_for_decision(keys.handle());
     assert_eq!(modal_hold(keys.handle()), Ok(()));
@@ -282,6 +289,7 @@ type DecisionEnd = (&'static str, fn(Handle));
 // contract: platform.windows.keyboard.decision-ends-by-decided-page-end-or-press
 #[test]
 fn the_decision_ends_by_the_decided_call_the_end_of_the_page_or_a_press() {
+    let _desktop = hold_desktop();
     let ends: [DecisionEnd; 3] = [
         ("decided", |window| assert_eq!(keys_decided(window), Ok(()))),
         ("page ended", |window| {
@@ -324,6 +332,7 @@ fn the_decision_ends_by_the_decided_call_the_end_of_the_page_or_a_press() {
 // contract: platform.windows.keyboard.decision-ends-by-decided-page-end-or-press
 #[test]
 fn a_window_whose_keys_do_not_wait_changes_nothing_at_the_ends() {
+    let _desktop = hold_desktop();
     let keys = KeyWindow::new();
     assert_eq!(keys_decided(keys.handle()), Ok(()));
     assert_eq!(keys_page_ended(keys.handle()), Ok(()));
@@ -336,6 +345,7 @@ fn a_window_whose_keys_do_not_wait_changes_nothing_at_the_ends() {
 // contract: platform.windows.keyboard.close-drops-the-keys
 #[test]
 fn the_close_of_a_window_drops_its_waiting_keys() {
+    let _desktop = hold_desktop();
     let mut keys = KeyWindow::new();
     assert_eq!(modal_hold(keys.handle()), Ok(()));
     keys.key();
@@ -362,6 +372,7 @@ fn the_close_of_a_window_drops_its_waiting_keys() {
 // contract: platform.windows.keyboard.window-without-main-web-view-takes-the-keyboard
 #[test]
 fn keyboard_calls_for_no_window_move_nothing() {
+    let _desktop = hold_desktop();
     let window = TestWindow::new();
     let handle = window.handle();
     unsafe { DestroyWindow(window.0) }.expect("the test window was not destroyed");

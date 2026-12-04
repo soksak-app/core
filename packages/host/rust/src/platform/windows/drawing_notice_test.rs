@@ -14,7 +14,7 @@ use webview2_com::ExecuteScriptCompletedHandler;
 use crate::platform::windows::webview::set_main;
 use crate::platform::windows::webview::tests::TestWebview;
 use crate::platform::windows::window::set_cloaked;
-use crate::platform::windows::window::tests::{TestWindow, load_page};
+use crate::platform::windows::window::tests::{TestWindow, hold_desktop, load_page};
 
 /// Runs the messages of the test thread until ended holds or the test waited ten seconds, and tells whether ended holds.
 fn run_until(ended: impl Fn() -> bool) -> bool {
@@ -67,6 +67,7 @@ fn post_notice(main: &TestWebview, ticket: u64) {
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 #[test]
 fn the_drawing_notice_is_the_web_message_of_its_ticket() {
+    let _desktop = hold_desktop();
     assert_eq!(drawn_ticket(r#"{"surfaceDrawn":7}"#), Some(7));
     assert_eq!(drawn_ticket(r#"{"surfaceDrawn":0}"#), Some(0));
     assert_eq!(drawn_ticket(r#""surfaceDrawn""#), None);
@@ -77,6 +78,7 @@ fn the_drawing_notice_is_the_web_message_of_its_ticket() {
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 #[test]
 fn the_drawing_wait_ends_at_the_presentation_after_the_notice() {
+    let _desktop = hold_desktop();
     let (window, main) = shown_main_page();
     let answered = Rc::new(Cell::new(0));
     let noting = answered.clone();
@@ -129,6 +131,7 @@ fn the_drawing_wait_ends_at_the_presentation_after_the_notice() {
 // contract: platform.windows.presentation.drawing-wait-follows-the-notice
 #[test]
 fn the_close_of_the_window_ends_the_drawing_wait() {
+    let _desktop = hold_desktop();
     let (window, main) = shown_main_page();
     let answer = Rc::new(RefCell::new(None));
     let noting = answer.clone();

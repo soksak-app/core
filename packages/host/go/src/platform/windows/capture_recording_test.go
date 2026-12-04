@@ -42,6 +42,7 @@ func stillRows(t *testing.T, folder string) []map[string]any {
 // each holding the pixels of the window, and stills.jsonl names each frame; no still is missed or late.
 // contract: platform.windows.capture.recording-writes-its-frames
 func TestARecordingWritesAFrameOfTheWindowForEachPlannedStill(t *testing.T) {
+	holdDesktop(t)
 	shown := showColourWindows(t)
 	capture := implementation{}
 	folder := t.TempDir()
@@ -113,6 +114,7 @@ func TestARecordingWritesAFrameOfTheWindowForEachPlannedStill(t *testing.T) {
 // A stop that comes before the planned time of the later stills requests none of them: they are missed and none is late.
 // contract: platform.windows.capture.recording-counts-missed-and-late-stills
 func TestAStopBeforeThePlanCountsTheStillsThatWereNotRequested(t *testing.T) {
+	holdDesktop(t)
 	shown := showColourWindows(t)
 	capture := implementation{}
 	folder := t.TempDir()
@@ -138,6 +140,7 @@ func TestAStopBeforeThePlanCountsTheStillsThatWereNotRequested(t *testing.T) {
 // The clock of the recordings is the monotonic clock of the records in milliseconds.
 // contract: platform.windows.capture.recording-writes-its-frames
 func TestTheCaptureClockIsTheClockOfTheRecords(t *testing.T) {
+	holdDesktop(t)
 	before, err := implementation{}.MonotonicNanos()
 	if err != nil {
 		t.Fatal(err)
@@ -156,6 +159,7 @@ func TestTheCaptureClockIsTheClockOfTheRecords(t *testing.T) {
 // takes still 0 of it.
 // contract: platform.windows.capture.recording-holds-a-new-window
 func TestTheRecordingOfANewWindowShowsTheHeldWindow(t *testing.T) {
+	holdDesktop(t)
 	if err := startTestUIThread(); err != nil {
 		t.Fatal(err)
 	}
@@ -200,6 +204,7 @@ func TestTheRecordingOfANewWindowShowsTheHeldWindow(t *testing.T) {
 // The end of the wait for a held window ends the hold: the wait fails with that end, and a later show is not held.
 // contract: platform.windows.capture.recording-holds-a-new-window
 func TestTheEndOfTheWaitForANewWindowEndsTheHold(t *testing.T) {
+	holdDesktop(t)
 	if err := startTestUIThread(); err != nil {
 		t.Fatal(err)
 	}
