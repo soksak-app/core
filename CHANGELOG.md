@@ -4,6 +4,12 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-227: The Linux hosts receive deep links through the native library.
+- F1798-229: The Linux library observes the end of the page process.
+- F1798-233: The Linux library installs the fatal signal handlers.
+- F1798-10-2-3: The modules of sok have their tests.
+- F1798-10-2-5: The generated event class files are marked generated.
+- F1798-1-4: The gpuikit layout model passes every layout case.
 - F1798-10-2-2: Host modules of shared, Linux and fault code have their tests.
 - F1798-223: The Rust host tests that use the host test library build on Linux.
 - F1798-1-4: The Rust layout model of gpuikit passes the grid, invariant and window sidebar cases.

@@ -4,6 +4,12 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-227: Linux host는 native library로 deep link를 받는다.
+- F1798-229: Linux library가 page process의 종료를 관찰한다.
+- F1798-233: Linux library가 fatal signal handler를 설치한다.
+- F1798-10-2-3: sok의 module이 test를 가진다.
+- F1798-10-2-5: 생성된 event class file이 생성됨으로 표시된다.
+- F1798-1-4: gpuikit layout model이 모든 layout case를 통과한다.
 - F1798-10-2-2: 공유, Linux, fault code의 host module이 test를 가진다.
 - F1798-223: host test library를 쓰는 Rust host test가 Linux에서 build된다.
 - F1798-1-4: gpuikit의 Rust layout model이 grid, invariant, window sidebars case를 통과한다.
