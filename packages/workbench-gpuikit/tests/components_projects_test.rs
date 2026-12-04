@@ -106,8 +106,8 @@ fn the_row_of_the_project_tabs_lays_its_children_in_one_line() {
             300.,
             31.,
             &look,
-            [soksak_workbench_gpuikit::components_sidebar::Named::new(
-                binder,
+            [soksak_workbench_gpuikit::components_binder::Bound::new(
+                binder.clone(),
                 "core.project-tab",
                 div().w(px(40.)).h(px(20.)),
             )],

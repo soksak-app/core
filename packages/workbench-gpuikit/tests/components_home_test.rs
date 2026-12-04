@@ -40,8 +40,8 @@ fn the_launcher_column_stands_at_the_home_width_inside_its_padding() {
             1000.,
             700.,
             &look,
-            [soksak_workbench_gpuikit::components_sidebar::Named::new(
-                binder,
+            [soksak_workbench_gpuikit::components_binder::Bound::new(
+                binder.clone(),
                 "core.home.no-results",
                 div().w_full().h(px(10.)),
             )],

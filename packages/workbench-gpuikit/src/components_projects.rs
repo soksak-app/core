@@ -3,7 +3,7 @@
 //! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set), [values](../../../docs/spec/settings.md#values),
 //! `projectTabs`). Each component takes its measures and colors from a [`ProjectsLook`], which reads the chrome metrics of the
 //! declarations and the theme of the window, and records each element of a declared element name through
-//! [`Named`](crate::components_sidebar::Named).
+//! [`Bound`].
 
 use std::rc::Rc;
 
@@ -15,7 +15,8 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::FrameLook,
-    components_sidebar::{Named, faded},
+    components_binder::Bound,
+    components_sidebar::faded,
     declarations::declarations,
 };
 
@@ -113,12 +114,12 @@ pub fn project_column(
         Place::Right => column.border_l(px(look.border_width)),
     };
     let hover = faded(look.fg, look.chip_hover_mix);
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.projects.column",
         column.children(tabs).child(
-            Named::new(
-                binder,
+            Bound::new(
+                binder.clone(),
                 "core.project-tab.add",
                 Button::new("project-column-add")
                     .accessibility_label("+")
@@ -167,8 +168,8 @@ pub fn column_tab(
     let group = SharedString::from(format!("project-tab-{}", tab.id));
     let open = tab.open.clone();
     let close = tab.close.clone();
-    let name = Named::new(
-        binder,
+    let name = Bound::new(
+        binder.clone(),
         "core.project-tab",
         Button::new(ElementId::Name(format!("project-tab-{}", tab.id).into()))
             .accessibility_label(tab.title.clone())
@@ -188,8 +189,8 @@ pub fn column_tab(
     )
     .role("button")
     .on_press(tab.open.clone());
-    let closing = Named::new(
-        binder,
+    let closing = Bound::new(
+        binder.clone(),
         "core.project-tab.close",
         div()
             .absolute()

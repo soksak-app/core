@@ -2,152 +2,23 @@
 //! set, its status line and the edge buttons of the hidden sides ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set),
 //! [sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)). Each component draws one visible object and
 //! takes its measures and colors from a [`SidebarLook`], which reads the chrome metrics of the declarations and the theme of the
-//! window. Each element of a declared element name records itself in the element tree through [`Named`].
+//! window. Each element of a declared element name records itself in the element tree through [`Bound`].
 
 use std::rc::Rc;
 
 use gpui_kit::{
-    AnyElement, App, Bounds, BoxShadow, Display, Element, ElementId, FontWeight, GlobalElementId,
-    Hsla, InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels,
-    SharedString, Style, Styled, Window,
+    App, Bounds, BoxShadow, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, Pixels, SharedString, Styled, Window,
     base::{Button, Tab, Tabs},
     div, point, px,
 };
 
 use crate::{
-    binder::{Binder, Press, Value},
+    binder::{Binder, Press},
     components::FrameLook,
+    components_binder::Bound,
     declarations::declarations,
 };
-
-/// Named records the element that it wraps in the element tree of the frame under its declared element name, with the role that
-/// its component reports and the handlers that its component gave it, in the prepaint where GPUI gives the element its bounds
-/// ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1). It takes the layout of the element that it wraps. An element
-/// that its component keeps out of the layout is recorded without bounds and draws nothing.
-pub struct Named {
-    binder: Rc<Binder>,
-    name: SharedString,
-    role: Option<&'static str>,
-    press: Option<Press>,
-    value: Option<Value>,
-    child: Option<AnyElement>,
-}
-
-impl Named {
-    /// new returns the record of child under the element name name.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        child: impl IntoElement,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            role: None,
-            press: None,
-            value: None,
-            child: Some(child.into_any_element()),
-        }
-    }
-
-    /// absent returns the record of an element of the name name that its component keeps out of the layout.
-    pub fn absent(binder: &Rc<Binder>, name: impl Into<SharedString>) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            role: None,
-            press: None,
-            value: None,
-            child: None,
-        }
-    }
-
-    /// role sets the ARIA role that the component of the element reports.
-    pub fn role(mut self, role: &'static str) -> Self {
-        self.role = Some(role);
-        self
-    }
-
-    /// on_press sets the handler that a press of the element runs.
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-
-    /// on_value sets the handler that an input of a value into the element runs.
-    pub fn on_value(mut self, value: Value) -> Self {
-        self.value = Some(value);
-        self
-    }
-}
-
-impl Element for Named {
-    type RequestLayoutState = Option<AnyElement>;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Option<AnyElement>) {
-        match self.child.take() {
-            Some(mut child) => (child.request_layout(window, cx), Some(child)),
-            None => {
-                let style = Style {
-                    display: Display::None,
-                    ..Style::default()
-                };
-                (window.request_layout(style, [], cx), None)
-            }
-        }
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.binder.record(
-            self.name.clone(),
-            child.as_ref().map(|_| bounds),
-            self.role,
-            self.press.clone(),
-            self.value.clone(),
-        );
-        if let Some(child) = child {
-            child.prepaint(window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        if let Some(child) = child {
-            child.paint(window, cx);
-        }
-    }
-}
 
 /// faded is color with its alpha multiplied by share, as the workbench mixes a color into transparency.
 pub fn faded(color: Hsla, share: f32) -> Hsla {
@@ -348,8 +219,8 @@ pub fn card_surface(
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.card",
         div()
             .absolute()
@@ -425,8 +296,8 @@ pub fn sidebar_named_set(
     inset: SetInsets,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar",
         div()
             .flex()
@@ -464,38 +335,38 @@ pub fn hidden_set(
     div()
         .absolute()
         .size_0()
-        .child(Named::absent(binder, "core.sidebar"))
+        .child(Bound::absent(binder.clone(), "core.sidebar"))
         .children(children)
 }
 
 /// hidden_tab_list is the tab strip of a folded sidebar without a place (element `core.sidebar.tabs`).
 pub fn hidden_tab_list(binder: &Rc<Binder>) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.tabs").role("tablist")
+    Bound::absent(binder.clone(), "core.sidebar.tabs").role("tablist")
 }
 
 /// hidden_section_name is the name of a section of a folded sidebar without a place (element `core.sidebar.section.name`).
 pub fn hidden_section_name(binder: &Rc<Binder>) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.section.name")
+    Bound::absent(binder.clone(), "core.sidebar.section.name")
 }
 
 /// hidden_status is the status line of a folded card sidebar without a place (element `core.card.sidebar.status`).
 pub fn hidden_status(binder: &Rc<Binder>) -> impl IntoElement {
-    Named::absent(binder, CARD_STATUS_NAME).role("status")
+    Bound::absent(binder.clone(), CARD_STATUS_NAME).role("status")
 }
 
 /// absent_section is a section that the window holds without a place (element `core.sidebar.section`).
 pub fn absent_section(binder: &Rc<Binder>) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.section")
+    Bound::absent(binder.clone(), "core.sidebar.section")
 }
 
 /// hidden_section_header is the header of a section of a folded sidebar without a place (element `core.sidebar.section.header`).
 pub fn hidden_section_header(binder: &Rc<Binder>) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.section.header").role("listitem")
+    Bound::absent(binder.clone(), "core.sidebar.section.header").role("listitem")
 }
 
 /// hidden_section_tab is the chip of a section of a folded tabs set without a place (element `core.sidebar.section.tab`).
 pub fn hidden_section_tab(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.section.tab")
+    Bound::absent(binder.clone(), "core.sidebar.section.tab")
         .role("tab")
         .on_press(press)
 }
@@ -507,8 +378,8 @@ pub fn section_header(
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section.header",
         div()
             .flex()
@@ -537,8 +408,8 @@ pub fn section_title(
     name: impl Into<SharedString>,
     look: &SidebarLook,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section.name",
         div()
             .min_w_0()
@@ -574,8 +445,8 @@ pub fn section_column(
     binder: &Rc<Binder>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section",
         div().flex().flex_col().w_full().children(children),
     )
@@ -602,8 +473,8 @@ pub fn section_column_wide(
     wide: f32,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section",
         div()
             .flex()
@@ -639,8 +510,8 @@ pub fn set_tab_strip(
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.tabs",
         Tabs::new(id)
             .flex()
@@ -697,8 +568,8 @@ pub fn section_tab(
         let hover = faded(look.text, look.section_head_hover_mix);
         tab = tab.hover(move |style| style.bg(hover));
     }
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section.tab",
         tab.child(set_tab_label(name, color, weight, look)),
     )
@@ -737,8 +608,8 @@ pub fn set_section(
     binder: &Rc<Binder>,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.section",
         div().flex().flex_col().children(children),
     )
@@ -771,8 +642,8 @@ pub fn sidebar_status_row(
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         CARD_STATUS_NAME,
         div()
             .flex()
@@ -830,8 +701,8 @@ pub fn sidebar_notice_line(
     }
     let size = px(look.status_text);
     let action = notice.action.as_ref().map(|(text, press)| {
-        Named::new(
-            binder,
+        Bound::new(
+            binder.clone(),
             "core.notices.action",
             Button::new(ElementId::Name(
                 format!("notice-action-{}", notice.id).into(),
@@ -865,8 +736,8 @@ pub fn sidebar_notice_line(
         .child(status_text(label, look, look.warn))
         .children(action)
         .child(
-            Named::new(
-                binder,
+            Bound::new(
+                binder.clone(),
                 "core.notices.close",
                 Button::new(ElementId::Name(
                     format!("notice-close-{}", notice.id).into(),
@@ -893,8 +764,8 @@ pub fn set_header(
     look: &SidebarLook,
     children: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.head",
         div()
             .flex()
@@ -976,8 +847,8 @@ pub fn head_fold(
     icon: impl IntoElement,
 ) -> impl IntoElement {
     let hover = faded(look.text, look.fold_hover_mix);
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.fold",
         Button::new(id)
             .accessibility_label(title)
@@ -994,7 +865,7 @@ pub fn head_fold(
 
 /// head_fold_absent is the fold control of a head that the pointer and the focus are not on, which the head keeps out of its layout.
 pub fn head_fold_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.fold")
+    Bound::absent(binder.clone(), "core.sidebar.fold")
         .role("button")
         .on_press(press)
 }
@@ -1037,8 +908,8 @@ pub fn sidebar_edge_button(
             .child(icon)
             .child(text(SharedString::from(label.to_string())))
     };
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.sidebar.edge",
         div()
             .absolute()
@@ -1065,7 +936,7 @@ pub fn sidebar_edge_button(
 
 /// sidebar_edge_absent is the button of a hidden side while the pointer is outside the content area, which keeps it out of the layout.
 pub fn sidebar_edge_absent(binder: &Rc<Binder>, press: Press) -> impl IntoElement {
-    Named::absent(binder, "core.sidebar.edge")
+    Bound::absent(binder.clone(), "core.sidebar.edge")
         .role("button")
         .on_press(press)
 }

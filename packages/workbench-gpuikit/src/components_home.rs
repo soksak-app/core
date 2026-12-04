@@ -3,7 +3,7 @@
 //! line ([project home](../../../docs/spec/projects.md#project-home), the design `.ln` of
 //! `docs/design/settings-projects-plugins.html`). Each component takes its measures and colors from a [`HomeLook`], which reads the
 //! chrome metrics of the declarations and the theme of the window, and records each element of a declared element name through
-//! [`Named`].
+//! [`Bound`].
 
 use std::rc::Rc;
 
@@ -15,7 +15,8 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::Look,
-    components_sidebar::{Named, faded},
+    components_binder::Bound,
+    components_sidebar::faded,
     declarations::declarations,
 };
 
@@ -330,8 +331,8 @@ pub fn home_group(title: impl Into<SharedString>, look: &HomeLook) -> impl IntoE
 
 /// home_no_results draws the line of a query that matches no project (element `core.home.no-results`).
 pub fn home_no_results(binder: &Rc<Binder>, query: &str, look: &HomeLook) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.home.no-results",
         div()
             .w_full()
@@ -360,8 +361,8 @@ pub fn home_path(
     open: Press,
     button: impl IntoElement,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.home.path",
         empty_row()
             .gap(px(look.empty_gap))
@@ -490,8 +491,8 @@ pub fn home_row(
         line.hover(move |style| style.bg(bg4))
     };
     let open = press.open.clone();
-    let name = Named::new(
-        binder,
+    let name = Bound::new(
+        binder.clone(),
         "core.home.open",
         Button::new(ElementId::Name(format!("home-open-{}", project.id).into()))
             .accessibility_label(project.title.clone())
@@ -617,7 +618,7 @@ fn home_row_button(
             .opacity(0.)
             .group_hover(group.clone(), |style| style.opacity(1.));
     }
-    Named::new(binder, name, button)
+    Bound::new(binder.clone(), name, button)
         .role("button")
         .on_press(press.clone())
 }

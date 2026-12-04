@@ -17,7 +17,7 @@ use gpui_kit::{
 use crate::{
     binder::{Binder, Press},
     components::Palette,
-    components_settings::Named,
+    components_binder::Bound,
     declarations::declarations,
 };
 
@@ -165,8 +165,8 @@ pub fn debug_view(
     if !focus.contains_focused(window, cx) {
         window.focus(&focus, cx);
     }
-    let card = Named::new(
-        binder,
+    let card = Bound::new(
+        binder.clone(),
         "core.debug.card",
         div()
             .flex()
@@ -193,8 +193,8 @@ pub fn debug_view(
             .child(pane),
     )
     .role("dialog");
-    let scrim = Named::new(
-        binder,
+    let scrim = Bound::new(
+        binder.clone(),
         "core.debug.scrim",
         div().size_full().bg(style.scrim),
     )
@@ -393,9 +393,12 @@ fn debug_button(
                 .child(label.clone())
                 .test_text(label),
         );
-    Named::new(binder, button.name, drawn)
-        .role("button")
-        .press((!disabled).then_some(button.press))
+    let bound = Bound::new(binder.clone(), button.name, drawn).role("button");
+    if disabled {
+        bound
+    } else {
+        bound.on_press(button.press)
+    }
 }
 
 /// debug_actions draws the row of the actions of the list: its buttons set-actions-gap apart, wrapping, set-actions-margin above the
@@ -434,7 +437,7 @@ fn note(binder: &Rc<Binder>, style: &DebugStyle, note: DebugNote) -> impl IntoEl
         .child(note.text.clone())
         .test_text(note.text);
     match note.name {
-        Some(name) => Named::new(binder, name, drawn)
+        Some(name) => Bound::new(binder.clone(), name, drawn)
             .role("note")
             .into_any_element(),
         None => drawn.into_any_element(),
@@ -499,8 +502,8 @@ pub fn debug_file_row(
     save: DebugButton,
 ) -> impl IntoElement {
     let width = Some(style.act_w);
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.debug.file",
         div()
             .flex()
@@ -542,8 +545,8 @@ pub fn debug_image(
     style: &DebugStyle,
     source: impl Into<ImageSource>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.debug.image",
         img(source)
             .max_w_full()
@@ -574,8 +577,8 @@ pub fn debug_file_text(
     style: &DebugStyle,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.debug.text",
         line(style, text.into(), style.fg, false),
     )
@@ -588,7 +591,11 @@ pub fn debug_line(
     name: impl Into<SharedString>,
     text: impl Into<SharedString>,
 ) -> impl IntoElement {
-    Named::new(binder, name, line(style, text.into(), style.fg, false))
+    Bound::new(
+        binder.clone(),
+        name,
+        line(style, text.into(), style.fg, false),
+    )
 }
 
 /// debug_group draws a group column of the view, the element of the name name with the role group, that holds lines.
@@ -597,8 +604,8 @@ pub fn debug_group(
     name: impl Into<SharedString>,
     lines: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         name,
         div().flex().flex_col().w_full().children(lines),
     )
@@ -655,8 +662,8 @@ pub fn debug_timeline_row(
         .gap(style.space2)
         .child(debug_button(binder, style, select, None))
         .child(debug_button(binder, style, context, None))
-        .child(Named::new(
-            binder,
+        .child(Bound::new(
+            binder.clone(),
             "core.debug.timeline.row",
             div()
                 .flex_grow(1.)

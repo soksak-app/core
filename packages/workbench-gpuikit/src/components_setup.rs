@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use gpui_kit::{IntoElement, ParentElement, SharedString, Styled, div, px};
 
-use crate::{binder::Binder, components_settings::SettingsPane, components_sidebar::Named};
+use crate::{binder::Binder, components_binder::Bound, components_settings::SettingsPane};
 
 /// SetupPart is a setup part as the host call `setupState()` reports it: its kind (`path`, `skill`, `mcp` or `hook`), its file, its
 /// state (`ok`, `missing` or `error`), the reason of a missing part, the saved preference of the path part and the error text of a
@@ -180,8 +180,8 @@ pub fn setup_row(
     badge: Option<impl IntoElement>,
     action: Option<impl IntoElement>,
 ) -> impl IntoElement {
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.settings-tab.setup",
         div()
             .flex()

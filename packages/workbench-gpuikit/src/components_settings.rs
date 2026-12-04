@@ -8,12 +8,12 @@ use std::{cell::RefCell, rc::Rc};
 use crate::{
     binder::{Binder, Press},
     components::Palette,
+    components_binder::Bound,
     declarations::declarations,
 };
 use gpui_kit::{
-    AnyElement, App, Bounds, Element, ElementId, FontWeight, GlobalElementId, Hsla,
-    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Point,
-    Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled, Window,
+    AnyElement, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Point, Role, ScrollHandle, SharedString, StatefulInteractiveElement, Styled,
     base::{Button, Scrollbar, TestTextExt},
     div,
     prelude::FluentBuilder,
@@ -214,109 +214,6 @@ pub(crate) fn faded(color: Hsla, share: f32) -> Hsla {
     Hsla {
         a: color.a * share,
         ..color
-    }
-}
-
-/// Named is the element of a declared element name: it takes the layout of the element that it wraps and records it in the element
-/// tree of the frame in its prepaint, with its bounds in window points, the role of its component and the handlers that its component
-/// gave it ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1).
-pub(crate) struct Named {
-    binder: Rc<Binder>,
-    name: SharedString,
-    role: Option<&'static str>,
-    press: Option<Press>,
-    child: Option<AnyElement>,
-}
-
-impl Named {
-    /// new returns the element of the name name that child draws.
-    pub(crate) fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        child: impl IntoElement,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            role: None,
-            press: None,
-            child: Some(child.into_any_element()),
-        }
-    }
-
-    /// role sets the role that the component of the element reports.
-    pub(crate) fn role(mut self, role: &'static str) -> Self {
-        self.role = Some(role);
-        self
-    }
-
-    /// press sets the handler of a press of the element.
-    pub(crate) fn press(mut self, press: Option<Press>) -> Self {
-        self.press = press;
-        self
-    }
-}
-
-impl Element for Named {
-    type RequestLayoutState = Option<AnyElement>;
-    type PrepaintState = ();
-
-    fn id(&self) -> Option<ElementId> {
-        None
-    }
-
-    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
-        None
-    }
-
-    fn request_layout(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> (LayoutId, Option<AnyElement>) {
-        let mut child = self
-            .child
-            .take()
-            .unwrap_or_else(|| div().into_any_element());
-        (child.request_layout(window, cx), Some(child))
-    }
-
-    fn prepaint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        bounds: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        self.binder.record(
-            self.name.clone(),
-            Some(bounds),
-            self.role,
-            self.press.clone(),
-            None,
-        );
-        if let Some(child) = child {
-            child.prepaint(window, cx);
-        }
-    }
-
-    fn paint(
-        &mut self,
-        _: Option<&GlobalElementId>,
-        _: Option<&InspectorElementId>,
-        _: Bounds<Pixels>,
-        child: &mut Option<AnyElement>,
-        _: &mut (),
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        if let Some(child) = child {
-            child.paint(window, cx);
-        }
     }
 }
 
@@ -595,8 +492,8 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
         .child(div().flex_grow(1.))
         .when(item.dot, |button| {
             button.child(
-                Named::new(
-                    binder,
+                Bound::new(
+                    binder.clone(),
                     "core.settings-tab.dot",
                     div().size(pane.dot).rounded(pane.dot / 2.).bg(pane.ok),
                 )
@@ -614,9 +511,9 @@ fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl I
                     .test_text(count),
             )
         });
-    Named::new(binder, item.name, button)
+    Bound::new(binder.clone(), item.name, button)
         .role("menuitem")
-        .press(Some(item.press))
+        .on_press(item.press)
 }
 
 /// MenuGroup is a group of the menu: its label and its items.
@@ -766,9 +663,9 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
                 .test_text(back.label),
         );
     div().flex().flex_row().child(
-        Named::new(binder, "core.settings-tab.back", button)
+        Bound::new(binder.clone(), "core.settings-tab.back", button)
             .role("button")
-            .press(Some(back.press)),
+            .on_press(back.press),
     )
 }
 
@@ -792,7 +689,8 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .child(line.clone())
                 .test_text(line);
             if plugin {
-                Named::new(binder, "core.settings-tab.plugins.about", text).into_any_element()
+                Bound::new(binder.clone(), "core.settings-tab.plugins.about", text)
+                    .into_any_element()
             } else {
                 text.into_any_element()
             }
@@ -827,8 +725,8 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 .map(|scope| div().flex().flex_row().w_full().child(scope)),
         )
         .children(head.folder.map(|folder| {
-            Named::new(
-                binder,
+            Bound::new(
+                binder.clone(),
                 "core.settings-tab.folder",
                 div()
                     .text_size(pane.text_xs)
@@ -906,8 +804,8 @@ pub fn pane(
                 .pb(pane.pane_bottom)
                 .child(page),
         );
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.settings-tab.pane",
         div()
             .relative()
@@ -930,8 +828,8 @@ pub fn toast(
     undo: impl IntoElement,
 ) -> impl IntoElement {
     let text: SharedString = text.into();
-    Named::new(
-        binder,
+    Bound::new(
+        binder.clone(),
         "core.settings-tab.toast",
         div()
             .flex()
