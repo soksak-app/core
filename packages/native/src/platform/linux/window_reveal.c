@@ -250,6 +250,8 @@ GtkWindow *sp_window_show_release_held(void) {
 }
 
 void sp_window_show(GtkWindow *window) {
+    // The handle 0 names no window: a framework can show a window before it exists, and the show has nothing to put on screen.
+    if (!window) return;
     GtkWidget *widget = GTK_WIDGET(window);
     if (showHold.set && !gtk_widget_get_mapped(widget)) {
         showHold.set = false;
