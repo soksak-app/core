@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{Handle, Insets};
+use super::super::Handle;
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
