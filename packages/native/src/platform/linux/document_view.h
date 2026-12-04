@@ -163,11 +163,17 @@ void sp_document_close(void *document);
 // when the call returns.
 typedef void (*sp_document_store_closed)(void *context, const char *error);
 
-// Ends the web context and the website data manager of directory: closed is called with NULL when the context is released, or
-// with the reason that it is not: a directory without a store, as given, or an open document of the directory.
+// Ends the web context and the website data manager of directory, so its folder can be removed: closed is called with NULL after
+// the context is released and the WebKit network process of the store, which WebKitGTK ends when the website data manager is
+// finalized, has exited, so nothing writes into the directory any more. A web view that a caller still holds keeps the context,
+// and the end waits until it is released. Documents of a directory whose store is ending are not created. closed is called with
+// the reason that the store does not end: a directory without a store, as given, a store that is already ending, an open document
+// of the directory, a failed fetch of the website data of the store, no network process that holds the cookie database of the
+// store, or an exit of that process that is not observed.
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);
 
-// Whether a data store of directory is open: a document of the directory created it and no sp_document_store_close ended it.
+// Whether a data store of directory is open: a document of the directory created it and no sp_document_store_close ended it. A
+// store that is ending counts as open.
 bool sp_document_store_is_open(const char *directory);
 
 // A message of a plugin document: the JSON object {"message": <value>} for each message that the document posts to its own

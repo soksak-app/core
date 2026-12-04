@@ -14,8 +14,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "application_log.h"
+#include "process_exit.h"
 #include "surface_layout_linux.h"
 #include "webview_geometry.h"
 #include "webview_input.h"
@@ -43,6 +45,10 @@ static GHashTable *openRegions;
 // One web context per store directory, by the canonical directory. Two contexts of one directory would write the same files
 // separately, so the documents of one directory share one context. A store stays until sp_document_store_close ends it.
 static GHashTable *stores;
+
+// The stores that sp_document_store_close is ending, by the canonical directory: the end of each (storeEnd). A store that is ending
+// creates no document and refuses a second end.
+static GHashTable *endingStores;
 
 // The cause of the last failed creation, and the cause that the next creation fails with (sp_document_fail_creation_for_test).
 static char *creationFailure;
@@ -90,6 +96,9 @@ static char *canonicalDirectory(const char *path) {
     return key;
 }
 
+// The cookie database of the store of directory, a canonical directory.
+static char *cookieDatabase(const char *directory) { return g_build_filename(directory, "cookies.sqlite", NULL); }
+
 // The web context of the store directory, made with its website data manager at the first use. The data manager keeps the site
 // data, local storage and the databases in the directory and its caches in the folder cache inside it, and the cookie manager
 // keeps the cookies in cookies.sqlite of the directory, because WebKitGTK keeps cookies in memory unless a file is set.
@@ -97,6 +106,11 @@ static WebKitWebContext *storeContext(const char *path) {
     char *directory = canonicalDirectory(path);
     if (!directory) {
         setCreationFailure(g_strdup_printf("the data store directory %s is not an absolute path with an existing parent", path));
+        return NULL;
+    }
+    if (endingStores && g_hash_table_contains(endingStores, directory)) {
+        setCreationFailure(g_strdup_printf("the data store of the directory %s is ending", directory));
+        g_free(directory);
         return NULL;
     }
     if (!stores) stores = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_object_unref);
@@ -115,7 +129,7 @@ static WebKitWebContext *storeContext(const char *path) {
         webkit_website_data_manager_new("base-data-directory", directory, "base-cache-directory", cache, NULL);
     g_free(cache);
     context = webkit_web_context_new_with_website_data_manager(manager);
-    char *cookies = g_build_filename(directory, "cookies.sqlite", NULL);
+    char *cookies = cookieDatabase(directory);
     webkit_cookie_manager_set_persistent_storage(webkit_website_data_manager_get_cookie_manager(manager), cookies,
         WEBKIT_COOKIE_PERSISTENT_STORAGE_SQLITE);
     g_free(cookies);
@@ -884,15 +898,120 @@ void sp_document_add_user_script(void *document, const char *source) {
     webkit_user_script_unref(script);
 }
 
+// The end of one data store: the canonical directory, the receiver of the end, and the WebKit network process that it waits for.
+typedef struct {
+    char *directory;
+    sp_document_store_closed closed;
+    void *context;
+    pid_t network;
+} storeEnd;
+
+// Removes the end from the ending stores, reports error or the end to its receiver and releases the end.
+static void finishStoreEnd(storeEnd *end, const char *error) {
+    g_hash_table_remove(endingStores, end->directory);
+    end->closed(end->context, error);
+    g_free(end->directory);
+    g_free(end);
+}
+
+static void networkProcessExited(void *context, bool exited) {
+    storeEnd *end = context;
+    if (exited) {
+        finishStoreEnd(end, NULL);
+        return;
+    }
+    char *text = g_strdup_printf("the exit of the WebKit network process %d of the store is not observed", (int)end->network);
+    finishStoreEnd(end, text);
+    g_free(text);
+}
+
+// The child process of this process that holds the file path open, or 0 when none does; error receives the cause when the process
+// table of the kernel cannot be read. A child that ends while its descriptors are listed holds nothing.
+static pid_t childHolding(const char *path, char **error) {
+    GError *failure = NULL;
+    GDir *processes = g_dir_open("/proc", 0, &failure);
+    if (!processes) {
+        *error = g_strdup_printf("the process table /proc is not read: %s", failure->message);
+        g_error_free(failure);
+        return 0;
+    }
+    pid_t self = getpid(), holder = 0;
+    for (const char *name; !holder && (name = g_dir_read_name(processes));) {
+        if (!g_ascii_isdigit(name[0])) continue;
+        char *statPath = g_build_filename("/proc", name, "stat", NULL);
+        char *stat = NULL;
+        bool child = false;
+        if (g_file_get_contents(statPath, &stat, NULL, NULL)) {
+            // The name of the command stands in parentheses and can hold any character, so the fields start after the last one.
+            const char *fields = strrchr(stat, ')');
+            int parent = 0;
+            child = fields && sscanf(fields + 1, " %*c %d", &parent) == 1 && parent == self;
+        }
+        g_free(stat);
+        g_free(statPath);
+        if (!child) continue;
+        char *descriptorPath = g_build_filename("/proc", name, "fd", NULL);
+        GDir *descriptors = g_dir_open(descriptorPath, 0, NULL);
+        for (const char *descriptor; descriptors && !holder && (descriptor = g_dir_read_name(descriptors));) {
+            char *link = g_build_filename(descriptorPath, descriptor, NULL);
+            char *target = g_file_read_link(link, NULL);
+            if (target && strcmp(target, path) == 0) holder = (pid_t)strtol(name, NULL, 10);
+            g_free(target);
+            g_free(link);
+        }
+        if (descriptors) g_dir_close(descriptors);
+        g_free(descriptorPath);
+    }
+    g_dir_close(processes);
+    return holder;
+}
+
+// The answer of the network process of the store to the fetch. The network process handles the messages of the store in order, so
+// by this answer it has created the session of the store and holds the cookie database of the store open. WebKitGTK starts one
+// network process for each website data manager and ends it when the manager is finalized, which the release of the web context
+// of the store does once no web view holds the context; the end waits for the exit of that process, after which nothing writes
+// into the directory.
+static void storeFetched(GObject *source, GAsyncResult *result, gpointer data) {
+    storeEnd *end = data;
+    GError *failure = NULL;
+    GList *records = webkit_website_data_manager_fetch_finish(WEBKIT_WEBSITE_DATA_MANAGER(source), result, &failure);
+    g_list_free_full(records, (GDestroyNotify)webkit_website_data_unref);
+    if (failure) {
+        char *text = g_strdup_printf("the website data of the store is not fetched: %s", failure->message);
+        g_error_free(failure);
+        finishStoreEnd(end, text);
+        g_free(text);
+        return;
+    }
+    char *cookies = cookieDatabase(end->directory);
+    char *error = NULL;
+    end->network = childHolding(cookies, &error);
+    if (!end->network) {
+        char *text = error ? error : g_strdup_printf("no WebKit network process holds the cookie database %s of the store", cookies);
+        g_free(cookies);
+        finishStoreEnd(end, text);
+        g_free(text);
+        return;
+    }
+    g_free(cookies);
+    g_hash_table_remove(stores, end->directory);
+    sp_process_when_exited(end->network, networkProcessExited, end);
+}
+
 bool sp_document_store_is_open(const char *directory) {
     char *key = canonicalDirectory(directory);
-    bool open = key && stores && g_hash_table_contains(stores, key);
+    bool open = key && ((stores && g_hash_table_contains(stores, key)) || (endingStores && g_hash_table_contains(endingStores, key)));
     g_free(key);
     return open;
 }
 
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context) {
     char *key = canonicalDirectory(directory);
+    if (key && endingStores && g_hash_table_contains(endingStores, key)) {
+        g_free(key);
+        closed(context, "the store of the directory is already ending");
+        return;
+    }
     WebKitWebContext *web = key && stores ? g_hash_table_lookup(stores, key) : NULL;
     if (!web) {
         char *text = g_strdup_printf("no data store of the directory %s is open", directory ? directory : "(none)");
@@ -912,7 +1031,10 @@ void sp_document_store_close(const char *directory, sp_document_store_closed clo
             return;
         }
     }
-    g_hash_table_remove(stores, key);
-    g_free(key);
-    closed(context, NULL);
+    if (!endingStores) endingStores = g_hash_table_new(g_str_hash, g_str_equal);
+    storeEnd *end = g_new0(storeEnd, 1);
+    *end = (storeEnd){.directory = key, .closed = closed, .context = context};
+    g_hash_table_insert(endingStores, key, end);
+    webkit_website_data_manager_fetch(webkit_web_context_get_website_data_manager(web), WEBKIT_WEBSITE_DATA_COOKIES, NULL,
+        storeFetched, end);
 }

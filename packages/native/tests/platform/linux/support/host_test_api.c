@@ -243,16 +243,24 @@ const char *sp_host_test_region_present_lease(void *region, uint64_t generation,
     return presentRefusal;
 }
 
-// The end of one data store, which the main thread writes while the caller waits in hostRunOnMain.
+// The end of one data store. The main thread writes it when the end answers, which is after the WebKit network process of the store
+// ended, and the caller waits on its condition until then; open is the answer of an open store query, which hostRunOnMain waits for.
 typedef struct {
     const char *directory;
     char *failure;
     bool open;
+    bool ended;
+    GMutex lock;
+    GCond answered;
 } storeCall;
 
 static void storeEnded(void *context, const char *error) {
     storeCall *call = context;
+    g_mutex_lock(&call->lock);
     if (error) call->failure = g_strdup(error);
+    call->ended = true;
+    g_cond_signal(&call->answered);
+    g_mutex_unlock(&call->lock);
 }
 
 static void storeCloseOnMain(void *context) {
@@ -267,7 +275,7 @@ static void storeIsOpenOnMain(void *context) {
 
 bool sp_host_test_document_store_is_open(const char *directory) {
     if (onMainThread() || !directory) return false;
-    storeCall call = {directory, NULL, false};
+    storeCall call = {.directory = directory};
     hostRunOnMain(storeIsOpenOnMain, &call);
     return call.open;
 }
@@ -276,8 +284,15 @@ const char *sp_host_test_document_store_close(const char *directory, char *refus
     if (onMainThread()) return "host test data store end requires a thread that is not the main thread";
     if (!directory) return "host test data store directory is missing";
     if (!refusal || size < 4) return "host test data store refusal buffer is missing or shorter than 4 bytes";
-    storeCall call = {directory, NULL, false};
+    storeCall call = {.directory = directory};
+    g_mutex_init(&call.lock);
+    g_cond_init(&call.answered);
     hostRunOnMain(storeCloseOnMain, &call);
+    g_mutex_lock(&call.lock);
+    while (!call.ended) g_cond_wait(&call.answered, &call.lock);
+    g_mutex_unlock(&call.lock);
+    g_mutex_clear(&call.lock);
+    g_cond_clear(&call.answered);
     if (!call.failure) return NULL;
     int length = snprintf(refusal, size, "the data store of %s did not end: %s", directory, call.failure);
     g_free(call.failure);
