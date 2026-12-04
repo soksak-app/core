@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-1-19: The gpuikit components resolve a declared font stack into the first held family and its fallbacks.
 - F1798-1-5: The gpuikit shell composes the home, the project space and the settings, and the workbench calls the host through `HOST_CALLS`.
 - F1798-269: The Linux activation passes the X server time.
 - F1798-271: The Rust host reads a null `pagelessProcesses` of the Linux window facts as null.
