@@ -5,7 +5,7 @@
   "description": "Window check fixture: a sidecar on standard input and output that lists and reads the folder of a page request, which is the project of the window or the folder of a folder grant.",
   "license": "MIT",
   "repository": "https://github.com/soksak-app/core",
-  "os": ["darwin"],
+  "os": ["darwin", "linux"],
   "files": ["sidecar.json", "bin"],
   "scripts": {
     "build": "GOWORK=off go build -o bin/sok-grantprobe ."

@@ -33,7 +33,10 @@ fn main() {
     assert!(status.success(), "make -C {} build: {status}", identity.display());
     println!("cargo:rustc-link-search=native={}", identity.join("lib").display());
     println!("cargo:rustc-link-lib=static=soksak-process-identity");
-    for framework in ["ApplicationServices", "CoreServices", "Foundation", "CoreFoundation"] {
-        println!("cargo:rustc-link-lib=framework={framework}");
+    // The macOS library calls LaunchServices; the Linux library calls only the C library.
+    if std::env::var("CARGO_CFG_TARGET_OS").expect("cargo sets CARGO_CFG_TARGET_OS") == "macos" {
+        for framework in ["ApplicationServices", "CoreServices", "Foundation", "CoreFoundation"] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
     }
 }

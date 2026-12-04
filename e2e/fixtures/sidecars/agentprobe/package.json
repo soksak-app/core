@@ -5,7 +5,7 @@
   "description": "Window check fixture: a sidecar on standard input and output that starts for a surface a process which writes its SOKSAK_CONFIG_DIR and runs `sok context`, and that answers the process queries of the host.",
   "license": "MIT",
   "repository": "https://github.com/soksak-app/core",
-  "os": ["darwin"],
+  "os": ["darwin", "linux"],
   "files": ["sidecar.json", "bin"],
   "scripts": {
     "build": "cargo build --release --locked && mkdir -p bin && cp target/release/sok-agentprobe bin/sok-agentprobe"

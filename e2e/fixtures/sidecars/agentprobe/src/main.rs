@@ -17,6 +17,11 @@ use std::thread::JoinHandle;
 
 use serde_json::{Value, json};
 
+#[path = "platform/platform.rs"]
+mod platform;
+
+use platform::start_time;
+
 unsafe extern "C" {
     fn soksak_process_set_display_name(display_name: *const c_char, error: *mut c_char, error_capacity: usize) -> i32;
 }
@@ -73,34 +78,6 @@ type Running = Arc<Mutex<Option<Child>>>;
 /// each, by process id. A process is recorded before the next line of the host is read and removed under the lock of its Running
 /// when it is reaped, so a process query never names a reaped process.
 type Started = Arc<Mutex<HashMap<u32, (String, i64)>>>;
-
-/// The size of `struct kinfo_proc` of `sys/sysctl.h` and the offset of `kp_proc.p_starttime` in it, a `struct timeval` of an 8-byte
-/// second and a 4-byte microsecond. The crate libc declares no `kinfo_proc` for Apple platforms, so these values come from the
-/// header; a sysctl answer of another size is an error.
-const KINFO_PROC_SIZE: usize = 648;
-const KINFO_PROC_STARTED: usize = 0;
-
-/// The start time of the process `pid` in milliseconds since the Unix epoch, from the process table of the `kern.proc.pid` sysctl,
-/// which the host reads too (docs/spec/sidecars.md#process-identity).
-fn start_time(pid: u32) -> Result<i64, String> {
-    let mut name = [libc::CTL_KERN, libc::KERN_PROC, libc::KERN_PROC_PID, pid as libc::c_int];
-    let mut buffer = [0u8; KINFO_PROC_SIZE];
-    let mut size = KINFO_PROC_SIZE;
-    // SAFETY: name has the four integers of the request, and buffer has the size that size states.
-    let result = unsafe {
-        libc::sysctl(name.as_mut_ptr(), name.len() as libc::c_uint, buffer.as_mut_ptr().cast(), &raw mut size, std::ptr::null_mut(), 0)
-    };
-    if result != 0 {
-        return Err(format!("read process {pid}: {}", std::io::Error::last_os_error()));
-    }
-    if size != KINFO_PROC_SIZE {
-        return Err(format!("read process {pid}: the process table answered {size} of {KINFO_PROC_SIZE} bytes"));
-    }
-    // The process table holds the integers in the byte order of the machine, which is little-endian on every Mac.
-    let seconds = i64::from_le_bytes(buffer[KINFO_PROC_STARTED..KINFO_PROC_STARTED + 8].try_into().expect("eight bytes"));
-    let micros = i32::from_le_bytes(buffer[KINFO_PROC_STARTED + 8..KINFO_PROC_STARTED + 12].try_into().expect("four bytes"));
-    Ok(seconds * 1000 + i64::from(micros) / 1000)
-}
 
 /// The state of the sidecar: its output, its SOKSAK_CONFIG_DIR, the running processes by surface, the processes that it started and
 /// the threads that wait for them, which the end of the sidecar joins so that it ends after the reports that they have begun.

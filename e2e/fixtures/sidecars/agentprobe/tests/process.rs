@@ -10,6 +10,11 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
+#[path = "support/platform/platform.rs"]
+mod platform;
+
+use platform::{START_TIME_RESOLUTION_MS, children};
+
 /// The limit of every wait of a test: a line of the sidecar, the exit of the sidecar.
 const WAIT: Duration = Duration::from_secs(20);
 
@@ -105,10 +110,18 @@ fn a_program_that_fails_and_a_request_that_the_sidecar_refuses_are_answered_with
     let dir = folder("fails");
     let mut sidecar = Sidecar::start(&dir, "/config");
     sidecar.send(json!({"surface": "tab-a", "root": "/project", "body": {"operation": "start", "sok": "/bin/cat"}}));
+    let mut report = sidecar.next("the process that runs cat");
+    // cat names itself by its basename on macOS and by the path that started it with GNU coreutils, so the text is judged after
+    // the name.
+    let stderr = report["body"]["context"]["stderr"].take();
+    assert!(
+        stderr.as_str().is_some_and(|text| text.ends_with("cat: context: No such file or directory\n")),
+        "the standard error of cat is {stderr}"
+    );
     assert_eq!(
-        sidecar.next("the process that runs cat"),
+        report,
         json!({"surface": "tab-a", "body": {"event": "process", "configDirectory": "/config",
-            "context": {"status": 1, "signal": null, "stdout": "", "stderr": "cat: context: No such file or directory\n"}}})
+            "context": {"status": 1, "signal": null, "stdout": "", "stderr": null}}})
     );
     let missing = dir.join("missing-program");
     sidecar.send(json!({"surface": "tab-a", "root": "/project", "body": {"operation": "start", "sok": missing}}));
@@ -151,19 +164,6 @@ fn now() -> i64 {
     i64::try_from(elapsed.as_millis()).expect("the milliseconds fit")
 }
 
-/// The ids of the child processes of `parent`, which proc_listchildpids of libproc reads from the process table.
-fn children(parent: u32) -> Vec<u32> {
-    let parent = libc::pid_t::try_from(parent).expect("a process id fits pid_t");
-    let mut ids = [0 as libc::pid_t; 64];
-    let size = libc::c_int::try_from(std::mem::size_of_val(&ids)).expect("the buffer size fits c_int");
-    // SAFETY: the buffer holds `size` bytes, and proc_listchildpids writes at most that many.
-    let count = unsafe { libc::proc_listchildpids(parent, ids.as_mut_ptr().cast(), size) };
-    assert!(count >= 0, "proc_listchildpids({parent}) failed: {}", std::io::Error::last_os_error());
-    let count = usize::try_from(count).expect("the count is not negative");
-    assert!(count < ids.len(), "the process {parent} has more children than the buffer holds");
-    ids[..count].iter().map(|&id| u32::try_from(id).expect("a process id is positive")).collect()
-}
-
 #[test]
 fn a_process_query_names_the_surface_and_the_start_time_of_a_running_process_that_the_sidecar_started() {
     let dir = folder("query");
@@ -185,8 +185,9 @@ fn a_process_query_names_the_surface_and_the_start_time_of_a_running_process_tha
     let answer = sidecar.next("a query for the process of tab-a");
     assert_eq!((&answer["process"], &answer["request"], &answer["surface"]), (&json!(child), &json!(2), &json!("tab-a")), "{answer}");
     let time = answer["started"].as_i64().unwrap_or_else(|| panic!("the answer has no start time: {answer}"));
-    // The process table states the start in microseconds and the answer in milliseconds, so it may lie up to 1 ms before `before`.
-    assert!(before - 1 <= time && time <= after, "the start time {time} is not between {before} and {after}");
+    // The process table states the start in a unit of its system and the answer in milliseconds, so it may lie up to the resolution
+    // of the table before `before`.
+    assert!(before - START_TIME_RESOLUTION_MS <= time && time <= after, "the start time {time} is not between {before} and {after}");
     sidecar.send(json!({"surface": "tab-a", "root": "/project", "closed": true}));
     assert_eq!(sidecar.next("the close of tab-a"), json!({"surface": "tab-a", "closed": true}));
     sidecar.send(json!({"process": child, "request": 3}));
