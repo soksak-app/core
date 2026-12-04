@@ -1,0 +1,343 @@
+//! The settings components in a window of the GPUI test platform: each draws its part with the measures of the declaration of the
+//! workbench ([controls](../../../docs/spec/settings.md#controls)).
+
+use std::{path::PathBuf, rc::Rc};
+
+use gpui_kit::{
+    AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
+    IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled, TestAppContext, Window,
+    base::test_support, div, px, size,
+};
+use serde_json::Value;
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Element as Recorded},
+    components_binder::Root,
+    components_settings::{SettingsPane, section, settings_row, wide_row},
+};
+
+/// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
+const SHEET_WINDOW: (f32, f32) = (1200., 800.);
+
+/// read is the JSON of the repository file path.
+fn read(path: &str) -> Value {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path);
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|error| panic!("{path}: {error}"));
+    serde_json::from_str(&text).unwrap_or_else(|error| panic!("{path}: {error}"))
+}
+
+/// pane is the settings pane of the first theme of the declaration in the dark scheme at the base text size.
+fn pane() -> SettingsPane {
+    let workbench = read("packages/workbench/workbench.json");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a first theme")
+        .to_string();
+    let base = workbench["chrome"]["text-base"]
+        .as_str()
+        .expect("text-base")
+        .parse()
+        .expect("a number");
+    SettingsPane::declared(&workbench, &theme, "dark", base)
+        .expect("the declaration holds the pane")
+}
+
+/// metric is the chrome metric name of the declaration in points.
+fn metric(name: &str) -> f32 {
+    let workbench = read("packages/workbench/workbench.json");
+    let value = workbench["chrome"][name]
+        .as_str()
+        .unwrap_or_else(|| panic!("no chrome metric {name}"));
+    value
+        .trim_end_matches("px")
+        .parse()
+        .unwrap_or_else(|_| panic!("{name} is {value}"))
+}
+
+/// Control is the fixture of a control: an element of the name name and of the size of a control, which records its bounds in the
+/// tree of the frame. It stands for a control of `components_controls`, whose look this test does not read.
+struct Control {
+    binder: Rc<Binder>,
+    name: String,
+    width: f32,
+    height: f32,
+}
+
+impl Element for Control {
+    type RequestLayoutState = ();
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, ()) {
+        let style = Style {
+            size: size(px(self.width).into(), px(self.height).into()),
+            flex_shrink: 0.,
+            ..Style::default()
+        };
+        (window.request_layout(style, [], cx), ())
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+        self.binder
+            .record(self.name.clone().into(), Some(bounds), None, None, None);
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        _: &mut (),
+        _: &mut (),
+        _: &mut Window,
+        _: &mut App,
+    ) {
+    }
+}
+
+/// Draw is what a page draws into the root of its window.
+type Draw = Box<dyn Fn(&Rc<Binder>) -> AnyElement>;
+
+/// Page draws the root of the window and in it what draw returns.
+struct Page {
+    binder: Rc<Binder>,
+    draw: Draw,
+}
+
+impl Render for Page {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Root::new(self.binder.clone()).child((self.draw)(&self.binder))
+    }
+}
+
+/// drawn draws draw in a window of width by height and returns the window, the element tree and the texts of the frame.
+fn drawn(
+    width: f32,
+    height: f32,
+    draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Page {
+        binder: binder.clone(),
+        draw: Box::new(draw),
+    });
+    cx.simulate_resize(size(px(width), px(height)));
+    let texts = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+    });
+    (binder.tree(), texts)
+}
+
+/// element is the element of the name name in the tree.
+fn element<'a>(tree: &'a [Recorded], name: &str) -> &'a Recorded {
+    tree.iter()
+        .find(|element| element.name == name)
+        .unwrap_or_else(|| panic!("no element {name}"))
+}
+
+/// bounds is the bounds of the element of the name name in the tree.
+fn bounds(tree: &[Recorded], name: &str) -> Bounds<Pixels> {
+    element(tree, name)
+        .bounds
+        .unwrap_or_else(|| panic!("the element {name} has no bounds"))
+}
+
+/// text is the snapshot of the text text.
+fn text<'a>(texts: &'a [test_support::TextSnapshot], text: &str) -> &'a test_support::TextSnapshot {
+    texts
+        .iter()
+        .find(|snapshot| snapshot.text() == text)
+        .unwrap_or_else(|| panic!("no text {text:?}"))
+}
+
+/// The page of the component sheet fixture draws each item of its section as a row of the declared order, which is the order of the
+/// design sheet: the label of each row stands below the label of the row before it, and the control of a wide component (Theme, Order,
+/// Status, Chip) stands under its label while every other control stands beside it, in the control column at the end of the row
+/// (docs/spec/settings.md#rows).
+#[test]
+fn the_rows_of_the_component_sheet_stand_in_the_order_of_the_sheet_with_a_wide_control_under_its_label()
+ {
+    let manifest = read("docs/spec/cases/component-sheet/plugin.json");
+    let sheet = read("docs/spec/cases/form-components-sheet.json");
+    let declared = &manifest["settings"][0]["sections"][0];
+    let items: Vec<(String, String)> = declared["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| {
+            (
+                item["component"].as_str().expect("component").into(),
+                item["label"].as_str().expect("label").into(),
+            )
+        })
+        .collect();
+    let components: Vec<&str> = sheet["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .map(|c| c["name"].as_str().expect("name"))
+        .collect();
+    assert_eq!(
+        items
+            .iter()
+            .map(|(component, _)| component.as_str())
+            .collect::<Vec<_>>(),
+        components
+    );
+    let wide = ["Theme", "Order", "Status", "Chip"];
+    let pane = pane();
+    let title = declared["label"].as_str().expect("label").to_string();
+    let description = declared["description"]
+        .as_str()
+        .expect("description")
+        .to_string();
+    let rows = items.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = rows.iter().map(|(component, label)| {
+            let control = Control {
+                binder: binder.clone(),
+                name: component.clone(),
+                width: 40.,
+                height: 20.,
+            };
+            if wide.contains(&component.as_str()) {
+                wide_row(&pane, label, "", control).into_any_element()
+            } else {
+                settings_row(&pane, label, "", control).into_any_element()
+            }
+        });
+        div()
+            .w_full()
+            .child(section(
+                &pane,
+                &title,
+                &description,
+                rows,
+                Vec::<AnyElement>::new(),
+                true,
+            ))
+            .into_any_element()
+    });
+    let mut previous = f32::MIN;
+    for (component, label) in &items {
+        let label = text(&texts, label).bounds();
+        assert!(
+            f32::from(label.origin.y) > previous,
+            "the label of the {component} row stands at {label:?}, not below the row before it"
+        );
+        previous = f32::from(label.origin.y);
+        let control = bounds(&tree, component);
+        let under = control.origin.y >= label.origin.y + label.size.height;
+        assert_eq!(
+            under,
+            wide.contains(&component.as_str()),
+            "the {component} control at {control:?} and its label at {label:?}"
+        );
+        if !under {
+            let window = px(SHEET_WINDOW.0);
+            assert!(
+                control.origin.x + control.size.width <= window,
+                "the {component} control ends outside the window"
+            );
+            assert!(
+                control.origin.x > label.origin.x,
+                "the {component} control stands before its label"
+            );
+        }
+    }
+}
+
+/// A row of a section is at least set-row-h high with its padding, and the rows stand one edge line apart, so the small controls of two
+/// rows without a label stand set-row-h and the line width apart; the control ends at the end of the control column, inside the padding
+/// of the row (docs/spec/settings.md#rows).
+#[test]
+fn a_row_is_the_row_height_high_and_its_control_ends_the_control_column() {
+    let pane = pane();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = ["first", "second"].map(|name| {
+            settings_row(
+                &pane,
+                "",
+                "",
+                Control {
+                    binder: binder.clone(),
+                    name: name.into(),
+                    width: 40.,
+                    height: 10.,
+                },
+            )
+        });
+        div()
+            .w(px(600.))
+            .child(section(&pane, "", "", rows, Vec::<AnyElement>::new(), true))
+            .into_any_element()
+    });
+    let (first, second) = (bounds(&tree, "first"), bounds(&tree, "second"));
+    let border = read("packages/workbench/workbench.json")["themes"][0]["shape"]["bw"]
+        .as_str()
+        .expect("bw")
+        .trim_end_matches("px")
+        .parse::<f32>()
+        .expect("a number");
+    assert_eq!(
+        second.origin.y - first.origin.y,
+        px(metric("set-row-h") + border)
+    );
+    // The section box has the line width at each side and the row its padding, so the control ends there.
+    assert_eq!(
+        first.origin.x + first.size.width,
+        px(600. - border - metric("set-row-pad-x"))
+    );
+    // The control stands in the middle of the row.
+    assert_eq!(
+        first.origin.y,
+        px(border + (metric("set-row-h") - 10.) / 2.)
+    );
+}
+
+/// A token that the declaration does not hold fails the pane with its name, so no measure falls back to a value of the component.
+#[test]
+fn a_missing_token_fails_the_pane_with_its_name() {
+    let mut workbench = read("packages/workbench/workbench.json");
+    workbench["chrome"]
+        .as_object_mut()
+        .expect("chrome")
+        .remove("set-control-w");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a theme")
+        .to_string();
+    assert_eq!(
+        SettingsPane::declared(&workbench, &theme, "dark", 13.),
+        Err("workbench.json declares no chrome metric set-control-w".to_string())
+    );
+    assert_eq!(
+        SettingsPane::declared(&workbench, &theme, "dusk", 13.),
+        Err("the color scheme \"dusk\" is neither dark nor light".to_string())
+    );
+}
