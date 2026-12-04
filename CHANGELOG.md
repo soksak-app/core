@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
 - F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.
