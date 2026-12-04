@@ -744,3 +744,200 @@ fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
         2
     );
 }
+
+use soksak_workbench_gpuikit::{
+    binder::Press,
+    components::Look,
+    components_settings::{OrderItem, order, order_row, side_list},
+};
+
+/// look is the look of the controls of the theme midnight in the dark scheme at the base text size.
+fn look() -> Look {
+    Look {
+        palette: Palette::declared("midnight", "dark").expect("the declaration holds the theme"),
+        size: declarations().number("text-base"),
+    }
+}
+
+/// counter is a press that adds name to the log.
+fn counter(log: &Rc<RefCell<Vec<String>>>, name: &str) -> Press {
+    let log = log.clone();
+    let name = name.to_string();
+    Rc::new(move |_, _| log.borrow_mut().push(name.clone()))
+}
+
+/// The sides of an Order in the order of the design, with the moves of each row: no up on the first row and no down on the last.
+fn sides(log: &Rc<RefCell<Vec<String>>>) -> Vec<OrderItem> {
+    let names = ["왼쪽", "오른쪽", "위", "아래"];
+    names
+        .iter()
+        .enumerate()
+        .map(|(index, name)| {
+            let up = (index > 0).then(|| counter(log, &format!("{name} up")));
+            let down = (index + 1 < names.len()).then(|| counter(log, &format!("{name} down")));
+            OrderItem::new(*name, up, down)
+        })
+        .collect()
+}
+
+/// An Order is one box with the line width at each side whose rows of set-order-row-h follow each other, so four rows and the box are
+/// four rows and two lines high; a row holds its number in set-order-n after set-order-pad-start, its label space-2 after the number and
+/// its buttons ↑ and ↓ at set-order-pad-end before the end of the box. The first row has no move up and the last no move down, and the
+/// press of a move runs its handler (docs/spec/settings.md#order-rows).
+#[test]
+fn an_order_draws_its_rows_one_after_another_with_their_moves() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, texts) = drawn_and_pressed(
+        SHEET_WINDOW.0,
+        SHEET_WINDOW.1,
+        move |binder| {
+            div()
+                .flex()
+                .flex_col()
+                .w(px(600.))
+                .child(order(binder, &look, "order", sides(&rows)))
+                .child(Control {
+                    binder: binder.clone(),
+                    name: "below".into(),
+                    width: 10.,
+                    height: 10.,
+                })
+                .into_any_element()
+        },
+        &[],
+    );
+    let border = look.palette.bw;
+    assert_eq!(
+        bounds(&tree, "below").origin.y,
+        px(4. * metric("set-order-row-h")) + border * 2.
+    );
+    let moves: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.order")
+        .collect();
+    assert_eq!(moves.len(), 8);
+    assert!(moves[0].press.is_none() && moves[7].press.is_none());
+    assert!(moves[1..7].iter().all(|button| button.press.is_some()));
+    let down = moves[1].bounds.expect("the move in the layout");
+    assert_eq!(
+        down.origin.x + down.size.width,
+        px(600. - metric("set-order-pad-end")) - border
+    );
+    assert_eq!(down.size.width, px(metric("button-sm-h")));
+    let number = text(&texts, "1").bounds();
+    assert_eq!(number.origin.x, border + px(metric("set-order-pad-start")));
+    assert_eq!(number.size.width, px(metric("set-order-n")));
+    assert_eq!(
+        text(&texts, "왼쪽").bounds().origin.x,
+        number.origin.x + number.size.width + px(metric("space-2"))
+    );
+    let second = moves[3].bounds.expect("the move in the layout");
+    assert!(second.origin.y > down.origin.y + down.size.height);
+    let log = log.clone();
+    let mut app = TestAppContext::single();
+    let cx = app.add_empty_window();
+    for index in [1, 2] {
+        let press = moves[index].press.clone().expect("a press");
+        cx.update(|window, cx| press(window, cx));
+    }
+    assert_eq!(*log.borrow(), ["왼쪽 down", "오른쪽 up"]);
+}
+
+/// A side list draws each side as the element core.settings-tab.side with the role listitem, set-side-row-min-h high with its padding,
+/// the number at set-side-pad-start and the side name in set-side-name-w after it; the set select stands in its column of
+/// set-order-select-w, space-2 before the further controls and the moves (docs/spec/settings.md#order-rows).
+#[test]
+fn a_side_list_draws_its_rows_with_the_select_column_and_the_controls() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let rows = sides(&log)
+            .into_iter()
+            .enumerate()
+            .map(|(index, row)| {
+                row.select(Control {
+                    binder: binder.clone(),
+                    name: format!("select {index}"),
+                    width: 120.,
+                    height: 28.,
+                })
+                .control(Control {
+                    binder: binder.clone(),
+                    name: format!("switch {index}"),
+                    width: 34.,
+                    height: 20.,
+                })
+                .note("포커스 동안만 보임")
+            })
+            .collect();
+        div()
+            .w(px(900.))
+            .child(side_list(binder, &look, "sidebarOrder", rows))
+            .into_any_element()
+    });
+    let rows: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.side")
+        .collect();
+    assert_eq!(rows.len(), 4);
+    assert!(rows.iter().all(|row| row.role == Some("listitem")));
+    let first = rows[0].bounds.expect("a row in the layout");
+    let second = rows[1].bounds.expect("a row in the layout");
+    assert_eq!(first.size.height, px(metric("set-side-row-min-h")));
+    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    let number = text(&texts, "1").bounds();
+    assert_eq!(number.origin.x, px(metric("set-side-pad-start")));
+    let name = text(&texts, "왼쪽").bounds();
+    assert_eq!(
+        name.origin.x,
+        number.origin.x + px(metric("set-side-n") + metric("space-2"))
+    );
+    assert_eq!(name.size.width, px(metric("set-side-name-w")));
+    let select = bounds(&tree, "select 0");
+    let switch = bounds(&tree, "switch 0");
+    assert_eq!(
+        switch.origin.x,
+        select.origin.x + px(metric("set-order-select-w") + metric("space-2"))
+    );
+    let down = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.order")
+        .nth(1)
+        .and_then(|element| element.bounds)
+        .expect("the move of the first row");
+    assert_eq!(
+        down.origin.x + down.size.width,
+        px(900. - metric("set-side-pad-end"))
+    );
+}
+
+/// An order row holds the card and the line under its box space-2 apart (docs/spec/settings.md#frame-components).
+#[test]
+fn an_order_row_puts_the_line_space_2_under_the_card() {
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(600.))
+            .child(order_row(
+                Control {
+                    binder: binder.clone(),
+                    name: "card".into(),
+                    width: 600.,
+                    height: 130.,
+                },
+                Some(Control {
+                    binder: binder.clone(),
+                    name: "keys".into(),
+                    width: 200.,
+                    height: 18.,
+                }),
+            ))
+            .into_any_element()
+    });
+    let (card, keys) = (bounds(&tree, "card"), bounds(&tree, "keys"));
+    assert_eq!(
+        keys.origin.y,
+        card.origin.y + card.size.height + px(metric("space-2"))
+    );
+}

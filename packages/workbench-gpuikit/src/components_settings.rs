@@ -1170,3 +1170,292 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
         .child(preview_card(look, first))
         .child(preview_card(look, second))
 }
+
+// The special components of the settings tab ([special components](../../../docs/spec/settings.md#special-components)) and the order
+// rows ([order rows](../../../docs/spec/settings.md#order-rows)). Each draws its part from the values that the page gives and runs the
+// handlers of its rows; it composes the controls of `components_controls`, takes its measures from the chrome tokens of
+// `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
+
+use crate::{
+    components::Look, components_controls as controls, declarations::declarations as chrome,
+};
+
+/// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
+/// narrow.
+fn special_text(
+    base: gpui_kit::Div,
+    text: SharedString,
+    size: Pixels,
+    color: gpui_kit::Rgba,
+) -> impl IntoElement {
+    base.min_w(px(0.))
+        .truncate()
+        .text_size(size)
+        .text_color(color)
+        .child(text.clone())
+        .test_text(text)
+}
+
+/// move_buttons draws the buttons ↑ and ↓ of a row of an Order, the small ghost icon buttons core.settings-tab.order with the icons
+/// settings-up and settings-down, next to each other with no gap. A move without a handler is disabled: the first row cannot move up
+/// and the last row cannot move down.
+fn move_buttons(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: &SharedString,
+    label: &SharedString,
+    up: Option<Press>,
+    down: Option<Press>,
+) -> impl IntoElement {
+    let button = |direction: &str, icon: &'static str, title: &str, press: Option<Press>| {
+        let button = controls::Button::new(
+            binder,
+            "core.settings-tab.order",
+            format!("{label} {title}"),
+            *look,
+        )
+        .key(format!("{key}:{direction}"))
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon(icon)
+        .icon_only()
+        .disabled(press.is_none());
+        match press {
+            Some(press) => button.on_press(press),
+            None => button,
+        }
+    };
+    div()
+        .flex()
+        .flex_row()
+        .flex_shrink_0()
+        .child(button("up", "settings-up", "위로", up))
+        .child(button("down", "settings-down", "아래로", down))
+}
+
+/// OrderItem is one row of an Order or of a side list: its label, the note after it, the badges of its overrides, the controls of a
+/// side list row and the handlers of its moves, absent at the bound that the row cannot pass or while the Order is disabled.
+pub struct OrderItem {
+    label: SharedString,
+    note: Option<SharedString>,
+    marks: Vec<AnyElement>,
+    select: Option<AnyElement>,
+    controls: Vec<AnyElement>,
+    up: Option<Press>,
+    down: Option<Press>,
+}
+
+impl OrderItem {
+    /// new returns the row of the label label with the handlers of its moves.
+    pub fn new(label: impl Into<SharedString>, up: Option<Press>, down: Option<Press>) -> Self {
+        Self {
+            label: label.into(),
+            note: None,
+            marks: Vec::new(),
+            select: None,
+            controls: Vec::new(),
+            up,
+            down,
+        }
+    }
+
+    /// note shows the note text after the label, such as the note that a side shows only while its plugin has the focus.
+    pub fn note(mut self, note: impl Into<SharedString>) -> Self {
+        self.note = Some(note.into());
+        self
+    }
+
+    /// mark adds a badge of the row, such as the badge of a project override.
+    pub fn mark(mut self, mark: impl IntoElement) -> Self {
+        self.marks.push(mark.into_any_element());
+        self
+    }
+
+    /// select puts the set select of a side list row in its column of set-order-select-w.
+    pub fn select(mut self, select: impl IntoElement) -> Self {
+        self.select = Some(select.into_any_element());
+        self
+    }
+
+    /// control adds a further row control of a side list row, such as the switch of the side.
+    pub fn control(mut self, control: impl IntoElement) -> Self {
+        self.controls.push(control.into_any_element());
+        self
+    }
+}
+
+/// order draws an Order without row controls, the design's .c-order: one box with the edge line2 and the set-r corner on the card
+/// color, whose rows of set-order-row-h follow each other with no gap; the separator of each row after the first is the line width
+/// at its top in the rule color, inside the height of the row. A row holds its number in set-order-n at set-text-xs in the muted
+/// color, its label that fills the row at set-text in the text color with its note and its badges, and its buttons ↑ and ↓, space-2
+/// apart, padded by set-order-pad-start and set-order-pad-end. key is the key of the Order, which the buttons of its rows carry
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn order(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: impl Into<SharedString>,
+    rows: Vec<OrderItem>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let key: SharedString = key.into();
+    let rows = rows.into_iter().enumerate().map(|(index, row)| {
+        let key = SharedString::from(format!("{key}:{index}"));
+        div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .h(d.length("set-order-row-h"))
+            .flex_shrink_0()
+            .gap(d.length("space-2"))
+            .pl(d.length("set-order-pad-start"))
+            .pr(d.length("set-order-pad-end"))
+            .when(index > 0, |line| line.border_t(p.bw).border_color(p.rule))
+            .child(special_text(
+                div().w(d.length("set-order-n")).flex_shrink_0(),
+                SharedString::from((index + 1).to_string()),
+                d.length("set-text-xs"),
+                p.muted,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .gap(d.length("space-1"))
+                    .child(special_text(
+                        div().flex_grow(1.),
+                        row.label.clone(),
+                        d.length("set-text"),
+                        p.fg,
+                    ))
+                    .when_some(row.note, |line, note| {
+                        line.child(special_text(
+                            div().flex_shrink_0(),
+                            note,
+                            look.text("text-caption-at-base"),
+                            p.muted,
+                        ))
+                    })
+                    .children(row.marks),
+            )
+            .child(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .border(p.bw)
+        .border_color(p.line2)
+        .rounded(d.length("set-r"))
+        .bg(p.card)
+        .overflow_hidden()
+        .children(rows)
+}
+
+/// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group: its rows stand directly in the card of
+/// the section. Each row is the element core.settings-tab.side with the role listitem, at least set-side-row-min-h high, padded by
+/// set-side-pad-y above and below, set-side-pad-end at its end and set-side-pad-start at its start, with the separator of the line
+/// width in the line color at the top of each row after the first. Its columns, space-2 apart, are the number in set-side-n at
+/// set-text-xs in weight 600 in fg3, the side name in set-side-name-w at set-text in weight 600, the badges and the note in the width
+/// that is left, the set select in set-order-select-w, each further control and the buttons ↑ and ↓
+/// ([order rows](../../../docs/spec/settings.md#order-rows)).
+pub fn side_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: impl Into<SharedString>,
+    rows: Vec<OrderItem>,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let key: SharedString = key.into();
+    let rows = rows.into_iter().enumerate().map(|(index, row)| {
+        let key = SharedString::from(format!("{key}:{index}"));
+        let line = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .min_h(d.length("set-side-row-min-h"))
+            .gap(d.length("space-2"))
+            .py(d.length("set-side-pad-y"))
+            .pr(d.length("set-side-pad-end"))
+            .pl(d.length("set-side-pad-start"))
+            .when(index > 0, |line| line.border_t(p.bw).border_color(p.line))
+            .child(special_text(
+                div()
+                    .w(d.length("set-side-n"))
+                    .flex_shrink_0()
+                    .font_weight(FontWeight::SEMIBOLD),
+                SharedString::from((index + 1).to_string()),
+                d.length("set-text-xs"),
+                p.fg3,
+            ))
+            .child(special_text(
+                div()
+                    .w(d.length("set-side-name-w"))
+                    .flex_shrink_0()
+                    .font_weight(FontWeight::SEMIBOLD),
+                row.label.clone(),
+                d.length("set-text"),
+                p.fg,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .gap(d.length("space-2"))
+                    .children(row.marks)
+                    .when_some(row.note, |spare, note| {
+                        spare.child(special_text(
+                            div(),
+                            note,
+                            look.text("text-caption-at-base"),
+                            p.muted,
+                        ))
+                    }),
+            )
+            .when_some(row.select, |line, select| {
+                line.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .w(d.length("set-order-select-w"))
+                        .flex_shrink_0()
+                        .child(select),
+                )
+            })
+            .children(
+                row.controls
+                    .into_iter()
+                    .map(|control| div().flex_shrink_0().child(control)),
+            )
+            .child(move_buttons(
+                binder, look, &key, &row.label, row.up, row.down,
+            ));
+        Bound::new(binder.clone(), "core.settings-tab.side", line).role("listitem")
+    });
+    div().flex().flex_col().w_full().children(rows)
+}
+
+/// order_row draws an Order card as one row of a list of rows, such as a search result: the card and the line under its box, such as
+/// the shortcut line, space-2 apart ([frame components](../../../docs/spec/settings.md#frame-components)).
+pub fn order_row(card: impl IntoElement, after: Option<impl IntoElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .gap(chrome().length("space-2"))
+        .child(card)
+        .children(after)
+}
