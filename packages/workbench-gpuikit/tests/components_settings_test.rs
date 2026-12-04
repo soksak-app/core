@@ -1311,3 +1311,242 @@ fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
         ]
     );
 }
+
+use soksak_workbench_gpuikit::components_controls::Badge;
+use soksak_workbench_gpuikit::components_settings::{
+    PluginRow, PluginTool, browse_card, plugin_list, plugin_tool,
+};
+
+/// mark is a Mark of the side 22 named name.
+fn mark(binder: &Rc<Binder>, name: &str) -> Control {
+    Control {
+        binder: binder.clone(),
+        name: name.into(),
+        width: 22.,
+        height: 22.,
+    }
+}
+
+/// The list of Installed draws the core update row, the outdated sidecar row and each plugin row one under another: the Mark
+/// set-plugin-row-pad-x after the start of a row, the name set-plugin-lead-gap after the Mark, and the actions in the column of
+/// set-control-w that ends set-plugin-row-pad-x before the end of the row, space-2 apart. The actions run their handlers, the notices of
+/// the core update stand under its row, and a busy row disables its actions (docs/spec/settings.md#installed).
+#[test]
+fn a_plugin_list_draws_its_rows_with_the_mark_the_head_and_the_actions() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let log = &rows;
+        let switch = log.clone();
+        let head = vec![
+            PluginRow::app(mark(binder, "mark core"))
+                .badge(Badge::new("업데이트 0.0.9", Tone::Acc, look))
+                .meta("core · v0.0.8")
+                .release(counter(log, "release"))
+                .app_update(counter(log, "app update"))
+                .notice("git 0.0.3 (^0.0.3): 0.0.9에 맞는 버전 없음"),
+            PluginRow::outdated("terminal-host", mark(binder, "mark sidecar"))
+                .meta("사이드카 · terminal-host · v0.0.1")
+                .replace("세션 2개를 끝내고 적용", counter(log, "replace")),
+        ];
+        let rows = vec![
+            PluginRow::installed("git", "Git", mark(binder, "mark git"))
+                .badge(Badge::new("search 필요", Tone::Warn, look))
+                .meta("깃 · @soksak/git · v0.0.3")
+                .install("search", counter(log, "install search"))
+                .update(counter(log, "update git"))
+                .switch(
+                    true,
+                    Rc::new(move |on: bool, _: &mut Window, _: &mut App| {
+                        switch.borrow_mut().push(format!("switch {on}"))
+                    }),
+                )
+                .open(counter(log, "open git")),
+            PluginRow::installed("web", "Web", mark(binder, "mark web"))
+                .operation("web update 진행 중")
+                .update(counter(log, "update web"))
+                .busy(true),
+        ];
+        div()
+            .w(px(900.))
+            .child(plugin_list(binder, &look, head, rows))
+            .into_any_element()
+    });
+    let row = |name: &str| bounds(&tree, name);
+    let (app, outdated, git, web) = (
+        row("core.settings-tab.plugins.app"),
+        row("core.settings-tab.plugins.outdated"),
+        tree.iter()
+            .find(|element| element.name == "core.settings-tab.plugin-row")
+            .and_then(|element| element.bounds)
+            .expect("the row of git"),
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.plugin-row")
+            .nth(1)
+            .and_then(|element| element.bounds)
+            .expect("the row of web"),
+    );
+    let notice = bounds(&tree, "core.settings-tab.plugins.incompatible");
+    assert_eq!(notice.origin.y, app.origin.y + app.size.height);
+    assert_eq!(outdated.origin.y, notice.origin.y + notice.size.height);
+    assert_eq!(git.origin.y, outdated.origin.y + outdated.size.height);
+    assert_eq!(web.origin.y, git.origin.y + git.size.height);
+    let pad = px(metric("set-plugin-row-pad-x"));
+    let lead = bounds(&tree, "mark git");
+    assert_eq!(lead.origin.x, git.origin.x + pad);
+    assert_eq!(
+        text(&texts, "Git").bounds().origin.x,
+        lead.origin.x + lead.size.width + px(metric("set-plugin-lead-gap"))
+    );
+    let actions: Vec<Bounds<Pixels>> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.plugins.action")
+        .map(|element| element.bounds.expect("an action in the layout"))
+        .collect();
+    assert_eq!(actions.len(), 3);
+    assert_eq!(
+        actions[0].origin.x,
+        git.origin.x + git.size.width - pad - px(metric("set-control-w"))
+    );
+    assert_eq!(
+        actions[1].origin.x,
+        actions[0].origin.x + actions[0].size.width + px(metric("space-2"))
+    );
+    assert_eq!(
+        bounds(&tree, "core.settings-tab.plugin").size.width,
+        px(metric("button-sm-h"))
+    );
+    assert!(
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.plugins.action")
+            .nth(2)
+            .expect("the update of web")
+            .press
+            .is_none()
+    );
+    let mut pressed: Vec<Press> = Vec::new();
+    for name in [
+        "core.settings-tab.plugins.app-release",
+        "core.settings-tab.plugins.app-update",
+        "core.settings-tab.plugins.replace",
+        "core.settings-tab.plugins.switch",
+        "core.settings-tab.plugin",
+    ] {
+        pressed.push(element(&tree, name).press.clone().expect("a press"));
+    }
+    pressed.extend(
+        presses(&tree, "core.settings-tab.plugins.action")
+            .into_iter()
+            .flatten(),
+    );
+    run(&pressed);
+    assert_eq!(
+        *log.borrow(),
+        [
+            "release",
+            "app update",
+            "replace",
+            "switch false",
+            "open git",
+            "install search",
+            "update git"
+        ]
+    );
+}
+
+/// The tool row of PluginHead holds the search in set-tool-search-w, the filter space-2 after it with its five counted choices and
+/// the update of all at the end of the line, with space-3 under the line; the browse card of InstalledList stands set-browse-card-mt
+/// under what precedes it, its button set-browse-card-pad-x inside its end (docs/spec/settings.md#installed).
+#[test]
+fn the_plugin_tool_and_the_browse_card_place_their_parts() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let rows = log.clone();
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let filter = rows.clone();
+        let tool = PluginTool::new(
+            Control {
+                binder: binder.clone(),
+                name: "search".into(),
+                width: 10.,
+                height: 28.,
+            },
+            "all",
+            [6, 4, 1, 2, 1],
+            Rc::new(move |value: SharedString, _: &mut Window, _: &mut App| {
+                filter.borrow_mut().push(format!("filter {value}"))
+            }),
+        )
+        .update_all(2, counter(&rows, "update all"));
+        div()
+            .flex()
+            .flex_col()
+            .w(px(900.))
+            .child(plugin_tool(binder, &look, tool))
+            .child(Control {
+                binder: binder.clone(),
+                name: "rows".into(),
+                width: 900.,
+                height: 40.,
+            })
+            .child(browse_card(binder, &look, 24, 18, counter(&rows, "browse")))
+            .into_any_element()
+    });
+    let search = bounds(&tree, "search");
+    let filter = bounds(&tree, "core.settings-tab.segmented");
+    assert_eq!(
+        filter.origin.x,
+        search.origin.x + px(metric("set-tool-search-w") + metric("space-2"))
+    );
+    assert_eq!(
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.filter")
+            .count(),
+        5
+    );
+    let all = bounds(&tree, "core.settings-tab.plugins.update-all");
+    assert_eq!(all.origin.x + all.size.width, px(900.));
+    let rows = bounds(&tree, "rows");
+    assert_eq!(
+        rows.origin.y,
+        [search, filter, all]
+            .iter()
+            .map(|part| part.origin.y + part.size.height)
+            .fold(px(0.), Pixels::max)
+            + px(metric("space-3"))
+    );
+    let nav = bounds(&tree, "core.settings-tab.nav");
+    assert_eq!(
+        nav.origin.x + nav.size.width,
+        px(900. - metric("set-browse-card-pad-x")) - look.palette.bw
+    );
+    let title = text(&texts, "플러그인 찾아보기").bounds();
+    assert_eq!(
+        title.origin.y.min(nav.origin.y),
+        rows.origin.y
+            + rows.size.height
+            + px(metric("set-browse-card-mt") + metric("set-browse-card-pad-y"))
+            + look.palette.bw
+    );
+    let mut pressed: Vec<Press> = presses(&tree, "core.settings-tab.filter")
+        .into_iter()
+        .skip(3)
+        .take(1)
+        .flatten()
+        .collect();
+    pressed.push(
+        element(&tree, "core.settings-tab.plugins.update-all")
+            .press
+            .clone()
+            .expect("a press"),
+    );
+    pressed.push(
+        element(&tree, "core.settings-tab.nav")
+            .press
+            .clone()
+            .expect("a press"),
+    );
+    run(&pressed);
+    assert_eq!(*log.borrow(), ["filter updates", "update all", "browse"]);
+}

@@ -2162,3 +2162,657 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
                 .into_any_element(),
         ))
 }
+
+/// PluginAction is one action of a plugin row, in the order in which the row adds it.
+enum PluginAction {
+    /// The install of a required plugin that is missing, `<dependency> 설치`.
+    Install(SharedString, Press),
+    /// The update of the plugin, `업데이트`.
+    Update(Press),
+    /// The action of a held operation, which ends the sessions of the sidecars of the plugin.
+    Held(SharedString, Press),
+    /// The switch `<name> 사용`, with its state and the handler of the other state.
+    Switch(bool, Change<bool>),
+    /// The icon button `<name> 정보와 설정`, which opens the plugin page.
+    Open(Press),
+    /// The link of the core update row to the release page.
+    Release(Press),
+    /// The button 업데이트 of the core update row.
+    AppUpdate(Press),
+    /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
+    Replace(SharedString, Press),
+    /// The install `설치` of a catalog plugin that is not installed.
+    Add(Press),
+    /// The badge of the install state of a catalog plugin that is installed.
+    State(AnyElement),
+}
+
+/// PluginRow is one row of the plugin pages: a plugin row of Installed, the core update row, the row of an outdated sidecar or a row
+/// of Browse. It holds the element name of the row, its key, the Mark that the page draws, the name, the badges, the description, the
+/// meta line, the line of a running operation, the actions and the notices under the row.
+pub struct PluginRow {
+    element: Option<&'static str>,
+    key: SharedString,
+    name: SharedString,
+    mark: AnyElement,
+    open: Option<Press>,
+    badges: Vec<controls::Badge>,
+    about: Option<SharedString>,
+    meta: Option<SharedString>,
+    operation: Option<SharedString>,
+    actions: Vec<PluginAction>,
+    notices: Vec<SharedString>,
+    busy: bool,
+}
+
+impl PluginRow {
+    fn new(
+        element: Option<&'static str>,
+        key: SharedString,
+        name: SharedString,
+        mark: AnyElement,
+    ) -> Self {
+        Self {
+            element,
+            key,
+            name,
+            mark,
+            open: None,
+            badges: Vec::new(),
+            about: None,
+            meta: None,
+            operation: None,
+            actions: Vec::new(),
+            notices: Vec::new(),
+            busy: false,
+        }
+    }
+
+    /// installed returns the row of an installed plugin, the element core.settings-tab.plugin-row with the plugin id as its key.
+    pub fn installed(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+    ) -> Self {
+        Self::new(
+            Some("core.settings-tab.plugin-row"),
+            id.into(),
+            name.into(),
+            mark.into_any_element(),
+        )
+    }
+
+    /// app returns the core update row, the element core.settings-tab.plugins.app with the name `core`.
+    pub fn app(mark: impl IntoElement) -> Self {
+        Self::new(
+            Some("core.settings-tab.plugins.app"),
+            "core".into(),
+            "core".into(),
+            mark.into_any_element(),
+        )
+    }
+
+    /// outdated returns the row of the outdated sidecar sidecar, the element core.settings-tab.plugins.outdated with the sidecar id
+    /// as its name.
+    pub fn outdated(sidecar: impl Into<SharedString>, mark: impl IntoElement) -> Self {
+        let sidecar: SharedString = sidecar.into();
+        Self::new(
+            Some("core.settings-tab.plugins.outdated"),
+            sidecar.clone(),
+            sidecar,
+            mark.into_any_element(),
+        )
+    }
+
+    /// catalog returns a row of Browse, whose name is the button core.settings-tab.browse-row that runs open.
+    pub fn catalog(
+        id: impl Into<SharedString>,
+        name: impl Into<SharedString>,
+        mark: impl IntoElement,
+        open: Press,
+    ) -> Self {
+        let mut row = Self::new(None, id.into(), name.into(), mark.into_any_element());
+        row.open = Some(open);
+        row
+    }
+
+    /// badge adds a badge after the name.
+    pub fn badge(mut self, badge: controls::Badge) -> Self {
+        self.badges.push(badge);
+        self
+    }
+
+    /// about shows the description of the plugin on one line, the element core.settings-tab.plugins.about.
+    pub fn about(mut self, text: impl Into<SharedString>) -> Self {
+        self.about = Some(text.into());
+        self
+    }
+
+    /// meta shows the meta line.
+    pub fn meta(mut self, text: impl Into<SharedString>) -> Self {
+        self.meta = Some(text.into());
+        self
+    }
+
+    /// operation shows the line of the operation that runs for the plugin.
+    pub fn operation(mut self, text: impl Into<SharedString>) -> Self {
+        self.operation = Some(text.into());
+        self
+    }
+
+    /// notice adds a notice under the row, the element core.settings-tab.plugins.incompatible.
+    pub fn notice(mut self, text: impl Into<SharedString>) -> Self {
+        self.notices.push(text.into());
+        self
+    }
+
+    /// busy disables every action of the row while an operation runs.
+    pub fn busy(mut self, busy: bool) -> Self {
+        self.busy = busy;
+        self
+    }
+
+    /// install adds the button `<dependency> 설치` for the required plugin dependency, which runs press.
+    pub fn install(mut self, dependency: impl Into<SharedString>, press: Press) -> Self {
+        self.actions
+            .push(PluginAction::Install(dependency.into(), press));
+        self
+    }
+
+    /// update adds the button 업데이트.
+    pub fn update(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Update(press));
+        self
+    }
+
+    /// held adds the action label of a held operation.
+    pub fn held(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions.push(PluginAction::Held(label.into(), press));
+        self
+    }
+
+    /// switch adds the switch of the plugin in the state on, whose press runs change with the other state.
+    pub fn switch(mut self, on: bool, change: Change<bool>) -> Self {
+        self.actions.push(PluginAction::Switch(on, change));
+        self
+    }
+
+    /// open adds the icon button that opens the plugin page.
+    pub fn open(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Open(press));
+        self
+    }
+
+    /// release adds the link 릴리스 페이지 of the core update row.
+    pub fn release(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Release(press));
+        self
+    }
+
+    /// app_update adds the button 업데이트 of the core update row.
+    pub fn app_update(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::AppUpdate(press));
+        self
+    }
+
+    /// replace adds the button label of an outdated sidecar row.
+    pub fn replace(mut self, label: impl Into<SharedString>, press: Press) -> Self {
+        self.actions
+            .push(PluginAction::Replace(label.into(), press));
+        self
+    }
+
+    /// install_plugin adds the install `설치` of a catalog plugin that is not installed.
+    pub fn install_plugin(mut self, press: Press) -> Self {
+        self.actions.push(PluginAction::Add(press));
+        self
+    }
+
+    /// state shows the badge of the install state of an installed catalog plugin in place of its install.
+    pub fn state(mut self, badge: controls::Badge) -> Self {
+        self.actions
+            .push(PluginAction::State(badge.into_any_element()));
+        self
+    }
+}
+
+/// plugin_action draws one action of the row of the plugin key with the name name: each button is small and secondary, except the
+/// ghost link of the release page, the primary install of a catalog plugin with the icon settings-plus and the small ghost icon button
+/// that opens the plugin page; a busy row disables every button and the switch.
+fn plugin_action(
+    binder: &Rc<Binder>,
+    look: &Look,
+    key: &SharedString,
+    name: &SharedString,
+    busy: bool,
+    action: PluginAction,
+) -> AnyElement {
+    let button = |element: &str, label: SharedString, key: String, press: Press| {
+        controls::Button::new(binder, element, label, *look)
+            .key(key)
+            .disabled(busy)
+            .on_press(press)
+    };
+    match action {
+        PluginAction::Install(dependency, press) => button(
+            "core.settings-tab.plugins.action",
+            format!("{dependency} 설치").into(),
+            format!("{key}:install-dependency"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Update(press) => button(
+            "core.settings-tab.plugins.action",
+            "업데이트".into(),
+            format!("{key}:update"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Held(label, press) => button(
+            "core.settings-tab.plugins.end",
+            label,
+            format!("{key}:end"),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Switch(on, change) => controls::Toggle::new(
+            binder,
+            "core.settings-tab.plugins.switch",
+            format!("{name} 사용"),
+            on,
+            *look,
+        )
+        .key(format!("plugin:{key}"))
+        .disabled(busy)
+        .on_change(change)
+        .into_any_element(),
+        PluginAction::Open(press) => button(
+            "core.settings-tab.plugin",
+            format!("{name} 정보와 설정").into(),
+            format!("plugin:{key}"),
+            press,
+        )
+        .variant(controls::Variant::Ghost)
+        .small()
+        .icon("settings-right")
+        .icon_only()
+        .into_any_element(),
+        PluginAction::Release(press) => button(
+            "core.settings-tab.plugins.app-release",
+            "릴리스 페이지".into(),
+            key.to_string(),
+            press,
+        )
+        .variant(controls::Variant::Ghost)
+        .into_any_element(),
+        PluginAction::AppUpdate(press) => button(
+            "core.settings-tab.plugins.app-update",
+            "업데이트".into(),
+            key.to_string(),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Replace(label, press) => button(
+            "core.settings-tab.plugins.replace",
+            label,
+            key.to_string(),
+            press,
+        )
+        .small()
+        .into_any_element(),
+        PluginAction::Add(press) => button(
+            "core.settings-tab.plugins.action",
+            "설치".into(),
+            format!("{key}:install"),
+            press,
+        )
+        .variant(controls::Variant::Primary)
+        .icon("settings-plus")
+        .into_any_element(),
+        PluginAction::State(badge) => badge,
+    }
+}
+
+/// plugin_row_lines draws a plugin row, the design's .set-plugin-row, and the notices under it. The row has two columns
+/// set-plugin-row-gap apart, padded by set-plugin-row-pad-y and set-plugin-row-pad-x, with the line width in the rule color at its top
+/// when rule is set: the lead, which holds the Mark and the head set-plugin-lead-gap apart, and the actions in set-control-w, space-2
+/// apart from its start. The head holds the name line, at least set-plugin-lab-min-h high, with the name at set-text in weight 550, or
+/// the name button core.settings-tab.browse-row of a catalog row in weight 600, and the badges set-plugin-lab-gap apart; under it the
+/// description core.settings-tab.plugins.about, the meta line set-plugin-meta-gap below at set-text-xs in fg3, and the line of the
+/// running operation, each on one line ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+fn plugin_row_lines(
+    binder: &Rc<Binder>,
+    look: &Look,
+    row: PluginRow,
+    rule: bool,
+) -> Vec<AnyElement> {
+    let d = chrome();
+    let p = look.palette;
+    let PluginRow {
+        element,
+        key,
+        name,
+        mark,
+        open,
+        badges,
+        about,
+        meta,
+        operation,
+        actions,
+        notices,
+        busy,
+    } = row;
+    let title = match open {
+        Some(press) => Bound::new(
+            binder.clone(),
+            "core.settings-tab.browse-row",
+            special_text(
+                div().cursor_pointer().font_weight(FontWeight::SEMIBOLD),
+                name.clone(),
+                d.length("set-text"),
+                p.fg,
+            ),
+        )
+        .role("button")
+        .on_press(press)
+        .into_any_element(),
+        None => special_text(
+            div().font_weight(FontWeight(550.)),
+            name.clone(),
+            d.length("set-text"),
+            p.fg,
+        )
+        .into_any_element(),
+    };
+    let head = div()
+        .flex()
+        .flex_col()
+        .flex_grow(1.)
+        .flex_basis(px(0.))
+        .min_w(px(0.))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .flex_wrap()
+                .items_center()
+                .min_w(px(0.))
+                .min_h(d.length("set-plugin-lab-min-h"))
+                .gap(d.length("set-plugin-lab-gap"))
+                .child(title)
+                .children(badges),
+        )
+        .when_some(about, |head, about| {
+            head.child(Bound::new(
+                binder.clone(),
+                "core.settings-tab.plugins.about",
+                special_text(div(), about, look.text("text-caption-at-base"), p.muted),
+            ))
+        })
+        .when_some(meta, |head, meta| {
+            head.child(special_text(
+                div().mt(d.length("set-plugin-meta-gap")),
+                meta,
+                d.length("set-text-xs"),
+                p.fg3,
+            ))
+        })
+        .when_some(operation, |head, operation| {
+            head.child(controls::Caption::new(operation, *look))
+        });
+    let line = div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(d.length("set-plugin-row-gap"))
+        .py(d.length("set-plugin-row-pad-y"))
+        .px(d.length("set-plugin-row-pad-x"))
+        .when(rule, |line| line.border_t(p.bw).border_color(p.rule))
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .gap(d.length("set-plugin-lead-gap"))
+                .child(div().flex_shrink_0().child(mark))
+                .child(head),
+        )
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .w(d.length("set-control-w"))
+                .flex_shrink_0()
+                .gap(d.length("space-2"))
+                .children(
+                    actions
+                        .into_iter()
+                        .map(|action| plugin_action(binder, look, &key, &name, busy, action)),
+                ),
+        );
+    let mut lines = vec![match element {
+        Some(element) => Bound::new(binder.clone(), element, line).into_any_element(),
+        None => line.into_any_element(),
+    }];
+    lines.extend(notices.into_iter().map(|notice| {
+        Bound::new(
+            binder.clone(),
+            "core.settings-tab.plugins.incompatible",
+            controls::Caption::new(notice, *look),
+        )
+        .into_any_element()
+    }));
+    lines
+}
+
+/// plugin_row draws PluginRow, one plugin row standing alone, with the notices under it.
+pub fn plugin_row(binder: &Rc<Binder>, look: &Look, row: PluginRow) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(plugin_row_lines(binder, look, row, false))
+}
+
+/// plugin_list draws the list of the plugin rows of Installed or of Browse, the design's .set-plugin-list: the head rows, the core
+/// update row and the rows of the outdated sidecars that PluginHead gives, then the rows that InstalledList or BrowseRow keeps, one
+/// under another, every row after the first with the rule at its top. When no row is kept the list shows `맞는 플러그인이 없다.`
+/// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+pub fn plugin_list(
+    binder: &Rc<Binder>,
+    look: &Look,
+    head: Vec<PluginRow>,
+    rows: Vec<PluginRow>,
+) -> impl IntoElement {
+    let empty = rows.is_empty();
+    let lines: Vec<AnyElement> = head
+        .into_iter()
+        .chain(rows)
+        .enumerate()
+        .flat_map(|(index, row)| plugin_row_lines(binder, look, row, index > 0))
+        .collect();
+    div()
+        .flex()
+        .flex_col()
+        .w_full()
+        .children(lines)
+        .when(empty, |list| {
+            list.child(controls::Caption::new("맞는 플러그인이 없다.", *look))
+        })
+}
+
+/// PluginTool is the tool row of PluginHead: the search field, which the page owns with its input state, the chosen filter with the
+/// counts of its five choices and its handler, the count of the plugin rows with an update and the handler of their update, and
+/// whether an operation runs.
+pub struct PluginTool {
+    search: AnyElement,
+    filter: SharedString,
+    counts: [usize; 5],
+    on_filter: Change<SharedString>,
+    update_all: Option<(usize, Press)>,
+    busy: bool,
+}
+
+impl PluginTool {
+    /// new returns the tool row with the search field search and the filter filter, one of all, active, disabled, updates and
+    /// problems, whose rows counts are in that order and whose choice runs on_filter.
+    pub fn new(
+        search: impl IntoElement,
+        filter: impl Into<SharedString>,
+        counts: [usize; 5],
+        on_filter: Change<SharedString>,
+    ) -> Self {
+        Self {
+            search: search.into_any_element(),
+            filter: filter.into(),
+            counts,
+            on_filter,
+            update_all: None,
+            busy: false,
+        }
+    }
+
+    /// update_all shows the button `모두 업데이트 (<count>)`, which runs press.
+    pub fn update_all(mut self, count: usize, press: Press) -> Self {
+        self.update_all = Some((count, press));
+        self
+    }
+
+    /// busy disables the update of all rows while an operation runs.
+    pub fn busy(mut self, busy: bool) -> Self {
+        self.busy = busy;
+        self
+    }
+}
+
+/// plugin_tool draws the tool row of PluginHead, the design's .set-tool: one line that wraps, space-2 apart with space-3 under it,
+/// holding the search in set-tool-search-w, the filter, the Segmented core.settings-tab.filter in the box
+/// core.settings-tab.segmented with the accessible label 거르기, the free room of the line and the small button
+/// core.settings-tab.plugins.update-all ([installed](../../../docs/spec/settings.md#installed)).
+pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl IntoElement {
+    let d = chrome();
+    let labels = ["전체", "사용 중", "꺼짐", "업데이트", "문제"];
+    let values = ["all", "active", "disabled", "updates", "problems"];
+    let choices = values
+        .iter()
+        .zip(labels)
+        .zip(tool.counts)
+        .map(|((value, label), count)| controls::Choice {
+            value: (*value).into(),
+            text: format!("{label} {count}").into(),
+            icon: None,
+        })
+        .collect();
+    let busy = tool.busy;
+    div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .w_full()
+        .gap(d.length("space-2"))
+        .mb(d.length("space-3"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .w(d.length("set-tool-search-w"))
+                .flex_shrink_0()
+                .child(tool.search),
+        )
+        .child(
+            controls::Segmented::new(
+                binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.filter",
+                choices,
+                tool.filter,
+                *look,
+            )
+            .key("filter")
+            .label("거르기")
+            .on_choose(tool.on_filter),
+        )
+        .child(div().flex_grow(1.).flex_basis(px(0.)))
+        .when_some(tool.update_all, |line, (count, press)| {
+            line.child(
+                controls::Button::new(
+                    binder,
+                    "core.settings-tab.plugins.update-all",
+                    format!("모두 업데이트 ({count})"),
+                    *look,
+                )
+                .small()
+                .disabled(busy)
+                .on_press(press),
+            )
+        })
+}
+
+/// browse_card draws the card of InstalledList that opens Browse, the design's .set-browse-card: one line of the text and the button,
+/// set-browse-card-gap apart, set-browse-card-mt under the rows, padded by set-browse-card-pad-y and set-browse-card-pad-x, with the
+/// dashed line width in line2 and the set-browse-card-r corner. The text is the title `플러그인 찾아보기` at set-text in weight 700
+/// over the caption of the counts catalog and available; the button is the primary core.settings-tab.nav `찾아보기` with the icon
+/// search ([installed](../../../docs/spec/settings.md#installed)).
+pub fn browse_card(
+    binder: &Rc<Binder>,
+    look: &Look,
+    catalog: usize,
+    available: usize,
+    browse: Press,
+) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .w_full()
+        .gap(d.length("set-browse-card-gap"))
+        .mt(d.length("set-browse-card-mt"))
+        .py(d.length("set-browse-card-pad-y"))
+        .px(d.length("set-browse-card-pad-x"))
+        .border(p.bw)
+        .border_dashed()
+        .border_color(p.line2)
+        .rounded(d.length("set-browse-card-r"))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_grow(1.)
+                .flex_basis(px(0.))
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(d.length("set-text"))
+                        .font_weight(FontWeight::BOLD)
+                        .text_color(p.fg)
+                        .child("플러그인 찾아보기")
+                        .test_text("플러그인 찾아보기"),
+                )
+                .child(controls::Caption::new(
+                    format!(
+                        "카탈로그 {catalog}개 중 {available}개를 더 설치할 수 있다. 분류·만든 이로 거르고, 설치 전에 필요한 것을 확인한다."
+                    ),
+                    *look,
+                )),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.nav", "찾아보기", *look)
+                .key("browse")
+                .variant(controls::Variant::Primary)
+                .icon("search")
+                .on_press(browse),
+        )
+}
