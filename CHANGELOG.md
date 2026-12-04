@@ -4,6 +4,13 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
+- F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.
+- F1798-133: On Linux the setup of both hosts places `sok` in the PATH of the person's login shell and keeps its record in the XDG configuration folder.
+- F1798-129: The debug state file names the version of the operating system under `os`, and the workbenches refuse a state file of another form by name.
+- F1798-128: The Go macOS module keeps its process group operations in `child_process.go`, as the other modules do.
+- F1798-126: The activity test of both hosts runs on Linux with the GLib main context of a host and judges the activity sources of the system that runs it.
+- F1798-121: The native check of a closed document region judges that its web view and web context were finalized, not only disposed.
 - F1798-144: The Rust test runner that runs each test in its own process leaves out the tests that `#[ignore]` marks, as `cargo test` does.
 - F1798-134: The shared native library declares `hostBundleOriginalPath` in its common headers and gives on Linux the folder of the application itself, so the Linux library builds again after the bundle location of macOS joined `host_api.h`.
 - F1798-125: The Go host keeps the read end of the wake pipe of the native event ring open for the life of the process, so a second event log no longer ends the process with a broken pipe.

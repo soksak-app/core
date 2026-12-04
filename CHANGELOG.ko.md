@@ -4,6 +4,13 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.
+- F1798-134: application update는 두 언어에서 gzip tar로 release되는 Linux application folder를 staging하고, 확인하고, 적용한다.
+- F1798-133: Linux에서 두 host의 setup은 `sok`를 사람의 login shell PATH에 두고, 그 기록을 XDG 설정 folder에 둔다.
+- F1798-129: debug state file은 운영체제 version을 `os`로 이름하고, workbench는 다른 형식의 state file을 이름을 대어 거부한다.
+- F1798-128: Go macOS module은 다른 module처럼 process group 연산을 `child_process.go`에 둔다.
+- F1798-126: 두 host의 activity test는 Linux에서 host의 GLib main context와 함께 돌고, 실행하는 system의 activity source를 판정한다.
+- F1798-121: 닫힌 document region의 native 검사는 web view와 web context가 dispose만이 아니라 finalize되었는지 판정한다.
 - F1798-144: 각 test를 자기 process에서 돌리는 Rust test runner는 `cargo test`처럼 `#[ignore]`가 표시한 test를 뺀다.
 - F1798-134: 공유 native library는 `hostBundleOriginalPath`를 공통 header에 선언하고, Linux에서는 application의 folder 자체를 준다. 그래서 macOS의 bundle location이 `host_api.h`에 들어온 뒤에도 Linux library가 다시 build된다.
 - F1798-125: Go host는 native event ring의 wake pipe 읽기 끝을 process가 끝날 때까지 열어 두므로, 두 번째 event log가 더 이상 broken pipe로 process를 끝내지 않는다.
