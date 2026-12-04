@@ -5,16 +5,12 @@ use super::*;
 #[test]
 fn the_current_platform_is_the_operating_system_and_the_architecture() {
     let key = current_platform().expect("platform key");
-    let os = match std::env::consts::OS {
-        "macos" => "darwin",
-        other => other,
-    };
-    let arch = key
-        .strip_prefix(&format!("{os}-"))
-        .unwrap_or_else(|| panic!("current_platform() = {key:?}, want {os}-<arch>"));
+    let (system, architecture) = key
+        .split_once('-')
+        .unwrap_or_else(|| panic!("current_platform() = {key:?}, want <system>-<architecture>"));
     assert!(
-        !arch.is_empty(),
-        "current_platform() = {key:?} has no architecture"
+        !system.is_empty() && !architecture.is_empty() && !architecture.contains('-'),
+        "current_platform() = {key:?}, want <system>-<architecture>"
     );
 }
 

@@ -64,6 +64,8 @@ const RULES = [
   { what: "Go runtime.GOOS", pattern: /\bruntime\.GOOS\b/ },
   { what: "Go OS build tag", pattern: new RegExp(`^//go:build .*\\b!?${OS}\\b`) },
   { what: "Rust OS cfg", pattern: RUST_OS_CONDITION },
+  // The name of the operating system that runs a Rust program, the counterpart of runtime.GOOS.
+  { what: "Rust std::env::consts::OS", pattern: /\bconsts::(OS\b|\{[^}]*\bOS\b)/ },
   { what: "Node process.platform", pattern: /\bprocess\.platform\b/ },
 ];
 const testPath = (path) => /(^|\/)(test|tests)(\/|$)|\.test\.[^/]+$|(^|\/)[^/]+_test\.(go|rs)$/.test(path);
@@ -133,7 +135,7 @@ export function auditPlatformSource(path, source) {
     for (const rule of RULES) {
       if (rule.what === "Node process.platform") continue;
       if (rule.what.startsWith("Go ") && extension !== "go") continue;
-      if (rule.what === "Rust OS cfg" && extension !== "rs") continue;
+      if (rule.what.startsWith("Rust ") && extension !== "rs") continue;
       if (!rule.pattern.test(line)) continue;
       errors.push(`${path}:${index + 1}: ${rule.what} outside platform/<os>/`);
     }

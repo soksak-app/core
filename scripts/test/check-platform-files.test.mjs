@@ -102,6 +102,18 @@ test("platform audit finds a Rust OS condition in every form outside platform di
   }
 });
 
+test("platform audit finds the Rust operating system constant outside platform directories", { timeout: 2000 }, () => {
+  const path = "packages/sok/rust/src/output_test.rs";
+  for (const line of ["    let os = match std::env::consts::OS {", "use std::env::consts::OS;", "use std::env::consts::{ARCH, OS};",
+    "    env::consts::OS == \"linux\""]) {
+    assert.deepEqual(auditPlatformSource(path, line), [`${path}:1: Rust std::env::consts::OS outside platform/<os>/`], line);
+  }
+  for (const line of ["    let arch = std::env::consts::ARCH;", "use std::env::consts::{ARCH, FAMILY_NAME};", "// consts::OSTRICH"]) {
+    assert.deepEqual(auditPlatformSource(path, line), [], line);
+  }
+  assert.deepEqual(auditPlatformSource("scripts/platform.mjs", "const os = 'std::env::consts::OS';"), []);
+});
+
 test("platform selection holds an OS condition only on the mod and use items of platform.rs", { timeout: 2000 }, () => {
   const path = "packages/host/rust/src/platform/platform.rs";
   const selection = [
