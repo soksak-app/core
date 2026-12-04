@@ -1777,15 +1777,38 @@ fn apply_surfaces(
         // this point.
         crate::performance::surface("destroyed", &id, None);
         removed_ids.insert(id.clone());
-        documents::close_surface(window, &id);
-        images::close_surface(window, &id);
+        documents::end_removed_surface(window, context, &id);
+        context.images.begin_generation(&id);
+        // The regions close in this main-thread step before their surface, as at the close of the window: the platform refuses
+        // the close of a document region whose surface closed.
+        let mut regions = false;
+        close_failures.extend(close_surface_natives(
+            &id,
+            handle,
+            &context.documents,
+            &context.images,
+            &mut |native| match native {
+                WindowNative::Document(handle) => {
+                    regions = true;
+                    platform.close_document(handle)
+                }
+                WindowNative::Image(handle) => {
+                    regions = true;
+                    platform.close_image(handle)
+                }
+                WindowNative::Surface(handle) => close_registered_surface(
+                    &context.views.0,
+                    surface_hosts,
+                    &id,
+                    handle,
+                    |handle| platform.close_surface(handle),
+                )
+                .map(|_| ()),
+            },
+        ));
         context.images.end_generation(&id);
-        if let Err(error) =
-            close_registered_surface(&context.views.0, surface_hosts, &id, handle, |handle| {
-                platform.close_surface(handle)
-            })
-        {
-            close_failures.push(format!("surface {id}: {error}"));
+        if regions {
+            exposure::window_changed(window);
         }
         context
             .compositions
@@ -2717,8 +2740,45 @@ pub fn removed_surfaces(
     Ok(removed)
 }
 
+/// Closes the document regions and the image regions of surface and then surface, whose handle is handle, and returns each
+/// failure with its object kind. The registries give up the regions of the surface before their natives close. The close of
+/// a window and the removal of a surface by a sync both close a surface through this sequence, because the platform refuses
+/// the close of a document region whose surface closed. A failed close does not stop the others. close closes one native
+/// object and is called on the main thread.
+pub fn close_surface_natives(
+    surface: &str,
+    handle: Handle,
+    documents: &documents::Documents,
+    images: &images::Images,
+    close: &mut dyn FnMut(WindowNative) -> Result<(), String>,
+) -> Vec<String> {
+    let natives = documents
+        .remove_surface(surface)
+        .into_iter()
+        .map(WindowNative::Document)
+        .chain(
+            images
+                .remove_surface(surface)
+                .into_iter()
+                .map(WindowNative::Image),
+        )
+        .chain(std::iter::once(WindowNative::Surface(handle)));
+    let mut failures = Vec::new();
+    for native in natives {
+        if let Err(error) = close(native) {
+            let kind = match native {
+                WindowNative::Document(_) => "document region",
+                WindowNative::Image(_) => "image region",
+                WindowNative::Surface(_) => "surface",
+            };
+            failures.push(format!("surface {surface:?}: closing the {kind}: {error}"));
+        }
+    }
+    failures
+}
+
 /// For each logical surface of a closing window, closes the document regions and the image regions and then closes the
-/// surface. Surfaces are closed in id order.
+/// surface (close_surface_natives). Surfaces are closed in id order.
 ///
 /// A logical surface holds a main webview and a document region has its own web content process, so a surface and a
 /// region that are not closed leave the webview and its web content process behind even after the window closed. If one
@@ -2738,27 +2798,9 @@ pub fn close_window_surfaces(
         // The streams and the request logs end with the regions of the surface. A view of the surface ends with its window.
         documents.lifecycle().record_end(&surface, "window-closed");
         streams.remove_surface(&surface);
-        let natives = documents
-            .remove_surface(&surface)
-            .into_iter()
-            .map(WindowNative::Document)
-            .chain(
-                images
-                    .remove_surface(&surface)
-                    .into_iter()
-                    .map(WindowNative::Image),
-            )
-            .chain(std::iter::once(WindowNative::Surface(handle)));
-        for native in natives {
-            if let Err(error) = close(native) {
-                let kind = match native {
-                    WindowNative::Document(_) => "document region",
-                    WindowNative::Image(_) => "image region",
-                    WindowNative::Surface(_) => "surface",
-                };
-                failures.push(format!("surface {surface:?}: closing the {kind}: {error}"));
-            }
-        }
+        failures.extend(close_surface_natives(
+            &surface, handle, documents, images, close,
+        ));
     }
     if failures.is_empty() {
         Ok(())

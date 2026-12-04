@@ -8,8 +8,8 @@ use soksak_host::documents::{Documents, Streams};
 use soksak_host::exposure::native_failure;
 use soksak_host::images::Images;
 use soksak_host::surfaces::{
-    WindowNative, close_registered_surface, close_window_surfaces, create_named_surface,
-    removed_surfaces,
+    WindowNative, close_registered_surface, close_surface_natives, close_window_surfaces,
+    create_named_surface, removed_surfaces,
 };
 use soksak_host::windows::NativeFailure;
 
@@ -94,6 +94,71 @@ fn closing_a_window_reports_every_failure_and_closes_the_rest() {
     assert!(
         error.contains("document failed") && error.contains("surface failed"),
         "{error}"
+    );
+}
+
+// A surface that a sync removes closes through the sequence that the window close runs for each surface: its document
+// regions and image regions first, while the surface that holds them is open, and then the surface.
+// contract: surfaces.sync.removed-surface-closes-regions-then-surface
+#[test]
+fn a_surface_that_the_sync_removes_closes_after_its_regions() {
+    let documents = Documents::default();
+    let images = Images::default();
+    documents.reserve(&key("tab-1", "page")).unwrap();
+    assert!(documents.set(&key("tab-1", "page"), 11));
+    documents.reserve(&key("tab-2", "page")).unwrap();
+    assert!(documents.set(&key("tab-2", "page"), 21));
+    images
+        .reserve(&key("tab-1", "view"), "owner", "sidecar")
+        .unwrap();
+    assert!(images.set(&key("tab-1", "view"), 12));
+    let mut closed = Vec::new();
+    let failures = close_surface_natives("tab-1", 100, &documents, &images, &mut |native| {
+        closed.push(native);
+        Ok(())
+    });
+    assert!(failures.is_empty(), "{failures:?}");
+    assert_eq!(
+        closed,
+        vec![
+            WindowNative::Document(11),
+            WindowNative::Image(12),
+            WindowNative::Surface(100),
+        ]
+    );
+    assert_eq!(
+        documents.names(),
+        HashMap::from([(21, key("tab-2", "page"))]),
+        "the removal of one surface changes the documents of another"
+    );
+    assert!(
+        images.remove_surface("tab-1").is_empty(),
+        "the removed surface keeps its images"
+    );
+}
+
+// contract: surfaces.sync.removed-surface-closes-regions-then-surface
+#[test]
+fn a_surface_that_the_sync_removes_reports_every_failure_and_closes_the_rest() {
+    let documents = Documents::default();
+    let images = Images::default();
+    documents.reserve(&key("tab-1", "page")).unwrap();
+    assert!(documents.set(&key("tab-1", "page"), 11));
+    let mut closed = Vec::new();
+    let failures = close_surface_natives("tab-1", 100, &documents, &images, &mut |native| {
+        closed.push(native);
+        Err(format!("{native:?} failed"))
+    });
+    assert_eq!(
+        closed,
+        vec![WindowNative::Document(11), WindowNative::Surface(100)]
+    );
+    assert_eq!(
+        failures,
+        vec![
+            r#"surface "tab-1": closing the document region: Document(11) failed"#.to_string(),
+            r#"surface "tab-1": closing the surface: Surface(100) failed"#.to_string(),
+        ]
     );
 }
 
