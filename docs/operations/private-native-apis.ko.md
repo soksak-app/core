@@ -164,6 +164,10 @@ macOS 26.6.2 (arm64) 측정: 40, 45, 54, 63, 72, 90, 108pt 에서, 빈 compact �
 
 호출 조건: main thread와 열린 영역. [`document_report_test.m`](../../packages/native/tests/platform/darwin/document_report_test.m)은 한 번도 재생하지 않은 요소에 `false`, 재생 중에 `true`, 멈춘 뒤에 `false`를 요구한다. 이 검사가 실패하면 WebKit 갱신 뒤 flag 계산을 검토한다.
 
+### Linux의 JavaScript garbage collection
+
+Linux library는 `main_sp_webview_collect_garbage`를 구현하지 않고, 그 자리에 private interface도 부르지 않는다. WebKitGTK 4.1의 header는 UI process에 web process의 JavaScript garbage를 수집하는 호출을 주지 않는다. `JSGarbageCollect`는 web process 안에서 web process extension으로만 실행되며, framework가 그 extension을 web context가 web process를 시작하기 전에 `initialize-web-process-extensions`로 그 web context에 등록해야 한다. web context는 framework adapter가 가지므로, framework가 그런 extension을 등록하기 전까지 이 operation은 `main_sp_webview_collect_garbage is not implemented on linux`를 돌려준다. WebKitGTK를 갱신할 때마다 공개 collection 호출이 생겼는지 WebKitGTK API를 검토한다.
+
 ## 프레임워크 내부 의존성
 
 다음 의존성도 업데이트 시 검토한다. 표면 좌표나 겹친 입력을 수정하기 위한 앱 보완 코드에 해당하지 않는다.

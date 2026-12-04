@@ -164,6 +164,10 @@ Keep this read. The `media` protection of the memory saver keeps a tab only whil
 
 Call conditions: the main thread and an open region. [`document_report_test.m`](../../packages/native/tests/platform/darwin/document_report_test.m) requires `false` for an element that has never played, `true` while it plays and `false` after it is paused; review the flag computation after a WebKit update when that check fails.
 
+### JavaScript garbage collection on Linux
+
+The Linux library does not implement `main_sp_webview_collect_garbage`, and it calls no private interface in its place. The headers of WebKitGTK 4.1 give the UI process no call that collects the JavaScript garbage of a web process; `JSGarbageCollect` runs only inside a web process, through a web process extension, which the framework would have to register on its web context with `initialize-web-process-extensions` before that context starts a web process. The framework adapters own the web context, so the operation returns `main_sp_webview_collect_garbage is not implemented on linux` until a framework registers such an extension. Review the WebKitGTK API after each WebKitGTK update for a public collection call.
+
 ## Framework-owned dependencies
 
 These dependencies also require update review. They are not application corrections for surface geometry or overlapping input.
