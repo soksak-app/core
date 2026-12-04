@@ -73,20 +73,8 @@ func (implementation) WindowControls(platform.Window) (platform.Rect, error) {
 	return platform.Rect{}, unsupported("window controls")
 }
 
-func (implementation) WindowFactsBegin(platform.Window) (platform.WindowFactsRead, error) {
-	return platform.WindowFactsRead{}, unsupported("window state")
-}
-func (implementation) WindowFactsFinish(platform.WindowFactsRead) (string, error) {
-	return "", unsupported("window state")
-}
-func (implementation) WindowOnScreen(platform.Window) (bool, error) {
-	return false, unsupported("window on screen")
-}
 func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
 	return nil, unsupported("window refresh rate")
-}
-func (implementation) WindowContentSize(platform.Window) (float64, float64, error) {
-	return 0, 0, unsupported("window content size")
 }
 func (implementation) WindowColorSpace(platform.Window) (string, error) {
 	return "", unsupported("window color space")
@@ -432,14 +420,6 @@ func (implementation) StartPageTitlebar(platform.Window, uint64, float64, func(e
 	return unsupported("start title bar")
 }
 
-func (implementation) MainPresentation(platform.Window) (unsafe.Pointer, error) {
-	return nil, unsupported("native presentation")
-}
-
-func (implementation) AfterSettled(platform.Window, unsafe.Pointer, func(float64, error)) error {
-	return unsupported("native presentation")
-}
-
 func (implementation) AfterRefresh(platform.Window, func(float64, error)) error {
 	return unsupported("display refresh wait")
 }
@@ -449,14 +429,6 @@ func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Poin
 }
 
 func (implementation) InjectSettledFailure(platform.Window) error {
-	return unsupported("native presentation")
-}
-
-func (implementation) AfterPresentation(platform.Window, func()) error {
-	return unsupported("native presentation")
-}
-
-func (implementation) AfterDrawn(platform.Window, uint64, func(error)) error {
 	return unsupported("native presentation")
 }
 

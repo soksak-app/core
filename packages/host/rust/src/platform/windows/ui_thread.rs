@@ -177,6 +177,13 @@ pub(super) fn class_window(
 
 /// Makes the calling thread the thread that [`post`] runs tasks on. Call it on the UI thread.
 pub(super) fn start_task_window() -> Result<(), String> {
+    // Two threads that start the window at once would register its class twice, and the second registration fails; the lock makes
+    // the second thread find the window that the first one started.
+    static STARTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    // default: a lock that a panicking thread poisoned still guards the start, which reads STARTED again.
+    let _starting = STARTING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if STARTED.get().is_some() {
         return Ok(());
     }

@@ -3,6 +3,8 @@
 package windows
 
 import (
+	"encoding/json"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -18,8 +20,7 @@ const (
 )
 
 var (
-	procDestroyWindow         = user32.NewProc("DestroyWindow")
-	procDwmGetWindowAttribute = dwmapi.NewProc("DwmGetWindowAttribute")
+	procDestroyWindow = user32.NewProc("DestroyWindow")
 )
 
 // testWindow creates a hidden top-level window on the thread of the test, which it locks until the end of the test, when the window is
@@ -201,5 +202,144 @@ func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
 	}
 	if got := windowAttribute(t, window, dwmwaCloaked); got != 0 {
 		t.Fatalf("cloaked %d, want 0", got)
+	}
+}
+
+var (
+	procSetWindowLongPtrW          = user32.NewProc("SetWindowLongPtrW")
+	procSetLayeredWindowAttributes = user32.NewProc("SetLayeredWindowAttributes")
+)
+
+const (
+	wsExLayered = 0x00080000
+	lwaAlpha    = 0x2
+)
+
+// transparentShownWindow is a test window that is shown on the screen fully transparent, so the window counts as on the screen while
+// the test puts no visible picture there.
+func transparentShownWindow(t *testing.T) uintptr {
+	t.Helper()
+	window := testWindow(t)
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle)
+	procSetWindowLongPtrW.Call(window, gwlExStyle, style|wsExLayered)
+	if done, _, err := procSetLayeredWindowAttributes.Call(window, 0, 0, lwaAlpha); done == 0 {
+		t.Fatalf("the test window was not made transparent: %v", err)
+	}
+	procShowWindow.Call(window, swShowNoActivate)
+	return window
+}
+
+// contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
+func TestAWindowIsOnTheScreenWhileItShowsUncloaked(t *testing.T) {
+	hidden := testWindow(t)
+	if shown, err := (implementation{}).WindowOnScreen(platform.Window(hidden)); err != nil || shown {
+		t.Fatalf("a hidden window: on screen %v, %v", shown, err)
+	}
+	window := transparentShownWindow(t)
+	if shown, err := (implementation{}).WindowOnScreen(platform.Window(window)); err != nil || !shown {
+		t.Fatalf("a shown window: on screen %v, %v", shown, err)
+	}
+	if err := setCloaked(window, true); err != nil {
+		t.Fatal(err)
+	}
+	if shown, err := (implementation{}).WindowOnScreen(platform.Window(window)); err != nil || shown {
+		t.Fatalf("a cloaked window: on screen %v, %v", shown, err)
+	}
+	destroyTestWindow(t, window)
+	if _, err := (implementation{}).WindowOnScreen(platform.Window(window)); err == nil || !strings.Contains(err.Error(), "is gone") {
+		t.Fatalf("a destroyed window: error %v, want that it is gone", err)
+	}
+}
+
+// contract: platform.windows.window.content-size-is-the-client-area-in-points
+func TestTheContentSizeIsTheClientAreaInPoints(t *testing.T) {
+	window := testWindow(t)
+	var client rect
+	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+	scale, err := windowScale(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	width, height, err := (implementation{}).WindowContentSize(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if width != float64(client.right)/scale || height != float64(client.bottom)/scale {
+		t.Fatalf("content %vx%v, want %vx%v", width, height, float64(client.right)/scale, float64(client.bottom)/scale)
+	}
+	destroyTestWindow(t, window)
+	if _, _, err := (implementation{}).WindowContentSize(platform.Window(window)); err == nil {
+		t.Fatal("a destroyed window has a content size")
+	}
+}
+
+// readFacts reads the facts of window in its two parts.
+func readFacts(t *testing.T, window uintptr) map[string]any {
+	t.Helper()
+	read, err := (implementation{}).WindowFactsBegin(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text, err := (implementation{}).WindowFactsFinish(read)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var facts map[string]any
+	if err := json.Unmarshal([]byte(text), &facts); err != nil {
+		t.Fatal(err)
+	}
+	return facts
+}
+
+// contract: platform.windows.window.facts-read-the-window
+func TestTheFactsReadTheFrameTheStatesAndTheOrderOfTheWindow(t *testing.T) {
+	window := transparentShownWindow(t)
+	facts := readFacts(t, window)
+	frame, err := windowRect(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"x": float64(frame.left), "y": float64(frame.top), "width": float64(frame.right - frame.left), "height": float64(frame.bottom - frame.top)}
+	if !reflect.DeepEqual(facts["frame"], want) {
+		t.Fatalf("frame %v, want %v", facts["frame"], want)
+	}
+	width, height, err := contentSize(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(facts["content"], map[string]any{"width": width, "height": height}) {
+		t.Fatalf("content %v, want %vx%v", facts["content"], width, height)
+	}
+	order, ok := facts["order"].(map[string]any)
+	if !ok || order["count"].(float64) < 1 || order["index"].(float64) >= order["count"].(float64) {
+		t.Fatalf("order %v, want the place of a window on the screen", facts["order"])
+	}
+	if facts["occluded"] != false || facts["display"] == nil || facts["sheet"] != nil || facts["cursor"] != nil {
+		t.Fatalf("facts %v, want a window on the screen without sheet and cursor", facts)
+	}
+	if !reflect.DeepEqual(facts["activationObservation"], map[string]any{"registered": false, "count": "0"}) {
+		t.Fatalf("activation observation %v", facts["activationObservation"])
+	}
+	if webviews := facts["webviews"].([]any); len(webviews) != 0 || facts["appDomWebviews"] != float64(0) {
+		t.Fatalf("webviews %v of a window without a main web view", webviews)
+	}
+	if facts["zoomed"] != false || facts["children"] != float64(0) {
+		t.Fatalf("zoomed %v, children %v", facts["zoomed"], facts["children"])
+	}
+}
+
+// contract: platform.windows.window.facts-read-the-window
+func TestAWindowOffTheScreenHasNoOrder(t *testing.T) {
+	window := testWindow(t)
+	facts := readFacts(t, window)
+	if facts["order"] != nil || facts["occluded"] != true {
+		t.Fatalf("order %v, occluded %v of a hidden window", facts["order"], facts["occluded"])
+	}
+	destroyTestWindow(t, window)
+	if _, err := (implementation{}).WindowFactsBegin(platform.Window(window)); err == nil || !strings.Contains(err.Error(), "is gone") {
+		t.Fatalf("error %v, want that the window is gone", err)
+	}
+	if _, err := (implementation{}).WindowFactsFinish(platform.WindowFactsRead{}); err == nil {
+		t.Fatal("a read without facts finished")
 	}
 }

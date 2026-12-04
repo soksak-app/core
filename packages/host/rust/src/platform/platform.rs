@@ -110,13 +110,6 @@ impl Drop for StopWatch {
 /// window_facts_finish reads from the window server after the step. read is the address of the native facts and order the
 /// number of the window whose order the window server holds, 0 for a window that the system does not show. A read that is
 /// dropped unfinished releases its native facts.
-#[cfg_attr(
-    windows,
-    expect(
-        dead_code,
-        reason = "only the macOS and Linux implementations read the window facts"
-    )
-)]
 pub struct WindowFactsRead {
     pub(crate) read: usize,
     pub(crate) order: i64,

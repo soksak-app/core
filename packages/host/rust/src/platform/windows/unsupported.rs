@@ -344,10 +344,6 @@ pub fn join_view(
 }
 
 /// A platform without layout transactions has no end of one to tell.
-pub fn watch_layout_ends() -> Result<(), String> {
-    Ok(())
-}
-
 pub fn start_page_titlebar(
     _window: Handle,
     _ticket: u64,
@@ -355,18 +351,6 @@ pub fn start_page_titlebar(
     _ready: Box<dyn Fn(Result<(), String>)>,
 ) -> Result<(), String> {
     missing("start title bar")
-}
-
-pub fn main_presentation(_view: &PlatformWebview) -> Result<Handle, String> {
-    missing("native presentation")
-}
-
-pub fn after_settled(
-    _window: Handle,
-    _present: Handle,
-    _done: Box<dyn Fn(Result<f64, String>)>,
-) -> Result<(), String> {
-    missing("native presentation")
 }
 
 pub fn after_refresh(
@@ -377,18 +361,6 @@ pub fn after_refresh(
 }
 
 pub fn inject_settled_failure() -> Result<(), String> {
-    missing("native presentation")
-}
-
-pub fn after_presentation(_view: &PlatformWebview, _done: Box<dyn Fn()>) -> Result<(), String> {
-    missing("native presentation")
-}
-
-pub fn after_drawn(
-    _window: Handle,
-    _ticket: u64,
-    _done: Box<dyn Fn(Result<(), String>)>,
-) -> Result<(), String> {
     missing("native presentation")
 }
 
@@ -536,18 +508,6 @@ pub fn menu_select(_window: Handle, _menu: &str, _title: &str) -> Result<(), Str
 
 pub fn main_window() -> Result<Handle, String> {
     missing("main window")
-}
-
-pub fn window_facts_begin(_window: Handle) -> Result<super::super::WindowFactsRead, String> {
-    missing("window state")
-}
-
-pub fn window_facts_finish(_read: super::super::WindowFactsRead) -> Result<Value, String> {
-    missing("window state")
-}
-
-pub fn window_on_screen(_window: Handle) -> Result<bool, String> {
-    missing("window on screen")
 }
 
 pub fn window_refresh_rate(_window: Handle) -> Result<Option<u64>, String> {
