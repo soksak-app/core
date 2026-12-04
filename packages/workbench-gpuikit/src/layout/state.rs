@@ -42,6 +42,24 @@ pub struct Card {
     pub height: Option<f64>,
 }
 
+impl Card {
+    /// The px size that the card declares on `axis`.
+    pub fn size(&self, axis: Axis) -> Option<f64> {
+        match axis {
+            Axis::X => self.width,
+            Axis::Y => self.height,
+        }
+    }
+
+    /// Declares the px size of the card on `axis`, or removes it with `None`.
+    pub fn set_size(&mut self, axis: Axis, size: Option<f64>) {
+        match axis {
+            Axis::X => self.width = size,
+            Axis::Y => self.height = size,
+        }
+    }
+}
+
 /// A node of the slicing tree.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
@@ -113,7 +131,9 @@ impl Node {
     }
 }
 
-/// Reads the state `{root}`.
+/// Reads the state `{root}`, and refuses a state that is no canonical slicing tree with the reason of the layout
+/// library, in the order of its walk: the form of a node, then the kids and the shares of a cut, then each kid in
+/// order, and each id at the node that names it.
 pub fn read_state(state: &Value) -> Result<Node, String> {
     let Value::Object(members) = state else {
         return Err(format!(
@@ -141,31 +161,9 @@ pub fn read_state(state: &Value) -> Result<Node, String> {
             others.join(", ")
         ));
     }
-    let Some(root) = members.get("root") else {
-        return Err("soksak: the state holds no root; the state is {root}".into());
-    };
-    let node = read_node(root, "root")?;
+    let root = members.get("root").unwrap_or(&Value::Null);
     let mut ids = HashSet::new();
-    check_ids(&node, &mut ids)?;
-    Ok(node)
-}
-
-fn check_ids(node: &Node, ids: &mut HashSet<String>) -> Result<(), String> {
-    let id = match node {
-        Node::Card(card) => Some(&card.id),
-        Node::Box { id, .. } => Some(id),
-        Node::Cut { .. } => None,
-    };
-    if let Some(id) = id
-        && !ids.insert(id.clone())
-    {
-        return Err(format!("soksak: card {id} is stored twice"));
-    }
-    match node {
-        Node::Card(_) => Ok(()),
-        Node::Box { inner, .. } => check_ids(inner, ids),
-        Node::Cut { kids, .. } => kids.iter().try_for_each(|(_, kid)| check_ids(kid, ids)),
-    }
+    read_node(root, "root", &mut ids)
 }
 
 fn compact(value: &Value) -> String {
@@ -179,121 +177,141 @@ fn not_a_node(value: &Value) -> String {
     )
 }
 
+/// A px size of a card node: absent, or a finite number.
 fn size(value: Option<&Value>, node: &Value) -> Result<Option<f64>, String> {
     match value {
-        None | Some(Value::Null) => Ok(None),
+        None => Ok(None),
         Some(Value::Number(number)) => match number.as_f64() {
-            Some(px) if px.is_finite() && px >= 0.0 => Ok(Some(px)),
+            Some(px) if px.is_finite() => Ok(Some(px)),
             _ => Err(not_a_node(node)),
         },
         Some(_) => Err(not_a_node(node)),
     }
 }
 
-fn read_node(value: &Value, path: &str) -> Result<Node, String> {
+/// The form of a node: a card, a box or a cut with exactly the members of that form.
+enum Form {
+    Card,
+    Box,
+    Cut(Axis),
+}
+
+fn form(value: &Value) -> Result<Form, String> {
     let Value::Object(members) = value else {
         return Err(not_a_node(value));
     };
-    if let Some(id) = members.get("card") {
-        let Value::String(id) = id else {
-            return Err(not_a_node(value));
-        };
-        if members
-            .keys()
-            .any(|key| !matches!(key.as_str(), "card" | "data" | "fixed" | "width" | "height"))
-        {
+    let only = |allowed: &[&str]| members.keys().all(|key| allowed.contains(&key.as_str()));
+    if matches!(members.get("card"), Some(Value::String(_)))
+        && only(&["card", "data", "fixed", "width", "height"])
+    {
+        if !matches!(members.get("fixed"), None | Some(Value::Bool(_))) {
             return Err(not_a_node(value));
         }
-        let fixed = match members.get("fixed") {
-            None => false,
-            Some(Value::Bool(fixed)) => *fixed,
-            Some(_) => return Err(not_a_node(value)),
-        };
-        return Ok(Node::Card(Card {
-            id: id.clone(),
-            data: members.get("data").cloned(),
-            fixed,
-            width: size(members.get("width"), value)?,
-            height: size(members.get("height"), value)?,
-        }));
+        size(members.get("width"), value)?;
+        size(members.get("height"), value)?;
+        return Ok(Form::Card);
     }
-    if let Some(id) = members.get("box") {
-        let Value::String(id) = id else {
-            return Err(not_a_node(value));
-        };
-        if members
-            .keys()
-            .any(|key| !matches!(key.as_str(), "box" | "data" | "inner"))
-        {
-            return Err(not_a_node(value));
-        }
-        let Some(inner) = members.get("inner") else {
-            return Err(not_a_node(value));
-        };
-        let inner = read_node(inner, &format!("{path}.inner"))?;
-        return Ok(Node::Box {
-            id: id.clone(),
-            data: members.get("data").cloned(),
-            inner: Box::new(inner),
-        });
+    if matches!(members.get("box"), Some(Value::String(_)))
+        && members.contains_key("inner")
+        && only(&["box", "data", "inner"])
+    {
+        return Ok(Form::Box);
     }
-    if let Some(axis) = members.get("cut") {
-        let Some(axis) = axis.as_str().and_then(Axis::parse) else {
-            return Err(not_a_node(value));
-        };
-        if members
-            .keys()
-            .any(|key| !matches!(key.as_str(), "cut" | "kids"))
-        {
-            return Err(not_a_node(value));
-        }
-        let Some(Value::Array(items)) = members.get("kids") else {
-            return Err(not_a_node(value));
-        };
-        let not_canonical =
-            |reason: String| format!("soksak: the cut {path} is not canonical: {reason}");
-        if items.len() < 2 {
-            return Err(not_canonical(format!(
-                "it has {} kids, fewer than two",
-                items.len()
-            )));
-        }
-        let mut kids = Vec::new();
-        for (index, item) in items.iter().enumerate() {
-            let Value::Object(kid) = item else {
-                return Err(not_a_node(item));
-            };
-            let (Some(share), Some(node)) = (kid.get("share"), kid.get("node")) else {
-                return Err(not_a_node(item));
-            };
-            let Some(share) = share.as_f64() else {
-                return Err(not_canonical(format!(
-                    "kid {index} has the share {}",
-                    compact(share)
-                )));
-            };
-            if share.is_nan() || share <= 0.0 || !share.is_finite() {
-                return Err(not_canonical(format!(
-                    "kid {index} has the share {}",
-                    text(share)
-                )));
+    if let Some(axis) = members
+        .get("cut")
+        .and_then(Value::as_str)
+        .and_then(Axis::parse)
+        && only(&["cut", "kids"])
+        && let Some(Value::Array(kids)) = members.get("kids")
+    {
+        for kid in kids {
+            let fits = matches!(kid, Value::Object(kid)
+                if kid.keys().all(|key| key == "share" || key == "node")
+                    && kid.contains_key("node")
+                    && matches!(kid.get("share"), Some(Value::Number(_))));
+            if !fits {
+                return Err(not_a_node(value));
             }
-            let node = read_node(node, &format!("{path}.kids[{index}]"))?;
-            if let Node::Cut { axis: inner, .. } = &node
-                && *inner == axis
-            {
-                return Err(not_canonical(format!(
-                    "kid {index} is a cut along {}",
-                    axis.name()
-                )));
-            }
-            kids.push((share, node));
         }
-        let sum: f64 = kids.iter().map(|(share, _)| share).sum();
-        if (sum - 1.0).abs() > SHARE_SUM {
-            return Err(not_canonical(format!("the shares sum to {}", text(sum))));
-        }
-        return Ok(Node::Cut { axis, kids });
+        return Ok(Form::Cut(axis));
     }
     Err(not_a_node(value))
+}
+
+fn read_node(value: &Value, path: &str, ids: &mut HashSet<String>) -> Result<Node, String> {
+    let shape = form(value)?;
+    let members = value.as_object().cloned().unwrap_or_default();
+    let mut seen = |id: &str| -> Result<(), String> {
+        if id.is_empty() {
+            return Err("soksak: a card has no id".into());
+        }
+        if !ids.insert(id.to_string()) {
+            return Err(format!("soksak: card {id} is stored twice"));
+        }
+        Ok(())
+    };
+    match shape {
+        Form::Card => {
+            let id = members["card"].as_str().unwrap_or_default().to_string();
+            seen(&id)?;
+            Ok(Node::Card(Card {
+                id,
+                data: members.get("data").cloned(),
+                fixed: members
+                    .get("fixed")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+                width: size(members.get("width"), value)?,
+                height: size(members.get("height"), value)?,
+            }))
+        }
+        Form::Box => {
+            let id = members["box"].as_str().unwrap_or_default().to_string();
+            seen(&id)?;
+            let inner = read_node(&members["inner"], &format!("{path}.inner"), ids)?;
+            Ok(Node::Box {
+                id,
+                data: members.get("data").cloned(),
+                inner: Box::new(inner),
+            })
+        }
+        Form::Cut(axis) => {
+            let items = members["kids"].as_array().cloned().unwrap_or_default();
+            let not_canonical =
+                |reason: String| format!("soksak: the cut {path} is not canonical: {reason}");
+            if items.len() < 2 {
+                return Err(not_canonical("it has fewer than two kids".into()));
+            }
+            let mut sum = 0.0;
+            let mut shares = Vec::new();
+            for (index, item) in items.iter().enumerate() {
+                let share = item["share"].as_f64().unwrap_or(f64::NAN);
+                if !share.is_finite() || share <= 0.0 {
+                    return Err(not_canonical(format!(
+                        "the share of kid {index} is {}",
+                        text(share)
+                    )));
+                }
+                sum += share;
+                shares.push(share);
+            }
+            if (sum - 1.0).abs() > SHARE_SUM {
+                return Err(not_canonical(format!("its shares sum to {}", text(sum))));
+            }
+            let mut kids = Vec::new();
+            for (index, (item, share)) in items.iter().zip(shares).enumerate() {
+                let at = format!("{path}.{index}");
+                let kid = &item["node"];
+                if let Form::Cut(inner) = form(kid)?
+                    && inner == axis
+                {
+                    return Err(format!(
+                        "soksak: the cut {at} is not canonical: it is a cut along the axis of its cut"
+                    ));
+                }
+                kids.push((share, read_node(kid, &at, ids)?));
+            }
+            Ok(Node::Cut { axis, kids })
+        }
+    }
 }

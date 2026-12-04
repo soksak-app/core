@@ -6,7 +6,11 @@ mod support;
 use libtest_mimic::{Arguments, Failed, Trial};
 use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::layout::{
-    card_data, device_grid, head, outline, sidebars, spaces, state, stored, tree,
+    card_data, device_grid,
+    grid::{self, Grid},
+    head, outline, sidebars, spaces,
+    state::{self, Axis},
+    stored, tree,
 };
 use support::cases::{Case, CaseFile, List, load};
 
@@ -127,6 +131,15 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         }],
         &["plugins"],
         run_stored,
+    ),
+    (
+        "layout/grid.json",
+        &[List {
+            name: "cases",
+            fields: &["options", "state", "steps", "throws"],
+        }],
+        &[],
+        run_grid,
     ),
 ];
 
@@ -494,4 +507,228 @@ fn run_stored(file: &CaseFile, case: &Case) -> Result<(), String> {
         other => return Err(format!("unknown check {other:?}")),
     };
     expect("check", &case.fields, result)
+}
+
+fn rect_json(rect: outline::Rect) -> Value {
+    json!({"x": rect.x, "y": rect.y, "w": rect.w, "h": rect.h})
+}
+
+fn axis_of(value: &Value) -> Option<Axis> {
+    value.as_str().and_then(Axis::parse)
+}
+
+fn line_of(value: &Value) -> f64 {
+    value.as_f64().unwrap_or(f64::NAN)
+}
+
+/// Runs one call of a grid case: `get` and `set` read and write a property, any other call is the method of that
+/// name.
+fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value>, String> {
+    let arg = |i: usize| args.get(i).cloned().unwrap_or(Value::Null);
+    let id = |i: usize| {
+        args.get(i)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let some = |value: Value| Ok(Some(value));
+    match name {
+        "get" => match arg(0).as_str().unwrap_or_default() {
+            "gap" => some(json!(grid.gap())),
+            "minWidth" => some(json!(grid.min_width())),
+            "minHeight" => some(json!(grid.min_height())),
+            "grabSize" => some(json!(grid.grab_size())),
+            "snapDistance" => some(json!(grid.snap_distance())),
+            "snap" => some(json!(grid.snap())),
+            "frames" => some(json!(grid.frames())),
+            "width" => some(json!(grid.width())),
+            "height" => some(json!(grid.height())),
+            "cards" => some(Value::Array(
+                grid.cards().iter().map(|card| card.to_json()).collect(),
+            )),
+            other => Err(format!("unknown property {other}")),
+        },
+        "set" => {
+            let value = arg(1);
+            let px = value.as_f64().unwrap_or(f64::NAN);
+            match arg(0).as_str().unwrap_or_default() {
+                "gap" => grid.set_gap(px),
+                "minWidth" => grid.set_min_width(px),
+                "minHeight" => grid.set_min_height(px),
+                "grabSize" => grid.set_grab_size(px),
+                "snapDistance" => grid.set_snap_distance(px),
+                "snap" => grid.set_snap(value.as_str().unwrap_or_default()),
+                "frames" => grid.set_frames(&value)?,
+                other => return Err(format!("unknown property {other}")),
+            }
+            Ok(None)
+        }
+        "toJSON" => some(grid.to_json()),
+        "resize" => {
+            grid.resize(line_of(&arg(0)), line_of(&arg(1)));
+            Ok(None)
+        }
+        "rects" => some(Value::Object(
+            grid.rects()
+                .into_iter()
+                .map(|(id, rect)| (id, rect_json(rect)))
+                .collect(),
+        )),
+        "rect" => Ok(grid.rect(&id(0)).map(rect_json)),
+        "card" => Ok(grid.card(&id(0)).map(|card| card.to_json())),
+        "rules" => some(Value::Array(grid.rules())),
+        "dividers" => some(Value::Array(grid.dividers())),
+        "lines" => some(json!(
+            axis_of(&arg(0))
+                .map(|axis| grid.lines(axis))
+                .unwrap_or_default()
+        )),
+        "cardsCrossing" => some(Value::Array(match axis_of(&arg(0)) {
+            Some(axis) => grid
+                .cards_crossing(axis, arg(1).as_u64().unwrap_or(0) as usize)
+                .iter()
+                .map(|card| card.to_json())
+                .collect(),
+            None => Vec::new(),
+        })),
+        "hasBoundary" => {
+            some(json!(axis_of(&arg(0)).is_some_and(|axis| {
+                grid.has_boundary(axis, line_of(&arg(1)))
+            })))
+        }
+        "boundaryPos" => {
+            some(json!(axis_of(&arg(0)).map_or(0.0, |axis| {
+                grid.boundary_pos(axis, line_of(&arg(1)))
+            })))
+        }
+        "boundaryRange" => some(json!(axis_of(&arg(0)).map_or([0.0, 0.0], |axis| {
+            grid.boundary_range(axis, line_of(&arg(1)))
+        }))),
+        "moveBoundary" => some(json!(axis_of(&arg(0)).map_or(0.0, |axis| {
+            grid.move_boundary(
+                axis,
+                line_of(&arg(1)),
+                line_of(&arg(2)),
+                arg(3).as_bool().unwrap_or(true),
+            )
+        }))),
+        "centerBoundary" => {
+            some(json!(axis_of(&arg(0)).map_or(0.0, |axis| {
+                grid.center_boundary(axis, line_of(&arg(1)))
+            })))
+        }
+        "canClose" => some(json!(grid.can_close(&id(0)))),
+        "close" => some(json!(grid.close(&id(0)))),
+        "canSplit" => some(json!(grid.can_split(&id(0), axis_of(&arg(1))))),
+        "split" => grid
+            .split(&id(0), &plain(&arg(1)), &arg(2))
+            .map(|id| Some(json!(id))),
+        "splitToward" => grid
+            .split_toward(&id(0), &plain(&arg(1)), &arg(2))
+            .map(|id| Some(json!(id))),
+        "canMove" => some(json!(grid.can_move(&id(0), &id(1), &plain(&arg(2))))),
+        "move" => some(json!(grid.move_card(&id(0), &id(1), &plain(&arg(2))))),
+        "standings" => some(json!(
+            axis_of(&arg(0))
+                .map(|axis| grid.standings(axis))
+                .unwrap_or_default()
+        )),
+        "canInsertAt" => {
+            some(json!(axis_of(&arg(0)).is_some_and(|axis| {
+                grid.can_insert_at(axis, line_of(&arg(1)))
+            })))
+        }
+        "insertAt" => Ok(axis_of(&arg(0))
+            .and_then(|axis| grid.insert_at(axis, line_of(&arg(1)), &arg(2)))
+            .map(Value::String)),
+        "moveTo" => some(json!(axis_of(&arg(1)).is_some_and(|axis| grid.move_to(
+            &id(0),
+            axis,
+            line_of(&arg(2))
+        )))),
+        "setData" => some(json!(grid.set_data(&id(0), arg(1)))),
+        "setFixed" => some(json!(
+            grid.set_fixed(&id(0), arg(1).as_bool().unwrap_or(false))
+        )),
+        "setSize" => some(json!(grid.set_size(
+            &id(0),
+            axis_of(&arg(1)),
+            match arg(2) {
+                Value::Null => None,
+                other => Some(other.as_f64().unwrap_or(f64::NAN)),
+            }
+        ))),
+        "zoneAt" => Ok(grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2))),
+        "even" => grid.even().map(|_| None),
+        "arrange" => grid.arrange(&arg(0)).map(|done| Some(json!(done))),
+        "setHeads" => grid
+            .set_heads(arg(0).as_object().unwrap_or(&Map::new()))
+            .map(|_| None),
+        "headsAbove" => grid.heads_above(&id(0)).map(|px| Some(json!(px))),
+        "insert" => grid
+            .insert(
+                &grid::target_of(&arg(0)),
+                &plain(&arg(1)),
+                &grid::node_of(&arg(2))?,
+            )
+            .map(|id| Some(json!(id))),
+        "withdraw" => grid.withdraw(&id(0)).map(|node| Some(node.to_json())),
+        "exchange" => grid.exchange(&id(0), &id(1)).map(|_| None),
+        "group" => {
+            let init = arg(3);
+            grid.group(
+                &id(0),
+                &plain(&arg(1)),
+                &grid::node_of(&arg(2))?,
+                init.get("box").and_then(Value::as_str).unwrap_or_default(),
+                init.get("data").cloned(),
+                init.get("head").and_then(Value::as_f64).unwrap_or(f64::NAN),
+            )
+            .map(|_| None)
+        }
+        "unwrap" => grid.unwrap(&id(0)).map(|_| None),
+        "vacates" => some(json!(grid.vacates(
+            &id(0),
+            &grid::target_of(&arg(1)),
+            &plain(&arg(2))
+        ))),
+        "vacatedSlot" => {
+            let (target, side) = grid.vacated_slot(&id(0));
+            let target = if target.len() == 1 {
+                json!(target[0])
+            } else {
+                json!(target)
+            };
+            some(json!({"target": target, "side": side}))
+        }
+        other => Err(format!("unknown call {other}")),
+    }
+}
+
+/// The text of an argument as the layout reads a name: a string as it is, another value as its JSON text.
+fn plain(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    }
+}
+
+fn run_grid(_: &CaseFile, case: &Case) -> Result<(), String> {
+    let made = Grid::new(
+        case.fields.get("state"),
+        case.fields.get("options").unwrap_or(&Value::Null),
+    );
+    let mut grid = match (made, case.fields.get("throws")) {
+        (Err(error), Some(_)) => return expect("the construction", &case.fields, Err(error)),
+        (made, Some(_)) => {
+            return expect("the construction", &case.fields, made.map(|_| None));
+        }
+        (made, None) => made?,
+    };
+    for (i, step) in steps(case).into_iter().enumerate() {
+        let call = step["call"].as_str().unwrap_or_default().to_string();
+        let result = grid_call(&mut grid, &call, &arguments(&step));
+        expect(&format!("step {} {call}", i + 1), &step, result)?;
+    }
+    Ok(())
 }

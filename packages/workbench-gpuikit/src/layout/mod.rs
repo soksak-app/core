@@ -4,7 +4,10 @@
 //! shared cases of `docs/spec/cases/layout` run without a window.
 
 pub mod card_data;
+pub mod cuts;
 pub mod device_grid;
+pub mod geometry;
+pub mod grid;
 pub mod head;
 pub mod number;
 pub mod outline;
@@ -13,3 +16,4 @@ pub mod spaces;
 pub mod state;
 pub mod stored;
 pub mod tree;
+pub mod tree_arena;
