@@ -86,6 +86,8 @@ mod stall_sample;
 mod standard_error;
 #[path = "termination.rs"]
 mod termination;
+#[path = "titlebar.rs"]
+mod titlebar;
 #[path = "ui_thread.rs"]
 mod ui_thread;
 #[path = "unsupported.rs"]
@@ -222,13 +224,13 @@ impl Platform for Windows {
         unsupported::fullscreen(window, on, done)
     }
     fn titlebar_height(&self, window: Handle) -> Result<f64, String> {
-        unsupported::titlebar_height(window)
+        titlebar::titlebar_height(window)
     }
     fn set_titlebar_height(&self, window: Handle, height: f64) -> Result<(), String> {
-        unsupported::set_titlebar_height(window, height)
+        titlebar::set_titlebar_height(window, height)
     }
     fn window_controls(&self, window: Handle) -> Result<Frame, String> {
-        unsupported::window_controls(window)
+        titlebar::window_controls(window)
     }
     #[cfg(feature = "diagnostics")]
     fn window_numbers(&self, window: &Window) -> Result<Vec<isize>, String> {

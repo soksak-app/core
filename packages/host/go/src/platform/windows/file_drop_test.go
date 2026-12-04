@@ -19,7 +19,6 @@ import (
 
 var (
 	procSHCreateDataObject = shell32.NewProc("SHCreateDataObject")
-	procClientToScreen     = user32.NewProc("ClientToScreen")
 	procGlobalAlloc        = kernel32.NewProc("GlobalAlloc")
 	procGlobalLock         = kernel32.NewProc("GlobalLock")
 	procGlobalUnlock       = kernel32.NewProc("GlobalUnlock")

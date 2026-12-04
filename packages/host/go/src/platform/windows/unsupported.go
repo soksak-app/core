@@ -42,18 +42,6 @@ func (implementation) AnswerDialog(_ uint64, _ []string, _ bool, answered func(s
 	answered(unsupported("dialog answer").Error())
 }
 
-func (implementation) TitlebarHeight(platform.Window) (float64, error) {
-	return 0, unsupported("window title bar")
-}
-
-func (implementation) SetTitlebarHeight(platform.Window, float64) error {
-	return unsupported("window title bar")
-}
-
-func (implementation) WindowControls(platform.Window) (platform.Rect, error) {
-	return platform.Rect{}, unsupported("window controls")
-}
-
 func (implementation) WindowRefreshRate(platform.Window) (*int, error) {
 	return nil, unsupported("window refresh rate")
 }

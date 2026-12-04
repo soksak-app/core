@@ -547,6 +547,11 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
     if let Some(focus) = focus {
         responder["class"] = Value::from(class_name(focus)?);
     }
+    let mut controls = Vec::new();
+    if super::titlebar::has_buttons(window.0 as Handle) {
+        let (x, y, width, height) = super::titlebar::caption_buttons(window.0 as Handle)?;
+        controls.push(json!({"x": x, "y": y, "width": width, "height": height, "hidden": false}));
+    }
     let mut webviews = Vec::new();
     let mut main = 0u64;
     if let Ok(view) = super::webview::view_of(window.0 as Handle) {
@@ -580,7 +585,7 @@ fn facts_begin(window: HWND) -> Result<Value, String> {
         "sheet": null,
         "pageProcess": null,
         "pagelessProcesses": null,
-        "controls": [],
+        "controls": controls,
         "appDomWebviews": webviews.len(),
         "webviews": webviews,
         "nativeSurfaces": [],

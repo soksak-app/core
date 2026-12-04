@@ -44,18 +44,6 @@ pub fn answer_dialog(
     answered(missing("dialog answer"))
 }
 
-pub fn titlebar_height(_window: Handle) -> Result<f64, String> {
-    missing("window title bar")
-}
-
-pub fn set_titlebar_height(_window: Handle, _height: f64) -> Result<(), String> {
-    missing("window title bar")
-}
-
-pub fn window_controls(_window: Handle) -> Result<Frame, String> {
-    missing("window controls")
-}
-
 pub fn clipboard_read(_kind: &str) -> Result<ClipboardValue, String> {
     missing("clipboard read")
 }

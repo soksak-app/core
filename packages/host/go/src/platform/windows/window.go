@@ -646,6 +646,14 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		}
 		responder["class"] = class
 	}
+	controls := []any{}
+	if windowStyle(window)&wsCaption != 0 {
+		buttons, err := captionButtons(window)
+		if err != nil {
+			return nil, err
+		}
+		controls = append(controls, map[string]any{"x": buttons.X, "y": buttons.Y, "width": buttons.W, "height": buttons.H, "hidden": false})
+	}
 	webviews := []any{}
 	main := uint64(0)
 	if view, err := mainWebviewOf(platform.Window(window)); err == nil {
@@ -679,7 +687,7 @@ func windowFactsBegin(window uintptr) (map[string]any, error) {
 		"sheet":                 nil,
 		"pageProcess":           nil,
 		"pagelessProcesses":     nil,
-		"controls":              []any{},
+		"controls":              controls,
 		"webviews":              webviews,
 		"nativeSurfaces":        []any{},
 		"appDomWebviews":        len(webviews),

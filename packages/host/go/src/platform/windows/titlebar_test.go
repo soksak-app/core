@@ -1,0 +1,130 @@
+//go:build windows
+
+package windows
+
+import (
+	"math"
+	"testing"
+	"unsafe"
+
+	"github.com/soksak-app/core/packages/host/go/src/platform"
+)
+
+const wsPopup = 0x80000000
+
+// popupWindow is a test window without a caption at the frame, in pixels, that the test gives.
+func popupWindow(t *testing.T, frame rect) uintptr {
+	t.Helper()
+	window := testWindow(t)
+	procSetWindowLongPtrW.Call(window, gwlStyle, wsPopup)
+	if moved, _, err := procSetWindowPos.Call(window, 0, uintptr(frame.left), uintptr(frame.top), uintptr(frame.right-frame.left),
+		uintptr(frame.bottom-frame.top), swpNoZOrder|swpNoActivate|swpFrameChanged); moved == 0 {
+		t.Fatalf("the test window was not placed: %v", err)
+	}
+	return window
+}
+
+// screenPixel is the lParam of a hit test at the screen point (x, y).
+func screenPixel(x, y int32) uintptr {
+	return uintptr(uint16(int16(x))) | uintptr(uint16(int16(y)))<<16
+}
+
+// contract: platform.windows.titlebar.page-sets-the-height
+func TestTheTitlebarRefusesAHeightOutsideItsRange(t *testing.T) {
+	window := testWindow(t)
+	for _, height := range []float64{31, 201, math.NaN(), math.Inf(1)} {
+		err := (implementation{}).SetTitlebarHeight(platform.Window(window), height)
+		if err == nil || err.Error() != "title bar height must be a finite number from 32 through 200 points" {
+			t.Fatalf("height %v: error %v", height, err)
+		}
+	}
+}
+
+// contract: platform.windows.titlebar.page-sets-the-height
+func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
+	window := testWindow(t)
+	before, err := (implementation{}).TitlebarHeight(platform.Window(window))
+	if err != nil || before <= 0 {
+		t.Fatalf("the caption of the system: %v, %v", before, err)
+	}
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 48); err != nil {
+		t.Fatal(err)
+	}
+	if height, err := (implementation{}).TitlebarHeight(platform.Window(window)); err != nil || height != 48 {
+		t.Fatalf("title bar %v, %v, want 48", height, err)
+	}
+	frame, err := windowRect(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var client rect
+	procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client)))
+	if client.right != frame.right-frame.left || client.bottom != frame.bottom-frame.top {
+		t.Fatalf("client %+v, want the whole window %+v", client, frame)
+	}
+	scale, err := windowScale(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := int32(math.Round(48 * scale))
+	middle := (frame.left + frame.right) / 2
+	border := frameThickness(window)
+	for _, hit := range []struct {
+		x, y int32
+		want uintptr
+	}{
+		{middle, frame.top + row/2, htCaption},
+		{middle, frame.top + row + 4, htClient},
+		{frame.left, frame.top + row + 4, htLeft},
+		{frame.right - 1, frame.bottom - 1, htBottomRight},
+		{middle, frame.top + border/2, htTop},
+	} {
+		// The hit test of a point that no caption button holds; DwmDefWindowProc answers the points of the buttons.
+		if got, _, _ := procSendMessageW.Call(window, wmNcHitTest, 0, screenPixel(hit.x, hit.y)); got != hit.want {
+			t.Errorf("hit test at %d, %d: %d, want %d", hit.x, hit.y, got, hit.want)
+		}
+	}
+}
+
+// contract: platform.windows.titlebar.controls-are-the-system-buttons
+func TestTheControlsAreTheCaptionButtonsOfTheSystem(t *testing.T) {
+	window := transparentShownWindow(t)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(window), 40); err != nil {
+		t.Fatal(err)
+	}
+	controls, err := (implementation{}).WindowControls(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	width, _, err := contentSize(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if controls.W <= 0 || controls.H <= 0 || controls.X+controls.W > width+1 || controls.X < width/2 {
+		t.Fatalf("controls %+v in a window %v wide, want the buttons at its right end", controls, width)
+	}
+}
+
+// contract: platform.windows.titlebar.full-screen-and-no-caption
+func TestAWindowInFullScreenKeepsNoTitlebar(t *testing.T) {
+	probe := testWindow(t)
+	// default: MonitorFromWindow with MONITOR_DEFAULTTOPRIMARY answers a monitor for every window.
+	monitor, _, _ := procMonitorFromWindow.Call(probe, monitorDefaultToPrimary)
+	info := monitorInfo{size: uint32(unsafe.Sizeof(monitorInfo{}))}
+	procGetMonitorInfoW.Call(monitor, uintptr(unsafe.Pointer(&info)))
+	full := popupWindow(t, info.monitor)
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(full), 40); err != nil {
+		t.Fatal(err)
+	}
+	if height, err := (implementation{}).TitlebarHeight(platform.Window(full)); err != nil || height != 0 {
+		t.Fatalf("title bar %v, %v of a window in full screen, want 0", height, err)
+	}
+	small := popupWindow(t, rect{info.monitor.left, info.monitor.top, info.monitor.left + 100, info.monitor.top + 100})
+	want := "the window has no standard buttons or content view for a title bar"
+	if err := (implementation{}).SetTitlebarHeight(platform.Window(small), 40); err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+	if _, err := (implementation{}).TitlebarHeight(platform.Window(small)); err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
