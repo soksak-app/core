@@ -888,12 +888,6 @@ static void scrollTargetPresented(const char *failure, void *context) {
 
 static void scrollThen(pointerState *pointer, GtkWindow *window, double x, double y, double deltaX, double deltaY,
     WebKitWebView *target, sp_input_done done, void *context) {
-    // A window that is minimized or not shown presents nothing until it shows, so its scroll is not received in its turn.
-    if (!sp_input_window_shown(window)) {
-        sp_log_error("input", "the window is not shown, so the scroll target presents nothing until it shows");
-        done(context, SP_INPUT_UNRECEIVED, NULL, NULL);
-        return;
-    }
     scrollWait *wait = g_new0(scrollWait, 1);
     *wait = (scrollWait){.pointer = pointer, .window = g_object_ref(window), .x = x, .y = y, .deltaX = deltaX, .deltaY = deltaY,
         .target = g_object_ref(target), .references = 2, .done = done, .context = context};
@@ -914,6 +908,14 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
         return;
     }
     GtkWindow *window = GTK_WINDOW(handle);
+    // A window that is minimized or not shown presents nothing until it shows, so its scroll is not received in its turn. GTK
+    // unmaps the windows of the widgets of a hidden window, so the point of a hidden window holds no web view, and the window is
+    // judged before the search for the web view.
+    if (phase == 4 && !sp_input_window_shown(window)) {
+        sp_log_error("input", "the window is not shown, so the scroll target presents nothing until it shows");
+        done(context, SP_INPUT_UNRECEIVED, NULL, NULL);
+        return;
+    }
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
     int originX = 0, originY = 0;
     double localX, localY;

@@ -1,8 +1,9 @@
 // Pointer input that the library makes in the process reaches the page of a WebKitGTK web view as trusted events at the named
 // points, without the X server: a move, a press and a release, a drag, a double click and a scroll
-// (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it answers SP_INPUT_UNRECEIVED and
-// writes its reason to the application log. In a GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view
-// of the gpuikit host, the points are window coordinates of the top-level window (docs/spec/hosts.md#linux-state).
+// (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it, and a scroll whose web view ends
+// during its wait or whose window is not shown, answer SP_INPUT_UNRECEIVED and write the reason to the application log. In a
+// GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view of the gpuikit host, the points are window
+// coordinates of the top-level window (docs/spec/hosts.md#linux-state).
 #include "host_api_input.h"
 #include "host_api_webview.h"
 #include "support/event_wait.h"
@@ -320,6 +321,22 @@ int main(int argc, char **argv) {
               scrolled);
         g_free(scrolled);
     }
+    // A scroll waits for the presentation update of its web view, and an end of the web view during the wait answers that the
+    // document did not receive it, with a record of the end.
+    int expectedScroll = answers + 1;
+    injectPointer((uintptr_t)fresh->window, strdup("main"), 100, 100, 4, 0, 0, 120, 1, 7);
+    webkit_web_view_terminate_web_process(fresh->view);
+    eventWait("the answer of the scroll whose web process ended", answered, &expectedScroll);
+    check(lastResult == SP_INPUT_UNRECEIVED, "a scroll whose web process ends during its wait answers that its document did not "
+          "receive it", NULL);
+    check(unreceivedLogged("the scroll target did not present before", "the web process of the web view was terminated by the API"),
+          "the scroll whose web process ended during its wait writes the end to the application log", NULL);
+    // A window that is not shown presents nothing until it shows, so its scroll is not received in its turn.
+    gtk_widget_hide(GTK_WIDGET(fresh->window));
+    check(inject(fresh, 100, 100, 4, 0, 120, 1) == SP_INPUT_UNRECEIVED,
+          "a scroll into a window that is not shown answers that its document did not receive it", NULL);
+    check(unreceivedLogged("the window is not shown", "the scroll target presents nothing until it shows"),
+          "the scroll into a window that is not shown writes its reason to the application log", NULL);
     inputPageClose(fresh);
     mainWindowEnd();
     XDestroyWindow(framework, top);
