@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-205: Linux activity observer는 foreign top-level window의 focus를 판정한다.
+- F1798-206: `launcher_test`는 launcher가 만든 application의 activation을 다룬다.
+- F1798-187: 검사가 Linux Go binding을 C 선언과 대조한다.
+- F1798-188: host file 검사에서 각 host file이 counterpart를 가진다.
 - F1798-211: process identity 명세는 version의 출처를 가리킨다.
 - F1798-212: native modal 명세는 Wails의 Linux web view를 쓴다.
 - F1798-215: Go host는 Linux arm64용으로 빌드된다.
