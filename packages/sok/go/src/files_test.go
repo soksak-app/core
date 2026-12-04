@@ -7,7 +7,22 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+	"unicode"
+	"unicode/utf8"
 )
+
+// systemReason is the reason that the contract states for the system error of err: the text of the system with a lowercase first
+// letter.
+func systemReason(t *testing.T, err error) string {
+	t.Helper()
+	var errno syscall.Errno
+	if !errors.As(err, &errno) {
+		t.Fatalf("%v is no error of the system", err)
+	}
+	text := errno.Error()
+	first, size := utf8.DecodeRuneInString(text)
+	return string(unicode.ToLower(first)) + text[size:]
+}
 
 // A failed file operation is written as "<path>: <reason>" with the reason of the operating system, and the wrapped error
 // still answers errors.Is.
@@ -16,7 +31,7 @@ func TestAFileErrorNamesThePathAndTheReasonOfTheSystem(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing.json")
 	_, err := os.ReadFile(missing)
 	wrapped := fileError(missing, err)
-	if want := missing + ": no such file or directory"; wrapped.Error() != want {
+	if want := missing + ": " + systemReason(t, err); wrapped.Error() != want {
 		t.Fatalf("fileError = %q, want %q", wrapped, want)
 	}
 	if !errors.Is(wrapped, fs.ErrNotExist) {

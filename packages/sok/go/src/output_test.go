@@ -125,8 +125,11 @@ func TestAJSONFileIsReadOrRefusedWithItsPath(t *testing.T) {
 	if _, err := readJSONFile(folder, "broken.json"); err == nil || !strings.HasPrefix(err.Error(), filepath.Join(folder, "broken.json")+" is not valid JSON: ") {
 		t.Fatalf("readJSONFile of broken JSON = %v", err)
 	}
-	if _, err := readJSONFile(folder, "missing.json"); err == nil || err.Error() != filepath.Join(folder, "missing.json")+": no such file or directory" {
-		t.Fatalf("readJSONFile of a missing file = %v", err)
+	// The refusal is the file error of the read, with the reason that the system gives for the missing file.
+	missing := filepath.Join(folder, "missing.json")
+	_, readErr := os.ReadFile(missing)
+	if _, err := readJSONFile(folder, "missing.json"); err == nil || readErr == nil || err.Error() != fileError(missing, readErr).Error() {
+		t.Fatalf("readJSONFile of a missing file = %v; want the file error of %v", err, readErr)
 	}
 }
 

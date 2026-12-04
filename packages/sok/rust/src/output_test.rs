@@ -121,13 +121,10 @@ fn a_json_file_is_read_or_refused_with_its_path() {
         "read_json_file error {broken:?}"
     );
     let missing = read_json_file(folder.path(), "missing.json").expect_err("missing file");
-    assert_eq!(
-        missing,
-        format!(
-            "{}: no such file or directory",
-            folder.path().join("missing.json").display()
-        )
-    );
+    // The refusal is the file error of the read, with the reason that the system gives for the missing file.
+    let path = folder.path().join("missing.json");
+    let error = std::fs::read(&path).expect_err("the file is missing");
+    assert_eq!(missing, crate::files::file_error(path.display(), &error));
 }
 
 // A result is written with two-space indentation and a final line feed, and &, < and > of a path are written unchanged.
