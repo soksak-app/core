@@ -140,6 +140,7 @@ var eventClasses = map[string]Class{
 	"native.surface.keys_delivered":          ClassInput,
 	"native.surface.keys_dropped":            ClassInput,
 	"native.webview.input":                   ClassLifecycle,
+	"native.webview.page_focus_refused":      ClassInput,
 	"native.webview.process_ended":           ClassLifecycle,
 	"native.window_server.modifications":     ClassLifecycle,
 	"native.window.deminiaturized":           ClassLifecycle,

@@ -22,6 +22,7 @@
 #include "input_press_context.h"
 #include "surface_layout_linux.h"
 #include "webview_geometry.h"
+#include "webview_input.h"
 #include "window_facts.h"
 
 // One key that waits: the event and the function that gives it to its window.
@@ -404,7 +405,7 @@ static void focusWorkbenchNow(GtkWindow *window) {
         sp_log_error("workbench keyboard", "the window has no widget of the workbench that takes the keyboard");
         return;
     }
-    gtk_widget_grab_focus(target);
+    sp_widget_take_focus(target);
     if (gtk_window_get_focus(window) != target) {
         char text[128];
         snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));
@@ -519,7 +520,7 @@ bool sp_window_focus_webview(void *view, char **error) {
         *error = strdup("the web view is not in a shown window");
         return false;
     }
-    gtk_widget_grab_focus(widget);
+    sp_widget_take_focus(widget);
     GtkWidget *focus = gtk_window_get_focus(GTK_WINDOW(top));
     if (focus != widget) {
         char text[160];

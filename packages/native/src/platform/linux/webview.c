@@ -423,11 +423,17 @@ static const char *createNative(nativeCall *call) {
     }
     // A press or a release into the page of the view answers after the document received it, as in the main page
     // (docs/spec/exposure.md#methods).
+    // The page of the view does not give the view the keyboard by itself, as on macOS.
     char *refused = webviewInputRegister(view);
+    char *pageFocus = NULL;
     const char *failure = NULL;
     if (refused) {
         g_free(refused);
         failure = "the native web view takes no input registration";
+    } else if (!sp_webview_ignore_page_focus(view, &pageFocus)) {
+        free(pageFocus);
+        webviewInputUnregister(view);
+        failure = "the page focus of the native web view stays allowed";
     } else if (!sp_composition_add_view(composition, view, &failure)) {
         webviewInputUnregister(view);
     }

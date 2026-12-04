@@ -24,6 +24,9 @@ unsafe extern "C" {
     fn gtk_container_child_get(container: *mut c_void, child: *mut c_void, first: *const c_char, ...);
     fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
     fn gtk_widget_get_window(widget: *mut c_void) -> *mut c_void;
+    fn gtk_entry_new() -> *mut c_void;
+    fn gtk_label_new(text: *const c_char) -> *mut c_void;
+    fn gtk_widget_grab_focus(widget: *mut c_void);
     fn gdk_window_get_parent(window: *mut c_void) -> *mut c_void;
     fn gdk_window_peek_children(window: *mut c_void) -> *mut GList;
 }
@@ -395,4 +398,54 @@ pub fn the_host_rounds_the_corners_of_a_web_view() -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// The host keeps the page of a web view from giving the web view the keyboard: a focus of the web view outside an input event,
+/// the way WebKitGTK focuses a web view for its page, leaves the keyboard where it is. A handle that is no web view is refused.
+pub fn the_host_ignores_the_page_focus_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the entry and the web view, and the window destroys them with
+    // itself.
+    let (entry, view) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let entry = gtk_entry_new();
+        gtk_container_add(fixed, entry);
+        gtk_widget_show(entry);
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, view);
+        gtk_widget_show(view);
+        gtk_widget_grab_focus(entry);
+        (entry, view)
+    };
+    let ignored = platform.ignore_page_focus(&platform_webview(view, handle));
+    // SAFETY: view is a widget of the window, and GTK runs on this thread.
+    let focus = unsafe {
+        gtk_widget_grab_focus(view);
+        gtk_window_get_focus(handle)
+    };
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let label = unsafe { g_object_ref_sink(gtk_label_new(c"label".as_ptr())) };
+    let refused = platform.ignore_page_focus(&platform_webview(label, std::ptr::null_mut()));
+    drop(window);
+    // SAFETY: label and context hold the references of the test, and no web view of the context is left after the destroy.
+    unsafe {
+        gtk_widget_destroy(label);
+        g_object_unref(label);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    if !ignored? {
+        return Err("the host reports that the page focus of the web view is not ignored".into());
+    }
+    if focus != entry {
+        return Err("a focus of the web view outside an input event moved the keyboard of the window".into());
+    }
+    match refused {
+        Err(reason) if reason == "the page focus names no web view" => Ok(()),
+        other => Err(format!("a handle that is no web view answered {other:?}")),
+    }
 }

@@ -26,6 +26,7 @@ unsafe extern "C" {
     ) -> bool;
     fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
+    fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -177,6 +178,15 @@ pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), Strin
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let rounded = unsafe { sp_webview_round_corners(webview.inner(), radius, &mut error) };
     answer(rounded, error, "sp_webview_round_corners")
+}
+
+/// Keeps the page of a web view from giving the web view the keyboard of its window (sp_webview_ignore_page_focus), and returns
+/// true, as the macOS module does when WebKit takes the request. Call it on the main thread.
+pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let ignored = unsafe { sp_webview_ignore_page_focus(webview.inner(), &mut error) };
+    answer(ignored, error, "sp_webview_ignore_page_focus").map(|()| true)
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library

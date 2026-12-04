@@ -235,6 +235,13 @@ int main(int argc, char **argv) {
     check(hitView(window.window, 60, 70) == (gint64)(uintptr_t)first, "the hit test finds the view", NULL);
     check(hitView(window.window, 20, 70) == (gint64)(uintptr_t)window.webview, "the hit test beside the view finds the main page",
           NULL);
+    // The page of a modal does not give the modal the keyboard by itself: WebKitGTK focuses a web view for its page with
+    // gtk_widget_grab_focus outside an input event, as this call does.
+    GtkWidget *keyboardBefore = gtk_window_get_focus(window.window);
+    gtk_widget_grab_focus(GTK_WIDGET(first));
+    check(gtk_window_get_focus(window.window) == keyboardBefore &&
+              testRecordFind("native.webview.page_focus_refused", NULL, NULL) != NULL,
+          "a focus of the modal outside an input event leaves the keyboard where it is", NULL);
     // The corner radius of a modal clips its drawing, so the main page shows in its corners.
     mainWindowWaitPixel(window.window, 60, 70, 0xff0000, "the modal shows its page");
     unsigned long page = mainWindowPixel(window.window, 20, 70);

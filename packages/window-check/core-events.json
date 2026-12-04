@@ -6758,6 +6758,18 @@
         ]
       },
       "description": "An input registration of a web view changed phase: registered when the registration is attached to the web view, ended when the registration is unregistered (it is still alive), and released when its last reference is dropped. phase is the name of the phase, view is the address of the web view that identifies its records, and count is the number of live input registrations after the phase."
+    },
+    "native.webview.page_focus_refused": {
+      "layer": "native",
+      "class": "input",
+      "level": "debug",
+      "fields": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "required": []
+      },
+      "description": "On Linux, a web view whose page focus is ignored refused a focus that came neither from an input event nor from the library, such as the focus that its page asks for through WebKit; the keyboard of the window stayed where it was."
     }
   },
   "budget": {

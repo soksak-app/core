@@ -23,10 +23,6 @@ pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }
 
-pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {
-    missing("webview focus isolation")
-}
-
 pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
     missing("webview input unregistration")
 }

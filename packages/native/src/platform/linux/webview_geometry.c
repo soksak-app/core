@@ -10,6 +10,7 @@
 #include "image_region_linux.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
+#include "webview_input.h"
 #include "window_objects_linux.h"
 
 // X11 gives a window a width and a height of 16 bits, so this rectangle holds every point of a window; a region that leaves
@@ -349,7 +350,7 @@ GtkWidget *sp_webview_window_composition(WebKitWebView *main, const char **failu
         gtk_widget_get_preferred_size(overlay, &minimum, NULL);
         gtk_widget_size_allocate(overlay, &allocation);
     }
-    if (focused) gtk_widget_grab_focus(view);
+    if (focused) sp_widget_take_focus(view);
     return overlay;
 }
 
@@ -548,7 +549,7 @@ void sp_surface_focus_for_region(void *surface) {
 // Gives the keyboard of the window of the surface host widget to target and writes a refusal of GTK to the application log.
 static void grabKeyboard(GtkWidget *widget, GtkWidget *target) {
     GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(widget));
-    gtk_widget_grab_focus(target);
+    sp_widget_take_focus(target);
     if (gtk_window_get_focus(window) != target) {
         char text[128];
         snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));

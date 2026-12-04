@@ -769,7 +769,7 @@ impl Platform for Linux {
         unsupported::unregister_input(view)
     }
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String> {
-        unsupported::ignore_page_focus(view)
+        webview::ignore_page_focus(view)
     }
     fn watch_input(
         &self,

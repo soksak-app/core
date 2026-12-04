@@ -20,6 +20,19 @@ char *webviewInputRegister(WebKitWebView *view);
 void webviewInputUnregister(WebKitWebView *view);
 bool webviewInputRegistered(WebKitWebView *view);
 
+// Main thread only. Keeps the page of view from giving view the keyboard of its window, and returns true, or returns false and sets
+// *error to the reason, which the caller frees with free, for a handle that is no web view. WebKitGTK gives a web view the keyboard
+// through gtk_widget_grab_focus of the web view: for a person's press of the web view, and for its page through its UI client
+// (WebKitUIClient::focus and takeFocus), as when the opener of the page calls focus() of its window. The refusal stops the emission
+// of grab-focus of the web view before its class handler runs, unless GTK dispatches an input event of a person or of the injection
+// of the library (gtk_get_current_event) or the library itself gives the keyboard (sp_widget_take_focus), and records
+// native.webview.page_focus_refused. A second call changes nothing.
+bool sp_webview_ignore_page_focus(void *view, char **error);
+
+// Main thread only. Gives the keyboard of the window of widget to widget (gtk_widget_grab_focus), also when widget is a web view
+// whose page focus is ignored. Every move of the keyboard that the library makes goes through it.
+void sp_widget_take_focus(GtkWidget *widget);
+
 // Main thread only. Ends the registration and the waits of view as its destroy does, with the end "the web view was closed". The close
 // of a document view calls it in the turn of the close, also when the page of the view stays until the loads of the views of its
 // process end (document_view.h).

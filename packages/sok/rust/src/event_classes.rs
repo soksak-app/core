@@ -182,6 +182,7 @@ pub fn class_of(name: &str) -> Option<Class> {
         "native.surface.keys_delivered" => Some(Class::Input),
         "native.surface.keys_dropped" => Some(Class::Input),
         "native.webview.input" => Some(Class::Lifecycle),
+        "native.webview.page_focus_refused" => Some(Class::Input),
         "native.webview.process_ended" => Some(Class::Lifecycle),
         "native.window_server.modifications" => Some(Class::Lifecycle),
         "native.window.deminiaturized" => Some(Class::Lifecycle),
