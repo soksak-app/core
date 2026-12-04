@@ -169,6 +169,12 @@ bool sp_webview_raise(void *view, char **error);
 // (sp_composition_view_radius); 0 draws square corners. The radius changes no point where the view takes the pointer.
 bool sp_webview_round_corners(void *view, double radius, char **error);
 
+// With render, keeps view rendering while other windows cover its window; without, ends that request. WebKitGTK has no occlusion
+// detection: it renders a web view while the view is mapped, on a monitor, not minimized and not suspended
+// (webkitWebViewBaseUpdateVisibility), so a covered view renders in either case and the request changes nothing. A view that is
+// hidden or whose window is minimized renders nothing in either case.
+bool sp_webview_render_occluded(void *view, bool render, char **error);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 

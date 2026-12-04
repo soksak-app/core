@@ -1009,6 +1009,12 @@ bool sp_webview_raise(void *view, char **error) {
     return true;
 }
 
+bool sp_webview_render_occluded(void *view, bool render, char **error) {
+    (void)render;
+    if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the rendering while occluded names no web view");
+    return true;
+}
+
 bool sp_webview_round_corners(void *view, double radius, char **error) {
     if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the corner radius names no web view");
     if (!(isfinite(radius) && radius >= 0)) return refuse(error, "the corner radius is not a finite number of at least 0");

@@ -349,7 +349,7 @@ impl Platform for Linux {
         webview::place(view, x, y, w, h)
     }
     fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String> {
-        unsupported::render_occluded(view, render)
+        webview::render_occluded(view, render)
     }
     fn create_surface(&self, window: Handle) -> Result<Handle, String> {
         webview::create_surface(window)

@@ -11,10 +11,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-pub fn render_occluded(_view: &PlatformWebview, _render: bool) -> Result<(), String> {
-    missing("webview rendering while occluded")
-}
-
 pub fn sample_threads(_path: &std::path::Path) -> Result<(), String> {
     missing("thread sampling")
 }

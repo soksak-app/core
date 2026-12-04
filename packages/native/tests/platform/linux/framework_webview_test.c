@@ -1,7 +1,8 @@
 // The web views of a framework on Linux (webview_geometry.h): a web view that Tauri puts in a GtkFixed with a GdkWindow of its own
 // and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view, rise above
-// the web views beside them and draw with round corners, and a handle that is no web view, a frame that is no rectangle, a radius
-// that is no finite number of at least 0 and a web view in another container are refused with their reason.
+// the web views beside them, draw with round corners and render while a window covers their window, and a handle that is no web
+// view, a frame that is no rectangle, a radius that is no finite number of at least 0 and a web view in another container are refused
+// with their reason.
 #include "host_api_webview.h"
 #include "webview_geometry.h"
 #include "support/event_wait.h"
@@ -37,6 +38,25 @@ static bool refusedWith(bool answered, char *error, const char *reason) {
     free(error);
     return refused;
 }
+
+// The number that the page of the web view writes to its title at each of its animation frames, or -1 before the first.
+static long frameCount(WebKitWebView *view) {
+    const char *title = webkit_web_view_get_title(view);
+    return title && title[0] != '\0' ? strtol(title, NULL, 10) : -1;
+}
+
+typedef struct {
+    WebKitWebView *view;
+    long after;
+} framesWait;
+
+// Whether the page drew 3 animation frames after the count of the wait, a count that only a page that renders reaches.
+static bool framesDrawn(void *context) {
+    framesWait *wait = context;
+    return frameCount(wait->view) >= wait->after + 3;
+}
+
+static bool mapped(void *widget) { return gtk_widget_get_mapped(widget); }
 
 static bool loaded(void *view) { return !webkit_web_view_is_loading(view) && webkit_web_view_get_uri(view) != NULL; }
 
@@ -144,6 +164,31 @@ int main(int argc, char **argv) {
     free(error);
     mainWindowWaitPixel(window.window, 41, 61, red, "the radius 0 draws square corners");
 
+    // WebKitGTK renders a mapped web view of a window that another window covers, so the request to render while occluded holds
+    // without a change, and the request to end it changes nothing either.
+    error = NULL;
+    check(sp_webview_render_occluded(view, true, &error), "the web view renders while its window is occluded", error);
+    free(error);
+    webkit_web_view_evaluate_javascript(WEBKIT_WEB_VIEW(view),
+        "(function frame(count) { document.title = String(count); requestAnimationFrame(() => frame(count + 1)); })(0); 0", -1, NULL,
+        NULL, NULL, NULL, NULL);
+    framesWait started = {WEBKIT_WEB_VIEW(view), -1};
+    eventWait("the page draws animation frames", framesDrawn, &started);
+    GtkWidget *cover = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_window_set_default_size(GTK_WINDOW(cover), 400, 320);
+    gtk_window_move(GTK_WINDOW(cover), 0, 0);
+    gtk_widget_show(cover);
+    eventWait("the cover window is mapped", mapped, cover);
+    XSync(GDK_WINDOW_XDISPLAY(gtk_widget_get_window(cover)), False);
+    check(mainWindowPixel(window.window, 45, 65) != red, "the cover window covers the web view", NULL);
+    framesWait covered = {WEBKIT_WEB_VIEW(view), frameCount(WEBKIT_WEB_VIEW(view))};
+    eventWait("the covered page draws animation frames", framesDrawn, &covered);
+    check(true, "the page of a covered web view draws its animation frames", NULL);
+    gtk_widget_destroy(cover);
+    error = NULL;
+    check(sp_webview_render_occluded(view, false, &error), "the end of the rendering while occluded is taken", error);
+    free(error);
+
     error = NULL;
     bool answered = sp_webview_place(view, 0, 0, NAN, 10, &error);
     check(refusedWith(answered, error, "the frame of the web view is no rectangle"), "a frame that is no rectangle is refused", NULL);
@@ -162,6 +207,10 @@ int main(int argc, char **argv) {
     answered = sp_webview_round_corners(view, -1, &error);
     check(refusedWith(answered, error, "the corner radius is not a finite number of at least 0"), "a negative radius is refused",
           NULL);
+    error = NULL;
+    answered = sp_webview_render_occluded(label, true, &error);
+    check(refusedWith(answered, error, "the rendering while occluded names no web view"),
+          "a rendering while occluded of a handle that is no web view is refused", NULL);
     g_object_unref(label);
 
     // A web view in another container, here the box of a window, is refused.

@@ -490,3 +490,40 @@ pub fn the_host_ends_the_input_registration_of_a_web_view() -> Result<(), String
     }
     Ok(())
 }
+
+/// The host takes the request that a web view render while its window is occluded, and its end, and refuses a handle that is no
+/// web view.
+pub fn the_host_renders_a_web_view_while_occluded() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let webview = platform_webview(view, handle);
+    let rendered = platform.render_occluded(&webview, true);
+    let ended = platform.render_occluded(&webview, false);
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let label = unsafe { g_object_ref_sink(gtk_label_new(c"label".as_ptr())) };
+    let refused = platform.render_occluded(&platform_webview(label, std::ptr::null_mut()), true);
+    drop(window);
+    // SAFETY: label and context hold the references of the test, and no web view of the context is left after the destroy.
+    unsafe {
+        gtk_widget_destroy(label);
+        g_object_unref(label);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    rendered?;
+    ended?;
+    match refused {
+        Err(reason) if reason == "the rendering while occluded names no web view" => Ok(()),
+        other => Err(format!("a handle that is no web view answered {other:?}")),
+    }
+}

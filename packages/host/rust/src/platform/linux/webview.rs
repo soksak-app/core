@@ -28,6 +28,7 @@ unsafe extern "C" {
     fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
     fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn webviewInputUnregister(view: *mut c_void);
+    fn sp_webview_render_occluded(view: *mut c_void, render: bool, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -179,6 +180,15 @@ pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), Strin
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let rounded = unsafe { sp_webview_round_corners(webview.inner(), radius, &mut error) };
     answer(rounded, error, "sp_webview_round_corners")
+}
+
+/// With render, keeps a web view rendering while other windows cover its window; without, ends that request
+/// (sp_webview_render_occluded). Call it on the main thread.
+pub fn render_occluded(webview: &PlatformWebview, render: bool) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let taken = unsafe { sp_webview_render_occluded(webview.inner(), render, &mut error) };
+    answer(taken, error, "sp_webview_render_occluded")
 }
 
 /// Keeps the page of a web view from giving the web view the keyboard of its window (sp_webview_ignore_page_focus), and returns
