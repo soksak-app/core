@@ -250,6 +250,14 @@ The [memory saver](plugins.md#memory-saver) of the main page has these entries.
 - Command `core.tab.menu {tab, x, y}` opens the tab context menu in the selection layer at `x` and `y` of the window; a right click on a tab button runs it when the menu has an item. It fails with -32602 for an unknown tab and with `tab <id> has no menu items` for a tab that can never be unloaded.
 - The tab context menu item with the element name `core.tab.menu-keep` is picked through the binder with `core.picker.pick` and runs `core.tab.keep` with the toggled mark; it is `active` in `core.picker` while `kept` is in the reasons of `core.tab.memory`, and is absent for a tab that can never be unloaded. Its name has the prefix `core.` like every element name that core declares, because the exposure check reads only names with that prefix.
 
+## Tab actions
+
+The [tab actions](plugins.md#tab-actions) that plugins declare have these entries in the main page and in the mygo workbench.
+
+- Command `core.tab.action {tab, action}` runs the action `<plugin>.<id>` on the tab: it runs `core.layout.open {card, plugin, params}` with the card of the tab, the declaring plugin and the declared params with each `"$tab"` replaced by the tab id, and answers its `{card, tab}`. A tab that the action does not match is refused with `tab action <action> does not match tab <tab>`.
+- Element `core.tab.action`: the buttons of the tab actions on the tabs of the card heads, in card order and tab order, each with the parameters `{tab, action}` of the command that it runs.
+- Status `core.grid` reports `actions`, `[{action, label}]`, for each tab of a content card.
+
 ## Plugin processes
 
 The main page publishes four statuses of the [plugin process design](plugin-processes.md#messages-and-events). Each status is a list of records that carry the plugin id. Each list is `[]` until a plugin process reports its state to the main page.

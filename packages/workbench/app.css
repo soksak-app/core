@@ -373,9 +373,14 @@ button:focus-visible{outline:var(--focus-outline) solid var(--focus);outline-off
 /* At the one level, the active tab uses only the remaining width and truncates the title with an ellipsis.
    Showing it only when the whole title fits would hide the tab unnecessarily. */
 .chrome[data-fit=one] .tab[data-active=true]{flex:0 1 auto;min-width:0}
-.tab__x{border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
+/* A tab action takes the size, the padding and the opacity of the close button of its tab and stands between the name and that
+   button (docs/spec/plugins.md#tab-actions). */
+:is(.tab__x,.tab__act){border:0;background:transparent;color:inherit;padding:0 var(--tab-x-pad);line-height:var(--line-height-tight);
   font-size:var(--text-small);border-radius:var(--r-xs);opacity:var(--tab-x-opacity);cursor:pointer}
 .tab__x:hover{opacity:var(--opaque);background:color-mix(in srgb,var(--no) var(--tab-x-hover-mix),transparent)}
+/* The error color of the hover belongs to the close; a tab action shows its hover by its opacity alone. */
+.tab__act{font-family:inherit;flex:0 0 auto}
+.tab__act:hover{opacity:var(--opaque)}
 .chrome__acts{margin-left:auto;display:flex;align-items:center;gap:var(--card-acts-gap);padding:var(--card-acts-pad);border-radius:var(--r-xs);
   flex:0 0 auto;border:var(--bw) solid var(--edge)}
 /* One rounded frame encloses the two group split buttons, with the padding card-group-frame-pad between the frame and the buttons

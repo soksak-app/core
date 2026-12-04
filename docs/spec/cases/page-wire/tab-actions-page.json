@@ -1,0 +1,511 @@
+{
+  "name": "tab-actions-page",
+  "description": "The page activates the project of the window and watches the program status on the surface of each terminal and edit tab of its card, so core.grid and the tab heads show the tab actions that the program states match (docs/spec/plugins.md#tab-actions).",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "start": "start-4e0afa05",
+  "steps": [
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "spaces": [
+              {
+                "id": "$generated-4",
+                "title": "SPACE1",
+                "layout": {
+                  "state": {
+                    "root": {
+                      "card": "main",
+                      "fixed": false,
+                      "data": {
+                        "tabs": [
+                          {
+                            "id": "tab-aaaaa1",
+                            "plugin": "termprobe",
+                            "title": "tab-aaaaa1",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-5",
+                            "plugin": "termprobe",
+                            "title": "$generated-5",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-6",
+                            "plugin": "otherprobe",
+                            "title": "$generated-6",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-7",
+                            "plugin": "termprobe",
+                            "title": "$generated-7",
+                            "role": null,
+                            "origin": {
+                              "directory": null
+                            }
+                          },
+                          {
+                            "id": "$generated-8",
+                            "plugin": "guiprobe",
+                            "title": "$generated-8",
+                            "role": null,
+                            "params": {
+                              "tab": "$generated-7"
+                            },
+                            "origin": {
+                              "directory": null
+                            }
+                          }
+                        ],
+                        "activeId": "tab-aaaaa1"
+                      }
+                    }
+                  },
+                  "leader": "main",
+                  "lastCard": 1,
+                  "focusedId": "main",
+                  "windowSidebars": {},
+                  "named": 0,
+                  "sidebars": {}
+                }
+              }
+            ],
+            "activeSpaceId": "$generated-4",
+            "named": 1
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "windowState"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "x": 1,
+          "y": 2,
+          "width": 300,
+          "height": 200
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "geometry": {
+              "x": 1,
+              "y": 2,
+              "width": 300,
+              "height": 200
+            }
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "projectFolder",
+        "payload": "$root-prj-aaaaaa"
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "root": "$root-prj-aaaaaa",
+          "identity": "1:1"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectOpen",
+        "payload": {
+          "id": "$generated-2",
+          "root": "$root-prj-aaaaaa",
+          "separate": true,
+          "geometry": null
+        },
+        "cids": [
+          "$generated-9"
+        ]
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "local": true,
+          "staged": false
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "snapshot"
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "common": {},
+          "projects": [
+            {
+              "id": "prj-aaaaaa",
+              "root": "$root-prj-aaaaaa",
+              "identity": "1:1",
+              "title": "project",
+              "color": "#fff",
+              "named": 1,
+              "activeSpaceId": "spc-aaaaaa",
+              "spaces": [
+                {
+                  "id": "spc-aaaaaa",
+                  "title": "SPACE1",
+                  "layout": {
+                    "state": {
+                      "root": {
+                        "card": "main",
+                        "fixed": false,
+                        "data": {
+                          "tabs": [
+                            {
+                              "id": "tab-aaaaa1",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa1",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa2",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa2",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa3",
+                              "plugin": "otherprobe",
+                              "title": "tab-aaaaa3",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa4",
+                              "plugin": "termprobe",
+                              "title": "tab-aaaaa4",
+                              "role": null,
+                              "origin": {
+                                "directory": null
+                              }
+                            },
+                            {
+                              "id": "tab-aaaaa5",
+                              "plugin": "guiprobe",
+                              "title": "tab-aaaaa5",
+                              "role": null,
+                              "params": {
+                                "tab": "tab-aaaaa4"
+                              },
+                              "origin": {
+                                "directory": null
+                              }
+                            }
+                          ],
+                          "activeId": "tab-aaaaa1"
+                        }
+                      }
+                    },
+                    "leader": "main",
+                    "lastCard": 1,
+                    "focusedId": "main",
+                    "windowSidebars": {},
+                    "named": 0,
+                    "sidebars": {}
+                  }
+                }
+              ],
+              "settings": {},
+              "geometry": {
+                "x": 1,
+                "y": 2,
+                "width": 300,
+                "height": 200
+              }
+            }
+          ],
+          "pluginData": {},
+          "open": [],
+          "geometry": {
+            "x": 1,
+            "y": 2,
+            "width": 300,
+            "height": 200
+          }
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "projectShown",
+        "payload": {
+          "project": {
+            "id": "$generated-2",
+            "root": "$root-prj-aaaaaa",
+            "title": "project"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    },
+    {
+      "call": {
+        "name": "workspace",
+        "payload": {
+          "kind": "patch",
+          "id": "$generated-2",
+          "patch": {
+            "lastOpened": "<measured>"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": true
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "tab-aaaaa1",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "$generated-5",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "$generated-6",
+          "method": "status.watch",
+          "params": {
+            "name": "otherprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 4,
+          "surface": "$generated-7",
+          "method": "status.watch",
+          "params": {
+            "name": "termprobe.program"
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": null
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "info",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "input",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            },
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "warn",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "e06a0fdb-0c16-4f9f-ad7c-124214bafc7b",
+      "source": "page"
+    },
+    "root-prj-aaaaaa": {
+      "type": "string",
+      "example": "/work/project",
+      "source": "page"
+    },
+    "generated-2": {
+      "type": "string",
+      "example": "prj-aaaaaa",
+      "source": "page"
+    },
+    "generated-4": {
+      "type": "string",
+      "example": "spc-aaaaaa",
+      "source": "page"
+    },
+    "generated-5": {
+      "type": "string",
+      "example": "tab-aaaaa2",
+      "source": "page"
+    },
+    "generated-6": {
+      "type": "string",
+      "example": "tab-aaaaa3",
+      "source": "page"
+    },
+    "generated-7": {
+      "type": "string",
+      "example": "tab-aaaaa4",
+      "source": "page"
+    },
+    "generated-8": {
+      "type": "string",
+      "example": "tab-aaaaa5",
+      "source": "page"
+    },
+    "generated-9": {
+      "type": "string",
+      "example": "pe06a0fdb-0c16-4f9f-ad7c-124214bafc7b.2",
+      "source": "page"
+    }
+  }
+}

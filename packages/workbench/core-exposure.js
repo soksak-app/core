@@ -20,6 +20,7 @@ import { onFocusSourceChange, setResponder } from "./view-focus.js";
 import { trackPointer } from "./pointer-state.js";
 import { losses, onPluginProcessChange, openCalls, views } from "./plugin-processes.js";
 import { tabMenuItems } from "./tab-menu.js";
+import { actionsOnTab, declaredTabActions, tabActionParams } from "./tab-actions.js";
 import { checkNotice, checkNoticeDone, checkNoticeProgress, EXPOSURE_ERRORS, ExposureError } from "@soksak/plugin-api";
 import * as projects from "./projects.js";
 import {
@@ -27,7 +28,7 @@ import {
   currentGrid, currentTextScope, dragState, focusCard, foldSidebar,
   drawnCardRects, focused, fresh, fullscreenCard, moveTab, presentedCardRect, toggleCardFullscreen, onPicker, onSurfaceState, openCardMenu, openCardTabs, openCardTools, openSpaceApps, openSurfaceMenu, openTabMenu, onSurfaceContextMenu, pickItem, pickerState, plane, railState, selectTab,
   cardSidebars, resizeSidebar, settle, settleModifiedTabs, settleModifiedTabsToClose, splitCard, surfaceState, tabsOf,
-  openInLayout, selectInLayout, moveInLayout, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
+  openInLayout, selectInLayout, moveInLayout, tabInLayout, setTabActionReader, closeInLayout, planInLayout, applyInLayout, layoutDescription, surfaceSpace, activityLayout,
   cardState, createGroup, currentTree, dissolveGroup, leadLevel, moveCard, openGroupMenu, renameGroup, storedLayoutText,
   cardSizeOf, onCardFrames,
 } from "./plane.js";
@@ -167,6 +168,16 @@ export function onProgramError(receiver) {
 /** The program state of a tab for core.grid, or null when the tab has none (docs/spec/program-state.md#status). */
 // default: a tab without a reported program state has program null in core.grid (docs/spec/program-state.md#status).
 const programOf = (tab) => activity.programs()[tab] ?? null;
+
+/**
+ * The tab actions on the tab tab of plugin, [{action, label}]: the declared actions of the loaded plugins that match the categories of
+ * the plugin and the program state of the tab (docs/spec/plugins.md#tab-actions).
+ */
+function tabActionsOn(tab, plugin) {
+  // default: a tab of a plugin that the window did not load serves no category, so no action stands on it.
+  const categories = pluginUnits().find((unit) => unit.id === plugin)?.categories ?? [];
+  return actionsOnTab(declaredTabActions(pluginUnits()), categories, programOf(tab));
+}
 
 /** Calls listener after the activities of this window changed. */
 export function onActivity(listener) {
@@ -338,8 +349,8 @@ function gridState() {
       fixed: Boolean(card.fixed), width: card.width ?? null, focused: card.id === focused(),
       pane: drawn ? pane++ : null,
       // The members of a tab are those of the layout tabs (docs/spec/groups.md#status-and-queries), beside its presentation members.
-      tabs: tabs.map(({ id }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
-        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id) })),
+      tabs: tabs.map(({ id, plugin: kind }) => ({ ...tabDescription(card, id, tabLabel(id)), label: tabLabel(id),
+        footer: tabFooter(id), modified: tabModified(id), error: tabError(id), program: programOf(id), actions: tabActionsOn(id, kind) })),
       // The newest shown notice of the card, and the text of its content footer, which is null while a notice shows (docs/spec/notifications.md#card-status-line).
       notice: cardNotice(card.id),
       // A fixed window sidebar has no status line, so its status is null (docs/spec/plugins.md#sections).
@@ -1020,6 +1031,16 @@ export async function installCoreExposure({ home, renames, chrome, drawn, memory
     memory.keep(tab, keep);
     return null;
   });
+  // A tab action runs core.layout.open of the declaring plugin in the card of the tab (docs/spec/plugins.md#tab-actions).
+  registry.command("core.tab.action", ({ tab, action }) => {
+    const named = tabInLayout(tab);
+    const declared = declaredTabActions(pluginUnits()).find((entry) => entry.action === action);
+    if (!declared || !tabActionsOn(named.tab, named.plugin).some((entry) => entry.action === action)) {
+      throw new Error(`tab action ${action} does not match tab ${named.tab}`);
+    }
+    return registry.run("core.layout.open", { card: named.card, plugin: declared.plugin, params: tabActionParams(declared.open, named.tab) });
+  });
+  setTabActionReader(tabActionsOn);
   registry.command("core.tab.menu", ({ tab, x, y }) => { openTabMenu(tab, x, y, tabMenuItems(memoryTab(tab), memory.reasons(tab))); });
   // A right click on a tab button opens its context menu when the menu has items; otherwise the page menu opens.
   document.addEventListener("contextmenu", (event) => {

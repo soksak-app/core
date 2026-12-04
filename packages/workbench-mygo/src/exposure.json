@@ -330,7 +330,7 @@
       },
       {
         "name": "core.grid",
-        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, and the program state it reports as program, {state, pid} or null (docs/spec/program-state.md#status)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
+        "description": "The current grid: size, gap, the least size of a content card as minimum {width, height}, boundary positions, and cards in workbench order with their rectangles in plane coordinates, or null, the rectangle of the plane in the window as plane, {0, 0, 0, 0} while the settings tab or the project home is in front, the index of each card among the shown cards as pane, null for a card that the window does not show, with each card's tabs (each with the members of a layout tab, tab, plugin, title, active and params, and with the title a surface reported as label, its notice, the footer text it reported, whether it holds unsaved changes as modified, and the operation error it shows as error or null, the program state it reports as program, {state, pid, app} or null (docs/spec/program-state.md#status), and the tab actions on it as actions, [{action, label}] (docs/spec/plugins.md#tab-actions)) and the text its content footer shows as status, tool buttons (enabled, hidden, title), header fit, and effective card sidebars by side with set, size, actual collapsed state, requestedCollapsed, autoCollapsed and collapseReason (null or insufficient-width/insufficient-height); fullscreen is the presented card ID or null, and card rectangles describe current presentation. cards holds the content cards only, each with its tabs, the group card that holds it as parent and whether it leads its level as leader; groups holds the group cards in workbench order with their rectangles, parent, leader and group (name, level, leader), empty without group cards.",
         "schema": {
           "type": [
             "object",
@@ -481,6 +481,17 @@
                             "app": { "type": ["string", "null"] }
                           },
                           "required": ["state", "pid", "app"]
+                        },
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "action": { "type": "string" },
+                              "label": { "type": "string" }
+                            },
+                            "required": ["action", "label"]
+                          }
                         }
                       }
                     }
@@ -5260,6 +5271,33 @@
         }
       },
       {
+        "name": "core.tab.action",
+        "description": "Runs the tab action action, <plugin>.<id>, on the tab tab of the shown space (tab is a tab identifier or current): it runs core.layout.open with the card of the tab, the declaring plugin and the declared params with each $tab replaced by the tab id, and answers its card and tab. A tab that the action does not match is refused.",
+        "params": {
+          "type": "object",
+          "properties": {
+            "tab": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            }
+          },
+          "required": ["tab", "action"]
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "card": {
+              "type": "string"
+            },
+            "tab": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
         "name": "core.tab.reload",
         "description": "Restarts the view of a tab: the host ends its view and creates it again, clears its restart stop, and counts no failure. It answers the tab; a tab without a view fails with an error that names the tab.",
         "params": {
@@ -6248,6 +6286,11 @@
       {
         "name": "core.picker.item",
         "description": "The items of the open add or tab menu in order.",
+        "many": true
+      },
+      {
+        "name": "core.tab.action",
+        "description": "The buttons of the tab actions on the tabs of the card heads in card order and tab order; each runs core.tab.action with its tab and action.",
         "many": true
       },
       {

@@ -286,7 +286,7 @@ function createCard(card) {
     const id = el.dataset.cardId;
     // The pressed card is the scope of the text size (docs/spec/text-size.md).
     if (id) setTextScope({ kind: "card", card: id });
-    if (!id || isPlace(id) || e.target.closest(".tab__x, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
+    if (!id || isPlace(id) || e.target.closest(".tab__x, .tab__act, .chrome__act, .chrome__ham, .card-sidebar__grip, .set button")) return;
     if (focusedId !== id) {
       return Promise.resolve(run("core.card.focus", { card: id }));
     }
@@ -393,7 +393,7 @@ function updateCard(el, card, rect) {
       b.addEventListener("mousedown", (e) => e.preventDefault());
       // A press selects the tab and starts a drag. The result at the drop position is produced by core.tab.move.
       b.addEventListener("pointerdown", (e) => {
-        if (e.target.closest(".tab__x")) return;
+        if (e.target.closest(".tab__x, .tab__act")) return;
         const own = grid.card(el.dataset.cardId);
         if (!own) return;
         beginTabDrag(e, own.id, t.id);
@@ -406,6 +406,7 @@ function updateCard(el, card, rect) {
   for (const b of strip.querySelectorAll(".tab")) {
     b.dataset.active = String(b.dataset.tabId === card.data.activeId);
     b.dataset.tabState = tabButtonData({ id: b.dataset.tabId }).tabState;
+    drawTabActions(b, tabs.find((t) => t.id === b.dataset.tabId).plugin);
   }
 
   if (!acts) {
@@ -1676,11 +1677,44 @@ export function setActivityReader(read) {
   readActivities = read;
 }
 
-/** Draws the activity icons of the tabs of the cards and of the group headers of the plane. */
+/* The reader of the tab actions on a tab, [{action, label}] for its id and its plugin (docs/spec/plugins.md#tab-actions). */
+let readTabActions = () => [];
+
+/** Sets the reader of the tab actions on a tab, which the drawing of the tabs reads. */
+export function setTabActionReader(read) {
+  readTabActions = read;
+}
+
+/**
+ * Draws the buttons of the tab actions on the tab button b of a tab of plugin, between its name and its close button, each running
+ * core.tab.action with its tab and action. The buttons are made again only when the actions of the tab changed.
+ */
+function drawTabActions(b, plugin) {
+  const tab = b.dataset.tabId;
+  const actions = readTabActions(tab, plugin);
+  const key = JSON.stringify(actions);
+  // default: a tab button that shows no action has no key, which equals the key of no action.
+  if ((b.dataset.actions ?? "[]") === key) return;
+  if (actions.length === 0) delete b.dataset.actions;
+  else b.dataset.actions = key;
+  for (const gone of [...b.querySelectorAll(":scope > .tab__act")]) gone.remove();
+  const close = b.querySelector(":scope > .tab__x");
+  for (const { action, label } of actions) {
+    const button = parts.tabActionButton(label);
+    bind(button, "core.tab.action", { tab, action });
+    close.before(button);
+  }
+}
+
+/** Draws the activity icons and the tab actions of the tabs of the cards and the activity icons of the group headers of the plane. */
 function drawActivities() {
   const { tabs, groups } = readActivities();
   for (const b of plane.querySelectorAll(".chrome__tabs .tab[data-tab-id]")) {
     drawActivity(b, b.querySelector(".tab__name"), Object.hasOwn(tabs, b.dataset.tabId) ? tabs[b.dataset.tabId] : null, "core.activity.tab");
+    // default: a tab button outside the cards of the grid draws no action.
+    const card = grid.card(b.closest(".card")?.dataset.cardId);
+    const shown = card ? tabsOf(card).find((t) => t.id === b.dataset.tabId) : undefined;
+    if (shown) drawTabActions(b, shown.plugin);
   }
   for (const head of plane.querySelectorAll(".group[data-group-card] > .group__head")) {
     const id = head.parentElement.dataset.groupCard;
@@ -2817,6 +2851,16 @@ export function moveInLayout({ tab: tabId, card: cardId, side }) {
   // default: a move without side joins the card, as a drop on its centre does.
   moveTab(named.tab.id, id, side ?? "centre");
   return { card: cardOfTab(named.tab.id).id, tab: named.tab.id };
+}
+
+/**
+ * The tab named by id, or by current the active tab of the focused card, of the shown space as {card, tab, plugin}, which core.tab.action
+ * runs its action on (docs/spec/plugins.md#tab-actions); a tab that is not there fails as core.layout.select fails.
+ */
+export function tabInLayout(id) {
+  const named = layoutTab(id);
+  if (named === null) throw new Error(`tab ${id} is not in the layout of window ${nameOfWindow()}`);
+  return { card: named.card.id, tab: named.tab.id, plugin: named.tab.plugin };
 }
 
 /** core.layout.select: makes the tab active and its card focused; a tab that is already so is left as it is. Returns {card, tab}. */

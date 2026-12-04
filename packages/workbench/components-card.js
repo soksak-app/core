@@ -123,6 +123,19 @@ export function chromeTab({ id, name }) {
   return tab;
 }
 
+/**
+ * The button of a tab action on a tab (docs/spec/plugins.md#tab-actions): its label is its text, its tooltip and its accessible name,
+ * and it takes the look of the close button of the tab.
+ */
+export function tabActionButton(label) {
+  const button = element("button", "tab__act", label);
+  button.type = "button";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.dataset.expose = "core.tab.action";
+  return button;
+}
+
 /** The close button of a tab. */
 function closeTab() {
   const close = element("button", "tab__x", "✕");

@@ -20825,6 +20825,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1825-2",
+    implementation: [
+      { file: "packages/workbench/tab-actions.js", symbol: "export function actionsOnTab(declared, categories, program) {" },
+      { file: "packages/workbench/core-exposure.js", symbol: "registry.command(\"core.tab.action\", ({ tab, action }) => {" },
+      { file: "packages/workbench/plane.js", symbol: "function drawTabActions(b, plugin) {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/tab-actions.test.mjs", id: "an action stands on a tab whose plugin lists its category and, with apps, whose program state names a listed app" },
+      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "a tab action stands on the tabs of its category whose program state names a listed app, and follows the program state" },
+      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action applied twice opens one tab of the declaring plugin in the card of the tab, and selects an equal tab that is open" },
+      { file: "packages/workbench/test/tab-actions-page.test.mjs", id: "core.tab.action on a tab that the action does not match, or on a tab outside the shown space, fails and changes nothing" },
+    ],
+    expected: "The main page draws the tab actions of its loaded plugins on the tabs that they match, reports them in core.grid and runs core.tab.action as core.layout.open of the declaring plugin in the card of the tab.",
+    levels: ["unit"],
+  },
+  {
     id: "F1820",
     implementation: [
       { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },

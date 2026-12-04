@@ -250,6 +250,14 @@ view는 그 표면의 네이티브 승인이 완료된 뒤에 코어·플러그�
 - 명령 `core.tab.menu {tab, x, y}`는 탭 context menu를 창의 `x`, `y`에 선택 layer로 연다. 탭 버튼의 오른쪽 클릭은 menu에 항목이 있을 때 이를 실행한다. 알 수 없는 탭에는 -32602로, 절대 unload될 수 없는 탭에는 `tab <id> has no menu items`로 실패한다.
 - element 이름 `core.tab.menu-keep`인 탭 context menu 항목은 binder로 `core.picker.pick`을 거쳐 골라지고 표시를 뒤집은 값으로 `core.tab.keep`을 실행한다. `core.tab.memory`의 reasons에 `kept`가 있는 동안 `core.picker`에서 `active`이며, 절대 unload될 수 없는 탭에는 없다. exposure 검사는 접두사 `core.`가 있는 이름만 읽으므로, 이 이름은 core가 선언하는 모든 element 이름처럼 그 접두사를 갖는다.
 
+## Tab actions
+
+플러그인이 선언한 [탭 동작](plugins.ko.md#탭-동작)은 메인 페이지와 mygo workbench에 다음 항목을 가진다.
+
+- Command `core.tab.action {tab, action}`은 탭에서 동작 `<plugin>.<id>`를 실행한다. 탭의 카드, 선언한 플러그인, 각 `"$tab"`을 탭 id로 바꾼 선언된 params로 `core.layout.open {card, plugin, params}`를 실행하고 그 `{card, tab}`을 답한다. 동작이 맞지 않는 탭은 `tab action <action> does not match tab <tab>`으로 거부한다.
+- Element `core.tab.action`: 카드 머리의 탭에 놓인 탭 동작 버튼이며, 카드 순서와 탭 순서를 따르고, 각각 자기가 실행하는 명령의 parameter `{tab, action}`을 가진다.
+- Status `core.grid`는 content card의 각 탭에 대해 `actions` `[{action, label}]`을 알린다.
+
 ## Plugin processes
 
 메인 페이지는 [plugin process 설계](plugin-processes.ko.md#메시지와-event)의 status 네 개를 게시한다. 각 status는 plugin id를 담은 record의 목록이다. plugin process가 상태를 메인 페이지에 보고하기 전까지 각 목록은 `[]`이다.
