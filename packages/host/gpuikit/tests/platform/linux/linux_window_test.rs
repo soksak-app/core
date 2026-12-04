@@ -380,10 +380,7 @@ fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<
 
     with_window(|parent| {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
-        let folder = held
-            .path()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
+        let folder = dunce::canonicalize(held.path()).map_err(|error| error.to_string())?;
         check_panel(parent, &folder, Some("Open Project"), &folder, || {
             linux::choose_folder(parent, "Open Project")
         })
@@ -397,10 +394,7 @@ fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<(), 
 
     with_window(|parent| {
         let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
-        let folder = held
-            .path()
-            .canonicalize()
-            .map_err(|error| error.to_string())?;
+        let folder = dunce::canonicalize(held.path()).map_err(|error| error.to_string())?;
         check_panel(parent, &folder, None, &folder.join("new-project"), || {
             linux::save_file(parent, "new-project", Some(folder.clone()))
         })

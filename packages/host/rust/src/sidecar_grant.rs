@@ -67,7 +67,7 @@ pub fn resolve_grant_folder(
     }
     let path = clean(&path);
     let shown = path.display();
-    let real = match std::fs::canonicalize(&path) {
+    let real = match dunce::canonicalize(&path) {
         Ok(real) if real.is_dir() => real,
         Ok(_) => {
             return Err(format!(
@@ -118,8 +118,8 @@ fn json_type_name(value: &serde_json::Value) -> &'static str {
 /// Whether the real path of a granted folder is outside the folders that the host keeps: the filesystem root, the home folder
 /// itself, and the configuration folder with the plugin data folders inside it. A folder inside the home folder is grantable.
 fn grantable(real: &Path, config_dir: &Path, home: &Path) -> Result<bool, String> {
-    let real_home = std::fs::canonicalize(home).map_err(|error| error.to_string())?;
-    let real_config = std::fs::canonicalize(config_dir).map_err(|error| error.to_string())?;
+    let real_home = dunce::canonicalize(home).map_err(|error| error.to_string())?;
+    let real_config = dunce::canonicalize(config_dir).map_err(|error| error.to_string())?;
     if real == Path::new("/") || real == real_home {
         return Ok(false);
     }

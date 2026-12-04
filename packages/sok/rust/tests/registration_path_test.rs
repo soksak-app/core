@@ -26,7 +26,7 @@ fn the_path_search_finds_the_program_under_its_file_names() {
     };
     assert_eq!(
         claude_command(&environment),
-        Ok(Some(std::fs::canonicalize(&file).expect("canonical")))
+        Ok(Some(dunce::canonicalize(&file).expect("canonical")))
     );
     let environment = Environment {
         path: Some(empty.path().to_str().expect("UTF-8").to_string()),

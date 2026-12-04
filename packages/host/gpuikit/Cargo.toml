@@ -96,6 +96,9 @@ raw-window-handle = "0.6"
 
 [dev-dependencies]
 tempfile = "3"
+# The window tests compare a chosen path with the real path of a folder in the form that the host resolves
+# (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 soksak-host = { path = "../rust", features = ["test-seam"] }
 
 # The Windows window test reads the drawing of a window through PrintWindow and sets the key state of the thread for a key

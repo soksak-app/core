@@ -2222,9 +2222,8 @@ impl<O: Owner> Sidecars<O> {
         declarations: &[SidecarDeclaration],
         config_directory: PathBuf,
     ) -> Result<Self, String> {
-        let config_directory = config_directory
-            .canonicalize()
-            .map_err(|e| format!("config directory: {e}"))?;
+        let config_directory =
+            dunce::canonicalize(config_directory).map_err(|e| format!("config directory: {e}"))?;
         let sidecars = Self {
             core: Arc::new(Core {
                 declarations: RwLock::new(Declarations::default()),

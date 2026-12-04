@@ -17,6 +17,9 @@ soksak-host = { workspace = true }
 serde_json = { version = "1", features = ["raw_value"] }
 url = "2"
 hex = "0.4"
+# The real path of the fixture program without the verbatim prefix of Windows, as the host resolves paths
+# (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 libc = "0.2"

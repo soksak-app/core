@@ -147,7 +147,7 @@ fn sidecars_start_with_the_configuration_directory() {
         return;
     }
     let config_directory = folder::Folder::new();
-    let config = config_directory.path().canonicalize().unwrap();
+    let config = dunce::canonicalize(config_directory.path()).unwrap();
     let config_text = config.to_str().unwrap().to_string();
     // A sidecar on standard input and output records its environment before it answers the first request.
     let stdio = folder::Folder::new();
@@ -226,7 +226,7 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
         return;
     }
     let config_directory = folder::Folder::new();
-    let config = config_directory.path().canonicalize().unwrap();
+    let config = dunce::canonicalize(config_directory.path()).unwrap();
     let record = folder::Folder::new();
     record.fixture(
         "echo",
@@ -258,7 +258,7 @@ fn sidecars_start_with_the_folder_of_sok_first_on_the_path() {
 #[test]
 fn sidecars_start_from_the_environment_of_the_login_shell() {
     let config_directory = folder::Folder::new();
-    let config = config_directory.path().canonicalize().unwrap();
+    let config = dunce::canonicalize(config_directory.path()).unwrap();
     let record = folder::Folder::new();
     let file = |name: &str| record.path().join(name).display().to_string();
     record.fixture(
@@ -574,7 +574,7 @@ fn a_sidecar_receives_the_log_directory() {
     let (window, events) = owner("a", "/projects/a");
     sidecars.send_as(&window, ECHO, "s1", &raw("{}")).unwrap();
     events.recv().unwrap();
-    let config = directory.path().canonicalize().unwrap();
+    let config = dunce::canonicalize(directory.path()).unwrap();
     assert_eq!(
         std::fs::read_to_string(&record).unwrap(),
         format!("--log-dir\n{}\n", config.join("logs").display())

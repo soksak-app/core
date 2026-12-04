@@ -28,8 +28,7 @@ pub fn prepare_config_directory(
         return Err("config directory is required".into());
     }
     create(path)?;
-    path.canonicalize()
-        .map_err(|error| format!("{}: {error}", path.display()))
+    dunce::canonicalize(path).map_err(|error| format!("{}: {error}", path.display()))
 }
 
 /// The common settings that a project setting cannot override (docs/spec/projects.md#persistence). The host sets the

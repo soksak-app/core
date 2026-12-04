@@ -134,7 +134,7 @@ fn application_sok(
         return Ok(None);
     };
     let candidate = folder.join("sok");
-    let to = match candidate.canonicalize() {
+    let to = match dunce::canonicalize(&candidate) {
         Ok(to) => to,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(crate::files::file_error(candidate.display(), &error)),

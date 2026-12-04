@@ -8116,6 +8116,7 @@ version = "0.0.67"
 dependencies = [
  "block2 0.6.2",
  "dirs 6.0.0",
+ "dunce",
  "futures",
  "gdkx11",
  "gpui-kit",
@@ -8171,6 +8172,7 @@ dependencies = [
  "block2 0.6.2",
  "caps",
  "core-foundation 0.10.1",
+ "dunce",
  "flate2",
  "hex",
  "libc",
@@ -8186,6 +8188,7 @@ dependencies = [
 name = "soksak-sok"
 version = "0.0.67"
 dependencies = [
+ "dunce",
  "flate2",
  "hex",
  "jsonxf",

@@ -66,7 +66,7 @@ fn copy_to(source: &Path, path: &Path) -> PathBuf {
         .unwrap()
         .set_file_mode(path, 0o755)
         .unwrap();
-    path.canonicalize().unwrap()
+    dunce::canonicalize(path).unwrap()
 }
 
 /// A disposable home whose login shell finds the claude fixture and the sok of an application bundle only through the PATH that
@@ -81,7 +81,7 @@ struct Home {
 impl Home {
     fn new(zshrc: &str) -> Home {
         let folder = folder::Folder::new();
-        let home = folder.path().canonicalize().unwrap();
+        let home = dunce::canonicalize(folder.path()).unwrap();
         // The space in the bundle name makes the step quote <sok>.
         let sok = copy_to(
             &repository_file("packages/host/rust/tests/fixtures/setup/sok"),
@@ -146,7 +146,7 @@ impl Home {
     }
 
     fn home(&self) -> PathBuf {
-        self.folder.path().canonicalize().unwrap()
+        dunce::canonicalize(self.folder.path()).unwrap()
     }
 
     /// The lines of the fixture log: the external commands that ran.
@@ -334,9 +334,7 @@ fn setup_registers_user_path_on_start() {
     changed.recv().unwrap();
     let entry = home.home().join(".local/bin/sok");
     assert_eq!(
-        entry
-            .canonicalize()
-            .unwrap_or_else(|error| panic!("{}: {error}", entry.display())),
+        dunce::canonicalize(&entry).unwrap_or_else(|error| panic!("{}: {error}", entry.display())),
         home.sok
     );
     assert!(home.commands().is_empty());

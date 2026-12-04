@@ -132,7 +132,7 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
         grant_fixture(config.path(), value);
         let got = resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, key);
         if want.is_empty() {
-            let real = std::fs::canonicalize(&folder_text).unwrap();
+            let real = dunce::canonicalize(&folder_text).unwrap();
             assert_eq!(got, Ok(real), "{name}");
         } else {
             assert_eq!(got, Err(want.to_string()), "{name}");

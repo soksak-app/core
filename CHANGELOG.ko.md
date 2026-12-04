@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-52: Windows에서 Rust host와 Rust sok가 `dunce::canonicalize`로 파일의 실제 경로를 표준 library의 extended-length 형식 `\\?\D:\...`가 아니라 Go host가 주는 일반 형식 `D:\...`로 준다. 그래서 `endpoint.json`의 executable이 창 검사가 읽는 대로 실행 중인 application을 이름한다. `make check-real-paths`는 `packages/`의 Rust source와 test에서 표준 library의 canonicalize마다 실패한다.
 - F1798-11-11: `@soksak/window-check`는 Windows x64용 addon도 담고 Windows subscription이 그 watch가 변경을 읽게 된 뒤에 답하는 `@parcel/watcher` fork의 release `v2.6.0-soksak.3`에 의존하므로, 창 검사가 Windows에서 watcher를 불러온다. 검증: 각 subscription 직후 파일을 쓰는 fork의 20회 검사가 Windows에서 2.6.0으로 다섯 번 중 네 번 create를 놓쳤고, 고친 release로 다섯 번 모두 통과했다.
 - F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 shell item의 경로를 GetLongPathNameW로 long path로 읽는다. shell은 기본 설정의 system의 Rust process처럼 long-path aware가 아닌 process에 260자를 넘는 경로를 folder의 짧은(8.3) 이름으로 주기 때문이며, 이로써 Rust host가 Go host와 같은 long path를 전달한다.
 - F1798-90-4-1: Windows 에서 Go host 와 Rust host 의 still 은 대화 상자처럼 다른 창이 소유한 창을 PrintWindow(PW_RENDERFULLCONTENT)로 그린다. Windows.Graphics.Capture 는 작업 전환기가 나열하는 창만 받고 소유된 창은 E_INVALIDARG 로 거절하기 때문이며, 소유자가 없는 창은 그대로 Windows.Graphics.Capture 로 찍는다.

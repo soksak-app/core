@@ -168,7 +168,7 @@ fn config_directory_is_created_and_canonical() {
     let root = folder::Folder::new();
     let path = root.path().join("new").join("configuration");
     let prepared = prepare_config_directory(&path, create).unwrap();
-    assert_eq!(prepared, fs::canonicalize(&path).unwrap());
+    assert_eq!(prepared, dunce::canonicalize(&path).unwrap());
     assert!(prepared.is_dir(), "configuration directory was not created");
     assert!(
         prepare_config_directory(Path::new(""), create).is_err(),
@@ -251,7 +251,7 @@ fn folder_errors_name_the_folder_once() {
         folder(file.to_str().unwrap(), root.path()).unwrap_err(),
         format!(
             "not a project directory: {}",
-            fs::canonicalize(&file).unwrap().display()
+            dunce::canonicalize(&file).unwrap().display()
         )
     );
     let closed = root.path().join("closed");

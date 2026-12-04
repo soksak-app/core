@@ -236,10 +236,8 @@ fn hands_the_command_to_the_application_sok() {
     policy::store_every_level(&config);
     let application_sok = macos.join("sok");
     std::fs::hard_link(env!("CARGO_BIN_EXE_sok"), &application_sok).expect("link sok");
-    let running = Path::new(env!("CARGO_BIN_EXE_sok"))
-        .canonicalize()
-        .expect("running sok");
-    let to = application_sok.canonicalize().expect("application sok");
+    let running = dunce::canonicalize(env!("CARGO_BIN_EXE_sok")).expect("running sok");
+    let to = dunce::canonicalize(application_sok).expect("application sok");
     let config_text = config.display().to_string();
     let home_text = home.display().to_string();
     let variables = [

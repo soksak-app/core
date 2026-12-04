@@ -95,6 +95,9 @@ rmcp = { version = "3.10.0", default-features = false, features = ["server", "tr
 # The runtime of rmcp: one thread serves the protocol, and each tool call runs in its own thread.
 tokio = { version = "1", features = ["rt", "io-std", "io-util", "macros", "sync"] }
 jsonxf = "1"
+# The real path of a file without the verbatim prefix that std::fs::canonicalize gives on Windows, so a path that sok compares or
+# records matches the path that the hosts resolve (docs/spec/hosts.md#real-paths).
+dunce = "1.0.5"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

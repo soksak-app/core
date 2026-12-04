@@ -100,7 +100,7 @@ fn an_account_run_starts_in_the_plugin_data_folder() {
             &home,
         ))
         .unwrap();
-    let real = std::fs::canonicalize(data.path()).unwrap();
+    let real = dunce::canonicalize(data.path()).unwrap();
     assert_eq!(
         finished.stdout.text,
         format!("{}\nclaude\n", real.display())

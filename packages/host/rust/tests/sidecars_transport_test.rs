@@ -2987,7 +2987,7 @@ fn the_hello_carries_the_configuration_directory_as_client() {
     events.recv().unwrap();
     let request = hello.recv().unwrap();
     // The configuration directory is the host-resolved one, with symlinks resolved (docs/spec/performance-trace.md).
-    let resolved = std::fs::canonicalize(config_directory.path()).unwrap();
+    let resolved = dunce::canonicalize(config_directory.path()).unwrap();
     assert_eq!(
         request["client"].as_str(),
         resolved.to_str(),

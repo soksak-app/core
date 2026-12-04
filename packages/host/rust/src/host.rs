@@ -582,7 +582,7 @@ pub fn setup(app: &AppHandle, setup: Setup) -> Result<(), Box<dyn std::error::Er
     // The setup operations use the sok of the application bundle, next to the executable
     // (docs/spec/cli.md#agents-in-the-application).
     let executable = std::env::current_exe()
-        .and_then(|path| path.canonicalize())
+        .and_then(dunce::canonicalize)
         .map_err(|error| {
             format!(
                 "setup: the location of the application is unknown: {}",

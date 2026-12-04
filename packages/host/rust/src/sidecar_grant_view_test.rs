@@ -71,7 +71,7 @@ fn view_grant_request_sends_the_setting_folder_as_root() {
     .unwrap();
     super::view_sidecar_send(&data, &sidecars, &MountedOwner(data.clone()), request).unwrap();
     let sent = read();
-    let real = std::fs::canonicalize(&folder_text).unwrap();
+    let real = dunce::canonicalize(&folder_text).unwrap();
     assert_eq!(sent["root"], real.display().to_string().as_str());
     assert_eq!(sent["grant"], true);
 }

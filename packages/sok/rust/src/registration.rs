@@ -35,7 +35,7 @@ pub(crate) fn find_on_path(
             if !platform.executable(&candidate, &metadata)? {
                 continue;
             }
-            let resolved = std::fs::canonicalize(&candidate)
+            let resolved = dunce::canonicalize(&candidate)
                 .map_err(|error| file_error(candidate.display(), &error))?;
             return Ok(Some(resolved));
         }

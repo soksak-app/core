@@ -35,7 +35,7 @@ fn is_directory(folder: &Path) -> Result<bool, String> {
 /// The canonical form of a path whose last components may not exist yet: the canonical path of its deepest existing folder
 /// followed by the remaining names.
 fn canonical(path: &Path) -> Result<PathBuf, String> {
-    match std::fs::canonicalize(path) {
+    match dunce::canonicalize(path) {
         Ok(path) => Ok(path),
         Err(error) if error.kind() == ErrorKind::NotFound => {
             match (path.parent(), path.file_name()) {

@@ -170,6 +170,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("unimplemented operation audit", "js-ts", ["scripts/check-unsupported-items.mjs"], ["scripts/test/check-unsupported-items.test.mjs"]),
   lane("file URL path", "js-ts", ["scripts/url-path.mjs"], ["scripts/test/url-path.test.mjs"]),
   lane("process tool audit", "js-ts", ["scripts/check-process-tools.mjs"], ["scripts/test/check-process-tools.test.mjs"]),
+  lane("real path audit", "js-ts", ["scripts/check-real-paths.mjs"], ["scripts/test/check-real-paths.test.mjs"]),
   lane("component boundary audit", "js-ts", ["scripts/check-boundaries.mjs"], ["scripts/test/check-boundaries.test.mjs", "scripts/test/soksak-scripts.test.mjs", "scripts/test/fixtures/check-boundaries/**/*"], { sharedTests: true }),
   lane("plugin API", "js-ts", ["packages/plugin-api/*.js"], ["packages/plugin-api/test/**/*.mjs", "packages/plugin-api/test/fixtures/**/*.js", "scripts/test/fixture-compositions.test.mjs", "scripts/test/surface-names.test.mjs"], { testExtensions: new Set([".js", ".mjs"]) }),
   lane("log contract", "js-ts", ["packages/log-contract/*.js"], ["packages/log-contract/test/**/*.mjs"]),

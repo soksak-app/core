@@ -478,7 +478,7 @@ fn enable(
         Link::Missing => false,
         Link::Target(target) if is_sok(target)? => match fs::metadata(target) {
             Ok(info) if system.executable(target, &info)? => {
-                let resolved = fs::canonicalize(target)
+                let resolved = dunce::canonicalize(target)
                     .map_err(|error| file_error(target.display(), &error))?;
                 if !is_sok(&resolved)? {
                     return Err(conflict(&paths.private));
@@ -504,7 +504,7 @@ fn enable(
 
     let mut changed = false;
     if !target_is_ready {
-        let target = fs::canonicalize(executable)
+        let target = dunce::canonicalize(executable)
             .map_err(|error| file_error(executable.display(), &error))?;
         let target = registered_sok(&target)?;
         let info = fs::metadata(&target).map_err(|error| file_error(target.display(), &error))?;

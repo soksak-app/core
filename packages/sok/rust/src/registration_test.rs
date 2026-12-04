@@ -16,7 +16,7 @@ fn environment(home: Option<&str>, path: Option<&str>, claude: Option<&str>) -> 
 fn the_search_of_a_command_gives_the_first_executable_file_of_the_path() {
     use std::os::unix::fs::PermissionsExt;
     let folder = tempfile::tempdir().expect("temporary folder");
-    let root = std::fs::canonicalize(folder.path()).expect("canonical folder");
+    let root = dunce::canonicalize(folder.path()).expect("canonical folder");
     let (plain, linked, actual) = (root.join("plain"), root.join("linked"), root.join("actual"));
     for dir in [&plain, &linked, &actual] {
         std::fs::create_dir(dir).expect("folder");

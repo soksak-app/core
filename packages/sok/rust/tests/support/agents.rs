@@ -55,7 +55,7 @@ impl Machine {
         std::fs::create_dir_all(folder).expect("sok folder");
         let sok = folder.join("sok");
         std::fs::hard_link(env!("CARGO_BIN_EXE_sok"), &sok).expect("link sok");
-        sok.canonicalize().expect("canonical sok")
+        dunce::canonicalize(sok).expect("canonical sok")
     }
 
     pub fn folder(&self, name: &str) -> PathBuf {

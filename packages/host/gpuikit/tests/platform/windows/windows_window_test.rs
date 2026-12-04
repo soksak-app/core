@@ -691,7 +691,7 @@ fn the_panels_of_the_window_return_the_chosen_path_or_none() -> Result<(), Strin
                     .join()
                     .map_err(|_| "the save answer ended with a panic".to_string())??;
                 // The dialog answers the long form of the folder, which the temporary folder may name in its short form.
-                let place = |path: &std::path::Path| std::fs::canonicalize(path).ok();
+                let place = |path: &std::path::Path| dunce::canonicalize(path).ok();
                 match chosen? {
                     Some(path)
                         if path.file_name() == Some("chosen.txt".as_ref())
