@@ -61,22 +61,42 @@ Registry index `index.json`은 `format` 4와 다음 목록을 가진다.
 
 ## 애플리케이션 업데이트
 
-애플리케이션 업데이트는 실행 중인 애플리케이션의 번들을 더 새로운 core release의 번들로 바꾼다. Registry index는 `core`에 core release를 나열하며, `revoked.core`는 version을 철회한다.
+애플리케이션 업데이트는 사람이 둔 애플리케이션을 더 새로운 core release의 애플리케이션으로 바꾼다. macOS에서는 application bundle이고 Linux에서는 application folder다([애플리케이션 형태](#애플리케이션-형태)). Registry index는 `core`에 core release를 나열하며, `revoked.core`는 version을 철회한다.
 
 후보는 `core`에서 실행 중인 core보다 새롭고, `revoked.core`에 없으며, 실행 중인 애플리케이션의 `<platform>-<host>` release를 가진 가장 새 version이다. 애플리케이션은 plugin과 마찬가지로 시작할 때와 창이 활성이 될 때 index를 읽는다([plugin 상태와 명령](#plugin-상태와-명령)).
 
 | Host 호출 | 뜻 |
 | --- | --- |
 | `appUpdateState()` | `{ version, available }`을 돌려준다. `version`은 실행 중인 core의 version이고, `available`은 후보의 `{ version, release: { url, sha256 } }` 또는 `null`이다. Index의 오류로 거부한다 |
-| `appUpdateStage({ version })` | 후보 `version`의 release를 받고 `sha256`을 검사한다. `<config-dir>/updates/<version>/`을 지운 뒤 `ditto -x -k`로 그 안에 zip을 풀고, `Contents/Info.plist`의 `CFBundleShortVersionString`이 `version`인 `<name>.app` 하나를 담았는지 확인한다. 그리고 그 번들의 경로 `{ bundle }`을 돌려준다. 실패하면 단계를 밝힌 메시지로 거부한다 |
-| `appUpdateApply({ bundle })` | 실행 중인 애플리케이션의 `sok` 실행 파일을 `<config-dir>/updates/sok`에 복사한다. `sok app update --wait <pid> --bundle <bundle> --target <running bundle>`을 새 세션에서 시작하며, 애플리케이션의 표준 오류와 event `host.update.start`([logging](logging.ko.md#입구))를 쓴다. 그 뒤 `host.quit`처럼 애플리케이션을 종료한다. 이 종료는 상주 service와 그 세션을 계속 실행한다 |
+| `appUpdateStage({ version })` | 후보 `version`의 release를 받고 `sha256`을 검사한다. `<config-dir>/updates/<version>/`을 지운 뒤 platform의 방식으로 그 안에 release를 풀고, 선언한 version이 `version`인 그 platform의 애플리케이션 하나를 담았는지 확인한다. 그리고 그 애플리케이션의 경로 `{ bundle }`을 돌려준다. 실패하면 단계를 밝힌 메시지로 거부한다 |
+| `appUpdateApply({ bundle })` | `bundle`이 `<config-dir>/updates/` 아래의 애플리케이션인지, 실행 중인 실행 파일이 애플리케이션에 속하는지 확인한다. 실행 중인 실행 파일 옆의 `sok` 실행 파일을 `<config-dir>/updates/sok`에 복사한다. `sok app update --wait <pid> --bundle <bundle> --target <original application>`을 새 세션에서 시작하며, 애플리케이션의 표준 오류와 event `host.update.start`([logging](logging.ko.md#입구))를 쓴다. 그 뒤 `host.quit`처럼 애플리케이션을 종료한다. 이 종료는 상주 service와 그 세션을 계속 실행한다 |
 
-`sok app update --wait <pid> --bundle <path> --target <path> [-- <argument>...]`는 프로세스 `<pid>`가 끝날 때까지 기다린다. 그리고 `<target>`을 `<target>.previous`로 옮기고, `<bundle>`을 `<target>`으로 옮기고, `<target>.previous`를 지운 뒤, `--` 뒤의 인자로 `<target>`을 시작한다. `<target>`을 옮긴 뒤 한 단계가 실패하면 `<target>.previous`를 되돌리고 그 번들을 시작한 뒤, 그 단계의 메시지로 실패한다.
+`sok app update --wait <pid> --bundle <path> --target <path> [-- <argument>...]`는 기다리기 전에 platform의 애플리케이션이 아닌 `<bundle>`이나 `<target>`을 거부한다. 그리고 프로세스 `<pid>`가 끝날 때까지 기다린 뒤, `<bundle>`을 `<target>.new`로 복사하고, `<target>`을 `<target>.previous`로 옮기고, `<target>.new`를 `<target>`으로 옮기고, `--` 뒤의 인자로 `<target>`을 시작하고, `<target>.previous`와 `<bundle>`을 지운다. 복사가 실패하면 `<target>`은 바뀌지 않는다. `<target>`을 옮긴 뒤 한 단계가 실패하면 `<target>.previous`를 되돌리고 그 애플리케이션을 시작한 뒤, 그 단계의 메시지로 실패한다. 이 순서는 macOS와 Linux에서 같으며, 복사와 시작만 platform의 동작이다.
 
-`core.app.update`는 사람이 둔 bundle을 바꾼다. macOS가 App Translocation용으로 만든 폴더에서 애플리케이션을 실행하면 실행 중인 bundle은 그 bundle의 읽기 전용 사본이다. 그래서 `appUpdateApply`는 Security framework의 `SecTranslocateCreateOriginalPathForURL`([private native API](../operations/private-native-apis.md))로 실행 중인 bundle의 원래 경로를 읽어 `--target`으로 넘긴다. macOS가 translocate하지 않은 bundle은 그 자신이 원래 경로다. 이어서 `sok app update`가 원래 bundle을 바꾸고 실행한다. host가 직접 내려받고 풀기 때문에 stage한 bundle에는 quarantine 속성이 없고, macOS는 업데이트한 bundle을 제자리에서 실행한다. 원래 경로를 읽을 수 없는 실행 중 bundle은 `sok`을 복사하거나 애플리케이션을 종료하기 전에 `application update: <bundle>: cannot read the original location of the bundle: <reason>`으로 실패한다.
+`core.app.update`는 사람이 둔 bundle을 바꾼다. macOS가 App Translocation용으로 만든 폴더에서 애플리케이션을 실행하면 실행 중인 bundle은 그 bundle의 읽기 전용 사본이다. 그래서 `appUpdateApply`는 Security framework의 `SecTranslocateCreateOriginalPathForURL`([private native API](../operations/private-native-apis.md))로 실행 중인 bundle의 원래 경로를 읽어 `--target`으로 넘긴다. macOS가 translocate하지 않은 bundle은 그 자신이 원래 경로다. 이어서 `sok app update`가 원래 bundle을 바꾸고 실행한다. host가 직접 내려받고 풀기 때문에 stage한 bundle에는 quarantine 속성이 없고, macOS는 업데이트한 bundle을 제자리에서 실행한다. Linux에는 App Translocation이 없다. 프로그램은 그것을 담은 folder에서 실행되므로, native library는 실행 중인 application folder 자신을 원래 경로로 돌려주고, folder의 상태를 읽을 수 없으면 `stat <path>: <reason>`으로 실패한다. 원래 경로를 읽을 수 없는 실행 중 애플리케이션은 `sok`을 복사하거나 애플리케이션을 종료하기 전에 `application update: <bundle>: cannot read the original location of the bundle: <reason>`으로 실패한다.
 
 설정 탭의 설치됨 페이지는 업데이트 목록 맨 위에 core 업데이트를 `core: <running> → <available>`로 나열한다. 그 version의 release 페이지 링크와 업데이트 동작(`core.app.update` 실행)도 함께 보인다. Release 페이지는 release URL `https://<host>/<owner>/<repository>/releases/download/<tag>/<file>`에서 `https://<host>/<owner>/<repository>/releases/tag/<tag>`로 얻는다. 다른 형태의 release URL은 release 페이지가 없으므로 행에 링크가 없다. 링크는 `core.app.release`를 실행하며, 이 명령은 페이지를 기본 애플리케이션으로 연다. `core.app.update`는 `appUpdateStage`, `appUpdateApply` 순으로 실행한다. Status `core.app`은 동작을 `staging`, `applying`, `failed`로 보고하며, 실패한 경우 version과 실패한 단계의 오류를 함께 보고한다. 행은 그 단계와 오류를 보여 준다. 창은 시작할 때, 활성이 될 때, registry가 바뀔 때, 설치됨 페이지를 열 때 후보를 읽는다. 설치된 version의 `engines.soksak`이 후보를 포함하지 않는 설치된 plugin은 업데이트 전에 행 아래에 `<id> <installed> (<range>)`로 나열한다. 그 plugin의 가장 새 version 가운데 범위가 후보를 포함하고 철회되지 않은 것을 함께 보인다. 그런 version이 없으면 없다는 표시를 보인다. 설치된 version을 index가 나열하지 않는 plugin은 판단하지 않는다. Status `core.app`은 이 목록을 `incompatible`로 담는다.
 
+### 애플리케이션 형태
+
+Core release는 `<platform>-<host>` key마다 애플리케이션 하나이며, release 파일은 그 애플리케이션을 담는다:
+
+| Platform | 애플리케이션 | Release 파일 | 선언한 version | 복사 | 시작 |
+| --- | --- | --- | --- | --- | --- |
+| macOS | `Contents/Info.plist`, `Contents/MacOS/sok-<host>`, `Contents/MacOS/sok`과 bundle의 resource를 담은 bundle `soksak.app` | bundle의 zip `soksak-<version>-darwin-<arch>-<host>.zip`. `ditto -x -k`로 푼다 | `Contents/Info.plist`의 `CFBundleShortVersionString` | mode와 서명을 유지하는 `ditto` | `open -n`. 애플리케이션을 활성으로 만들지 않는 시작은 `open -g -n` |
+| Linux | application folder `soksak/` | folder의 gzip tar `soksak-<version>-linux-<arch>-<host>.tar.gz`. `sok`이 그 언어의 tar library로 푼다 | folder의 파일 `version` | folder의 파일을 mode와 함께, folder와 symbolic link를 함께 복사 | folder의 실행 파일 `sok-<host>`를 새 세션에서 시작 |
+
+이름이 `.app`으로 끝나고 일반 파일 `Contents/Info.plist`를 담은 folder가 macOS의 애플리케이션이며, 실행 중인 애플리케이션은 `Contents/MacOS`가 실행 중인 실행 파일을 담은 bundle이다. 일반 파일 `version`을 담은 folder가 Linux의 애플리케이션이며, 실행 중인 애플리케이션은 실행 중인 실행 파일을 담은 folder가 application folder일 때 그 folder다. 애플리케이션 밖의 실행 파일은 apply를 `application update: <executable> does not run from an application bundle`로 실패시킨다.
+
+Linux application folder는 애플리케이션이 실행 중에 읽는 것을 담으므로, 사람은 그것을 어느 folder에나 둘 수 있다:
+
+- `sok-<host>`: 애플리케이션의 실행 파일이며, 이름이 `sok-`로 시작하는 folder의 유일한 파일이다. 그런 파일의 수가 다른 folder는 시작을 `<folder>: the application folder holds <n> executables sok-<host>, not one`으로 실패시킨다.
+- `sok`: 같은 core version의 command line.
+- `libsoksak-linux.so`: 실행 파일이 시작할 때 읽는 `packages/native`의 shared object. 실행 파일은 run path `$ORIGIN`, 곧 실행 파일의 folder에서 그것을 찾는다([Linux 상태](hosts.ko.md#linux-상태)).
+- `frontend/`: gpuikit처럼 실행 파일 옆의 folder에서 실행 중에 page를 읽는 애플리케이션의 page([프런트엔드와 실행 파일](hosts.ko.md#프런트엔드와-실행-파일)). 다른 애플리케이션은 page를 실행 파일에 넣는다.
+- `version`: core version과 줄바꿈 하나. 예를 들어 `0.0.68` 뒤에 줄바꿈 하나이며, build가 core manifest의 version에서 쓴다. 다른 형태의 파일은 `<file>: the version file must hold the version and one newline, found <text>`로 실패한다.
+
+Linux release의 entry는 `soksak/`와 그 아래의 파일과 folder다. 풀기는 일반 파일과 folder만 받는다. 절대 이름이나 `..`를 담은 이름은 `release entry <name> leaves the folder`로, 다른 종류의 entry는 `release entry <name> is neither a regular file nor a folder`로 실패한다. 각 파일은 entry에 실행 bit가 있으면 mode 0755, 없으면 0644를 받는다. Linux에는 애플리케이션을 활성으로 만들지 않고 시작하는 요청이 없으므로, `sok app relaunch`가 쓰는 활성화 없는 시작은 Linux에서 `starting an application without activating it is not implemented on linux`로 실패한다([진단 빌드](endpoint.ko.md#진단-빌드)).
 
 ## 받기
 
