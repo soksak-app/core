@@ -2028,10 +2028,13 @@ pub(crate) fn page_started(window: &Window) -> Result<(), String> {
         crate::exposure::page_reloaded(window, &data);
         answer_close_question(&data, || close_window(window))?;
         record_page_start(&data);
-        reload_surface_documents(window)?;
-        // The dialog surface of the previous page ended with it; the discard ends the native key wait.
+        // The dialog that the previous workbench drew and its dialog surface ended with it, also when the reload of its surface
+        // documents fails; the discard ends the native key wait.
         data.overlay.end_dialog();
+        reload_surface_documents(window)?;
         crate::modals::discard(window, &data.overlay)?;
+        // The regions that remain lose the blur of the ended dialogs.
+        crate::documents::set_background(window, data.overlay.dialog());
         Ok(())
     })();
     data.view_source_events.retire();
