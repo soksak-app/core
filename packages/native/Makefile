@@ -752,6 +752,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   window_color_space_test \
   window_fullscreen_test \
   event_ring_test \
+  application_log_fatal_test \
   observe_test \
   memory_pressure_test \
   appearance_test \

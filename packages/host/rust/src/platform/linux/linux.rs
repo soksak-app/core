@@ -4,9 +4,10 @@
 //! stall watch, core root, clipboard, link, secret store, web view, surface, shape, document region and image region functions call the shared native library packages/native (`libsoksak-linux.so` on GTK 3, WebKitGTK 4.1 and
 //! X11) through the functions of its host API declaration (`host_api.json`), as the Go host library calls the library on macOS
 //! (docs/spec/hosts.md#linux-state). The local endpoint is a Unix domain socket, and the private files, the process entries, the
-//! termination signals, the fatal signal records, and the process groups, the exits and the output ends of child processes use
+//! termination signals and the process groups, the exits and the output ends of child processes use
 //! the POSIX and system call interfaces of Linux. The directory identity reads the filesystem UUID and the file handle of a
 //! directory through the system calls of Linux, and the operating system version reads os-release.
+//! The handlers of the native library (`sp_log_install_fatal_handlers`) write the fatal signal records.
 
 use std::fs::Metadata;
 use std::path::Path;
@@ -1033,7 +1034,8 @@ impl Platform for Linux {
         standard_error::replace(file)
     }
     fn install_fatal_handlers(&self) -> Result<(), String> {
-        standard_error::install_fatal_handlers()
+        standard_error::install_fatal_handlers();
+        Ok(())
     }
     fn install_dock_menu(&self, identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
         dock::install_menu(identifier, new_window)
