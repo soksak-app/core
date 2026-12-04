@@ -1,4 +1,4 @@
-//go:build diagnostics
+//go:build diagnostics && unix
 
 package host
 
