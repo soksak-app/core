@@ -556,7 +556,7 @@ impl GroupTree {
         }
     }
 
-    /// The default name of a new group card: `그룹 <n>` with the smallest positive `n` that no group card has.
+    /// The default name of a new group card: the UI word for group, a space and the smallest positive `n` that no group card has.
     fn group_name(&self) -> String {
         let taken: Vec<String> = self.cards().iter().filter_map(|id| self.name(id)).collect();
         (1..)

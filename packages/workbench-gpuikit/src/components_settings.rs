@@ -1584,8 +1584,8 @@ pub struct SetupHandlers {
 }
 
 /// setup_status_rows draws the rows of SetupStatus, the agent setup of the agent page, as rows of its section: first the wide row
-/// `연동 상태` with the summary badge, the small Button core.settings-tab.setup-check `다시 확인` with the refresh icon and the small
-/// primary Button core.settings-tab.setup-install-all `모두 설치`, disabled while no skill or mcp part needs an install; then the row of
+/// with the title Integration status and the summary badge, the small Button core.settings-tab.setup-check labeled Check again with the refresh icon and the small
+/// primary Button core.settings-tab.setup-install-all labeled Install all, disabled while no skill or mcp part needs an install; then the row of
 /// each part, core.settings-tab.setup, with its state badge over its file and its action, core.settings-tab.setup-change of the path
 /// part or core.settings-tab.setup-install of a skill or mcp part; or, without a part, the line that no part applies
 /// ([agents](../../../docs/spec/settings.md#agents)).
@@ -1727,8 +1727,8 @@ pub struct SetCard {
 }
 
 impl SetCard {
-    /// new returns the row of the set id with the name name and the layout label layout (탭 or 목록), whose button 편집 runs edit
-    /// and whose button 삭제 runs delete, the question of the confirmation.
+    /// new returns the row of the set id with the name name and the layout label layout (Tabs or List), whose button Edit runs edit
+    /// and whose button Delete runs delete, the question of the confirmation.
     pub fn new(
         id: impl Into<SharedString>,
         name: impl Into<SharedString>,
@@ -1750,7 +1750,7 @@ impl SetCard {
         }
     }
 
-    /// usage shows the line `· 쓰는 곳: <users>` after the badge.
+    /// usage shows the line · Used by: <users> after the badge.
     pub fn usage(mut self, users: impl Into<SharedString>) -> Self {
         self.usage = Some(users.into());
         self
@@ -1762,13 +1762,13 @@ impl SetCard {
         self
     }
 
-    /// editing marks the set as the edited set: the rail edge, and the button 완료 in place of 편집.
+    /// editing marks the set as the edited set: the rail edge, and the button Done in place of Edit.
     pub fn editing(mut self) -> Self {
         self.editing = true;
         self
     }
 
-    /// confirm shows the confirmation of the removal with the line line in place of the buttons: 취소 runs no and 삭제 runs yes.
+    /// confirm shows the confirmation of the removal with the line line in place of the buttons: Cancel runs no and Delete runs yes.
     pub fn confirm(mut self, line: impl Into<SharedString>, no: Press, yes: Press) -> Self {
         self.confirm = Some((line.into(), no, yes));
         self
@@ -1785,7 +1785,7 @@ impl SetCard {
 /// set-card-pad-y and set-card-pad-x, with the line width in the rule color, or in the rail color while the set is edited, the
 /// set-card-r corner on the background color, whose body and actions stand set-card-gap apart. The body holds the head, the name in
 /// weight 600, the layout badge and the usage line set-card-name-gap apart, and the line of the chips set-card-line-gap under it, or
-/// `섹션 없음`; the actions, space-1 apart, are 편집 (secondary) or 완료 (primary) and 삭제 (ghost), or the confirmation.
+/// the line No sections; the actions, space-1 apart, are Edit (secondary) or Done (primary) and Delete (ghost), or the confirmation.
 fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
@@ -1922,7 +1922,7 @@ fn set_card(binder: &Rc<Binder>, look: &Look, card: SetCard) -> impl IntoElement
 }
 
 /// set_list draws SetList, the design's .sets: the row of each set with the editor of the edited set under it, space-2 apart, and the
-/// button core.settings-tab.create `새 세트` with the icon settings-plus at its own width at the start of the line under them, which
+/// button core.settings-tab.create labeled New set with the icon settings-plus at its own width at the start of the line under them, which
 /// runs create ([sidebar sets](../../../docs/spec/settings.md#sidebar-sets), [set editor](../../../docs/spec/settings.md#set-editor)).
 pub fn set_list(
     binder: &Rc<Binder>,
@@ -1946,7 +1946,7 @@ pub fn set_list(
 
 /// SetEditor is the editor of the edited set: the name field, which the page owns with its input state, the error of the name, the
 /// layout and its handler, the chips of the sections with their removals, the sections that the set does not contain and the
-/// handlers of an added section and of 완료.
+/// handlers of an added section and of Done.
 pub struct SetEditor {
     id: SharedString,
     name: AnyElement,
@@ -1961,7 +1961,7 @@ pub struct SetEditor {
 
 impl SetEditor {
     /// new returns the editor of the set id with the name field name and the layout layout (`list` or `tabs`), whose segment runs
-    /// on_layout with the chosen layout, whose select runs on_add with the chosen section and whose button 완료 runs done.
+    /// on_layout with the chosen layout, whose select runs on_add with the chosen section and whose button Done runs done.
     pub fn new(
         id: impl Into<SharedString>,
         name: impl IntoElement,
@@ -2001,7 +2001,7 @@ impl SetEditor {
         self
     }
 
-    /// option adds a registered section that the set does not contain to the select `섹션 추가…`, with its plugin id as its hint.
+    /// option adds a registered section that the set does not contain to the select Add section…, with its plugin id as its hint.
     pub fn option(mut self, option: controls::SelectOption) -> Self {
         self.remaining.push(option);
         self
@@ -2010,10 +2010,10 @@ impl SetEditor {
 
 /// set_editor draws SetEditor, the design's .set-edit: a grid of a label column of set-label-w and a value column, space-3 apart,
 /// whose lines stand space-2 apart in a box padded by space-3 with the line width in the focus color, the small corner of the theme
-/// and the card color. The lines are 이름 with the field and its error line, 배치 with the Segmented core.settings-tab.layout in the
-/// box core.settings-tab.segmented, 섹션 with the chips core.settings-tab.value-chip and their removals core.settings-tab.row-act, or
-/// `아직 섹션이 없다.`, and the select core.settings-tab.add `섹션 추가…`, disabled while no section remains, then the line on saving
-/// and the primary button 완료 ([set editor](../../../docs/spec/settings.md#set-editor)).
+/// and the card color. The lines are Name with the field and its error line, Layout with the Segmented core.settings-tab.layout in the
+/// box core.settings-tab.segmented, Sections with the chips core.settings-tab.value-chip and their removals core.settings-tab.row-act, or
+/// the line No sections yet, and the select core.settings-tab.add Add section…, disabled while no section remains, then the line on saving
+/// and the primary button Done ([set editor](../../../docs/spec/settings.md#set-editor)).
 pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
@@ -2174,23 +2174,23 @@ pub fn set_editor(binder: &Rc<Binder>, look: &Look, editor: SetEditor) -> impl I
 
 /// PluginAction is one action of a plugin row, in the order in which the row adds it.
 enum PluginAction {
-    /// The install of a required plugin that is missing, `<dependency> 설치`.
+    /// The install of a required plugin that is missing, Install <dependency>.
     Install(SharedString, Press),
-    /// The update of the plugin, `업데이트`.
+    /// The update of the plugin, Update.
     Update(Press),
     /// The action of a held operation, which ends the sessions of the sidecars of the plugin.
     Held(SharedString, Press),
-    /// The switch `<name> 사용`, with its state and the handler of the other state.
+    /// The switch Use <name>, with its state and the handler of the other state.
     Switch(bool, Change<bool>),
-    /// The icon button `<name> 정보와 설정`, which opens the plugin page.
+    /// The icon button <name> info and settings, which opens the plugin page.
     Open(Press),
     /// The link of the core update row to the release page.
     Release(Press),
-    /// The button 업데이트 of the core update row.
+    /// The button Update of the core update row.
     AppUpdate(Press),
     /// The button of an outdated sidecar row, which ends its sessions and applies or ends the service.
     Replace(SharedString, Press),
-    /// The install `설치` of a catalog plugin that is not installed.
+    /// The install button Install of a catalog plugin that is not installed.
     Add(Press),
     /// The badge of the install state of a catalog plugin that is installed.
     State(AnyElement),
@@ -2321,14 +2321,14 @@ impl PluginRow {
         self
     }
 
-    /// install adds the button `<dependency> 설치` for the required plugin dependency, which runs press.
+    /// install adds the button Install <dependency> for the required plugin dependency, which runs press.
     pub fn install(mut self, dependency: impl Into<SharedString>, press: Press) -> Self {
         self.actions
             .push(PluginAction::Install(dependency.into(), press));
         self
     }
 
-    /// update adds the button 업데이트.
+    /// update adds the button Update.
     pub fn update(mut self, press: Press) -> Self {
         self.actions.push(PluginAction::Update(press));
         self
@@ -2352,13 +2352,13 @@ impl PluginRow {
         self
     }
 
-    /// release adds the link 릴리스 페이지 of the core update row.
+    /// release adds the link Release page of the core update row.
     pub fn release(mut self, press: Press) -> Self {
         self.actions.push(PluginAction::Release(press));
         self
     }
 
-    /// app_update adds the button 업데이트 of the core update row.
+    /// app_update adds the button Update of the core update row.
     pub fn app_update(mut self, press: Press) -> Self {
         self.actions.push(PluginAction::AppUpdate(press));
         self
@@ -2371,7 +2371,7 @@ impl PluginRow {
         self
     }
 
-    /// install_plugin adds the install `설치` of a catalog plugin that is not installed.
+    /// install_plugin adds the install button Install of a catalog plugin that is not installed.
     pub fn install_plugin(mut self, press: Press) -> Self {
         self.actions.push(PluginAction::Add(press));
         self
@@ -2637,7 +2637,7 @@ pub fn plugin_row(binder: &Rc<Binder>, look: &Look, row: PluginRow) -> impl Into
 
 /// plugin_list draws the list of the plugin rows of Installed or of Browse, the design's .set-plugin-list: the head rows, the core
 /// update row and the rows of the outdated sidecars that PluginHead gives, then the rows that InstalledList or BrowseRow keeps, one
-/// under another, every row after the first with the rule at its top. When no row is kept the list shows `맞는 플러그인이 없다.`
+/// under another, every row after the first with the rule at its top. When no row is kept the list shows the line No plugin matches.
 /// ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
 pub fn plugin_list(
     binder: &Rc<Binder>,
@@ -2693,7 +2693,7 @@ impl PluginTool {
         }
     }
 
-    /// update_all shows the button `모두 업데이트 (<count>)`, which runs press.
+    /// update_all shows the button Update all (<count>), which runs press.
     pub fn update_all(mut self, count: usize, press: Press) -> Self {
         self.update_all = Some((count, press));
         self
@@ -2708,7 +2708,7 @@ impl PluginTool {
 
 /// plugin_tool draws the tool row of PluginHead, the design's .set-tool: one line that wraps, space-2 apart with space-3 under it,
 /// holding the search in set-tool-search-w, the filter, the Segmented core.settings-tab.filter in the box
-/// core.settings-tab.segmented with the accessible label 거르기, the free room of the line and the small button
+/// core.settings-tab.segmented with the accessible label Filter, the free room of the line and the small button
 /// core.settings-tab.plugins.update-all ([installed](../../../docs/spec/settings.md#installed)).
 pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl IntoElement {
     let d = chrome();
@@ -2772,8 +2772,8 @@ pub fn plugin_tool(binder: &Rc<Binder>, look: &Look, tool: PluginTool) -> impl I
 
 /// browse_card draws the card of InstalledList that opens Browse, the design's .set-browse-card: one line of the text and the button,
 /// set-browse-card-gap apart, set-browse-card-mt under the rows, padded by set-browse-card-pad-y and set-browse-card-pad-x, with the
-/// dashed line width in line2 and the set-browse-card-r corner. The text is the title `플러그인 찾아보기` at set-text in weight 700
-/// over the caption of the counts catalog and available; the button is the primary core.settings-tab.nav `찾아보기` with the icon
+/// dashed line width in line2 and the set-browse-card-r corner. The text is the title Browse plugins at set-text in weight 700
+/// over the caption of the counts catalog and available; the button is the primary core.settings-tab.nav Browse with the icon
 /// search ([installed](../../../docs/spec/settings.md#installed)).
 pub fn browse_card(
     binder: &Rc<Binder>,
@@ -2858,7 +2858,7 @@ pub struct BrowseHead {
 /// apart, each the element core.settings-tab.browse-category with the role radio, set-cat-h high, padded by set-cat-pad-x, with the
 /// line width in line2 and the set-cat-r corner on bg, holding its text at set-text-sm in fg2 and its count set-cat-gap after it at
 /// set-cat-count-size in fg3. The chosen chip stands on acc-soft with the edge of rail mixed at set-cat-on-border-mix, its text in fg
-/// at weight 600 and its count in fg2; a chip without a plugin is disabled at set-cat-disabled-opacity, except `전체`. The press of a
+/// at weight 600 and its count in fg2; a chip without a plugin is disabled at set-cat-disabled-opacity, except All. The press of a
 /// chip runs choose with its value ([browse](../../../docs/spec/settings.md#browse)).
 fn browse_category(
     binder: &Rc<Binder>,
@@ -2939,10 +2939,10 @@ fn browse_category(
 }
 
 /// browse_head draws BrowseHead, the design's .set-browse-head: three lines space-2 apart. The first holds the search field, which the
-/// page owns with its input state, growing from set-browse-search-min, and the Select core.settings-tab.browse-sort `정렬` in
+/// page owns with its input state, growing from set-browse-search-min, and the Select core.settings-tab.browse-sort Sort in
 /// set-browse-sort-w, set-browse-top-gap apart; the second the chips of the categories; the third the Segmented
-/// core.settings-tab.browse-maker `만든 이` in the box core.settings-tab.segmented, the switch core.settings-tab.browse-hide
-/// `설치한 것 숨기기` and, at the end of the line, the count line `<N>개` or `<matched>개 / <N>`, set-browse-sub-gap apart
+/// core.settings-tab.browse-maker Maker in the box core.settings-tab.segmented, the switch core.settings-tab.browse-hide
+/// Hide installed and, at the end of the line, the count line <N> items or <matched> items / <N>, set-browse-sub-gap apart
 /// ([browse](../../../docs/spec/settings.md#browse)).
 pub fn browse_head(
     binder: &Rc<Binder>,
@@ -3059,7 +3059,7 @@ pub fn browse_head(
         )
 }
 
-/// browse_more draws the button core.settings-tab.browse-more `<next>개 더 보기` (sm) under the rows of Browse, which runs more
+/// browse_more draws the button core.settings-tab.browse-more Show <next> more (sm) under the rows of Browse, which runs more
 /// ([browse](../../../docs/spec/settings.md#browse)).
 pub fn browse_more(binder: &Rc<Binder>, look: &Look, next: usize, more: Press) -> impl IntoElement {
     controls::Button::new(
@@ -3124,7 +3124,7 @@ impl Account {
         self
     }
 
-    /// until shows the line `<day>까지` while the account is logged in.
+    /// until shows the line until <day> while the account is logged in.
     pub fn until(mut self, day: impl Into<SharedString>) -> Self {
         self.until = Some(day.into());
         self
@@ -3151,11 +3151,11 @@ impl Account {
 
 /// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
 /// lines space-2 apart. The head holds, space-1 apart, in the UI mono font the identifier at set-text and the kind value in
-/// set-account-kind-w at set-text-help in fg3, and the login badge core.settings-tab.account-state: `로그인 중` (acc) while a login runs,
-/// `로그인됨` (ok), `로그인 안 됨` (neutral) or `-` (neutral) while unknown. The lines under it are `<until>까지` while logged in, the source
-/// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are `취소`
-/// (core.settings-tab.account-login-cancel) while a login runs, `로그인` (sm, core.settings-tab.account-login) while logged out or `로그아웃`
-/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove `<id> 계정 제거`
+/// set-account-kind-w at set-text-help in fg3, and the login badge core.settings-tab.account-state: Logging in (acc) while a login runs,
+/// Logged in (ok), Not logged in (neutral) or `-` (neutral) while unknown. The lines under it are until <until> while logged in, the source
+/// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are Cancel
+/// (core.settings-tab.account-login-cancel) while a login runs, Log in (sm, core.settings-tab.account-login) while logged out or Log out
+/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove Remove account <id>
 /// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
     let d = chrome();
@@ -3292,7 +3292,7 @@ pub struct NewAccount {
 
 /// account_new draws the form of a new account, the design's .set-account--new: space-2 apart, the identifier field, which the page
 /// owns with its input state, the Select core.settings-tab.account-kind in set-account-kind-w and the primary button
-/// core.settings-tab.account-add `추가` with the icon settings-plus, disabled without its handler; then the error line of the
+/// core.settings-tab.account-add Add with the icon settings-plus, disabled without its handler; then the error line of the
 /// identifier ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 pub fn account_new(
     binder: &Rc<Binder>,

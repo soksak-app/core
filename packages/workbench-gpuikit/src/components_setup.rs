@@ -35,7 +35,7 @@ pub enum SetupAction {
 
 /// SetupRow is the row of one part: its element key `setup:<part>:<file>`, its name, its state label and tone, its file, its action,
 /// the error text that the error display shows for a failed part, and whether the part is absent, whose record the error display
-/// keeps as `<name> 없음`.
+/// keeps as the text <name> missing.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SetupRow {
     pub key: String,

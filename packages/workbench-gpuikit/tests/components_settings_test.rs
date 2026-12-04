@@ -1158,9 +1158,9 @@ use soksak_workbench_gpuikit::{
 
 /// SetList draws the row of each set as the element core.settings-tab.set-card with the role group, whose name stands
 /// set-card-pad-x inside its edge, with the editor of the edited set space-2 under its row and the button New set space-2 under the
-/// last row at the start. The edited row offers 완료, a confirmed row its answers in place of its buttons, and a set without a name
-/// shows `(이름 없음)`. The editor holds the name field after the label column of set-label-w, the error line space-1 under the
-/// field, and runs the handlers of its layout, its chip removals, its section select and 완료
+/// last row at the start. The edited row offers Done, a confirmed row its answers in place of its buttons, and a set without a name
+/// shows the text (no name). The editor holds the name field after the label column of set-label-w, the error line space-1 under the
+/// field, and runs the handlers of its layout, its chip removals, its section select and Done
 /// (docs/spec/settings.md#sidebar-sets, docs/spec/settings.md#set-editor).
 #[test]
 fn a_set_list_draws_its_cards_with_the_editor_and_runs_their_buttons() {
@@ -1558,7 +1558,7 @@ use soksak_workbench_gpuikit::components_settings::{
 
 /// BrowseHead draws the search and the sort in set-browse-sort-w at the end of its first line, the chips of the categories
 /// set-cat-h high and set-browse-cats-gap apart on the line space-2 under it, and the maker and the switch on the third line; a
-/// category without a plugin is disabled except 전체, and each control runs its handler with its value, as the button of the next
+/// category without a plugin is disabled except All, and each control runs its handler with its value, as the button of the next
 /// rows runs its own; the sort takes a value (docs/spec/settings.md#browse).
 #[test]
 fn the_browse_head_places_its_lines_and_runs_its_controls() {
