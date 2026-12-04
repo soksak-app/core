@@ -63,6 +63,12 @@ mod file_watch;
 mod identity;
 #[path = "input.rs"]
 mod input;
+#[cfg(feature = "diagnostics")]
+#[path = "input_person.rs"]
+mod input_person;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_person_test.rs"]
+mod input_person_test;
 #[path = "layout.rs"]
 mod layout;
 #[path = "login_shell.rs"]
@@ -841,12 +847,12 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn dispatch_person_input(
         &self,
-        _window: Handle,
-        _action: &str,
-        _x: f64,
-        _y: f64,
+        window: Handle,
+        action: &str,
+        x: f64,
+        y: f64,
     ) -> Result<(), String> {
-        Err("the action of a person is not implemented on windows".into())
+        input_person::dispatch(window, action, x, y)
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {
