@@ -1,9 +1,11 @@
 // The binary store of a document region of Linux (docs/spec/native-surfaces.md#document-regions): the host puts and takes bytes
 // in native code under ids that it mints, and a plugin document downloads the bytes of an id once from soksak://<plugin>/.binary/<id>
-// with their content type and length. A put of no bytes, of more than 16 MiB or past the 64 MiB of the store is refused. Each
-// refused request answers its status with {error} and writes its reason to the log: an upload, which Linux refuses (501), another
-// method (405), an id that is not stored (404), the origin of another plugin (403), a request that a page of another origin
-// sends (403) and a load of the main document at the binary path (403). Closing the region refuses the native operations.
+// with their content type and length. A plugin document uploads bytes to soksak://<plugin>/.binary, receives their id and length,
+// and downloads the same bytes with the content type of the upload. A put or an upload of no bytes, of more than 16 MiB or past the
+// 64 MiB of the store is refused. Each refused request answers its status with {error} and writes its reason to the log: an empty
+// upload (400), an upload over a bound (413), another method (405), an id that is not stored (404), the origin of another plugin
+// (403), a request that a page of another origin sends (403) and a load of the main document at the binary path (403). Closing the
+// region refuses the native operations.
 #define _GNU_SOURCE
 #include "document_view.h"
 #include "host_api_document.h"
@@ -141,11 +143,9 @@ static void servePage(SoupServer *server, SoupServerMessage *message, const char
     soup_server_message_set_response(message, "text/html", SOUP_MEMORY_STATIC, page, sizeof page - 1);
 }
 
-// Checks that the request of a page of another origin was refused with the reason, before the upload refusal of Linux.
+// Checks that the request of a page of another origin was refused with the reason.
 static void refusedSender(const char *reason, const char *name) {
     check(testRecordFind("native.record.error", "text", reason) != NULL, name, reason);
-    check(testRecordFind("native.record.error", "text", "soksak://demo/.binary: an upload is not implemented on linux") == NULL,
-          "the refused request is not answered as an upload", reason);
 }
 
 static char storeEnd[256];
@@ -167,6 +167,37 @@ static void refused(const char *answer, const char *status, const char *reason, 
     g_free(type);
     g_free(body);
     g_free(error);
+}
+
+// Uploads length bytes of a pattern from the page with the content type expression type, or with none when type is NULL, downloads
+// them by the id of the answer, and checks the answer {id, length}, the content type of the download and its bytes.
+static void uploadChecked(WebKitWebView *view, int length, const char *type, const char *stored, const char *name) {
+    char *headers = type ? g_strdup_printf("headers: { 'Content-Type': %s }, ", type) : g_strdup("");
+    char *script = g_strdup_printf(
+        "const bytes = new Uint8Array(%d); for (let index = 0; index < bytes.length; index++) bytes[index] = (index * 7) %% 251;"
+        "const upload = await fetch('/.binary', { method: 'POST', %sbody: bytes }); const answer = await upload.json();"
+        "const download = await fetch(`/.binary/${answer.id}`); const back = new Uint8Array(await download.arrayBuffer());"
+        "const same = back.length === bytes.length && back.every((value, index) => value === bytes[index]);"
+        "return JSON.stringify({ status: upload.status, id: answer.id ?? '', length: answer.length ?? -1,"
+        " download: download.status, type: download.headers.get('content-type'), same });",
+        length, headers);
+    char *answer = run(view, script);
+    char *status = member(answer, "status"), *id = member(answer, "id"), *size = member(answer, "length"),
+         *download = member(answer, "download"), *downloaded = member(answer, "type"), *same = member(answer, "same");
+    char *expected = g_strdup_printf("%d", length);
+    check(strcmp(status, "200") == 0 && isIdentifier(id) && strcmp(size, expected) == 0 && strcmp(download, "200") == 0 &&
+              strcmp(downloaded, stored) == 0 && strcmp(same, "true") == 0,
+          name, answer);
+    g_free(expected);
+    g_free(status);
+    g_free(id);
+    g_free(size);
+    g_free(download);
+    g_free(downloaded);
+    g_free(same);
+    g_free(answer);
+    g_free(script);
+    g_free(headers);
 }
 
 int main(int argc, char **argv) {
@@ -249,12 +280,16 @@ int main(int argc, char **argv) {
     refused(answer, "405", "soksak://demo/.binary does not take GET", "the upload path refuses another method");
     g_free(answer);
 
-    // An upload is refused on Linux without a read of its body: WebKitGTK ends the process when it reads a body that holds a Blob.
-    answer = request(region, "/.binary", "{ method: 'POST', body: new Uint8Array([1, 2, 3]) }");
-    refused(answer, "501", "soksak://demo/.binary: an upload is not implemented on linux", "an upload is refused");
+    // The page uploads a Uint8Array, as uploadBinary of the plugin API sends it, receives its id and length, and downloads the same
+    // bytes once with the content type of the upload. An upload of 16 MiB is taken, and an upload without a content type keeps
+    // application/octet-stream.
+    uploadChecked(region, 16777216, "'image/png'", "image/png", "the page uploads 16 MiB and downloads the same bytes");
+    uploadChecked(region, 3, NULL, "application/octet-stream", "an upload without a content type keeps application/octet-stream");
+    answer = request(region, "/.binary", "{ method: 'POST', body: new Uint8Array(0) }");
+    refused(answer, "400", "the upload holds no bytes", "an empty upload is refused");
     g_free(answer);
-    answer = request(region, "/.binary", "{ method: 'POST', body: new Blob([new Uint8Array([4, 5])]) }");
-    refused(answer, "501", "soksak://demo/.binary: an upload is not implemented on linux", "an upload of a Blob is refused");
+    answer = request(region, "/.binary", "{ method: 'POST', body: new Uint8Array(16777217) }");
+    refused(answer, "413", "the upload is over the limit of 16777216 bytes", "an upload over 16 MiB is refused");
     g_free(answer);
 
     // The store holds 64 MiB: four puts of 16 MiB fill it, and a further byte is refused.
@@ -272,6 +307,10 @@ int main(int argc, char **argv) {
     check(putFailure && strcmp(putFailure, "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes") == 0,
           "a put over the bound of the store is refused", putFailure);
     free(putFailure);
+    answer = request(region, "/.binary", "{ method: 'POST', body: new Uint8Array([1]) }");
+    refused(answer, "413", "the binary store of the page would hold 67108865 bytes, over the limit of 67108864 bytes",
+            "an upload over the bound of the store is refused");
+    g_free(answer);
     for (int index = 0; index < 4; index++) {
         bytes = NULL;
         taken = documentBinaryTake(region, ids[index], &bytes, &size);
