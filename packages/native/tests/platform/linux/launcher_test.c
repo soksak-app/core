@@ -2,7 +2,8 @@
 // identifier on a private session bus and writes the desktop entry and the D-Bus service file in the data folder of the check, the
 // items are the titles of the actions of that entry, and the selection runs the action through ActivateAction on the bus, which
 // delivers the new window callback. A session bus that cannot be reached, an invalid identifier, a second installation and a title
-// without an action are refused with an error record.
+// without an action are refused with an error record. A process of the check installs the launcher actions without a GApplication of
+// a framework, so the installation creates the application, whose activation the launcher actions record.
 #define _GNU_SOURCE
 #include <glib/gstdio.h>
 #include <gtk/gtk.h>
@@ -121,7 +122,51 @@ static bool removed(const char *data) {
     return all;
 }
 
+static bool activateAnswered(void *answered) { return *(bool *)answered; }
+static void activateReplied(GObject *source, GAsyncResult *result, gpointer answered) {
+    GVariant *reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(source), result, NULL);
+    if (reply) g_variant_unref(reply);
+    *(bool *)answered = true;
+    eventWake();
+}
+
+// The process of the check whose installation creates the GApplication, because no framework of the process registered one: the
+// launcher actions connect their activate handler to it, which stores one info record for each Activate of a launcher. The process
+// shares the data folder and the session bus of the check through its environment, and ends with the status 1 when a check fails.
+static int createdApplication(int argc, char **argv) {
+    check(testRecordsStoreEverything(), "the policy that stores every level of every class is accepted");
+    installMainThread((uintptr_t)directly, (uintptr_t)directly);
+    sp_host_callbacks callbacks = {
+#define UNUSED_ENTRY(mode, result, name, parameters, arguments) .name = unused_##name,
+        SP_HOST_CALLBACKS(UNUSED_ENTRY)
+    };
+    check(sp_host_callbacks_install(&callbacks) == NULL, "the callback table installs");
+    gtk_init(&argc, &argv);
+    char *answer = installDockMenu(identifier);
+    check(answer == NULL && g_application_get_default() != NULL &&
+              g_strcmp0(g_application_get_application_id(g_application_get_default()), identifier) == 0,
+        "the launcher actions install on the session bus in an application that the installation creates");
+    free(answer);
+    GDBusConnection *launcher = g_dbus_connection_new_for_address_sync(g_getenv("DBUS_SESSION_BUS_ADDRESS"),
+        G_DBUS_CONNECTION_FLAGS_AUTHENTICATION_CLIENT | G_DBUS_CONNECTION_FLAGS_MESSAGE_BUS_CONNECTION, NULL, NULL, NULL);
+    check(launcher != NULL, "the launcher of the check connects to the session bus");
+    if (launcher) {
+        testRecordsClear();
+        bool answered = false;
+        g_dbus_connection_call(launcher, identifier, "/app/soksak/launcher_test", "org.freedesktop.Application", "Activate",
+            g_variant_new("(@a{sv})", g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0)), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL,
+            activateReplied, &answered);
+        // GApplication answers Activate after its activate handlers ran.
+        eventWait("the answer of the application to Activate", activateAnswered, &answered);
+        check(recordCount("native.record.info", "the session bus activated the application without an action") == 1,
+            "Activate of an application that the installation created stores one info record of the launcher actions");
+        g_object_unref(launcher);
+    }
+    return failures ? 1 : 0;
+}
+
 int main(int argc, char **argv) {
+    if (argc == 2 && strcmp(argv[1], "created") == 0) return createdApplication(argc, argv);
     // GLib reads the data folder of the user once, so the check sets it before its first call of GLib.
     char *data = g_dir_make_tmp("launcher-data-XXXXXX", NULL);
     if (!data) {
@@ -157,6 +202,15 @@ int main(int argc, char **argv) {
     g_free(missingBus);
 
     testSessionBusUp();
+    // The process ends before the framework below registers the identifier, so its application leaves the name on the bus free.
+    GError *createdError = NULL;
+    GSubprocess *created = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE, &createdError, "/proc/self/exe", "created", NULL);
+    check(created && g_subprocess_wait(created, NULL, &createdError) && g_subprocess_get_if_exited(created) &&
+              g_subprocess_get_exit_status(created) == 0,
+        "the process whose installation creates the application passes its checks and ends with the status 0");
+    if (createdError) fprintf(stderr, "the process of the created application: %s\n", createdError->message);
+    g_clear_error(&createdError);
+    g_clear_object(&created);
     // A framework of the process registered a GApplication under the identifier for its own methods, as the gpuikit host does for
     // its deep links, so the installation adds its action to that application.
     GApplication *framework = g_application_new(identifier, G_APPLICATION_HANDLES_OPEN);
