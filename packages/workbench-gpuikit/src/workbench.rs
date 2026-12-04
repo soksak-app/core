@@ -5,6 +5,7 @@ pub mod components;
 pub mod components_binder;
 pub mod components_cards;
 pub mod components_controls;
+pub mod components_errors;
 pub mod components_plane;
 pub mod components_work;
 pub mod layout;
