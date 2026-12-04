@@ -472,6 +472,7 @@
 - F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
 - F1798-147: main web view의 native 검사는 registration이 dispose에서 끝나고 web view가 그 뒤에 finalize되는지 판단한다.
 - F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.
+- F1798-90-2-9: 두 언어의 sok library가 Windows에서 동작한다. release key, monotonic clock, 파일 lock, private event-log·lock 파일, process 확인과 대기, interrupt, 설정 폴더, 파일 동일성, volume의 읽기 전용 flag가 동작한다.
 - F1798-90-2-12: Windows에서 Go와 Rust host는 어떤 내용의 끝보다도 뒤인 한 byte에 `LockFileEx`로 파일을 잠그므로, 두 번째 시작이 잡힌 `process.lock`의 내용을 읽고 소유자를 밝힌다. Rust process lock은 새 platform 연산 `try_lock_file`로 lock을 잡는다.
 - F1798-90-2-6: Windows에서 Go와 Rust host는 private 파일과 폴더를 현재 사용자만 허용하는 보호된 access list로 만들고, 기존 것의 접근 권한을 유지하며, 다른 소유자이거나 다른 사용자의 entry가 있는 확인 대상 비공개 폴더를 거부한다.
 - F1798-90-2-26: Windows에서 Go와 Rust host가 새 창을 application 앞 창의 monitor work area 가운데에 두고, main web view의 첫 load가 끝날 때까지 cloak한다.
