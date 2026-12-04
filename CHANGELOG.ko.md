@@ -4,6 +4,21 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-140: 두 host는 Linux launcher action을 Dock menu로 설치한다.
+- F1798-145: 두 host의 image test는 platform의 token을 쓴다.
+- F1798-152: Gpuikit host는 Linux file panel을 보인다.
+- F1798-153: 공유 native library는 Linux에서 document region을 capture한다.
+- F1798-155: Window check는 Linux processor의 performance core CPU 시간을 센다.
+- F1798-158: Makefile의 Go build flag는 system을 따른다.
+- F1798-159: Gpuikit build는 각 feature 목록을 통째로 넘긴다.
+- F1798-127: Group 종료 test는 system별 답을 판단한다.
+- F1798-130: Folder test는 uid 0에서 통과한다.
+- F1798-137: Footprint test는 system별 오류를 판단한다.
+- F1798-138: 두 Linux host는 두 번째 memory pressure start를 macOS처럼 거부한다.
+- F1798-136: Linux library는 상대 core pattern의 crash folder를 정한다.
+- F1798-132: Linux `sok` module은 process의 끝을 기다린다.
+- F1798-131: Linux `sok` module은 service process를 검사한다.
+- F1798-161: 2.54.2 전 WebKitGTK의 web view는 부분 다시 그리기를 바르게 그린다.
 - F1798-139: Linux에서 두 host는 IBus로 keyboard input source를 나열하고 고른다.
 - F1798-150: Linux에서 `sok app relaunch`와 두 host의 relaunch 준비는 application folder를 시작하고, activation 없는 start는 activation 변수를 넘기지 않는다.
 - F1798-149: 각 application의 Linux build는 application folder를 쓰고, release job은 그것을 gzip tar로 게시한다.

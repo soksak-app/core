@@ -4,6 +4,21 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-140: Both hosts install the launcher actions of Linux as the Dock menu.
+- F1798-145: The image tests of both hosts use the token of the platform.
+- F1798-152: The gpuikit host shows the Linux file panels.
+- F1798-153: The shared native library captures a document region on Linux.
+- F1798-155: The window check counts the CPU time on the performance cores of a Linux processor.
+- F1798-158: The Go build flags of the Makefile follow the system.
+- F1798-159: The gpuikit builds pass each feature list whole.
+- F1798-127: The group end test judges the answer of each system.
+- F1798-130: The folder tests pass as uid 0.
+- F1798-137: The footprint test judges the error of each system.
+- F1798-138: Both Linux hosts refuse a second memory pressure start as macOS does.
+- F1798-136: The Linux library names the crash folder of a relative core pattern.
+- F1798-132: The Linux `sok` modules wait for the end of a process.
+- F1798-131: The Linux `sok` modules inspect a service process.
+- F1798-161: Web views on WebKitGTK before 2.54.2 draw a partial redraw correctly.
 - F1798-139: On Linux both hosts list and select the keyboard input sources through IBus.
 - F1798-150: On Linux `sok app relaunch` and the relaunch preparation of both hosts start the application folder, and a start without activation passes no activation variable.
 - F1798-149: The Linux build of each application writes its application folder, and the release job publishes it as a gzip tar.
