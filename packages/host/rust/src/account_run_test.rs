@@ -2,7 +2,6 @@
 //! shell and carries the contract row that it checks.
 
 use std::ffi::OsString;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -47,7 +46,10 @@ fn plugin_script(data: &Path, body: &str) {
     let path = data.join("plugin/bin/account");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o755)
+        .unwrap();
 }
 
 /// A program that writes its working folder to the file of its second argument and waits for its background child.
@@ -230,10 +232,10 @@ fn account_homes_are_listed_created_and_removed() {
         create(config.path(), "plugin-x", id).unwrap();
     }
     std::fs::write(accounts.join("note"), "").unwrap();
-    let mode = std::fs::metadata(accounts.join("account-1"))
+    let mode = crate::platform::current()
         .unwrap()
-        .permissions()
-        .mode();
+        .file_mode(&std::fs::metadata(accounts.join("account-1")).unwrap())
+        .unwrap();
     assert_eq!(mode & 0o777, 0o700);
     std::fs::write(accounts.join("account-1/settings.json"), "{}").unwrap();
     assert_eq!(names(config.path()), ["account-1", "account-2"]);

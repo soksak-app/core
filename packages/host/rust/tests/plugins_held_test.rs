@@ -8,7 +8,6 @@ use soksak_host_test_support::sidecar_recorder;
 use soksak_sok::release_server;
 
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::sync::{Arc, Mutex};
@@ -177,22 +176,10 @@ impl Drop for OldService {
                 .trim()
                 .parse()
                 .expect("the installed service writes its process identifier");
-            if unsafe { libc::kill(pid, libc::SIGKILL) } != 0 {
-                let error = std::io::Error::last_os_error();
-                assert_eq!(
-                    error.raw_os_error(),
-                    Some(libc::ESRCH),
-                    "ending the installed service {pid}: {error}"
-                );
-            }
-            let mut status: libc::c_int = 0;
-            if unsafe { libc::waitpid(pid, &mut status, 0) } < 0 {
-                let error = std::io::Error::last_os_error();
-                assert_eq!(
-                    error.raw_os_error(),
-                    Some(libc::ECHILD),
-                    "waiting for the installed service {pid}: {error}"
-                );
+            if let Err(error) =
+                soksak_host_test_support::test_system::kill_and_reap(pid, "the installed service")
+            {
+                panic!("{error}");
             }
         }
         let mut process = self.process.lock().unwrap();
@@ -203,7 +190,7 @@ impl Drop for OldService {
 }
 
 fn serve_held_service(config: &Path, socket: &Path, pid_path: &Path) -> OldService {
-    let listener = UnixListener::bind(socket).unwrap();
+    let listener = soksak_host_test_support::test_system::bind_listener(socket).unwrap();
     let process = std::process::Command::new("cat")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())

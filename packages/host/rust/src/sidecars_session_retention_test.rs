@@ -1,7 +1,6 @@
 use serde_json::value::RawValue;
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::sync::mpsc::{Receiver, TryRecvError, channel, sync_channel};
 use std::thread::JoinHandle;
@@ -393,7 +392,7 @@ pub(crate) fn service_with_hello_gate(
     let directory = config.join("services/echo");
     std::fs::create_dir_all(&directory).unwrap();
     let socket = directory.join("fixture.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
+    let listener = crate::test_system::bind_listener(&socket).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),

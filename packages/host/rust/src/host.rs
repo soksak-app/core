@@ -24,6 +24,12 @@ use framework::{AppHandle, Manager, Webview};
 #[path = "../tests/support/folder.rs"]
 mod test_folder;
 
+// The system calls of the tests that the platform interface does not offer; folder.rs and the unit tests name them through this module.
+#[cfg(test)]
+#[path = "../tests/support/system/platform/platform.rs"]
+#[allow(dead_code)]
+mod test_system;
+
 #[cfg(test)]
 #[path = "../tests/support/framework.rs"]
 // The fixture is also a module of the test support crate, whose integration tests use the items that these unit tests do not.

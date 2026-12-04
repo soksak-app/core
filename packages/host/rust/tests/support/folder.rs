@@ -65,7 +65,7 @@ pub fn install_fixture(directory: &Path, executable: &str, control: &str) {
     let program = program
         .canonicalize()
         .unwrap_or_else(|error| panic!("cannot find {}: {error}", program.display()));
-    std::os::unix::fs::symlink(&program, directory.join(executable))
+    crate::test_system::link(&program, &directory.join(executable))
         .unwrap_or_else(|error| panic!("cannot link {executable}: {error}"));
     std::fs::write(directory.join("control"), control)
         .unwrap_or_else(|error| panic!("cannot write the control file: {error}"));

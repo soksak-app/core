@@ -123,7 +123,7 @@ fn directory_aliases_have_one_identity() {
     let root = folder::Folder::new();
     let parent = folder::Folder::new();
     let alias = parent.path().join("alias");
-    std::os::unix::fs::symlink(root.path(), &alias).unwrap();
+    soksak_host_test_support::test_system::link(root.path(), &alias).unwrap();
     let first =
         serde_json::to_value(folder(root.path().to_str().unwrap(), root.path()).unwrap()).unwrap();
     let second =
@@ -185,19 +185,22 @@ fn create(path: &Path) -> Result<(), String> {
 // contract: workspace.config-dir.creates-owner-only
 #[test]
 fn a_created_config_directory_is_owner_only_and_an_existing_one_keeps_its_mode() {
-    use std::os::unix::fs::PermissionsExt;
+    let platform = soksak_host::platform::current().unwrap();
     let root = folder::Folder::new();
     let created = prepare_config_directory(&root.path().join("created"), create).unwrap();
     assert_eq!(
-        fs::metadata(&created).unwrap().permissions().mode() & 0o777,
+        platform
+            .file_mode(&fs::metadata(&created).unwrap())
+            .unwrap()
+            & 0o777,
         0o700
     );
     let existing = root.path().join("existing");
     fs::create_dir(&existing).unwrap();
-    fs::set_permissions(&existing, fs::Permissions::from_mode(0o755)).unwrap();
+    platform.set_file_mode(&existing, 0o755).unwrap();
     let kept = prepare_config_directory(&existing, create).unwrap();
     assert_eq!(
-        fs::metadata(&kept).unwrap().permissions().mode() & 0o777,
+        platform.file_mode(&fs::metadata(&kept).unwrap()).unwrap() & 0o777,
         0o755
     );
 }
@@ -239,7 +242,7 @@ fn a_project_patch_stores_plugin_data_and_rejects_unknown_fields() {
 // contract: workspace.folder.messages
 #[test]
 fn folder_errors_name_the_folder_once() {
-    use std::os::unix::fs::PermissionsExt;
+    let platform = soksak_host::platform::current().unwrap();
     let root = folder::Folder::new();
     let missing = root.path().join("gone").join("child");
     assert_eq!(
@@ -257,10 +260,10 @@ fn folder_errors_name_the_folder_once() {
     );
     let closed = root.path().join("closed");
     fs::create_dir(&closed).unwrap();
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o0)).unwrap();
+    platform.set_file_mode(&closed, 0o0).unwrap();
     let inside = closed.join("child");
     let result = folder(inside.to_str().unwrap(), root.path());
-    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).unwrap();
+    platform.set_file_mode(&closed, 0o700).unwrap();
     assert_eq!(
         result.unwrap_err(),
         format!("project directory is not readable: {}", inside.display())

@@ -1185,13 +1185,8 @@ fn close_during_stop_sends_nothing() {
     let ended = directory.path().join("ended");
     let release = directory.path().join("release");
     for fifo in [&ended, &release] {
-        let path = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
-        assert_eq!(
-            unsafe { libc::mkfifo(path.as_ptr(), 0o600) },
-            0,
-            "mkfifo {}",
-            fifo.display()
-        );
+        soksak_host_test_support::test_system::make_fifo(fifo, 0o600)
+            .unwrap_or_else(|error| panic!("mkfifo {}: {error}", fifo.display()));
     }
     directory.fixture(
         "lingering",
@@ -1316,11 +1311,10 @@ fn a_stop_outside_the_quit_returns_before_the_exit() {
     // A declaration that waits for the exit does not return before the gate opens, and the check stops at the limit of
     // its runner.
     sidecars.declare(&[]).unwrap();
-    assert_eq!(
-        unsafe { libc::kill(pid, 0) },
-        0,
-        "the declaration returned after the stopping sidecar {pid} ended: {}",
-        std::io::Error::last_os_error()
+    let probe = soksak_host_test_support::test_system::process_probe(pid);
+    assert!(
+        matches!(probe, Ok(true)),
+        "the declaration returned after the stopping sidecar {pid} ended: {probe:?}"
     );
     gate.write_all(b"open\n").unwrap();
     wait_exited(pid);
@@ -1391,9 +1385,11 @@ fn the_quit_stop_exits_after_its_sidecars() {
                 ended.try_recv().is_err(),
                 "the quit stop ended while its sidecar runs"
             );
-            assert_eq!(
-                unsafe { libc::kill(pid, 0) },
-                0,
+            assert!(
+                matches!(
+                    soksak_host_test_support::test_system::process_probe(pid),
+                    Ok(true)
+                ),
                 "the quit stop ended the sidecar {pid} that it waits for"
             );
             gate.write_all(b"open\n").unwrap();
@@ -1554,12 +1550,10 @@ fn process_id(directory: &Path) -> i32 {
 
 /// Checks that the process pid ended and was reaped.
 fn assert_ended(pid: i32) {
-    // SAFETY: signal 0 only checks the existence of the process and sends no signal.
-    let result = unsafe { libc::kill(pid, 0) };
-    let error = std::io::Error::last_os_error();
+    let probe = soksak_host_test_support::test_system::process_probe(pid);
     assert!(
-        result == -1 && error.raw_os_error() == Some(libc::ESRCH),
-        "sidecar process {pid} still exists after its failure: kill(0) = {result}, {error}"
+        matches!(probe, Ok(false)),
+        "sidecar process {pid} still exists after its failure: {probe:?}"
     );
 }
 
@@ -2924,14 +2918,8 @@ fn a_disconnect_record_names_how_the_connection_ended() {
 /// Makes the FIFO DIR/name to which the sidecar writes the process id of a process that it started.
 fn child_fifo(directory: &Path, name: &str) -> std::path::PathBuf {
     let path = directory.join(name);
-    let text = std::ffi::CString::new(path.display().to_string()).unwrap();
-    assert_eq!(
-        unsafe { libc::mkfifo(text.as_ptr(), 0o600) },
-        0,
-        "mkfifo {}: {}",
-        path.display(),
-        std::io::Error::last_os_error()
-    );
+    soksak_host_test_support::test_system::make_fifo(&path, 0o600)
+        .unwrap_or_else(|error| panic!("mkfifo {}: {error}", path.display()));
     path
 }
 
@@ -2960,7 +2948,9 @@ struct Killed(i32);
 
 impl Drop for Killed {
     fn drop(&mut self) {
-        unsafe { libc::kill(self.0, libc::SIGKILL) };
+        if let Err(error) = soksak_host_test_support::test_system::kill_process(self.0) {
+            eprintln!("end the process {}: {error}", self.0);
+        }
     }
 }
 
@@ -3058,32 +3048,35 @@ drain /dev/null
 // contract: sidecars.end.a-group-of-ended-processes-has-ended
 #[test]
 fn the_end_of_a_group_whose_processes_have_ended_is_no_error() {
-    use std::os::unix::process::CommandExt;
     let platform = soksak_host::platform::current().expect("platform");
     // The leader reads its input, whose write end the Child holds, so it runs until the test kills it.
-    let mut leader = std::process::Command::new("cat")
-        .stdin(std::process::Stdio::piped())
-        .process_group(0)
-        .spawn()
-        .expect("spawn the leader");
+    let mut leader = std::process::Command::new("cat");
+    leader.stdin(std::process::Stdio::piped());
+    platform
+        .new_process_group(&mut leader)
+        .expect("the leader starts a process group");
+    let mut leader = leader.spawn().expect("spawn the leader");
     let group = leader.id();
     // The member joins the group of the leader and ends at once; the test reaps it last, so it stays in the group as a zombie.
-    let mut member = std::process::Command::new("true")
-        .process_group(i32::try_from(group).expect("group id"))
-        .spawn()
-        .expect("spawn the member");
+    let mut member = std::process::Command::new("true");
+    soksak_host_test_support::test_system::join_process_group(
+        &mut member,
+        i32::try_from(group).expect("group id"),
+    );
+    let mut member = member.spawn().expect("spawn the member");
     platform
         .wait_process_exit(member.id())
         .expect("wait for the exit of the member");
     leader.kill().expect("kill the leader");
     leader.wait().expect("reap the leader");
     // The premise: the group holds only the zombie member, and Darwin refuses a signal to it with EPERM.
-    let answer = unsafe { libc::kill(-i32::try_from(group).expect("group id"), libc::SIGKILL) };
-    let error = std::io::Error::last_os_error().raw_os_error();
+    let answer = soksak_host_test_support::test_system::kill_process_group(
+        i32::try_from(group).expect("group id"),
+    );
     assert_eq!(
-        (answer, error),
-        (-1, Some(libc::EPERM)),
-        "the signal to a group of a zombie"
+        answer.as_ref().map_err(std::io::Error::kind),
+        Err(std::io::ErrorKind::PermissionDenied),
+        "the signal to a group of a zombie: {answer:?}"
     );
     assert_eq!(platform.end_process_group(group), Ok(()), "end");
     assert_eq!(platform.terminate_process_group(group), Ok(()), "terminate");

@@ -3,7 +3,6 @@
 //! status. No agent CLI runs here.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
@@ -179,13 +178,14 @@ fn a_failed_tab_write_keeps_the_new_definition_and_a_repeated_define_repairs_the
     let folder = directory.join("agents/tab-aaaaaa");
     let entry = json!({"text": "Role A, revised.", "ko": "역할 A 수정.", "files": [file.clone()]});
     // A read-only folder of the tab makes the write of its role files fail with an OS error.
-    fs::set_permissions(&folder, fs::Permissions::from_mode(0o500)).unwrap();
+    let platform = soksak_host::platform::current().unwrap();
+    platform.set_file_mode(&folder, 0o500).unwrap();
     let error = apply(
         &store,
         json!({"kind": "roleDefine", "id": "a", "entry": entry.clone()}),
     )
     .expect_err("the define of a tab whose folder is read-only succeeded");
-    fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
+    platform.set_file_mode(&folder, 0o700).unwrap();
     assert!(
         error.starts_with("role file ")
             && error.contains(": write failed: ")

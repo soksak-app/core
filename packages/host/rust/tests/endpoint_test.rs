@@ -7,6 +7,7 @@ use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 
 use soksak_host_test_support::platform as endpoint_client;
+use soksak_host_test_support::test_system;
 
 use endpoint_client::Connection;
 
@@ -257,8 +258,11 @@ fn a_stale_lock_is_taken_over_and_names_the_previous_run() {
 }
 
 fn mode(path: &Path) -> u32 {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    soksak_host::platform::current()
+        .unwrap()
+        .file_mode(&std::fs::metadata(path).unwrap())
+        .unwrap()
+        & 0o777
 }
 
 fn open(endpoint: &Endpoint) -> Connection {
@@ -769,17 +773,13 @@ fn ended_process() -> u32 {
 // contract: endpoint.socket.sweeps-ended-process-sockets
 #[test]
 fn sockets_of_ended_processes_are_removed() {
-    use std::os::unix::fs::DirBuilderExt;
     let config = folder::Folder::new();
     let sockets = config.path().join("sockets");
-    std::fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&sockets)
-        .unwrap();
+    test_system::create_dir_with_mode(&sockets, 0o700).unwrap();
     let ended = sockets.join(format!("test-sweep-{}.sock", ended_process()));
     let running = sockets.join(format!(
         "test-sweep-{}.sock",
-        std::os::unix::process::parent_id()
+        test_system::parent_process_id()
     ));
     let other = sockets.join(format!("test-other-{}.sock", ended_process()));
     for path in [&ended, &running, &other] {
@@ -799,11 +799,13 @@ fn sockets_of_ended_processes_are_removed() {
 // contract: endpoint.socket.refuses-open-directory
 #[test]
 fn a_socket_directory_open_to_others_is_refused() {
-    use std::os::unix::fs::PermissionsExt;
     let config = folder::Folder::new();
     let sockets = config.path().join("sockets");
     std::fs::create_dir(&sockets).unwrap();
-    std::fs::set_permissions(&sockets, std::fs::Permissions::from_mode(0o755)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&sockets, 0o755)
+        .unwrap();
     let page = CasePage::without_steps(&["main"]);
     let refused = Endpoint::start(&sockets, config.path(), "test-open", page)
         .err()
@@ -831,7 +833,7 @@ fn a_socket_path_that_is_not_a_directory_is_refused() {
     let target = config.path().join("target");
     std::fs::create_dir(&target).unwrap();
     let sockets = config.path().join("sockets");
-    std::os::unix::fs::symlink(&target, &sockets).unwrap();
+    test_system::link(&target, &sockets).unwrap();
     let page = CasePage::without_steps(&["main"]);
     let refused = Endpoint::start(&sockets, config.path(), "test-link", page)
         .err()
@@ -842,7 +844,6 @@ fn a_socket_path_that_is_not_a_directory_is_refused() {
 // contract: endpoint.socket.path-over-limit
 #[test]
 fn a_socket_path_over_the_limit_is_refused() {
-    use std::os::unix::ffi::OsStrExt;
     let config = folder::Folder::new();
     let sockets = config.path().join("s".repeat(120));
     let address = sockets.join(format!("test-long-{}.sock", std::process::id()));
@@ -855,7 +856,7 @@ fn a_socket_path_over_the_limit_is_refused() {
         format!(
             "endpoint socket path {} is {} bytes, over the limit of 103 bytes of a unix socket address",
             address.display(),
-            address.as_os_str().as_bytes().len()
+            address.as_os_str().as_encoded_bytes().len()
         )
     );
 }
@@ -1362,7 +1363,7 @@ fn a_release_refused_for_another_pointer_is_delivered_at_the_end_of_a_press() {
 fn a_case_connection_reads_a_close_that_came_before_the_read() {
     let folder = folder::Folder::new();
     let socket = folder.path().join("s");
-    let listener = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+    let listener = test_system::bind_listener(&socket).unwrap();
     let mut connection = endpoint_case::case_connection(socket.to_str().unwrap());
     let (host, _) = listener.accept().unwrap();
     drop(host);

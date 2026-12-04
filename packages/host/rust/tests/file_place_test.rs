@@ -23,7 +23,7 @@ fn a_place_inside_the_project_is_answered_relative_to_the_root() {
     let root = base.path().join("project");
     std::fs::create_dir_all(root.join("docs")).unwrap();
     let link = base.path().join("link");
-    std::os::unix::fs::symlink(&root, &link).unwrap();
+    soksak_host_test_support::test_system::link(&root, &link).unwrap();
     let cases: [(&Path, std::path::PathBuf, &str); 4] = [
         (&root, root.join("plan.hwp"), "plan.hwp"),
         (&root, root.join("docs").join("plan.hwp"), "docs/plan.hwp"),
@@ -48,7 +48,7 @@ fn a_place_outside_the_project_is_refused() {
     std::fs::create_dir_all(&root).unwrap();
     std::fs::create_dir_all(&other).unwrap();
     let escape = root.join("escape");
-    std::os::unix::fs::symlink(&other, &escape).unwrap();
+    soksak_host_test_support::test_system::link(&other, &escape).unwrap();
     for chosen in [
         other.join("plan.hwp"),
         root.clone(),

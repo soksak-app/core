@@ -4,20 +4,26 @@
 use soksak_host_test_support::folder;
 
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use soksak_host::platform;
 
 fn mode(path: &Path) -> u32 {
-    std::fs::metadata(path).unwrap().permissions().mode() & 0o777
+    platform::current()
+        .unwrap()
+        .file_mode(&std::fs::metadata(path).unwrap())
+        .unwrap()
+        & 0o777
 }
 
 // contract: platform.private.creates-owner-only-directories
 #[test]
 fn create_private_directories_makes_missing_directories_owner_only() {
     let root = folder::Folder::new();
-    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    platform::current()
+        .unwrap()
+        .set_file_mode(root.path(), 0o755)
+        .unwrap();
     let middle = root.path().join("middle");
     let leaf = middle.join("leaf");
     let current = platform::current().unwrap();
@@ -48,7 +54,10 @@ fn append_private_file_creates_an_owner_only_file_and_appends() {
     // The permissions of an existing file are not changed.
     let shared = directory.path().join("shared.log");
     std::fs::File::create(&shared).unwrap();
-    std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o644)).unwrap();
+    platform::current()
+        .unwrap()
+        .set_file_mode(&shared, 0o644)
+        .unwrap();
     current.append_private_file(&shared).unwrap();
     assert_eq!(mode(&shared), 0o644);
 }
@@ -85,7 +94,10 @@ fn write_private_file_creates_an_owner_only_file_and_replaces_its_contents() {
     // The permissions of an existing file are not changed.
     let shared = directory.path().join("shared.json");
     std::fs::File::create(&shared).unwrap();
-    std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o644)).unwrap();
+    platform::current()
+        .unwrap()
+        .set_file_mode(&shared, 0o644)
+        .unwrap();
     current.write_private_file(&shared, b"x").unwrap();
     assert_eq!(mode(&shared), 0o644);
 }

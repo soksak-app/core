@@ -151,9 +151,12 @@ fn the_update_starts_sok_from_a_copy_beside_the_updates_and_checks_the_staged_bu
     .map(|argument| argument.to_string())
     .collect();
     assert_eq!(got, want);
-    use std::os::unix::fs::PermissionsExt;
     assert_ne!(
-        std::fs::metadata(&copied).unwrap().permissions().mode() & 0o111,
+        soksak_host::platform::current()
+            .unwrap()
+            .file_mode(&std::fs::metadata(&copied).unwrap())
+            .unwrap()
+            & 0o111,
         0,
         "the copy of sok is not executable"
     );

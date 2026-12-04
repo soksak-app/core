@@ -5,7 +5,6 @@ use soksak_host_test_support::child;
 use soksak_host_test_support::folder;
 
 use std::io::Write;
-use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
 
 use soksak_host_test_support::records;
@@ -75,7 +74,11 @@ fn open_log_appends_to_a_smaller_file_and_creates_a_private_file() {
     }
     assert_eq!(std::fs::read_to_string(&path).unwrap(), "first\nsecond\n");
     assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        soksak_host::platform::current()
+            .unwrap()
+            .file_mode(&std::fs::metadata(&path).unwrap())
+            .unwrap()
+            & 0o777,
         0o600
     );
     assert!(

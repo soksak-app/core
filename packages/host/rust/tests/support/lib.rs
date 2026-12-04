@@ -10,7 +10,7 @@ pub mod menu {
 }
 
 pub mod child;
-pub mod crash_child;
+pub use platform::crash_child;
 pub mod drawing;
 pub mod endpoint_case;
 pub mod folder;
@@ -28,6 +28,10 @@ pub mod test_framework;
 /// The endpoint client and the platform fixtures of the tests (src/platform/platform.rs).
 #[path = "platform/platform.rs"]
 pub mod platform;
+
+/// The system calls of the tests (system/platform/platform.rs).
+#[path = "system/platform/platform.rs"]
+pub mod test_system;
 pub use platform as endpoint_client;
 
 #[path = "platform/native_event.rs"]

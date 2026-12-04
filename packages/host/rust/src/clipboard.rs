@@ -303,8 +303,10 @@ mod tests {
         let root = crate::test_folder::Folder::new();
         let first = persist_png_at(root.path(), &png).unwrap();
         assert_eq!(std::fs::read(&first).unwrap(), png);
-        let permissions = std::fs::metadata(&first).unwrap().permissions();
-        let mode = std::os::unix::fs::PermissionsExt::mode(&permissions);
+        let mode = crate::platform::current()
+            .unwrap()
+            .file_mode(&std::fs::metadata(&first).unwrap())
+            .unwrap();
         assert_eq!(mode & 0o777, 0o600, "clipboard image mode {mode:o}");
         // The second save creates a new file and does not overwrite the first file.
         let second = persist_png_at(root.path(), &other).unwrap();

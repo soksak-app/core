@@ -399,9 +399,12 @@ fn the_page_sets_the_policy_through_the_log_call_and_the_host_writes_the_file() 
     assert!(!written.allows(Class::Call, Level::Info));
     assert!(written.allows(Class::Call, Level::Warn));
     assert!(!written.allows(Class::Frame, Level::Error));
-    use std::os::unix::fs::PermissionsExt;
     assert_eq!(
-        fs::metadata(&policy_path).unwrap().permissions().mode() & 0o777,
+        soksak_host::platform::current()
+            .unwrap()
+            .file_mode(&fs::metadata(&policy_path).unwrap())
+            .unwrap()
+            & 0o777,
         0o600
     );
     // A request that leaves a class out, names a class that does not exist or a level outside the contract is refused and writes

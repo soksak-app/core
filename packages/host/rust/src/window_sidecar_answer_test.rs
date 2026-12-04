@@ -5,7 +5,6 @@ use crate::framework::Channel;
 use crate::windows::WindowData;
 use serde_json::value::RawValue;
 use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -22,7 +21,7 @@ pub(super) fn answer_service(
     let directory = config.join("services/echo");
     std::fs::create_dir_all(&directory).unwrap();
     let socket = directory.join("answer.sock");
-    let listener = UnixListener::bind(&socket).unwrap();
+    let listener = crate::test_system::bind_listener(&socket).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),

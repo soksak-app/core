@@ -24,5 +24,9 @@ objc2 = { version = "0.6", features = ["exception"] }
 block2 = "0.6"
 core-foundation = "0.10"
 
+# The Linux system calls of the tests (platform/linux/system.rs) go through libc, as on macOS.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
 [lints]
 workspace = true

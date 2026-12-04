@@ -143,8 +143,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         &store,
         json!({"kind": "rolePut", "tab": "tab-aaaaaa", "role": "a"}),
     );
-    use std::os::unix::fs::MetadataExt;
-    let before = path.metadata().unwrap().ino();
+    let before = soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap());
     // A repeated assignment of the same role and definition writes no file: the inode stays the same.
     assert_eq!(
         ask(
@@ -154,7 +153,7 @@ fn the_repetitions_of_the_role_handshake_change_nothing() {
         json!({"role": "a", "generation": 1, "state": "pending", "seq": 1, "fingerprint": fingerprint_a, "path": path.display().to_string()})
     );
     assert_eq!(
-        path.metadata().unwrap().ino(),
+        soksak_host_test_support::test_system::file_inode(&path.metadata().unwrap()),
         before,
         "a repeated assignment wrote the role file again"
     );
@@ -425,16 +424,20 @@ fn the_ordered_change_fails_at_its_steps_and_keeps_the_earlier_state() {
 
 /// Removes the write permission of the configuration directory, so a write inside it fails.
 fn set_read_only(directory: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = fs::metadata(directory).unwrap().permissions().mode();
-    fs::set_permissions(directory, fs::Permissions::from_mode(mode & !0o222)).unwrap();
+    let platform = soksak_host::platform::current().unwrap();
+    let mode = platform
+        .file_mode(&fs::metadata(directory).unwrap())
+        .unwrap();
+    platform.set_file_mode(directory, mode & !0o222).unwrap();
 }
 
 /// Gives the write permission of the configuration directory back.
 fn clear_read_only(directory: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    let mode = fs::metadata(directory).unwrap().permissions().mode();
-    fs::set_permissions(directory, fs::Permissions::from_mode(mode | 0o200)).unwrap();
+    let platform = soksak_host::platform::current().unwrap();
+    let mode = platform
+        .file_mode(&fs::metadata(directory).unwrap())
+        .unwrap();
+    platform.set_file_mode(directory, mode | 0o200).unwrap();
 }
 
 // contract: roles.role-state-serialization

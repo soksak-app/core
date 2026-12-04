@@ -152,15 +152,15 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
 // contract: sidecars.requests.refuses-grant-folder
 #[test]
 fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
-    use std::os::unix::fs::PermissionsExt;
+    let platform = soksak_host::platform::current().unwrap();
     let config = tempfile::tempdir().unwrap();
     let parent = tempfile::tempdir().unwrap();
-    std::fs::set_permissions(parent.path(), std::fs::Permissions::from_mode(0o000)).unwrap();
+    platform.set_file_mode(parent.path(), 0o000).unwrap();
     let folder = parent.path().join("assets").display().to_string();
     grant_fixture(config.path(), &format!("\"{folder}\""));
     let home = tempfile::tempdir().unwrap();
     let got = resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets");
-    std::fs::set_permissions(parent.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    platform.set_file_mode(parent.path(), 0o755).unwrap();
     let want = format!("plugin tty grant assets: {folder} cannot be read: ");
     match got {
         Err(error) => assert!(

@@ -1,6 +1,7 @@
 //! Sidecar persistent transport tests. They use a recorder of the sidecar messages as the window and a service endpoint harness.
 
 use soksak_host_test_support::folder;
+use soksak_host_test_support::test_system;
 
 use std::path::Path;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -10,7 +11,6 @@ use std::time::Duration;
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::Shutdown;
-use std::os::unix::net::UnixListener;
 use std::process::Command;
 
 use soksak_host_test_support::records;
@@ -157,7 +157,7 @@ fn a_page_reload_sends_no_message_to_a_persistent_sidecar_of_the_surface() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("reload.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -242,7 +242,7 @@ fn concurrent_hosts_share_an_authenticated_service_endpoint() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("s.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -345,7 +345,7 @@ fn persistent_transport_reconnects_after_connection_loss_and_preserves_owner() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("reconnect.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -499,7 +499,7 @@ fn persistent_transport_rejects_unsupported_hello_protocol_without_replacing_end
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("protocol-mismatch.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -551,7 +551,7 @@ fn persistent_transport_rejects_a_failed_hello() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("auth.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -599,7 +599,7 @@ fn persistent_transport_replaces_endpoint_left_by_a_dead_service() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("replacement.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let token = "replacement-token";
     let replacement_endpoint = serde_json::json!({
         "protocol": 1,
@@ -678,7 +678,7 @@ fn replaces_the_endpoint_of_another_process(pid: u32, published: std::time::Syst
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("replacement.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let token = "replacement-token";
     let replacement_endpoint = serde_json::json!({
         "protocol": 1,
@@ -847,7 +847,7 @@ fn persistent_stop_does_not_log_its_own_close_as_a_read_error() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("own.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -964,7 +964,7 @@ fn persistent_retain_sends_only_layout_surfaces() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("retain.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1068,7 +1068,7 @@ fn an_unanswered_retain_ends_with_its_connection() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("retain.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1168,7 +1168,7 @@ fn persistent_retain_after_stop_sends_nothing() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("retain.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     listener.set_nonblocking(true).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
@@ -1225,7 +1225,7 @@ fn persistent_transport_revives_a_lost_connection_without_a_send() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("revive.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1324,7 +1324,7 @@ fn persistent_transport_reports_a_failed_revive_to_the_owner() {
     let socket_path = service_directory.join("failed-revive.sock");
     // This receiver accepts only the first connection and closes. The pid of the endpoint is this check process, so it
     // is alive, and the restart tries to connect to the same socket and is refused.
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1418,7 +1418,7 @@ fn persistent_connection_notice_reaches_only_the_surfaces_that_sent() {
     let socket_path = service_directory.join("first.sock");
     // The first connection returns one request and ends with its listener, so the revival is refused and the next
     // send starts the connection that announces the reconnection.
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     write_service_endpoint(&service_directory, &socket_path, "senders-token");
     let (close, closed) = channel::<()>();
     let service = thread::spawn(move || {
@@ -1487,7 +1487,7 @@ fn persistent_connection_notice_reaches_only_the_surfaces_that_sent() {
 
     // The send that connects again announces the connection before it returns.
     let revived_path = service_directory.join("revived.sock");
-    let revived = UnixListener::bind(&revived_path).unwrap();
+    let revived = test_system::bind_listener(&revived_path).unwrap();
     write_service_endpoint(&service_directory, &revived_path, "senders-token");
     let revived_service = thread::spawn(move || {
         let (mut stream, _) = revived.accept().unwrap();
@@ -1550,7 +1550,7 @@ fn expect_connection_failure(payload: Vec<u8>, reason: &str) {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("bad-line.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1, "pid": std::process::id(), "socket": socket_path, "token": "bad-line-token"
     });
@@ -1637,7 +1637,7 @@ fn persistent_start_does_not_delay_other_sidecars() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("start.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1750,7 +1750,7 @@ fn the_stop_does_not_wait_for_a_start() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("stop.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1831,14 +1831,8 @@ fn send_open(sidecars: &Sidecars<SidecarRecorder>, window: &SidecarRecorder) -> 
 /// Makes the FIFO path and holds its write end until the returned file is dropped. A fixture process that reads it ends
 /// at the end of the check, also when the check is killed, because the kernel then closes the write end.
 fn hold_pipe(path: &Path) -> std::fs::File {
-    let name = std::ffi::CString::new(path.to_str().unwrap()).unwrap();
-    assert_eq!(
-        unsafe { libc::mkfifo(name.as_ptr(), 0o600) },
-        0,
-        "mkfifo {}: {}",
-        path.display(),
-        std::io::Error::last_os_error()
-    );
+    test_system::make_fifo(path, 0o600)
+        .unwrap_or_else(|error| panic!("mkfifo {}: {error}", path.display()));
     // A read-write open does not wait for a reader, and the check holds the only writer.
     std::fs::OpenOptions::new()
         .read(true)
@@ -1860,7 +1854,7 @@ fn unanswered_hello_service(config_directory: &Path) -> UnansweredHello {
     let service_directory = config_directory.join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("hello.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -1957,8 +1951,7 @@ fn a_stop_ends_a_start_whose_hello_is_not_answered() {
 fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
     let executable_directory = folder::Folder::new();
     let started = executable_directory.path().join("started");
-    let started_name = std::ffi::CString::new(started.to_str().unwrap()).unwrap();
-    assert_eq!(unsafe { libc::mkfifo(started_name.as_ptr(), 0o600) }, 0);
+    test_system::make_fifo(&started, 0o600).unwrap();
     let hold = executable_directory.path().join("hold");
     let _hold = hold_pipe(&hold);
     executable_directory.fixture(
@@ -1997,14 +1990,8 @@ fn a_stop_ends_a_start_whose_service_prints_no_endpoint() {
     });
     assert_eq!(error, "sidecars are stopped");
     // The start reaped the service before it failed, so no process has its pid.
-    assert_eq!(
-        unsafe { libc::kill(pid, 0) },
-        -1,
-        "the service {pid} is not reaped"
-    );
-    assert_eq!(
-        std::io::Error::last_os_error().raw_os_error(),
-        Some(libc::ESRCH),
+    assert!(
+        test_system::process_reaped(pid),
         "the service {pid} is not reaped"
     );
 }
@@ -2017,7 +2004,7 @@ fn a_message_of_a_persistent_service_reaches_its_owner_with_the_identifiers_of_i
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("cids.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -2096,12 +2083,8 @@ struct EndService(i32);
 
 impl Drop for EndService {
     fn drop(&mut self) {
-        if unsafe { libc::kill(self.0, libc::SIGKILL) } != 0 {
-            eprintln!(
-                "end the service {}: {}",
-                self.0,
-                std::io::Error::last_os_error()
-            );
+        if let Err(error) = test_system::kill_process(self.0) {
+            eprintln!("end the service {}: {error}", self.0);
         }
     }
 }
@@ -2116,7 +2099,7 @@ fn persistent_service_starts_in_a_new_session() {
     let config_directory = folder::Folder::new();
     let socket_directory = folder::Folder::new();
     let socket_path = socket_directory.path().join("service.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let pid_path = executable_directory.path().join("pid");
     let display_name_path = executable_directory.path().join("display-name");
     executable_directory.fixture(
@@ -2178,17 +2161,13 @@ fn persistent_service_starts_in_a_new_session() {
         .parse()
         .unwrap();
     let _end = EndService(pid);
-    let session = unsafe { libc::getsid(pid) };
-    assert!(
-        session != -1,
-        "session of the service {pid}: {}",
-        std::io::Error::last_os_error()
-    );
+    let session = test_system::session_of(pid)
+        .unwrap_or_else(|error| panic!("session of the service {pid}: {error}"));
     assert_eq!(
         session,
         pid,
         "the service {pid} is in session {session} (the test is in session {}), want its own session",
-        unsafe { libc::getsid(0) }
+        test_system::own_session()
     );
     sidecars.stop();
     server.join().unwrap();
@@ -2277,7 +2256,7 @@ fn a_persistent_service_of_another_version_is_reported_outdated() {
         let service_directory = config_directory.path().join("services/echo");
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("version.sock");
-        let listener = UnixListener::bind(&socket_path).unwrap();
+        let listener = test_system::bind_listener(&socket_path).unwrap();
         let endpoint = serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),
@@ -2400,24 +2379,11 @@ impl Drop for ReplaceService {
         // longer listed. waitpid returns when that exit is complete, so the process has ended when drop returns. The host
         // starts the process from this test process, so the process is a child of this process. ESRCH and ECHILD mean
         // that the process has already ended and been reaped.
-        if let Some(installed) = self.installed_process_id() {
-            if unsafe { libc::kill(installed as i32, libc::SIGKILL) } != 0 {
-                let error = std::io::Error::last_os_error();
-                assert_eq!(
-                    error.raw_os_error(),
-                    Some(libc::ESRCH),
-                    "ending the installed service process {installed}: {error}"
-                );
-            }
-            let mut status: libc::c_int = 0;
-            if unsafe { libc::waitpid(installed as i32, &mut status, 0) } < 0 {
-                let error = std::io::Error::last_os_error();
-                assert_eq!(
-                    error.raw_os_error(),
-                    Some(libc::ECHILD),
-                    "waiting for the installed service process {installed}: {error}"
-                );
-            }
+        if let Some(installed) = self.installed_process_id()
+            && let Err(error) =
+                test_system::kill_and_reap(installed as i32, "the installed service process")
+        {
+            panic!("{error}");
         }
         let mut process = self.process.lock().unwrap();
         // The process may have ended after the shutdown answer already; then the kill fails and the wait returns its status.
@@ -2437,7 +2403,7 @@ fn serve_replace_service(
     let service_directory = config_directory.join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("replace.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     // The endpoint names a process that stands for the service and ends after the shutdown answer. It reads its input,
     // whose write end the Child holds, so it runs until the fixture ends it and ends with the test process also when the
     // check is killed. Its output is not inherited: a process that holds the output of the test keeps the runner waiting
@@ -2948,7 +2914,7 @@ fn the_hello_carries_the_configuration_directory_as_client() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("client.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -3012,7 +2978,7 @@ fn a_persistent_connection_has_no_deadline_after_its_hello() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("silence.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     std::fs::write(
         service_directory.join("endpoint.json"),
         serde_json::to_vec(&serde_json::json!({
@@ -3079,7 +3045,7 @@ fn stop_does_not_close_the_owner_again_while_a_replacement_closes_it() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("replacing.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     std::fs::write(
         service_directory.join("endpoint.json"),
         serde_json::to_vec(&serde_json::json!({
@@ -3236,7 +3202,7 @@ fn the_quit_stop_keeps_the_sessions_of_a_persistent_service() {
 
 /// Whether a process of this identifier exists, which signal 0 checks without sending a signal.
 fn process_is_alive(process_id: u32) -> bool {
-    unsafe { libc::kill(process_id as i32, 0) == 0 }
+    test_system::process_exists(process_id as i32)
 }
 
 // contract: sidecars-transport.persistent.connection-events
@@ -3249,7 +3215,7 @@ fn persistent_connections_are_recorded_as_events() {
         let service_directory = config_directory.path().join("services/echo");
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("events.sock");
-        let listener = UnixListener::bind(&socket_path).unwrap();
+        let listener = test_system::bind_listener(&socket_path).unwrap();
         std::fs::write(
             service_directory.join("endpoint.json"),
             serde_json::to_vec(&serde_json::json!({
@@ -3389,7 +3355,7 @@ fn persistent_spawned_service_first_answer_after_spawn_is_recorded() {
         let service_directory = config_directory.path().join("services/service");
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("ready.sock");
-        let listener = UnixListener::bind(&socket_path).unwrap();
+        let listener = test_system::bind_listener(&socket_path).unwrap();
         // The service that the host spawns prints its endpoint, records its process id and ends; the listener of this check serves it.
         let pid_path = executable_directory.path().join("pid");
         executable_directory.fixture(
@@ -3583,7 +3549,7 @@ fn a_persistent_service_end_stops_the_restarts_before_the_spawn() {
         // A live service: its first connection echoes one request and ends, and the second ends when cut is sent.
         let service_directory = config_directory.path().join("services/echo");
         let socket_path = service_directory.join("restart.sock");
-        let listener = UnixListener::bind(&socket_path).unwrap();
+        let listener = test_system::bind_listener(&socket_path).unwrap();
         write_restart_endpoint(&service_directory, &socket_path, std::process::id());
         let (cut, cut_received) = channel::<()>();
         let service = thread::spawn(move || {
@@ -3715,7 +3681,7 @@ fn persistent_protocol_violations_stop_the_restarts() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("violations.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     write_restart_endpoint(&service_directory, &socket_path, std::process::id());
     // Each of four connections answers hello, receives one request and answers it with a line that is not JSON.
     let service = thread::spawn(move || {
@@ -3816,7 +3782,7 @@ fn a_page_reload_returns_before_the_image_detach_acknowledgement() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("detach.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -3936,7 +3902,7 @@ fn a_persistent_line_is_decoded_once_before_its_dispatch() {
     let service_directory = config_directory.path().join("services/echo");
     std::fs::create_dir_all(&service_directory).unwrap();
     let socket_path = service_directory.join("decodes.sock");
-    let listener = UnixListener::bind(&socket_path).unwrap();
+    let listener = test_system::bind_listener(&socket_path).unwrap();
     let endpoint = serde_json::json!({
         "protocol": 1,
         "pid": std::process::id(),
@@ -4185,7 +4151,7 @@ fn an_outdated_service_connection_records_its_event() {
         let service_directory = config_directory.path().join("services/echo");
         std::fs::create_dir_all(&service_directory).unwrap();
         let socket_path = service_directory.join("version.sock");
-        let listener = UnixListener::bind(&socket_path).unwrap();
+        let listener = test_system::bind_listener(&socket_path).unwrap();
         let endpoint = serde_json::json!({
             "protocol": 1,
             "pid": std::process::id(),

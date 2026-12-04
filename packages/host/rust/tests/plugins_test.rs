@@ -3,7 +3,6 @@
 use soksak_host_test_support::folder;
 use soksak_sok::release_server;
 
-use std::ffi::CString;
 use std::io::Write;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -338,9 +337,11 @@ fn plugins_run_rejects_invalid_and_concurrent_operations() {
     // running at the moment the FIFO is opened for writing.
     let data = std::fs::read(&registry.release).unwrap();
     std::fs::remove_file(&registry.release).unwrap();
-    let fifo = CString::new(registry.release.as_str()).unwrap();
-    // SAFETY: fifo is a NUL-terminated path and mkfifo reads only that path.
-    assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o644) }, 0, "mkfifo");
+    soksak_host_test_support::test_system::make_fifo(
+        std::path::Path::new(&registry.release),
+        0o644,
+    )
+    .unwrap_or_else(|error| panic!("mkfifo: {error}"));
     let plugins = Arc::new(plugins);
     let first = {
         let plugins = plugins.clone();

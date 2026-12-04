@@ -2,7 +2,6 @@
 //! without a shell and carries the contract row that it checks.
 
 use std::ffi::OsString;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread::JoinHandle;
@@ -61,7 +60,10 @@ fn script(project: &Path, relative: &str, body: &str) {
     let path = project.join(relative);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o755)
+        .unwrap();
 }
 
 /// A program that starts a child in the background, writes the identifier of the child to its first argument and waits.
@@ -97,7 +99,7 @@ fn wait_for_child(marker: &Path) -> u32 {
 
 /// Whether a process of this identifier exists, which signal 0 checks without sending a signal.
 fn process_alive(pid: u32) -> bool {
-    unsafe { libc::kill(pid as libc::pid_t, 0) == 0 }
+    crate::test_system::process_exists(pid as i32)
 }
 
 fn assert_ends_with_group_kill(pid: u32) {
@@ -276,7 +278,10 @@ fn a_program_file_that_the_system_refuses_to_start_fails_the_run() {
     let path = project.path().join("bin/tool");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "not a program\n").unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o644)
+        .unwrap();
     let runs = runs_with(declared("bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))
@@ -319,7 +324,10 @@ fn a_plugin_path_without_an_execute_bit_fails_the_run() {
     let path = project.path().join("plugin/bin/tool");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "#!/bin/sh\necho ran\n").unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    crate::platform::current()
+        .unwrap()
+        .set_file_mode(&path, 0o644)
+        .unwrap();
     let runs = runs_with(declared("plugin:bin/tool", vec![]));
     let error = runs
         .run(request(1, "run", &[], project.path()))

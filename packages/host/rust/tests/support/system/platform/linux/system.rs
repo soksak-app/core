@@ -1,0 +1,183 @@
+//! The system calls of the integration tests on Linux that the host library does not offer: directories with a Unix mode,
+//! symbolic links, FIFOs, the local socket listener, the signals and sessions of processes and the local time. The tests call
+//! these functions instead of the Unix extensions of the standard library and libc, so the tests compile on every system.
+
+use std::ffi::CString;
+use std::os::unix::fs::DirBuilderExt;
+use std::os::unix::process::ExitStatusExt;
+use std::path::Path;
+use std::process::ExitStatus;
+
+/// The local socket listener of the tests: a Unix socket.
+pub type Listener = std::os::unix::net::UnixListener;
+
+/// Binds a listener at path.
+pub fn bind_listener(path: &Path) -> std::io::Result<Listener> {
+    Listener::bind(path)
+}
+
+/// Creates the directory path with the Unix mode mode.
+pub fn create_dir_with_mode(path: &Path, mode: u32) -> std::io::Result<()> {
+    std::fs::DirBuilder::new().mode(mode).create(path)
+}
+
+/// Creates at link a symbolic link that points to target.
+pub fn link(target: &Path, link: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(target, link)
+}
+
+/// Makes the FIFO path with the Unix mode mode.
+pub fn make_fifo(path: &Path, mode: u32) -> std::io::Result<()> {
+    let name = CString::new(path.to_str().unwrap()).unwrap();
+    if unsafe { libc::mkfifo(name.as_ptr(), mode as libc::mode_t) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+/// The identifier of the parent process of this process.
+pub fn parent_process_id() -> u32 {
+    std::os::unix::process::parent_id()
+}
+
+/// Whether an ended process ended by SIGKILL.
+pub fn ended_by_kill(status: ExitStatus) -> bool {
+    status.signal() == Some(libc::SIGKILL)
+}
+
+/// Sends SIGKILL to the process pid.
+pub fn kill_process(pid: i32) -> std::io::Result<()> {
+    if unsafe { libc::kill(pid, libc::SIGKILL) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+/// Sends SIGKILL to the child process pid, which the text name names, and reaps it. ESRCH and ECHILD mean that the process
+/// has already ended and been reaped; any other error is returned.
+pub fn kill_and_reap(pid: i32, name: &str) -> Result<(), String> {
+    if unsafe { libc::kill(pid, libc::SIGKILL) } != 0 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::ESRCH) {
+            return Err(format!("ending {name} {pid}: {error}"));
+        }
+    }
+    let mut status: libc::c_int = 0;
+    if unsafe { libc::waitpid(pid, &mut status, 0) } < 0 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::ECHILD) {
+            return Err(format!("waiting for {name} {pid}: {error}"));
+        }
+    }
+    Ok(())
+}
+
+/// Whether a process of this identifier exists, which signal 0 checks without sending a signal.
+pub fn process_exists(pid: i32) -> bool {
+    unsafe { libc::kill(pid, 0) == 0 }
+}
+
+/// Whether no process has the identifier pid: signal 0 fails with ESRCH.
+pub fn process_reaped(pid: i32) -> bool {
+    (unsafe { libc::kill(pid, 0) }) == -1
+        && std::io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+}
+
+/// The session of the process pid.
+pub fn session_of(pid: i32) -> std::io::Result<i32> {
+    let session = unsafe { libc::getsid(pid) };
+    if session == -1 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(session)
+    }
+}
+
+/// The session of this process.
+pub fn own_session() -> i32 {
+    unsafe { libc::getsid(0) }
+}
+
+/// The current local time in the strftime format `format`. The standard library has no local time, so libc formats it.
+pub fn local_time(format: &str) -> String {
+    let now = unsafe { libc::time(std::ptr::null_mut()) };
+    let mut parts: libc::tm = unsafe { std::mem::zeroed() };
+    assert!(
+        !unsafe { libc::localtime_r(&now, &mut parts) }.is_null(),
+        "localtime_r: {}",
+        std::io::Error::last_os_error()
+    );
+    let format = CString::new(format).unwrap();
+    let mut buffer = [0u8; 64];
+    let length = unsafe {
+        libc::strftime(
+            buffer.as_mut_ptr().cast(),
+            buffer.len(),
+            format.as_ptr(),
+            &parts,
+        )
+    };
+    assert!(length > 0, "strftime wrote nothing");
+    String::from_utf8_lossy(&buffer[..length]).into_owned()
+}
+
+/// The file of the descriptor fd that this process inherited from its parent.
+///
+/// # Safety
+///
+/// fd is open, and nothing else in this process owns it.
+pub unsafe fn inherited_file(fd: i32) -> std::fs::File {
+    use std::os::fd::FromRawFd;
+    unsafe { std::fs::File::from_raw_fd(fd) }
+}
+
+/// Whether a process of this identifier exists, which signal 0 checks without sending a signal: Ok(false) when no process has
+/// it (ESRCH), and the error of any other failure.
+pub fn process_probe(pid: i32) -> std::io::Result<bool> {
+    if unsafe { libc::kill(pid, 0) } == 0 {
+        return Ok(true);
+    }
+    let error = std::io::Error::last_os_error();
+    if error.raw_os_error() == Some(libc::ESRCH) {
+        Ok(false)
+    } else {
+        Err(error)
+    }
+}
+
+/// The inode of the file that metadata describes, which changes when a write replaces the file.
+pub fn file_inode(metadata: &std::fs::Metadata) -> u64 {
+    use std::os::unix::fs::MetadataExt;
+    metadata.ino()
+}
+
+/// Makes command start in the existing process group group.
+pub fn join_process_group(command: &mut std::process::Command, group: i32) {
+    use std::os::unix::process::CommandExt;
+    command.process_group(group);
+}
+
+/// Sends SIGKILL to the process group group.
+pub fn kill_process_group(group: i32) -> std::io::Result<()> {
+    if unsafe { libc::kill(-group, libc::SIGKILL) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+/// Raises SIGTERM in this process, the termination signal of the system.
+pub fn raise_termination() -> std::io::Result<()> {
+    if unsafe { libc::raise(libc::SIGTERM) } == 0 {
+        Ok(())
+    } else {
+        Err(std::io::Error::last_os_error())
+    }
+}
+
+/// Whether an ended process ended by SIGTERM.
+pub fn ended_by_termination(status: ExitStatus) -> bool {
+    status.signal() == Some(libc::SIGTERM)
+}

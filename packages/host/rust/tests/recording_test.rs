@@ -8,7 +8,6 @@
 use soksak_host_test_support::folder;
 
 use std::collections::HashMap;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use soksak_host_test_support::records;
@@ -80,13 +79,19 @@ fn blocked_folder(parent: &Path) -> std::path::PathBuf {
         folder.join("blocker"),
     )
     .unwrap();
-    std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o000)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(&folder, 0o000)
+        .unwrap();
     folder
 }
 
 /// Restores the permissions of path that blocked_folder removed.
 fn unblock(path: &Path) {
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    soksak_host::platform::current()
+        .unwrap()
+        .set_file_mode(path, 0o755)
+        .unwrap();
 }
 
 /// Makes a folder with the records that a started recording leaves in it.
