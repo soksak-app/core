@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-20-15: Linux에서 공유 native library는 plugin surface의 view를 그 channel과 함께 만들고, 첫 document를 유지하며, plugin의 view 사이에 web process 하나를 공유하고, view의 끝과 responsiveness를 보고한다. Rust와 Go host가 이를 bind한다.
 - F1798-71: Tauri와 gpuikit host는 wry fork release `wry-v0.58.2-soksak.2`를 쓰며, Linux에서 외부 X window를 감싼 GtkWindow가 그 window의 focus와 key event를 받는다.
 - F1798-74: Go host의 document capture는 Linux와 Windows에서 process를 끝내는 대신 error를 돌려준다.
 - F1798-75: Linux에서 settled wait는 document region이 아니라 window composition의 native web view만 modal로 센다.
