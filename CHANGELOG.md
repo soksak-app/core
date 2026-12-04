@@ -492,6 +492,7 @@
 - F1798-83: On Linux the close of a view or a document region that holds the keyboard gives the keyboard to its surface.
 - F1798-86: On Linux a press or a release that does not arrive in its web view writes its reason to the application log.
 - F1798-90-6-1: The Go and Rust hosts listen on Windows on the named pipe `\\.\pipe\soksak-<application>-<pid>`, which only the current user can open, read the process of a client and read the parent and the start time of a process; the Go host also reads what a pipe holds without waiting.
+- F1798-90-2-25: On Windows the Go and Rust hosts register the main WebView2 of a window, and the Go host returns it and configures its transparent background and the light or dark appearance of the window and its pages.
 - F1798-90-2-24: On Windows the Rust host reads the handle of a window as the HWND that the framework gives and the identity of a web view as its WebView2 controller.
 - F1798-90-2-31: On Windows the first UI task that the main thread queues starts the task window of the Rust host, so the tasks that the start of the endpoint queues before the first web view run.
 - F1798-90-3-1: The Tauri application launches on Windows without activating itself, as on Linux; an activation that ignores the other applications is refused with an error that names Windows.

@@ -1,5 +1,76 @@
 use super::*;
 
+use std::sync::mpsc;
+
+use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use webview2_com::Microsoft::Web::WebView2::Win32::CreateCoreWebView2Environment;
+use webview2_com::{
+    CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+};
+
+use crate::platform::windows::window::tests::TestWindow;
+
+/// A WebView2 that a test creates in window on its thread, as a framework creates the web view of its window. The test closes it.
+pub(in crate::platform) struct TestWebview(pub(in crate::platform) ICoreWebView2Controller);
+
+impl TestWebview {
+    pub(in crate::platform) fn new(window: &TestWindow) -> Self {
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
+            .ok()
+            .expect("COM did not start on the test thread");
+        let (sent, environment) = mpsc::channel();
+        CreateCoreWebView2EnvironmentCompletedHandler::wait_for_async_operation(
+            Box::new(|handler| {
+                unsafe { CreateCoreWebView2Environment(&handler) }
+                    .map_err(webview2_com::Error::WindowsError)
+            }),
+            Box::new(move |result, environment| {
+                result?;
+                sent.send(environment)
+                    .expect("the test stopped waiting for its environment");
+                Ok(())
+            }),
+        )
+        .expect("the WebView2 environment was not created");
+        let environment = environment
+            .recv()
+            .expect("the environment did not arrive")
+            .expect("the WebView2 environment is missing");
+        let (sent, controller) = mpsc::channel();
+        let parent = window.0;
+        CreateCoreWebView2ControllerCompletedHandler::wait_for_async_operation(
+            Box::new(move |handler| {
+                unsafe { environment.CreateCoreWebView2Controller(parent, &handler) }
+                    .map_err(webview2_com::Error::WindowsError)
+            }),
+            Box::new(move |result, controller| {
+                result?;
+                sent.send(controller)
+                    .expect("the test stopped waiting for its controller");
+                Ok(())
+            }),
+        )
+        .expect("the WebView2 controller was not created");
+        Self(
+            controller
+                .recv()
+                .expect("the controller did not arrive")
+                .expect("the WebView2 controller is missing"),
+        )
+    }
+
+    /// The identity of the web view, as view_id reads it.
+    pub(in crate::platform) fn id(&self) -> Handle {
+        self.0.as_raw() as Handle
+    }
+}
+
+impl Drop for TestWebview {
+    fn drop(&mut self) {
+        unsafe { self.0.Close() }.expect("the test web view did not close");
+    }
+}
+
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn the_identity_of_a_web_view_is_its_controller() {
@@ -23,5 +94,63 @@ fn a_web_view_without_a_controller_has_no_identity() {
     assert_eq!(
         id(&view),
         Err("webview identity: the web view has no controller".to_string())
+    );
+}
+
+// contract: platform.windows.webview.main-web-view-takes-its-window
+#[test]
+fn the_main_web_view_takes_the_input_of_its_window() {
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    // The registration of the same web view again changes nothing.
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    let view = view_of(window.handle()).expect("the window has no web view");
+    assert_eq!(view.controller.as_raw() as Handle, main.id());
+}
+
+// contract: platform.windows.webview.main-web-view-takes-its-window
+#[test]
+fn a_web_view_of_another_window_is_not_the_main_web_view() {
+    let window = TestWindow::new();
+    let other = TestWindow::new();
+    let main = TestWebview::new(&window);
+    assert_eq!(
+        set_main(other.handle(), main.id()),
+        Err(format!(
+            "main webview identity: the web view {:#x} belongs to the window {:#x}, not to {:#x}",
+            main.id(),
+            window.handle(),
+            other.handle()
+        ))
+    );
+    assert!(view_of(other.handle()).is_err());
+}
+
+// contract: platform.windows.webview.main-web-view-takes-its-window
+#[test]
+fn a_window_keeps_its_first_main_web_view() {
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    let second = TestWebview::new(&window);
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    assert_eq!(
+        set_main(window.handle(), second.id()),
+        Err(format!(
+            "main webview identity: the window {:#x} has the main web view {:#x}, not {:#x}",
+            window.handle(),
+            main.id(),
+            second.id()
+        ))
+    );
+}
+
+// contract: platform.windows.webview.main-web-view-takes-its-window
+#[test]
+fn a_main_web_view_needs_a_controller() {
+    let window = TestWindow::new();
+    assert_eq!(
+        set_main(window.handle(), 0),
+        Err("main webview identity: the web view has no controller".to_string())
     );
 }

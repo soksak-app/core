@@ -2,6 +2,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::ffi::c_void;
 use std::rc::Rc;
 
 use ::windows::Win32::Foundation::HWND;
@@ -57,30 +58,76 @@ pub(super) fn after() -> After {
 }
 
 /// Makes a web view take the input and the capture of its parent window. The first web view of a window is its main web view, which the
-/// host registers before any other. Call it on the UI thread, while the controller of the view is valid.
+/// host registers before any other through [`set_main`]. Call it on the UI thread, while the controller of the view is valid.
 pub fn register(view: &PlatformWebview) -> Result<bool, String> {
     super::ui_thread::start_task_window()?;
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
         .ok_or("the web view has no controller")?
         .clone();
-    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
-    let mut window = HWND::default();
-    unsafe { controller.ParentWindow(&mut window) }.map_err(|e| error("web view window", e))?;
-    let handle = window.0 as Handle;
+    let window = parent_window(&controller)?;
+    let entered = new_view(window, controller)?;
     VIEWS.with(|views| {
-        let mut views = views.borrow_mut();
-        // A window that closed left its entry, and the system may give its handle to a new window.
-        views.retain(|_, known| unsafe { IsWindow(Some(known.window)) }.as_bool());
-        views.entry(handle).or_insert_with(|| {
-            Rc::new(View {
-                window,
-                queue: InputQueue::new(Box::new(ProtocolTransport(core)), after()),
-                controller,
-                presses: RefCell::default(),
-            })
-        });
+        live_views(&mut views.borrow_mut())
+            .entry(window.0 as Handle)
+            .or_insert(entered);
     });
     Ok(true)
+}
+
+/// Registers the main web view of a window: the WebView2 whose ICoreWebView2Controller is main takes the input and the capture of window,
+/// as the main web view of the other systems does. The main web view of a window is the web view of that window that the host registers
+/// first, so a second registration of the same web view changes nothing, and a web view of another window or a second web view is
+/// refused. Call it on the UI thread, while the controller is valid.
+pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
+    super::ui_thread::start_task_window()?;
+    let address = main as *mut c_void;
+    let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&address) }
+        .ok_or("main webview identity: the web view has no controller")?
+        .clone();
+    let parent = parent_window(&controller)?;
+    if parent.0 as Handle != window {
+        return Err(format!(
+            "main webview identity: the web view {main:#x} belongs to the window {:#x}, not to {window:#x}",
+            parent.0 as Handle
+        ));
+    }
+    let known = VIEWS.with(|views| live_views(&mut views.borrow_mut()).get(&window).cloned());
+    if let Some(known) = known {
+        let registered = known.controller.as_raw() as Handle;
+        if registered == main {
+            return Ok(());
+        }
+        return Err(format!(
+            "main webview identity: the window {window:#x} has the main web view {registered:#x}, not {main:#x}"
+        ));
+    }
+    let view = new_view(parent, controller)?;
+    VIEWS.with(|views| views.borrow_mut().insert(window, view));
+    Ok(())
+}
+
+/// The parent window of a web view.
+fn parent_window(controller: &ICoreWebView2Controller) -> Result<HWND, String> {
+    let mut window = HWND::default();
+    unsafe { controller.ParentWindow(&mut window) }.map_err(|e| error("web view window", e))?;
+    Ok(window)
+}
+
+/// The entry of a web view of window.
+fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View>, String> {
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
+    Ok(Rc::new(View {
+        window,
+        queue: InputQueue::new(Box::new(ProtocolTransport(core)), after()),
+        controller,
+        presses: RefCell::default(),
+    }))
+}
+
+/// The web views of the windows that exist. A window that closed left its entry, and the system may give its handle to a new window.
+fn live_views(views: &mut HashMap<Handle, Rc<View>>) -> &mut HashMap<Handle, Rc<View>> {
+    views.retain(|_, known| unsafe { IsWindow(Some(known.window)) }.as_bool());
+    views
 }
 
 pub(super) fn view_of(window: Handle) -> Result<Rc<View>, String> {

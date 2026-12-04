@@ -11,8 +11,18 @@ import (
 
 // The vtable slots of the COM interfaces that this package calls (WebView2.h).
 const (
-	slotAddRef  = 1
-	slotRelease = 2
+	slotQueryInterface = 0
+	slotAddRef         = 1
+	slotRelease        = 2
+
+	// ICoreWebView2Controller2.
+	controller2PutDefaultBackgroundColor = 27
+
+	// ICoreWebView2_13.
+	webview13GetProfile = 105
+
+	// ICoreWebView2Profile.
+	profilePutPreferredColorScheme = 9
 
 	// IStream.
 	streamRead = 3
