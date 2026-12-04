@@ -478,6 +478,7 @@
 - F1798-90-2-26: On Windows the Go and Rust hosts center a new window in the work area of the monitor of the front window of the application and keep it cloaked until the first load of its main web view completed.
 - F1798-90-2-4: On Windows the Go and Rust hosts turn the maximize and minimize transitions of the desktop window manager off for each window before its first show.
 - F1798-90-2-13: The Go and Rust hosts store the core root resolver and the view import map on Windows, so their start passes both operations.
+- F1798-90-6-4-1: `packages/client` and its case player run on Windows: a case name is read from a path with backslashes, each address of a process is its own pipe, and the close of a client writes the frames written before it.
 - F1798-90-6-2-3: On Windows the Go and Rust hosts connect to a persistent service on its named pipe `\\.\pipe\soksak-service-<executable-name>-<pid>`; the Go host connects through the new platform operation `ConnectService` on every system.
 - F1798-90-6-2-2: On Windows the Go and Rust hosts turn the power throttling of the process off while an endpoint connection is open.
 - F1798-90-6-2-1: On Windows the Go and Rust hosts wait for the end of a service process on its process handle, and the stop of the sidecars ends the wait.

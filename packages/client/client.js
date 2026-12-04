@@ -293,7 +293,9 @@ class Client {
   #fail(error) {
     if (this.#closed) return;
     this.#closed = error;
-    this.#socket.destroy();
+    // The end writes the frames that the client wrote before the close, then destroys the socket. A destroy alone discards the
+    // writes that are still queued, which on Windows are the writes to a named pipe that libuv has not completed.
+    this.#socket.end(() => this.#socket.destroy());
     for (const { reject } of this.#pending.values()) reject(error);
     this.#pending.clear();
     for (const fn of [...this.#closeListeners]) fn(error);
