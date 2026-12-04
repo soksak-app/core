@@ -82,7 +82,7 @@ func (implementation) CaptureOpen(windowNumber int, display bool) error {
 
 func (implementation) CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error {
 	if strings.IndexByte(directory, 0) >= 0 {
-		return errors.New("capture start: directory contains NUL")
+		return errors.New("capture start failed: the directory holds a NUL character")
 	}
 	where := native.CString(directory)
 	defer native.Free(unsafe.Pointer(where))
@@ -206,7 +206,7 @@ func layoutRecords(values []float64, count int) ([]platform.LayoutRecord, error)
 
 func (implementation) CaptureStill(windowNumber int, path string) error {
 	if strings.IndexByte(path, 0) >= 0 {
-		return errors.New("still capture: path contains NUL")
+		return errors.New("still capture failed: the path holds a NUL character")
 	}
 	target := native.CString(path)
 	defer native.Free(unsafe.Pointer(target))
