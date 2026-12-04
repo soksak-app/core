@@ -161,6 +161,8 @@ signal-hook = "0.3"
 [target.'cfg(windows)'.dependencies]
 # webview2-com names its COM types with this major version of windows, so the two match.
 webview2-com = "0.39"
+# The watch of a file uses the ReadDirectoryChangesW watcher of notify, the library of the Linux watch.
+notify = "9.0"
 windows = { version = "0.62", features = [
   "Win32_Foundation",
   "Win32_Globalization",

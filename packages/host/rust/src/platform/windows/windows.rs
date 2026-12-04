@@ -41,6 +41,8 @@ mod document;
 mod endpoint;
 #[path = "events.rs"]
 mod events;
+#[path = "file_watch.rs"]
+mod file_watch;
 #[path = "identity.rs"]
 mod identity;
 #[path = "input.rs"]
@@ -868,7 +870,7 @@ impl Platform for Windows {
         path: &std::path::Path,
         changed: std::sync::Arc<dyn Fn() + Send + Sync>,
     ) -> Result<Box<dyn FnOnce() + Send>, String> {
-        unsupported::watch_file(path, changed)
+        file_watch::watch_file(path, changed)
     }
     fn monotonic_ns(&self) -> Result<u64, String> {
         events::monotonic_ns()
