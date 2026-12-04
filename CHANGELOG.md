@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-198: The window observation test keeps its foreign window open until the end of its case.
+- F1798-199: The Rust thread sample tests sample one at a time.
 - F1798-168: The Go process lock failure names the path and the reason on every system.
 - F1798-196: The Linux sok start matches activation variables by name.
 - F1798-165: The Linux hosts collect the JavaScript garbage of a web view.
