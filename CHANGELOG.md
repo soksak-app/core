@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-82: The host file check reports the pair findings on every system before the main-thread audit, and the host file table lists the Linux files of the host pairs.
+- F1798-77: On Linux an injected scroll waits for the presentation update of its web view, so the first scroll of a new page arrives in the page.
+- F1798-78: On Linux a wheel event that WebKitGTK returns unhandled no longer counts as an action of a person.
 - F1798-85: The Linux sources of the Rust host pass the clippy check of the workspace.
 - F1798-11-6: The tests of the Rust host compile for Windows; their system calls go through the platform interface of the host and the system module of the test support, which names the operation that Windows does not implement.
 - F1798-80: On Linux a surface that holds a view gives the keyboard to that view, and a move of the keyboard from the view is no longer refused as a move from a modal web view.

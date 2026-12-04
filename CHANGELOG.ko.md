@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-82: host file 검사가 모든 system에서 main-thread audit 전에 pair finding을 보고하고, host file 표가 host pair의 Linux file을 나열한다.
+- F1798-77: Linux에서 주입된 scroll은 그 web view의 presentation update를 기다리므로, 새 page의 첫 scroll이 page에 도착한다.
+- F1798-78: Linux에서 WebKitGTK가 unhandled로 돌려준 wheel event는 더 이상 사람의 동작으로 세지 않는다.
 - F1798-85: Rust host의 Linux source가 workspace의 clippy 검사를 통과한다.
 - F1798-11-6: Rust host의 test가 Windows용으로 컴파일된다. test의 system 호출은 host의 platform interface와 test support의 system module을 거치며, 이 module은 Windows가 구현하지 않은 연산을 이름한다.
 - F1798-80: Linux에서 view를 가진 surface는 keyboard를 그 view에 주고, view에서의 keyboard 이동은 더 이상 modal web view에서의 이동으로 거부되지 않는다.
