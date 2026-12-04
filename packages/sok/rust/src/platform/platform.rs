@@ -98,6 +98,11 @@ pub trait Platform {
     /// Takes an exclusive advisory lock on the open file and waits until it holds it, so the processes that update one index exclude
     /// each other (docs/spec/logging.md#index). Closing the file releases the lock.
     fn lock_file(&self, file: &std::fs::File) -> Result<(), String>;
+    /// Takes the exclusive lock of the configuration ownership on the open process lock file at the path without waiting
+    /// (docs/spec/endpoint.md#discovery): `flock(LOCK_EX|LOCK_NB)` on Unix, and on Windows `LockFileEx` on the one byte at
+    /// offset 2^63 − 2, so another open still reads the owner that the file names. It answers false when another open file
+    /// holds the lock. Closing the file releases the lock.
+    fn try_lock_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String>;
     /// Whether the open file is the file at the path (the same device and the same index).
     fn same_file(&self, file: &std::fs::File, path: &std::path::Path) -> Result<bool, String>;
     /// Creates and restricts the event-log directory to the current user (mode 0700 on Unix).

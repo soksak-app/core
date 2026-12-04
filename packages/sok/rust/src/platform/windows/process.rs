@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND,
-    ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_PATH_NOT_FOUND, FILETIME, HANDLE,
-    HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
+    ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_LOCK_VIOLATION, ERROR_PATH_NOT_FOUND,
+    FILETIME, HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -22,8 +22,10 @@ use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES,
     FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
     FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA, GetFileInformationByHandle, GetVolumeInformationW,
-    GetVolumePathNameW, OPEN_ALWAYS, OPEN_EXISTING, READ_CONTROL, SYNCHRONIZE,
+    GetVolumePathNameW, LOCKFILE_EXCLUSIVE_LOCK, LOCKFILE_FAIL_IMMEDIATELY, LockFileEx,
+    OPEN_ALWAYS, OPEN_EXISTING, READ_CONTROL, SYNCHRONIZE,
 };
+use windows::Win32::System::IO::OVERLAPPED;
 use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken,
@@ -36,6 +38,11 @@ use windows::core::{PCWSTR, PWSTR};
 use super::super::{Connection, Platform};
 use super::Windows;
 use super::unsupported;
+
+/// The one byte of the process lock that the hosts lock (docs/spec/endpoint.md#discovery): a lock of LockFileEx refuses the reads
+/// and writes of other opens in its range, so the lock covers a byte after the end of any content and a command that finds the
+/// lock held still reads the owner that the file names.
+const PROCESS_LOCK_OFFSET: u64 = (1 << 63) - 2;
 
 /// The text of a path for a wide function of Windows, ended by a NUL.
 fn wide(path: &Path) -> Vec<u16> {
@@ -387,6 +394,34 @@ impl Platform for Windows {
     fn lock_file(&self, file: &std::fs::File) -> Result<(), String> {
         file.lock()
             .map_err(|error| format!("the file cannot be locked: {error}"))
+    }
+
+    /// Takes `LockFileEx(LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY)` on the byte at PROCESS_LOCK_OFFSET, the lock
+    /// that the hosts take. A lock held by another open file is reported as false, not as an error. Windows releases the lock
+    /// when the file closes or the process ends.
+    fn try_lock_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String> {
+        let mut overlapped = OVERLAPPED::default();
+        overlapped.Anonymous.Anonymous.Offset = PROCESS_LOCK_OFFSET as u32;
+        overlapped.Anonymous.Anonymous.OffsetHigh = (PROCESS_LOCK_OFFSET >> 32) as u32;
+        // SAFETY: the handle of file is open, and overlapped lives until the call returns, which it does at once.
+        match unsafe {
+            LockFileEx(
+                HANDLE(file.as_raw_handle()),
+                LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY,
+                None,
+                1,
+                0,
+                &mut overlapped,
+            )
+        } {
+            Ok(()) => Ok(true),
+            Err(error) if error.code() == ERROR_LOCK_VIOLATION.to_hresult() => Ok(false),
+            Err(error) => Err(format!(
+                "{}: {}",
+                path.display(),
+                std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF)
+            )),
+        }
     }
 
     /// Compares the volume serial number and the file index of the open file and of the file at the path.

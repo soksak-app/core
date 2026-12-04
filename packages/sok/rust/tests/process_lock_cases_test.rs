@@ -68,7 +68,11 @@ fn a_writing_command_reads_the_process_lock_case_table() {
         // A live owner holds the advisory lock for the case; the lock is released when the case ends.
         let owner = if case.held {
             let owner = std::fs::File::open(&lock).expect("open process.lock");
-            owner.try_lock().expect("hold process.lock as a live owner");
+            let held = soksak_sok::platform::current()
+                .expect("select platform")
+                .try_lock_file(&owner, &lock)
+                .expect("hold process.lock as a live owner");
+            assert!(held, "another open file holds process.lock");
             Some(owner)
         } else {
             None
