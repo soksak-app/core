@@ -1,8 +1,10 @@
 // The keyboard of a surface (docs/spec/native-surfaces.md#keyboard-of-a-surface): a surface that declared an image region holds the
 // keyboard itself and keeps up to 256 keys that its page does not see; a surface without a region gives the keyboard to the main web
-// view, whose page its surface module is; a move waits for the release of an open left press, and a surface that closed while its
+// view, whose page its surface module is, and a surface that holds a view gives it to that view; a move waits for the release of an open left press, and a surface that closed while its
 // move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
 // surface records the keys that it kept as dropped.
+#include "document_view.h"
+#include "host_api_document.h"
 #include "host_api_input.h"
 #include "host_api_webview.h"
 #include "support/event_wait.h"
@@ -10,6 +12,7 @@
 #include "support/main_window.h"
 #include "support/records.h"
 
+#include <glib/gstdio.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +70,30 @@ static bool keysKept(void *context) {
     return countRecords("native.surface.key_kept", NULL, NULL) >= 256 && recordCount("native.surface.keys_dropped", "full") >= 1;
 }
 
+static char storeEnd[256];
+static void storeClosed(void *context, const char *error) {
+    (void)context;
+    g_strlcpy(storeEnd, error ? error : "closed", sizeof storeEnd);
+}
+static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
+
+// Removes the folder path and everything in it.
+static void removeTree(const char *path) {
+    if (g_file_test(path, G_FILE_TEST_IS_DIR) && !g_file_test(path, G_FILE_TEST_IS_SYMLINK)) {
+        GDir *dir = g_dir_open(path, 0, NULL);
+        for (const char *name; dir && (name = g_dir_read_name(dir));) {
+            char *child = g_build_filename(path, name, NULL);
+            removeTree(child);
+            g_free(child);
+        }
+        if (dir) g_dir_close(dir);
+    }
+    if (g_remove(path) != 0) {
+        fprintf(stderr, "FAIL: %s is not removed\n", path);
+        failures++;
+    }
+}
+
 // A shown surface host at (300, 10) of the main web view.
 static void *shownSurface(uintptr_t window) {
     void *surface = main_sp_surface_create(window);
@@ -117,6 +144,28 @@ int main(int argc, char **argv) {
     main_sp_surface_focus_for_region(region);
     check(focusOf(page) == region, "a later region call gives the keyboard back to the surface", NULL);
 
+    // A surface that holds a view gives the keyboard to its view, so the main web view sees none of its keys. The web view of a view
+    // is no modal web view, so a later move gives the keyboard on.
+    char *store = g_dir_make_tmp("surface-keyboard-XXXXXX", NULL);
+    void *viewed = shownSurface(window);
+    void *view = documentCreate(viewed, store, store, "probe", "label", "", false, 0);
+    check(view != NULL, "the view of the surface is created", main_sp_document_last_error());
+    main_sp_document_place(view, 0, 0, 0, 0, true);
+    main_sp_surface_focus(viewed);
+    check(focusOf(page) == view, "a surface that holds a view gives the keyboard to its view", NULL);
+    keys = inputPageCount(page, "keydown");
+    check(type(page, "b"), "the key for the view is accepted", NULL);
+    // The answer of a script of the main page comes after the records of the keys that reached that page before it.
+    g_free(inputPageEvaluate(page, "return 0"));
+    check(inputPageCount(page, "keydown") == keys, "the main web view sees no key of the view", NULL);
+    main_sp_surface_focus(plain);
+    check(focusOf(page) == main, "a move from the view of a surface gives the keyboard on", NULL);
+    main_sp_document_close(view);
+    sp_document_store_close(store, storeClosed, NULL);
+    eventWait("the data store of the view ends", stored, storeEnd);
+    check(strcmp(storeEnd, "closed") == 0, "the data store of the view ends after the view closes", storeEnd);
+    main_sp_surface_close(viewed);
+
     // A move waits for the release of an open left press; the press on the page gives the keyboard to the main web view.
     press(page, 1);
     main_sp_surface_focus_for_region(region);
@@ -146,5 +195,7 @@ int main(int argc, char **argv) {
     check(recordCount("native.surface.keys_dropped", "closed") == 256, "the close records the kept keys as dropped", NULL);
 
     mainWindowEnd();
+    removeTree(store);
+    g_free(store);
     return failures ? 1 : 0;
 }

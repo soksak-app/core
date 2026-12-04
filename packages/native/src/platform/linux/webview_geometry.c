@@ -575,6 +575,16 @@ static void endAwait(GtkWidget *surface, surfaceHost *host) {
     gtk_widget_set_can_focus(surface, FALSE);
 }
 
+// The web view of the view of a surface host (sp_surface_place_view), the only web view that is a child of the host, or NULL.
+static GtkWidget *surfaceView(GtkWidget *surface) {
+    GList *children = gtk_container_get_children(GTK_CONTAINER(surface));
+    GtkWidget *view = NULL;
+    for (GList *child = children; child && !view; child = child->next)
+        if (WEBKIT_IS_WEB_VIEW(child->data)) view = child->data;
+    g_list_free(children);
+    return view;
+}
+
 void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion) {
     surfaceHost *host = hostOf(surface, "the keyboard");
     if (!host) return;
@@ -594,7 +604,9 @@ void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion) {
     host->awaitsRegion = awaitsRegion;
     // The host takes the keyboard only for its region, so the focus chain of the window passes it otherwise.
     gtk_widget_set_can_focus(surface, awaitsRegion);
-    GtkWidget *target = awaitsRegion ? surface : GTK_WIDGET(sp_window_main_webview(window));
+    // A surface without a view has the main web view as its page, whose surface module draws the surface.
+    GtkWidget *view = surfaceView(surface);
+    GtkWidget *target = awaitsRegion ? surface : view ? view : GTK_WIDGET(sp_window_main_webview(window));
     if (!target) {
         sp_log_error("surface keyboard", "the surface has no widget that takes the keyboard");
         return;

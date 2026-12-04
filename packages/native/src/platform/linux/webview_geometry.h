@@ -64,8 +64,9 @@ void sp_surface_focus_for_region(void *surface);
 // docs/spec/native-surfaces.md#keyboard-of-a-surface: a region of the surface that holds the keyboard keeps it; otherwise the
 // region of the surface that last held the keyboard while it shows takes it, then the first shown region. Without a shown region,
 // a host that awaits its region holds the keyboard itself and keeps up to 256 key presses, which its page does not see and which
-// its first region receives in their order when it shows; a key over the limit is dropped. Otherwise the keyboard goes to the
-// main web view, whose page is the surface module of a surface host on Linux, because a host holds no web view.
+// its first region receives in their order when it shows; a key over the limit is dropped. Otherwise the keyboard goes to the web
+// view of the view of the surface (sp_surface_place_view), and for a surface without a view to the main web view, whose page is
+// the surface module of the surface.
 void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion);
 
 // Puts the image region region in the native plane of the surface host surface, after its other regions. Returns false and

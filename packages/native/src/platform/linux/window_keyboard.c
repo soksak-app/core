@@ -352,14 +352,15 @@ void sp_window_pointer_passing(GtkWindow *window, bool down, GdkWindow *target) 
 }
 
 // Whether a modal web view holds the keyboard of window or the keys wait for one to take it. A modal web view is a web view of the
-// window other than the main web view; a surface host on Linux holds no web view (webview_geometry.h), so no other web view of a
-// window is the page of a surface. closing is a modal that closes and keeps the keyboard no longer.
+// window other than the main web view and outside the surface hosts, which hold the web views of views and document regions
+// (webview_geometry.h). closing is a modal that closes and keeps the keyboard no longer.
 static bool modalKeepsKeyboard(GtkWindow *window, GtkWidget *closing) {
     windowKeyboard *keyboard = keyboardOf(window, false);
     if (keyboard && keyboard->waiting && keyboard->modal) return true;
     WebKitWebView *page = webViewOf(gtk_window_get_focus(window));
-    // silent: a focus outside a web view or in the main web view is in no modal, which is the answer and not a failure.
-    if (!page || page == sp_window_main_webview(window)) return false;
+    // silent: a focus outside a web view, in the main web view or in a surface host is in no modal, which is the answer and not a
+    // failure.
+    if (!page || page == sp_window_main_webview(window) || sp_surface_host_of(GTK_WIDGET(page))) return false;
     return !(closing && (GTK_WIDGET(page) == closing || gtk_widget_is_ancestor(GTK_WIDGET(page), closing)));
 }
 
