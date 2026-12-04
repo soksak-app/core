@@ -36,8 +36,8 @@ caps = "0.5"
 tar = "0.4"
 flate2 = "1"
 
-# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events and make the named pipe
-# of a FIFO.
+# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events, make the named pipe of
+# a FIFO and read the user of the token of the test.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = [
   "Win32_Foundation",
@@ -46,6 +46,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Console",
   "Win32_System_IO",
   "Win32_System_Pipes",
+  "Win32_System_Threading",
 ] }
 
 [lints]

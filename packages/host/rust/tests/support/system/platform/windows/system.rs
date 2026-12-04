@@ -1,5 +1,6 @@
 //! The system calls of the integration tests on Windows. The termination of a child is a console control event of its process group,
-//! and a FIFO is a named pipe; each other call is not implemented and names its operation (unsupported.rs).
+//! a FIFO is a named pipe, and the process of another user is the System process; each other call is not implemented and names its
+//! operation (unsupported.rs).
 
 use std::fs::File;
 use std::os::windows::ffi::OsStrExt;
@@ -8,13 +9,20 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use windows::Win32::Foundation::{ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
+use windows::Win32::Foundation::{
+    ERROR_INSUFFICIENT_BUFFER, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE,
+};
+use windows::Win32::Security::{
+    GetTokenInformation, IsWellKnownSid, TOKEN_QUERY, TOKEN_USER, TokenUser, WinLocalSystemSid,
+};
 use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_OUTBOUND};
 use windows::Win32::System::Console::{CTRL_BREAK_EVENT, GenerateConsoleCtrlEvent};
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_WAIT,
 };
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::core::PCWSTR;
 
 #[path = "unsupported.rs"]
@@ -30,6 +38,9 @@ const STATUS_CONTROL_C_EXIT: u32 = 0xC000_013A;
 
 /// The size in bytes of the output and the input buffer of the pipe of a FIFO.
 const FIFO_BUFFER: u32 = 4096;
+
+/// The process identifier of the System process of Windows, which the account LocalSystem runs from the start of the system.
+const SYSTEM_PROCESS: u32 = 4;
 
 /// The number of the next FIFO of this process, which makes the name of its pipe unique.
 static NEXT_FIFO: AtomicU64 = AtomicU64::new(0);
@@ -116,4 +127,83 @@ pub fn fifo(_folder: &Path, name: &str) -> std::io::Result<Fifo> {
     // SAFETY: pipe is a new pipe instance that nothing else owns.
     let pipe = unsafe { OwnedHandle::from_raw_handle(pipe.0) };
     Ok(Fifo { path, pipe })
+}
+
+/// Gives a live process of another user than the user of the test: the System process (pid 4), which the account LocalSystem runs
+/// from the start of the system, so the test gets no child. The process is read from the process table through the platform
+/// interface of the host, which lists the processes of every account, and it started before this call, so only its account tells
+/// it from a publisher of an endpoint. A test that LocalSystem runs fails, as the System process is then a process of its user.
+pub fn process_of_another_user() -> std::io::Result<(u32, Option<std::process::Child>)> {
+    if runs_as_local_system()? {
+        return Err(std::io::Error::other(
+            "process of another user: the test runs as LocalSystem, the account of the System process",
+        ));
+    }
+    let platform = crate::host_platform::current().map_err(std::io::Error::other)?;
+    let Some(entry) = platform
+        .process_entry(SYSTEM_PROCESS)
+        .map_err(std::io::Error::other)?
+    else {
+        return Err(std::io::Error::other(format!(
+            "process of another user: the process table lists no System process (pid {SYSTEM_PROCESS})"
+        )));
+    };
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(std::io::Error::other)?
+        .as_millis();
+    if u128::try_from(entry.started).is_ok_and(|started| started > now) {
+        return Err(std::io::Error::other(format!(
+            "process of another user: the System process (pid {SYSTEM_PROCESS}) started at {} ms, after now ({now} ms)",
+            entry.started
+        )));
+    }
+    Ok((SYSTEM_PROCESS, None))
+}
+
+/// Whether the user of the token of this process is the account LocalSystem.
+fn runs_as_local_system() -> std::io::Result<bool> {
+    let failed = |what: &str, error: &dyn std::fmt::Display| {
+        std::io::Error::other(format!(
+            "the user of the token of the test: {what}: {error}"
+        ))
+    };
+    let mut token = HANDLE::default();
+    // SAFETY: GetCurrentProcess returns the pseudo handle of this process, and token is a valid place for the handle of the token.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }
+        .map_err(|error| failed("OpenProcessToken", &error))?;
+    // SAFETY: the token was just opened and nothing else owns it.
+    let token = unsafe { OwnedHandle::from_raw_handle(token.0) };
+    let mut length = 0u32;
+    // SAFETY: the first call asks only for the length; it fails with ERROR_INSUFFICIENT_BUFFER, which the length answers.
+    match unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            None,
+            0,
+            &mut length,
+        )
+    } {
+        Err(error) if error.code() == ERROR_INSUFFICIENT_BUFFER.to_hresult() => {}
+        Ok(()) => return Err(failed("GetTokenInformation", &"no length was asked for")),
+        Err(error) => return Err(failed("GetTokenInformation", &error)),
+    }
+    // The buffer of u64 values aligns the TOKEN_USER at its start.
+    let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+    // SAFETY: buffer holds length bytes and length is a valid output.
+    unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            length,
+            &mut length,
+        )
+    }
+    .map_err(|error| failed("GetTokenInformation", &error))?;
+    // SAFETY: the call wrote a TOKEN_USER at the start of the aligned buffer, and its SID lies in the same buffer.
+    let user = unsafe { &*buffer.as_ptr().cast::<TOKEN_USER>() };
+    // SAFETY: the SID lies in the live buffer.
+    Ok(unsafe { IsWellKnownSid(user.User.Sid, WinLocalSystemSid) }.as_bool())
 }

@@ -133,10 +133,3 @@ pub fn footprint_failure_prefix(_pid: u32) -> String {
 pub fn judge_crash_reports_folder(_answer: Result<std::path::PathBuf, String>) {
     panic!("crash reports folder is not implemented on windows")
 }
-
-/// Fails: a process of another user of the tests is not implemented on Windows.
-pub fn process_of_another_user() -> std::io::Result<(u32, Option<std::process::Child>)> {
-    Err(std::io::Error::other(
-        "process of another user is not implemented on windows",
-    ))
-}
