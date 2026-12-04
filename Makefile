@@ -1,6 +1,6 @@
 SHELL := /bin/sh
 
-.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
+.PHONY: test-gpuikit-linux test-rust-linux test-go-linux check-components check-page-wire-cases check-push check-preflight check-events check-agent-layout-runs benchmark-rust benchmark-go check-tools install build test-all check-browser-example check-docs check-commits check-checklist-history install-hooks check-boundaries check-process-tools check-platform-files check-fallbacks check-unsupported-items check-windows-build check-windows-rust check-host-files check-app-tests create-test-certificates test-app-card-sidebar-current test-app-view-focus-current test-app-shutdown benchmark-view-drag benchmark-resize-catch-up benchmark-empty-window benchmark-idle-tab benchmark-split-load benchmark-click-cpu benchmark-scroll-cpu benchmark-layout-redraw repeat-app-test benchmark-b3 check-b3 check-exposure check-tests check-hosts-same check-generated-copies test-language check-release test-rust-alone repeat-rust repeat-go repeat-node check-temp-files measure-page-memory measure-object-counts measure-host-calls measure-app-usage measure-terminal-redraw measure-terminal-text measure-terminal-input measure-terminal-resize measure-trace-share measure-host-allocations check-app-update check-host-debug check-commands test-headless-owners
 
 check-docs:
 	@node scripts/check-docs.mjs
@@ -372,6 +372,10 @@ check-platform-files:
 # builds it.
 check-unsupported-items:
 	@node scripts/check-unsupported-items.mjs
+
+# Checks that each substitute value and each ignored error of product code states its contract reason.
+check-fallbacks:
+	@node scripts/check-fallbacks.mjs
 
 # Compiles the sources of the two native hosts for the Windows target in the default build and the diagnostic build. The file layout checks of check-platform-files and check-host-files
 # do not check the Windows implementation (platform/windows/) or the operating system API use of shared code, so this check
