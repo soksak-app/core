@@ -216,6 +216,50 @@ fn the_main_web_view_registers_the_gtk_window_that_holds_it() -> Result<(), Stri
     })
 }
 
+// GTK gives an event of a GdkWindow to the widget that is registered on it, so the GtkWindow that wry made around the X window
+// of the container must be that widget: the focus change that the shared native library sends for the virtual key window,
+// and the keys of the window, arrive only then.
+// contract: gpuikit.platform.linux-container-window-takes-focus
+#[cfg(target_os = "linux")]
+fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(), String> {
+    use gtk::glib::translate::ToGlibPtr as _;
+    use gtk::prelude::*;
+    use soksak_host_gpuikit::platform::linux;
+
+    with_child_web_view(|view| {
+        let host_window = linux::register_main(view)?;
+        // SAFETY: register_main returned the address of the GtkWindow that the web view holds while it lives.
+        let window: gtk::Window = unsafe {
+            gtk::glib::translate::from_glib_none(host_window as *mut gtk::ffi::GtkWindow)
+        };
+        let gdk_window = window.window().ok_or("the GtkWindow of the container has no GdkWindow")?;
+        let gdk_pointer: *mut gtk::gdk::ffi::GdkWindow = gdk_window.to_glib_none().0;
+        let mut owner: gtk::glib::ffi::gpointer = std::ptr::null_mut();
+        // SAFETY: gdk_window_get_user_data writes one pointer into owner for a live GdkWindow.
+        unsafe { gtk::gdk::ffi::gdk_window_get_user_data(gdk_pointer, &mut owner) };
+        if owner != host_window {
+            return Err(format!(
+                "the GdkWindow of the X window gives its events to {owner:?}, not to its GtkWindow {host_window:?}"
+            ));
+        }
+        // SAFETY: the event is a new focus-change event that holds its own reference of the window and is freed after GTK
+        // handled it; gtk_main_do_event runs on the main thread of GTK, which runs this callback.
+        unsafe {
+            let event = gtk::gdk::ffi::gdk_event_new(gtk::gdk::ffi::GDK_FOCUS_CHANGE);
+            let focus = event as *mut gtk::gdk::ffi::GdkEventFocus;
+            (*focus).window = gtk::glib::gobject_ffi::g_object_ref(gdk_pointer as *mut _) as *mut _;
+            (*focus).send_event = 1;
+            (*focus).in_ = 1;
+            gtk::ffi::gtk_main_do_event(event);
+            gtk::gdk::ffi::gdk_event_free(event);
+        }
+        if !window.is_active() {
+            return Err("the focus change of the X window did not make its GtkWindow active".to_string());
+        }
+        Ok(())
+    })
+}
+
 // The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
 // chosen and when the window receives its key.
 // contract: gpuikit.platform.linux-menu-bar-runs-the-host-items
@@ -411,6 +455,10 @@ fn main() {
         (
             "the_main_web_view_registers_the_gtk_window_that_holds_it",
             the_main_web_view_registers_the_gtk_window_that_holds_it,
+        ),
+        (
+            "the_gtk_window_of_the_container_takes_the_focus_of_its_x_window",
+            the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,
         ),
         (
             "the_menu_bar_of_the_window_runs_the_items_of_the_host",
