@@ -766,7 +766,8 @@ impl Platform for Linux {
         unsupported::register_input(view)
     }
     fn unregister_input(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::unregister_input(view)
+        webview::unregister_input(view);
+        Ok(())
     }
     fn ignore_page_focus(&self, view: &PlatformWebview) -> Result<bool, String> {
         webview::ignore_page_focus(view)

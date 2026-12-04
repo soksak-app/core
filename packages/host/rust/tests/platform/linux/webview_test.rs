@@ -8,6 +8,11 @@ use soksak_host::framework::PlatformWebview;
 
 use super::gtk_window::{TestWindow, wait_until};
 
+// The input registration of a web view in the native library (webview_input.h).
+unsafe extern "C" {
+    fn webviewInputRegistered(view: *mut c_void) -> bool;
+}
+
 #[link(name = "webkit2gtk-4.1")]
 unsafe extern "C" {
     fn webkit_web_context_new() -> *mut c_void;
@@ -448,4 +453,40 @@ pub fn the_host_ignores_the_page_focus_of_a_web_view() -> Result<(), String> {
         Err(reason) if reason == "the page focus names no web view" => Ok(()),
         other => Err(format!("a handle that is no web view answered {other:?}")),
     }
+}
+
+/// The host ends the input registration of a web view: the main web view that the registration of the window registered has no
+/// input registration after the call.
+pub fn the_host_ends_the_input_registration_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let main = unsafe {
+        let main = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), main);
+        gtk_widget_show(main);
+        main
+    };
+    let registered = platform.set_main_webview(window.window, main as usize);
+    // SAFETY: main is a web view of the window, and GTK runs on this thread.
+    let before = unsafe { webviewInputRegistered(main) };
+    let ended = platform.unregister_input(&platform_webview(main, handle));
+    // SAFETY: as before.
+    let after = unsafe { webviewInputRegistered(main) };
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    registered?;
+    if !before {
+        return Err("the registration of the main web view gave it no input registration".into());
+    }
+    ended?;
+    if after {
+        return Err("the web view keeps its input registration after the host ended it".into());
+    }
+    Ok(())
 }

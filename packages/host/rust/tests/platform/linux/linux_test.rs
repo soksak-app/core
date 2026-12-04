@@ -254,6 +254,9 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_ignores_the_page_focus_of_a_web_view", || {
             on_display(webview_test::the_host_ignores_the_page_focus_of_a_web_view)
         }),
+        ("the_host_ends_the_input_registration_of_a_web_view", || {
+            on_display(webview_test::the_host_ends_the_input_registration_of_a_web_view)
+        }),
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),

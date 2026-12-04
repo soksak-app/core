@@ -27,6 +27,7 @@ unsafe extern "C" {
     fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
     fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
     fn sp_webview_ignore_page_focus(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn webviewInputUnregister(view: *mut c_void);
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -187,6 +188,13 @@ pub fn ignore_page_focus(webview: &PlatformWebview) -> Result<bool, String> {
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let ignored = unsafe { sp_webview_ignore_page_focus(webview.inner(), &mut error) };
     answer(ignored, error, "sp_webview_ignore_page_focus").map(|()| true)
+}
+
+/// Ends the input registration of a web view before the web view closes (webviewInputUnregister); a web view without a
+/// registration keeps none, as on macOS. Call it on the main thread.
+pub fn unregister_input(webview: &PlatformWebview) {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, and the library reads its registration on the main thread.
+    unsafe { webviewInputUnregister(webview.inner()) };
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library
