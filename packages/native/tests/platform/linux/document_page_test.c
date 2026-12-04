@@ -282,7 +282,8 @@ int main(int argc, char **argv) {
     check(main_sp_document_stream_on(region, "requests", true), "the request stream turns on", NULL);
     waitFor(streamContext, "\"type\":\"entries\"", "the entries of the requests arrive");
     const char *entries = NULL;
-    for (guint index = 0; index < count(streamContext); index++)
+    // The stream may send the entries in more than one message, so the check reads the first one.
+    for (guint index = 0; entries == NULL && index < count(streamContext); index++)
         if (strstr(text(streamContext, index), "\"type\":\"entries\"")) entries = text(streamContext, index);
     check(strstr(entries, "{\"url\":\"soksak://demo/messages.html\",\"type\":\"navigation\"") != NULL,
           "the first entries begin with the navigation", entries);
