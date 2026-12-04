@@ -192,7 +192,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 값이 2048자보다 길다([settings](settings.ko.md)) | host | `plugin <id> grant <키>: folder value is longer than 2048 characters` |
 | 폴더가 없거나 디렉터리가 아니다 | host | `plugin <id> grant <키>: <경로> is not a directory` |
 | 폴더를 없어서가 아닌 이유, 예컨대 권한 오류로 읽을 수 없다 | host | `plugin <id> grant <키>: <경로> cannot be read: <오류 문구>` |
-| 폴더의 실제 경로가 파일 시스템 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
+| 폴더의 실제 경로가 파일 시스템의 root 또는 home 폴더이거나, 설정 디렉터리이거나 그 안에 있다(plugin 데이터 폴더는 그 안에 있다). home 폴더 안의 폴더는 grant할 수 있다. root는 parent가 없는 실제 경로다. Rust host는 `Path::parent()`가 none을 줄 때, Go host는 `filepath.Dir`가 경로 자신을 줄 때 root로 읽는다. macOS와 Linux에서는 `/`이고, Windows에서는 문자로 이름한 각 volume의 root(`D:\`), UNC share의 root(`\\server\share\`), GUID로 이름한 volume의 root(`\\?\Volume{<id>}\`)다. 그래서 한 text와의 비교로는 모든 system의 root를 이름하지 못한다 | host | `plugin <id> grant <키>: <경로> is not grantable` |
 | 폴더의 실제 경로가 UTF-8이 아니다 | host | `plugin <id> grant <키>: the real path is not UTF-8` |
 | 요청의 surface에 확정된 프로젝트가 없다 | host, view의 요청에 대해 | `mounted surface <surface> has no committed project` |
 | 요청의 view source가 현재가 아니다. surface가 요청의 generation에 view를 갖지 않는다. surface가 닫혔거나 generation이 retired다 | host, view의 요청에 대해 | `view source <surface> generation <generation> is retired` |

@@ -136,7 +136,7 @@ func TestResolveGrantFolderNamesAnUnknownHomeFolder(t *testing.T) {
 
 // contract: sidecars.requests.refuses-grant-folder
 func TestResolveGrantFolderRefusesTheRootOfTheFileSystem(t *testing.T) {
-	// The root of the file system of a temporary folder: / on macOS and Linux, the root of its drive on Windows.
+	// The root of the file system of a temporary folder: / on macOS and Linux, the root of its volume on Windows.
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

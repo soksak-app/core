@@ -179,7 +179,7 @@ fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
 fn resolve_grant_folder_refuses_the_root_of_the_file_system() {
     let home = tempfile::tempdir().unwrap();
     let folder = tempfile::tempdir().unwrap();
-    // The root of the file system of a temporary folder: `/` on macOS and Linux, the root of its drive on Windows.
+    // The root of the file system of a temporary folder: `/` on macOS and Linux, the root of its volume on Windows.
     let real = dunce::canonicalize(folder.path()).unwrap();
     let root = real.ancestors().last().unwrap().display().to_string();
     let config = tempfile::tempdir().unwrap();
