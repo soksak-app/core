@@ -477,6 +477,7 @@
 - F1798-90-2-4: Windows에서 Go와 Rust host가 각 창의 첫 show 전에 desktop window manager의 maximize·minimize transition을 끈다.
 - F1798-90-2-13: Go와 Rust host는 Windows에서 core root resolver와 view import map을 저장하므로 시작이 두 연산을 통과한다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
+- F1798-90-1-7: Go와 Rust host의 애플리케이션 인자가 Windows가 scheme의 program을 시작할 때 주는 deep link scheme 주소 하나를 받는다. Windows에서 GPUI adapter는 현재 사용자의 scheme을 등록하고 자기 시작의 주소를 host에 전달하며, 나중의 시작은 message-only window로 자기 주소를 실행 중인 process에 전달하고 끝난다.
 - F1798-151: `sok-test-app`의 window check는 gzip tar release의 Linux application을 실행하고, Linux process의 footprint, 그 peak, runnable 시간을 procfs에서 읽는다.
 - F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.
 - F1798-134: application update는 두 언어에서 gzip tar로 release되는 Linux application folder를 staging하고, 확인하고, 적용한다.

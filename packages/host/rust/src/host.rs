@@ -184,6 +184,13 @@ fn arguments() -> &'static command_line::Arguments {
         .expect("run reads the application arguments before any window opens")
 }
 
+/// The deep link of the start: the address of the deep link scheme among the application arguments, which Windows gives
+/// when it starts the program of the scheme (docs/spec/hosts.md#application-arguments). The framework adapter that receives
+/// the deep links of the system delivers it.
+pub fn launch_deep_link() -> Option<&'static str> {
+    arguments().deep_link.as_deref()
+}
+
 /// Sets the application arguments of a main-thread test of the feature host-test, which runs the host without the process
 /// arguments of the application: its configuration directory is config_dir. The arguments are set once per process.
 #[cfg(feature = "host-test")]

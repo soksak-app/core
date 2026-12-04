@@ -24,6 +24,8 @@ use wry::{Rect, WebView, WebViewBuilderExtWindows as _, WebViewExtWindows as _};
 
 use super::{Platform, WindowListener};
 
+#[path = "deep_links.rs"]
+pub mod deep_links;
 #[path = "unsupported.rs"]
 mod unsupported;
 #[path = "window.rs"]
@@ -407,8 +409,40 @@ impl Platform for Windows {
         unsupported::set_menu(app, menus)
     }
 
+    /// Registers the program for the deep link scheme of the current user and delivers the address of this start and of each
+    /// later start to the host. When another process of the application identifier receives the deep links, such as a run of
+    /// the same build with another configuration directory, a start with an address delivers it to that process and ends with
+    /// status 0, and a start without one runs without deep links, as on Linux.
     fn register_deep_links(&self, app: AppHandle) -> Result<(), String> {
-        unsupported::register_deep_links(app)
+        let id = soksak_sok::identity::identity();
+        let opened = app.clone();
+        let (registration, running) =
+            deep_links::register(id, soksak_host::deep_link::SCHEME, move |url| {
+                soksak_host::deep_link::open(&opened, url);
+            })?;
+        let launch = soksak_host::launch_deep_link();
+        match (registration, running, launch) {
+            (deep_links::Registration::Primary, _, Some(url)) => {
+                soksak_host::deep_link::open(&app, url.to_string());
+                Ok(())
+            }
+            (deep_links::Registration::Primary, _, None) => Ok(()),
+            (deep_links::Registration::Remote, Some(window), Some(url)) => {
+                deep_links::send(window, url)?;
+                soksak_host::application_log::log_info(
+                    "deep link",
+                    format!("the running process of {id} received the deep link of this start"),
+                );
+                std::process::exit(0);
+            }
+            (deep_links::Registration::Remote, _, _) => {
+                soksak_host::application_log::log_info(
+                    "deep link",
+                    format!("another process of {id} receives the deep links"),
+                );
+                Ok(())
+            }
+        }
     }
 
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {

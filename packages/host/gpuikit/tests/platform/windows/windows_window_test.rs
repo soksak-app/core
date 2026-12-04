@@ -346,9 +346,64 @@ fn a_child_web_view_lies_over_the_gpui_drawing_and_follows_the_window_size() -> 
     }
 }
 
+// The process that listens first owns the deep link window of its application identifier, and the address that a later start
+// sends to that window is delivered to it. The test listens under an identifier of its own process and writes no scheme of the
+// user.
+// contract: gpuikit.platform.windows-deep-link-of-a-later-start-arrives
+#[cfg(windows)]
+fn the_deep_link_of_a_later_start_arrives_at_the_listening_process() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::windows::deep_links::{self, Registration};
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    let received = Rc::new(RefCell::new(Vec::<String>::new()));
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = soksak_host_gpuikit::platform::windows::application()?;
+    let (sink, shared) = (Rc::clone(&received), Rc::clone(&answer));
+    application.run(move |cx: &mut gpui::App| {
+        let answered = (|| {
+            let id = format!("app.soksak.test.{}", std::process::id());
+            if deep_links::running_window(&id).is_some() {
+                return Err(format!("a window of {id} exists before the test listens"));
+            }
+            let (registration, _) =
+                deep_links::listen(&id, move |url| sink.borrow_mut().push(url))?;
+            if registration != Registration::Primary {
+                return Err(format!("the first listener of {id} is {registration:?}"));
+            }
+            let window = deep_links::running_window(&id)
+                .ok_or_else(|| format!("no deep link window of {id} after the listen"))?;
+            deep_links::send(window, "soksak://core/open?path=%E6%B8%AC")?;
+            let (second, named) = deep_links::listen(&id, |_| {})?;
+            if second != Registration::Remote || named != Some(window) {
+                return Err(format!(
+                    "a second listener of {id} is {second:?} with {named:?}, not remote with the window"
+                ));
+            }
+            Ok(())
+        })();
+        *shared.borrow_mut() = Some(answered);
+        cx.spawn(async move |cx| cx.update(|cx| cx.quit())).detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it started".to_string()))?;
+    let received = received.borrow();
+    if *received != ["soksak://core/open?path=%E6%B8%AC"] {
+        return Err(format!("the listener received {received:?}"));
+    }
+    Ok(())
+}
+
 fn main() {
     #[cfg(windows)]
     main_thread::run(&[
+        (
+            "the_deep_link_of_a_later_start_arrives_at_the_listening_process",
+            the_deep_link_of_a_later_start_arrives_at_the_listening_process,
+        ),
         (
             "the_windows_application_opens_a_gpui_window",
             the_windows_application_opens_a_gpui_window,

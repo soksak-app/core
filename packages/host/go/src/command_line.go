@@ -38,9 +38,17 @@ func defaultsName(name string) bool {
 	return name != ""
 }
 
+// deepLinkAddress reports whether arg is an address of the deep link scheme, whose name a URL compares without letter case.
+func deepLinkAddress(arg string) bool {
+	prefix := deepLinkScheme + ":"
+	return len(arg) >= len(prefix) && strings.EqualFold(arg[:len(prefix)], prefix)
+}
+
 // ParseArguments parses the application arguments. An undeclared argument, a flag without a value, and a flag given twice are errors.
 // A pair `-Name value` whose name is an identifier belongs to the argument domain of macOS, which Foundation reads from the command line
 // itself (NSArgumentDomain of NSUserDefaults); it is accepted and passed over, with the same rules for a missing value and a repetition.
+// One address of the deep link scheme is the deep link of the start, because Windows starts the program of a URL scheme with the
+// address as an argument.
 func ParseArguments(args []string) (Options, error) {
 	var options Options
 	values := map[string]*string{}
@@ -49,6 +57,13 @@ func ParseArguments(args []string) (Options, error) {
 	}
 	given := map[string]bool{}
 	for index := 0; index < len(args); index++ {
+		if deepLinkAddress(args[index]) {
+			if options.DeepLink != "" {
+				return Options{}, fmt.Errorf("the deep link is given twice")
+			}
+			options.DeepLink = args[index]
+			continue
+		}
 		if name, ok := strings.CutPrefix(args[index], "-"); ok && !strings.HasPrefix(name, "-") && defaultsName(name) {
 			if index+1 == len(args) || args[index+1] == "" {
 				return Options{}, fmt.Errorf("-%s needs a value", name)

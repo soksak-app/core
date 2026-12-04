@@ -7,6 +7,8 @@ pub struct Arguments {
     /// The configuration directory. When it is absent, the identifier directory of this build under the user
     /// configuration directory is used.
     pub config_dir: Option<String>,
+    /// The address of the deep link scheme with which Windows starts the program that is registered for the scheme.
+    pub deep_link: Option<String>,
     /// --registry-ca of a diagnostic build. The PEM file of the certificate authority that the registry download
     /// trusts.
     #[cfg(feature = "diagnostics")]
@@ -45,15 +47,30 @@ fn defaults_name(name: &str) -> bool {
         && chars.all(|c| c == '_' || c.is_ascii_alphanumeric())
 }
 
+/// Whether arg is an address of the deep link scheme, whose name a URL compares without letter case.
+fn deep_link_address(arg: &str) -> bool {
+    let prefix = format!("{}:", crate::deep_link::SCHEME);
+    arg.get(..prefix.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(&prefix))
+}
+
 /// Reads the application arguments. An undeclared argument, a flag without a value and a flag given twice are errors.
 /// A pair `-Name value` whose name is an identifier belongs to the argument domain of macOS, which Foundation reads from
 /// the command line itself (NSArgumentDomain of NSUserDefaults); it is accepted and passed over, with the same rules for
-/// a missing value and a repetition.
+/// a missing value and a repetition. One address of the deep link scheme is the deep link of the start, because Windows
+/// starts the program of a URL scheme with the address as an argument.
 pub fn parse_arguments(args: impl IntoIterator<Item = String>) -> Result<Arguments, String> {
     let mut parsed = Arguments::default();
     let mut defaults = std::collections::HashSet::new();
     let mut args = args.into_iter();
     while let Some(arg) = args.next() {
+        if deep_link_address(&arg) {
+            if parsed.deep_link.is_some() {
+                return Err("the deep link is given twice".to_string());
+            }
+            parsed.deep_link = Some(arg);
+            continue;
+        }
         if let Some(name) = arg.strip_prefix('-').filter(|name| defaults_name(name)) {
             match args.next() {
                 Some(value) if !value.is_empty() => {}

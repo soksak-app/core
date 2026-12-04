@@ -72,3 +72,35 @@ fn application_arguments_are_declared_only() {
         assert_eq!(parse(args).map(|_| ()), Err(want.to_string()), "{args:?}");
     }
 }
+
+// contract: host.arguments.deep-link-address
+#[test]
+fn an_address_of_the_deep_link_scheme_is_the_deep_link_of_the_start() {
+    for (args, link) in [
+        (
+            &["soksak://core/open?path=a"][..],
+            "soksak://core/open?path=a",
+        ),
+        (
+            &["--config-dir", "/tmp/a", "SokSak://core/open"],
+            "SokSak://core/open",
+        ),
+    ] {
+        assert_eq!(
+            parse(args).map(|parsed| parsed.deep_link),
+            Ok(Some(link.to_string())),
+            "{args:?}"
+        );
+    }
+    assert_eq!(parse(&[]).map(|parsed| parsed.deep_link), Ok(None));
+    for (args, want) in [
+        (
+            &["soksak://core/a", "soksak://core/b"][..],
+            "the deep link is given twice",
+        ),
+        (&["soksak"], "unknown argument soksak"),
+        (&["https://core/a"], "unknown argument https://core/a"),
+    ] {
+        assert_eq!(parse(args).map(|_| ()), Err(want.to_string()), "{args:?}");
+    }
+}

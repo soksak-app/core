@@ -16,10 +16,6 @@ pub fn set_menu(_app: &AppHandle, _menus: Vec<Menu>) -> Result<(), String> {
     missing("application menu")
 }
 
-pub fn register_deep_links(_app: AppHandle) -> Result<(), String> {
-    missing("deep links")
-}
-
 pub fn choose_folder(_window: *mut c_void, _title: &str) -> Result<Option<PathBuf>, String> {
     missing("folder panel")
 }
