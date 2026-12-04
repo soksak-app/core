@@ -26,6 +26,8 @@ use super::{
 const RECEIVE_WAIT: Duration = Duration::from_secs(2);
 const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 
+#[path = "application_appearance.rs"]
+mod application_appearance;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
@@ -121,7 +123,7 @@ impl Platform for Windows {
         show_windows::show_window(window)
     }
     fn set_main_appearance(&self, view: &PlatformWebview, dark: bool) -> Result<(), String> {
-        unsupported::set_main_appearance(view, dark)
+        webview::set_main_appearance(view, dark)
     }
     fn observe_occlusion(&self, window: Handle, changed: Box<dyn Fn(bool)>) -> Result<(), String> {
         unsupported::observe_occlusion(window, changed)
@@ -833,10 +835,10 @@ impl Platform for Windows {
         memory_pressure::inject(level)
     }
     fn application_appearance_dark(&self) -> Result<bool, String> {
-        unsupported::application_appearance_dark()
+        application_appearance::is_dark()
     }
     fn watch_appearance(&self, changed: crate::appearance::Changed) -> Result<(), String> {
-        unsupported::watch_appearance(changed)
+        application_appearance::observe(changed)
     }
     fn instant_window_resize(&self) -> Result<(), String> {
         window::instant_window_resize()

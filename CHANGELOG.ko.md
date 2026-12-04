@@ -26,6 +26,7 @@
 - F1798-90-6-1: Windows에서 Go와 Rust host가 현재 사용자만 열 수 있는 named pipe `\\.\pipe\soksak-<application>-<pid>`에서 listen하고, client의 process와 process의 parent와 시작 시각을 읽는다. Go host는 pipe가 가진 것을 기다리지 않고 읽기도 한다.
 - F1798-90-2-25: Windows에서 Go와 Rust host가 창의 main WebView2를 등록하고, Go host는 그것을 돌려주며 그 투명한 background와 창과 page의 light·dark appearance를 구성한다.
 - F1798-90-2-24: Windows에서 Rust host가 창의 handle을 framework가 주는 HWND로, web view의 identity를 그 WebView2 controller로 읽는다.
+- F1798-90-2-17: Go와 Rust host는 Windows에서 application의 light 또는 dark mode를 사용자 personalization 설정에서 읽고 감시하며, Rust host는 그것을 main web view에 적용한다.
 - F1798-90-2-16: Go와 Rust host는 Windows에서 system의 low와 high memory resource notification으로 memory pressure를 보고하고, 검사의 injection이 그곳에서 수준을 전달한다.
 - F1798-90-2-14: Go와 Rust host는 Windows에서 선호 언어를 사용자의 첫 선호 UI 언어에서 읽는다.
 - F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.

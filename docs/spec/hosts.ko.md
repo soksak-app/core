@@ -539,7 +539,7 @@ Windows에서 source는 system의 low와 high memory resource notification(`Crea
 
 호스트는 애플리케이션 외형 관찰자 하나를 소유한다. 이 관찰자는 호스트와 함께 시작하며 프로세스의 유일한 등록이다. 관찰자는 `NSApp.effectiveAppearance`의 dark flag가 바뀔 때만 보고하며, 시작할 때나 바뀌지 않은 값은 보고하지 않는다. 호스트는 각 변경을 프로세스의 리스너에 전달하고, `mode`(`dark` 또는 `light`)를 담은 `{mode}`를 이벤트 `appearance`로 모든 창에 알린다.
 
-page는 선언된 호스트 메서드 `appearance`(Wails에서는 `Appearance`, Tauri에서는 `appearance`)를 인수 없이 불러 `{mode}`를 받는다. page는 설정에 연결할 때마다 이를 부르므로 첫 값은 변경에 의존하지 않는다. 호스트는 연결과 응답 사이의 변경을 이벤트로 page에 보낸다. Windows host는 `not implemented on windows`를 반환한다.
+page는 선언된 호스트 메서드 `appearance`(Wails에서는 `Appearance`, Tauri에서는 `appearance`)를 인수 없이 불러 `{mode}`를 받는다. page는 설정에 연결할 때마다 이를 부르므로 첫 값은 변경에 의존하지 않는다. 호스트는 연결과 응답 사이의 변경을 이벤트로 page에 보낸다. Windows에서 mode는 사용자 personalization key(`HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`)의 설정 `AppsUseLightTheme`이다. 0은 `dark`, 1은 `light`이고, 설정이 없으면 `light`다. 사용자가 고르기 전까지 Windows는 application을 light mode로 보이기 때문이다. 다른 값은 오류다. observer는 별도 thread에서 그 key 값의 변경 notification(`RegNotifyChangeKeyValue`)을 등록하고, notification마다 다시 등록한 뒤 설정을 읽어, flag가 바뀌었으면 UI thread에서 보고한다. main web view는 mode를 WebView2 profile의 preferred color scheme으로 받으며, 이는 그 profile의 모든 web view에 적용된다.
 
 ## 프로세스 생명주기
 
