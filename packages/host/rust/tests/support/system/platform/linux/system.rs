@@ -262,3 +262,6 @@ pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
         }
     }
 }
+
+/// Makes command start as it is: the termination that a child raises reaches only that child on this system.
+pub fn own_termination_group(_command: &mut std::process::Command) {}

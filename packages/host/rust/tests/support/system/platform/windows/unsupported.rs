@@ -119,18 +119,6 @@ pub fn ended_group_signal_answer() -> Result<(), std::io::ErrorKind> {
     panic!("process group is not implemented on windows")
 }
 
-/// Fails: the termination signal is not implemented on Windows.
-pub fn raise_termination() -> std::io::Result<()> {
-    Err(std::io::Error::other(
-        "termination signal is not implemented on windows",
-    ))
-}
-
-/// Fails the test: the termination signal is not implemented on Windows.
-pub fn ended_by_termination(_status: std::process::ExitStatus) -> bool {
-    panic!("termination signal is not implemented on windows")
-}
-
 /// Fails the test: file permission bits are not implemented on Windows.
 pub fn with_file_permissions<T>(_action: impl FnOnce() -> T) -> T {
     panic!("file permission bits are not implemented on windows")

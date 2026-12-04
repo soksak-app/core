@@ -200,10 +200,6 @@ func (implementation) BlockAsyncSignals() error {
 	return unsupported("the asynchronous signal mask")
 }
 
-func (implementation) OnTermination(func(os.Signal, int)) error {
-	return unsupported("termination requests")
-}
-
 func (implementation) OnQuitRequest(func(int, string)) error {
 	return unsupported("quit requests")
 }

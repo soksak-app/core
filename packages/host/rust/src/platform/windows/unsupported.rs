@@ -579,10 +579,6 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn on_termination(_quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
-    missing("termination requests")
-}
-
 pub fn on_quit_request(_quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
     missing("quit requests")
 }
