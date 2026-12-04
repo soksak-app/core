@@ -326,3 +326,27 @@ fn is_named_file_follows_the_path() {
     std::fs::write(&path, b"").unwrap();
     assert_eq!(is_named_file(&file, &path), Ok(false));
 }
+
+// contract: platform.windows.lock.one-byte-beyond-the-content
+#[test]
+fn the_file_lock_excludes_other_opens_and_leaves_the_content_readable() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("process.lock");
+    let mut owner = create_private_file(&path).unwrap();
+    assert!(try_lock_file(&owner).unwrap(), "the first lock");
+    owner.write_all(br#"{"pid":1,"boot":"b"}"#).unwrap();
+    let starter = open_private_file(&path).unwrap();
+    assert!(
+        !try_lock_file(&starter).unwrap(),
+        "a second open took the held lock"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        r#"{"pid":1,"boot":"b"}"#
+    );
+    drop(owner);
+    assert!(
+        try_lock_file(&starter).unwrap(),
+        "the lock was not released at the close"
+    );
+}

@@ -730,6 +730,7 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `platform.windows.private.protected-list-of-the-current-user` | Windows에서 private 연산이 만드는 모든 디렉터리와 파일은, 없던 parent를 포함해, 현재 사용자를 소유자로 갖고 현재 사용자에게 모든 접근을 허용하는 entry 하나의 보호된 access list를 가지며, 디렉터리는 그 entry를 내용으로 전한다. service 디렉터리도 같은 list를 받고, 열린 파일의 identity는 그 경로를 따른다. | all |
 | `platform.windows.private.existing-file-keeps-its-access` | Windows에서 이미 있는 파일이나 디렉터리에 대한 private 연산은 그 access list를 유지하고, 열린 private 파일은 다른 open이 읽고 지울 수 있다. | all |
 | `platform.windows.private.reader-refuses-another-user` | Windows에서 확인을 거치는 비공개 디렉터리는 파일을 `<path> is not a directory`로, 현재 사용자가 아닌 소유자를 `<path> belongs to another user`로, 다른 SID를 허용하는 entry를 `<path> grants access to <SID>, want the current user alone`으로 거부하며, NULL access list는 everyone을 허용하는 entry로 본다. | all |
+| `platform.windows.lock.one-byte-beyond-the-content` | Windows에서 파일 lock은 offset 2^63 − 2의 byte에 거는, 바로 실패하는 배타 `LockFileEx`다. 그 파일의 다른 open은 lock이 잡혀 있다는 답을 받고, 잡힌 lock 파일의 내용은 다른 open이 읽고 잡은 쪽이 쓸 수 있으며, 잡은 파일을 닫으면 lock이 풀린다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

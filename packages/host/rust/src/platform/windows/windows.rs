@@ -989,6 +989,9 @@ impl Platform for Windows {
     fn is_named_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String> {
         private_files::is_named_file(file, path)
     }
+    fn try_lock_file(&self, file: &std::fs::File) -> std::io::Result<bool> {
+        private_files::try_lock_file(file)
+    }
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
         private_files::write_private_file(path, data)
     }

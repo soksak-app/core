@@ -13,7 +13,7 @@ mod response_tests;
 
 use std::collections::BTreeMap;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::fs::{File, TryLockError};
+use std::fs::File;
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -1234,7 +1234,7 @@ pub struct LockOwner {
 }
 
 /// One application process owns one configuration directory. The lock file stays open and locked with an exclusive
-/// advisory lock (flock) for the life of the process. A held lock means a live owner. A file that is present and not
+/// lock of the platform (Platform::try_lock_file) for the life of the process. A held lock means a live owner. A file that is present and not
 /// locked was left by an owner that ended without removing it, and the next owner takes it over. The lock is taken
 /// on the open file, so two starters that open the same file cannot both replace it.
 struct ProcessLock {
@@ -1359,16 +1359,16 @@ impl ProcessLock {
                 }
                 Err(error) => return Err(lock_failure(&path, &error)),
             };
-            match file.try_lock() {
-                Ok(()) => {}
-                Err(TryLockError::WouldBlock) => {
+            match platform.try_lock_file(&file) {
+                Ok(true) => {}
+                Ok(false) => {
                     // The owner removes the file before it unlocks, so a file that is gone now was released.
                     let Some(contents) = held_lock_contents(&path)? else {
                         continue;
                     };
                     return Err(held_refusal(directory, &contents));
                 }
-                Err(TryLockError::Error(error)) => return Err(lock_failure(&path, &error)),
+                Err(error) => return Err(lock_failure(&path, &error)),
             }
             // The file at path was replaced after this open, so the lock is on a file that no longer names the lock.
             if !platform.is_named_file(&file, &path)? {

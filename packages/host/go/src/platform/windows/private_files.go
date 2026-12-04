@@ -142,6 +142,25 @@ func (implementation) OpenPrivateFile(path string) (*os.File, error) {
 	return openFile(path, sys.GENERIC_READ|sys.GENERIC_WRITE, sys.OPEN_EXISTING, nil)
 }
 
+// lockOffset is the offset of the one byte that TryLockFile locks, the largest offset below the end of the signed 64-bit range. A lock of
+// LockFileEx refuses the reads and writes of other opens in its range, while flock of Unix is advisory and refuses nothing, so the lock
+// covers a byte after the end of any content and other opens still read the content of a held lock file.
+const lockOffset = 1<<63 - 2
+
+// TryLockFile takes LockFileEx(LOCKFILE_EXCLUSIVE_LOCK|LOCKFILE_FAIL_IMMEDIATELY) on the byte at lockOffset of file. A lock held by another
+// open file is reported as false, not as an error. Windows releases the lock when the file closes or the process ends.
+func (implementation) TryLockFile(file *os.File) (bool, error) {
+	overlapped := sys.Overlapped{Offset: uint32(lockOffset & 0xFFFFFFFF), OffsetHigh: uint32(lockOffset >> 32)}
+	err := sys.LockFileEx(sys.Handle(file.Fd()), sys.LOCKFILE_EXCLUSIVE_LOCK|sys.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, &overlapped)
+	if errors.Is(err, sys.ERROR_LOCK_VIOLATION) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("%s cannot be locked: %w", file.Name(), err)
+	}
+	return true, nil
+}
+
 // IsNamedFile reports whether file is the file that path names now, which is the same volume and file index. A missing path names
 // no file.
 func (implementation) IsNamedFile(file *os.File, path string) (bool, error) {

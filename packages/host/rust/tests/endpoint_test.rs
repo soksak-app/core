@@ -156,7 +156,12 @@ fn a_held_lock_with_another_form_is_refused_and_kept() {
         std::fs::write(&lock, contents).unwrap();
         // This test is the live owner: it holds the lock while the content has another form.
         let owner = std::fs::File::open(&lock).unwrap();
-        owner.try_lock().unwrap();
+        assert!(
+            soksak_host::platform::current()
+                .unwrap()
+                .try_lock_file(&owner)
+                .unwrap()
+        );
         let page = CasePage::without_steps(&["main"]);
         let refused = Endpoint::start(
             &config.path().join("sockets"),
