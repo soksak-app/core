@@ -1210,3 +1210,184 @@ pub fn key_line(pane: &SettingsPane, keys: Vec<KeyPair>) -> impl IntoElement {
                 )
         }))
 }
+
+/// PreviewTone is the look of a span of a sample line of the look preview: the body text, the bold text in the text color, or the
+/// text in the rail accent.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PreviewTone {
+    Plain,
+    Bold,
+    Accent,
+}
+
+/// PreviewCard is a sample card of the look preview: the name of its head and its lines, each a list of spans with their tones.
+pub struct PreviewCard {
+    pub name: SharedString,
+    pub lines: Vec<Vec<(SharedString, PreviewTone)>>,
+}
+
+/// PreviewLook holds the measures and colors of the look preview, read from the declaration of the workbench, and the applied values of
+/// the settings that the preview draws: the radius and the gap of the cards and the text size ([look](../../../docs/spec/settings.md#look)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct PreviewLook {
+    /// The height and the corner of the preview box (set-preview-height, set-preview-radius).
+    pub height: Pixels,
+    pub radius: Pixels,
+    /// The head of a card: its height, its padding, its gap and its dot (head-h, card-head-pad, card-head-gap, card-head-dot).
+    pub head_h: Pixels,
+    pub head_pad: Pixels,
+    pub head_gap: Pixels,
+    pub dot: Pixels,
+    /// The padding of the body of a card and the line height of its text (set-preview-pad-y, space-3, set-preview-line-height).
+    pub pad_y: Pixels,
+    pub pad_x: Pixels,
+    pub line_height: f32,
+    /// The head text size, card-tab-at-base at the size setting, and the body text size, the size setting.
+    pub head_size: Pixels,
+    pub body_size: Pixels,
+    /// The applied radius of a card, the half gap between two cards, at the seam half the line width, and the line width.
+    pub card_radius: Pixels,
+    pub half_gap: Pixels,
+    pub border: Pixels,
+    /// The colors of the applied theme: the box bg0 with the line edge, each card bg1 with the line2 edge, the head rule line, the dot
+    /// rail, the head and body text fg2 and the bold text fg.
+    pub background: Hsla,
+    pub edge: Hsla,
+    pub card: Hsla,
+    pub card_edge: Hsla,
+    pub rule: Hsla,
+    pub rail: Hsla,
+    pub text: Hsla,
+    pub bold: Hsla,
+}
+
+impl PreviewLook {
+    /// declared reads the look of the preview from the declaration of the workbench for the applied theme in the color scheme mode, at
+    /// the applied radius, gap and size settings. A token that the declaration does not hold fails with its name.
+    pub fn declared(
+        workbench: &Value,
+        theme: &str,
+        mode: &str,
+        radius: f32,
+        gap: f32,
+        size: f32,
+    ) -> Result<Self, String> {
+        let declared = Declared::new(workbench, theme, mode)?;
+        let metric = |name: &str| declared.number(name, "px").map(px);
+        let border = declared.shape("bw")?;
+        Ok(Self {
+            height: metric("set-preview-height")?,
+            radius: metric("set-preview-radius")?,
+            head_h: metric("head-h")?,
+            head_pad: metric("card-head-pad")?,
+            head_gap: metric("card-head-gap")?,
+            dot: metric("card-head-dot")?,
+            pad_y: metric("set-preview-pad-y")?,
+            pad_x: metric("space-3")?,
+            line_height: declared.number("set-preview-line-height", "")?,
+            head_size: px(size * declared.number("card-tab-at-base", "")?
+                / declared.number("text-base", "")?),
+            body_size: px(size),
+            card_radius: px(radius),
+            half_gap: px(if gap == 0. { border / 2. } else { gap / 2. }),
+            border: px(border),
+            background: declared.color("bg0")?,
+            edge: declared.color("line")?,
+            card: declared.color("bg1")?,
+            card_edge: declared.color("line2")?,
+            rule: declared.color("line")?,
+            rail: declared.color("rail")?,
+            text: declared.color("fg2")?,
+            bold: declared.color("fg")?,
+        })
+    }
+}
+
+/// preview_card draws a sample card of the look preview: the card bg1 with the line2 edge at the applied radius, its head of head-h
+/// with the rail dot and its name, the head rule, and its lines at the applied size.
+fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
+    let lines = card.lines.into_iter().map(|spans| {
+        div()
+            .flex()
+            .flex_row()
+            .children(spans.into_iter().map(|(text, tone)| {
+                div()
+                    .whitespace_nowrap()
+                    .text_size(look.body_size)
+                    .line_height(relative(look.line_height))
+                    .text_color(if tone == PreviewTone::Plain {
+                        look.text
+                    } else if tone == PreviewTone::Bold {
+                        look.bold
+                    } else {
+                        look.rail
+                    })
+                    .when(tone == PreviewTone::Bold, |span| {
+                        span.font_weight(FontWeight::SEMIBOLD)
+                    })
+                    .child(text.clone())
+                    .test_text(text)
+            }))
+    });
+    div()
+        .flex()
+        .flex_col()
+        .flex_grow(1.)
+        .min_w(px(0.))
+        .border(look.border)
+        .border_color(look.card_edge)
+        .rounded(look.card_radius)
+        .bg(look.card)
+        .overflow_hidden()
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .w_full()
+                .h(look.head_h)
+                .flex_shrink_0()
+                .gap(look.head_gap)
+                .px(look.head_pad)
+                .child(div().size(look.dot).rounded(look.dot / 2.).bg(look.rail))
+                .child(
+                    div()
+                        .whitespace_nowrap()
+                        .text_size(look.head_size)
+                        .text_color(look.text)
+                        .child(card.name.clone())
+                        .test_text(card.name),
+                ),
+        )
+        .child(div().w_full().h(look.border).flex_shrink_0().bg(look.rule))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .py(look.pad_y)
+                .px(look.pad_x)
+                .children(lines),
+        )
+}
+
+/// look_preview draws the LookPreview of the 모양 page: the two sample cards side by side in the box of set-preview-height on bg0 with
+/// the line edge and the set-preview-radius corner, the applied gap between them and around them, so a gap of 0 makes the cards share one
+/// line ([look](../../../docs/spec/settings.md#look)).
+pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoElement {
+    let [first, second] = cards;
+    div()
+        .flex()
+        .flex_row()
+        .w_full()
+        .h(look.height)
+        .flex_shrink_0()
+        .gap(look.half_gap * 2.)
+        .p(look.half_gap * 2.)
+        .bg(look.background)
+        .border(look.border)
+        .border_color(look.edge)
+        .rounded(look.radius)
+        .child(preview_card(look, first))
+        .child(preview_card(look, second))
+}

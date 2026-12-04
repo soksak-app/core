@@ -13,9 +13,9 @@ use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
     components_binder::Root,
     components_settings::{
-        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, SettingsPane, foot, key_line,
-        main_column, menu, page_head, pane as settings_pane, section, settings_row, settings_tab,
-        toast, wide_row,
+        BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
+        PreviewTone, SettingsPane, foot, key_line, look_preview, main_column, menu, page_head,
+        pane as settings_pane, section, settings_row, settings_tab, toast, wide_row,
     },
 };
 
@@ -707,4 +707,72 @@ fn the_key_line_wraps_its_pairs() {
     assert_eq!(label.origin.x, first.origin.x + first.size.width);
     assert_eq!(second.origin.x, first.origin.x);
     assert!(second.origin.y >= first.origin.y + first.size.height + px(metric("set-keys-gap-y")));
+}
+
+/// The look preview draws its two sample cards side by side in its box of set-preview-height; at the gap 0 the cards share one line, so
+/// the box pads them by the line width, and the head of a card holds the dot of card-head-dot and the name card-head-gap after it
+/// (docs/spec/settings.md#look).
+#[test]
+fn the_look_preview_draws_its_two_cards_in_its_box_at_the_applied_gap() {
+    let workbench = read("packages/workbench/workbench.json");
+    let theme = workbench["themes"][0]["name"]
+        .as_str()
+        .expect("a theme")
+        .to_string();
+    let look = PreviewLook::declared(&workbench, &theme, "light", 8., 0., 13.)
+        .expect("the declaration holds the look");
+    let border = look.border;
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let card = |name: &str| PreviewCard {
+            name: name.to_string().into(),
+            lines: vec![vec![
+                ("~/project1".into(), PreviewTone::Bold),
+                (" $ sok status".into(), PreviewTone::Plain),
+            ]],
+        };
+        div()
+            .flex()
+            .flex_col()
+            .w(px(600.))
+            .child(Control {
+                binder: binder.clone(),
+                name: "above".into(),
+                width: 10.,
+                height: 10.,
+            })
+            .child(look_preview(&look, [card("terminal"), card("browser")]))
+            .child(Control {
+                binder: binder.clone(),
+                name: "below".into(),
+                width: 10.,
+                height: 10.,
+            })
+            .into_any_element()
+    });
+    let (above, below) = (bounds(&tree, "above"), bounds(&tree, "below"));
+    assert_eq!(
+        below.origin.y - above.origin.y - above.size.height,
+        px(metric("set-preview-height"))
+    );
+    let (first, second) = (
+        text(&texts, "terminal").bounds(),
+        text(&texts, "browser").bounds(),
+    );
+    assert_eq!(
+        first.origin.x,
+        border * 3.
+            + px(metric("card-head-pad") + metric("card-head-dot") + metric("card-head-gap"))
+    );
+    assert_eq!(first.origin.y, second.origin.y);
+    assert!(
+        second.origin.x > px(300.),
+        "the second card stands beside the first at {second:?}"
+    );
+    assert_eq!(
+        texts
+            .iter()
+            .filter(|text| text.text() == "~/project1")
+            .count(),
+        2
+    );
 }
