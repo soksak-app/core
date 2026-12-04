@@ -16,9 +16,10 @@
 // holds the point, and otherwise to the window below, the main web view or the widget of the framework under the native view. The
 // layer of shapes (host_api_shapes.h), a second overlay child above the container, fills the composition and takes no pointer. A
 // surface host has a GdkWindow of its own that passes the pointer through, and so has its native plane, the widget that fills the
-// host and in which its image regions stand (image_region_linux.h). A region has an empty input region, so the pointer passes
-// through it as well, and a host takes no pointer, as a surface host without a web view of its own on macOS; a host has no web
-// view on Linux, because no Linux operation makes a view document yet. The container, a host and a plane draw inside a region of their own, the part of the container outside the cuts, the clip
+// host and in which its image regions (image_region_linux.h) and its document regions (document_region_linux.h) stand. An image
+// region has an empty input region, so the pointer passes through it as well, and a host takes no pointer, as a surface host
+// without a web view of its own on macOS; a host has no web view of its own on Linux, because no Linux operation makes a view
+// document yet. A document region is a web view of the plane and no modal web view. The container, a host and a plane draw inside a region of their own, the part of the container outside the cuts, the clip
 // of a host and the part of a plane outside the visible DOM overlays, and take the pointer in the same region. The coordinates of a
 // frame, a window overlay and a clip are the logical pixels of GTK from the top left of the composition, which are the coordinates
 // of the page of the main web view.

@@ -4,7 +4,7 @@
 #include "application_log.h"
 #include "event_ring.h"
 #include "observe.h"
-#include "window_facts.h"
+#include "webview_geometry.h"
 #include "window_keyboard.h"
 #include "window_reveal.h"
 
@@ -1014,18 +1014,17 @@ static void modalPresented(const char *failure, void *context) {
     if (--request->modals == 0) modalsPresented(request);
 }
 
-// Collects the modal web views of widget: the mapped web views other than the main web view of window. A surface host on Linux
-// holds no web view (webview_geometry.h), so every other web view of the window is a modal, which starts drawing when it is shown,
-// and the presentation of the main page says nothing about it.
-static void collectModals(GtkWidget *widget, WebKitWebView *main, GPtrArray *found) {
-    if (!gtk_widget_get_mapped(widget)) return;
-    if (WEBKIT_IS_WEB_VIEW(widget)) {
-        if (WEBKIT_WEB_VIEW(widget) != main) g_ptr_array_add(found, widget);
-        return;
+// Collects the shown modal web views of window: the mapped native web views of its composition (webview_geometry.h), as the
+// macOS settled wait takes the web views that stand directly in the content view. A modal starts drawing when it is shown, and the
+// presentation of the main page says nothing about it. A document region is a web view in the native plane of a surface host
+// inside the container of the composition and draws on its own, so it is no modal, as a web view of a surface on macOS is not.
+static void collectModals(GtkWindow *window, GPtrArray *found) {
+    GtkWidget *composition = sp_window_composition(window);
+    if (!composition) return;
+    GList *children = gtk_container_get_children(GTK_CONTAINER(composition));
+    for (GList *child = children; child; child = child->next) {
+        if (sp_composition_view_is(child->data) && gtk_widget_get_mapped(child->data)) g_ptr_array_add(found, child->data);
     }
-    if (!GTK_IS_CONTAINER(widget)) return;
-    GList *children = gtk_container_get_children(GTK_CONTAINER(widget));
-    for (GList *child = children; child; child = child->next) collectModals(child->data, main, found);
     g_list_free(children);
 }
 
@@ -1037,7 +1036,7 @@ static void settledPresented(const char *failure, void *context) {
     }
     request->stage = "modals";
     GPtrArray *modals = g_ptr_array_new();
-    collectModals(GTK_WIDGET(request->window), sp_window_main_webview(request->window), modals);
+    collectModals(request->window, modals);
     if (modals->len == 0) {
         g_ptr_array_free(modals, TRUE);
         modalsPresented(request);

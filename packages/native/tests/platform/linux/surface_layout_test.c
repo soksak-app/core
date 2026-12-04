@@ -3,7 +3,8 @@
 // view defers the commit until it presents or its join is abandoned; cancels refuse waiting preparations; the drawing notice of
 // the main page ends the drawing presentation; the settled wait waits for the end of the transaction of its window; the refresh
 // wait follows the frame clock of the window; a press or a key down of a person or of an injection ends the open transactions;
-// the settled wait waits for the modal web views and the reveal of its window and the settle state names its stage; the layout
+// the settled wait waits for the modal web views and the reveal of its window, and for no document region, and the settle state
+// names its stage; the layout
 // trace records the stages of each transaction; and the destroy of a window ends what it held.
 //
 // The main page of the checked window moves a box in every animation frame, so a rendering update is in flight when a DOM change
@@ -11,7 +12,9 @@
 // (frame_clock_presentation_test). The pixel checks record that the presentation waits ended after the window showed the change
 // in that state; WebKitGTK states no end of the presentation of a rendering update, so the waits rest on the animation frames of
 // the page (surface_layout_linux.h).
+#include "document_view.h"
 #include "host_api_capture.h"
+#include "host_api_document.h"
 #include "host_api_layout.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
@@ -20,10 +23,12 @@
 #include "main_thread_linux.h"
 #include "observe.h"
 #include "surface_layout_linux.h"
+#include "webview_geometry.h"
 #include "support/event_wait.h"
 #include "support/main_window.h"
 
 #include <gdk/gdkx.h>
+#include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <math.h>
 #include <stdio.h>
@@ -188,6 +193,27 @@ static JsonObject *settleState(void) {
     JsonObject *state = json_object_ref(json_node_get_object(root));
     json_node_unref(root);
     return state;
+}
+
+// Removes the folder of the check and everything in it.
+static void removeTree(const char *path) {
+    if (g_file_test(path, G_FILE_TEST_IS_DIR) && !g_file_test(path, G_FILE_TEST_IS_SYMLINK)) {
+        GDir *dir = g_dir_open(path, 0, NULL);
+        for (const char *name; dir && (name = g_dir_read_name(dir));) {
+            char *child = g_build_filename(path, name, NULL);
+            removeTree(child);
+            g_free(child);
+        }
+        if (dir) g_dir_close(dir);
+    }
+    if (g_remove(path) != 0) fprintf(stderr, "FAIL: %s is not removed\n", path);
+}
+
+static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
+static char storeEnd[256];
+static void storeClosed(void *context, const char *error) {
+    (void)context;
+    g_strlcpy(storeEnd, error ? error : "closed", sizeof storeEnd);
 }
 
 static void setColor(WebKitWebView *view, unsigned long rgb) {
@@ -435,15 +461,39 @@ int main(int argc, char **argv) {
           "the settled wait ends after the presentation of the host and releases it once");
 
     // The settled wait waits for each shown modal web view of its window after the main page, then for the reveal of the window,
-    // and the settle state names the open transaction of the window and the stage of the wait.
+    // and the settle state names the open transaction of the window and the stage of the wait. A modal web view is a native web
+    // view of the window composition, as nativeWebviewCreate places it.
     GtkWidget *modal = webkit_web_view_new_with_related_view(main.webview);
-    gtk_widget_set_size_request(modal, 40, 20);
-    gtk_box_pack_start(GTK_BOX(gtk_bin_get_child(GTK_BIN(main.window))), modal, FALSE, FALSE, 0);
+    const char *added = NULL;
+    check(sp_composition_add_view(sp_window_composition(main.window), WEBKIT_WEB_VIEW(modal), &added),
+          "the modal web view stands in the window composition");
+    sp_composition_view_frame(modal, 0, 0, 40, 20);
     gtk_widget_show(modal);
     bool modalLoaded = false;
     g_signal_connect(modal, "load-changed", G_CALLBACK(modalLoadChanged), &modalLoaded);
     webkit_web_view_load_html(WEBKIT_WEB_VIEW(modal), IDLE_PAGE, NULL);
     eventWait("the load of the modal web view finishes", isTrue, &modalLoaded);
+    // A document region is a web view in the native plane of a surface host and no modal web view, so the settled wait waits for
+    // no presentation of it.
+    char *root = g_dir_make_tmp("surface-layout-XXXXXX", NULL);
+    char *store = g_build_filename(root, "document-data", NULL);
+    char *folder = g_build_filename(root, "plugin", NULL);
+    char *index = g_build_filename(folder, "index.html", NULL);
+    GError *written = NULL;
+    check(g_mkdir(folder, 0700) == 0 && g_file_set_contents(index, IDLE_PAGE, -1, &written), "the page of the document region is written");
+    if (written) g_error_free(written);
+    void *surface = main_sp_surface_create(window);
+    main_webviewSetFrame(surface, 0, 0, 240, 160);
+    main_webviewSetSurfaceHidden(surface, false);
+    WebKitWebView *region = documentCreate(surface, store, folder, "demo", "label", NULL, false, 0);
+    check(region != NULL && gtk_widget_get_parent(GTK_WIDGET(region)) == sp_surface_native_plane(surface),
+          "the document region is a web view in the native plane of its surface");
+    bool regionLoaded = false;
+    g_signal_connect(region, "load-changed", G_CALLBACK(modalLoadChanged), &regionLoaded);
+    main_sp_document_place(region, 0, 0, 200, 130, true);
+    check(main_sp_document_load(region, "soksak://demo/index.html"), "the document region loads its page");
+    eventWait("the load of the document region finishes", isTrue, &regionLoaded);
+    check(gtk_widget_get_mapped(GTK_WIDGET(region)), "the document region is shown");
     gint64 number = (gint64)gdk_x11_window_get_xid(gtk_widget_get_window(GTK_WIDGET(main.window)));
     unsigned long long modals = sp_observe_count("surface_layout.settled_modal");
     unsigned long long reveals = sp_observe_count("surface_layout.settled_reveal");
@@ -466,7 +516,7 @@ int main(int argc, char **argv) {
     check(main_surfaceLayoutCommit(window, 46), "the transaction of the settled wait with a modal commits");
     waitAnswer(47, "the settled wait with a modal web view ends");
     check(answers[47].text == NULL && answers[47].modals == modals + 1,
-          "the settled wait ends after the presentation of the shown modal web view of its window");
+          "the settled wait ends after the presentation of the shown modal web view of its window and of no document region");
     check(answers[47].reveals == reveals + 1, "the settled wait ends after the reveal of its window");
     state = settleState();
     check(json_array_get_length(json_object_get_array_member(state, "layouts")) == 0 &&
@@ -479,6 +529,14 @@ int main(int argc, char **argv) {
     check(answers[48].text == NULL && answers[48].modals == modals + 1,
           "the settled wait waits for no modal web view that is hidden");
     gtk_widget_destroy(modal);
+    main_sp_document_close(region);
+    main_sp_surface_close(surface);
+    sp_document_store_close(store, storeClosed, NULL);
+    eventWait("the store of the document region ends", stored, storeEnd);
+    check(strcmp(storeEnd, "closed") == 0, "the store of the document region ends");
+    g_free(index);
+    g_free(folder);
+    g_free(store);
 
     // The layout trace records the stages of each transaction by its ticket: the begin, the presentation request and its
     // confirmation, the commit with its path, and the paint of the window after the commit as displayed and refreshed. A
@@ -505,7 +563,9 @@ int main(int argc, char **argv) {
               second[3] == first[3],
           "the preparation that a later one extended commits with it through the path of that commit");
     check(first[6] == 0 && isnan(first[7]), "Linux opens no pair at a commit and observes no flush");
-    check(first[8] >= first[3] && second[8] == first[8] && !isnan(first[9]) && first[9] <= first[8],
+    // The frame clock of GTK smooths the frame time onto the cadence of its earlier frames, so the frame time of a paint can lie after
+    // the end of that paint, and refreshed has no order against displayed.
+    check(first[8] >= first[3] && second[8] == first[8] && !isnan(first[9]),
           "the record holds the end of the paint after the commit and the frame time of that paint");
     check(main_surfaceLayoutTraceStop(records, 2) == 0, "a stopped trace records nothing");
     main_surfaceLayoutTraceStart();
@@ -572,6 +632,10 @@ int main(int argc, char **argv) {
           "a traced commit whose frame clock ended before its paint keeps no displayed and no refreshed time");
 
     mainWindowEnd();
+    // The folder of the document region is removed after the web and network processes of the check have exited, which write in
+    // its store until they end.
+    removeTree(root);
+    g_free(root);
     for (int at = 0; at < ANSWERS; at++) free(answers[at].text);
     return failures ? 1 : 0;
 }
