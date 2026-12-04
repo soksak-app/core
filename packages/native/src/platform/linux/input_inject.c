@@ -818,9 +818,86 @@ static void pointerNow(pointerState *pointer, void *handle, double x, double y, 
     heldDone(done, context, result, &held, NULL);
 }
 
+// A scroll that waits for the presentation update of the web view at its point (sp_input_pointer_then). WebKit has the scroll tree
+// of a document after the first rendering update of the document, and a wheel event that it receives before then neither moves the
+// document nor reaches the page: ScrollingTree::computeWheelProcessingSteps of WebKit 2.52 gives an event without a root node of
+// the tree only to asynchronous scrolling, whose handleWheelEvent answers it unhandled. The presentation update ends after the page
+// finished the rendering update that holds its document at the request, which commits the scroll tree of the document.
+typedef struct {
+    pointerState *pointer;
+    GtkWindow *window;
+    double x, y, deltaX, deltaY;
+    WebKitWebView *target;
+    sp_webview_input_end *end;
+    int references; // the wait and the presentation update that has not answered
+    bool finished;
+    sp_input_done done;
+    void *context;
+} scrollWait;
+
+static void releaseScroll(scrollWait *wait) {
+    if (--wait->references > 0) return;
+    g_object_unref(wait->target);
+    g_object_unref(wait->window);
+    g_free(wait);
+}
+
+// Delivers the scroll, or answers SP_INPUT_UNRECEIVED with why when why is not NULL; the first call ends the wait.
+static void finishScroll(scrollWait *wait, const char *why) {
+    if (wait->finished) return;
+    wait->finished = true;
+    if (wait->end) webviewInputForgetEnd(wait->end);
+    wait->end = NULL;
+    if (why) {
+        sp_log_error("input", why);
+        wait->done(wait->context, SP_INPUT_UNRECEIVED, NULL, NULL);
+    } else {
+        pointerNow(wait->pointer, wait->window, wait->x, wait->y, 4, 0, wait->deltaX, wait->deltaY, 1, wait->done, wait->context);
+    }
+    releaseScroll(wait);
+}
+
+static void scrollTargetEnded(void *context, const char *end) {
+    scrollWait *wait = context;
+    // The token that fired is freed after this call.
+    wait->end = NULL;
+    char *why = g_strdup_printf("the scroll target did not present before %s", end);
+    finishScroll(wait, why);
+    g_free(why);
+}
+
+static void scrollTargetPresented(const char *failure, void *context) {
+    scrollWait *wait = context;
+    char *why = failure ? g_strdup_printf("the scroll target did not present: %s", failure) : NULL;
+    finishScroll(wait, why);
+    g_free(why);
+    releaseScroll(wait);
+}
+
+static void scrollThen(pointerState *pointer, GtkWindow *window, double x, double y, double deltaX, double deltaY,
+    WebKitWebView *target, sp_input_done done, void *context) {
+    // A window that is minimized or not shown presents nothing until it shows, so its scroll is not received in its turn.
+    if (!sp_input_window_shown(window)) {
+        sp_log_error("input", "the window is not shown, so the scroll target presents nothing until it shows");
+        done(context, SP_INPUT_UNRECEIVED, NULL, NULL);
+        return;
+    }
+    scrollWait *wait = g_new0(scrollWait, 1);
+    *wait = (scrollWait){.pointer = pointer, .window = g_object_ref(window), .x = x, .y = y, .deltaX = deltaX, .deltaY = deltaY,
+        .target = g_object_ref(target), .references = 2, .done = done, .context = context};
+    wait->end = webviewInputObserveEnd(target, scrollTargetEnded, wait);
+    // A web view that ended before the wait answered in this call, and no presentation update runs.
+    if (wait->finished) {
+        releaseScroll(wait);
+        return;
+    }
+    sp_surface_layout_after_view_presentation(target, scrollTargetPresented, wait);
+}
+
 static void pointerThen(pointerState *pointer, void *handle, double x, double y, int phase, int button, double deltaX,
     double deltaY, int clicks, sp_input_done done, void *context) {
-    if (!pointer || !onMainThread() || !GTK_IS_WINDOW(handle) || (button != 0 && button != 1) || (phase != 1 && phase != 3)) {
+    if (!pointer || !onMainThread() || !GTK_IS_WINDOW(handle) || (button != 0 && button != 1)
+        || (phase != 1 && phase != 3 && phase != 4)) {
         pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
         return;
     }
@@ -837,6 +914,10 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
     WebKitWebView *view = target ? webViewOf(widgetOf(target)) : NULL;
     if (!view) {
         pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
+        return;
+    }
+    if (phase == 4) {
+        scrollThen(pointer, window, x, y, deltaX, deltaY, view, done, context);
         return;
     }
     receiptSend *send = g_new0(receiptSend, 1);

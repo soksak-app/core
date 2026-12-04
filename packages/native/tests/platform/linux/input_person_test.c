@@ -8,6 +8,7 @@
 #include "input_inject.h"
 #include "input_virtual.h"
 #include "support/event_wait.h"
+#include "surface_layout_linux.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include <gdk/gdkx.h>
@@ -53,19 +54,37 @@ static char *person(GtkWindow *window, const char *action, double x, double y) {
     return error;
 }
 
-// The scroll events that the web view received outside the delivery of the input of a pointer.
-static bool scrolledPerson;
-static double scrolledX, scrolledY, scrolledDown;
-static gboolean scrolled(GtkWidget *view, GdkEventScroll *event, gpointer data) {
-    (void)view;
+// WebKitGTK gives a wheel event that its page did not handle to gtk_main_do_event again, and the web view lets it pass to the
+// window; a wheel event that the page handled stops at the web view.
+static int unhandledScrolls;
+static gboolean windowScrolled(GtkWidget *window, GdkEventScroll *event, gpointer data) {
+    (void)window;
+    (void)event;
     (void)data;
-    if (sp_input_virtual_delivering() || event->direction != GDK_SCROLL_SMOOTH) return FALSE;
-    scrolledPerson = true;
-    scrolledX = event->x;
-    scrolledY = event->y;
-    scrolledDown = event->delta_y;
+    unhandledScrolls++;
+    eventWake();
     return FALSE;
 }
+
+typedef struct {
+    inputPage *page;
+    int wheels;
+} wheelWait;
+
+static bool wheelOrUnhandled(void *context) {
+    wheelWait *wait = context;
+    return inputPageCount(wait->page, "wheel") >= wait->wheels || unhandledScrolls > 0;
+}
+
+static void pagePresented(const char *failure, void *context) {
+    if (failure) {
+        fprintf(stderr, "FAIL: the page presents: %s\n", failure);
+        exit(1);
+    }
+    *(bool *)context = true;
+    eventWake();
+}
+static bool isTrue(void *flag) { return *(bool *)flag; }
 
 static void pointerAt(int *x, int *y) {
     GdkSeat *seat = gdk_display_get_default_seat(gdk_display_get_default());
@@ -83,7 +102,26 @@ int main(int argc, char **argv) {
     int pointerX, pointerY;
     pointerAt(&pointerX, &pointerY);
 
-    char *error = person(page->window, "press", 50, 30);
+    // The first action of the person on the page that just loaded is a scroll, which reaches the page as a wheel event at the
+    // point. A person scrolls a page that the window shows: WebKit has the scroll tree of a document after its first rendering
+    // update and gives a wheel event that it receives before then neither to the document nor to the page, for a person as for
+    // the action, so the person acts after the presentation update of the page.
+    bool presented = false;
+    sp_surface_layout_after_view_presentation(page->view, pagePresented, &presented);
+    eventWait("the presentation update of the page", isTrue, &presented);
+    g_signal_connect(page->window, "scroll-event", G_CALLBACK(windowScrolled), NULL);
+    char *error = person(page->window, "scroll", 100, 100);
+    check(error == NULL, "a scroll is dispatched", error);
+    free(error);
+    wheelWait wheels = {page, 1};
+    eventWait("the wheel event of the page or the return of the unhandled scroll", wheelOrUnhandled, &wheels);
+    const char *wheel = inputPageWait(page, "wheel", 0);
+    check(inputPageCount(page, "wheel") == 1 && unhandledScrolls == 0 && inputRecordHas(wheel, "\"trusted\":true")
+              && inputRecordHas(wheel, "\"x\":100") && inputRecordHas(wheel, "\"y\":100"),
+          "the page that just loaded hears the first scroll of the person at the point",
+          unhandledScrolls ? "WebKitGTK gave the scroll back unhandled" : wheel);
+
+    error = person(page->window, "press", 50, 30);
     check(error == NULL, "a press of the virtual key window is dispatched", error);
     free(error);
     const char *down = inputPageWait(page, "pointerdown", 1);
@@ -107,16 +145,6 @@ int main(int argc, char **argv) {
     free(error);
     check(inject(page, 50, 30, 3) == SP_INPUT_INTERRUPTED && strstr(lastReason, "move of a person"),
           "the next release of the pointer answers the interruption", lastReason);
-
-    // The web view is the widget at the point that receives the scroll; whether its page then dispatches a wheel event belongs
-    // to WebKit and to the checks of the injected scroll (input_inject_test.c).
-    gulong scrolls = g_signal_connect(page->view, "scroll-event", G_CALLBACK(scrolled), NULL);
-    error = person(page->window, "scroll", 100, 100);
-    check(error == NULL, "a scroll is dispatched", error);
-    free(error);
-    g_signal_handler_disconnect(page->view, scrolls);
-    check(scrolledPerson && scrolledX == 100 && scrolledY == 100 && scrolledDown > 0,
-          "the web view at the point receives a smooth scroll down that is not the input of a pointer", NULL);
 
     int afterX, afterY;
     pointerAt(&afterX, &afterY);

@@ -42,6 +42,28 @@ static int inject(inputPage *page, double x, double y, int phase, int button, do
     return lastResult;
 }
 
+// WebKitGTK gives a wheel event that its page did not handle to gtk_main_do_event again, and the web view lets it pass to the
+// window; a wheel event that the page handled stops at the web view.
+static int unhandledScrolls;
+static gboolean windowScrolled(GtkWidget *window, GdkEventScroll *event, gpointer data) {
+    (void)window;
+    (void)event;
+    (void)data;
+    unhandledScrolls++;
+    eventWake();
+    return FALSE;
+}
+
+typedef struct {
+    inputPage *page;
+    int wheels;
+} wheelWait;
+
+static bool wheelOrUnhandled(void *context) {
+    wheelWait *wait = context;
+    return inputPageCount(wait->page, "wheel") >= wait->wheels || unhandledScrolls > 0;
+}
+
 int main(int argc, char **argv) {
     inputPageStart(&argc, &argv);
     inputCallbacksInstall(delivered, NULL, NULL);
@@ -170,6 +192,29 @@ int main(int argc, char **argv) {
 
     foreignContainerEnd(contained->window);
     inputPageClose(contained);
+
+    // The first input of a page that just loaded is a scroll. WebKit has the scroll tree of a document after its first rendering
+    // update, and a wheel event that it receives before then neither moves the document nor reaches the page.
+    inputPage *fresh = inputPageOpen(0, 0);
+    failure = nativeWindowSetMainWebview((uintptr_t)fresh->window);
+    check(failure == NULL, "the main web view of a page that just loaded is set", failure);
+    free(failure);
+    g_signal_connect(fresh->window, "scroll-event", G_CALLBACK(windowScrolled), NULL);
+    check(inject(fresh, 100, 100, 4, 0, 120, 1) == SP_INPUT_DELIVERED, "the first scroll of a page that just loaded is delivered",
+          NULL);
+    wheelWait wheels = {fresh, 1};
+    eventWait("the wheel event of the page or the return of the unhandled scroll", wheelOrUnhandled, &wheels);
+    bool wheeled = inputPageCount(fresh, "wheel") == 1 && unhandledScrolls == 0;
+    check(wheeled, "the page that just loaded receives its first scroll as a wheel event",
+          unhandledScrolls ? "WebKitGTK gave the scroll back unhandled" : NULL);
+    if (wheeled) {
+        inputPageWait(fresh, "scrollend", 1);
+        scrolled = inputPageEvaluate(fresh, "return window.scrollY");
+        check(strcmp(scrolled, "120") == 0, "the first scroll of 120 pixels down moves the page that just loaded by 120 pixels",
+              scrolled);
+        g_free(scrolled);
+    }
+    inputPageClose(fresh);
     mainWindowEnd();
     XDestroyWindow(framework, top);
     XCloseDisplay(framework);

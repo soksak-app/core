@@ -70,6 +70,10 @@ size_t surfaceLayoutViewJoinCount(void *owner);
 typedef void (*sp_surface_layout_done)(const char *failure, void *context);
 void sp_surface_layout_after_presentation(WebKitWebView *view, sp_surface_layout_done done, void *context);
 
+// The presentation update of view as sp_surface_layout_after_presentation, which records nothing in the layout trace: a wait that
+// belongs to no layout transaction, such as the wait of an injected scroll (input_inject.c), uses it.
+void sp_surface_layout_after_view_presentation(WebKitWebView *view, sp_surface_layout_done done, void *context);
+
 // Registers main as the main page of window for the drawing presentation of its preparations
 // (docs/spec/native-surfaces.md#drawing-presentation): the user content manager of the page takes the script message handler
 // surfaceDrawn, through which the page names each preparation whose drawing a rendering update shows. Returns NULL, or the reason

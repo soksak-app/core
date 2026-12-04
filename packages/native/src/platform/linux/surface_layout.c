@@ -288,6 +288,10 @@ void sp_surface_layout_after_presentation(WebKitWebView *view, sp_surface_layout
     afterPresentationUpdate(view, 2, tracedPresented, traced);
 }
 
+void sp_surface_layout_after_view_presentation(WebKitWebView *view, sp_surface_layout_done done, void *context) {
+    afterPresentationUpdate(view, 2, done, context);
+}
+
 // A preparation of a window that waits to start, and its answer.
 typedef struct {
     GtkWindow *owner;
