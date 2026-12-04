@@ -517,16 +517,23 @@ func (r *Registry) start(observer *surfaceObserver) observationEnds {
 	return observationEnds{stop: end(true), leave: end(false)}
 }
 
-// target returns the surface that an observer follows among the surfaces that registered its status.
+// target returns the surface that an observer follows among the surfaces that registered its status. A surface that the window no
+// longer holds, a closed tab or a section that a frame left out, keeps its registrations until the host ends its view, and the
+// plugin link gives it no plugin, so the choice skips it: a registration change in that time chooses again
+// (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) target(observer *surfaceObserver) *string {
 	owners := r.ownersOf("status", observer.name)
+	held := func(surface string) bool { return r.surfaces.links.Plugin(surface) != "" }
 	if observer.wanted != nil && slices.Contains(owners, *observer.wanted) {
+		if !held(*observer.wanted) {
+			return nil
+		}
 		return observer.wanted
 	}
 	if observer.exact {
 		return nil
 	}
-	choices := slices.DeleteFunc(slices.Clone(owners), sectionSurface)
+	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })
 	if len(choices) == 0 {
 		if section := r.sectionOf(owners, observer.sections); observer.sections != "" && section != "" {
 			return &section

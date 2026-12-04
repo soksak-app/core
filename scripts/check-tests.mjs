@@ -20798,6 +20798,18 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1821",
+    implementation: [
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAnObserverLeavesATabThatTheWindowClosedBeforeItsRegistrationsEnd" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "an observation chooses no surface that a drawing or a place left out, so no watch is forwarded to it" },
+    ],
+    expected: "A status that the workbench follows takes no surface that the window no longer holds, a closed tab included, while its registrations stand, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1820",
     implementation: [
       { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },

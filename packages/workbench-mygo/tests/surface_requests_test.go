@@ -609,6 +609,32 @@ func TestAnObserverFollowsTheSurfaceThatHoldsTheStatus(t *testing.T) {
 	}
 }
 
+// A tab that the window closed keeps its registrations until the host ends its view; a registration change in that time chooses
+// again, and the choice takes no surface that the window no longer holds (docs/spec/exposure.md#choosing-a-surface).
+func TestAnObserverLeavesATabThatTheWindowClosedBeforeItsRegistrationsEnd(t *testing.T) {
+	f := newSurfaceRequests(t)
+	f.reply = func(map[string]any) (any, error) { return map[string]any{}, nil }
+	f.register("tab-a", "status", "textprobe.screen")
+	f.register("tab-b", "status", "textprobe.screen")
+	stop := f.registry.Observe("textprobe.screen", nil, false, func(any) {})
+	var exact []any
+	stopExact, _ := f.registry.ObserveSurface("textprobe.screen", "tab-b", func(value any) { exact = append(exact, value) })
+	if last := f.last(); len(f.forwards) != 2 || last["method"] != "status.get" || last["surface"] != "tab-b" {
+		t.Fatalf("the observers do not follow the last registration: %v", f.forwards)
+	}
+	delete(f.plugins, "tab-b")
+	f.register("tab-a", "command", "textprobe.input")
+	moved := []string{}
+	for _, forward := range f.forwards[2:] {
+		moved = append(moved, fmt.Sprint(forward["method"], " ", forward["surface"]))
+	}
+	if want := []string{"status.watch tab-a", "status.unwatch tab-b"}; !reflect.DeepEqual(moved, want) || len(exact) != 2 || exact[1] != nil {
+		t.Fatalf("the observers stayed on a tab that the window closed: %v, the exact observer received %v", moved, exact)
+	}
+	stopExact()
+	stop()
+}
+
 func TestAnExactObserverFollowsOnlyItsSurface(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.reply = func(map[string]any) (any, error) { return map[string]any{}, nil }
