@@ -727,6 +727,9 @@ Workbench host call: mygo host의 window와 Linux에서 gpuikit host의 window�
 | `platform.windows.appearance.apps-light-theme-decides-dark` | Windows에서 application 외형은 사용자 personalization key의 `AppsUseLightTheme`이 0이면 dark, 1이거나 없으면 light다. 다른 값과 읽기 실패는 key를 이름하는 오류다. | all |
 | `platform.windows.appearance.watch-reports-each-change` | Windows에서 외형 감시는 dark flag가 마지막으로 보고한 flag와 다를 때만 보고하고, 두 번째 감시는 `the application appearance is already watched`로 실패한다. | all |
 | `platform.windows.appearance.main-webview-takes-the-color-scheme` | Windows에서 main web view는 외형을 WebView2 profile의 preferred color scheme으로 받는다. controller가 없는 web view는 `the web view has no controller`로 거절된다. | tauriv2, gpuikit only: Go platform에는 main web view의 외형을 정하는 연산이 없다 |
+| `platform.windows.private.protected-list-of-the-current-user` | Windows에서 private 연산이 만드는 모든 디렉터리와 파일은, 없던 parent를 포함해, 현재 사용자를 소유자로 갖고 현재 사용자에게 모든 접근을 허용하는 entry 하나의 보호된 access list를 가지며, 디렉터리는 그 entry를 내용으로 전한다. service 디렉터리도 같은 list를 받고, 열린 파일의 identity는 그 경로를 따른다. | all |
+| `platform.windows.private.existing-file-keeps-its-access` | Windows에서 이미 있는 파일이나 디렉터리에 대한 private 연산은 그 access list를 유지하고, 열린 private 파일은 다른 open이 읽고 지울 수 있다. | all |
+| `platform.windows.private.reader-refuses-another-user` | Windows에서 확인을 거치는 비공개 디렉터리는 파일을 `<path> is not a directory`로, 현재 사용자가 아닌 소유자를 `<path> belongs to another user`로, 다른 SID를 허용하는 entry를 `<path> grants access to <SID>, want the current user alone`으로 거부하며, NULL access list는 everyone을 허용하는 entry로 본다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

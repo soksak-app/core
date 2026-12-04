@@ -612,40 +612,8 @@ func (implementation) ExitStatus(*os.ProcessState) (string, error) {
 	return "", unsupported("process exit status")
 }
 
-func (implementation) SecureServiceDirectory(string) error {
-	return unsupported("persistent sidecar service directory")
-}
-
-func (implementation) CreatePrivateDirectories(string) error {
-	return unsupported("private directory creation")
-}
-
-func (implementation) AppendPrivateFile(string) (*os.File, error) {
-	return nil, unsupported("private file creation")
-}
-
-func (implementation) CreatePrivateFile(string) (*os.File, error) {
-	return nil, unsupported("new private file creation")
-}
-
-func (implementation) OpenPrivateFile(string) (*os.File, error) {
-	return nil, unsupported("existing private file opening")
-}
-
 func (implementation) TryLockFile(*os.File) (bool, error) {
 	return false, unsupported("file locking")
-}
-
-func (implementation) IsNamedFile(*os.File, string) (bool, error) {
-	return false, unsupported("file identity")
-}
-
-func (implementation) WritePrivateFile(string, []byte) error {
-	return unsupported("private file writing")
-}
-
-func (implementation) PrivateDirectory(string) error {
-	return unsupported("private directory")
 }
 
 func (implementation) InstallDock(string, string, func(), func(string)) error {
