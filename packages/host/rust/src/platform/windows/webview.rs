@@ -9,7 +9,10 @@ use ::windows::Win32::Foundation::HWND;
 use ::windows::Win32::UI::WindowsAndMessaging::IsWindow;
 use ::windows::core::{HSTRING, Interface, PCWSTR};
 use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
-use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2, ICoreWebView2Controller};
+use webview2_com::Microsoft::Web::WebView2::Win32::{
+    COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
+    ICoreWebView2, ICoreWebView2_13, ICoreWebView2Controller,
+};
 
 use super::ui_thread::{after_on_ui_thread, error};
 use crate::framework::PlatformWebview;
@@ -142,6 +145,33 @@ pub fn id(view: &PlatformWebview) -> Result<Handle, String> {
         return Err("webview identity: the web view has no controller".into());
     }
     Ok(view.controller as Handle)
+}
+
+/// Applies the light or the dark appearance to the main web view through the preferred color scheme of its profile, from which
+/// WebView2 derives `prefers-color-scheme` of its pages and the colors of its own interface. The profile belongs to every web view
+/// of the same profile, so the appearance applies to each of them, as one GTK theme applies to every window of a process on Linux.
+/// The web view is the one that register made the main web view of its window. Call it on the UI thread.
+pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), String> {
+    let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
+        .ok_or("the web view has no controller")?;
+    let mut window = HWND::default();
+    unsafe { controller.ParentWindow(&mut window) }.map_err(|e| error("web view window", e))?;
+    if view_of(window.0 as Handle)?.controller.as_raw() != view.controller {
+        return Err("the web view is not the registered main web view of its window".into());
+    }
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
+    let profile = unsafe {
+        core.cast::<ICoreWebView2_13>()
+            .and_then(|core| core.Profile())
+    }
+    .map_err(|e| error("web view profile", e))?;
+    let scheme = if dark {
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK
+    } else {
+        COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT
+    };
+    unsafe { profile.SetPreferredColorScheme(scheme) }
+        .map_err(|e| error("web view color scheme", e))
 }
 
 #[cfg(test)]

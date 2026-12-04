@@ -380,14 +380,6 @@ func (implementation) SetDocumentBackground(unsafe.Pointer, bool) {
 	unreachable("document background")
 }
 
-func (implementation) ApplicationAppearanceDark() (bool, error) {
-	return false, unsupported("application appearance")
-}
-
-func (implementation) WatchAppearance(func(bool)) error {
-	return unsupported("application appearance")
-}
-
 func (implementation) SetDocumentAppearance(unsafe.Pointer, bool) {
 	unreachable("document appearance")
 }

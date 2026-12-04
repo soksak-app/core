@@ -154,3 +154,17 @@ fn a_main_web_view_needs_a_controller() {
         Err("main webview identity: the web view has no controller".to_string())
     );
 }
+
+// contract: platform.windows.appearance.main-webview-takes-the-color-scheme
+#[test]
+fn the_appearance_of_a_web_view_without_a_controller_is_refused() {
+    let view = PlatformWebview {
+        webview: std::ptr::null_mut(),
+        controller: std::ptr::null_mut(),
+        window: std::ptr::null_mut(),
+    };
+    assert_eq!(
+        set_main_appearance(&view, true),
+        Err("the web view has no controller".to_string())
+    );
+}

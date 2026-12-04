@@ -27,10 +27,6 @@ pub fn place_new_window(_window: Handle) -> Result<(), String> {
 pub fn reveal_after_load(_window: Handle) -> Result<(), String> {
     missing("window reveal")
 }
-pub fn set_main_appearance(_view: &PlatformWebview, _dark: bool) -> Result<(), String> {
-    missing("main webview appearance")
-}
-
 pub fn fullscreen(
     _window: Handle,
     _on: bool,
@@ -605,14 +601,6 @@ pub fn quit_event_type() -> i32 {
 /// not start.
 pub fn answer_quit_requests() {}
 pub fn cancel_quit_requests() {}
-
-pub fn application_appearance_dark() -> Result<bool, String> {
-    missing("application appearance")
-}
-
-pub fn watch_appearance(_changed: crate::appearance::Changed) -> Result<(), String> {
-    missing("application appearance")
-}
 
 pub fn install_fatal_handlers() -> Result<(), String> {
     Err("install fatal handlers: not implemented on windows".to_string())
