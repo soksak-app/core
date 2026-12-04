@@ -21,6 +21,8 @@ serde_json = { version = "1", features = ["preserve_order"] }
 serde = { version = "1", features = ["derive"] }
 # The host calls of the workbench run the handlers of the Rust language host library (src/host_calls.rs).
 soksak-host = { workspace = true }
+# The font stacks of workbench.json are CSS font-family lists, which svgtypes parses; GPUI reads one family name.
+svgtypes = "0.16"
 
 [dev-dependencies]
 # test-support gives the test platform of GPUI, whose windows draw frames without a display.

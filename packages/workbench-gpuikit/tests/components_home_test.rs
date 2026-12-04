@@ -1,19 +1,21 @@
 //! The components of the project home draw the launcher at the measures of their look and record the buttons of a row, the line of
 //! no match and the path row with their roles and presses ([project home](../../../docs/spec/projects.md#project-home)).
 
+#[path = "support/fonts.rs"]
+mod fonts;
 #[path = "support/frame.rs"]
 mod frame;
 
 use std::{cell::Cell, rc::Rc};
 
-use frame::{draw, find, rect};
+use frame::{draw, draw_in, find, rect};
 use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::{Look, Palette},
+    components::{FontStack, Look, Palette},
     components_home::{
-        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_frame, home_list, home_no_results,
-        home_path, home_row, is_git_address, mark_color, mark_hue,
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_frame, home_git_row, home_keys,
+        home_list, home_no_results, home_path, home_row, is_git_address, mark_color, mark_hue,
     },
     declarations::declarations,
 };
@@ -176,5 +178,58 @@ fn a_git_address_is_known_by_its_scheme_or_its_ending() {
     }
     for query in ["~/work", "/work", "alpha"] {
         assert!(!is_git_address(query), "{query}");
+    }
+}
+
+/// The path of a row, a git address and the keys of the key hint line take the mono font of the home, the stack of the declared font
+/// mono-system, in the family and the fallbacks that the stack takes over the families of the text system; the name of a row and the
+/// label of a key stay in the font of the window (`.ln-path`, `.ln-foot kbd` of the design).
+#[test]
+fn the_path_the_address_and_the_keys_take_the_mono_font() {
+    let look = look();
+    let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
+    let press = HomeRowPress {
+        open: counted(&Rc::new(Cell::new(0)), 1),
+        pin: counted(&Rc::new(Cell::new(0)), 1),
+        remove: counted(&Rc::new(Cell::new(0)), 1),
+    };
+    let project = HomeProject {
+        id: "alpha".into(),
+        title: "alpha".into(),
+        root: "/work/alpha".into(),
+        pinned: false,
+        spaces: 2,
+        day: "day".into(),
+    };
+    draw_in(app, move |binder| {
+        div()
+            .w(px(600.))
+            .child(home_list(
+                &look,
+                [home_row(
+                    binder,
+                    &project,
+                    HomeRowState {
+                        selected: false,
+                        separated: false,
+                    },
+                    &look,
+                    &press,
+                    None::<gpui_kit::Div>,
+                    (div(), div()),
+                )],
+            ))
+            .child(home_git_row("git@host:alpha.git", &look, div()))
+            .child(home_keys(&look, &[("Enter", "open")]))
+            .into_any_element()
+    });
+    let mono = fonts.chosen(&FontStack::declared(
+        declarations().font_stack("mono-system"),
+    ));
+    for text in ["/work/alpha", "git@host:alpha.git", "Enter"] {
+        assert_eq!(fonts.line(text), mono, "{text}");
+    }
+    for text in ["alpha", "open"] {
+        assert_ne!(fonts.line(text), mono, "{text}");
     }
 }

@@ -729,7 +729,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 binder.clone(),
                 "core.settings-tab.folder",
                 div()
-                    .font_family(mono_font())
+                    .stack_font(&mono_font())
                     .text_size(pane.text_xs)
                     .text_color(pane.muted)
                     .child(folder.clone())
@@ -1178,7 +1178,7 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 // `workbench.json` and its colors from the look, and records each named element through the binder element Bound.
 
 use crate::{
-    components::{Icon, Look, mix, transparent},
+    components::{FontStack, Icon, Look, StackFont, mix, transparent},
     components_controls as controls,
     declarations::declarations as chrome,
 };
@@ -1192,8 +1192,8 @@ type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 /// mono_font returns the UI mono font of the declaration (ui-mono-font), in which the settings draw the values of code: a path, a
 /// number of a row, the meta line of a plugin and the identifier and the kind of an account, as the web tab does.
-fn mono_font() -> SharedString {
-    SharedString::from(chrome().token("ui-mono-font").to_string())
+fn mono_font() -> FontStack {
+    FontStack::declared(chrome().token("ui-mono-font"))
 }
 
 /// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
@@ -1332,7 +1332,7 @@ pub fn order(
                 div()
                     .w(d.length("set-order-n"))
                     .flex_shrink_0()
-                    .font_family(mono_font()),
+                    .stack_font(&mono_font()),
                 SharedString::from((index + 1).to_string()),
                 d.length("set-text-xs"),
                 p.muted,
@@ -1411,7 +1411,7 @@ pub fn side_list(
                 div()
                     .w(d.length("set-side-n"))
                     .flex_shrink_0()
-                    .font_family(mono_font())
+                    .stack_font(&mono_font())
                     .font_weight(FontWeight::SEMIBOLD),
                 SharedString::from((index + 1).to_string()),
                 d.length("set-text-xs"),
@@ -1536,7 +1536,7 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
                         p.fg,
                     ))
                     .child(special_text(
-                        div().font_family(mono_font()),
+                        div().stack_font(&mono_font()),
                         line.path,
                         d.length("set-text-xs"),
                         p.muted,
@@ -2572,7 +2572,7 @@ fn plugin_row_lines(
             head.child(special_text(
                 div()
                     .mt(d.length("set-plugin-meta-gap"))
-                    .font_family(mono_font()),
+                    .stack_font(&mono_font()),
                 meta,
                 d.length("set-text-xs"),
                 p.fg3,
@@ -3213,7 +3213,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                 .items_center()
                 .gap(d.length("space-1"))
                 .child(special_text(
-                    div().font_family(mono_font()),
+                    div().stack_font(&mono_font()),
                     id.clone(),
                     d.length("set-text"),
                     p.fg,
@@ -3221,7 +3221,7 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                 .child(special_text(
                     div()
                         .w(d.length("set-account-kind-w"))
-                        .font_family(mono_font()),
+                        .stack_font(&mono_font()),
                     account.kind,
                     d.length("set-text-help"),
                     p.fg3,

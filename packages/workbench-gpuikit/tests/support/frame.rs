@@ -12,6 +12,7 @@ use gpui_kit::{
 };
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element},
+    components::read_font_families,
     components_binder::Root,
 };
 
@@ -59,8 +60,17 @@ impl Frame {
 /// draw opens a window whose page draws the elements of build and draws one frame of it. It returns the binder of the window, whose
 /// tree holds the elements of that frame, and the frame.
 pub fn draw(build: impl Fn(&Rc<Binder>) -> AnyElement + 'static) -> (Rc<Binder>, Frame) {
+    let app = TestAppContext::single();
+    app.update(|cx| read_font_families(cx));
+    draw_in(app, build)
+}
+
+/// draw_in draws as draw does in a window of app, whose font families were read on this thread.
+pub fn draw_in(
+    mut app: TestAppContext,
+    build: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+) -> (Rc<Binder>, Frame) {
     let binder = Rc::new(Binder::default());
-    let mut app = TestAppContext::single();
     let page_binder = binder.clone();
     let window = {
         let (_, cx) = app.add_window_view(|_, _| Page {

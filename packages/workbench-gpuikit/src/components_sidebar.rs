@@ -15,7 +15,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::FrameLook,
+    components::{FontStack, FrameLook, StackFont},
     components_binder::Bound,
     declarations::declarations,
 };
@@ -50,14 +50,14 @@ pub struct SidebarLook {
     pub order_radius: f32,
     pub order_text: f32,
     pub order_weight: f32,
-    pub order_font: SharedString,
+    pub order_font: FontStack,
     pub order_bg: Hsla,
     /// head_text and head_desc are the sizes of the name and of the layout badge of a head, head_weight and head_font their weight and
     /// font, and head_name_color and head_desc_color their colors.
     pub head_text: f32,
     pub head_desc: f32,
     pub head_weight: f32,
-    pub head_font: SharedString,
+    pub head_font: FontStack,
     pub head_name_color: Hsla,
     pub head_desc_color: Hsla,
     /// The caption of a section (`sidebar-section-*`): its size, its margins above and below, its line height as a share of the size,
@@ -67,7 +67,7 @@ pub struct SidebarLook {
     pub section_cap_bottom: f32,
     pub section_cap_line: f32,
     pub section_cap_weight: f32,
-    pub section_cap_font: SharedString,
+    pub section_cap_font: FontStack,
     pub section_cap_color: Hsla,
     /// section_head_gap and section_head_pad are the gap and the side padding of a section header (`section-head-*`).
     pub section_head_gap: f32,
@@ -75,7 +75,7 @@ pub struct SidebarLook {
     /// The chips of a tabs set (`sidebar-tab-*`, `tab-gap`, `sidebar-tabs-mb`): the text size and font, the padding, the radius, the
     /// background, the gap, the margin below the strip and the opacity of the chip of a missing section.
     pub tab_text: f32,
-    pub tab_font: SharedString,
+    pub tab_font: FontStack,
     pub tab_pad_y: f32,
     pub tab_pad_x: f32,
     pub tab_radius: f32,
@@ -135,9 +135,8 @@ impl SidebarLook {
         let length = |name: &str| f32::from(declared.length(name));
         let text =
             |at_base: &str| look.size * declared.number(at_base) / declared.number("text-base");
-        let mono = SharedString::from(declared.font_stack("mono-system").to_string());
-        let font =
-            |name: &str| SharedString::from(declared.font_stack(declared.token(name)).to_string());
+        let mono = FontStack::declared(declared.font_stack("mono-system"));
+        let font = |name: &str| FontStack::declared(declared.font_stack(declared.token(name)));
         let palette = &look.palette;
         let radius_small = f32::from(look.radius_small());
         Self {
@@ -416,7 +415,7 @@ pub fn section_title(
             .truncate()
             .text_size(px(look.section_cap_text))
             .line_height(px(look.section_cap_text * look.section_cap_line))
-            .font_family(look.section_cap_font.clone())
+            .stack_font(&look.section_cap_font)
             .font_weight(FontWeight(look.section_cap_weight))
             .text_color(look.section_cap_color)
             .child(name.into()),
@@ -597,7 +596,7 @@ pub fn set_tab_missing(
                 .line_through()
                 .text_size(px(look.tab_text))
                 .line_height(px(look.tab_text * look.section_head_line))
-                .font_family(look.tab_font.clone())
+                .stack_font(&look.tab_font)
                 .text_color(color)
                 .child(id.into()),
         )
@@ -626,7 +625,7 @@ pub fn set_tab_label(
         .whitespace_nowrap()
         .text_size(px(look.tab_text))
         .line_height(px(look.tab_text * look.section_head_line))
-        .font_family(look.tab_font.clone())
+        .stack_font(&look.tab_font)
         .font_weight(FontWeight(weight))
         .text_color(color)
         .child(name.into())
@@ -800,7 +799,7 @@ pub fn head_number(number: usize, look: &SidebarLook, color: Hsla) -> impl IntoE
                 .whitespace_nowrap()
                 .text_size(px(look.order_text))
                 .font_weight(FontWeight(look.order_weight))
-                .font_family(look.order_font.clone())
+                .stack_font(&look.order_font)
                 .text_color(color)
                 .child(SharedString::from(number.to_string())),
         )
@@ -815,7 +814,7 @@ pub fn head_title(name: impl Into<SharedString>, look: &SidebarLook) -> impl Int
         .truncate()
         .text_size(px(look.head_text))
         .font_weight(FontWeight(look.head_weight))
-        .font_family(look.head_font.clone())
+        .stack_font(&look.head_font)
         .text_color(look.head_name_color)
         .child(name.into())
 }
@@ -826,7 +825,7 @@ pub fn head_badge(badge: impl Into<SharedString>, look: &SidebarLook) -> impl In
         .whitespace_nowrap()
         .text_size(px(look.head_desc))
         .font_weight(FontWeight(look.head_weight))
-        .font_family(look.head_font.clone())
+        .stack_font(&look.head_font)
         .text_color(look.head_desc_color)
         .child(badge.into())
 }

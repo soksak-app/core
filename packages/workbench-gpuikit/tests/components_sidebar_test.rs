@@ -2,22 +2,24 @@
 //! name with its role ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set),
 //! [sidebar head and edge](../../../docs/spec/external-sidebars.md#sidebar-head-and-edge)).
 
+#[path = "support/fonts.rs"]
+mod fonts;
 #[path = "support/frame.rs"]
 mod frame;
 
 use std::{cell::Cell, rc::Rc};
 
-use frame::{draw, find, rect};
+use frame::{draw, draw_in, find, rect};
 use gpui_kit::{Bounds, IntoElement, ParentElement, Styled, div, hsla, point, px, size};
 use soksak_workbench_gpuikit::{
     binder::Press,
-    components::{FrameLook, Palette},
+    components::{FontStack, FrameLook, Palette},
     components_sidebar::{
         SetInsets, SidebarLook, SidebarNotice, head_badge, head_fold, head_fold_absent,
         head_number, head_spacer, head_title, hidden_section_header, hidden_set, hidden_status,
         section_cap_h, section_column, section_header, section_tab, section_title, set_header,
-        set_tab_strip, sidebar_edge_absent, sidebar_edge_button, sidebar_named_set,
-        sidebar_notice_line, sidebar_status_row, status_text,
+        set_tab_label, set_tab_missing, set_tab_strip, sidebar_edge_absent, sidebar_edge_button,
+        sidebar_named_set, sidebar_notice_line, sidebar_status_row, status_text,
     },
     declarations::declarations,
 };
@@ -301,4 +303,38 @@ fn the_edge_button_of_a_hidden_side_fills_its_place() {
     assert_eq!(rect(&edge), place);
     cx.press(&edge);
     assert_eq!(presses.get(), 1);
+}
+
+/// The texts of a sidebar take the declared font of each part, a font id of `workbench.json` whose stack gives the family and the
+/// fallbacks over the families of the text system: the number of a head (order-badge-font), its name and its layout badge
+/// (sidebar-head-font), the name of a section (sidebar-section-font) and the chips of a tabs set (mono-system).
+#[test]
+fn each_text_of_a_sidebar_takes_the_stack_of_its_declared_font() {
+    let look = look();
+    let color = hsla(0., 0., 1., 1.);
+    let (app, fonts) = fonts::app(&["Menlo", "SFMono-Regular"]);
+    draw_in(app, move |binder| {
+        div()
+            .w(px(300.))
+            .child(head_number(1, &look, color))
+            .child(head_title("Left", &look))
+            .child(head_badge("2x1", &look))
+            .child(section_title(binder, "Files", &look))
+            .child(set_tab_label("Tree", color, 400., &look))
+            .child(set_tab_missing("gone", &look, color))
+            .into_any_element()
+    });
+    let declared = declarations();
+    let stack = |id: &str| fonts.chosen(&FontStack::declared(declared.font_stack(id)));
+    let token = |name: &str| stack(declared.token(name));
+    for (text, font) in [
+        ("1", token("order-badge-font")),
+        ("Left", token("sidebar-head-font")),
+        ("2x1", token("sidebar-head-font")),
+        ("Files", token("sidebar-section-font")),
+        ("Tree", stack("mono-system")),
+        ("gone", stack("mono-system")),
+    ] {
+        assert_eq!(fonts.line(text), font, "{text}");
+    }
 }

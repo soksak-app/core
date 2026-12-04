@@ -11,7 +11,7 @@ use gpui_kit::{
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
-    components::Palette,
+    components::{Palette, read_font_families},
     components_binder::Root,
     components_settings::{
         BackLink, KeyPair, MenuGroup, MenuItem, PageHead, PaneScroll, PreviewCard, PreviewLook,
@@ -146,6 +146,7 @@ fn drawn_and_pressed(
 ) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
+    app.update(|cx| read_font_families(cx));
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
         draw: Box::new(draw),
@@ -2175,117 +2176,20 @@ fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_wit
     assert!(findings.is_empty(), "{}", findings.join("\n"));
 }
 
-// The fonts of the special components. The text system of the GPUI test platform lays out every font alike, so the test gives the
-// window a text system that records the font family of each laid out line and lays it out as that platform does.
+// The fonts of the special components, laid out by a text system that records the font of each line.
 
-use std::{
-    borrow::Cow,
-    collections::HashMap,
-    sync::{Arc, Mutex},
-};
+#[path = "support/fonts.rs"]
+mod fonts;
 
-use gpui_kit::{
-    DevicePixels, Font, FontId, FontMetrics, FontRun, GlyphId, LineLayout, NoopTextSystem,
-    PlatformTextSystem, RenderGlyphParams, Size, TestDispatcher, TextRenderingMode,
-};
-use soksak_workbench_gpuikit::components_settings::plugin_row;
-
-/// Fonts is the text system that records the families: the id of each family is its index in families, and lines holds each laid
-/// out line with the family of its first run.
-struct Fonts {
-    families: Mutex<Vec<String>>,
-    lines: Mutex<HashMap<String, String>>,
-    noop: NoopTextSystem,
-}
-
-impl Fonts {
-    fn new() -> Self {
-        Self {
-            families: Mutex::default(),
-            lines: Mutex::default(),
-            noop: NoopTextSystem::new(),
-        }
-    }
-}
-
-impl PlatformTextSystem for Fonts {
-    fn add_fonts(&self, fonts: Vec<Cow<'static, [u8]>>) -> gpui_kit::Result<()> {
-        self.noop.add_fonts(fonts)
-    }
-
-    fn all_font_names(&self) -> Vec<String> {
-        self.families.lock().unwrap().clone()
-    }
-
-    fn font_id(&self, descriptor: &Font) -> gpui_kit::Result<FontId> {
-        let mut families = self.families.lock().unwrap();
-        let family = descriptor.family.to_string();
-        let index = match families.iter().position(|each| *each == family) {
-            Some(index) => index,
-            None => {
-                families.push(family);
-                families.len() - 1
-            }
-        };
-        Ok(FontId(index))
-    }
-
-    fn font_metrics(&self, font_id: FontId) -> FontMetrics {
-        self.noop.font_metrics(font_id)
-    }
-
-    fn typographic_bounds(
-        &self,
-        font_id: FontId,
-        glyph_id: GlyphId,
-    ) -> gpui_kit::Result<Bounds<f32>> {
-        self.noop.typographic_bounds(font_id, glyph_id)
-    }
-
-    fn advance(&self, font_id: FontId, glyph_id: GlyphId) -> gpui_kit::Result<Size<f32>> {
-        self.noop.advance(font_id, glyph_id)
-    }
-
-    fn glyph_for_char(&self, font_id: FontId, ch: char) -> Option<GlyphId> {
-        self.noop.glyph_for_char(font_id, ch)
-    }
-
-    fn glyph_raster_bounds(
-        &self,
-        params: &RenderGlyphParams,
-    ) -> gpui_kit::Result<Bounds<DevicePixels>> {
-        self.noop.glyph_raster_bounds(params)
-    }
-
-    fn rasterize_glyph(
-        &self,
-        params: &RenderGlyphParams,
-        raster_bounds: Bounds<DevicePixels>,
-    ) -> gpui_kit::Result<(Size<DevicePixels>, Vec<u8>)> {
-        self.noop.rasterize_glyph(params, raster_bounds)
-    }
-
-    fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
-        if let Some(run) = runs.first() {
-            let family = self.families.lock().unwrap()[run.font_id.0].clone();
-            self.lines.lock().unwrap().insert(text.to_string(), family);
-        }
-        self.noop.layout_line(text, font_size, runs)
-    }
-
-    fn recommended_rendering_mode(&self, font_id: FontId, font_size: Pixels) -> TextRenderingMode {
-        self.noop.recommended_rendering_mode(font_id, font_size)
-    }
-}
+use soksak_workbench_gpuikit::{components::FontStack, components_settings::plugin_row};
 
 /// The settings draw the values of code in the UI mono font of the declaration (ui-mono-font), as the web tab does: the meta line
 /// of a plugin, the number of a row of an Order and of a side list, the path of the folder caption and of a Status row, and the
-/// identifier and the kind value of an account. The label of a row stays in the font of the tab (docs/spec/settings.md#controls).
+/// identifier and the kind value of an account, each in the family and the fallbacks that the stack takes over the families of the
+/// text system. The label of a row stays in the font of the tab (docs/spec/settings.md#controls).
 #[test]
 fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
-    let fonts = Arc::new(Fonts::new());
-    let mut app =
-        TestAppContext::build_with_text_system(TestDispatcher::new(0), None, fonts.clone());
+    let (mut app, fonts) = fonts::app(&["D2Coding", "JetBrains Mono", "Menlo"]);
     let binder = Rc::new(Binder::default());
     let look = look();
     let drawn_pane = pane();
@@ -2329,14 +2233,8 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
     });
     cx.simulate_resize(size(px(SHEET_WINDOW.0), px(SHEET_WINDOW.1)));
     cx.update(|window, cx| window.draw(cx).clear(cx));
-    let mono = declarations().token("ui-mono-font");
-    let lines = fonts.lines.lock().unwrap().clone();
-    let family = |text: &str| {
-        lines
-            .get(text)
-            .cloned()
-            .unwrap_or_else(|| panic!("no line {text:?} among {lines:?}"))
-    };
+    let mono = fonts.chosen(&FontStack::declared(declarations().token("ui-mono-font")));
+    let family = |text: &str| fonts.line(text);
     let mut findings = Vec::new();
     for text in [
         "~/project",
@@ -2347,7 +2245,7 @@ fn the_meta_number_path_and_account_lines_take_the_ui_mono_font() {
         "claude",
     ] {
         if family(text) != mono {
-            findings.push(format!("{text:?}: {}", family(text)));
+            findings.push(format!("{text:?}: {:?}", family(text)));
         }
     }
     for text in ["Left", "Right", "Skill", "Git"] {

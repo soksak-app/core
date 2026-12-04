@@ -1,12 +1,14 @@
 //! The shared base of the component set: the declarations that the components read, the colors of a theme, the color mix of CSS, the
 //! text color on the accent and the declared icons ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 
-use gpui_kit::{AssetSource, Rgba, px};
+use std::collections::HashSet;
+
+use gpui_kit::{AssetSource, Rgba, SharedString, base::TypographyTokens, div, px};
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
     components::{
-        DeclaredIcons, FrameLook, Look, Palette, accent_foreground, hex, icon_on_box, icon_svg,
-        logo_shape, logo_svg, mix, transparent,
+        DeclaredIcons, FontStack, FrameLook, Look, Palette, StackFont, accent_foreground, hex,
+        icon_on_box, icon_svg, logo_shape, logo_svg, mix, transparent,
     },
     declarations::declarations,
 };
@@ -220,5 +222,120 @@ fn the_icon_source_serves_an_icon_on_another_box_and_the_logo() {
     assert_eq!(
         icons.load("logo/dim.svg").unwrap_err().to_string(),
         "logo/dim.svg: the logo has no mode dim"
+    );
+}
+
+/// held returns the set of the font families that a text system holds.
+fn held(families: &[&str]) -> HashSet<String> {
+    families.iter().map(|family| family.to_string()).collect()
+}
+
+/// chosen returns the family and the fallbacks that stack takes over the held families, as texts.
+fn chosen(stack: &FontStack, families: &[&str]) -> (String, Vec<String>) {
+    let (family, fallbacks) = stack.choose(&held(families));
+    (family.to_string(), fallbacks.fallback_list().to_vec())
+}
+
+/// A declared font stack takes its first family that the text system holds as the family and the held families after it as the
+/// fallbacks, as a CSS font-family list takes its first available family for each character
+/// ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+#[test]
+fn a_font_stack_takes_its_first_held_family_and_the_held_families_after_it() {
+    let mono = declarations().token("ui-mono-font");
+    let stack = FontStack::read(mono).unwrap();
+    assert_eq!(
+        chosen(&stack, &["Consolas", "D2Coding", "JetBrains Mono"]),
+        (
+            "JetBrains Mono".to_string(),
+            vec!["D2Coding".to_string(), "Consolas".to_string()]
+        )
+    );
+    let jet = FontStack::read("'JetBrains Mono','Fira Code',ui-monospace,monospace").unwrap();
+    let system_mono = TypographyTokens::default().mono.to_string();
+    assert_eq!(
+        chosen(&jet, &["Fira Code", &system_mono]),
+        ("Fira Code".to_string(), vec![system_mono.clone()])
+    );
+}
+
+/// The generic families of CSS take the families that GPUI resolves on each platform, which `gpui-base` declares as its default
+/// typography: ui-monospace and monospace its mono family, and system-ui, ui-sans-serif, sans-serif and the system font names of
+/// WebKit and Blink its sans family `.SystemUIFont`, which the text system of GPUI resolves itself. A family stands once in a stack.
+#[test]
+fn the_generic_families_take_the_families_that_gpui_resolves() {
+    let typography = TypographyTokens::default();
+    let names = |stack: &str| -> Vec<String> {
+        FontStack::read(stack)
+            .unwrap()
+            .families()
+            .iter()
+            .map(SharedString::to_string)
+            .collect()
+    };
+    // The mono family of gpui-base is Menlo on macOS, so the stack holds Menlo once there.
+    let mut mono = vec![typography.mono.to_string(), "SFMono-Regular".to_string()];
+    if !mono.contains(&"Menlo".to_string()) {
+        mono.push("Menlo".to_string());
+    }
+    assert_eq!(names("ui-monospace,SFMono-Regular,Menlo,monospace"), mono);
+    let ui = FontStack::read(declarations().token("ui-font")).unwrap();
+    assert_eq!(
+        ui.families(),
+        [typography.sans.clone(), "Apple SD Gothic Neo".into()]
+    );
+    assert_eq!(
+        chosen(&ui, &["Apple SD Gothic Neo"]),
+        (
+            typography.sans.to_string(),
+            vec!["Apple SD Gothic Neo".to_string()]
+        )
+    );
+    let sans = FontStack::read("ui-sans-serif,-apple-system,'Segoe UI',sans-serif").unwrap();
+    assert_eq!(
+        chosen(&sans, &[]),
+        (typography.sans.to_string(), Vec::new())
+    );
+}
+
+/// A stack of which the text system holds no family takes its first family, which the text system of GPUI replaces with its own
+/// fallback stack and logs.
+#[test]
+fn a_font_stack_without_a_held_family_takes_its_first_family() {
+    let stack = FontStack::read("D2Coding,'Fira Code'").unwrap();
+    assert_eq!(chosen(&stack, &[]), ("D2Coding".to_string(), Vec::new()));
+}
+
+/// A generic family that GPUI does not resolve and a stack that is no CSS font-family list are refused with the stack.
+#[test]
+fn a_font_stack_that_gpui_cannot_resolve_is_refused() {
+    assert_eq!(
+        FontStack::read("Georgia,serif").unwrap_err(),
+        "the font stack \"Georgia,serif\" names the generic family serif, which GPUI resolves on no platform"
+    );
+    assert_eq!(
+        FontStack::read("'Fira Code").unwrap_err(),
+        "the font stack \"'Fira Code\" is no CSS font-family list: unexpected end of stream"
+    );
+    assert_eq!(
+        FontStack::read("").unwrap_err(),
+        "the font stack \"\" names no family"
+    );
+}
+
+/// An element takes the family and the fallbacks of a stack only on a thread whose text system families were read, so a component
+/// never draws a stack that no text system resolved.
+#[test]
+fn a_stack_font_before_the_families_are_read_is_refused() {
+    let stack = FontStack::read("monospace").unwrap();
+    let error = std::thread::spawn(move || {
+        div().stack_font(&stack);
+    })
+    .join()
+    .unwrap_err();
+    assert_eq!(
+        error.downcast_ref::<&str>().copied(),
+        Some(
+            "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+        )
     );
 }

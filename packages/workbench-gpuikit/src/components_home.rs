@@ -14,7 +14,7 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::Look,
+    components::{FontStack, Look, StackFont},
     components_binder::Bound,
     components_sidebar::faded,
     declarations::declarations,
@@ -92,7 +92,7 @@ pub struct HomeLook {
     pub kbd_pad_x: f32,
     pub kbd_gap: f32,
     /// The font of a path and of a key.
-    pub mono: SharedString,
+    pub mono: FontStack,
     /// The colors of the theme: the background of the home, the card, the rule, the edge, the text, the second and third text, the
     /// muted text, the soft accent, the fourth background and the error color.
     pub bg1: Hsla,
@@ -173,7 +173,7 @@ impl HomeLook {
             kbd_r: length("home-kbd-r"),
             kbd_pad_x: length("home-kbd-pad-x"),
             kbd_gap: length("home-kbd-gap"),
-            mono: declared.font_stack("mono-system").to_string().into(),
+            mono: FontStack::declared(declared.font_stack("mono-system")),
             bg1: palette.bg1.into(),
             card: palette.card.into(),
             rule: palette.rule.into(),
@@ -408,7 +408,7 @@ fn home_mono(text: &str, look: &HomeLook) -> impl IntoElement {
         .flex_grow_1()
         .min_w_0()
         .truncate()
-        .font_family(look.mono.clone())
+        .stack_font(&look.mono)
         .text_size(px(look.text))
         .line_height(px(look.text * look.line_height))
         .text_color(look.fg2)
@@ -562,7 +562,7 @@ pub fn home_row(
                     div()
                         .min_w_0()
                         .truncate()
-                        .font_family(look.mono.clone())
+                        .stack_font(&look.mono)
                         .text_size(px(look.text_xs))
                         .line_height(px(look.text_xs * look.line_height))
                         .text_color(look.fg3)
@@ -742,7 +742,7 @@ pub fn home_keys(look: &HomeLook, pairs: &[(&str, &str)]) -> impl IntoElement {
                                 .rounded(px(look.kbd_r))
                                 .border(px(look.border_width))
                                 .border_color(look.edge)
-                                .font_family(look.mono.clone())
+                                .stack_font(&look.mono)
                                 .text_size(px(look.kbd_text))
                                 .line_height(px(look.kbd_text * look.line_height))
                                 .text_color(look.fg2)

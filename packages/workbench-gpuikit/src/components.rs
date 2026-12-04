@@ -1,14 +1,15 @@
 //! The shared base of the component set of the gpuikit workbench ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)):
-//! the declared measures, tokens and icons that every component reads from `workbench.json`, the colors of the applied theme and the
-//! declared icon. A component takes each measure from the declaration that the page workbench reads as a CSS token, so no component
-//! keeps a constant that repeats a declaration.
+//! the declared measures, tokens and icons that every component reads from `workbench.json`, the colors of the applied theme, the
+//! font stacks read as the families that GPUI resolves and the declared icon. A component takes each measure from the declaration
+//! that the page workbench reads as a CSS token, so no component keeps a constant that repeats a declaration.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, cell::RefCell, collections::HashSet};
 
 use gpui_kit::{
-    App, AssetSource, ElementId, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled,
-    Window, img, px, svg,
+    App, AssetSource, ElementId, FontFallbacks, IntoElement, Pixels, RenderOnce, Rgba,
+    SharedString, Styled, Window, base::TypographyTokens, img, px, svg,
 };
+use svgtypes::FontFamily;
 
 use crate::declarations::{declarations, rgba};
 
@@ -175,6 +176,132 @@ pub fn hovered(
     };
     (now, listener)
 }
+
+thread_local! {
+    /// The font families that the text system of the application of this thread holds, which [read_font_families] reads.
+    static FONT_FAMILIES: RefCell<Option<HashSet<String>>> = const { RefCell::new(None) };
+}
+
+/// read_font_families reads the font families that the text system of cx holds, from which [StackFont::stack_font] chooses the family
+/// of a font stack on this thread. The application reads them on the thread of its windows after it adds its fonts and before a
+/// component draws, because a component builds its elements without the application.
+pub fn read_font_families(cx: &App) {
+    let families = cx.text_system().all_font_names().into_iter().collect();
+    FONT_FAMILIES.with(|held| *held.borrow_mut() = Some(families));
+}
+
+/// FontStack is a font stack of `workbench.json`, a CSS font-family list, read as the families that GPUI resolves.
+///
+/// GPUI takes one family name and a list of fallback families (`Font.fallbacks`). The text system of gpui-pre 0.3.15 resolves the
+/// family by its exact name and, when no face of that name exists, draws with its own fallback stack and leaves `Font.fallbacks`
+/// unread (`resolve_font_uncached` of `text_system.rs`); `Font.fallbacks` only give the faces for the characters that the family has
+/// no glyph for (`load_family` of `cosmic_text_system.rs`, `apply_features_and_fallbacks` of the Core Text system and the font
+/// fallbacks of DirectWrite). A stack therefore takes as its family the first of its families that the text system holds, and the
+/// held families after it as the fallbacks, which is the family that CSS takes for each character of the stack.
+///
+/// GPUI resolves no CSS generic family. The generic families take the families of the default typography of gpui-base
+/// (`TypographyTokens`): `monospace` and `ui-monospace` its mono family, which it names for each platform (Menlo, Consolas or DejaVu
+/// Sans Mono), and `sans-serif`, `ui-sans-serif`, `system-ui` and the names of the system font of WebKit and Blink (`-apple-system`,
+/// `BlinkMacSystemFont`) its sans family `.SystemUIFont`, which the text system of each platform resolves itself to the system UI
+/// font (`font_name_with_fallbacks` of `text_system.rs`, `.SystemUIFont` of `direct_write.rs`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FontStack {
+    families: Vec<SharedString>,
+}
+
+impl FontStack {
+    /// read reads the CSS font-family list stack: each family in its order, a generic family as the family that GPUI resolves for
+    /// it, and each family once. A list that CSS does not parse, a list without a family and a generic family that GPUI does not
+    /// resolve, such as `serif`, are refused.
+    pub fn read(stack: &str) -> Result<Self, String> {
+        let parsed = svgtypes::parse_font_families(stack).map_err(|error| {
+            format!("the font stack {stack:?} is no CSS font-family list: {error}")
+        })?;
+        let typography = TypographyTokens::default();
+        let mut families: Vec<SharedString> = Vec::new();
+        for family in parsed {
+            let name = match &family {
+                FontFamily::Monospace => typography.mono.clone(),
+                FontFamily::SansSerif => typography.sans.clone(),
+                FontFamily::Named(name) => match name.as_str() {
+                    "ui-monospace" => typography.mono.clone(),
+                    "ui-sans-serif" | "system-ui" | "-apple-system" | "BlinkMacSystemFont" => {
+                        typography.sans.clone()
+                    }
+                    "ui-serif" | "ui-rounded" => return Err(unresolved(stack, name)),
+                    _ => SharedString::from(name.clone()),
+                },
+                FontFamily::Serif | FontFamily::Cursive | FontFamily::Fantasy => {
+                    return Err(unresolved(stack, &family.to_string()));
+                }
+            };
+            if !families.contains(&name) {
+                families.push(name);
+            }
+        }
+        if families.is_empty() {
+            return Err(format!("the font stack {stack:?} names no family"));
+        }
+        Ok(Self { families })
+    }
+
+    /// declared reads the font stack stack of `workbench.json`; a stack that [FontStack::read] refuses is an error of the declaration.
+    pub fn declared(stack: &str) -> Self {
+        Self::read(stack).unwrap_or_else(|error| panic!("workbench.json: {error}"))
+    }
+
+    /// families returns the families of the stack in their order.
+    pub fn families(&self) -> &[SharedString] {
+        &self.families
+    }
+
+    /// choose returns the family and the fallbacks of the stack over the families held: the first family that the text system
+    /// holds, with the sans family of gpui-base held always, and the held families after it. A stack without a held family takes its
+    /// first family, which GPUI replaces with its own fallback stack and logs.
+    pub fn choose(&self, held: &HashSet<String>) -> (SharedString, FontFallbacks) {
+        let sans = TypographyTokens::default().sans;
+        let is_held = |family: &SharedString| *family == sans || held.contains(family.as_ref());
+        let Some(at) = self.families.iter().position(is_held) else {
+            return (self.families[0].clone(), FontFallbacks::default());
+        };
+        let fallbacks = self.families[at + 1..]
+            .iter()
+            .filter(|family| is_held(family))
+            .map(SharedString::to_string)
+            .collect();
+        (
+            self.families[at].clone(),
+            FontFallbacks::from_fonts(fallbacks),
+        )
+    }
+}
+
+/// unresolved returns the error of the stack stack that names the generic family generic, which GPUI does not resolve.
+fn unresolved(stack: &str, generic: &str) -> String {
+    format!(
+        "the font stack {stack:?} names the generic family {generic}, which GPUI resolves on no platform"
+    )
+}
+
+/// StackFont gives an element the family and the fallbacks of a font stack.
+pub trait StackFont: Styled + Sized {
+    /// stack_font sets the family and the fallbacks that stack takes over the font families of the text system of this thread
+    /// ([read_font_families]) as the font of the element and its children; the weight and the style stay as the element sets them.
+    fn stack_font(mut self, stack: &FontStack) -> Self {
+        let (family, fallbacks) = FONT_FAMILIES.with(|held| match &*held.borrow() {
+            Some(held) => stack.choose(held),
+            None => panic!(
+                "the font families of the text system were not read on this thread: read_font_families runs before a component draws"
+            ),
+        });
+        let style = self.text_style();
+        style.font_family = Some(family);
+        style.font_fallbacks = Some(fallbacks);
+        self
+    }
+}
+
+impl<E: Styled> StackFont for E {}
 
 /// transparent returns the color `transparent` of CSS.
 pub fn transparent() -> Rgba {
