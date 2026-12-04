@@ -39,7 +39,6 @@ var (
 	d3d11                                    = sys.NewLazySystemDLL("d3d11.dll")
 	procD3D11CreateDevice                    = d3d11.NewProc("D3D11CreateDevice")
 	procCreateDirect3D11DeviceFromDXGIDevice = d3d11.NewProc("CreateDirect3D11DeviceFromDXGIDevice")
-	gdi32                                    = sys.NewLazySystemDLL("gdi32.dll")
 	procCreateDCW                            = gdi32.NewProc("CreateDCW")
 	procDeleteDC                             = gdi32.NewProc("DeleteDC")
 	procGetICMProfileW                       = gdi32.NewProc("GetICMProfileW")

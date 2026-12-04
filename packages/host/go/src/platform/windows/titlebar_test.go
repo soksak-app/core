@@ -25,8 +25,8 @@ func popupWindow(t *testing.T, frame rect) uintptr {
 	return window
 }
 
-// screenPixel is the lParam of a hit test at the screen point (x, y).
-func screenPixel(x, y int32) uintptr {
+// hitTestPoint is the lParam of a hit test at the screen point (x, y).
+func hitTestPoint(x, y int32) uintptr {
 	return uintptr(uint16(int16(x))) | uintptr(uint16(int16(y)))<<16
 }
 
@@ -81,7 +81,7 @@ func TestTheFirstRowOfThePageCoversTheTitlebar(t *testing.T) {
 		{middle, frame.top + border/2, htTop},
 	} {
 		// The hit test of a point that no caption button holds; DwmDefWindowProc answers the points of the buttons.
-		if got, _, _ := procSendMessageW.Call(window, wmNcHitTest, 0, screenPixel(hit.x, hit.y)); got != hit.want {
+		if got, _, _ := procSendMessageW.Call(window, wmNcHitTest, 0, hitTestPoint(hit.x, hit.y)); got != hit.want {
 			t.Errorf("hit test at %d, %d: %d, want %d", hit.x, hit.y, got, hit.want)
 		}
 	}
