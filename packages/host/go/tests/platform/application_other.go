@@ -14,7 +14,9 @@ const (
 	OtherApplication = "other"
 )
 
-func applicationNotImplemented() string { return "the application form is not implemented on " + runtime.GOOS }
+func applicationNotImplemented() string {
+	return "the application form is not implemented on " + runtime.GOOS
+}
 
 func Declaration(string) string { panic(applicationNotImplemented()) }
 

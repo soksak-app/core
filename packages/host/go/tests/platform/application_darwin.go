@@ -16,10 +16,14 @@ const (
 )
 
 // Declaration is the file of an application that declares it: Contents/Info.plist.
-func Declaration(application string) string { return filepath.Join(application, "Contents", "Info.plist") }
+func Declaration(application string) string {
+	return filepath.Join(application, "Contents", "Info.plist")
+}
 
 // ExecutableFolder is the folder that holds the executables of an application: Contents/MacOS.
-func ExecutableFolder(application string) string { return filepath.Join(application, "Contents", "MacOS") }
+func ExecutableFolder(application string) string {
+	return filepath.Join(application, "Contents", "MacOS")
+}
 
 // VersionDeclaration is the text of an Info.plist that declares the version.
 func VersionDeclaration(version string) string {
