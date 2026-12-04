@@ -648,10 +648,6 @@ pub fn watch_file(
     missing("file watch")
 }
 
-pub fn monotonic_ns() -> Result<u64, String> {
-    missing("monotonic clock")
-}
-
 pub fn set_event_boot(_boot: &str) -> Result<(), String> {
     missing("native event boot identifier")
 }

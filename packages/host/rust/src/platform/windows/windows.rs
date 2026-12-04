@@ -29,6 +29,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "events.rs"]
+mod events;
 #[path = "identity.rs"]
 mod identity;
 #[path = "input.rs"]
@@ -838,7 +840,7 @@ impl Platform for Windows {
         unsupported::watch_file(path, changed)
     }
     fn monotonic_ns(&self) -> Result<u64, String> {
-        unsupported::monotonic_ns()
+        events::monotonic_ns()
     }
     fn set_event_boot(&self, boot: &str) -> Result<(), String> {
         unsupported::set_event_boot(boot)
