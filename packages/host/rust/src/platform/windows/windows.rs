@@ -72,6 +72,8 @@ mod input_person;
 #[cfg(all(test, feature = "diagnostics"))]
 #[path = "input_person_test.rs"]
 mod input_person_test;
+#[path = "keyboard.rs"]
+mod keyboard;
 #[path = "layout.rs"]
 mod layout;
 #[path = "login_shell.rs"]
@@ -345,22 +347,22 @@ impl Platform for Windows {
         unsupported::focus_surface_for_region(surface)
     }
     fn focus_workbench(&self, window: Handle) -> Result<(), String> {
-        unsupported::focus_workbench(window)
+        keyboard::focus_workbench(window)
     }
     fn keys_decided(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_decided(window)
+        keyboard::keys_decided(window)
     }
     fn keys_page_ended(&self, window: Handle) -> Result<(), String> {
-        unsupported::keys_page_ended(window)
+        keyboard::keys_page_ended(window)
     }
     fn keyboard_after_modal(&self, window: Handle) -> Result<(), String> {
-        unsupported::keyboard_after_modal(window)
+        keyboard::keyboard_after_modal(window)
     }
     fn modal_hold(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold(window)
+        keyboard::modal_hold(window)
     }
     fn modal_hold_end(&self, window: Handle) -> Result<(), String> {
-        unsupported::modal_hold_end(window)
+        keyboard::modal_hold_end(window)
     }
     fn set_surface_alpha_handle(&self, surface: Handle, alpha: f64) -> Result<(), String> {
         unsupported::set_surface_alpha_handle(surface, alpha)

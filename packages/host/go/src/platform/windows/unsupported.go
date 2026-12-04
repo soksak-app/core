@@ -313,26 +313,6 @@ func (implementation) FocusSurfaceForRegion(unsafe.Pointer) {
 	unreachable("surface keyboard")
 }
 
-func (implementation) FocusWorkbench(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) KeysDecided(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) KeysPageEnded(platform.Window) {
-	unreachable("workbench keyboard")
-}
-
-func (implementation) ModalHold(platform.Window) {
-	unreachable("modal keyboard")
-}
-
-func (implementation) ModalHoldEnd(platform.Window) {
-	unreachable("modal keyboard")
-}
-
 func (implementation) SetSurfaceAlphaHandle(unsafe.Pointer, float64) {
 	unreachable("surface opacity")
 }

@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use crate::platform::{Delivery, Key, Pointer, PointerHeld};
 
 const PHASE_MOVE: i32 = 0;
-const PHASE_PRESS: i32 = 1;
+pub(crate) const PHASE_PRESS: i32 = 1;
 const PHASE_DRAG: i32 = 2;
 const PHASE_RELEASE: i32 = 3;
 const PHASE_SCROLL: i32 = 4;

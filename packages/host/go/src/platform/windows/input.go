@@ -40,6 +40,11 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 		done(result, platform.ButtonHeld{}, 0)
 		return nil
 	}
+	// A press of the window ends the wait for the decision of the workbench, so the keys that waited go before the press
+	// (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+	if phase == phasePress {
+		keysPressed(uintptr(window))
+	}
 	return view.queue.push(call, receiveWait, func(err error) {
 		if err == nil {
 			view.presses.delivered(pointer, phase, button)
@@ -57,7 +62,8 @@ func (implementation) InjectText(platform.Window, int, string, int, int, int, in
 }
 
 // InjectKey queues a key input through the DevTools protocol of the web view of the window. The next input reports a call that failed,
-// because this call answers on the UI thread before the call ends. Call it on the UI thread.
+// because this call answers on the UI thread before the call ends. While the keys of the window wait, the key waits with them and goes
+// to the web view of the window when the wait ends (keyboard.go). Call it on the UI thread.
 func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
@@ -68,10 +74,25 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 		// keyCall refuses only a key name that it does not know.
 		return result, "unknown key name", nil
 	}
+	if keysWait(uintptr(window)) {
+		waitKey(uintptr(window), func() { deliverWaitedKey(uintptr(window), call) })
+		return platform.PointerDelivered, "", nil
+	}
 	if err := view.queue.push(call, keyWait, nil); err != nil {
 		return platform.PointerRejected, "", err
 	}
 	return platform.PointerDelivered, "", nil
+}
+
+// deliverWaitedKey queues a key that waited to the web view that the window has when the wait ends; a key that cannot go is reported.
+func deliverWaitedKey(window uintptr, call devToolsCall) {
+	view, err := webviewOf(window)
+	if err == nil {
+		err = view.queue.push(call, keyWait, nil)
+	}
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "input.key: %v\n", err)
+	}
 }
 
 // ActivateWindow asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks

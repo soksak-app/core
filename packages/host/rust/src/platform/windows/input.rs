@@ -9,7 +9,7 @@ use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASO
 
 use super::ui_thread::{after_on_ui_thread, error};
 use super::webview::{View, view_of};
-use crate::platform::devtools_input::{Answer, key_call, pointer_delivery};
+use crate::platform::devtools_input::{Answer, Call, PHASE_PRESS, key_call, pointer_delivery};
 use crate::platform::{Delivery, Handle, Key, Pointer};
 
 /// How long a key may stay uncompleted before the next input reports it.
@@ -32,6 +32,11 @@ pub fn pointer(
             return Ok(());
         }
     };
+    // A press of the window ends the wait for the decision of the workbench, so the keys that waited go before the press
+    // (docs/spec/native-surfaces.md#keyboard-of-a-surface).
+    if pointer.phase == PHASE_PRESS {
+        super::keyboard::pressed(window);
+    }
     let held = view.clone();
     let answer: Answer = Box::new(move |result| {
         match &result {
@@ -50,7 +55,8 @@ pub fn pointer(
     view.queue.push(call, receive, Some(answer))
 }
 
-/// Queues a key input. The next input reports a call that failed, because this call answers on the UI thread before the call ends. Call it
+/// Queues a key input. The next input reports a call that failed, because this call answers on the UI thread before the call ends. While
+/// the keys of the window wait, the key waits with them and goes to the web view of the window when the wait ends (keyboard.rs). Call it
 /// on the UI thread.
 pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
     let view = view_of(window)?;
@@ -58,8 +64,19 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
         Ok(call) => call,
         Err(delivery) => return Ok(delivery),
     };
+    if super::keyboard::keys_wait(window) {
+        super::keyboard::wait_key(window, Box::new(move || deliver_waited_key(window, call)));
+        return Ok(Delivery::Delivered);
+    }
     view.queue.push(call, KEY_WAIT, None)?;
     Ok(Delivery::Delivered)
+}
+
+/// Queues a key that waited to the web view that the window has when the wait ends; a key that cannot go is reported.
+fn deliver_waited_key(window: Handle, call: Call) {
+    if let Err(failure) = view_of(window).and_then(|view| view.queue.push(call, KEY_WAIT, None)) {
+        crate::application_log::log_error("input.key", failure);
+    }
 }
 
 /// Asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks asks for it. The

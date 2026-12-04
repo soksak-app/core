@@ -13,7 +13,6 @@ import (
 )
 
 var (
-	procSetFocus                  = user32.NewProc("SetFocus")
 	procPeekMessageW              = user32.NewProc("PeekMessageW")
 	procTranslateMessage          = user32.NewProc("TranslateMessage")
 	procMsgWaitForMultipleObjects = user32.NewProc("MsgWaitForMultipleObjects")

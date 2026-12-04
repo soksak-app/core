@@ -71,6 +71,25 @@ impl Drop for TestWebview {
     }
 }
 
+/// Registers web as the main web view of window with queue as its input queue, as set_main registers a web view whose queue sends
+/// its calls through the DevTools protocol of the web view.
+pub(in crate::platform) fn register_with_queue(
+    window: &TestWindow,
+    web: &TestWebview,
+    queue: InputQueue,
+) {
+    let view = Rc::new(View {
+        window: window.0,
+        controller: web.0.clone(),
+        queue,
+        presses: RefCell::default(),
+        loaded: Cell::default(),
+        reveal_pending: Cell::default(),
+        notices: Default::default(),
+    });
+    VIEWS.with(|views| views.borrow_mut().insert(window.handle(), view));
+}
+
 // contract: platform.windows.webview.identity-is-the-controller
 #[test]
 fn the_identity_of_a_web_view_is_its_controller() {
