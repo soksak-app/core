@@ -263,7 +263,12 @@ impl Platform for Linux {
     /// is field 22 of `stat`, the clock ticks from the boot, added to the boot time; a process that started later than
     /// `published` received the pid after the publisher ended. The field counts whole ticks, so a process that started in
     /// the tick of the publication counts as started before it: a service publishes within milliseconds of its start, while a
-    /// pid reused in that tick needs the publisher to end and the pid to return within it.
+    /// pid reused in that tick needs the publisher to end and the pid to return within it. The kernel stamps the modification
+    /// time of a file with its coarse clock, which holds the time of its last update by the timer interrupt, so `published`
+    /// lies before the write by up to one interval of that clock (the resolution of CLOCK_REALTIME_COARSE, 4 ms at 250 Hz) and
+    /// by more when the interrupt is late (4.48 ms under full CPU load). The start therefore counts as not later than the
+    /// publication while it is not later than `published` plus one clock tick of the start time, the same tick in which a
+    /// reused pid needs the publisher to end and the pid to return.
     fn service_process_exists(
         &self,
         pid: u32,
@@ -340,13 +345,14 @@ impl Platform for Linux {
             ));
         }
         let per_second = per_second as u64;
+        let tick = std::time::Duration::from_nanos(1_000_000_000 / per_second);
         let started = boot_time(pid)?
             + std::time::Duration::from_secs(ticks / per_second)
             + std::time::Duration::from_nanos((ticks % per_second) * 1_000_000_000 / per_second);
         let ended = matches!(fields[0], "Z" | "X" | "x") || flags & PF_EXITING != 0;
         // SAFETY: geteuid reads the effective user of this process.
         let user = u64::from(unsafe { libc::geteuid() });
-        Ok(owner == user && !ended && started <= published)
+        Ok(owner == user && !ended && started <= published + tick)
     }
 
     /// Waits on a pidfd of the process, which poll reports readable when the process ends, also while it stays a zombie, so

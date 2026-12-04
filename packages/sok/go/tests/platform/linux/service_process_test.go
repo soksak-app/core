@@ -110,6 +110,42 @@ func TestAProcessThatStartedAfterThePublicationIsNotThePublisher(t *testing.T) {
 	}
 }
 
+// A service publishes its endpoint at once after its start, and the modification time of the endpoint file is its publication.
+// The kernel stamps a file with its coarse clock, which holds the time of its last update by the timer interrupt, so the stamp of a
+// file written in the clock tick of the start can lie before the start that the process table records. Each of the publications that follow a
+// start at once names its process.
+func TestAnEndpointWrittenAtOnceAfterTheStartNamesItsProcess(t *testing.T) {
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatalf("platform failed: %v", err)
+	}
+	endpoint := t.TempDir() + "/endpoint.json"
+	for round := 0; round < 200; round++ {
+		sleep := exec.Command("sleep", "30")
+		if err := sleep.Start(); err != nil {
+			t.Fatalf("start sleep failed: %v", err)
+		}
+		pid := sleep.Process.Pid
+		if err := os.WriteFile(endpoint, []byte(strconv.Itoa(pid)), 0o600); err != nil {
+			stopSleep(t, sleep)
+			t.Fatal(err)
+		}
+		info, err := os.Stat(endpoint)
+		if err != nil {
+			stopSleep(t, sleep)
+			t.Fatal(err)
+		}
+		exists, err := current.ServiceProcessExists(pid, info.ModTime())
+		stopSleep(t, sleep)
+		if err != nil {
+			t.Fatalf("inspect process %d: %v", pid, err)
+		}
+		if !exists {
+			t.Fatalf("round %d: process %d wrote its endpoint at %s after its start, so it is the publisher", round, pid, info.ModTime().Format(time.RFC3339Nano))
+		}
+	}
+}
+
 // A pid that no process has names no publisher.
 func TestAPIDWithoutAProcessIsNotThePublisher(t *testing.T) {
 	current, err := platform.Current()
