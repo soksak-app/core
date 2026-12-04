@@ -592,8 +592,8 @@ func extract(data []byte, target string) (err error) {
 	return nil
 }
 
-// installRelease verifies the release and extracts it into a version folder that does not exist yet.
-func installRelease(where string, release Release, target string) error {
+// installRelease verifies the sidecar release of platform and extracts it into a version folder that does not exist yet.
+func installRelease(where string, release Release, platform, target string) error {
 	if _, err := os.Stat(target); err == nil {
 		return nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -603,7 +603,7 @@ func installRelease(where string, release Release, target string) error {
 	if err != nil {
 		return err
 	}
-	if err := checkSidecarRelease(data); err != nil {
+	if err := checkSidecarRelease(data, platform); err != nil {
 		return fmt.Errorf("%s: %w", where, err)
 	}
 	if err := extract(data, target); err != nil {
@@ -711,7 +711,7 @@ func installPlugin(configDir, id, core, platform string, update bool, running Ru
 		}
 		folder := filepath.Join(configDir, installed.Path)
 		_, statErr := os.Stat(folder)
-		if err := installRelease("sidecar "+sidecar.Name+" "+sidecar.Version+" "+platform, sidecar.Release, folder); err != nil {
+		if err := installRelease("sidecar "+sidecar.Name+" "+sidecar.Version+" "+platform, sidecar.Release, platform, folder); err != nil {
 			return nil, err
 		}
 		if errors.Is(statErr, fs.ErrNotExist) {

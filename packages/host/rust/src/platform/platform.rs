@@ -1612,9 +1612,6 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts, and call
     /// `join_process_group` right after the start.
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String>;
-    /// The file that the system starts for the declared executable path of a sidecar: the path itself on macOS and Linux, and
-    /// the path with `.exe` appended on Windows (docs/spec/sidecars.md#executable-file).
-    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf;
     /// Completes the group of the started child of `new_process_group`. On Windows the group is a job object, which the
     /// standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
     /// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group,

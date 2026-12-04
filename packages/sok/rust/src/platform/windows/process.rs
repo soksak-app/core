@@ -369,6 +369,16 @@ impl Platform for Windows {
         Windows::config_dir()
     }
 
+    /// The declared path with `.exe` appended, the name that cargo and go build give an executable for Windows. The file is
+    /// named here, because os/exec of Go tries each extension of PATHEXT for a path without one and so also starts a batch file
+    /// of that name through cmd.exe, while the standard library of Rust tries only `.exe`; both hosts and both sok programs
+    /// start the same file (docs/spec/sidecars.md#executable-file).
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        let mut file = declared.as_os_str().to_owned();
+        file.push(".exe");
+        file.into()
+    }
+
     /// The name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of PATHEXT in its
     /// order, which the command processor tries in each folder of PATH.
     fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {

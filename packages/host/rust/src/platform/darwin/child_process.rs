@@ -4,12 +4,6 @@
 use std::io::Read;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 
-/// The declared path itself: macOS and Linux start an executable by its name without an extension
-/// (docs/spec/sidecars.md#executable-file).
-pub fn program_file(declared: &std::path::Path) -> std::path::PathBuf {
-    declared.to_path_buf()
-}
-
 /// Makes command the leader of a new process group.
 pub fn new_process_group(command: &mut std::process::Command) {
     use std::os::unix::process::CommandExt;

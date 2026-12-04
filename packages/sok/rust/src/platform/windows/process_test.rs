@@ -40,3 +40,47 @@ fn a_pathext_that_is_no_unicode_text_is_an_error() {
         "{refused}"
     );
 }
+
+// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
+#[test]
+fn a_declared_executable_starts_its_exe_file() {
+    use crate::platform::Platform;
+    let folder = tempfile::tempdir().expect("a test folder");
+    std::fs::copy(
+        std::env::current_exe().expect("the test program"),
+        folder.path().join("declared.exe"),
+    )
+    .expect("copy the test program");
+    let declared = folder.path().join("declared");
+    let file = super::Windows.program_file(&declared);
+    assert_eq!(file, folder.path().join("declared.exe"));
+    // The copy of this test program lists its tests and ends with exit status 0.
+    let output = std::process::Command::new(&file)
+        .arg("--list")
+        .output()
+        .unwrap_or_else(|error| panic!("start {}: {error}", file.display()));
+    assert!(output.status.success(), "{output:?}");
+}
+
+// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
+#[test]
+fn a_declared_executable_does_not_start_a_batch_file_of_its_name() {
+    use crate::platform::Platform;
+    let folder = tempfile::tempdir().expect("a test folder");
+    std::fs::write(folder.path().join("declared.cmd"), "@echo running\r\n").expect("a batch file");
+    let file = super::Windows.program_file(&folder.path().join("declared"));
+    match std::process::Command::new(file).spawn() {
+        Ok(mut child) => {
+            let ended = child.kill();
+            panic!(
+                "the batch file started (end: {ended:?}, wait: {:?}), want no start",
+                child.wait()
+            );
+        }
+        Err(error) => assert_eq!(
+            error.kind(),
+            std::io::ErrorKind::NotFound,
+            "the start failed with {error}, want a missing declared.exe"
+        ),
+    }
+}

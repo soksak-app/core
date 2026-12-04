@@ -3,6 +3,11 @@
 package windows
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -36,5 +41,43 @@ func TestAPathextThatIsNoUnicodeTextIsAnError(t *testing.T) {
 	}
 	if _, err := programExtensionsOf([]uint16{'.', 0xD800}); err == nil || !strings.HasPrefix(err.Error(), "PATHEXT holds no Unicode text") {
 		t.Fatalf("error %v, want that PATHEXT holds no Unicode text", err)
+	}
+}
+
+// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
+func TestADeclaredExecutableStartsItsExeFile(t *testing.T) {
+	folder := t.TempDir()
+	program, err := os.ReadFile(os.Args[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "declared.exe"), program, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	declared := filepath.Join(folder, "declared")
+	file := (windows{}).ProgramFile(declared)
+	if file != declared+".exe" {
+		t.Fatalf("the program file of %s is %s, want the .exe file", declared, file)
+	}
+	// The copy of this test program runs no test and ends with exit status 0.
+	if output, err := exec.Command(file, "-test.run=^$").CombinedOutput(); err != nil {
+		t.Fatalf("start %s: %v: %s", file, err, output)
+	}
+}
+
+// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
+func TestADeclaredExecutableDoesNotStartABatchFileOfItsName(t *testing.T) {
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "declared.cmd"), []byte("@echo running\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command((windows{}).ProgramFile(filepath.Join(folder, "declared")))
+	err := command.Start()
+	if err == nil {
+		ended := command.Process.Kill()
+		t.Fatalf("the batch file started (end: %v, wait: %v), want no start", ended, command.Wait())
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("the start failed with %v, want a missing declared.exe", err)
 	}
 }

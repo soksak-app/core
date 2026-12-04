@@ -43,6 +43,10 @@ pub trait Platform {
     /// PATHEXT in order, as the command processor searches.
     /// A PATHEXT that is no Unicode text is an error, because no list of extensions can be read from it.
     fn program_file_names(&self, name: &str) -> Result<Vec<String>, String>;
+    /// The file that the system starts for a declared executable path of a sidecar: the path itself on macOS and Linux, and
+    /// the path with `.exe` appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
+    /// `sok debug replay` starts a replay executable through it.
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf;
     /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
     /// named sok there; None for a path without a file name of UTF-8. A PATHEXT that is no Unicode text is an error.
     fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String>;

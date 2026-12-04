@@ -43,12 +43,6 @@ func consoleProcesses() []uint32 {
 	}
 }
 
-// ProgramFile is the declared path with ".exe" appended, the name that go build and cargo give an executable for Windows. The
-// host names the file itself, because os/exec tries each extension of PATHEXT for a path without one and so also starts a
-// batch file of that name through cmd.exe, while the Rust standard library tries only ".exe"
-// (docs/spec/sidecars.md#executable-file).
-func (implementation) ProgramFile(declared string) string { return declared + ".exe" }
-
 // NewProcessGroup makes command start suspended as the leader of a new console process group, without a console window of its own
 // when the host has no console, so JoinProcessGroup can assign it to its job before it runs.
 func (implementation) NewProcessGroup(command *exec.Cmd) error {

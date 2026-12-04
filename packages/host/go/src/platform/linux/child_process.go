@@ -15,10 +15,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// ProgramFile is the declared path itself: macOS and Linux start an executable by its name without an extension
-// (docs/spec/sidecars.md#executable-file).
-func (implementation) ProgramFile(declared string) string { return declared }
-
 // NewProcessGroup makes command the leader of a new process group with setpgid.
 func (implementation) NewProcessGroup(command *exec.Cmd) error {
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}

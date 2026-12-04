@@ -2411,6 +2411,9 @@ impl<O: Owner> Sidecars<O> {
                 sidecar.executable
             )
         })?;
+        // The path names the program without the extension of Windows (docs/spec/sidecars.md#executable-file).
+        soksak_sok::check_declared_executable("executable", &sidecar.executable)
+            .map_err(|error| format!("{path}: {error}"))?;
         let basename = file.to_string_lossy().into_owned();
         if persistent && let Some(other) = basenames.get(&basename) {
             return Err(format!(
@@ -4640,7 +4643,8 @@ impl<O: Owner> Core<O> {
             return Err(NO_LIVE_SERVICE.to_string());
         }
         let mut threads: Vec<Thread> = Vec::new();
-        let mut command = Command::new(current()?.program_file(&program));
+        // The file of the declared path is the file of the system (docs/spec/sidecars.md#executable-file).
+        let mut command = Command::new(soksak_sok::platform::current()?.program_file(&program));
         // The host has the folder `logs` of its configuration directory, where a sidecar writes its event file
         // (docs/spec/sidecars.md#log).
         command
@@ -4873,7 +4877,8 @@ impl<O: Owner> Core<O> {
                     &crate::application_log::service_log_path(config, basename),
                 )
                 .map_err(|error| format!("sidecar {name}: service log: {error}"))?;
-                let mut command = Command::new(current()?.program_file(program));
+                let mut command =
+                    Command::new(soksak_sok::platform::current()?.program_file(program));
                 sidecar_environment(
                     &mut command,
                     config,

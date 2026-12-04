@@ -757,15 +757,20 @@ fn extract_into(data: &[u8], temp: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Verifies a release and unpacks it into a version folder that does not exist yet.
-fn install_release(at: &str, release: &Release, target: &Path) -> Result<(), String> {
+/// Verifies the sidecar release of platform and unpacks it into a version folder that does not exist yet.
+fn install_release(
+    at: &str,
+    release: &Release,
+    platform: &str,
+    target: &Path,
+) -> Result<(), String> {
     match std::fs::metadata(target) {
         Ok(_) => return Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(crate::files::file_error(at, &error)),
     }
     let data = read_release(at, release)?;
-    check_sidecar_release(&data).map_err(|error| format!("{at}: {error}"))?;
+    check_sidecar_release(&data, platform).map_err(|error| format!("{at}: {error}"))?;
     extract(&data, target).map_err(|error| format!("{at}: {error}"))
 }
 
@@ -913,6 +918,7 @@ fn install_plugin_unless(
             install_release(
                 &format!("sidecar {} {} {platform}", sidecar.name, sidecar.version),
                 &sidecar.release,
+                platform,
                 &folder,
             )?;
             if absent {

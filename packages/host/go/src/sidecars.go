@@ -693,6 +693,10 @@ func (c *Sidecars) checkDeclaration(item SidecarDeclaration, basenames map[strin
 	if sidecar.Executable == "" || path.IsAbs(sidecar.Executable) || strings.Contains("/"+sidecar.Executable+"/", "/../") {
 		return checkedDeclaration{}, fmt.Errorf("%s: executable %s is not a path inside the package", file, sidecar.Executable)
 	}
+	// The path names the program without the extension of Windows (docs/spec/sidecars.md#executable-file).
+	if err := sok.CheckDeclaredExecutable("executable", sidecar.Executable); err != nil {
+		return checkedDeclaration{}, fmt.Errorf("%s: %w", file, err)
+	}
 	if sidecar.Processes != nil && !*sidecar.Processes {
 		return checkedDeclaration{}, fmt.Errorf("%s: processes must be true when it is present", file)
 	}
@@ -2255,7 +2259,12 @@ func (c *Sidecars) launch(name string, lost *revival, attach bool) (*sidecar, er
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
-	cmd := exec.Command(current.ProgramFile(program), arguments...)
+	// The file of the declared path is the file of the system (docs/spec/sidecars.md#executable-file).
+	system, err := sokplatform.Current()
+	if err != nil {
+		return nil, fmt.Errorf("sidecar %s: %w", name, err)
+	}
+	cmd := exec.Command(system.ProgramFile(program), arguments...)
 	if cmd.Env, err = c.environment(); err != nil {
 		return nil, fmt.Errorf("sidecar %s: %w", name, err)
 	}
@@ -2572,7 +2581,11 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 				return nil, errRestartLimit
 			}
 		}
-		cmd = exec.Command(current.ProgramFile(program), "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
+		system, err := sokplatform.Current()
+		if err != nil {
+			return nil, fmt.Errorf("sidecar %s: %w", name, err)
+		}
+		cmd = exec.Command(system.ProgramFile(program), "--service-dir", serviceDir, "--log-dir", filepath.Join(c.configDir, "logs"))
 		if cmd.Env, err = c.environment(); err != nil {
 			return nil, fmt.Errorf("sidecar %s: %w", name, err)
 		}

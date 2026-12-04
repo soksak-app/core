@@ -4,12 +4,9 @@ package windows
 
 import (
 	"bufio"
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -232,62 +229,5 @@ func TestANewSessionStartsDetachedInAGroupOfItsOwn(t *testing.T) {
 	want := uint32(windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS)
 	if command.SysProcAttr == nil || command.SysProcAttr.CreationFlags != want {
 		t.Fatalf("the creation flags are %+v, want %#x", command.SysProcAttr, want)
-	}
-}
-
-// copyFile copies the file source to target.
-func copyFile(t *testing.T, source, target string) {
-	t.Helper()
-	data, err := os.ReadFile(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(target, data, 0o755); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
-func TestADeclaredExecutableStartsItsExeFile(t *testing.T) {
-	folder := t.TempDir()
-	copyFile(t, os.Args[0], filepath.Join(folder, "declared.exe"))
-	declared := filepath.Join(folder, "declared")
-	if file := (implementation{}).ProgramFile(declared); file != declared+".exe" {
-		t.Fatalf("the program file of %s is %s, want the .exe file", declared, file)
-	}
-	command := exec.Command((implementation{}).ProgramFile(declared), "-test.run=^TestGroupChild$")
-	command.Env = append(os.Environ(), groupChildRole+"=member")
-	output, err := command.StdoutPipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := command.Start(); err != nil {
-		t.Fatalf("start %s: %v", declared, err)
-	}
-	line, err := bufio.NewReader(output).ReadString('\n')
-	ended := command.Process.Kill()
-	waited := command.Wait()
-	if err != nil || strings.TrimSpace(line) != "running" {
-		t.Fatalf("the started file wrote %q (%v), want running", line, err)
-	}
-	if ended != nil {
-		t.Fatalf("end: %v (wait: %v)", ended, waited)
-	}
-}
-
-// contract: platform.windows.sidecar.declared-executable-is-its-exe-file
-func TestADeclaredExecutableDoesNotStartABatchFileOfItsName(t *testing.T) {
-	folder := t.TempDir()
-	if err := os.WriteFile(filepath.Join(folder, "declared.cmd"), []byte("@echo running\r\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	command := exec.Command((implementation{}).ProgramFile(filepath.Join(folder, "declared")))
-	err := command.Start()
-	if err == nil {
-		ended := command.Process.Kill()
-		t.Fatalf("the batch file started (end: %v, wait: %v), want no start", ended, command.Wait())
-	}
-	if !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("the start failed with %v, want a missing declared.exe", err)
 	}
 }

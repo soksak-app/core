@@ -50,6 +50,10 @@ type Platform interface {
 	// extension of PATHEXT in order, as the command processor searches.
 	// A PATHEXT that is no Unicode text is an error.
 	ProgramFileNames(name string) ([]string, error)
+	// ProgramFile is the file that the system starts for a declared executable path of a sidecar: the path itself on macOS and
+	// Linux, and the path with ".exe" appended on Windows (docs/spec/sidecars.md#executable-file). The hosts start a sidecar and
+	// sok debug replay starts a replay executable through it.
+	ProgramFile(declared string) string
 	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
 	// sok.exe is named sok there.
 	// A PATHEXT that is no Unicode text is an error.

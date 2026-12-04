@@ -304,6 +304,10 @@ func (darwin) ProgramName(path string) (string, error) {
 	return filepath.Base(path), nil
 }
 
+// ProgramFile is the declared path itself: macOS and Linux start an executable by its name without an extension
+// (docs/spec/sidecars.md#executable-file).
+func (darwin) ProgramFile(declared string) string { return declared }
+
 // ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
 func (darwin) ProgramFileNames(name string) ([]string, error) {
 	return []string{name}, nil

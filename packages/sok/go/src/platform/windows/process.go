@@ -492,6 +492,11 @@ func (windows) ProgramName(path string) (string, error) {
 	return base, nil
 }
 
+// ProgramFile is the declared path with ".exe" appended, the name that go build and cargo give an executable for Windows. The
+// file is named here, because os/exec tries each extension of PATHEXT for a path without one and so also starts a batch file of
+// that name through cmd.exe, while the standard library of Rust tries only ".exe" (docs/spec/sidecars.md#executable-file).
+func (windows) ProgramFile(declared string) string { return declared + ".exe" }
+
 // ProgramFileNames is the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
 // PATHEXT in its order, which the command processor tries in each folder of PATH.
 func (windows) ProgramFileNames(name string) ([]string, error) {

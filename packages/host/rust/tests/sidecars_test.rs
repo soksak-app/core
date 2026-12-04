@@ -641,6 +641,20 @@ fn an_absolute_executable_is_not_declared() {
     );
 }
 
+// contract: sidecars.declaration.rejects-exe-executable
+#[test]
+fn an_executable_with_the_extension_exe_is_not_declared() {
+    let config = folder::Folder::new();
+    let error = refusal(
+        r#"{"executable":"build/echo.EXE","displayName":"soksak://sidecar/probe","protocol":1}"#,
+        config.path(),
+    );
+    assert!(
+        error.ends_with("executable build/echo.EXE names the extension .exe, which Windows adds"),
+        "{error}"
+    );
+}
+
 // contract: sidecars.declaration.persistent-requires-config-directory
 #[test]
 fn persistent_transport_requires_a_config_directory() {

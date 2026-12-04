@@ -1552,6 +1552,12 @@ function validateEventsPath(where, events) {
   }
 }
 
+// A declared executable path names the program without the extension of Windows, which the file of the path on Windows adds
+// (docs/spec/sidecars.md#executable-file).
+function checkDeclaredExecutable(field, path) {
+  if (path.toLowerCase().endsWith(".exe")) throw new Error(`sidecar.json: ${field} ${path} names the extension .exe, which Windows adds`);
+}
+
 export function validateSidecar(sidecar) {
   if (!isObject(sidecar)) throw new Error("sidecar.json: expected an object");
   // The host read operations are removed with the plugin host that read them (docs/spec/sidecars.md#messages).
@@ -1571,6 +1577,7 @@ export function validateSidecar(sidecar) {
   if (!isText(executable) || executable.startsWith("/") || executable.split("/").includes("..")) {
     throw new Error("sidecar.json: executable must be a path inside the package");
   }
+  checkDeclaredExecutable("executable", executable);
   if (sidecar.protocol !== 1) throw new Error("sidecar.json: protocol must be 1");
   if (sidecar.transport !== undefined && sidecar.transport !== "persistent") {
     throw new Error("sidecar.json: transport must be persistent");
@@ -1586,6 +1593,7 @@ export function validateSidecar(sidecar) {
     if (!isText(path) || path.startsWith("/") || path.split("/").includes("..")) {
       throw new Error("sidecar.json replay: executable must be a path inside the package");
     }
+    checkDeclaredExecutable("replay.executable", path);
     // The kind of a replay input is the sidecar's choice of event name (docs/spec/replay.md#records), so the sidecar names it.
     if (!isObject(replay.inputs)) throw new Error("sidecar.json replay: inputs must be an object that names the event of each kind");
     only("sidecar.json replay inputs", replay.inputs, REPLAY_KINDS);
@@ -1600,7 +1608,7 @@ export function validateSidecar(sidecar) {
     if (!Array.isArray(sidecar.helpers)) throw new Error("sidecar.json: helpers must be an array");
     // The host looks for the executable by file name, so one sidecar cannot require the same name twice.
     const names = new Set([executable.split("/").pop()]);
-    for (const helper of sidecar.helpers) {
+    for (const [index, helper] of sidecar.helpers.entries()) {
       if (!isObject(helper)) throw new Error("sidecar.json helpers: expected an object");
       only("sidecar.json helpers", helper, ["name", "executable"]);
       if (!isText(helper.name) || !PACKAGE.test(helper.name)) {
@@ -1610,6 +1618,7 @@ export function validateSidecar(sidecar) {
       if (!isText(path) || path.startsWith("/") || path.split("/").includes("..")) {
         throw new Error("sidecar.json helpers: executable must be a path inside the helper folder");
       }
+      checkDeclaredExecutable(`helpers[${index}].executable`, path);
       const file = path.split("/").pop();
       if (names.has(file)) throw new Error(`sidecar.json helpers: ${file} is declared twice`);
       names.add(file);

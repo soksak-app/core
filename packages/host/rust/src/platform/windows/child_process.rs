@@ -76,16 +76,6 @@ fn console_processes() -> Vec<u32> {
     }
 }
 
-/// The declared path with `.exe` appended, the name that cargo and go build give an executable for Windows. The host names the
-/// file itself, because the Go host would start it through os/exec, which tries each extension of PATHEXT for a path without
-/// one and so also starts a batch file of that name through cmd.exe, while the standard library of Rust tries only `.exe`; both
-/// hosts start the same file (docs/spec/sidecars.md#executable-file).
-pub fn program_file(declared: &std::path::Path) -> std::path::PathBuf {
-    let mut file = declared.as_os_str().to_owned();
-    file.push(".exe");
-    file.into()
-}
-
 /// Makes command start suspended as the leader of a new console process group, without a console window of its own when the
 /// host has no console, so `join_process_group` can assign it to its job before it runs.
 pub fn new_process_group(command: &mut std::process::Command) {

@@ -37,6 +37,12 @@ impl Platform for Linux {
         Linux::config_dir()
     }
 
+    /// The declared path itself: macOS and Linux start an executable by its name without an extension
+    /// (docs/spec/sidecars.md#executable-file).
+    fn program_file(&self, declared: &std::path::Path) -> std::path::PathBuf {
+        declared.to_path_buf()
+    }
+
     /// The name alone: a program file of Unix has no extension of its kind.
     fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
         Ok(vec![name.to_string()])
