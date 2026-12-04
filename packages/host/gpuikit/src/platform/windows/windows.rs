@@ -1,18 +1,26 @@
 //! The Windows implementation of the platform interface of the GPUI framework adapter: GPUI on its Windows backend, whose
-//! message loop of the main thread also runs the WebView2 controllers of the wry web views, and the window operations on the
-//! HWND of a GPUI window, which is the window of this implementation. The operations that this implementation does not
+//! message loop of the main thread also runs the WebView2 controllers of the wry web views, the window operations on the
+//! HWND of a GPUI window, which is the window of this implementation, and the wry web views, WebView2 controllers in container
+//! windows that wry creates as children of that HWND; the window that the host library reads is the container of the main web
+//! view. The operations that this implementation does not
 //! implement return `<operation> is not implemented on windows` from unsupported.rs.
 
+use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::{Mutex, OnceLock};
 
 use ::windows::Win32::Foundation::HWND;
+use ::windows::core::Interface as _;
 use gpui_kit as gpui;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
-use soksak_host::framework::{AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview};
+use soksak_host::framework::{
+    AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
+};
 use soksak_host::menu::Menu;
-use wry::WebView;
+use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
+use wry::{Rect, WebView, WebViewBuilderExtWindows as _, WebViewExtWindows as _};
 
 use super::{Platform, WindowListener};
 
@@ -69,6 +77,182 @@ pub fn parent_window(window: &gpui::Window) -> Result<ParentWindow, String> {
         return Err("the GPUI window is not a Win32 window".to_string());
     };
     Ok(ParentWindow(HWND(handle.hwnd.get() as *mut c_void)))
+}
+
+// The web views.
+
+/// Builds the web view of builder as a child of parent at bounds. WebView2 places the controller of the web view in the client
+/// area of its parent window, above the drawing of GPUI, whose DirectComposition target is not topmost.
+pub fn build_child(
+    builder: wry::WebViewBuilder<'_>,
+    parent: &ParentWindow,
+    bounds: Rect,
+) -> Result<WebView, String> {
+    builder
+        .with_bounds(bounds)
+        .build_as_child(parent)
+        .map_err(|error| error.to_string())
+}
+
+/// The window of each web view of the host and whether the web view follows the size of its window.
+struct Placement {
+    window: usize,
+    auto_resize: bool,
+}
+
+static PLACEMENTS: OnceLock<Mutex<HashMap<usize, Placement>>> = OnceLock::new();
+
+/// The windows whose resize places the web views that follow their size.
+static FOLLOWED: OnceLock<Mutex<HashSet<usize>>> = OnceLock::new();
+
+fn placements() -> std::sync::MutexGuard<'static, HashMap<usize, Placement>> {
+    crate::frontend::locked(
+        PLACEMENTS.get_or_init(Default::default),
+        "web view placements",
+    )
+}
+
+/// Records view as a web view of the host in window.
+pub fn place(view: *mut WebView, window: *mut c_void) {
+    placements().insert(
+        view as usize,
+        Placement {
+            window: window as usize,
+            auto_resize: false,
+        },
+    );
+}
+
+/// Sets whether view follows the size of its window. The first web view of a window that follows its size observes the window,
+/// whose resize then places every such web view over its whole client area.
+pub fn set_auto_resize(view: *mut WebView, auto_resize: bool) -> Result<(), String> {
+    let window = {
+        let mut placements = placements();
+        let placement = placements
+            .get_mut(&(view as usize))
+            .ok_or("the web view is not a web view of the host")?;
+        placement.auto_resize = auto_resize;
+        placement.window
+    };
+    if !auto_resize {
+        return Ok(());
+    }
+    let mut followed =
+        crate::frontend::locked(FOLLOWED.get_or_init(Default::default), "followed windows");
+    if !followed.insert(window) {
+        return Ok(());
+    }
+    let observed = window::observe(
+        window as *mut c_void,
+        Box::new(move |event| window_changed(window, event)),
+    );
+    if observed.is_err() {
+        followed.remove(&window);
+    }
+    observed
+}
+
+/// The bounds of a web view at position with size, in logical pixels.
+fn logical_bounds(position: LogicalPosition, size: LogicalSize) -> Rect {
+    Rect {
+        position: wry::dpi::Position::Logical(wry::dpi::LogicalPosition::new(
+            position.x, position.y,
+        )),
+        size: wry::dpi::Size::Logical(wry::dpi::LogicalSize::new(size.width, size.height)),
+    }
+}
+
+/// Places the web views of window that follow its size over its whole client area after it changed, and forgets the window
+/// when it closes.
+fn window_changed(window: usize, event: &WindowEvent) {
+    if *event == WindowEvent::Destroyed {
+        crate::frontend::locked(FOLLOWED.get_or_init(Default::default), "followed windows")
+            .remove(&window);
+        return;
+    }
+    if *event != WindowEvent::Resized {
+        return;
+    }
+    let size = match window::size(window as *mut c_void) {
+        Ok(size) => size,
+        Err(error) => {
+            soksak_host::application_log::log_error("web view resize", error);
+            return;
+        }
+    };
+    let views: Vec<usize> = placements()
+        .iter()
+        .filter(|(_, placement)| placement.window == window && placement.auto_resize)
+        .map(|(view, _)| *view)
+        .collect();
+    for view in views {
+        let bounds = logical_bounds(LogicalPosition::new(0.0, 0.0), size);
+        if let Err(error) = unsafe { (*(view as *mut WebView)).set_bounds(bounds) } {
+            soksak_host::application_log::log_error("web view resize", error.to_string());
+        }
+    }
+}
+
+fn window_of(view: *mut WebView) -> Result<*mut c_void, String> {
+    placements()
+        .get(&(view as usize))
+        .map(|placement| placement.window as *mut c_void)
+        .ok_or_else(|| "the web view is not a web view of the host".to_string())
+}
+
+/// Builds a web view of the host as a child of window at bounds. WebView2 registers the schemes of the host for each web view,
+/// so every web view takes them; a child web view takes the environment of the main web view of its window, which holds the
+/// browser process and the user data folder, as the configuration of the main web view holds them on macOS.
+fn build_webview(
+    window: *mut c_void,
+    app: AppHandle,
+    label: &str,
+    url: String,
+    background: Option<Color>,
+    bounds: Rect,
+    environment: Option<ICoreWebView2Environment>,
+) -> Result<*mut WebView, String> {
+    let mut base = crate::frontend::with_schemes(wry::WebViewBuilder::new(), app.clone());
+    if let Some(environment) = environment {
+        base = base.with_environment(environment);
+    }
+    let view = build_child(
+        crate::frontend::webview_builder(base, app, label, url, background),
+        &ParentWindow(HWND(window)),
+        bounds,
+    )
+    .map_err(|error| format!("webview {label}: {error}"))?;
+    let view = Box::into_raw(Box::new(view));
+    place(view, window);
+    Ok(view)
+}
+
+/// The ICoreWebView2, the ICoreWebView2Controller and the parent HWND of the controller of a web view, as the Tauri adapter
+/// gives them. wry creates that parent as a container child window of the GPUI window, so the window of a web view is its
+/// container, as the window of a web view on Linux is the GtkWindow of its container, and the Windows host library derives the
+/// same window from the controller when it registers the input of the web view.
+pub fn webview_handles(view: &WebView) -> Result<PlatformWebview, String> {
+    let controller = view.controller();
+    let mut parent = HWND::default();
+    // SAFETY: the controller is valid while the web view lives, and parent is valid for one write.
+    unsafe { controller.ParentWindow(&mut parent) }
+        .map_err(|error| format!("the web view has no parent window: {error}"))?;
+    // The pointers are borrowed: the wry web view holds its controller and its ICoreWebView2 until it is dropped.
+    Ok(PlatformWebview {
+        webview: view.webview().as_raw(),
+        controller: controller.as_raw(),
+        window: parent.0,
+    })
+}
+
+/// Registers the ICoreWebView2 of view as the main web view of its window in the host library.
+fn register_main(view: &WebView) -> Result<(), String> {
+    let handles = webview_handles(view)?;
+    soksak_host::platform::current()
+        .and_then(|platform| {
+            platform.set_main_webview(handles.window as usize, handles.webview as usize)
+        })
+        .map_err(|error| format!("main webview: {error}"))
 }
 
 impl Platform for Windows {
@@ -155,37 +339,68 @@ impl Platform for Windows {
 
     fn main_webview(
         &self,
-        _window: &gpui::Window,
+        window: &gpui::Window,
         app: AppHandle,
         label: &str,
         background: Option<Color>,
     ) -> Result<*mut WebView, String> {
-        unsupported::main_webview(app, label, background)
+        let window = parent_window(window)?.window();
+        let size = window::size(window)?;
+        let view = build_webview(
+            window,
+            app,
+            label,
+            format!("{}/", crate::PAGE_APP_ORIGIN),
+            background,
+            logical_bounds(LogicalPosition::new(0.0, 0.0), size),
+            None,
+        )?;
+        if let Err(error) = register_main(unsafe { &*view }) {
+            self.close_webview(view);
+            return Err(error);
+        }
+        Ok(view)
     }
 
     fn add_child(
         &self,
         main: *mut WebView,
-        _label: String,
-        _url: url::Url,
-        _background: Option<Color>,
-        _focused: bool,
-        _position: LogicalPosition,
-        _size: LogicalSize,
+        label: String,
+        url: url::Url,
+        background: Option<Color>,
+        focused: bool,
+        position: LogicalPosition,
+        size: LogicalSize,
     ) -> Result<*mut WebView, String> {
-        unsupported::add_child(main)
+        let window = window_of(main)?;
+        let view = build_webview(
+            window,
+            crate::app(),
+            &label,
+            url.to_string(),
+            background,
+            logical_bounds(position, size),
+            Some(unsafe { (*main).environment() }),
+        )?;
+        if focused {
+            unsafe { (*view).focus() }
+                .map_err(|error| format!("webview {label}: focus: {error}"))?;
+        }
+        Ok(view)
     }
 
     fn close_webview(&self, view: *mut WebView) {
+        placements().remove(&(view as usize));
         drop(unsafe { Box::from_raw(view) });
     }
 
     fn platform_webview(&self, view: *mut WebView) -> Result<PlatformWebview, String> {
-        unsupported::platform_webview(view)
+        window_of(view)?;
+        webview_handles(unsafe { &*view })
     }
 
     fn set_webview_auto_resize(&self, view: *mut WebView, auto_resize: bool) -> Result<(), String> {
-        unsupported::set_webview_auto_resize(view, auto_resize)
+        set_auto_resize(view, auto_resize)
     }
 
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String> {
