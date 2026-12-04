@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-54: Rust host와 Go host의 grant test가 설정의 폴더를 JSON string으로 `settings.json`에 적으므로 Windows 경로도 유효한 JSON이 된다.
 - F1798-90-2-53: Rust host와 Go host가 parent가 없는 것으로 파일 시스템의 root를 판정해 그 sidecar grant를 거부한다. 그래서 Windows에서 문자로 이름한 각 volume(`D:\`), UNC share(`\\server\share\`), GUID로 이름한 volume의 root가 macOS와 Linux의 `/`처럼 거부된다.
 - F1798-90-2-52: Windows에서 Rust host와 Rust sok가 `dunce::canonicalize`로 파일의 실제 경로를 표준 library의 extended-length 형식 `\\?\D:\...`가 아니라 Go host가 주는 일반 형식 `D:\...`로 준다. 그래서 `endpoint.json`의 executable이 창 검사가 읽는 대로 실행 중인 application을 이름한다. `make check-real-paths`는 `packages/`의 Rust source와 test에서 표준 library의 canonicalize마다 실패한다.
 - F1798-90-3-5: Windows에서 Tauri와 gpuikit 애플리케이션의 main page는 시작 문서를 `http://soksak.core.localhost/start.json`으로 가져온다. WebView2는 scheme `soksak`의 cross-origin 요청을 거절하고(`CorsDisabledScheme`) wry는 custom protocol `<scheme>://<rest>`를 `http://<scheme>.<rest>`로 제공하기 때문이다. handler는 host `<owner>.localhost`에서 owner를 읽고, 시작 문서는 `tauri://localhost`와 `app://localhost` 대신 그 system의 page origin, Windows에서 `http://tauri.localhost`와 `http://app.localhost`를 허용한다. system마다 시작 module은 애플리케이션의 `runtime/platform/<os>/start.js`에 있고, staging은 자기 system의 module을 `runtime/start.js`에 둔다. wry와 Tauri는 바꾸지 않았다. 전에는 Windows에서 Tauri 애플리케이션의 창이 비어 있었다.

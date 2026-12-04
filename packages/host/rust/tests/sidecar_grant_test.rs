@@ -60,11 +60,14 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
     let folder = tempfile::tempdir().unwrap();
     let folder_text = folder.path().display().to_string();
     let missing = folder.path().join("missing").display().to_string();
+    // A value of settings.json is JSON text, which writes each backslash of a Windows path as an escape.
+    let folder_value = serde_json::to_string(&folder_text).unwrap();
+    let missing_value = serde_json::to_string(&missing).unwrap();
     let long = format!("\"/{}\"", "a".repeat(2048));
     let cases: [(&str, &str, &str, &str); 11] = [
         (
             "undeclared key",
-            &format!("\"{folder_text}\""),
+            &folder_value,
             "nothere",
             "plugin tty grant nothere: not declared",
         ),
@@ -100,7 +103,7 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
         ),
         (
             "missing folder",
-            &format!("\"{missing}\""),
+            &missing_value,
             "assets",
             &format!("plugin tty grant assets: {missing} is not a directory"),
         ),
@@ -125,7 +128,7 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
             "assets",
             "plugin tty grant assets: array is not an absolute path",
         ),
-        ("folder", &format!("\"{folder_text}\""), "assets", ""),
+        ("folder", &folder_value, "assets", ""),
     ];
     for (name, value, key, want) in cases {
         let config = tempfile::tempdir().unwrap();
@@ -140,7 +143,7 @@ fn resolve_grant_folder_names_the_folder_or_refuses_it() {
     }
     let config = tempfile::tempdir().unwrap();
     let config_text = config.path().display().to_string();
-    grant_fixture(config.path(), &format!("\"{config_text}\""));
+    grant_fixture(config.path(), &serde_json::to_string(&config_text).unwrap());
     assert_eq!(
         resolve_grant_folder(config.path(), home.path(), "tty", SIDECAR, "assets"),
         Err(format!(
@@ -157,7 +160,7 @@ fn resolve_grant_folder_names_a_folder_that_cannot_be_read() {
     let parent = tempfile::tempdir().unwrap();
     platform.set_file_mode(parent.path(), 0o000).unwrap();
     let folder = parent.path().join("assets").display().to_string();
-    grant_fixture(config.path(), &format!("\"{folder}\""));
+    grant_fixture(config.path(), &serde_json::to_string(&folder).unwrap());
     let home = tempfile::tempdir().unwrap();
     // A process of uid 0 passes the mode, so the read runs bound by the file permission bits.
     let got = soksak_host_test_support::test_system::with_file_permissions(|| {

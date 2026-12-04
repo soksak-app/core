@@ -40,7 +40,10 @@ fn grant_fixture(config: &std::path::Path, folder: &str) {
         ),
         (
             "settings.json".to_string(),
-            format!(r#"{{"format": 1, "probe.assets": "{folder}"}}"#),
+            format!(
+                r#"{{"format": 1, "probe.assets": {}}}"#,
+                serde_json::to_string(folder).unwrap()
+            ),
         ),
     ];
     for (name, content) in files {

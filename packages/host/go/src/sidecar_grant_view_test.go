@@ -12,7 +12,7 @@ func grantViewFixture(t *testing.T, folder string) (*Surfaces, *sidecar, uint64)
 	t.Helper()
 	s, service, generation := answerViewFixture(t)
 	config := t.TempDir()
-	grantFixture(t, config, service.name, `"`+folder+`"`)
+	grantFixture(t, config, service.name, jsonString(t, folder))
 	s.sidecars.configDir = config
 	s.sidecars.declarations.Lock()
 	s.sidecars.grants = map[string]bool{service.name: true}
