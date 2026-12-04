@@ -1079,6 +1079,11 @@ fn context(a: &Arguments, stdout: &mut dyn Write, options: &Options) -> Result<(
 #[path = "process_wait_test.rs"]
 mod process_wait_tests;
 
+/// The operations of the operating system that the tests of the sok use, the ones that the tests in `tests/` use.
+#[cfg(test)]
+#[path = "../tests/support/platform/system.rs"]
+mod test_system;
+
 /// Sends the planned request and prints the result.
 fn send(client: &mut Client, request: Request, stdout: &mut dyn Write) -> Result<(), Error> {
     match request.mode {

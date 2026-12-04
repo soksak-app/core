@@ -51,6 +51,23 @@ pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> std::io::Res
     std::os::unix::fs::symlink(target, link)
 }
 
+/// A file name that is not UTF-8, a name of bytes, and the escaped bytes that a refusal of it writes.
+pub fn not_utf8_name() -> (std::ffi::OsString, &'static str) {
+    (os_text(b"a\xffb"), "a\\xffb")
+}
+
+/// Writes a program file named name in folder, with the mode 0700 when it is executable and 0600 otherwise, and returns its path.
+pub fn program_file(
+    folder: &Path,
+    name: &str,
+    executable: bool,
+) -> std::io::Result<std::path::PathBuf> {
+    let path = folder.join(name);
+    std::fs::write(&path, "#!/bin/sh\n")?;
+    set_mode(&path, if executable { 0o700 } else { 0o600 })?;
+    Ok(path)
+}
+
 /// An operating system text of the bytes, which need not be UTF-8.
 pub fn os_text(bytes: &[u8]) -> std::ffi::OsString {
     use std::os::unix::ffi::OsStrExt;

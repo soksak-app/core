@@ -63,9 +63,8 @@ fn frame_server(
     dir: &Path,
     answer: impl Fn(&Value, &mut dyn FnMut(&str)) -> bool + Send + 'static,
 ) -> (String, std::thread::JoinHandle<Result<(), String>>) {
-    use std::os::unix::net::UnixListener;
     let address = dir.join("e.sock");
-    let listener = UnixListener::bind(&address).expect("socket");
+    let listener = crate::test_system::LocalListener::bind(&address).expect("socket");
     let server = std::thread::spawn(move || -> Result<(), String> {
         let (mut conn, _) = listener.accept().map_err(|error| error.to_string())?;
         drop(listener);

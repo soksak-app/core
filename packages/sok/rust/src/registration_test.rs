@@ -14,27 +14,25 @@ fn environment(home: Option<&str>, path: Option<&str>, claude: Option<&str>) -> 
 // contract: cli.registration.command-search-follows-the-path
 #[test]
 fn the_search_of_a_command_gives_the_first_executable_file_of_the_path() {
-    use std::os::unix::fs::PermissionsExt;
     let folder = tempfile::tempdir().expect("temporary folder");
     let root = dunce::canonicalize(folder.path()).expect("canonical folder");
     let (plain, linked, actual) = (root.join("plain"), root.join("linked"), root.join("actual"));
     for dir in [&plain, &linked, &actual] {
         std::fs::create_dir(dir).expect("folder");
     }
-    std::fs::write(plain.join("claude"), "#!/bin/sh\n").expect("plain file");
-    std::fs::set_permissions(plain.join("claude"), std::fs::Permissions::from_mode(0o600))
-        .expect("mode");
-    std::fs::write(actual.join("claude"), "#!/bin/sh\n").expect("executable");
-    std::fs::set_permissions(
-        actual.join("claude"),
-        std::fs::Permissions::from_mode(0o700),
-    )
-    .expect("mode");
-    std::os::unix::fs::symlink(actual.join("claude"), linked.join("claude")).expect("link");
-    let path = format!(":{}:{}", plain.display(), linked.display());
+    // A file that is not a program of the system: on Unix a file without an execute bit, on Windows a file without a program
+    // extension.
+    crate::test_system::program_file(&plain, "claude", false).expect("plain file");
+    let program = crate::test_system::program_file(&actual, "claude", true).expect("program");
+    let link = linked.join(program.file_name().expect("program name"));
+    crate::test_system::symlink(&program, &link).expect("link");
+    let path = std::env::join_paths([std::path::Path::new(""), plain.as_path(), linked.as_path()])
+        .expect("PATH")
+        .into_string()
+        .expect("PATH is text");
     assert_eq!(
         find_on_path(&environment(None, Some(&path), None), "claude").expect("search"),
-        Some(actual.join("claude"))
+        Some(program)
     );
     let only_plain = plain.display().to_string();
     assert_eq!(

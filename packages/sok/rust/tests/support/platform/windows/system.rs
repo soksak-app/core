@@ -192,6 +192,32 @@ pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> std::io::Res
     }
 }
 
+/// A file name that is not UTF-8, a name of UTF-16 units with the unpaired surrogate U+D800, and the escaped bytes that a refusal
+/// of it writes: the standard library encodes the surrogate as the three bytes ED A0 80.
+pub fn not_utf8_name() -> (std::ffi::OsString, &'static str) {
+    use std::os::windows::ffi::OsStringExt;
+    (
+        std::ffi::OsString::from_wide(&[0x61, 0xD800, 0x62]),
+        "a\\xed\\xa0\\x80b",
+    )
+}
+
+/// Writes a program file named name in folder and returns its path: a program of Windows is a file whose extension PATHEXT
+/// names, so an executable file is name.exe and another file is name without an extension.
+pub fn program_file(
+    folder: &Path,
+    name: &str,
+    executable: bool,
+) -> std::io::Result<std::path::PathBuf> {
+    let path = if executable {
+        folder.join(format!("{name}.exe"))
+    } else {
+        folder.join(name)
+    };
+    std::fs::write(&path, "#!/bin/sh\n")?;
+    Ok(path)
+}
+
 /// An operating system text of the bytes, which need not be UTF-8.
 pub fn os_text(_bytes: &[u8]) -> std::ffi::OsString {
     panic!("a file name of bytes is not implemented on windows")
