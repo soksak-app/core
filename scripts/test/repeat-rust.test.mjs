@@ -8,7 +8,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { cargoTargetArgs, runRustTests } from '../rust-tests.mjs';
+import { cargoTargetArgs, runRustTests, runnableTestNames } from '../rust-tests.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const manifest = 'scripts/test/fixtures/repeat-rust/Cargo.toml';
@@ -212,3 +212,9 @@ for (const target of ['repeat-rust', 'test-rust-alone']) {
     assert.match(result.stdout, /^PASS fixture::deployment_target \d+\.\d{3}s$/m, result.stdout + result.stderr);
   });
 }
+
+test('the runner leaves out the tests that the executable marks ignored, as cargo test does', () => {
+  const listing = 'a_test: test\nan_ignored_test: test\n\n2 tests, 0 benchmarks\n';
+  const ignored = 'an_ignored_test: test\n\n1 test, 0 benchmarks\n';
+  assert.deepEqual(runnableTestNames(listing, ignored), ['a_test']);
+});

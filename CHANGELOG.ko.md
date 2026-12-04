@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-144: 각 test를 자기 process에서 돌리는 Rust test runner는 `cargo test`처럼 `#[ignore]`가 표시한 test를 뺀다.
 - F1798-134: 공유 native library는 `hostBundleOriginalPath`를 공통 header에 선언하고, Linux에서는 application의 folder 자체를 준다. 그래서 macOS의 bundle location이 `host_api.h`에 들어온 뒤에도 Linux library가 다시 build된다.
 - F1798-125: Go host는 native event ring의 wake pipe 읽기 끝을 process가 끝날 때까지 열어 두므로, 두 번째 event log가 더 이상 broken pipe로 process를 끝내지 않는다.
 - F1798-122: 두 host의 endpoint test는 socket path 한도와 다른 사용자의 directory를 자기 system의 test support에서 가져오므로, Linux와 root에서도 두 검사를 판정한다.
