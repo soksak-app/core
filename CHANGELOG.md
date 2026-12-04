@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1785: An error notice takes its title before the first `: ` of its line or at a word, and each refused installed plugin is a notice of its own with the origin `installed plugin <id>`, in both workbenches.
 - F1813: The start document mounts the shell after the start error handler, and the first-import test counts a bare import.
 - F1812: The footprint test reads one process before and after it touches 64 MiB, and compares the lifetime peak after the touch with the footprint before it.
 - F1811: Every visible object that the code pass of F1789 found outside the component set is drawn by a component, and the window batch passed on the three hosts.

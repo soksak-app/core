@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -16,7 +17,7 @@ const workbenchErrorPlace = "workbench"
 // homeErrorPlace is the place of the error line of the project home.
 const homeErrorPlace = "home"
 
-// The limits of a notice of packages/workbench/notices.js: the title is its first line, and the text is the rest.
+// The limits of a notice of packages/workbench/notices.js: the title has at most toastTitleMax characters and the text toastTextMax (splitNotice).
 const (
 	toastTitleMax = 120
 	toastTextMax  = 1024
@@ -101,28 +102,36 @@ func (e *ShownErrors) UseClock(now func() time.Time) {
 	e.now = now
 }
 
-// splitNotice returns the title and the text of an error: the first line is the title and the rest is the text, and each is cut
-// to its limit. The cut text of the title moves into the text, as titleAndText of packages/workbench/shown-errors.js does.
+// splitNotice returns the title and the text of an error, as titleAndText of packages/workbench/shown-errors.js does
+// (docs/spec/notifications.md#notices): the control characters, the line breaks included, become " · "; the title is the text before the
+// first ": " when it has 1 to toastTitleMax characters, else the words of the line that fit in toastTitleMax characters, or its first
+// toastTitleMax characters when its first word is longer; the text is the rest after the title and its separator, cut to toastTextMax.
 func splitNotice(message string) (title, text string) {
-	first, rest, hasRest := strings.Cut(message, "\n")
-	body := []string{}
-	if utf8.RuneCountInString(first) > toastTitleMax {
-		runes := []rune(first)
-		body = append(body, string(runes[toastTitleMax:]))
-		first = string(runes[:toastTitleMax])
+	line := []rune(controlRuns.ReplaceAllString(message, " · "))
+	if len(line) == 0 {
+		return "error", ""
 	}
-	if hasRest {
-		body = append(body, rest)
+	cut := func(runes []rune) string {
+		return string(runes[:min(len(runes), toastTextMax)])
 	}
-	text = strings.Join(body, "\n")
-	if runes := []rune(text); len(runes) > toastTextMax {
-		text = string(runes[:toastTextMax])
+	if colon := strings.Index(string(line), ": "); colon > 0 {
+		if at := utf8.RuneCountInString(string(line)[:colon]); at <= toastTitleMax {
+			return string(line[:at]), cut(line[at+2:])
+		}
 	}
-	if first == "" {
-		first = "error"
+	if len(line) <= toastTitleMax {
+		return string(line), ""
 	}
-	return first, text
+	for space := toastTitleMax; space > 0; space-- {
+		if line[space] == ' ' {
+			return string(line[:space]), cut(line[space+1:])
+		}
+	}
+	return string(line[:toastTitleMax]), cut(line[toastTitleMax:])
 }
+
+// controlRuns matches each run of control characters of an error, which the notice shows as " · ".
+var controlRuns = regexp.MustCompile(`[\x00-\x1f\x7f-\x9f]+`)
 
 // Show shows the error of where in the window's toast component; the control whose operation failed keeps its label
 // (docs/spec/exposure.md), as showError of packages/workbench/shown-errors.js does.

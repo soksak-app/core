@@ -87,8 +87,10 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     assert.deepEqual(badTab.params, mismatched, "the stored params of the placeholder tab were not kept");
     assert.equal(plane.currentGrid().card("main").data.activeId, badTab.id, "the placeholder tab is not the active tab");
     const where = `surface ${badTab.id} placeholder`;
-    const text = `${pluginId} ${version} 탭의 인자가 선언과 맞지 않습니다: params do not match ${pluginId} surface.params`;
-    assert.equal(toastsWith(text).length, 1, "the mismatched params did not show exactly one error toast");
+    // The title of the error is its text before the first ": ", and the application log keeps the whole text (docs/spec/notifications.md#notices).
+    const title = `${pluginId} ${version} 탭의 인자가 선언과 맞지 않습니다`;
+    const text = `${title}: params do not match ${pluginId} surface.params`;
+    assert.equal(toastsWith(title).length, 1, "the mismatched params did not show exactly one error toast");
     await flushEvents();
     assert.deepEqual(reports(), [`error workbench ${where}: ${text}`], "the mismatched params did not write their error to the application log");
 
@@ -96,7 +98,7 @@ test("a stored tab whose params do not match its plugin is an error shown once, 
     await plane.closeTabById(badTab.id);
     assert.notEqual(held, null, "closing the tab did not hold a layout draw");
     drawHeld();
-    assert.equal(toastsWith(text).length, 0, "closing the surface did not withdraw its error");
+    assert.equal(toastsWith(title).length, 0, "closing the surface did not withdraw its error");
     await flushEvents();
     assert.equal(reports().length, 1, "withdrawing the error wrote it again");
 

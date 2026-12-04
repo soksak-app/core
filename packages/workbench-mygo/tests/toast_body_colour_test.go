@@ -24,9 +24,9 @@ func toastBodyNode(f *tabShell, body string) (ui.ElementNode, bool) {
 }
 
 // TestTheToastBodyIsDrawnInFg: the body text of a toast is drawn in the token fg, as the design's .c-toast draws its text in fg
-// (settings-36 11.html, line 324). The toast is raised with a message whose second line is the body.
+// (settings-36 11.html, line 324). The toast is raised with a message whose text after its title is the body.
 func TestTheToastBodyIsDrawnInFg(t *testing.T) {
-	f := noticeShell(t, nil, "first failed\nbody text")
+	f := noticeShell(t, nil, "first failed: body text")
 	f.run(t, "core.settings.theme", `{"name":"midnight","mode":"dark"}`)
 	f.settle()
 	const body = "body text"

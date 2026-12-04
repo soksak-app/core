@@ -1398,7 +1398,7 @@ func TestAPlacementThatKeepsFailingKeepsItsError(t *testing.T) {
 	f.shownErrors()
 	f.tester.SetSize(1100, 800)
 	f.shownErrors()
-	if got := f.workbenchError(); !strings.Contains(got, "the host refused the placement") {
+	if got := f.workbenchError(); !showsError(f.tester, "surface presentation failed: the host refused the placement") {
 		t.Fatalf("while the placement fails the banner holds %s", got)
 	}
 	stored.presentFailure = nil
@@ -1431,7 +1431,7 @@ func TestAFailureStaysUntilTheSurfacesPresent(t *testing.T) {
 	stored.presentFailure = nil
 	f.tester.SetSize(1100, 800)
 	f.settle()
-	if got := f.workbenchError(); !strings.Contains(got, "did not present") {
+	if got := f.workbenchError(); !showsError(f.tester, "surface presentation failed: the current image raster did not present") {
 		t.Fatalf("while the surface has not presented the banner holds %s", got)
 	}
 	asked := asks.Load()
@@ -1440,7 +1440,7 @@ func TestAFailureStaysUntilTheSurfacesPresent(t *testing.T) {
 	if got := asks.Load(); got != asked {
 		t.Fatalf("the workbench asked the host for the presentation %d more times without a placement", got-asked)
 	}
-	if got := f.workbenchError(); !strings.Contains(got, "did not present") {
+	if got := f.workbenchError(); !showsError(f.tester, "surface presentation failed: the current image raster did not present") {
 		t.Fatalf("without a later placement the banner holds %s", got)
 	}
 	f.tester.SetSize(1160, 800)
@@ -1465,7 +1465,7 @@ func TestARecoveredPlacementLeavesAnotherError(t *testing.T) {
 	f.shell.Registry().RunLater("core.card.add-tab", raw, func(any, error) {})
 	f.shownErrors()
 	f.shownErrors()
-	if got := f.workbenchError(); !strings.Contains(got, "the host refused the declaration") {
+	if got, text := f.newestNotice(); !strings.HasSuffix(text, "the host refused the declaration") {
 		t.Fatalf("after the placement that succeeded the banner holds %s", got)
 	}
 }
@@ -2329,15 +2329,11 @@ func TestTheStatusRowHoldsNoErrorText(t *testing.T) {
 }
 
 // errorOnlyInToast requires that the window shows the title and the text of the error in toast elements, and that no status row of a card holds it.
-// The title is the first 120 characters of the text and the text is the rest (docs/spec/notifications.md#notices).
+// The title and the text are the parts of the error line (noticeParts, docs/spec/notifications.md#notices).
 func errorOnlyInToast(t *testing.T, f *shellFixture, text string) {
 	t.Helper()
 	tree := f.tester.ElementTree()
-	runes := []rune(text)
-	title, body := string(runes), ""
-	if len(runes) > 120 {
-		title, body = string(runes[:120]), string(runes[120:])
-	}
+	title, body := noticeParts(text)
 	if !labelled(tree, title) {
 		t.Fatalf("the window shows no element labelled %q", title)
 	}

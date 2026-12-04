@@ -21,6 +21,8 @@ Notice는 다음 필드를 가진 기록이다.
 | `count` | 합친 발생 횟수 |
 | `read` | 사용자가 보았는지. 알림 센터에서 보았거나, 카드가 focus를 가진 동안 그 카드에서 보았을 때 |
 
+error notice는 두 workbench 모두 error line에서 title과 text를 얻는다. line의 control character는 줄바꿈을 포함해 ` · `가 된다. title은 첫 `: ` 앞의 text가 1에서 120 character이면 그 text이고, 아니면 120 character 안에 들어가는 line의 단어들이며, 첫 단어가 더 길면 처음 120 character다. text는 title과 그 뒤의 `: ` 또는 공백 다음의 나머지 line이고 1024 character까지다. 그래서 title은 단어에서 끝나고, `<where>: <reason>` error는 자리를 title로, 이유를 text로 보인다. application log는 보고된 line을 그대로 둔다.
+
 각 kind는 자기 아이콘 모양과 색 token을 가진다. `success`는 success token의 체크, `info`는 accent의 `i`, `warning`은 warning token의 삼각형, `error`는 error token의 ×, `progress`는 도는 고리이며 작업이 끝나면 success 또는 error 아이콘이 된다. 색만으로 표시하지 않는다. 사용자의 확인을 기다리는 요청, 예컨대 사용자를 기다리는 agent는 그 답을 실행하는 action을 가진 `warning` notice다.
 
 같은 kind와 title을 가진 발생은, 아직 toast나 status line에 떠 있는 notice가 있으면 그 notice에 합쳐진다. `count`는 늘고, `at`, `text`, `source`, `actions`는 새 값을 가지며, title은 `<title> ×<count>`로 읽힌다. 사용자가 닫은 발생을 다시 그려도 닫힌 채로 남는다. 출처가 바뀌거나 회복된 뒤의 다음 발생은 새 toast를 열고 알림 센터에 새 항목을 추가한다. card notice(source `card`)는 같은 card의 떠 있는 notice하고만 합쳐진다. 그래서 두 card에 같은 kind와 title이 있으면 notice가 두 개다. app notice(card 없음)는 app notice하고만 합쳐진다.

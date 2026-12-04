@@ -97,7 +97,8 @@ test("the agent page reads the parts when it shows, shows the PATH preference, a
 
   await ctx.run("core.setup.check", {});
   await settled();
-  const error = "read /Users/person/.claude/skills/soksak/SKILL.md: permission denied";
+  // The title of the error is its place and the text its reason (docs/spec/notifications.md#notices).
+  const error = "read /Users/person/.claude/skills/soksak/SKILL.md";
   assert.deepEqual(rows(), [["스킬", "오류", "/Users/person/.claude/skills/soksak/SKILL.md"]], "the row of the failed part keeps its state label");
   assert.equal(document.querySelector('[data-expose="core.settings-tab.setup"] .set-badge').dataset.tone, "err", "the error badge of a part is tone err, from the state table of docs/spec/settings.md#agents");
   const toast = document.querySelector(".toast__title");

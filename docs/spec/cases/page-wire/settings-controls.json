@@ -281,8 +281,8 @@
             {
               "id": "notice-1",
               "kind": "error",
-              "title": "Invalid setting problemToastDismissSeconds: \"\" is not an integer from 1 to 60",
-              "text": "",
+              "title": "Invalid setting problemToastDismissSeconds",
+              "text": "\"\" is not an integer from 1 to 60",
               "source": {
                 "kind": "core"
               },

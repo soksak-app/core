@@ -196,12 +196,8 @@ func TestAFailedRetainIsShown(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.pending.drain(t)
-	shown, err := readWorkbenchErrorStatus(f.shell.Registry())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if text, ok := shown.(*string); !ok || text == nil || !strings.Contains(*text, "retain was not answered") {
-		t.Fatalf("the status core.toasts is %v", shown)
+	if title, text := f.newestNotice(); !strings.HasSuffix(title+": "+text, "retain was not answered within 10s") {
+		t.Fatalf("the newest notice is %q: %q", title, text)
 	}
 }
 

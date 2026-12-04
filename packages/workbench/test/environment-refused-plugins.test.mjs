@@ -17,7 +17,7 @@ test("an installed plugin whose manifest is refused is left out with its error a
   const registry = await import("../registry.js");
   const errors = installEnvironment(environmentFile, { plugins: [refused, accepted] });
   assert.equal(errors.length, 1, `errors ${JSON.stringify(errors)}`);
-  assert.match(errors[0], /^installed plugin earlier 0\.0\.1 \(@fixture\/earlier\): /);
+  assert.match(errors[0].text, /^installed plugin earlier 0\.0\.1 \(@fixture\/earlier\): /);
   assert.deepEqual(pluginUnits().map((unit) => unit.id), ["side"]);
   assert.equal(registry.section("side.list").id, "side.list");
 });
@@ -25,6 +25,6 @@ test("an installed plugin whose manifest is refused is left out with its error a
 test("an installed plugins document that carries the error of the host registers no plugin and returns the error", async () => {
   const { installEnvironment, pluginUnits } = await import("../environment.js?test=error-document");
   const errors = installEnvironment(environmentFile, { error: "plugins/installed.json: format must be 3" });
-  assert.deepEqual(errors, ["installed plugins: plugins/installed.json: format must be 3"]);
+  assert.deepEqual(errors, [{ plugin: null, text: "installed plugins: plugins/installed.json: format must be 3" }]);
   assert.deepEqual(pluginUnits(), []);
 });

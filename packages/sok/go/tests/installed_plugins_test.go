@@ -28,7 +28,7 @@ func acceptOne(t *testing.T, plugin string) error {
 	if len(accepted.Plugins) != 0 || len(accepted.Errors) != 1 {
 		t.Fatalf("accepted %v", accepted)
 	}
-	return errString(accepted.Errors[0])
+	return errString(accepted.Errors[0].Text)
 }
 
 type errString string
@@ -36,22 +36,28 @@ type errString string
 func (e errString) Error() string { return string(e) }
 
 // contract: installed.document.acceptance-of-the-workbench
-func TestAcceptingLeavesOutEachRefusedPluginWithItsError(t *testing.T) {
+func TestAcceptingLeavesOutEachRefusedPluginWithItsErrorAndItsID(t *testing.T) {
 	unnamed := `{"id":"beta","package":"plugin-beta","version":"0.0.1","folder":"/installed/plugin","manifest":{"id":"beta","description":"이름이 없는 manifest."}}`
 	badPackage := strings.NewReplacer(`"plugin-alpha"`, `"Bad"`, `"alpha"`, `"gamma"`).Replace(installedAlpha)
-	accepted, err := sok.AcceptInstalledPlugins(decode(t, `{"plugins":[`+unnamed+`,`+installedAlpha+`,`+badPackage+`]}`))
+	noID := strings.Replace(installedAlpha, `"id":"alpha","package"`, `"id":7,"package"`, 1)
+	accepted, err := sok.AcceptInstalledPlugins(decode(t, `{"plugins":[`+unnamed+`,`+installedAlpha+`,`+badPackage+`,`+noID+`]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(accepted.Plugins) != 1 || accepted.Plugins[0].(map[string]any)["id"] != "alpha" {
 		t.Fatalf("plugins %v", accepted.Plugins)
 	}
-	if got, _ := json.Marshal(accepted.Refused); string(got) != `["beta","gamma"]` {
-		t.Fatalf("refused %s", got)
+	// Each refusal names its plugin, so the window shows it as a notice of that plugin; an entry without a text id names none.
+	plugins := []string{}
+	for _, refusal := range accepted.Errors {
+		plugins = append(plugins, refusal.Plugin)
 	}
-	if len(accepted.Errors) != 2 || !strings.HasPrefix(accepted.Errors[0], "installed plugin beta 0.0.1 (plugin-beta): ") ||
-		!strings.Contains(accepted.Errors[1], "plugin gamma package must be a package.json name") {
-		t.Fatalf("errors %q", accepted.Errors)
+	if got, _ := json.Marshal(plugins); string(got) != `["beta","gamma",""]` {
+		t.Fatalf("refused plugins %s", got)
+	}
+	if !strings.HasPrefix(accepted.Errors[0].Text, "installed plugin beta 0.0.1 (plugin-beta): ") ||
+		!strings.Contains(accepted.Errors[1].Text, "plugin gamma package must be a package.json name") {
+		t.Fatalf("errors %+v", accepted.Errors)
 	}
 }
 
@@ -61,8 +67,8 @@ func TestAnErrorDocumentAcceptsNoPluginAndAnswersItsError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(accepted.Plugins) != 0 || len(accepted.Refused) != 0 || len(accepted.Errors) != 1 ||
-		accepted.Errors[0] != "installed plugins: plugins/installed.json: format must be 3" {
+	if len(accepted.Plugins) != 0 || len(accepted.Errors) != 1 || accepted.Errors[0].Plugin != "" ||
+		accepted.Errors[0].Text != "installed plugins: plugins/installed.json: format must be 3" {
 		t.Fatalf("accepted %v", accepted)
 	}
 }

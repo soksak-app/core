@@ -486,19 +486,19 @@ test("diagnostic declarations extend a plugin with a surface or sections once an
 
 });
 
-test("accepting the installed plugin document leaves out each refused plugin with its error and keeps the others", () => {
+test("accepting the installed plugin document leaves out each refused plugin with its error and its id and keeps the others", () => {
   const alpha = { id: "alpha", package: "plugin-alpha", version: "1.0.0", folder: "/installed/plugin", manifest: { id: "alpha", maker: "soksak", name: "Alpha", description: "검사용.", exposes: { status: [{ name: "alpha.list", description: "검사용.", schema: { type: "object" } }] }, sections: [{ id: "alpha.list", name: "List", composition: { kind: "view", page: "ui/page.html" }, height: "fill" }] } };
   const unnamed = { id: "beta", package: "plugin-beta", version: "0.0.1", folder: "/installed/plugin", manifest: { id: "beta", description: "이름이 없는 manifest." } };
   const badPackage = { ...alpha, id: "gamma", package: "Bad", manifest: { ...alpha.manifest, id: "gamma" } };
-  const { plugins, errors } = acceptInstalledPlugins({ plugins: [unnamed, alpha, badPackage] });
-  const { refused } = acceptInstalledPlugins({ plugins: [unnamed, alpha, badPackage] });
+  const noId = { ...alpha, id: 7 };
+  const { plugins, errors } = acceptInstalledPlugins({ plugins: [unnamed, alpha, badPackage, noId] });
   assert.deepEqual(plugins, [alpha]);
-  assert.deepEqual(refused, ["beta", "gamma"]);
-  assert.equal(errors.length, 2);
-  assert.match(errors[0], /^installed plugin beta 0\.0\.1 \(plugin-beta\): /);
-  assert.match(errors[1], /plugin gamma package must be a package\.json name/);
+  // Each refusal names its plugin, so the page shows it as a notice of that plugin; an entry without a text id names none.
+  assert.deepEqual(errors.map(({ plugin }) => plugin), ["beta", "gamma", null]);
+  assert.match(errors[0].text, /^installed plugin beta 0\.0\.1 \(plugin-beta\): /);
+  assert.match(errors[1].text, /plugin gamma package must be a package\.json name/);
   assert.deepEqual(acceptInstalledPlugins({ error: "plugins/installed.json: format must be 3" }),
-    { plugins: [], errors: ["installed plugins: plugins/installed.json: format must be 3"], refused: [] });
+    { plugins: [], errors: [{ plugin: null, text: "installed plugins: plugins/installed.json: format must be 3" }] });
   // A document of another form and two accepted plugins with one id are errors of the document.
   assert.throws(() => acceptInstalledPlugins([]), /expected an object/);
   assert.throws(() => acceptInstalledPlugins({ plugins: [alpha, alpha] }), /plugin alpha appears twice/);

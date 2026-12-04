@@ -454,7 +454,7 @@ func TestASidecarFailureWithoutAHandlerIsShown(t *testing.T) {
 func TestAFailedOpenOfTheTabStateStoreIsShown(t *testing.T) {
 	stored := &storedHost{}
 	f := newTabShellWithState(t, stored, errors.New("tab-state.json: tab state format 2 is not 1"))
-	if !f.tester.HasText("tab-state.json: tab state format 2 is not 1") {
+	if !showsError(f.tester, "tab-state.json: tab state format 2 is not 1") {
 		t.Fatalf("the window shows %q", f.tester.Texts())
 	}
 	if !slices.Contains(stored.calls, "windowReady") {

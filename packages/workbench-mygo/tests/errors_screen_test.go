@@ -426,13 +426,55 @@ func (f *shellFixture) workbenchError() string {
 	return string(raw)
 }
 
-// noticeFor returns the id of the shown notice of the error text, or "" when none is shown. The title is the first line cut to 120
-// characters, as the notice store cuts it.
-func (f *shellFixture) noticeFor(text string) string {
-	title := text
-	if runes := []rune(text); len(runes) > 120 {
-		title = string(runes[:120])
+// noticeParts returns the title and the text of a notice of an error line without control characters: the text before the first ": " when
+// it has 1 to 120 characters, else the words of the line that fit in 120 characters, or its first 120 characters when its first word is
+// longer, and the rest after the title and its separator (docs/spec/notifications.md#notices).
+func noticeParts(line string) (title, text string) {
+	runes := []rune(line)
+	if colon := strings.Index(line, ": "); colon > 0 && len([]rune(line[:colon])) <= 120 {
+		return line[:colon], line[colon+2:]
 	}
+	if len(runes) <= 120 {
+		return line, ""
+	}
+	for space := 120; space > 0; space-- {
+		if runes[space] == ' ' {
+			return string(runes[:space]), string(runes[space+1:])
+		}
+	}
+	return string(runes[:120]), string(runes[120:])
+}
+
+// showsError reports whether the window shows the error line as a notice: an element holds its title, with or without the count of
+// its merges, and an element holds its text when it has one (noticeParts).
+func showsError(tester interface{ Texts() []string }, line string) bool {
+	title, text := noticeParts(line)
+	texts := tester.Texts()
+	return slices.ContainsFunc(texts, func(shown string) bool { return shown == title || strings.HasPrefix(shown, title+" ×") }) &&
+		(text == "" || slices.Contains(texts, text))
+}
+
+// newestNotice returns the title and the text of the newest entry of the status core.notices, or two empty strings when it has none.
+func (f *shellFixture) newestNotice() (title, text string) {
+	f.t.Helper()
+	var state struct {
+		Entries []struct {
+			Title string `json:"title"`
+			Text  string `json:"text"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(f.status("core.notices")), &state); err != nil {
+		f.t.Fatalf("core.notices is %s: %v", f.status("core.notices"), err)
+	}
+	if len(state.Entries) == 0 {
+		return "", ""
+	}
+	return state.Entries[0].Title, state.Entries[0].Text
+}
+
+// noticeFor returns the id of the shown notice of the error text, or "" when none is shown.
+func (f *shellFixture) noticeFor(text string) string {
+	title, _ := noticeParts(text)
 	for _, toast := range f.toasts() {
 		if toast.Title == title || strings.HasPrefix(toast.Title, title+" ×") {
 			return toast.ID

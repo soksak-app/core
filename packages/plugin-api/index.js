@@ -2136,30 +2136,27 @@ export function validateInstalledPlugins(document) {
 }
 
 /**
- * Accepts the plugins of /installed-plugins.json one by one and returns { plugins, errors, refused }: a plugin whose entry or
- * manifest is refused is left out, its error is returned, and its id is in refused when it is text, so the page registers the
- * other plugins, shows the errors and states the refused plugins
- * (docs/spec/installation.md#serving-installed-plugins). An { error } document accepts no plugin and returns its error; a document of
- * another form throws.
+ * Accepts the plugins of /installed-plugins.json one by one and returns { plugins, errors }: a plugin whose entry or manifest is refused is
+ * left out and its error is returned as { plugin, text }, with plugin its id when it is text and null otherwise, so the page registers the
+ * other plugins and shows each refusal as a notice of its plugin (docs/spec/installation.md#serving-installed-plugins). An { error } document
+ * accepts no plugin and returns its error; a document of another form throws.
  */
 export function acceptInstalledPlugins(document) {
   const { plugins, error } = installedDocument(document);
-  if (error !== undefined) return { plugins: [], errors: [error], refused: [] };
+  if (error !== undefined) return { plugins: [], errors: [{ plugin: null, text: error }] };
   const accepted = [];
   const errors = [];
-  const refused = [];
   for (const plugin of plugins) {
     try {
       checkInstalledPlugin(plugin);
       accepted.push(plugin);
     } catch (refusal) {
       // The caller shows the error of the plugin that is left out.
-      errors.push(refusal.message);
-      if (isText(plugin?.id)) refused.push(plugin.id);
+      errors.push({ plugin: isText(plugin?.id) ? plugin.id : null, text: refusal.message });
     }
   }
   checkUniquePlugins(accepted);
-  return { plugins: accepted, errors, refused };
+  return { plugins: accepted, errors };
 }
 
 /** Validates one core declaration file (exposure.json). The owner of a name is core. */
@@ -2238,7 +2235,7 @@ export async function pageIdentity(location, read) {
   // accepted beside still starts; when this plugin is refused, the error names the refusals.
   const { plugins, errors } = acceptInstalledPlugins(await read(`/${INSTALLED_PLUGINS}`));
   const entry = plugins.find((plugin) => plugin.package === page.package);
-  if (!entry) throw new Error([`${page.package}: no installed plugin has this package in ${INSTALLED_PLUGINS}`, ...errors].join("; "));
+  if (!entry) throw new Error([`${page.package}: no installed plugin has this package in ${INSTALLED_PLUGINS}`, ...errors.map(({ text }) => text)].join("; "));
   if (manifest.id !== entry.id) throw new Error(`plugin.json id ${manifest.id} differs from the installed plugin ${entry.id}`);
   return { id: entry.id, manifest };
 }

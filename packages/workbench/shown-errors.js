@@ -34,12 +34,19 @@ export function errorToasts(document) {
   return views.get(document);
 }
 
-// The error shows on one line: the control characters, the line breaks included, become " · ", and the title is the first TITLE_MAX characters of
-// that line, the rest the text up to TEXT_MAX characters. The application log keeps the text as it was reported.
+// The error shows on one line: the control characters, the line breaks included, become " · ". The title is the text before the first ": "
+// when it has 1 to TITLE_MAX characters, else the words of the line that fit in TITLE_MAX characters, or its first TITLE_MAX characters when
+// its first word is longer; the text is the rest after the title and its separator, up to TEXT_MAX characters
+// (docs/spec/notifications.md#notices). The application log keeps the text as it was reported.
 function titleAndText(text) {
   const line = text.replace(/[\u0000-\u001f\u007f-\u009f]+/g, " · ");
-  const title = line.slice(0, TITLE_MAX);
-  return { title: title === "" ? "error" : title, text: line.slice(TITLE_MAX, TITLE_MAX + TEXT_MAX) };
+  if (line === "") return { title: "error", text: "" };
+  const colon = line.indexOf(": ");
+  if (colon > 0 && colon <= TITLE_MAX) return { title: line.slice(0, colon), text: line.slice(colon + 2, colon + 2 + TEXT_MAX) };
+  if (line.length <= TITLE_MAX) return { title: line, text: "" };
+  const space = line.lastIndexOf(" ", TITLE_MAX);
+  if (space <= 0) return { title: line.slice(0, TITLE_MAX), text: line.slice(TITLE_MAX, TITLE_MAX + TEXT_MAX) };
+  return { title: line.slice(0, space), text: line.slice(space + 1, space + 1 + TEXT_MAX) };
 }
 
 /**

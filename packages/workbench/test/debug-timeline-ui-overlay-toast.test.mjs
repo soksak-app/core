@@ -17,7 +17,7 @@ test("an error toast that arrives while the debug view is shown is in the last o
     await ui.showDebugTimeline();
     await assert.rejects(ui.filterDebugTimeline({ level: "loud" }));
     const copies = wire.calls.filter((call) => call.name === "overlayUpdate").map((call) => call.payload.html);
-    assert.match(copies.at(-1), /filter: log query level &quot;loud&quot;|filter: log query level "loud"/, "the last copy of the view lacks the error toast that arrived after its previous copy");
+    assert.match(copies.at(-1), /<span class="toast__title">filter<\/span><\/div><div class="toast__text">log query level "loud"/, "the last copy of the view lacks the error toast that arrived after its previous copy");
   } finally {
     await close();
   }

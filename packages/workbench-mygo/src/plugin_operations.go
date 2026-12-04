@@ -51,30 +51,30 @@ type PluginsStatus struct {
 	Held      []sok.HeldOperation `json:"held"`
 }
 
-// acceptInstalled checks the document of the installed plugins as the page does, and returns the document of the plugins that the
-// window accepts and the ids of those it refused (docs/spec/installation.md#serving-installed-plugins). The error names every refusal.
-func acceptInstalled(document []byte) ([]byte, map[string]bool, error) {
+// acceptInstalled returns the installed plugin document of the plugins that the window accepts, the ids of those it refused and each
+// refusal, which the window shows as a notice of its plugin (docs/spec/installation.md#serving-installed-plugins). An error is a document
+// that the window cannot read, which accepts no plugin.
+func acceptInstalled(document []byte) ([]byte, map[string]bool, []sok.InstalledRefusal, error) {
 	none := []byte(`{"plugins":[]}`)
 	value, err := sok.DecodeJSON(document)
 	if err != nil {
-		return none, nil, fmt.Errorf("installed plugins: %w", err)
+		return none, nil, nil, fmt.Errorf("installed plugins: %w", err)
 	}
 	accepted, err := sok.AcceptInstalledPlugins(value)
 	if err != nil {
-		return none, nil, err
+		return none, nil, nil, err
 	}
 	encoded, err := json.Marshal(map[string]any{"plugins": accepted.Plugins})
 	if err != nil {
-		return none, nil, err
+		return none, nil, nil, err
 	}
 	refused := map[string]bool{}
-	for _, id := range accepted.Refused {
-		refused[id] = true
+	for _, refusal := range accepted.Errors {
+		if refusal.Plugin != "" {
+			refused[refusal.Plugin] = true
+		}
 	}
-	if len(accepted.Errors) > 0 {
-		return encoded, refused, errors.New(strings.Join(accepted.Errors, "\n"))
-	}
-	return encoded, refused, nil
+	return encoded, refused, accepted.Errors, nil
 }
 
 // listedVersions returns the plugins of the index by id, each with the versions that are not revoked

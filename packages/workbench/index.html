@@ -33,7 +33,7 @@
 import { pageStart } from "./page-start-errors-install.js";
 /* The shell of the page is mounted after the start error handler is installed, so an error of the mount is recorded. */
 import "./shell-mount.js";
-import { defaultRegistry, installEnvironment, starterPack } from "./environment.js";
+import { defaultRegistry, installEnvironment, showInstallErrors, starterPack } from "./environment.js";
 import { appUpdate, pluginOperations } from "./installed-plugins.js";
 import { installExposure } from "./exposure.js";
 import { storedSpaceTabs, surfaceKindOf } from "./surface-listing.js";
@@ -149,7 +149,7 @@ nameWindow(start.window);
 // environment.json that the page cannot use stops the start here with its error shown; the reload is done by host.window.reload
 // (docs/spec/installation.md#serving-installed-plugins).
 try {
-  for (const text of installEnvironment(environmentFile, installedPlugins)) showError(text);
+  showInstallErrors(installEnvironment(environmentFile, installedPlugins), showError);
 } catch (error) {
   showError(error.message);
   await new Promise(() => {});

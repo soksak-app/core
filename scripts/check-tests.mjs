@@ -17063,7 +17063,7 @@ const FEATURE_LINKS = [
   {
     id: "F86",
     implementation: [
-      { file: "packages/workbench/index.html", symbol: "for (const text of installEnvironment(environmentFile, installedPlugins)) showError(text);" },
+      { file: "packages/workbench/index.html", symbol: "showInstallErrors(installEnvironment(environmentFile, installedPlugins), showError);" },
     ],
     tests: [
       { file: "e2e/start-failure.test.mjs", id: "a rejected installed plugin manifest is shown and logged and the page starts without that plugin" },
@@ -18576,13 +18576,13 @@ const FEATURE_LINKS = [
     id: "F321-3",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "export function acceptInstalledPlugins(" },
-      { file: "packages/workbench/environment.js", symbol: "const { plugins: accepted, errors: refusals, refused: refusedIds } = acceptInstalledPlugins(installedDocument);" },
+      { file: "packages/workbench/environment.js", symbol: "const { plugins: accepted, errors: refusals } = acceptInstalledPlugins(installedDocument);" },
     ],
     tests: [
       { file: "packages/workbench/test/environment-refused-plugins.test.mjs", id: "an installed plugin whose manifest is refused is left out with its error and the other plugins are registered" },
       { file: "packages/workbench/test/environment-refused-plugins.test.mjs", id: "an installed plugins document that carries the error of the host registers no plugin and returns the error" },
       { file: "packages/plugin-api/test/page-identity.test.mjs", id: "a staged page starts when another installed plugin is refused" },
-      { file: "packages/plugin-api/test/exposure.test.mjs", id: "accepting the installed plugin document leaves out each refused plugin with its error and keeps the others" },
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "accepting the installed plugin document leaves out each refused plugin with its error and its id and keeps the others" },
     ],
     expected: "The page registers the installed plugins that it accepts and shows the error of each refused plugin or of an error document, and a staged page finds its plugin among the accepted plugins.",
     levels: ["unit"],
@@ -20795,6 +20795,20 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/test/checklist.test.mjs", symbol: "- [~] G2 — task. Remains: tests." }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist permits translated text and linked follow-up identifiers" }],
     expected: "Each active item of the checklist test fixtures states its remaining work, and the checklist tests pass on the kit 0.0.21.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1785",
+    implementation: [
+      { file: "packages/workbench/shown-errors.js", symbol: "if (colon > 0 && colon <= TITLE_MAX) return { title: line.slice(0, colon), text: line.slice(colon + 2, colon + 2 + TEXT_MAX) };" },
+      { file: "packages/workbench-mygo/src/shell.go", symbol: "s.errors.ShowFrom(workbenchErrorPlace, \"installed plugin \"+refusal.Plugin, refusal.Text, \"\")" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/error-occurrences.test.mjs", id: "an error line shows the text before its first colon as the title and its reason as the text (F1785)" },
+      { file: "packages/workbench/test/error-occurrences.test.mjs", id: "each refused installed plugin is a notice of its own whose origin is that plugin, titled with the plugin and its version (F1785)" },
+      { file: "packages/workbench-mygo/tests/plugin_operations_test.go", id: "TestEachRefusedInstalledPluginIsANoticeOfItsOwn" },
+    ],
+    expected: "An error notice is titled with the text before the first `: ` of its line or with the words that fit, and each refused installed plugin is a notice of its own in both workbenches.",
     levels: ["unit"],
   },
   {

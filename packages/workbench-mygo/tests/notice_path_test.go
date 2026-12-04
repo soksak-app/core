@@ -70,7 +70,7 @@ func TestCloseNoticeClosesTheToastByItsId(t *testing.T) {
 func TestAnErrorWithTheTitleOfAShownErrorMerges(t *testing.T) {
 	errs := workbench.NewShownErrors(func(string) {})
 	errs.ShowFrom("workbench", "a", "failed", "")
-	errs.ShowFrom("workbench", "b", "failed\nmore detail", "")
+	errs.ShowFrom("workbench", "b", "failed: more detail", "")
 	statuses := errs.ToastStatuses()
 	if len(statuses) != 1 || statuses[0].Count != 2 || statuses[0].Title != "failed ×2" {
 		t.Fatalf("core.toasts is %+v, want one merged notice with count 2", statuses)
@@ -82,7 +82,7 @@ func TestAnErrorWithTheTitleOfAShownErrorMerges(t *testing.T) {
 func TestAMergedNoticeCountsItsMerges(t *testing.T) {
 	errs := workbench.NewShownErrors(func(string) {})
 	errs.ShowFrom("workbench", "a", "failed", "")
-	errs.ShowFrom("workbench", "a", "failed\nmore", "")
+	errs.ShowFrom("workbench", "a", "failed: more", "")
 	errs.ShowFrom("workbench", "b", "failed", "")
 	statuses := errs.ToastStatuses()
 	if len(statuses) != 1 || statuses[0].Count != 3 || statuses[0].Title != "failed ×3" {

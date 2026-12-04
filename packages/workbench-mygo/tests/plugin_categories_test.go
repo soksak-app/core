@@ -170,7 +170,7 @@ func TestAPluginSettingChoosesFromThePluginsOfItsCategory(t *testing.T) {
 		t.Fatalf("the select of card.terminal is %+v", control)
 	}
 	const choose = "card.terminal: choose a terminal plugin"
-	if !f.tester.HasText(choose) {
+	if !showsError(f.tester, choose) {
 		t.Fatalf("the error display does not ask for a choice: %q", f.tester.Texts())
 	}
 	if err := f.runQuiet("core.settings.change", map[string]any{"key": "card.terminal", "value": "term-b", "scope": "common"}); err != nil {
