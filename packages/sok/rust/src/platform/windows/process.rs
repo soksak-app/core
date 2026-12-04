@@ -354,50 +354,43 @@ impl Platform for Windows {
         Windows::config_dir()
     }
 
-    /// Windows keeps no execute bit: the command processor and the search of a program run a file by its extension, so a program
-    /// is a regular file whose extension is one of PATHEXT, or of `.COM;.EXE;.BAT;.CMD` when PATHEXT is not set.
     /// The name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of PATHEXT in its
     /// order, which the command processor tries in each folder of PATH.
-    fn program_file_names(&self, name: &str) -> Vec<String> {
-        let extensions = std::env::var("PATHEXT")
-            .ok()
-            .filter(|value| !value.is_empty());
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
+        let extensions = program_extensions()?;
         if program_extension(Path::new(name), extensions.as_deref()) {
-            return vec![name.to_string()];
+            return Ok(vec![name.to_string()]);
         }
-        extensions
+        Ok(extensions
             .as_deref()
             // default: Windows runs these extensions when PATHEXT is not set.
-            .unwrap_or(".COM;.EXE;.BAT;.CMD")
+            .unwrap_or(DEFAULT_PROGRAM_EXTENSIONS)
             .split(';')
             .filter(|extension| !extension.is_empty())
             .map(|extension| format!("{name}{}", extension.to_lowercase()))
-            .collect()
+            .collect())
     }
 
     /// The file name of the path without its extension when that extension is a program extension of PATHEXT, the name by which
     /// the command processor runs the program.
-    fn program_name(&self, path: &Path) -> Option<String> {
-        let name = path.file_name()?.to_str()?;
-        let extensions = std::env::var("PATHEXT")
-            .ok()
-            .filter(|value| !value.is_empty());
-        if program_extension(path, extensions.as_deref()) {
-            Some(path.file_stem()?.to_str()?.to_string())
+    fn program_name(&self, path: &Path) -> Result<Option<String>, String> {
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            return Ok(None);
+        };
+        if program_extension(path, program_extensions()?.as_deref()) {
+            Ok(path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .map(str::to_string))
         } else {
-            Some(name.to_string())
+            Ok(Some(name.to_string()))
         }
     }
 
-    fn executable(&self, path: &Path, metadata: &std::fs::Metadata) -> bool {
-        metadata.is_file()
-            && program_extension(
-                path,
-                std::env::var("PATHEXT")
-                    .ok()
-                    .filter(|value| !value.is_empty())
-                    .as_deref(),
-            )
+    /// Windows keeps no execute bit: the command processor and the search of a program run a file by its extension, so a program
+    /// is a regular file whose extension is one of PATHEXT, or of `.COM;.EXE;.BAT;.CMD` when PATHEXT is not set.
+    fn executable(&self, path: &Path, metadata: &std::fs::Metadata) -> Result<bool, String> {
+        Ok(metadata.is_file() && program_extension(path, program_extensions()?.as_deref()))
     }
 
     /// Windows keeps no execute bit, and the only bit of the modes 0755 and 0644 that a file of Windows keeps is the write bit of
@@ -762,8 +755,36 @@ pub(crate) fn program_extension(path: &Path, extensions: Option<&str>) -> bool {
     };
     extensions
         // default: Windows runs these extensions when PATHEXT is not set.
-        .unwrap_or(".COM;.EXE;.BAT;.CMD")
+        .unwrap_or(DEFAULT_PROGRAM_EXTENSIONS)
         .split(';')
         .filter_map(|listed| listed.strip_prefix('.'))
         .any(|listed| listed.eq_ignore_ascii_case(extension))
 }
+
+/// The program extensions when PATHEXT is not set: the extensions that the command processor runs by default.
+const DEFAULT_PROGRAM_EXTENSIONS: &str = ".COM;.EXE;.BAT;.CMD";
+
+/// The program extensions of the process: PATHEXT, or None when it is not set or empty, which leaves the default list. This is
+/// the one reading of PATHEXT of the Rust sok and the Rust host.
+pub(crate) fn program_extensions() -> Result<Option<String>, String> {
+    program_extensions_of(std::env::var("PATHEXT"))
+}
+
+/// The program extensions of a read of PATHEXT. A value that is no Unicode text is an error, because no list of extensions can be read
+/// from it and the default list would decide in its place.
+pub(crate) fn program_extensions_of(
+    read: Result<String, std::env::VarError>,
+) -> Result<Option<String>, String> {
+    match read {
+        Ok(value) => Ok((!value.is_empty()).then_some(value)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(std::env::VarError::NotUnicode(value)) => Err(format!(
+            "PATHEXT holds no Unicode text: {}",
+            value.to_string_lossy()
+        )),
+    }
+}
+
+#[cfg(test)]
+#[path = "process_test.rs"]
+mod tests;

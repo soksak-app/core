@@ -85,8 +85,8 @@ func TestTheProgramNameDropsAProgramExtension(t *testing.T) {
 	system := selectedPlatform(t)
 	t.Setenv("PATHEXT", ".EXE;.CMD")
 	for path, want := range map[string]string{`C:\bin\sok.exe`: "sok", `C:\bin\sok.EXE`: "sok", `C:\bin\sok`: "sok", `C:\bin\sok.txt`: "sok.txt"} {
-		if got := system.ProgramName(path); got != want {
-			t.Fatalf("%s: %q, want %q", path, got, want)
+		if got, err := system.ProgramName(path); err != nil || got != want {
+			t.Fatalf("%s: %q, %v, want %q", path, got, err, want)
 		}
 	}
 }
@@ -100,8 +100,8 @@ func TestTheProgramFileNamesFollowPathext(t *testing.T) {
 		"sok.exe": {"sok.exe"},
 		"sok.txt": {"sok.txt.com", "sok.txt.exe", "sok.txt.cmd"},
 	} {
-		if got := system.ProgramFileNames(name); !slices.Equal(got, want) {
-			t.Fatalf("%s: %q, want %q", name, got, want)
+		if got, err := system.ProgramFileNames(name); err != nil || !slices.Equal(got, want) {
+			t.Fatalf("%s: %q, %v, want %q", name, got, err, want)
 		}
 	}
 }

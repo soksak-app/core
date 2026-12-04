@@ -27,12 +27,12 @@ pub(crate) fn find_on_path(
         if folder.as_os_str().is_empty() {
             continue;
         }
-        for file in platform.program_file_names(name) {
+        for file in platform.program_file_names(name)? {
             let candidate = folder.join(file);
             let Ok(metadata) = std::fs::metadata(&candidate) else {
                 continue;
             };
-            if !platform.executable(&candidate, &metadata) {
+            if !platform.executable(&candidate, &metadata)? {
                 continue;
             }
             let resolved = std::fs::canonicalize(&candidate)

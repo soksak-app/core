@@ -274,11 +274,11 @@ func (darwin) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
 }
 
 // ProgramName is the base name of the path: a program file of Unix has no extension of its kind.
-func (darwin) ProgramName(path string) string {
-	return filepath.Base(path)
+func (darwin) ProgramName(path string) (string, error) {
+	return filepath.Base(path), nil
 }
 
 // ProgramFileNames is the name alone: a program file of Unix has no extension of its kind.
-func (darwin) ProgramFileNames(name string) []string {
-	return []string{name}
+func (darwin) ProgramFileNames(name string) ([]string, error) {
+	return []string{name}, nil
 }

@@ -42,7 +42,11 @@ func findOnPath(path, name string) (string, error) {
 		if dir == "" {
 			continue
 		}
-		for _, file := range system.ProgramFileNames(name) {
+		files, err := system.ProgramFileNames(name)
+		if err != nil {
+			return "", err
+		}
+		for _, file := range files {
 			candidate := filepath.Join(dir, file)
 			info, err := os.Stat(candidate)
 			if err != nil {

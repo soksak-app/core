@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-47-1: The program names and the PATH search of the Go and Rust sok read PATHEXT with the one reading of each language and return the error of a value that is no Unicode text; the file modes of both hosts take the program judgment of the sok platform.
 - F1798-90-2-49: Every test target of the Rust sok compiles on Windows: the Unix-only operations of the tests sit behind the platform files of the test support, and F1798-90-2-50 records the operations that Windows lacks there.
 - F1798-90-2-48: The Windows UI queue of the Go and Rust hosts no longer has the delayed add that no Windows wait used, so the Rust host passes clippy with warnings as errors on Windows.
 - F1798-90-2-47: On Windows the Go and Rust sok search each folder of PATH for a command with each extension of PATHEXT, so they find `sok.exe`, `claude.cmd` and `codex.exe`.

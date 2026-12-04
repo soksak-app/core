@@ -187,7 +187,7 @@ fn set_executable_clears_the_read_only_attribute() {
         "the file stayed read-only"
     );
     assert!(
-        platform.executable(&path, &metadata),
+        platform.executable(&path, &metadata).expect("PATHEXT"),
         "a regular file with the extension .exe is no program"
     );
 }
@@ -207,13 +207,17 @@ fn a_program_is_a_regular_file_with_an_extension_of_pathext() {
         let path = folder.path().join(name);
         std::fs::write(&path, "").expect("create");
         let metadata = std::fs::metadata(&path).expect("metadata");
-        assert_eq!(platform.executable(&path, &metadata), want, "{name}");
+        assert_eq!(
+            platform.executable(&path, &metadata).expect("PATHEXT"),
+            want,
+            "{name}"
+        );
     }
     let directory = folder.path().join("bin.exe");
     std::fs::create_dir(&directory).expect("directory");
     let metadata = std::fs::metadata(&directory).expect("metadata");
     assert!(
-        !platform.executable(&directory, &metadata),
+        !platform.executable(&directory, &metadata).expect("PATHEXT"),
         "a directory is a program"
     );
 }
@@ -230,7 +234,10 @@ fn the_program_name_drops_a_program_extension() {
         (r"C:\bin\sok.txt", "sok.txt"),
     ] {
         assert_eq!(
-            platform.program_name(std::path::Path::new(path)).as_deref(),
+            platform
+                .program_name(std::path::Path::new(path))
+                .expect("PATHEXT")
+                .as_deref(),
             Some(want),
             "{path}"
         );
@@ -242,11 +249,14 @@ fn the_program_name_drops_a_program_extension() {
 fn the_program_file_names_follow_pathext() {
     let platform = platform::current().expect("select platform");
     // The program extensions of every Windows system begin with .COM and .EXE, also when PATHEXT is not set.
-    let names = platform.program_file_names("sok");
+    let names = platform.program_file_names("sok").expect("PATHEXT");
     assert_eq!(
         names.get(..2),
         Some(&["sok.com".to_string(), "sok.exe".to_string()][..]),
         "{names:?}"
     );
-    assert_eq!(platform.program_file_names("sok.exe"), ["sok.exe"]);
+    assert_eq!(
+        platform.program_file_names("sok.exe"),
+        Ok(vec!["sok.exe".to_string()])
+    );
 }

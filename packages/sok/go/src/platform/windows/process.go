@@ -410,7 +410,7 @@ func (windows) ExecutableFile(path string, info os.FileInfo) (bool, error) {
 	return programExtension(path, extensions), nil
 }
 
-// programExtensions returns PATHEXT, read as the UTF-16 code units that the environment holds, or "" when it is not set or empty, which
+// programExtensions is the one reading of PATHEXT of the Go sok and the Go host. It returns PATHEXT, read as the UTF-16 code units that the environment holds, or "" when it is not set or empty, which
 // leaves the default list. A value with a code unit without its pair is no Unicode text and an error, because no list of extensions can
 // be read from it and the default list would decide in its place; os.Getenv would replace such a code unit.
 func programExtensions() (string, error) {
@@ -448,20 +448,27 @@ func programExtensionsOf(value []uint16) (string, error) {
 
 // ProgramName is the base name of the path without its extension when that extension is a program extension of PATHEXT, the
 // name by which the command processor runs the program.
-func (windows) ProgramName(path string) string {
-	base := filepath.Base(path)
-	if programExtension(base, os.Getenv("PATHEXT")) {
-		return strings.TrimSuffix(base, filepath.Ext(base))
+func (windows) ProgramName(path string) (string, error) {
+	extensions, err := programExtensions()
+	if err != nil {
+		return "", err
 	}
-	return base
+	base := filepath.Base(path)
+	if programExtension(base, extensions) {
+		return strings.TrimSuffix(base, filepath.Ext(base)), nil
+	}
+	return base, nil
 }
 
 // ProgramFileNames is the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
 // PATHEXT in its order, which the command processor tries in each folder of PATH.
-func (windows) ProgramFileNames(name string) []string {
-	extensions := os.Getenv("PATHEXT")
+func (windows) ProgramFileNames(name string) ([]string, error) {
+	extensions, err := programExtensions()
+	if err != nil {
+		return nil, err
+	}
 	if programExtension(name, extensions) {
-		return []string{name}
+		return []string{name}, nil
 	}
 	if extensions == "" {
 		extensions = defaultProgramExtensions
@@ -472,5 +479,5 @@ func (windows) ProgramFileNames(name string) []string {
 			names = append(names, name+strings.ToLower(extension))
 		}
 	}
-	return names
+	return names, nil
 }

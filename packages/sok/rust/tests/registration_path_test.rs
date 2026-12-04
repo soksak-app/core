@@ -8,7 +8,7 @@ use soksak_sok::setup::Environment;
 #[test]
 fn the_path_search_finds_the_program_under_its_file_names() {
     let platform = platform::current().expect("select platform");
-    let names = platform.program_file_names("claude");
+    let names = platform.program_file_names("claude").expect("PATHEXT");
     // The last file name of the search order is found only after the others are missing: claude on Unix, claude.cmd on
     // Windows.
     let last = names.last().expect("the program claude has a file name");

@@ -34,18 +34,25 @@ impl Platform for Linux {
     }
 
     /// The name alone: a program file of Unix has no extension of its kind.
-    fn program_file_names(&self, name: &str) -> Vec<String> {
-        vec![name.to_string()]
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String> {
+        Ok(vec![name.to_string()])
     }
 
     /// The file name of the path: a program file of Unix has no extension of its kind.
-    fn program_name(&self, path: &std::path::Path) -> Option<String> {
-        path.file_name()?.to_str().map(str::to_string)
+    fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String> {
+        Ok(path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_string))
     }
 
-    fn executable(&self, _path: &std::path::Path, metadata: &std::fs::Metadata) -> bool {
+    fn executable(
+        &self,
+        _path: &std::path::Path,
+        metadata: &std::fs::Metadata,
+    ) -> Result<bool, String> {
         use std::os::unix::fs::PermissionsExt;
-        metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
+        Ok(metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
     }
 
     fn set_executable(&self, path: &std::path::Path, executable: bool) -> Result<(), String> {

@@ -38,10 +38,12 @@ type Platform interface {
 	// ProgramFileNames are the file names under which a folder of PATH holds the program name, in the order of the search: the
 	// name on Unix; on Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each
 	// extension of PATHEXT in order, as the command processor searches.
-	ProgramFileNames(name string) []string
+	// A PATHEXT that is no Unicode text is an error.
+	ProgramFileNames(name string) ([]string, error)
 	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
 	// sok.exe is named sok there.
-	ProgramName(path string) string
+	// A PATHEXT that is no Unicode text is an error.
+	ProgramName(path string) (string, error)
 	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
 	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
 	// Unicode text is an error, because no list of extensions can be read from it.

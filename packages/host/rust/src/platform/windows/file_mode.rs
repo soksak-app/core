@@ -30,50 +30,10 @@ use windows::core::{BOOL, PCWSTR};
 
 use super::private_files::{access_list, free_local, io_error, sid_text, wide, with_descriptor};
 
-/// The program extensions when PATHEXT is not set: the extensions that the command processor runs by default.
-const DEFAULT_PROGRAM_EXTENSIONS: &str = ".COM;.EXE;.BAT;.CMD";
-
 /// GENERIC_READ, GENERIC_WRITE and GENERIC_EXECUTE as access mask bits.
 const GENERIC_READ_BIT: u32 = 0x8000_0000;
 const GENERIC_WRITE_BIT: u32 = 0x4000_0000;
 const GENERIC_EXECUTE_BIT: u32 = 0x2000_0000;
-
-/// Whether the extension of path is one of the program extensions, which PATHEXT lists, without regard to letter case.
-pub(super) fn program_extension(path: &Path, extensions: Option<&str>) -> bool {
-    let Some(extension) = path.extension().and_then(|extension| extension.to_str()) else {
-        return false;
-    };
-    extensions
-        // default: Windows runs these extensions when PATHEXT is not set.
-        .unwrap_or(DEFAULT_PROGRAM_EXTENSIONS)
-        .split(';')
-        .filter(|listed| !listed.is_empty())
-        .any(|listed| {
-            listed
-                .strip_prefix('.')
-                .is_some_and(|listed| listed.eq_ignore_ascii_case(extension))
-        })
-}
-
-/// The program extensions of the process: PATHEXT, or None when it is not set or empty, which leaves the default list.
-fn program_extensions() -> Result<Option<String>, String> {
-    program_extensions_of(std::env::var("PATHEXT"))
-}
-
-/// The program extensions of a read of PATHEXT. A value that is no Unicode text is an error, because no list of extensions can be read
-/// from it and the default list would decide the execute bits of every file in its place.
-pub(super) fn program_extensions_of(
-    read: Result<String, std::env::VarError>,
-) -> Result<Option<String>, String> {
-    match read {
-        Ok(value) => Ok((!value.is_empty()).then_some(value)),
-        Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(std::env::VarError::NotUnicode(value)) => Err(format!(
-            "PATHEXT holds no Unicode text: {}",
-            value.to_string_lossy()
-        )),
-    }
-}
 
 /// The rwx bits of an access mask, with x only where execute counts.
 pub(super) fn mask_bits(mask: u32, execute_counts: bool) -> u32 {
@@ -145,7 +105,7 @@ pub fn file_mode(path: &Path) -> Result<u32, String> {
     let metadata =
         std::fs::metadata(path).map_err(|error| format!("{}: {error}", path.display()))?;
     let execute_counts =
-        metadata.is_dir() || program_extension(path, program_extensions()?.as_deref());
+        metadata.is_dir() || soksak_sok::platform::current()?.executable(path, &metadata)?;
     with_security(path, |descriptor, owner| {
         let dacl = access_list(descriptor)
             .map_err(|error| format!("{}: access list: {error}", path.display()))?

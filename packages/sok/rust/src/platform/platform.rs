@@ -38,13 +38,19 @@ pub trait Platform {
     /// The file names under which a folder of PATH holds the program name, in the order of the search: the name on Unix; on
     /// Windows the name itself when it has a program extension of PATHEXT, and otherwise the name with each extension of
     /// PATHEXT in order, as the command processor searches.
-    fn program_file_names(&self, name: &str) -> Vec<String>;
+    /// A PATHEXT that is no Unicode text is an error, because no list of extensions can be read from it.
+    fn program_file_names(&self, name: &str) -> Result<Vec<String>, String>;
     /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
-    /// named sok there; None for a path without a file name of UTF-8.
-    fn program_name(&self, path: &std::path::Path) -> Option<String>;
+    /// named sok there; None for a path without a file name of UTF-8. A PATHEXT that is no Unicode text is an error.
+    fn program_name(&self, path: &std::path::Path) -> Result<Option<String>, String>;
     /// Whether the file at path, which metadata describes, is a regular file that the system runs as a program: one with an
     /// execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
-    fn executable(&self, path: &std::path::Path, metadata: &std::fs::Metadata) -> bool;
+    /// A PATHEXT that is no Unicode text is an error.
+    fn executable(
+        &self,
+        path: &std::path::Path,
+        metadata: &std::fs::Metadata,
+    ) -> Result<bool, String>;
     /// The release key (`<os>-<arch>`) of this platform; an architecture without a key is an error.
     fn key(&self) -> Result<String, String>;
     /// Ok when this operating system has the user PATH registration, and otherwise the reason that it has none

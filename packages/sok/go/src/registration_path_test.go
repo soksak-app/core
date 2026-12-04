@@ -14,7 +14,10 @@ func TestThePathSearchFindsTheProgramUnderItsFileNames(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := system.ProgramFileNames("sok")
+	names, err := system.ProgramFileNames("sok")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(names) == 0 {
 		t.Fatal("the program sok has no file name")
 	}
