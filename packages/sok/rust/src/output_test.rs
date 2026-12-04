@@ -30,6 +30,11 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
         std::fs::read_to_string(&path).expect("replaced file"),
         r#"{"new":true}"#
     );
+    // The mode of the replaced file is the mode that a replacement keeps, as for a shell profile.
+    let mode = std::fs::metadata(&path)
+        .expect("replaced file")
+        .permissions();
+    replace_file_mode(&path, b"#!/bin/sh\n", mode).expect("replacement with a mode");
     let names: Vec<_> = std::fs::read_dir(folder.path())
         .expect("folder")
         .map(|entry| entry.expect("entry").file_name())

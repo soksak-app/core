@@ -4,13 +4,14 @@
 
 use std::collections::BTreeSet;
 use std::fs::{self, Permissions};
-use std::io::{ErrorKind, Write};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use tempfile::{NamedTempFile, TempDir};
+use tempfile::TempDir;
 
 use crate::files::file_error;
+use crate::output::{replace_file, replace_file_mode};
 use crate::platform;
 use crate::registration::{find_on_path, registered_sok};
 use crate::setup::{Environment, Part, Reason, State, require_writable_volume};
@@ -72,7 +73,7 @@ impl Registration {
         let mut bytes =
             serde_json::to_vec(self).map_err(|error| format!("{}: {error}", file.display()))?;
         bytes.push(b'\n');
-        write_file(file, &bytes, None)
+        replace_file(file, &bytes)
     }
 }
 
@@ -132,33 +133,6 @@ fn regular(path: &Path) -> Result<Option<File>, String> {
         Ok(_) => Err(conflict(path)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(file_error(path.display(), &error)),
-    }
-}
-
-/// Replaces the file at path atomically. A file without a mode keeps the private mode (0600 on Unix) with which the temporary file is
-/// created.
-fn write_file(path: &Path, data: &[u8], mode: Option<Permissions>) -> Result<(), String> {
-    let system = platform::current()?;
-    let error = |error: &std::io::Error| file_error(path.display(), error);
-    let mut file = NamedTempFile::new_in(parent(path)?).map_err(|failure| error(&failure))?;
-    let result = mode
-        .map_or(Ok(()), |mode| file.as_file().set_permissions(mode))
-        .and_then(|()| file.write_all(data))
-        .and_then(|()| file.as_file().sync_all());
-    if let Err(failure) = result {
-        return Err(cleanup(error(&failure), file));
-    }
-    match file.persist(path) {
-        Ok(file) => system.close_file(file, path),
-        Err(failure) => Err(cleanup(error(&failure.error), failure.file)),
-    }
-}
-
-fn cleanup(error: String, file: NamedTempFile) -> String {
-    let path = file.path().to_path_buf();
-    match file.close() {
-        Ok(()) => error,
-        Err(failure) => format!("{error}; cleanup {}", file_error(path.display(), &failure)),
     }
 }
 
@@ -257,7 +231,10 @@ fn insert_block(path: &Path) -> Result<bool, String> {
         directory(parent(path)?)?;
     }
     bytes.extend_from_slice(format!("{START}\n{}{END}\n", profile_payload(path)).as_bytes());
-    write_file(path, &bytes, mode)?;
+    match mode {
+        Some(mode) => replace_file_mode(path, &bytes, mode)?,
+        None => replace_file(path, &bytes)?,
+    }
     Ok(true)
 }
 
@@ -281,7 +258,7 @@ fn remove_block(path: &Path) -> Result<bool, String> {
             block.start += 1;
         }
         drop(file.bytes.drain(block));
-        write_file(path, &file.bytes, Some(file.mode))?;
+        replace_file_mode(path, &file.bytes, file.mode)?;
     }
     Ok(true)
 }
