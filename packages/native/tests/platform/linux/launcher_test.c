@@ -11,7 +11,6 @@
 #include "host_api_dock.h"
 #include "host_api_ui_queue.h"
 #include "host_callbacks.h"
-#include "launcher.h"
 #include "main_thread_linux.h"
 #include "support/event_wait.h"
 #include "support/records.h"
@@ -135,12 +134,12 @@ int main(int argc, char **argv) {
     testRecordsClear();
     check(!main_sp_dock_select(newWindowTitle) && recorded("native.record.error", "the launcher actions have no action with the requested title"),
         "a selection before the installation is refused with an error record");
-    check(refused(main_sp_launcher_install("not an identifier"), "not an identifier is not a valid application identifier"),
+    check(refused(installDockMenu("not an identifier"), "not an identifier is not a valid application identifier"),
         "an invalid identifier is refused");
     char *missingBus = g_build_filename(data, "no-bus", NULL);
     char *missingAddress = g_strdup_printf("unix:path=%s", missingBus);
     g_setenv("DBUS_SESSION_BUS_ADDRESS", missingAddress, TRUE);
-    char *answer = main_sp_launcher_install(identifier);
+    char *answer = installDockMenu(identifier);
     check(answer && g_str_has_prefix(answer, "the application app.soksak.launcher-test is not registered on the session bus: ")
               && recorded("native.record.error", answer),
         "a session bus that cannot be reached is refused with an error record");
@@ -149,8 +148,14 @@ int main(int argc, char **argv) {
     g_free(missingBus);
 
     testSessionBusUp();
-    answer = main_sp_launcher_install(identifier);
-    check(answer == NULL, "the launcher actions install on the session bus");
+    // A framework of the process registered a GApplication under the identifier for its own methods, as the gpuikit host does for
+    // its deep links, so the installation adds its action to that application.
+    GApplication *framework = g_application_new(identifier, G_APPLICATION_HANDLES_OPEN);
+    GError *frameworkError = NULL;
+    check(g_application_register(framework, NULL, &frameworkError), "the application of the framework registers on the session bus");
+    g_clear_error(&frameworkError);
+    answer = installDockMenu(identifier);
+    check(answer == NULL, "the launcher actions install on the session bus beside the application of the framework");
     free(answer);
     char *executable = g_file_read_link("/proc/self/exe", NULL);
     char *quoted = g_shell_quote(executable);
@@ -170,7 +175,7 @@ int main(int argc, char **argv) {
     char *expectedItems = g_strdup_printf("[\"%s\"]", newWindowTitle);
     check(itemsAre(expectedItems), "the items are the titles of the actions of the desktop entry");
     g_free(expectedItems);
-    check(refused(main_sp_launcher_install(identifier), "the launcher actions are already installed"), "a second installation is refused");
+    check(refused(installDockMenu(identifier), "the launcher actions are already installed"), "a second installation is refused");
 
     check(main_sp_dock_select(newWindowTitle), "the new window action is selected");
     int one = 1;

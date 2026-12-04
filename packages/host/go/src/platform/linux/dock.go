@@ -21,7 +21,7 @@ var (
 	mainSpMenuItems         func() *byte
 	mainSpMenuSelect        func(window uintptr, menu, title string) *byte
 	mainSpAppMainWindow     func() uintptr
-	mainSpLauncherInstall   func(identifier string) *byte
+	installDockMenu         func(identifier string) *byte
 	mainSpDockItems         func() *byte
 	mainSpDockSelect        func(title string) bool
 )
@@ -34,7 +34,7 @@ func init() {
 	bind("main_sp_menu_items", &mainSpMenuItems)
 	bind("main_sp_menu_select", &mainSpMenuSelect)
 	bind("main_sp_app_main_window", &mainSpAppMainWindow)
-	bind("main_sp_launcher_install", &mainSpLauncherInstall)
+	bind("installDockMenu", &installDockMenu)
 	bind("main_sp_dock_items", &mainSpDockItems)
 	bind("main_sp_dock_select", &mainSpDockSelect)
 }
@@ -80,7 +80,7 @@ func (implementation) InstallDock(identifier string, newWindow func()) error {
 		return err
 	}
 	dockNewWindow = newWindow
-	if failure := mainSpLauncherInstall(identifier); failure != nil {
+	if failure := installDockMenu(identifier); failure != nil {
 		dockNewWindow = nil
 		return errors.New(ownedText(failure))
 	}

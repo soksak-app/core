@@ -17,11 +17,6 @@ _Noreturn static void unsupported(const char *operation) {
 
 // host_api_capture.h
 
-// host_api_dock.h
-// The launcher actions of Linux are named by the application identifier, which installDockMenu does not take, so Linux installs them
-// through main_sp_launcher_install (launcher.h).
-bool installDockMenu(void) { unsupported("installDockMenu"); }
-
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }
 

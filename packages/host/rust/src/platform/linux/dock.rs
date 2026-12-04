@@ -20,7 +20,7 @@ unsafe extern "C" {
         title: *const c_char,
     ) -> *const c_char;
     fn main_sp_app_main_window() -> usize;
-    fn main_sp_launcher_install(identifier: *const c_char) -> *mut c_char;
+    fn installDockMenu(identifier: *const c_char) -> *mut c_char;
     fn main_sp_dock_items() -> *mut c_char;
     fn main_sp_dock_select(title: *const c_char) -> bool;
     fn sp_facts_free(text: *mut c_char);
@@ -55,7 +55,7 @@ pub fn install_menu(identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), S
         .map_err(|_| "application identifier contains a NUL byte".to_string())?;
     NEW_WINDOW.with(|held| *held.borrow_mut() = Some(new_window));
     // SAFETY: the text lives during the call, which copies it.
-    let failure = unsafe { main_sp_launcher_install(text.as_ptr()) };
+    let failure = unsafe { installDockMenu(text.as_ptr()) };
     if failure.is_null() {
         return Ok(());
     }

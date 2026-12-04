@@ -57,7 +57,7 @@ static void launcherSelectOnMain(void *context) {
     call->selected = sp_launcher_select(call->text);
 }
 
-char *main_sp_launcher_install(const char *identifier) {
+char *installDockMenu(const char *identifier) {
     launcherCall call = {identifier, NULL, false};
     hostRunOnMain(launcherInstallOnMain, &call);
     return call.answer;

@@ -572,6 +572,13 @@ impl Platform for Linux {
             .map_err(|_| "the deep links are registered twice".to_string())
     }
 
+    /// Installs the launcher actions of the application identifier of the build, the Dock menu of Linux, through the host
+    /// platform operation, as the other hosts install them (docs/spec/hosts.md#launcher-actions).
+    fn install_dock(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+        soksak_host::platform::current()?
+            .install_dock_menu(soksak_sok::identity::identity(), new_window)
+    }
+
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
         choose_folder(&ParentWindow(xid(window)), title)
     }

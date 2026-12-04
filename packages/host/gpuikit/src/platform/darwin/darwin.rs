@@ -608,6 +608,21 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    fn install_dock(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+        // The application delegate of GPUI answers the dock menu request, so the menu goes through the
+        // dock menu of GPUI and its action runs the new window item.
+        crate::framework::DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));
+        crate::service::post(Box::new(|cx: &mut gpui::App| {
+            cx.set_dock_menu(vec![gpui::MenuItem::Action {
+                name: "새 창".into(),
+                action: Box::new(crate::framework::DockNewWindow),
+                os_action: None,
+                checked: false,
+                disabled: false,
+            }]);
+        }))
+    }
+
     fn choose_folder(
         &self,
         window: *mut c_void,

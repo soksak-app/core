@@ -813,6 +813,53 @@ fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing() -> 
         .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
 }
 
+// The gpuikit host installs the Dock menu of Linux, the launcher actions, through the host platform operation, after it registered
+// the deep links under the same application identifier, as its start does; the platform then reads the new window action from the
+// desktop entry and runs it through the session bus of the display session, as a launcher does.
+// contract: gpuikit.platform.linux-launcher-actions-beside-the-deep-links
+#[cfg(target_os = "linux")]
+fn the_framework_installs_the_launcher_actions_beside_the_deep_links() -> Result<(), String> {
+    use gtk::glib;
+    use soksak_host::framework::Framework as _;
+    use soksak_host_gpuikit::platform::linux::deep_links;
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
+    // The start prepares GTK on the X11 display before it registers the deep links, and GTK names the program of the desktop
+    // entry.
+    let _gpui = soksak_host_gpuikit::platform::linux::application()?;
+    let (_application, registration) =
+        deep_links::register(soksak_sok::identity::identity(), |_| {})?;
+    if registration != deep_links::Registration::Primary {
+        return Err(format!(
+            "the deep links are {registration:?} in the display session"
+        ));
+    }
+    let opened = Rc::new(Cell::new(0));
+    let count = Rc::clone(&opened);
+    soksak_host_gpuikit::Framework
+        .install_dock(Box::new(move || count.set(count.get() + 1)))
+        .map_err(|error| error.to_string())?;
+    let platform = soksak_host::platform::current()?;
+    let items = platform.dock_items()?;
+    if items != serde_json::json!([NEW_WINDOW]) {
+        return Err(format!("the launcher actions are {items}"));
+    }
+    platform.dock_select(NEW_WINDOW)?;
+    let context = glib::MainContext::default();
+    let started = std::time::Instant::now();
+    while opened.get() == 0 {
+        if started.elapsed() > LIMIT {
+            return Err(format!(
+                "the new window action did not run within {LIMIT:?}"
+            ));
+        }
+        context.iteration(true);
+    }
+    Ok(())
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     main_thread::run(&[
@@ -839,6 +886,10 @@ fn main() {
         (
             "a_deep_link_arrives_through_the_open_call_of_the_session_bus",
             a_deep_link_arrives_through_the_open_call_of_the_session_bus,
+        ),
+        (
+            "the_framework_installs_the_launcher_actions_beside_the_deep_links",
+            the_framework_installs_the_launcher_actions_beside_the_deep_links,
         ),
         (
             "the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel",

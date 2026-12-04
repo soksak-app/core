@@ -127,7 +127,7 @@ func TestTheMainThreadRunsNoCodeOutsideItsOwnStack(t *testing.T) {
 				return err
 			}
 			for range rounds {
-				if err := onMain(system, func() error { return system.DockSelect(adapter.DockNewWindow) }); err != nil {
+				if err := onMain(system, func() error { return system.DockSelect("새 창") }); err != nil {
 					return err
 				}
 				<-opened

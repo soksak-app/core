@@ -58,7 +58,7 @@ func Functions() abi.NativeFunctions {
 		InjectPointer: func(a0 uintptr, a1 *byte, a2 float64, a3 float64, a4 int32, a5 int32, a6 float64, a7 float64, a8 int32, a9 uintptr) {
 			C.injectPointer(C.uintptr_t(a0), (*C.char)(unsafe.Pointer(a1)), C.double(a2), C.double(a3), C.int(a4), C.int(a5), C.double(a6), C.double(a7), C.int(a8), C.uintptr_t(a9))
 		},
-		InstallDockMenu:    func() bool { return bool(C.installDockMenu()) },
+		InstallDockMenu:    func(a0 *byte) *byte { return (*byte)(unsafe.Pointer(C.installDockMenu((*C.char)(unsafe.Pointer(a0))))) },
 		InstallMainThread:  func(a0 uintptr, a1 uintptr) { C.installMainThread(C.uintptr_t(a0), C.uintptr_t(a1)) },
 		InstallQuitRequest: func() bool { return bool(C.installQuitRequest()) },
 		MainThreadInstalled: func(a0 *bool, a1 *bool) {

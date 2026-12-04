@@ -81,21 +81,21 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
 	}
-	savedInstall, savedItems, savedSelect, savedNewWindow := mainSpLauncherInstall, mainSpDockItems, mainSpDockSelect, dockNewWindow
+	savedInstall, savedItems, savedSelect, savedNewWindow := installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow
 	t.Cleanup(func() {
-		mainSpLauncherInstall, mainSpDockItems, mainSpDockSelect, dockNewWindow = savedInstall, savedItems, savedSelect, savedNewWindow
+		installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow = savedInstall, savedItems, savedSelect, savedNewWindow
 	})
 
 	var identifiers []string
 	failure := "the application app.soksak.test is not registered on the session bus: refused"
-	mainSpLauncherInstall = func(identifier string) *byte {
+	installDockMenu = func(identifier string) *byte {
 		identifiers = append(identifiers, identifier)
 		return strdup(failure)
 	}
 	if err := (implementation{}).InstallDock("app.soksak.test", func() {}); err == nil || err.Error() != failure {
 		t.Errorf("a refused installation answered %v, want %q", err, failure)
 	}
-	mainSpLauncherInstall = func(identifier string) *byte {
+	installDockMenu = func(identifier string) *byte {
 		identifiers = append(identifiers, identifier)
 		return nil
 	}

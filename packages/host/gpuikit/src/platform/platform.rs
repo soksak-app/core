@@ -86,6 +86,8 @@ pub(crate) trait Platform: Send + Sync {
     fn set_menu(&self, app: &AppHandle, menus: Vec<Menu>) -> Result<(), String>;
     /// Delivers the deep links that the system sends to the application to the host.
     fn register_deep_links(&self, app: AppHandle) -> Result<(), String>;
+    /// Installs the Dock menu of the system, whose new window item runs new_window on the main thread.
+    fn install_dock(&self, new_window: Box<dyn Fn()>) -> Result<(), String>;
     /// Shows the folder panel attached to the window and returns the chosen path.
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String>;
     /// Shows the save panel attached to the window and returns the chosen path.

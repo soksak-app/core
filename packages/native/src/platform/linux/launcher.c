@@ -158,12 +158,26 @@ static char *writeFiles(const char *identifier, char **entry) {
     return failure;
 }
 
+// Removes the action and the activate handler of a refused installation from registered, which can be the application of a
+// framework, and releases it.
+static void release(GApplication *registered) {
+    g_action_map_remove_action(G_ACTION_MAP(registered), newWindowAction);
+    g_signal_handlers_disconnect_by_func(registered, G_CALLBACK(activated), NULL);
+    g_object_unref(registered);
+}
+
 char *sp_launcher_install(const char *identifier) {
     if (application) return refuse(g_strdup("the launcher actions are already installed"));
     if (!identifier || !g_application_id_is_valid(identifier)) {
         return refuse(g_strdup_printf("%s is not a valid application identifier", identifier ? identifier : "(none)"));
     }
-    GApplication *registered = g_application_new(identifier, G_APPLICATION_DEFAULT_FLAGS);
+    // A process has one GApplication under its identifier: a second one cannot export its objects at the object path of the identifier
+    // on the same connection of the session bus. A framework can have made one for its own methods, such as the Open calls of the deep
+    // links of the gpuikit host, and that one is the default application of the process from its creation (g_application_get_default),
+    // so the installation adds its action to it and registers it when it is not registered yet.
+    GApplication *existing = g_application_get_default();
+    bool shared = existing && g_strcmp0(g_application_get_application_id(existing), identifier) == 0;
+    GApplication *registered = shared ? g_object_ref(existing) : g_application_new(identifier, G_APPLICATION_DEFAULT_FLAGS);
     GSimpleAction *action = g_simple_action_new(newWindowAction, NULL);
     g_signal_connect(action, "activate", G_CALLBACK(newWindowActivated), NULL);
     g_action_map_add_action(G_ACTION_MAP(registered), G_ACTION(action));
@@ -171,7 +185,7 @@ char *sp_launcher_install(const char *identifier) {
     g_signal_connect(registered, "activate", G_CALLBACK(activated), NULL);
     GError *error = NULL;
     if (!g_application_register(registered, NULL, &error)) {
-        g_object_unref(registered);
+        release(registered);
         char *what = g_strdup_printf("the application %s is not registered on the session bus", identifier);
         char *failure = refuseError(what, error);
         g_free(what);
@@ -179,13 +193,13 @@ char *sp_launcher_install(const char *identifier) {
     }
     // GApplication registers itself without D-Bus when no session bus is reachable, and no launcher then reaches its actions.
     if (!g_application_get_dbus_connection(registered)) {
-        g_object_unref(registered);
+        release(registered);
         return refuse(g_strdup_printf("the application %s is not registered on the session bus: no session bus is reachable", identifier));
     }
     char *entry = NULL;
     char *failure = writeFiles(identifier, &entry);
     if (failure) {
-        g_object_unref(registered);
+        release(registered);
         return failure;
     }
     if (g_application_get_is_remote(registered)) {

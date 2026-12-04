@@ -5,7 +5,11 @@
 #include <stdint.h>
 
 // Host-facing native operations; callback contexts are integer tokens, never Go pointers.
-bool installDockMenu(void);
+// Installs the Dock menu of the application identifier, whose new window item delivers the host callback dock_new_window on the
+// worker. Returns NULL on success, or an error text that the caller frees with free. On macOS the Dock menu belongs to the bundle
+// that runs, which the system knows by its identifier, so the identifier is not read; on Linux the identifier names the desktop
+// entry and the name on the session bus of the launcher actions (docs/spec/hosts.md#launcher-actions).
+char *installDockMenu(const char *identifier);
 char *main_sp_dock_items(void);
 char *main_sp_menu_items(void);
 char *main_sp_preferred_language(void);
