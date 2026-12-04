@@ -87,7 +87,7 @@ core는 한 계약의 구현을 서로 비교할 수 있도록 여러 계약을 
 pair의 규칙:
 
 1. 같은 파일. `.go`와 `.rs` 파일은 확장자를 뺀 경로로, 다른 파일은 경로로 비교한다. 한쪽에만 있는 파일은 허용 차이의 행이 그것을 이름할 때만 통과한다.
-2. test된 module. module은 test 파일이 아니고 함수를 선언하는 `src/`의 source 파일이다. 첫 줄이 generated code의 표준 header(`// Code generated ... DO NOT EDIT.`)인 Go 파일은 generator의 check가 검증하고 사람이 고치지 않으므로 module이 아니다. 각 module `src/<folder>/<module>`은 양쪽 모두 자기 package에서 그 옆의 `src/<folder>/`, `tests/<folder>/`, 또는 `tests/<folder>/<module>/`에 자기 언어의 `<module>_test` test 파일을 가지며, 다른 folder의 test 파일은 세지 않는다. check는 그것이 없는 module을 모두 나열하므로, test 없는 함수와 module 없는 test 모두 실패다.
+2. test된 module. module은 test 파일이 아니고 함수를 선언하는 `src/`의 source 파일이다. 첫 줄이 자기 언어의 generated code 표준 header(Go는 `// Code generated ... DO NOT EDIT.`, Rust는 rustfmt가 인식하는 `// @generated`)인 파일은 generator의 check가 검증하고 사람이 고치지 않으므로 module이 아니다. 각 module `src/<folder>/<module>`은 양쪽 모두 자기 package에서 그 옆의 `src/<folder>/`, `tests/<folder>/`, 또는 `tests/<folder>/<module>/`에 자기 언어의 `<module>_test` test 파일을 가지며, 다른 folder의 test 파일은 세지 않는다. check는 그것이 없는 module을 모두 나열하므로, test 없는 함수와 module 없는 test 모두 실패다.
 3. 같은 level. 한 module의 두 test 파일은 같은 build 조건으로 실행된다. Go 파일의 build tag(`//go:build`)는 Rust 파일의 feature(`cfg(feature = ...)`)와 같으므로, 한쪽에서 unit tier로 실행되는 test가 다른 쪽에서 진단이나 end-to-end tier에서만 실행되지 않는다.
 4. 한 case 집합. 한쪽이 실행하는 계약 case(`// contract: <id>`)는 계약이 한 언어에 배정한 case가 아니면 다른 쪽도 실행한다.
 

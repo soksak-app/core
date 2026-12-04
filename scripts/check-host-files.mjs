@@ -154,9 +154,9 @@ export function auditHostPairs(tracked, pairs, hostsMarkdown = readFileSync(`${R
 // declaration starts a line with func, and a Rust declaration is the word fn before a name whose signature is followed by a body
 // ({), not by ; as a trait method without a body is. A Go interface declares its methods without func lines, so a Rust file that
 // declares only a trait of methods without a body is no module either, and a default trait method with a body is a function. A ;
-// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A Go file whose first line is
-// the standard header of generated code is no module, because the check of its generator verifies it and no person edits it; Rust
-// has no standard header of generated code.
+// inside the parentheses or brackets of a signature, as in an array type [u8; 4], does not end it. A file whose first line is the
+// standard header of generated code of its language, `// Code generated ... DO NOT EDIT.` in Go and `// @generated` in Rust, which
+// rustfmt recognizes, is no module, because the check of its generator verifies it and no person edits it.
 const MODULE_DECLARATION = {
   go: (code) => /^func\s/m.test(code),
   rust: (code) => [...code.matchAll(/\bfn\s+[A-Za-z_]\w*/g)].some((match) => {
@@ -171,11 +171,11 @@ const MODULE_DECLARATION = {
     return false;
   }),
 };
-const GENERATED_GO = /^\/\/ Code generated .* DO NOT EDIT\.$/;
+const GENERATED = { go: /^\/\/ Code generated .* DO NOT EDIT\.$/, rust: /^\/\/ @generated\b/ };
 
 /**
  * Returns an error for each module of a package of pairs without its test file (docs/spec/verification.md#language-parity, rule 2).
- * A generated Go file is no module.
+ * A generated file is no module.
  * The test file of src/<folder>/<module>.<ext> is <module>_test.<ext> in src/<folder>/ beside it, in tests/<folder>/, or in
  * tests/<folder>/<module>/, the folder that holds the child test module of a Rust module that Cargo would otherwise build as its own
  * integration test. A test file of another folder does not count, so a module and a module of the same name in another folder each
@@ -198,7 +198,7 @@ export function untestedModules(tracked, pairs, read) {
         throw new Error(`${path}: ${error.message}`, { cause: error });
       }
       const language = ext === "go" ? "go" : "rust";
-      if (language === "go" && GENERATED_GO.test(text.split("\n", 1)[0])) continue;
+      if (GENERATED[language].test(text.split("\n", 1)[0])) continue;
       if (!MODULE_DECLARATION[language](withoutComments(text, language))) continue;
       const test = `${module}_test.${ext}`;
       const folders = [`src/${folder}`, `tests/${folder}`, `tests/${folder}${module}/`];
