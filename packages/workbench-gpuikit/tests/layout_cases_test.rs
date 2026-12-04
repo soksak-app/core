@@ -8,6 +8,7 @@ use serde_json::{Map, Value, json};
 use soksak_workbench_gpuikit::layout::{
     card_data, device_grid,
     grid::{self, Grid},
+    groups::{GroupOptions, GroupTree},
     head, outline, sidebars, spaces,
     state::{self, Axis},
     stored, tree, window_sidebars,
@@ -153,6 +154,15 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
         }],
         &["options"],
         run_window_sidebars,
+    ),
+    (
+        "layout/groups.json",
+        &[List {
+            name: "cases",
+            fields: &["options", "layout", "steps", "throws"],
+        }],
+        &[],
+        run_groups,
     ),
 ];
 
@@ -802,6 +812,140 @@ fn run_window_sidebars(file: &CaseFile, case: &Case) -> Result<(), String> {
     expect("the cards", &want, Ok(Some(Value::Array(cards))))?;
     want.insert("returns".into(), fields["keeps"].clone());
     expect("the records", &want, Ok(Some(Value::Object(records))))
+}
+
+/// The options of a case of `groups.json` that its runner reads.
+const GROUP_OPTIONS: [&str; 9] = [
+    "gap",
+    "minWidth",
+    "minHeight",
+    "head",
+    "width",
+    "height",
+    "band",
+    "bandMargin",
+    "strip",
+];
+
+/// The members of the arguments of a step of `groups.json` that its runner reads.
+const GROUP_ARGUMENTS: [&str; 13] = [
+    "card", "side", "group", "name", "target", "arrange", "axis", "line", "position", "x", "y",
+    "moving", "points",
+];
+
+/// A string argument of a step of `groups.json`.
+fn word<'a>(args: &'a Map<String, Value>, name: &str) -> Result<&'a str, String> {
+    args.get(name)
+        .and_then(Value::as_str)
+        .ok_or_else(|| format!("the step has no string {name}"))
+}
+
+/// Runs one step of a case of `groups.json` on the tree.
+fn group_call(
+    tree: &mut GroupTree,
+    call: &str,
+    args: &Map<String, Value>,
+) -> Result<Option<Value>, String> {
+    let some = |value: Value| Ok(Some(value));
+    let measures = Value::Object(args.clone());
+    match call {
+        "create" => {
+            let (group, card) = tree.create(word(args, "card")?, word(args, "side")?)?;
+            some(json!({"group": group, "card": card}))
+        }
+        "split" => some(json!({"card": tree.split(word(args, "card")?, word(args, "side")?)?})),
+        "add" => some(json!({"card": tree.add(word(args, "group")?)?})),
+        "close" => tree
+            .close(word(args, "card")?)
+            .map(|_| Some(json!({"closed": true}))),
+        "dissolve" => tree
+            .dissolve(word(args, "group")?)
+            .map(|_| Some(json!({"dissolved": true}))),
+        "rename" => {
+            let group = word(args, "group")?;
+            let name = tree.rename(group, word(args, "name")?)?;
+            some(json!({"group": group, "name": name}))
+        }
+        "leader" => {
+            let card = word(args, "card")?;
+            let group = tree.lead(card)?;
+            some(json!({"card": card, "group": group}))
+        }
+        "move" => {
+            let card = word(args, "card")?;
+            let target = grid::target_of(args.get("target").unwrap_or(&Value::Null));
+            tree.move_card(card, &target, word(args, "side")?)?;
+            some(json!({"card": card}))
+        }
+        "balance" => tree
+            .balance(
+                args.get("arrange")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false),
+            )
+            .map(|_| None),
+        "boundary" => {
+            let axis = Axis::parse(word(args, "axis")?).ok_or("the step has no axis")?;
+            let at = tree.move_boundary(
+                axis,
+                number(&measures, "line")?,
+                number(&measures, "position")?,
+            );
+            some(json!({"position": at}))
+        }
+        "grid" => some(json!({
+            "xs": tree.grid().lines(Axis::X),
+            "ys": tree.grid().lines(Axis::Y),
+            "cards": tree.grid().cards().iter().map(|card| json!({
+                "id": card.id, "c0": card.c0, "c1": card.c1, "r0": card.r0, "r1": card.r1, "fixed": card.fixed,
+            })).collect::<Vec<_>>(),
+        })),
+        "stored" => some(tree.stored()),
+        "rect" => Ok(tree.rect(word(args, "card")?).map(rect_json)),
+        "path" => Ok(tree.path(word(args, "card")?)),
+        "level" => Ok(tree.level(word(args, "card")?).map(|level| json!(level))),
+        other => Err(format!("unknown call {other}")),
+    }
+}
+
+fn run_groups(_: &CaseFile, case: &Case) -> Result<(), String> {
+    let options = &case.fields["options"];
+    let unknown = |members: Option<&Map<String, Value>>, known: &[&str]| {
+        members
+            .into_iter()
+            .flat_map(|members| members.keys())
+            .find(|key| !known.contains(&key.as_str()))
+            .cloned()
+    };
+    if let Some(member) = unknown(options.as_object(), &GROUP_OPTIONS) {
+        return Err(format!("the options hold the unknown member {member}"));
+    }
+    let sizes = GroupOptions {
+        head: number(options, "head")?,
+        seam: false,
+    };
+    let read = GroupTree::read(&case.fields["layout"], options, sizes);
+    if case.fields.contains_key("throws") {
+        return expect("the layout", &case.fields, read.map(|_| None));
+    }
+    let mut tree = read?;
+    let empty = Map::new();
+    for (i, step) in steps(case).into_iter().enumerate() {
+        let call = step["call"].as_str().unwrap_or_default().to_string();
+        let args = step
+            .get("args")
+            .and_then(Value::as_object)
+            .unwrap_or(&empty);
+        if let Some(member) = unknown(Some(args), &GROUP_ARGUMENTS) {
+            return Err(format!(
+                "step {} {call} has the unknown argument {member}",
+                i + 1
+            ));
+        }
+        let result = group_call(&mut tree, &call, args);
+        expect(&format!("step {} {call}", i + 1), &step, result)?;
+    }
+    Ok(())
 }
 
 /// The invariants that the seed runner judges, as `checked` of the invariants file names them.

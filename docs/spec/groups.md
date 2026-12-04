@@ -163,7 +163,7 @@ The refusals, in the order in which each command checks them:
 | `core.group.create` | `request` is a string of fewer than 1 or more than 128 characters; a `request` that is no string is refused by the params schema with `invalid params for core.group.create` (`docs/spec/exposure.md#command-parameters`) | `core.group.create: request must be a string of 1 to 128 characters` |
 | `core.group.create` | `plugin` or `params` is refused | the text of `core.card.split` for that plugin or those parameters ([acting on a layout](cli.md#acting-on-a-layout)) |
 | `core.group.dissolve`, `core.group.rename`, `core.group.menu` | `group` names a content card or a window sidebar | `card <id> is not a group` |
-| `core.group.rename` | the name has fewer than 1 or more than 40 Unicode scalar values after the white space at both ends is removed | `group name must be 1 to 40 characters: <name>` |
+| `core.group.rename` | the name has fewer than 1 or more than 40 Unicode scalar values after the white space at both ends is removed | `group name must be 1 to 40 characters: <name>`, with `<name>` the name after the white space at both ends is removed |
 | `core.group.leader` | `card` is a window sidebar | `card <id> is a window sidebar and cannot lead a level` |
 | `core.card.move` | `card` is a window sidebar | `card <id> is a window sidebar and does not move` |
 | `core.card.move` | `target` is a window sidebar | `card <target> is a window sidebar; a card does not move beside it` |
