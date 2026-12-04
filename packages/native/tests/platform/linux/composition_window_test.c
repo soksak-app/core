@@ -6,14 +6,13 @@
 // moves the focus to the target of the keyboard that the property _GPUI_FOCUS_TARGET of its window names, the proxy without the
 // property: at WM_TAKE_FOCUS with the time of the message, at a change of the property with the time of the last activation while
 // the focus lies in its window, and, after the events that it read, at a FocusIn that left the focus on its window itself, inside a
-// grab of the X server while the focus still lies there, with the time of the event. The check judges this stand-in, not GPUI. A
-// second client stands for the window manager: it supports _NET_ACTIVE_WINDOW, sets WM_STATE on the windows that it manages, and
-// activates a window with SetInputFocus and, for the GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a
-// request without a time, the time of the activation. One mode sends no WM_TAKE_FOCUS, as i3 does for a window with the input hint
-// and mutter when it focuses the focused window again, and the last part destroys the check window of the window manager, so the X
-// server answers the focus requests itself. The library makes the composition window in the top-level window, the check puts a menu
-// bar stand-in above the native view as muda puts the menu bar, and an entry in a surface host stands for a view. The keys come
-// from XTEST, as the keys of a person come from the X server.
+// grab of the X server while the focus still lies there, with the time of the event. The stand-in is a fixture: the check judges
+// the library against it, and the patch of the GPUI fork tests the moves of GPUI. A second client stands for the window manager: it
+// supports _NET_ACTIVE_WINDOW, sets WM_STATE on the windows that it manages, and activates a window with SetInputFocus and, for the
+// GPUI window, WM_TAKE_FOCUS, both with the time of the request or, for a request without a time, the time of the activation. The
+// last part destroys the check window of the window manager, so the X server answers the focus requests itself. The library makes
+// the composition window in the top-level window, the check puts a menu bar stand-in above the native view as muda puts the menu
+// bar, and an entry in a surface host stands for a view. The keys come from XTEST, as the keys of a person come from the X server.
 #include "composition_window.h"
 #include "host_api_webview.h"
 #include "input_inject.h"
@@ -58,7 +57,6 @@ static int gpuiInput;
 static Window top;
 static Window proxy;
 static GString *gpuiKeys;
-static int topFocusEvents;
 static Time activation;
 static bool holdsFocus;
 // The connection of the window manager stand-in, the other window that it manages, and the last window that a client asked it to
@@ -131,7 +129,7 @@ static void readGpui(void) {
         if (event.type == ClientMessage && event.xclient.window == top &&
             event.xclient.message_type == atom(gpui, "WM_PROTOCOLS") &&
             (Atom)event.xclient.data.l[0] == atom(gpui, "WM_TAKE_FOCUS")) {
-            Time time = event.xclient.data.l[1];
+            Time time = (uint32_t)event.xclient.data.l[1];
             if (timeLater(time, activation)) activation = time;
             gpuiMove(time);
             continue;
@@ -145,7 +143,6 @@ static void readGpui(void) {
         const XIFocusInEvent *focus = event.xcookie.data;
         if ((focus->evtype == XI_FocusIn || focus->evtype == XI_FocusOut) && focus->event == top &&
             (focus->mode == XINotifyNormal || focus->mode == XINotifyWhileGrabbed)) {
-            topFocusEvents++;
             if (focus->detail != XINotifyInferior) holdsFocus = focus->evtype == XI_FocusIn;
             if (focus->evtype == XI_FocusIn &&
                 (focus->detail == XINotifyAncestor || focus->detail == XINotifyNonlinear || focus->detail == XINotifyInferior))
@@ -167,14 +164,10 @@ static void readGpui(void) {
     XFlush(gpui);
 }
 
-// Whether the window manager stand-in sends WM_TAKE_FOCUS after it gives the GPUI window the focus, as mutter does when the window
-// did not hold the focus; i3 sends none to a window with the input hint, and mutter none when it focuses the focused window again.
-static bool takesFocus = true;
-
 // The window manager stand-in activates window with time: it gives it the focus and, to the GPUI window, sends WM_TAKE_FOCUS.
 static void activateAt(Window window, Time time) {
     XSetInputFocus(manager, window, RevertToParent, time);
-    if (window == top && takesFocus) {
+    if (window == top) {
         XEvent message = {0};
         message.xclient.type = ClientMessage;
         message.xclient.window = top;
@@ -210,7 +203,8 @@ static void activate(Window window) {
 }
 
 // Reads the requests of _NET_ACTIVE_WINDOW and grants each for a window that the stand-in manages with the time of the request, as
-// a window manager that passes the time of the event that caused the request; a request without a time takes the current time.
+// a window manager that passes the time of the event that caused the request; a request without a time or with a time later than
+// the current time of the X server takes the current time, because the X server ignores a focus request from the future.
 static Time askedTime;
 static void readManager(void) {
     while (XPending(manager)) {
@@ -218,9 +212,9 @@ static void readManager(void) {
         XNextEvent(manager, &event);
         if (event.type != ClientMessage || event.xclient.message_type != atom(manager, "_NET_ACTIVE_WINDOW")) continue;
         asked = event.xclient.window;
-        askedTime = event.xclient.data.l[1];
+        askedTime = (uint32_t)event.xclient.data.l[1]; // a 32-bit X time in a long, which Xlib sign-extends
         if (!holds(manager, asked, "WM_STATE")) continue;
-        if (askedTime != CurrentTime) activateAt(asked, askedTime);
+        if (askedTime != CurrentTime && !timeLater(askedTime, serverTime())) activateAt(asked, askedTime);
         else activate(asked);
     }
 }
@@ -521,7 +515,6 @@ int main(int argc, char **argv) {
     int overWorkbenchX = 20, overWorkbenchY = HEIGHT - 20;
 
     settle();
-    topFocusEvents = 0;
     type(XK_a, false, overViewX, overViewY);
     eventWait("the proxy receives the key typed over the view", gpuiHas, "a");
     check(strcmp(gtk_entry_get_text(GTK_ENTRY(entry)), "") == 0,
@@ -547,8 +540,6 @@ int main(int argc, char **argv) {
     check(gtk_window_get_focus(window) == NULL, "the composition window has no focus widget while the workbench holds the keyboard");
     type(XK_d, false, overViewX, overViewY);
     eventWait("the proxy receives the key after the move to the workbench", gpuiHas, "abd");
-    settle();
-    check(topFocusEvents == 0, "the moves between the proxy and the composition window send the GPUI window no focus event");
 
     // The focus widget leaves without a move of the workbench: GTK removes the focus of a widget that it hides.
     gtk_widget_grab_focus(entry);
@@ -607,38 +598,6 @@ int main(int argc, char **argv) {
     waitFocus(own, "a view takes the keyboard after an activation that GDK did not read");
     check(true, "a view takes the keyboard after an activation that GDK did not read");
 
-    // The window manager activates the GPUI window and then another window, each with the time of an earlier click, as a window
-    // manager passes the time of the event that activates a window. The X server sends a focus event with the time at which it
-    // handles the change, which is later than both clicks, so a move at a FocusIn would take the focus that the window manager
-    // gave the other window after the GPUI window.
-    activate(other);
-    waitFocus(other, "another window takes the focus before the race");
-    Time before = serverTime();
-    while (serverTime() <= before + 2) {
-    }
-    activateAt(top, before + 1);
-    settle();
-    activateAt(other, before + 2);
-    lastActivation = before + 2;
-    settle();
-    check(focusOf() == other, "a move of the keyboard takes no focus from a window activated later with an earlier time");
-
-    // A window manager that gives the GPUI window the focus without WM_TAKE_FOCUS, as i3 does for a window with the input hint and
-    // mutter when it focuses the focused window again: GPUI moves the focus that lies on its window itself at the FocusIn.
-    takesFocus = false;
-    sp_window_focus_workbench(window);
-    activate(other);
-    waitFocus(other, "another window takes the focus before an activation without WM_TAKE_FOCUS");
-    activate(top);
-    waitFocus(proxy, "GPUI moves the focus to the proxy at the FocusIn of an activation without WM_TAKE_FOCUS");
-    check(true, "GPUI moves the focus to the target at an activation without WM_TAKE_FOCUS");
-    gtk_widget_grab_focus(entry);
-    waitFocus(own, "the view takes the keyboard before the window manager focuses the GPUI window again");
-    activate(top);
-    settle();
-    check(focusOf() == own, "GPUI gives the focus back to the target when a window manager focuses its focused window again");
-    takesFocus = true;
-
     // The window operations take the GPUI window as the top-level window of the composition window. The show asks the window
     // manager with the later of the user time of GDK and the user time of the GPUI window, which GPUI sets from its keys.
     uint32_t number = 0;
@@ -694,6 +653,36 @@ int main(int argc, char **argv) {
     if (asked == top) eventWait("the activation of the composition window without a view ends", activationEnded, NULL);
     check(activated == SP_ACTIVATE_DONE && focusOf() == proxy,
           "the activation of a composition window whose workbench holds the keyboard makes it the key window");
+
+    // The window manager activates another window after the last key of a person, and the application then activates the
+    // composition window without a key between: the request needs a time later than that focus change, which no user time gives.
+    activate(plainWindow);
+    eventWait("the other window of the application becomes active without a key", active, plain);
+    settle();
+    asked = None;
+    activated = -1;
+    sp_input_activate(window, activationDone, NULL);
+    settle();
+    bool granted = asked == top && focusOf() == proxy;
+    check(granted, "the activation of a composition window after a focus change without a key asks with a time that the window "
+                   "manager grants");
+    if (granted) {
+        eventWait("the activation of the composition window after a focus change ends", activationEnded, NULL);
+        check(activated == SP_ACTIVATE_DONE, "the activation of a composition window after a focus change makes it the key window");
+    }
+
+    // A GPUI window without _NET_WM_USER_TIME: the show asks with the user time of GDK, here a time in the second half of the 32
+    // bits of the X time, which a missing user time of 0 would precede.
+    XDeleteProperty(gpui, top, atom(gpui, "_NET_WM_USER_TIME"));
+    XSync(gpui, False);
+    const guint32 lateUserTime = 0x80000010u;
+    gdk_x11_window_set_user_time(gtk_widget_get_window(plain), lateUserTime);
+    asked = None;
+    askedTime = CurrentTime;
+    sp_window_show(window);
+    settle();
+    check(asked == top && askedTime == lateUserTime,
+          "the show of a GPUI window without a user time asks the window manager with the user time of GDK");
 
     // Without a window manager: the X server answers the focus requests itself, and GDK reads the end of the window manager when
     // its check window is destroyed.

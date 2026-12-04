@@ -68,11 +68,11 @@ void sp_window_after_reveal(GtkWindow *window, sp_window_revealed done, void *co
 void sp_window_show(GtkWindow *window);
 
 // Raises the top-level window (sp_window_foreign_top of window_facts_linux.h) of window, a composition window or a GtkWindow around a
-// foreign GdkWindow, and asks for its input focus as sp_window_show does: through _NET_ACTIVE_WINDOW when a window manager supports
-// it, and from the X server otherwise, with the time of the last event of a person that GDK read. Returns false and sets *failure
-// (freed with free) when window has no such top-level window or the X server answers a read with an error. Call it on the thread
-// that runs the default GLib main context.
-bool sp_window_focus_foreign_top(GtkWindow *window, char **failure);
+// foreign GdkWindow, and asks for its input focus with time, an X time that the caller reads: through _NET_ACTIVE_WINDOW when a
+// window manager supports it, and from the X server otherwise. Returns false and sets *failure (freed with free) when window has no
+// such top-level window, GDK makes no GdkWindow for it, or the X server answers a request with an error. Call it on the thread that
+// runs the default GLib main context.
+bool sp_window_focus_foreign_top(GtkWindow *window, guint32 time, char **failure);
 
 // The call of sp_window_show_hold_next with the window whose show it held.
 typedef void (*sp_window_held)(void *context, GtkWindow *window);

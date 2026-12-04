@@ -28,10 +28,11 @@
 //
 // No window manager manages the composition window, so the window operations that concern its top-level window, the window
 // number, the frame, the stacking, the show and the activation, take the GPUI window as that window (sp_window_foreign_top of
-// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation: with a window manager
-// that supports _NET_ACTIVE_WINDOW it asks for the activation with the later of the user time of GDK and _NET_WM_USER_TIME of the
-// GPUI window, which GPUI sets from its keys and presses; without one it sets the focus at the current time, and the show does so
-// only when no window holds the focus. The activation of a composition window ends when the focus lies in the GPUI window.
+// window_facts_linux.h). The library gives the GPUI window the focus only through its show and activation, through
+// _NET_ACTIVE_WINDOW when a window manager supports it and from the X server otherwise. The show names the later of the user time
+// of GDK and _NET_WM_USER_TIME of the GPUI window, which GPUI sets from its keys and presses, or without a window manager the
+// current time, and then only when no window holds the focus; the activation names the current time of the X server. The
+// activation of a composition window ends when the focus lies in the GPUI window.
 //
 // The framework destroys the composition window before it destroys its GPUI window, whose destroy would destroy the X window of the
 // composition window under GDK.

@@ -1300,7 +1300,9 @@ static void activateComposition(activation *wait) {
         return;
     }
     wait->focusAsked = true;
-    if (!sp_window_focus_foreign_top(window, &failure)) {
+    // The request carries the current time of the X server, as the activation of any other window does: a window manager that
+    // honours the time of a request ignores one that precedes a focus change of another client, which neither GDK nor GPUI reads.
+    if (!sp_window_focus_foreign_top(window, gdk_x11_get_server_time(gtk_widget_get_window(GTK_WIDGET(window))), &failure)) {
         sp_log_error("input inject", failure);
         free(failure);
         finishActivation(wait, SP_ACTIVATE_NOT_KEY);
