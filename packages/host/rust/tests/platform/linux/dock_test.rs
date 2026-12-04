@@ -47,3 +47,36 @@ pub fn the_main_window_and_its_menu_are_read_through_the_library() -> Result<(),
         )),
     }
 }
+
+/// The title of the new window item of the Dock menu, which the new window action of the launcher has.
+const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
+
+// The launcher actions are the Dock menu of Linux: the installation writes the desktop entry of the identifier in the data folder of
+// the test (XDG_DATA_HOME, which linux_test sets before GTK starts), the items are the titles of its actions, and the selection of the
+// new window item runs the new window function through the session bus of the display session; a title without an action is refused.
+pub fn the_launcher_actions_hold_the_new_window_item_and_run_it() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    let opened = std::rc::Rc::new(std::cell::Cell::new(0));
+    let count = opened.clone();
+    platform.install_dock_menu(
+        "app.soksak.platform-test",
+        Box::new(move || count.set(count.get() + 1)),
+    )?;
+    let items = platform.dock_items()?;
+    if items != serde_json::json!([NEW_WINDOW]) {
+        return Err(format!("the launcher actions are {items}"));
+    }
+    let data = std::env::var_os("XDG_DATA_HOME").ok_or("XDG_DATA_HOME is not set")?;
+    let entry = std::path::Path::new(&data).join("applications/app.soksak.platform-test.desktop");
+    let text =
+        std::fs::read_to_string(&entry).map_err(|error| format!("{}: {error}", entry.display()))?;
+    if !text.contains("DBusActivatable=true\n") || !text.contains("Actions=new-window;\n") {
+        return Err(format!("the desktop entry {} is\n{text}", entry.display()));
+    }
+    platform.dock_select(NEW_WINDOW)?;
+    super::gtk_window::wait_until(|| (opened.get() == 1).then_some(()));
+    match platform.dock_select("Missing") {
+        Err(error) if error == "Dock menu has no item \"Missing\"" => Ok(()),
+        other => Err(format!("a title without an action answered {other:?}")),
+    }
+}

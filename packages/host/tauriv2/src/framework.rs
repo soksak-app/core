@@ -114,7 +114,7 @@ impl port::Framework for Framework {
 
     fn install_dock(&self, new_window: Box<dyn Fn()>) -> port::Result<()> {
         soksak_host::platform::current()?
-            .install_dock_menu(new_window)
+            .install_dock_menu(soksak_sok::identity::identity(), new_window)
             .map_err(port::Error::from)
     }
 

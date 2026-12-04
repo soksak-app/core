@@ -1022,11 +1022,11 @@ impl Platform for Linux {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         standard_error::install_fatal_handlers()
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        dock::install_menu(new_window)
+    fn install_dock_menu(&self, identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
+        dock::install_menu(identifier, new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
-        unsupported::dock_items()
+        dock::items()
     }
     fn menu_items(&self) -> Result<Value, String> {
         dock::menu()
@@ -1047,7 +1047,7 @@ impl Platform for Linux {
         Ok(dock::main_window())
     }
     fn dock_select(&self, title: &str) -> Result<(), String> {
-        unsupported::dock_select(title)
+        dock::select(title)
     }
 
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {

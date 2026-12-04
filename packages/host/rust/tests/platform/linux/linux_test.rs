@@ -218,6 +218,17 @@ fn service_tests() -> Vec<MainTest> {
                 )
             },
         ),
+        (
+            "the_launcher_actions_hold_the_new_window_item_and_run_it",
+            || {
+                // GLib reads the data folder of the user once, so the test sets it before GTK starts, while the process runs
+                // only this thread.
+                let data = soksak_host_test_support::folder::Folder::new();
+                // SAFETY: no other thread of the process reads the environment at this point.
+                unsafe { std::env::set_var("XDG_DATA_HOME", data.path()) };
+                on_display(dock_test::the_launcher_actions_hold_the_new_window_item_and_run_it)
+            },
+        ),
     ]
 }
 

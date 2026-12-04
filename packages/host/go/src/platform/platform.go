@@ -927,8 +927,10 @@ type Platform interface {
 	// descriptor (docs/spec/hosts.md#application-log).
 	ReplaceStandardError(file *os.File) error
 
-	// InstallDock registers the Dock menu. The new window item calls newWindow.
-	InstallDock(newWindow func()) error
+	// InstallDock registers the Dock menu of the application identifier. The new window item calls newWindow. On macOS the Dock menu
+	// belongs to the bundle that runs, which the system knows by its identifier; on Linux the identifier names the desktop entry and
+	// the name on the session bus of the launcher actions (docs/spec/hosts.md#linux-state).
+	InstallDock(identifier string, newWindow func()) error
 	// DockItems returns the titles of the Dock menu items as a JSON array. Call it on the UI thread.
 	DockItems() (string, error)
 	// MenuItems returns the application menu as a JSON array. Each submenu is {title, items: [{title, key}]}.

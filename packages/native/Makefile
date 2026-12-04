@@ -748,6 +748,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   page_objects_test \
   window_objects_test \
   host_api_dock_test \
+  launcher_test \
   host_api_bundle_location_test \
   application_menu_test \
   document_view_import_map_test \

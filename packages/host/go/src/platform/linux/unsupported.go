@@ -16,14 +16,6 @@ func (implementation) CollectGarbage(unsafe.Pointer) error {
 	return unsupported("JavaScript garbage collection")
 }
 
-func (implementation) DockItems() (string, error) {
-	return "", unsupported("Dock menu")
-}
-
-func (implementation) DockSelect(string) error {
-	return unsupported("Dock menu")
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
 }

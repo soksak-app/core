@@ -733,7 +733,7 @@ func (implementation) PrivateDirectory(string) error {
 	return unsupported("private directory")
 }
 
-func (implementation) InstallDock(func()) error {
+func (implementation) InstallDock(string, func()) error {
 	return unsupported("Dock menu")
 }
 

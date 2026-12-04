@@ -69,3 +69,74 @@ func TestTheApplicationMenuAndTheMainWindowAreTheAnswersOfTheLibrary(t *testing.
 		t.Errorf("an application without a main window answered %d, %v, want 0", window, err)
 	}
 }
+
+// newWindowTitle is the title of the new window item of the Dock menu, which the new window action of the launcher has.
+const newWindowTitle = "새 창"
+
+// The launcher actions, the Dock menu of Linux, against the answers of the library (packages/native/tests/platform/linux/launcher_test.c
+// checks the library itself): the installation passes the application identifier and returns the failure text of the library, the
+// new window callback of the library runs the function of the installation, the items are the JSON of the library, and a selection
+// that the library refuses names the title.
+func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
+	if err := ensureNative(); err != nil {
+		t.Fatal(err)
+	}
+	savedInstall, savedItems, savedSelect, savedNewWindow := mainSpLauncherInstall, mainSpDockItems, mainSpDockSelect, dockNewWindow
+	t.Cleanup(func() {
+		mainSpLauncherInstall, mainSpDockItems, mainSpDockSelect, dockNewWindow = savedInstall, savedItems, savedSelect, savedNewWindow
+	})
+
+	var identifiers []string
+	failure := "the application app.soksak.test is not registered on the session bus: refused"
+	mainSpLauncherInstall = func(identifier string) *byte {
+		identifiers = append(identifiers, identifier)
+		return strdup(failure)
+	}
+	if err := (implementation{}).InstallDock("app.soksak.test", func() {}); err == nil || err.Error() != failure {
+		t.Errorf("a refused installation answered %v, want %q", err, failure)
+	}
+	mainSpLauncherInstall = func(identifier string) *byte {
+		identifiers = append(identifiers, identifier)
+		return nil
+	}
+	opened := make(chan struct{}, 1)
+	if err := (implementation{}).InstallDock("app.soksak.test", func() { opened <- struct{}{} }); err != nil {
+		t.Errorf("an accepted installation answered %v", err)
+	}
+	if err := (implementation{}).InstallDock("app.soksak\x00", func() {}); err == nil || err.Error() != "application identifier holds a NUL character" {
+		t.Errorf("an identifier with a NUL character answered %v", err)
+	}
+	if len(identifiers) != 2 || identifiers[0] != "app.soksak.test" || identifiers[1] != "app.soksak.test" {
+		t.Errorf("the library received %q, want the two identifiers without NUL", identifiers)
+	}
+	dockNewWindowArrived()
+	<-opened
+
+	items := `["` + newWindowTitle + `"]`
+	mainSpDockItems = func() *byte { return strdup(items) }
+	if text, err := (implementation{}).DockItems(); err != nil || text != items {
+		t.Errorf("the items answered %q, %v, want %q", text, err, items)
+	}
+	mainSpDockItems = func() *byte { return nil }
+	if _, err := (implementation{}).DockItems(); err == nil {
+		t.Error("items that the library did not read answered no error")
+	}
+
+	var titles []string
+	mainSpDockSelect = func(title string) bool {
+		titles = append(titles, title)
+		return title == newWindowTitle
+	}
+	if err := (implementation{}).DockSelect(newWindowTitle); err != nil {
+		t.Errorf("a selected action answered %v", err)
+	}
+	if err := (implementation{}).DockSelect("Missing"); err == nil || err.Error() != `Dock menu has no item "Missing"` {
+		t.Errorf("a title without an action answered %v", err)
+	}
+	if err := (implementation{}).DockSelect("New\x00"); err == nil || err.Error() != "Dock menu item title holds a NUL character" {
+		t.Errorf("a title with a NUL character answered %v", err)
+	}
+	if len(titles) != 2 || titles[0] != newWindowTitle || titles[1] != "Missing" {
+		t.Errorf("the library received %q, want the two titles without NUL", titles)
+	}
+}

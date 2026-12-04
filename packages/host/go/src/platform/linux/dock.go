@@ -4,14 +4,16 @@ package linux
 
 // The system preferred language (host_api_dock.h), the application menu, the main window and the Dock menu. The application menu
 // is the GtkMenuBar of a window, and the main window is the active window or the frontmost window of the application
-// (window_facts.h); the library reads both on the main thread. Linux has no Dock, so the host installs no Dock menu and its new
-// window item is reached through the application menu; the reads of the Dock items return "not implemented on linux"
-// (unsupported.go).
+// (window_facts.h); the library reads both on the main thread. The Dock menu of Linux is the list of the actions of the application
+// in the launcher of the desktop (launcher.h): the desktop entry of the application identifier lists them, and a launcher runs one
+// through the session bus, which the library answers with the new window callback.
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	"github.com/soksak-app/core/packages/host/go/src/routine"
 )
 
 var (
@@ -19,13 +21,22 @@ var (
 	mainSpMenuItems         func() *byte
 	mainSpMenuSelect        func(window uintptr, menu, title string) *byte
 	mainSpAppMainWindow     func() uintptr
+	mainSpLauncherInstall   func(identifier string) *byte
+	mainSpDockItems         func() *byte
+	mainSpDockSelect        func(title string) bool
 )
+
+// dockNewWindow is the function that the new window action of the launcher calls.
+var dockNewWindow func()
 
 func init() {
 	bind("main_sp_preferred_language", &mainSpPreferredLanguage)
 	bind("main_sp_menu_items", &mainSpMenuItems)
 	bind("main_sp_menu_select", &mainSpMenuSelect)
 	bind("main_sp_app_main_window", &mainSpAppMainWindow)
+	bind("main_sp_launcher_install", &mainSpLauncherInstall)
+	bind("main_sp_dock_items", &mainSpDockItems)
+	bind("main_sp_dock_select", &mainSpDockSelect)
 }
 
 // PreferredLanguage returns the main tag of the system preferred language. The caller decides whether that tag is a language of
@@ -63,5 +74,40 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return platform.Window(mainSpAppMainWindow()), nil
 }
 
-// InstallDock installs nothing: Linux has no Dock that holds a menu, so the new window item exists only in the application menu.
-func (implementation) InstallDock(func()) error { return nil }
+// InstallDock installs the launcher actions of the application identifier, whose new window action calls newWindow.
+func (implementation) InstallDock(identifier string, newWindow func()) error {
+	if err := withoutNul("application identifier", identifier); err != nil {
+		return err
+	}
+	dockNewWindow = newWindow
+	if failure := mainSpLauncherInstall(identifier); failure != nil {
+		dockNewWindow = nil
+		return errors.New(ownedText(failure))
+	}
+	return nil
+}
+
+// dockNewWindowArrived receives the new window action of the launcher (the callback dock_new_window), which the library delivers only
+// after the installation, and runs the function of the installation off the main thread.
+func dockNewWindowArrived() {
+	if dockNewWindow == nil {
+		abortArrival("dock_new_window")
+	}
+	routine.Go("dock-new-window", dockNewWindow)
+}
+
+// DockItems returns the titles of the launcher actions in the order of the desktop entry.
+func (implementation) DockItems() (string, error) {
+	return facts(mainSpDockItems(), "Dock menu")
+}
+
+// DockSelect runs the launcher action with the title title, as a launcher runs it.
+func (implementation) DockSelect(title string) error {
+	if err := withoutNul("Dock menu item title", title); err != nil {
+		return err
+	}
+	if !mainSpDockSelect(title) {
+		return fmt.Errorf("Dock menu has no item %q", title)
+	}
+	return nil
+}

@@ -1,9 +1,10 @@
 //! The system preferred language (host_api_dock.h), the application menu, the main window and the Dock menu. The application menu
 //! is the GtkMenuBar of a window, and the main window is the active window or the frontmost window of the application
-//! (window_facts.h); the library reads both on the main thread. Linux has no Dock, so the host installs no Dock menu and its new
-//! window item is reached through the application menu; the reads of the Dock items return "not implemented on linux"
-//! (unsupported).
+//! (window_facts.h); the library reads both on the main thread. The Dock menu of Linux is the list of the actions of the application
+//! in the launcher of the desktop (launcher.h): the desktop entry of the application identifier lists them, and a launcher runs one
+//! through the session bus, which the library answers with the new window callback.
 
+use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
 
 use serde_json::Value;
@@ -19,6 +20,9 @@ unsafe extern "C" {
         title: *const c_char,
     ) -> *const c_char;
     fn main_sp_app_main_window() -> usize;
+    fn main_sp_launcher_install(identifier: *const c_char) -> *mut c_char;
+    fn main_sp_dock_items() -> *mut c_char;
+    fn main_sp_dock_select(title: *const c_char) -> bool;
     fn sp_facts_free(text: *mut c_char);
     fn free(pointer: *mut c_void);
 }
@@ -39,9 +43,71 @@ pub fn preferred_language() -> Result<String, String> {
     Ok(tag)
 }
 
-/// Installs nothing: Linux has no Dock that holds a menu, so the new window item exists only in the application menu.
-pub fn install_menu(_new_window: Box<dyn Fn()>) -> Result<(), String> {
-    Ok(())
+thread_local! {
+    /// The function of the new window action, which the installation holds on the main thread, the thread on which the library
+    /// delivers the action.
+    static NEW_WINDOW: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+}
+
+/// Installs the launcher actions of the application identifier, whose new window action calls new_window on the main thread.
+pub fn install_menu(identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    let text = CString::new(identifier)
+        .map_err(|_| "application identifier contains a NUL byte".to_string())?;
+    NEW_WINDOW.with(|held| *held.borrow_mut() = Some(new_window));
+    // SAFETY: the text lives during the call, which copies it.
+    let failure = unsafe { main_sp_launcher_install(text.as_ptr()) };
+    if failure.is_null() {
+        return Ok(());
+    }
+    NEW_WINDOW.with(|held| held.borrow_mut().take());
+    // SAFETY: the library answers a NUL-terminated text that the caller frees with free.
+    let message = unsafe { CStr::from_ptr(failure) }
+        .to_string_lossy()
+        .into_owned();
+    // SAFETY: the text was allocated by the library with malloc and is not used after this call.
+    unsafe { free(failure.cast()) };
+    Err(message)
+}
+
+/// Receives the new window action of the launcher (the callback dock_new_window), which the library delivers on the main thread
+/// only after the installation.
+pub extern "C" fn new_window() {
+    NEW_WINDOW.with(|held| match held.borrow().as_ref() {
+        Some(new_window) => new_window(),
+        None => {
+            eprintln!("native callback dock_new_window arrived on a thread that holds no new window function");
+            std::process::abort()
+        }
+    })
+}
+
+/// The titles of the launcher actions in the order of the desktop entry.
+pub fn items() -> Result<Value, String> {
+    // SAFETY: the function takes no arguments.
+    let text = unsafe { main_sp_dock_items() };
+    if text.is_null() {
+        return Err(
+            "Dock menu: the native library read no facts and wrote the reason to the application log".into(),
+        );
+    }
+    // SAFETY: the library answers a NUL-terminated JSON text.
+    let parsed = serde_json::from_slice(unsafe { CStr::from_ptr(text) }.to_bytes())
+        .map_err(|e| format!("Dock menu: {e}"));
+    // SAFETY: the text was allocated by the library and is freed once.
+    unsafe { sp_facts_free(text) };
+    parsed
+}
+
+/// Runs the launcher action with the title title, as a launcher runs it.
+pub fn select(title: &str) -> Result<(), String> {
+    let text =
+        CString::new(title).map_err(|_| "Dock menu item title contains a NUL byte".to_string())?;
+    // SAFETY: the text lives during the call.
+    if unsafe { main_sp_dock_select(text.as_ptr()) } {
+        Ok(())
+    } else {
+        Err(format!("Dock menu has no item {title:?}"))
+    }
 }
 
 /// The application menu of the main window in the host.menu format.

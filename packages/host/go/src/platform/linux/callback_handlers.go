@@ -67,7 +67,7 @@ var callbacks = []callback{
 	{"document_captured", func(uintptr, *byte) { abortArrival("document_captured") }},
 	{"document_event", documentDelivered},
 	{"memory_pressure", memoryPressureReported},
-	{"dock_new_window", func() { abortArrival("dock_new_window") }},
+	{"dock_new_window", dockNewWindowArrived},
 	{"mouse_buttons_changed", mouseButtonsChanged},
 	{"appearance_changed", appearanceChanged},
 }

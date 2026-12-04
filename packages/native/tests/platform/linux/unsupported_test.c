@@ -1,6 +1,6 @@
 // A host API function that the Linux implementation does not implement ends the process and names its operation, so a binding
-// that calls it is stopped at that call. The test calls the Dock menu, an interface of macOS that Linux has no counterpart for, so
-// the operation stays unimplemented while the other operations gain their Linux implementations.
+// that calls it is stopped at that call. The test calls installDockMenu, which Linux keeps unimplemented because its launcher actions
+// are named by the application identifier that the function does not take (launcher.h).
 #include "host_api.h"
 #include <signal.h>
 #include <stdio.h>

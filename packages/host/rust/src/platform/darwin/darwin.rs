@@ -1053,7 +1053,11 @@ impl Platform for Darwin {
         standard_error::install_fatal_handlers();
         Ok(())
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window: Box<dyn Fn()>,
+    ) -> Result<(), String> {
         dock::install(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {

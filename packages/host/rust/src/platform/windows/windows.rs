@@ -858,7 +858,11 @@ impl Platform for Windows {
     fn install_fatal_handlers(&self) -> Result<(), String> {
         unsupported::install_fatal_handlers()
     }
-    fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    fn install_dock_menu(
+        &self,
+        _identifier: &str,
+        new_window: Box<dyn Fn()>,
+    ) -> Result<(), String> {
         unsupported::install_dock_menu(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {

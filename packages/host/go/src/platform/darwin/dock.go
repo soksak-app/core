@@ -16,7 +16,8 @@ var dockNewWindow func()
 
 func goHost_dock_new_window() { routine.Go("dock-new-window", dockNewWindow) }
 
-func (implementation) InstallDock(newWindow func()) error {
+// InstallDock registers the Dock menu of the bundle that runs, which the system knows by its identifier.
+func (implementation) InstallDock(_ string, newWindow func()) error {
 	dockNewWindow = newWindow
 	if !native.InstallDockMenu() {
 		return errors.New("failed to register the Dock menu")

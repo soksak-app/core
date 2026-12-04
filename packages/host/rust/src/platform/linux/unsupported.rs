@@ -2,7 +2,6 @@
 //! error.
 
 use crate::framework::PlatformWebview;
-use serde_json::Value;
 
 use super::super::Handle;
 
@@ -56,14 +55,6 @@ pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {
 
 pub fn unregister_input(_view: &PlatformWebview) -> Result<(), String> {
     missing("webview input unregistration")
-}
-
-pub fn dock_items() -> Result<Value, String> {
-    missing("Dock menu")
-}
-
-pub fn dock_select(_title: &str) -> Result<(), String> {
-    missing("Dock menu")
 }
 
 #[cfg(feature = "diagnostics")]

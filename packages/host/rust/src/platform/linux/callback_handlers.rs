@@ -57,7 +57,6 @@ mod unbound {
         native_settled_present(usize, *mut c_void);
         native_settled_present_ended(usize);
         document_captured(usize, *mut c_char);
-        dock_new_window();
     }
 }
 
@@ -104,7 +103,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     document_captured: fn(usize, *mut c_char) = unbound::document_captured;
     document_event: fn(usize, *mut c_char) = super::document::event;
     memory_pressure: fn(*mut c_char, c_ulonglong) = super::memory_pressure::reported;
-    dock_new_window: fn() = unbound::dock_new_window;
+    dock_new_window: fn() = super::dock::new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;
     appearance_changed: fn(bool) = super::application_appearance::changed;
 });

@@ -362,8 +362,10 @@ async function untilGroupEnds(group, limitMs) {
  * dbus-daemon whose activated services, the portals, read the portal configuration of the run and draw on that display,
  * gnome-keyring-daemon with an unlocked default collection that the run creates in `folder` (startSecretService), and ibus-daemon
  * with its configuration in `folder` (startInputMethod). Resolves with `env`, the variables that the applications and the window
- * checks of the run get, among them IBUS_ADDRESS, and `end`, which ends the IBus daemon and its components, ends the Secret Service
- * and removes its collection, ends the bus, waits until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
+ * checks of the run get, among them IBUS_ADDRESS and XDG_DATA_HOME, a data folder of the run, so the desktop entry and the D-Bus
+ * service file that an application writes there stay out of the data folder of the person and the bus reads that service folder,
+ * and `end`, which ends the IBus daemon and its components, ends the Secret Service and removes its collection, ends the bus, waits
+ * until every service that the bus started has exited and then ends the display. dbus-daemon leads a process group of its own, and the services that it activates
  * stay in that group after they leave it as their parent, so the group names them. A service that remains after the limit is ended
  * with SIGTERM, and the end fails and names it. Xvfb, dbus-daemon, gnome-keyring-daemon and ibus-daemon start through boundToRun, so they end
  * also when the run ends without calling `end`, and the run calls this function from its main thread.
@@ -372,6 +374,8 @@ export async function openDisplaySession(folder) {
   const xdg = join(folder, 'xdg');
   mkdirSync(join(xdg, 'xdg-desktop-portal'), { recursive: true });
   writeFileSync(join(xdg, 'xdg-desktop-portal', 'portals.conf'), PORTALS_CONF);
+  const data = join(folder, 'data');
+  mkdirSync(data, { mode: 0o700 });
   const authority = join(folder, 'Xauthority');
   writeFileSync(authority, xauthority(randomBytes(16)), { mode: 0o600 });
   const busFile = join(folder, 'bus.conf');
@@ -381,7 +385,7 @@ export async function openDisplaySession(folder) {
   let secrets;
   let ibus;
   try {
-    const env = { DISPLAY: `:${await firstLine(display, 'Xvfb')}`, XAUTHORITY: authority };
+    const env = { DISPLAY: `:${await firstLine(display, 'Xvfb')}`, XAUTHORITY: authority, XDG_DATA_HOME: data };
     checkUnprivileged(display.pid, 'Xvfb');
     bus = startDetached('dbus-daemon', [`--config-file=${busFile}`, '--nofork', '--print-address=1'], { ...process.env, ...env, XDG_CONFIG_HOME: xdg },
       join(folder, 'bus.log'));
