@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-141: Linux host는 멈춘 process의 thread를 sample한다.
+- F1798-173: Linux data store는 network process 뒤에 끝난다.
+- F1798-176: Linux window fact는 document view의 blur를 보고한다.
 - F1798-184: core는 event check가 C source를 읽는 kit 0.0.22를 pin한다.
 - F1798-112: 끝난 web view로의 send는 그 end로 답한다.
 - F1798-113: 숨은 Linux window로의 scroll은 받지 않은 것이다.
