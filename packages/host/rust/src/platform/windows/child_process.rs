@@ -614,7 +614,7 @@ fn pipe_to_parent() -> Result<(OwnedHandle, OwnedHandle), String> {
     };
     let (mut read, mut write) = (HANDLE::default(), HANDLE::default());
     // SAFETY: both handles are valid for one write, and the attributes live during the call.
-    unsafe { CreatePipe(&mut read, &mut write, Some(&attributes), 0) }
+    unsafe { CreatePipe(&mut read, &mut write, Some(&raw const attributes), 0) }
         .map_err(|error| format!("CreatePipe: {error}"))?;
     // SAFETY: the call created both handles, which these owners close once.
     let (read, write) = unsafe {
@@ -650,7 +650,7 @@ fn null_input() -> Result<OwnedHandle, String> {
             PCWSTR(name.as_ptr()),
             FILE_GENERIC_READ.0,
             FILE_SHARE_READ | FILE_SHARE_WRITE,
-            Some(&attributes),
+            Some(&raw const attributes),
             OPEN_EXISTING,
             FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
@@ -688,7 +688,7 @@ pub fn spawn_program(
     // SAFETY: the memory holds size bytes, aligned for the list.
     unsafe { InitializeProcThreadAttributeList(Some(list), 1, None, &mut size) }
         .map_err(|error| format!("InitializeProcThreadAttributeList: {error}"))?;
-    let started = (|| {
+    let started: Result<PROCESS_INFORMATION, String> = (|| {
         // SAFETY: the list is initialized, and the handles live until the process is created.
         unsafe {
             UpdateProcThreadAttribute(
