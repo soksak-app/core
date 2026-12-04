@@ -8,7 +8,7 @@
 //
 //   node scripts/check-host-files.mjs
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -972,11 +972,328 @@ async function auditLinuxFolder(folder, paths, platform) {
   return lines.filter((line, index) => lines.indexOf(line) === index);
 }
 
+// The Linux layer of the Go language host library binds the functions of the shared native library through purego with hand-written
+// function types (bind of native.go), so the binding audit compares each of them with the C declaration of its symbol.
+const GO_LINUX_LAYER = "packages/host/go/src/platform/linux/";
+const goLinuxBinding = (path) => path.startsWith(GO_LINUX_LAYER) && !path.slice(GO_LINUX_LAYER.length).includes("/")
+  && path.endsWith(".go") && !path.endsWith("_test.go");
+// The headers that declare the functions of the Linux library: every header of its Linux layer, the host API declaration and the
+// host callback table. The other headers of include/ hold the blocks of the darwin layer, which a C compiler rejects.
+const LINUX_DECLARATION_HEADERS = ["host_api.h", "host_callbacks.h"];
+const bindingSource = (path) => goLinuxBinding(path) || LINUX_HEADERS.test(path);
+// The probes are declarations of the unit whose types clang writes without the typedefs of their top level.
+const PUREGO_PROBE = "sp_purego_probe_";
+const PUREGO_UNIT = "purego_bindings.c";
+
+/**
+ * The functions of the system libraries that the Linux layer of the Go language host library binds, each with the header that
+ * declares it. Every other bound symbol is a function that a header of the Linux layer of packages/native, host_api.h or
+ * host_callbacks.h declares.
+ */
+export const LINUX_SYSTEM_FUNCTIONS = {
+  free: "stdlib.h",
+  strdup: "string.h",
+  getpwuid_r: "pwd.h",
+  gdk_set_allowed_backends: "gdk/gdk.h",
+};
+
+// The scalar types of C and of Go as class, size in bytes and signedness, for the LP64 data model of the 64-bit Linux systems that
+// purego supports. The signedness of char is that of the system, so a char takes a Go integer of either signedness.
+const C_SCALARS = {
+  _Bool: ["bool", 1, false],
+  char: ["int", 1, undefined],
+  "signed char": ["int", 1, true],
+  "unsigned char": ["int", 1, false],
+  short: ["int", 2, true],
+  "unsigned short": ["int", 2, false],
+  int: ["int", 4, true],
+  "unsigned int": ["int", 4, false],
+  long: ["int", 8, true],
+  "unsigned long": ["int", 8, false],
+  "long long": ["int", 8, true],
+  "unsigned long long": ["int", 8, false],
+  float: ["float", 4, true],
+  double: ["float", 8, true],
+};
+const GO_SCALARS = {
+  bool: ["bool", 1, false],
+  int8: ["int", 1, true],
+  uint8: ["int", 1, false],
+  byte: ["int", 1, false],
+  int16: ["int", 2, true],
+  uint16: ["int", 2, false],
+  int32: ["int", 4, true],
+  uint32: ["int", 4, false],
+  int64: ["int", 8, true],
+  uint64: ["int", 8, false],
+  int: ["int", 8, true],
+  uint: ["int", 8, false],
+  uintptr: ["int", 8, false],
+  float32: ["float", 4, true],
+  float64: ["float", 8, true],
+};
+// The Go types that hold an address of any type.
+const GO_ADDRESSES = new Set(["unsafe.Pointer", "uintptr"]);
+const HOST_LAYOUT = "structs.HostLayout";
+
+/** A type name that the audit has not resolved yet: a typedef that a probe resolves, or a struct tag whose definition it reads. */
+class PendingType extends Error {
+  constructor(kind, name) {
+    super(`${kind} ${name} is not resolved`);
+    this.kind = kind;
+    this.name = name;
+  }
+}
+
+/** Returns the position of the opening parenthesis of the last parenthesized group of a C type text that ends with ")". */
+function lastGroup(text) {
+  let depth = 0;
+  for (let index = text.length - 1; index >= 0; index -= 1) {
+    if (text[index] === ")") depth += 1;
+    else if (text[index] === "(" && --depth === 0) return index;
+  }
+  return -1;
+}
+
+/**
+ * Returns the C type of a type text as clang writes it: void, a scalar, a pointer to a type, a struct or union, a function or an
+ * enum. A typedef takes its type from typedefs; a typedef that it lacks throws PendingType.
+ */
+function cType(text, typedefs) {
+  const plain = text.replace(/\b(?:restrict|__restrict|volatile)\b/g, " ").replace(/\s+/g, " ").trim();
+  if (plain.endsWith(")")) return /\(\*\)$/.test(plain.slice(0, lastGroup(plain)).trim()) ? { kind: "pointer", pointee: { kind: "function" }, constant: false } : { kind: "function" };
+  const pointer = /^(.*)\*(?: const)?$/.exec(plain);
+  if (pointer) {
+    const pointee = pointer[1].trim();
+    const constant = /^const\b|\bconst$/.test(pointee);
+    return { kind: "pointer", pointee: cType(pointee.replace(/^const\b|\bconst$/g, "").trim(), typedefs), constant };
+  }
+  const base = plain.replace(/\bconst\b/g, " ").replace(/\s+/g, " ").trim();
+  if (base === "void") return { kind: "void" };
+  if (Object.hasOwn(C_SCALARS, base)) {
+    const [kind, size, signed] = C_SCALARS[base];
+    return { kind: "scalar", class: kind, size, signed };
+  }
+  const tag = /^(struct|union) (\S+)$/.exec(base);
+  if (tag) return { kind: tag[1], tag: tag[2] };
+  if (/^enum /.test(base)) return { kind: "enum" };
+  if (!typedefs.has(base)) throw new PendingType("typedef", base);
+  const target = typedefs.get(base);
+  return typeof target === "string" ? cType(target, typedefs) : target;
+}
+
+/**
+ * Returns undefined when the Go type go holds the C type c, and otherwise the reason that follows the two type texts in the error,
+ * which is empty when the types differ in kind. A parameter or a result (place "value") passes a scalar by its class, size and
+ * signedness and an address by any of its Go forms; a pointed type or a field of a struct (place "memory") is compared by its class
+ * and size. A struct needs the field structs.HostLayout and the fields of the C struct in their order.
+ */
+function goHolds(c, go, place, resolved) {
+  if (c.kind === "scalar") {
+    const scalar = go.kind === "name" ? GO_SCALARS[go.name] : undefined;
+    if (scalar === undefined || scalar[0] !== c.class || scalar[1] !== c.size) return "";
+    return place === "value" && c.signed !== undefined && scalar[2] !== c.signed ? "" : undefined;
+  }
+  if (c.kind === "pointer") {
+    if (go.kind === "name" && GO_ADDRESSES.has(go.name)) return undefined;
+    if (place === "value" && go.kind === "name" && go.name === "string") {
+      return c.constant && c.pointee.kind === "scalar" && c.pointee.size === 1 && c.pointee.class === "int" ? undefined : "";
+    }
+    if (go.kind !== "pointer") return "";
+    const pointee = c.pointee;
+    if (pointee.kind === "void") return undefined;
+    if (pointee.kind === "function" || pointee.kind === "enum") return "";
+    return goHolds(pointee, go.elem, "memory", resolved);
+  }
+  if (c.kind === "struct") {
+    if (go.kind !== "struct") return "";
+    const record = resolved.record(c.tag);
+    const layout = go.fields.filter((field) => field.name === "_" && field.type.kind === "name" && field.type.name === HOST_LAYOUT);
+    if (layout.length === 0) return `, which has no field ${HOST_LAYOUT}`;
+    const fields = go.fields.filter((field) => !layout.includes(field));
+    if (fields.length !== record.length) return `, which has ${fields.length} fields where C has ${record.length}`;
+    for (const [index, field] of fields.entries()) {
+      const reason = goHolds(cType(record[index].text, resolved.typedefs), field.type, "memory", resolved);
+      if (reason !== undefined) return `, whose field ${field.name} is ${field.type.text} where the field ${record[index].name} of C is ${record[index].text}`;
+    }
+    return undefined;
+  }
+  return "";
+}
+
+/** Returns the JSON objects of a dump that clang wrote with -ast-dump-filter, one object for each declaration. */
+function filteredDeclarations(text) {
+  const trimmed = text.trim();
+  return trimmed === "" ? [] : JSON.parse(`[${trimmed.replace(/\n}\n{/g, "\n},\n{")}]`);
+}
+
+/**
+ * Returns the errors of the binding audit of the Linux layer of the Go language host library (docs/spec/hosts.md#linux-state).
+ * sources maps repository paths to their text; the audit reads the Go files of packages/host/go/src/platform/linux and the
+ * headers of packages/native.
+ *
+ * - Each bind("<symbol>", &<variable>) of a Go file names a function that the Linux library declares in a header of its Linux
+ *   layer, host_api.h or host_callbacks.h, or a function of a system library that LINUX_SYSTEM_FUNCTIONS lists with its header.
+ * - The function type of the variable has the parameters of the C declaration in their number and order, and the result of it.
+ * - A scalar takes the Go type of its class, size and signedness; an address takes unsafe.Pointer, uintptr, a Go pointer to a type
+ *   of the size and class of the pointed C type, or, for const char *, a Go string; a struct takes a Go struct with the field
+ *   structs.HostLayout and the fields of the C struct in their order.
+ *
+ * go/parser reads the Go files (scripts/purego-bindings.go), and clang reads the declarations through nativeSyntaxTree of
+ * scripts/platform/platform.js. A probe declaration of the unit, extern __typeof__(<symbol>) or extern __typeof__(<typedef>), gives
+ * each parameter and each typedef the type of its top level without the typedefs; a struct of a system header, which the
+ * precompiled system headers hold, is read from a dump of the declarations of its name, whose unit computes the size of the struct
+ * so that clang reads its fields from the precompiled headers. The files are written to a temporary folder
+ * of their own, which the audit removes.
+ */
+export async function auditLinuxBindings(sources, { platform = currentSystem() } = {}) {
+  const folder = mkdtempSync(join(tmpdir(), "purego-binding-audit-"));
+  try {
+    for (const [path, text] of Object.entries(sources)) {
+      if (!bindingSource(path)) continue;
+      mkdirSync(dirname(join(folder, path)), { recursive: true });
+      writeFileSync(join(folder, path), text);
+    }
+    const goFiles = Object.keys(sources).filter(goLinuxBinding).sort();
+    if (goFiles.length === 0) return [];
+    const bindings = JSON.parse(execFileSync("go", ["run", `${ROOT}scripts/purego-bindings.go`],
+      { cwd: folder, input: goFiles.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 }));
+    const nativeFolder = join(folder, "packages/native/");
+    const includes = [join(nativeFolder, "include/"), join(folder, LINUX_LAYER)];
+    const headers = [...LINUX_DECLARATION_HEADERS.filter((name) => existsSync(join(nativeFolder, "include", name))),
+      ...readdirSync(join(folder, LINUX_LAYER)).filter((name) => name.endsWith(".h")).sort()];
+    const systemHeaders = [...new Set(bindings.filter((binding) => Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol))
+      .map((binding) => LINUX_SYSTEM_FUNCTIONS[binding.symbol]))].sort();
+    const dump = async (probes, filter) => {
+      writeFileSync(join(folder, PUREGO_UNIT), [...headers.map((name) => `#include "${name}"`), ...systemHeaders.map((name) => `#include <${name}>`),
+        ...probes, ""].join("\n"));
+      try {
+        return await nativeSyntaxTree(PUREGO_UNIT, { platform, cwd: folder, defines: [], includes, filter });
+      } catch (error) {
+        if (error instanceof PlatformOperationNotImplemented) throw error;
+        throw new Error(`${PUREGO_UNIT}: clang failed: ${error.stderr || error.message}`, { cause: error });
+      }
+    };
+    // The functions that the headers of the Linux library declare.
+    const declared = new Set(astNodes(JSON.parse(await dump([]))).filter(({ node, place }) => node.kind === "FunctionDecl"
+      && place?.file !== undefined && resolve(folder, place.file).startsWith(nativeFolder)).map(({ node }) => node.name));
+    const errors = [];
+    const probed = [];
+    for (const binding of bindings) {
+      if (declared.has(binding.symbol) || Object.hasOwn(LINUX_SYSTEM_FUNCTIONS, binding.symbol)) probed.push(binding);
+      else errors.push({ binding, text: `${binding.symbol} has no C declaration: no header of the Linux library, host_api.h or host_callbacks.h declares it, and LINUX_SYSTEM_FUNCTIONS does not list it` });
+    }
+    const typeProbes = [];
+    const records = new Map();
+    for (let pass = 0; ; pass += 1) {
+      const entries = astNodes(JSON.parse(await dump([
+        ...probed.map((binding, index) => `extern __typeof__(${binding.symbol}) ${PUREGO_PROBE}${index};`),
+        ...typeProbes.map((name, index) => `extern __typeof__(${name}) ${PUREGO_PROBE}type_${index};`),
+      ])));
+      const nodes = entries.map(({ node }) => node);
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      const typedefs = new Map();
+      for (const node of nodes) {
+        if (node.kind !== "TypedefDecl") continue;
+        const owned = (node.inner ?? []).flatMap(function tags(child) { return [child, ...(child.inner ?? []).flatMap(tags)]; })
+          .find((child) => child.ownedTagDecl?.kind === "RecordDecl")?.ownedTagDecl;
+        const record = owned && byId.get(owned.id);
+        typedefs.set(node.name, record && !record.name ? { kind: record.tagUsed, tag: `#${record.id}` } : node.type.desugaredQualType ?? node.type.qualType);
+        if (record && !record.name) records.set(`#${record.id}`, record);
+      }
+      const probes = new Map(nodes.filter((node) => node.name?.startsWith(PUREGO_PROBE)).map((node) => [node.name, node]));
+      typeProbes.forEach((name, index) => {
+        const probe = probes.get(`${PUREGO_PROBE}type_${index}`);
+        typedefs.set(name, probe.type.desugaredQualType ?? probe.type.qualType);
+      });
+      // A struct of a header of the library is in the dump; a struct of the precompiled system headers is there without its fields.
+      for (const { node, place } of entries) {
+        if (node.kind === "RecordDecl" && node.name && node.completeDefinition && place?.file !== undefined
+          && resolve(folder, place.file).startsWith(nativeFolder)) records.set(node.name, node);
+      }
+      const resolved = {
+        typedefs,
+        record: (tag) => {
+          const node = records.get(tag);
+          if (node === undefined) throw new PendingType("struct", tag);
+          return (node.inner ?? []).filter((child) => child.kind === "FieldDecl").map((child) => {
+            if (child.isBitfield) throw new Error(`the struct ${tag} has the bit field ${child.name}, which the binding audit has no rule for`);
+            return { name: child.name, text: child.type.qualType };
+          });
+        },
+      };
+      const pending = new Map();
+      const found = [];
+      for (const [index, binding] of probed.entries()) {
+        const probe = probes.get(`${PUREGO_PROBE}${index}`);
+        try {
+          found.push(...compareBinding(binding, probe, resolved));
+        } catch (error) {
+          if (!(error instanceof PendingType)) throw error;
+          pending.set(`${error.kind} ${error.name}`, error);
+        }
+      }
+      if (pending.size === 0) {
+        errors.push(...found);
+        break;
+      }
+      if (pass === 8) throw new Error(`the binding audit resolves no type of ${[...pending.keys()].join(", ")} after ${pass} passes`);
+      for (const { kind, name } of pending.values()) {
+        if (kind === "typedef") {
+          typeProbes.push(name);
+          continue;
+        }
+        // The fields of a struct of the precompiled headers enter the dump when the unit computes its layout.
+        const layout = `enum { ${PUREGO_PROBE}layout = sizeof(struct ${name}) };`;
+        const record = filteredDeclarations(await dump([layout], name)).find((node) => node.kind === "RecordDecl" && node.name === name && node.completeDefinition);
+        if (record === undefined) throw new Error(`the binding audit finds no definition of the struct ${name}`);
+        records.set(name, record);
+      }
+    }
+    const lines = errors
+      .sort((a, b) => a.binding.file.localeCompare(b.binding.file) || a.binding.line - b.binding.line)
+      .map((error) => `${error.binding.file}:${error.binding.line}: ${error.text}`);
+    return lines.filter((line, index) => lines.indexOf(line) === index);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+/** Returns the errors of one binding against the probe declaration of its symbol, in the order of the parameters and the result. */
+function compareBinding(binding, probe, resolved) {
+  const errors = [];
+  const fail = (text) => errors.push({ binding, text });
+  const { symbol } = binding;
+  if (probe.variadic) return [{ binding, text: `${symbol} takes a variable number of arguments in C, which purego does not call` }];
+  const functionType = probe.type.desugaredQualType ?? probe.type.qualType;
+  const result = functionType.slice(0, lastGroup(functionType)).trim();
+  const parameters = (probe.inner ?? []).filter((node) => node.kind === "ParmVarDecl").map((node) => node.type.qualType);
+  if (result.includes("(")) return [{ binding, text: `${symbol} returns the function type ${result} in C, which the binding audit has no rule for` }];
+  if (binding.results.length > 1) fail(`${symbol} returns ${binding.results.length} values in Go, where C returns one`);
+  const cResult = cType(result, resolved.typedefs);
+  const goResult = binding.results[0];
+  if (cResult.kind === "void" && goResult !== undefined) fail(`${symbol} returns nothing in C and ${goResult.text} in Go`);
+  else if (cResult.kind !== "void" && goResult === undefined) fail(`${symbol} returns ${result} in C and nothing in Go`);
+  else if (goResult !== undefined) {
+    const reason = goHolds(cResult, goResult, "value", resolved);
+    if (reason !== undefined) fail(`${symbol} returns ${result} in C and ${goResult.text} in Go${reason}`);
+  }
+  if (parameters.length !== binding.params.length) {
+    fail(`${symbol} takes ${parameters.length} parameters in C and ${binding.params.length} in Go`);
+    return errors;
+  }
+  for (const [index, text] of parameters.entries()) {
+    const reason = goHolds(cType(text, resolved.typedefs), binding.params[index], "value", resolved);
+    if (reason !== undefined) fail(`the parameter ${index + 1} of ${symbol} is ${text} in C and ${binding.params[index].text} in Go${reason}`);
+  }
+  return errors;
+}
+
 /**
  * Returns the errors of every audit of the host structure for tracked, the repository paths that Git tracks or would track, whose
  * text read(path) returns: errors holds the findings of the prefix, pair, library and command argument audits, then those of the
- * main-thread audit, and markerErrors those of the unimplemented-marker check. The audits other than the main-thread audit read
- * only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
+ * main-thread audit and, on Linux, those of the binding audit of the Linux layer, and markerErrors those of the unimplemented-marker
+ * check. The audits other than the main-thread audit and the binding audit read only the tracked files and run on every system. The main-thread audit needs the Objective-C compiler of the platform; where the
  * platform does not implement it, its PlatformOperationNotImplemented is the last error, so the run fails with the operation that
  * the platform lacks after it reported the findings of the other audits. Any other error of an audit is thrown.
  */
@@ -999,6 +1316,11 @@ export async function hostStructureErrors(tracked, read, {
   } catch (error) {
     if (!(error instanceof PlatformOperationNotImplemented)) throw error;
     errors.push(`the main-thread audit: ${error.message}`);
+  }
+  // The headers of the Linux library compile only against GTK 3 and WebKitGTK 4.1, so the binding audit runs on Linux; the darwin
+  // bindings are generated from their headers and compared by check-host-api.mjs on macOS.
+  if ((platform ?? currentSystem()) === "linux") {
+    errors.push(...await auditLinuxBindings(Object.fromEntries(tracked.filter(bindingSource).map((path) => [path, read(path)])), { platform: "linux" }));
   }
   return { errors, markerErrors };
 }

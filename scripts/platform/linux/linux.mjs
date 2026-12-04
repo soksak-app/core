@@ -68,13 +68,15 @@ function systemHeaders(file, { cwd, defines, includes }, flags) {
  * The JSON AST of clang for the C translation unit `file`, compiled as the Makefile of packages/native compiles the Linux library:
  * GNU C11 with the flags of soksak-linux.pc, without warnings. The system headers come from a precompiled header, so the dump holds
  * the declarations of the unit and of the headers that it includes from `includes`: a dump with the declarations of GTK and
- * WebKitGTK holds about 300 MB of text for one unit, and a declaration that a precompiled header holds is not dumped.
+ * WebKitGTK holds about 300 MB of text for one unit, and a declaration that a precompiled header holds is not dumped. With `filter`,
+ * the dump holds each declaration whose name contains `filter`, also one that the precompiled header holds, as a JSON object of its
+ * own (`-ast-dump-filter`).
  */
-export async function nativeSyntaxTree(file, { cwd, defines, includes }) {
+export async function nativeSyntaxTree(file, { cwd, defines, includes, filter }) {
   const flags = await linuxLibraryFlags();
   const header = await systemHeaders(file, { cwd, defines, includes }, flags);
   const args = ['-x', 'c', '-std=gnu11', '-w', '-fsyntax-only', GNU, ...defines, '-include-pch', header, '-Xclang', '-ast-dump=json',
-    ...includes.flatMap((folder) => ['-I', folder]), ...flags, file];
+    ...(filter === undefined ? [] : ['-Xclang', `-ast-dump-filter=${filter}`]), ...includes.flatMap((folder) => ['-I', folder]), ...flags, file];
   const { stdout } = await promisify(execFile)('clang', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 30 });
   return stdout;
 }
