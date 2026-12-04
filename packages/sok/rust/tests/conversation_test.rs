@@ -752,10 +752,14 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
 }
 
 // contract: conversation.refuses-a-home-that-is-not-utf-8
-// The event log of the built sok also reads HOME for the configuration folder and reports the same refusal before the command.
+// The event log of the built sok also reads its configuration folder, which the home holds, and reports the refusal of that
+// folder before the command.
 #[test]
 fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
-    let home = crate::system::os_text(b"/nonexistent/h\xffme");
+    let (name, escaped_name) = crate::system::not_utf8_name();
+    let mut home = std::ffi::OsString::from("/nonexistent/");
+    home.push(name);
+    let escaped_home = format!("/nonexistent/{escaped_name}");
 
     let (code, stdout, stderr) = run_conversation(
         Path::new(&home),
@@ -767,7 +771,11 @@ fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
         (
             1,
             "",
-            "sok: event log: the default configuration directory is unknown: HOME is not UTF-8: /nonexistent/h\\xffme\nsok: HOME is not UTF-8: /nonexistent/h\\xffme\n"
+            format!(
+                "sok: event log: the default configuration directory is unknown: {}\nsok: HOME is not UTF-8: {escaped_home}\n",
+                crate::system::config_folder_refusal(&escaped_home)
+            )
+            .as_str()
         )
     );
 }

@@ -35,6 +35,12 @@ pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
     vec![("HOME", home.as_os_str().to_os_string())]
 }
 
+/// The refusal of the default configuration folder of a sok whose environment `sok_environment` gave for a home folder that is
+/// not UTF-8, written with the escaped home: the folder is under HOME.
+pub fn config_folder_refusal(escaped_home: &str) -> String {
+    format!("HOME is not UTF-8: {escaped_home}")
+}
+
 /// The effective user id of this process.
 pub fn effective_user() -> u32 {
     // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
