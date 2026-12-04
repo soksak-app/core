@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-5: Windows에서 Go와 Rust host는 console control event를 termination signal로 받는다. 첫 event는 quit을 요청하고 다음 event는 process를 끝낸다.
 - F1798-90-2-3: 창의 즉시 크기 변경이 Windows에서 성공한다. Windows에서는 process의 설정이 필요 없다.
 - F1798-90-2-2: Windows에서 Go host는 process의 main thread에서만 시작하고, 그 thread를 UI task의 thread로 만든다.
 - F1798-90-2-1: Go와 Rust host는 Windows에서 기록의 monotonic 시계를 `QueryUnbiasedInterruptTimePrecise`에서 읽는다.

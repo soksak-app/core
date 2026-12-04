@@ -14,7 +14,9 @@ use soksak_host::event_record::use_host_event_log;
 use soksak_host::page_process::page_process_ended;
 use soksak_host::quit::Quit;
 use soksak_host::termination;
-use soksak_host_test_support::test_system::{ended_by_termination, raise_termination};
+use soksak_host_test_support::test_system::{
+    ended_by_termination, own_termination_group, raise_termination,
+};
 
 /// The environment variable that says it is a child process.
 const CHILD: &str = "SOKSAK_TERMINATION_CHILD";
@@ -34,7 +36,9 @@ fn a_termination_signal_requests_quit_once_and_the_next_ends_the_process() {
     }
     // The child waits while it reads the standard input. The parent keeps the write side open, so the child does not
     // end without a signal.
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", NAME, "--nocapture", "--test-threads=1"])
         .env(CHILD, "1")
         .stdin(Stdio::piped())
@@ -85,7 +89,9 @@ fn a_termination_signal_records_log_closed_before_quit() {
         return record_closed_on_signal();
     }
     let directory = folder::Folder::new();
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", CLOSED_NAME, "--nocapture", "--test-threads=1"])
         .env(CHILD, "1")
         .env(DIRECTORY, directory.path())
@@ -189,7 +195,9 @@ fn a_termination_signal_begins_the_quit_state_before_quit() {
     if std::env::var_os(QUIT_CHILD).is_some() {
         return quit_during_signal();
     }
-    let mut child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let mut child = command
         .args(["--exact", QUIT_NAME, "--nocapture", "--test-threads=1"])
         .env(QUIT_CHILD, "1")
         .stdout(Stdio::piped())
@@ -245,7 +253,9 @@ fn the_exit_request_names_the_source_of_its_quit() {
     // The parent reads the records from the event log of the child and takes the pid of the child from its spawn, so the
     // check does not depend on how the test harness of the child lays out its output.
     let directory = folder::Folder::new();
-    let child = Command::new(std::env::current_exe().unwrap())
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    own_termination_group(&mut command);
+    let child = command
         .args(["--exact", SOURCE_NAME, "--nocapture", "--test-threads=1"])
         .env(SOURCE_CHILD, "1")
         .env(DIRECTORY, directory.path())

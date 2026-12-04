@@ -39,16 +39,18 @@ mod input;
 mod mouse_watch_windows;
 #[path = "show_windows.rs"]
 mod show_windows;
+#[path = "termination.rs"]
+mod termination;
 #[path = "ui_thread.rs"]
 mod ui_thread;
 #[path = "unsupported.rs"]
 mod unsupported;
 #[path = "webview.rs"]
 mod webview;
-
-pub use show_windows::keep_front_on_show;
 #[path = "window.rs"]
 mod window;
+
+pub use show_windows::keep_front_on_show;
 
 /// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
 /// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
@@ -793,7 +795,7 @@ impl Platform for Windows {
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {
-        unsupported::on_termination(quit)
+        termination::on_termination(quit)
     }
     fn on_quit_request(&self, quit: Box<dyn Fn(i32, String)>) -> Result<(), String> {
         unsupported::on_quit_request(quit)

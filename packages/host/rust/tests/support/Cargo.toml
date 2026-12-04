@@ -28,5 +28,9 @@ core-foundation = "0.10"
 [target.'cfg(target_os = "linux")'.dependencies]
 libc = "0.2"
 
+# The Windows system calls of the tests (system/platform/windows/system.rs) send console control events.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_System_Console"] }
+
 [lints]
 workspace = true
