@@ -908,10 +908,10 @@ impl Platform for Windows {
         standard_error::install_fatal_handlers()
     }
     fn install_dock_menu(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        unsupported::install_dock_menu(new_window)
+        dock::install_menu(new_window)
     }
     fn dock_items(&self) -> Result<Value, String> {
-        unsupported::dock_items()
+        Ok(dock::items())
     }
     fn menu_items(&self) -> Result<Value, String> {
         unsupported::menu_items()
@@ -932,7 +932,7 @@ impl Platform for Windows {
         unsupported::main_window()
     }
     fn dock_select(&self, title: &str) -> Result<(), String> {
-        unsupported::dock_select(title)
+        dock::select(title)
     }
 
     fn clipboard_read(&self, kind: &str) -> Result<ClipboardValue, String> {

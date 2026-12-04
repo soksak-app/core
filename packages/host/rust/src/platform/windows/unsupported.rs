@@ -518,14 +518,6 @@ pub fn change_input_source() -> Result<(), String> {
     missing("keyboard input sources")
 }
 
-pub fn install_dock_menu(_new_window: Box<dyn Fn()>) -> Result<(), String> {
-    missing("Dock menu")
-}
-
-pub fn dock_items() -> Result<Value, String> {
-    missing("Dock menu")
-}
-
 pub fn menu_items() -> Result<Value, String> {
     missing("application menu")
 }
@@ -544,10 +536,6 @@ pub fn menu_select(_window: Handle, _menu: &str, _title: &str) -> Result<(), Str
 
 pub fn main_window() -> Result<Handle, String> {
     missing("main window")
-}
-
-pub fn dock_select(_title: &str) -> Result<(), String> {
-    missing("Dock menu")
 }
 
 pub fn window_facts_begin(_window: Handle) -> Result<super::super::WindowFactsRead, String> {

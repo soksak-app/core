@@ -150,10 +150,6 @@ func (implementation) SelectDisplayBackend() error { return nil }
 // needs.
 func (implementation) CheckDisplay() error { return nil }
 
-func (implementation) DockItems() (string, error) {
-	return "", unsupported("Dock menu")
-}
-
 func (implementation) MenuItems() (string, error) {
 	return "", unsupported("application menu")
 }
@@ -172,10 +168,6 @@ func (implementation) MenuSelect(platform.Window, string, string) error {
 
 func (implementation) MainWindow() (platform.Window, error) {
 	return 0, unsupported("main window")
-}
-
-func (implementation) DockSelect(string) error {
-	return unsupported("Dock menu")
 }
 
 func (implementation) CreateWebview(platform.Window, platform.WebviewOptions) (unsafe.Pointer, error) {
@@ -514,10 +506,6 @@ func (implementation) WaitProcessExit(int) error {
 
 func (implementation) ExitStatus(*os.ProcessState) (string, error) {
 	return "", unsupported("process exit status")
-}
-
-func (implementation) InstallDock(func()) error {
-	return unsupported("Dock menu")
 }
 
 func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {

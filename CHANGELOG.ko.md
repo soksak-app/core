@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-19: Windows에서 Go와 Rust host가 Dock menu를 application의 jump list로 설치하며, 그 task `새 창`은 program을 deep link `soksak://core/window.new`로 시작하고, item을 process 안에서 나열하고 실행한다.
 - F1798-90-2-18: Windows에서 Go와 Rust host가 application identifier를 process의 AppUserModelID로 두고 toast용으로 등록하며, 각 system notification을 application의 toast로 보이고, 이를 바꾸고, 지우고, notification center의 history에서 읽고, 활성화 때 전달한다.
 - F1798-90-3-2-1: Windows에서 Wails adapter가 Wails fork release `v3.1.0-soksak.2`로 각 창의 WebView2를 platform에 넘기고 창을 host로 보인다.
 - F1798-90-2-22: Windows에서 Go와 Rust host의 stall watch는 heartbeat를 UI thread에 message로 보내고, process의 base priority와 processor 시간을 읽으며, dbghelp가 걷는 process snapshot 열 개로 모든 thread의 stack을 sample한다.

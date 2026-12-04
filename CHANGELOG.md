@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-19: On Windows the Go and Rust hosts install the Dock menu as the jump list of the application, whose task `새 창` starts the program with the deep link `soksak://core/window.new`, and list and run its items in the process.
 - F1798-90-2-18: On Windows the Go and Rust hosts set the application identifier as the AppUserModelID of the process, register it for toasts, and show each system notification as a toast of the application, which they replace, remove, list from the history of the notification center and deliver on activation.
 - F1798-90-3-2-1: On Windows the Wails adapter gives the WebView2 of each window to the platform and shows its windows through the host, with the Wails fork release `v3.1.0-soksak.2`.
 - F1798-90-2-22: On Windows the stall watch of the Go and Rust hosts sends its heartbeat as a message to the UI thread, reads the base priority and the processor time of the process, and samples the stacks of every thread with ten process snapshots that dbghelp walks.
