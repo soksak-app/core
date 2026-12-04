@@ -2,8 +2,22 @@ SHELL := /bin/sh
 BUILD := $(CURDIR)/build
 LIBDIR := lib
 LIBRARY := $(LIBDIR)/libsoksak-process-identity.a
-OBJECT := $(BUILD)/process_identity.o
 TEST_EXECUTABLE := $(BUILD)/process_identity_test
+# The operating system that runs the make. The build, build-on-darwin and the tests read it, so a test can name another system.
+SYSTEM := $(shell uname -s)
+OBJECT := $(BUILD)/process_identity.o
+ifeq ($(SYSTEM),Linux)
+CFLAGS := -std=c11 -Wall -Werror -O2
+FRAMEWORKS :=
+MINIMUM :=
+DESCRIPTION := Linux process display identity
+# The contract, the public header, is in include/; the Linux implementation and its tests are in platform/linux/.
+PLATFORM := src/platform/linux
+PLATFORM_TESTS := tests/platform/linux
+SOURCE := $(PLATFORM)/process_identity.c
+HEADERS := include/soksak_process_identity.h
+TEST_LIBRARIES :=
+else
 # MACOS_MINIMUM of the Makefile of the repository declares the minimum macOS version once. The Makefile of packages/native
 # passes it; a make in this folder alone reads it. The pkg-config file puts it in Cflags so that a consumer compiles for it.
 ifeq ($(origin MACOS_MINIMUM),undefined)
@@ -17,15 +31,17 @@ MINIMUM := -mmacosx-version-min=$(MACOS_MINIMUM)
 ARCH := arm64
 CFLAGS := -arch $(ARCH) -fmodules -Wall -Werror -O2 $(MINIMUM)
 FRAMEWORKS := -framework ApplicationServices -framework CoreServices
+DESCRIPTION := macOS process display identity
 # The contract, the public header, is in include/; the macOS implementation and its tests are in platform/darwin/.
 PLATFORM := src/platform/darwin
 PLATFORM_TESTS := tests/platform/darwin
+SOURCE := $(PLATFORM)/process_identity.m
+HEADERS := include/soksak_process_identity.h $(PLATFORM)/private/launch_services.h $(PLATFORM)/private/process_identity_internal.h
+TEST_LIBRARIES := -framework Foundation
+endif
 
 .PHONY: build-on-darwin build test test-process-identity test-package-relocation repeat clean
 build: $(LIBRARY) $(LIBDIR)/pkgconfig/soksak-process-identity.pc
-
-# The operating system that runs the make. build-on-darwin reads it, so a test can name another system.
-SYSTEM := $(shell uname -s)
 
 # The prepare script of package.json. pnpm runs the lifecycle scripts of a workspace project without reading its os field, so the
 # target reads the system itself: it builds on Darwin and, on any other system, states that the package declares os darwin.
@@ -42,7 +58,7 @@ $(BUILD):
 $(LIBDIR)/pkgconfig:
 	@mkdir -p $@
 
-$(OBJECT): $(PLATFORM)/process_identity.m include/soksak_process_identity.h $(PLATFORM)/private/launch_services.h $(PLATFORM)/private/process_identity_internal.h | $(BUILD)
+$(OBJECT): $(SOURCE) $(HEADERS) | $(BUILD)
 	@clang $(CFLAGS) -Iinclude -I$(PLATFORM) -c $< -o $@
 
 $(LIBRARY): $(OBJECT) | $(LIBDIR)
@@ -59,13 +75,18 @@ $(LIBDIR)/pkgconfig/soksak-process-identity.pc: Makefile | $(LIBDIR)/pkgconfig
 	  'libdir=$${prefix}/lib' \
 	  'includedir=$${prefix}/include' \
 	  'Name: soksak-process-identity' \
-	  'Description: macOS process display identity' \
+	  'Description: $(DESCRIPTION)' \
 	  'Version: 0.0.67' \
 	  'Cflags: -I$${includedir} $(MINIMUM)' \
 	  'Libs: -L$${libdir} -lsoksak-process-identity $(FRAMEWORKS)' > $@.next
 	@if cmp -s $@.next $@; then rm $@.next; else mv $@.next $@; fi
 
+# The relocation test installs the packed package, which declares os darwin, so it runs on macOS only.
+ifeq ($(SYSTEM),Linux)
+test: test-process-identity
+else
 test: test-process-identity test-package-relocation
+endif
 
 test-process-identity: $(TEST_EXECUTABLE) build
 	@NATIVE_TEST_ONLY=process_identity node ../../scripts/native-tests.mjs $(CURDIR)/build process_identity_test
@@ -82,8 +103,8 @@ repeat: $(BUILD)/$(TEST)
 	  i=$$((i + 1)); \
 	done; echo "PASS: $(TEST) passed $(COUNT) consecutive runs"
 
-$(TEST_EXECUTABLE): $(PLATFORM_TESTS)/process_identity_test.m $(PLATFORM)/process_identity.m include/soksak_process_identity.h $(PLATFORM)/private/launch_services.h $(PLATFORM)/private/process_identity_internal.h | $(BUILD)
-	@clang $(CFLAGS) -DSOKSAK_PROCESS_IDENTITY_TESTING -DSOKSAK_PROCESS_IDENTITY_DIAGNOSTICS -Iinclude -I$(PLATFORM) $< $(PLATFORM)/process_identity.m $(FRAMEWORKS) -framework Foundation -o $@
+$(TEST_EXECUTABLE): $(PLATFORM_TESTS)/process_identity_test$(suffix $(SOURCE)) $(SOURCE) $(HEADERS) | $(BUILD)
+	@clang $(CFLAGS) -DSOKSAK_PROCESS_IDENTITY_TESTING -DSOKSAK_PROCESS_IDENTITY_DIAGNOSTICS -Iinclude -I$(PLATFORM) $< $(SOURCE) $(FRAMEWORKS) $(TEST_LIBRARIES) -o $@
 
 clean:
 	@rm -rf $(BUILD) $(LIBRARY) $(LIBDIR)/pkgconfig/soksak-process-identity.pc

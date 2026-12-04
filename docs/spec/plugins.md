@@ -17,7 +17,7 @@ The workbench does not reference any specific plugin. Each application declares 
 | `packages/host/<name>` | [Native host](hosts.md) libraries (core): `wailsv3` in Go and `tauriv2` in Rust |
 | `apps/<name>` | One application: `environment.json`, `runtime/`, the native entry point and framework configuration, and its tests |
 | `packages/native` | Shared native library used by the native hosts: the host API declaration and the shared headers at its root, the macOS implementation in `src/platform/darwin/` ([shared native library](hosts.md#packagesnative)) |
-| `packages/process-identity` | Process display identity library that sidecars link statically: the public header in `include/`, the macOS implementation in `src/platform/darwin/` ([process identity](process-identity.md)) |
+| `packages/process-identity` | Process display identity library that sidecars link statically: the public header in `include/`, the macOS implementation in `src/platform/darwin/` and the Linux implementation in `src/platform/linux/` ([process identity](process-identity.md)) |
 | `e2e` | Window checks for running native applications |
 
 Plugins and sidecars live in their own repositories ([repositories](#repositories)).
