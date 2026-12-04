@@ -16,7 +16,6 @@ import (
 )
 
 var (
-	procSendInput      = user32.NewProc("SendInput")
 	errPersonAction    = errors.New("action must be press, move or scroll")
 	errPersonNotShown  = errors.New("the window is not shown")
 	errPersonNotKey    = errors.New("a press of a person reaches only the key window")

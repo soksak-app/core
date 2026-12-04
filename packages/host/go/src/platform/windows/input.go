@@ -61,13 +61,37 @@ func (implementation) InjectText(platform.Window, int, string, int, int, int, in
 	return platform.PointerRejected, fmt.Errorf("input.text is not implemented on windows")
 }
 
-// InjectKey queues a key input through the DevTools protocol of the web view of the window. The next input reports a call that failed,
-// because this call answers on the UI thread before the call ends. While the keys of the window wait, the key waits with them and goes
-// to the web view of the window when the wait ends (keyboard.go). Call it on the UI thread.
+// InjectKey delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.go), while another
+// window of the application is the foreground window it refuses the key, and in an application that is not active it queues the key
+// through the DevTools protocol of the web view of the window; the next input reports a protocol call that failed, because this call
+// answers on the UI thread before the call ends. While the keys of the window wait, the key waits with them
+// and goes when the wait ends (keyboard.go). Call it on the UI thread.
 func (implementation) InjectKey(window platform.Window, key, text string, modifiers uint, down bool) (platform.PointerResult, string, error) {
 	view, err := webviewOf(uintptr(window))
 	if err != nil {
 		return platform.PointerRejected, "", err
+	}
+	switch foregroundKeyRoute(uintptr(window)) {
+	case keyBySystem:
+		events, result := systemKeys(key, text, modifiers, down)
+		if result != platform.PointerDelivered {
+			// systemKeys refuses only a key name that it does not know.
+			return result, "unknown key name", nil
+		}
+		if keysWait(uintptr(window)) {
+			waitKey(uintptr(window), func() {
+				if err := sendKeys(events); err != nil {
+					fmt.Fprintf(os.Stderr, "input.key: %v\n", err)
+				}
+			})
+			return platform.PointerDelivered, "", nil
+		}
+		if err := sendKeys(events); err != nil {
+			return platform.PointerRejected, "", err
+		}
+		return platform.PointerDelivered, "", nil
+	case keyRefused:
+		return platform.PointerInactive, notKeyWindowReason, nil
 	}
 	call, result := keyCall(key, text, modifiers, down)
 	if result != platform.PointerDelivered {

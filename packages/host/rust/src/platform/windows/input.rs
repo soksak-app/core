@@ -1,5 +1,6 @@
-//! Pointer and key input of a WebView2, through its DevTools protocol. It uses no real input and needs no system focus,
-//! so a window behind others takes it. SendInput is not used.
+//! Pointer and key input of a WebView2. The pointer and the keys of an application that is not active go through its DevTools
+//! protocol, which uses no real input and needs no system focus, so a window behind others takes them; the keys of the foreground
+//! window go through the input of the system (system_keys.rs).
 
 use std::rc::Rc;
 use std::time::{Duration, Instant};
@@ -7,6 +8,7 @@ use std::time::{Duration, Instant};
 use ::windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, SetForegroundWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC;
 
+use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys};
 use super::ui_thread::{after_on_ui_thread, error};
 use super::webview::{View, view_of};
 use crate::platform::devtools_input::{Answer, Call, PHASE_PRESS, key_call, pointer_delivery};
@@ -55,11 +57,38 @@ pub fn pointer(
     view.queue.push(call, receive, Some(answer))
 }
 
-/// Queues a key input. The next input reports a call that failed, because this call answers on the UI thread before the call ends. While
-/// the keys of the window wait, the key waits with them and goes to the web view of the window when the wait ends (keyboard.rs). Call it
-/// on the UI thread.
+/// Delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.rs), while another window of
+/// the application is the foreground window it refuses the key, and in an application that is not active it queues the key through
+/// the DevTools protocol of the web view of the window; the next input reports a protocol call that failed, because this call answers
+/// on the UI thread before the call ends. While the keys of the window wait, the key waits with them and goes when
+/// the wait ends (keyboard.rs). Call it on the UI thread.
 pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
     let view = view_of(window)?;
+    match foreground_key_route(window) {
+        KeyRoute::System => {
+            // default: a key without given text types the text of the key itself
+            let text = key.text.as_deref().unwrap_or("");
+            let events = match system_keys(&key.key, text, key.modifiers, key.down) {
+                Ok(events) => events,
+                Err(reason) => return Ok(Delivery::Rejected(reason)),
+            };
+            if super::keyboard::keys_wait(window) {
+                super::keyboard::wait_key(
+                    window,
+                    Box::new(move || {
+                        if let Err(failure) = send_keys(&events) {
+                            crate::application_log::log_error("input.key", failure);
+                        }
+                    }),
+                );
+                return Ok(Delivery::Delivered);
+            }
+            send_keys(&events)?;
+            return Ok(Delivery::Delivered);
+        }
+        KeyRoute::Refused => return Ok(Delivery::Inactive),
+        KeyRoute::Protocol => {}
+    }
     let call = match key_call(key) {
         Ok(call) => call,
         Err(delivery) => return Ok(delivery),

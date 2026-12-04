@@ -99,6 +99,11 @@ mod show_windows;
 mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
+#[path = "system_keys.rs"]
+mod system_keys;
+#[cfg(test)]
+#[path = "system_keys_test.rs"]
+mod system_keys_test;
 #[path = "termination.rs"]
 mod termination;
 #[path = "titlebar.rs"]

@@ -146,14 +146,14 @@ impl PressState {
 
 /// A key of `input.key`.
 #[derive(Clone)]
-struct FoundKey {
-    key: String,
-    code: Option<(String, u32)>,
-    text: String,
+pub(crate) struct FoundKey {
+    pub(crate) key: String,
+    pub(crate) code: Option<(String, u32)>,
+    pub(crate) text: String,
 }
 
 /// The key names of `input.key` (docs/spec/exposure.md).
-static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| {
+pub(crate) static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| {
     let named = |key: &str, code: &str, virtual_key: u32, text: &str| FoundKey {
         key: key.to_string(),
         code: Some((code.to_string(), virtual_key)),
@@ -178,7 +178,7 @@ static NAMED_KEYS: LazyLock<HashMap<&'static str, FoundKey>> = LazyLock::new(|| 
 });
 
 /// The key of one character. A letter and a digit have a physical key, and any other character has only its text.
-fn character_key(name: &str) -> Option<FoundKey> {
+pub(crate) fn character_key(name: &str) -> Option<FoundKey> {
     let mut characters = name.chars();
     let character = characters.next()?;
     if characters.next().is_some() {
@@ -199,10 +199,10 @@ fn character_key(name: &str) -> Option<FoundKey> {
     })
 }
 
-const SHIFT: u32 = 1;
-const CONTROL: u32 = 2;
-const OPTION: u32 = 4;
-const COMMAND: u32 = 8;
+pub(crate) const SHIFT: u32 = 1;
+pub(crate) const CONTROL: u32 = 2;
+pub(crate) const OPTION: u32 = 4;
+pub(crate) const COMMAND: u32 = 8;
 
 /// The protocol's bit sum of the modifiers of `input.key`: Alt 1, Ctrl 2, Meta 4, Shift 8.
 fn protocol_modifiers(modifiers: u32) -> u32 {

@@ -640,6 +640,8 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.pointer-held-by-another-pointer` | 한 pointer가 page의 press를 쥔 동안 다른 pointer의 move, press, drag, release는 그 pointer가 쥔 것으로 답하고, 그 scroll은 보내며, 쥔 pointer 자신의 drag는 보내고, 마지막 release 뒤에는 다른 pointer가 press한다. | all |
 | `platform.windows.input.key-becomes-key-event` | 키는 key, code, Windows 가상 키 코드를 담은 DevTools 호출 `Input.dispatchKeyEvent`가 된다. 글자를 치는 키는 text를 담은 `keyDown`, 글자를 치지 않는 키나 Control, Alt, Meta가 붙은 키는 text 없는 `rawKeyDown`, 떼기는 `keyUp`이다. Shift와 입력기의 text는 친 글자를 유지하고, 어떤 키도 이름 붙이지 않는 글자는 text만 담아 보낸다. | all |
 | `platform.windows.input.key-without-name-or-character-is-not-sent` | 키 이름도 한 글자도 아닌 키는 빈 키나 `Enterr`처럼 거절되고 보내지 않는다. | all |
+| `platform.windows.input.key-of-the-foreground-window-goes-through-the-system` | foreground 창으로 가는 키는 `SendInput`의 keyboard input이 된다. text가 비었거나 그 키가 modifier와 함께 치는 text인 이름 붙은 키, 글자, 숫자는 물리 키의 scan code로 가고, modifier는 down 앞에 눌리며 up 뒤에 역순으로 떼어진다. 그 밖의 text와 물리 키가 없는 글자는 `KEYEVENTF_UNICODE`로 UTF-16 단위씩 간다. | all |
+| `platform.windows.input.key-route-follows-the-foreground-window` | 키는 foreground 창에는 system을 거쳐 가고, application의 다른 창이 foreground 창이면 거부되며, application의 어떤 창도 foreground 창이 아니면 DevTools protocol로 간다. | all |
 | `platform.windows.input.queue-sends-one-call-at-a-time` | web view의 입력 queue는 DevTools 호출을 한 번에 하나씩 보낸다. 다음 호출은 앞 호출이 끝난 뒤에 시작하고, 각 호출은 끝날 때 답한다. | all |
 | `platform.windows.input.queue-emulates-focus-before-first-input-only` | queue는 첫 입력 전에 `Emulation.setFocusEmulationEnabled` `{enabled: true}`로 page의 focus emulation을 켜고, 이후 입력에는 그 호출을 보내지 않는다. | all |
 | `platform.windows.input.failed-call-answers-its-failure` | 실패로 끝난 호출은 그 실패를 호출자에게 답한다. | all |
