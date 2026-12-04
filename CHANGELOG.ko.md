@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
+- F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
 - F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
 - F1798-111: gpuikit container window의 Linux focus test가 Rust format 검사를 통과한다.
 - F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
