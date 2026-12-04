@@ -93,13 +93,22 @@ impl Platform for Windows {
         Ok(())
     }
 
+    /// Windows activates no application at launch: the foreground lock of the system lets a process take the front only while the
+    /// user works in it, and the show of each window keeps the front as it is. The launch without activation needs no step, and an
+    /// activation that ignores other applications has no counterpart.
     fn launch_activation(
         &self,
         builder: tauri::Builder<tauri::Wry>,
-        _ignore_other_apps: bool,
+        ignore_other_apps: bool,
     ) -> Result<tauri::Builder<tauri::Wry>, String> {
-        drop(builder);
-        Err("launch activation is not implemented on windows".to_string())
+        if ignore_other_apps {
+            drop(builder);
+            return Err(
+                "launch activation that ignores other applications is not implemented on windows"
+                    .to_string(),
+            );
+        }
+        Ok(builder)
     }
 }
 
