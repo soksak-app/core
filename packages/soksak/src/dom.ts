@@ -16,6 +16,7 @@
  * absolutely inside it.
  */
 
+import { measure } from './card.js';
 import { Soksak } from './soksak.js';
 import type { Axis, Card, Divider, Rect, Rule } from './soksak.js';
 
@@ -222,7 +223,8 @@ export class SoksakView {
    *
    * Writable, because a host that lets a person change its gap changes this
    * with it. Reads back what it holds, so a host does not have to remember
-   * what it set.
+   * what it set. A value that is not a finite number from 0 is refused, and
+   * the value set before stays.
    */
   get bleed(): number {
     // default: `bleed` is optional and documented as 0: a plane without a frame needs no reach.
@@ -230,8 +232,7 @@ export class SoksakView {
   }
 
   set bleed(px: number) {
-    if (!Number.isFinite(px) || px < 0) return;
-    this.options.bleed = px;
+    this.options.bleed = measure('bleed', px);
   }
   private prefix: string;
   private cardEls = new Map<string, { el: HTMLElement; card: Card }>();
@@ -311,6 +312,8 @@ export class SoksakView {
   private disposed = false;
 
   constructor(host: HTMLElement, grid: Soksak, options: ViewOptions) {
+    // default: `bleed` is optional and documented as 0, and an absent or null option takes its default.
+    if (options.bleed != null) measure('bleed', options.bleed);
     this.host = host;
     this.grid = grid;
     this.options = options;

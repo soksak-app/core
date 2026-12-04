@@ -793,7 +793,9 @@ observation round 보다 먼저 실행된다. `observation` 이 그 상태를 `r
 그대로 둔다. 그 카드가 rule 이 맞붙는 끝이기 때문이다.
 
 이 값은 뷰에 대입할 수 있다(`view.bleed = px`). 사용자가 갭을 바꿀 수 있게 하는 호스트는
-그것과 함께 이 값을 바꾸기 때문이다.
+그것과 함께 이 값을 바꾸기 때문이다. 생성자와 setter는 0 이상의 유한한 수가 아닌 bleed를
+거절하고(`soksak: bleed is -1; use a finite number from 0`), 거절된 setter는 전에 설정한 값을
+지키며, 없거나 null인 bleed는 0이다.
 
 `boundary` 는 `BoundaryModel` 로, 모든 divider gesture 가 실행하는 boundary operation 이다.
 drag 의 한 걸음은 `move(axis, line, px)`, 화살표 키는 `step(axis, line, px)`, 짝의 두 번째 press 와 Enter 는

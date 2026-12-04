@@ -901,7 +901,10 @@ inside it. Only the ends that touch the plane bleed; a rule that stops against
 a card is left where it stops, because the card is the edge it touches.
 
 It is writable on the view — `view.bleed = px` — because a host that lets a
-person change its gap changes this with it.
+person change its gap changes this with it. The constructor and the setter
+refuse a bleed that is not a finite number from 0 (`soksak: bleed is -1; use a
+finite number from 0`), a refused setter keeps the value set before, and an
+absent or null bleed is 0.
 
 `boundary` is a `BoundaryModel`, the boundary operations that every divider
 gesture runs: `move(axis, line, px)` for a drag step, `step(axis, line, px)`
