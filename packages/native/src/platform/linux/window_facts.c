@@ -5,6 +5,7 @@
 #include "window_facts_linux.h"
 #include "window_order.h"
 #include "application_log.h"
+#include "document_region_linux.h"
 #include "input_virtual.h"
 #include "webview_geometry.h"
 
@@ -756,6 +757,7 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     collectWebViews(window, views);
     addMember(builder, "webviews");
     json_builder_begin_array(builder);
+    guint documents = 0;
     for (guint at = 0; at < views->len; at++) {
         GtkWidget *webview = g_ptr_array_index(views, at);
         GdkRGBA background;
@@ -779,9 +781,11 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         json_builder_add_double_value(builder, background.alpha);
         addMember(builder, "main");
         json_builder_add_boolean_value(builder, webview == sp_window_main_webview(window));
-        // No Linux operation makes document regions yet, so no web view is the web view of a document region.
+        // A web view is the web view of a document region when it holds the record of an open region (document_region_linux.h).
+        bool document = sp_document_region_of_view(WEBKIT_WEB_VIEW(webview)) != NULL;
+        if (document) documents++;
         addMember(builder, "document");
-        json_builder_add_boolean_value(builder, false);
+        json_builder_add_boolean_value(builder, document);
         json_builder_end_object(builder);
     }
     json_builder_end_array(builder);
@@ -807,9 +811,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     json_builder_end_array(builder);
     g_ptr_array_unref(hosts);
     addMember(builder, "appDomWebviews");
-    json_builder_add_int_value(builder, views->len);
+    json_builder_add_int_value(builder, views->len - documents);
     addMember(builder, "documentWebviews");
-    json_builder_add_int_value(builder, 0);
+    json_builder_add_int_value(builder, documents);
     g_ptr_array_unref(views);
     return builder;
 }

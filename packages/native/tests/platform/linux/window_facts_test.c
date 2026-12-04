@@ -1,7 +1,10 @@
 // The window facts read the window from GTK and its place among the windows of the X server, and a window shows on the screen
 // while a part of it is not covered (docs/spec/hosts.md#linux-state). A read that fails returns its reason through the host API,
-// and a window destroyed between the two parts of a read has the order null.
+// and a window destroyed between the two parts of a read has the order null. The facts mark the web view of a document region
+// with document true and count it in documentWebviews, apart from the app DOM (docs/spec/native-surfaces.md).
 #define _GNU_SOURCE
+#include "document_view.h"
+#include "host_api_webview.h"
 #include "host_api_window.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
@@ -10,6 +13,7 @@
 #include "support/main_window.h"
 
 #include <gdk/gdkx.h>
+#include <glib/gstdio.h>
 #include <json-glib/json-glib.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,6 +76,43 @@ static gboolean drawRed(GtkWidget *area, cairo_t *cr, gpointer unused) {
     cairo_set_source_rgb(cr, 1, 0, 0);
     cairo_paint(cr);
     return TRUE;
+}
+
+// The document region of the check reports its state to no one.
+static void documentChanged(void *context, const char *state) { (void)context, (void)state; }
+
+// Removes the folder of the check and everything in it.
+static void removeTree(const char *path) {
+    if (g_file_test(path, G_FILE_TEST_IS_DIR) && !g_file_test(path, G_FILE_TEST_IS_SYMLINK)) {
+        GDir *dir = g_dir_open(path, 0, NULL);
+        for (const char *name; dir && (name = g_dir_read_name(dir));) {
+            char *child = g_build_filename(path, name, NULL);
+            removeTree(child);
+            g_free(child);
+        }
+        if (dir) g_dir_close(dir);
+    }
+    if (g_remove(path) != 0) {
+        fprintf(stderr, "FAIL: %s is not removed\n", path);
+        failures++;
+    }
+}
+
+static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
+static char storeEnd[256];
+static void storeClosed(void *context, const char *error) {
+    (void)context;
+    g_strlcpy(storeEnd, error ? error : "closed", sizeof storeEnd);
+}
+
+// The row of webviews whose view is view, or NULL.
+static JsonObject *webviewRow(JsonObject *state, void *view) {
+    JsonArray *rows = json_object_get_array_member(state, "webviews");
+    for (guint at = 0; at < json_array_get_length(rows); at++) {
+        JsonObject *row = json_array_get_object_element(rows, at);
+        if (json_object_get_int_member(row, "view") == (gint64)(uintptr_t)view) return row;
+    }
+    return NULL;
 }
 
 typedef struct {
@@ -223,7 +264,56 @@ int main(int argc, char **argv) {
         failures++;
     }
     close(answers);
+
+    // A document region is a web view of the window that is not the app DOM: its row has document true, and documentWebviews
+    // counts it while appDomWebviews counts the main web view. The case runs after the other client ended: the WebKit processes
+    // of the web context of the region inherit the end of its command pipe, so the client would read no end of the pipe.
+    mainWindow composed = mainWindowCreate(0, 0, 320, 240, "<body style=\"margin:0\"></body>");
+    char *composition = nativeWindowSetMainWebview((uintptr_t)composed.window);
+    if (composition != NULL) {
+        fprintf(stderr, "FAIL: the main web view of the composed window is not registered: %s\n", composition);
+        return 1;
+    }
+    gtk_widget_show(GTK_WIDGET(composed.window));
+    mainWindowWaitLoaded(composed);
+    void *surface = main_sp_surface_create((uintptr_t)composed.window);
+    main_webviewSetFrame(surface, 0, 0, 320, 240);
+    main_webviewSetSurfaceHidden(surface, false);
+    char *root = g_dir_make_tmp("window-facts-XXXXXX", NULL);
+    char *store = g_build_filename(root, "document-data", NULL);
+    void *region = sp_document_create(surface, store, NULL, NULL, "label", NULL, false, documentChanged, NULL);
+    if (region == NULL) {
+        fprintf(stderr, "FAIL: the document region is not created: %s\n", sp_document_last_error());
+        return 1;
+    }
+    sp_document_place(region, 0, 0, 0, 0, true);
+    state = facts(composed.window, parser);
+    JsonObject *mainRow = webviewRow(state, composed.webview);
+    JsonObject *regionRow = webviewRow(state, region);
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_array_get_length(json_object_get_array_member(state, "webviews")) == 2 && mainRow != NULL && regionRow != NULL &&
+              json_object_get_boolean_member(mainRow, "main") && !json_object_get_boolean_member(mainRow, "document") &&
+              !json_object_get_boolean_member(regionRow, "main") && json_object_get_boolean_member(regionRow, "document"),
+        "the facts mark the web view of a document region with document true and the main web view with document false", text);
+    check(json_object_get_int_member(state, "appDomWebviews") == 1 && json_object_get_int_member(state, "documentWebviews") == 1,
+        "the facts count the web view of a document region in documentWebviews and the main web view in appDomWebviews", text);
+    g_free(text);
+    sp_document_close(region);
+    state = facts(composed.window, parser);
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_array_get_length(json_object_get_array_member(state, "webviews")) == 1 &&
+              json_object_get_int_member(state, "appDomWebviews") == 1 && json_object_get_int_member(state, "documentWebviews") == 0,
+        "the facts of the window after the close of its region list no document web view", text);
+    g_free(text);
+    sp_document_store_close(store, storeClosed, NULL);
+    eventWait("the store ends", stored, storeEnd);
+    check(strcmp(storeEnd, "closed") == 0, "the store of the region ends", storeEnd);
+    gtk_widget_destroy(GTK_WIDGET(composed.window));
     g_object_unref(parser);
     mainWindowEnd();
+    // The folder is removed after the network process of the region, which writes in it, has exited.
+    removeTree(root);
+    g_free(store);
+    g_free(root);
     return failures ? 1 : 0;
 }
