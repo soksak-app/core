@@ -2504,6 +2504,15 @@ fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
 
 /// The cursor that the application set for the virtual key window: its name, or null when the window is not the virtual key
 /// window, no cursor was set or the platform does not report it.
+/// Returns the pageProcess of host.window from the native window facts: the WebContent process of the main web view, 0
+/// before it has one. Facts without it are refused.
+fn window_page_process(facts: &Value) -> Result<Value, String> {
+    match facts.get("pageProcess") {
+        Some(Value::Number(process)) if process.is_u64() => Ok(Value::Number(process.clone())),
+        _ => Err("window facts missing pageProcess".to_string()),
+    }
+}
+
 fn window_cursor(facts: &Value) -> Result<Value, String> {
     match facts.get("cursor") {
         None | Some(Value::Null) => Ok(Value::Null),
@@ -2696,6 +2705,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
     );
     let activation_observation = window_activation_observation(&facts).map_err(internal)?;
     let pageless_processes = window_pageless_processes(&facts).map_err(internal)?;
+    let page_process = window_page_process(&facts).map_err(internal)?;
     let cursor = window_cursor(&facts).map_err(internal)?;
     let sheet = window_sheet(&facts).map_err(internal)?;
     let (display, order) = window_place(&facts).map_err(internal)?;
@@ -2717,7 +2727,7 @@ fn window_status(window: &Window) -> Result<Value, Failure> {
         "order": order,
         "children": facts["children"],
         "sheet": sheet,
-        "pageProcess": facts["pageProcess"],
+        "pageProcess": page_process,
         "pagelessProcesses": pageless_processes,
         "quitting": window.state::<crate::windows::Windows>().quit.active(),
         "appDomWebviews": app_dom_webviews,

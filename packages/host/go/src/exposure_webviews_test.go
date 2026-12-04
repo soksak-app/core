@@ -32,11 +32,33 @@ func TestModalOrderIsAboveTheFirstWebviewWithoutNativeSurfaces(t *testing.T) {
 // contract: window.facts.document-reports-its-blur
 func TestWindowDocumentReportsItsNativeBlur(t *testing.T) {
 	key := DocumentKey{Surface: "tab-a", Name: "page"}
-	if entry := windowDocument(key, 2, windowWebviewFacts{View: 7, Blurred: true}); !entry.Blurred {
-		t.Fatalf("document entry %#v of a blurred web view, want blurred true", entry)
+	process := 0
+	if entry, err := windowDocument(key, 2, windowWebviewFacts{View: 7, Process: &process, Blurred: true}); err != nil || !entry.Blurred {
+		t.Fatalf("document entry %#v (%v) of a blurred web view, want blurred true", entry, err)
 	}
-	if entry := windowDocument(key, 2, windowWebviewFacts{View: 7}); entry.Blurred {
-		t.Fatalf("document entry %#v of a web view without a filter, want blurred false", entry)
+	if entry, err := windowDocument(key, 2, windowWebviewFacts{View: 7, Process: &process}); err != nil || entry.Blurred {
+		t.Fatalf("document entry %#v (%v) of a web view without a filter, want blurred false", entry, err)
+	}
+}
+
+// contract: window.facts.webview-process
+func TestWindowDocumentReportsTheProcessOfItsWebview(t *testing.T) {
+	key := DocumentKey{Surface: "tab-a", Name: "page"}
+	process := 902
+	if entry, err := windowDocument(key, 2, windowWebviewFacts{View: 7, Process: &process}); err != nil || entry.Process != 902 {
+		t.Fatalf("document entry %#v (%v) of a web view of the process 902", entry, err)
+	}
+	if entry, err := windowDocument(key, 2, windowWebviewFacts{View: 7}); err == nil || err.Error() != "webview facts missing process" {
+		t.Fatalf("document entry %#v of a web view without a process fails with %v, want webview facts missing process", entry, err)
+	}
+}
+
+// contract: window.facts.webview-process
+func TestWindowFactsWithoutAPageProcessAreRefused(t *testing.T) {
+	s := &Surfaces{host: &Host{quit: &Quit{}}}
+	text := `{"nativeSurfaces":[],"webviews":[],"activationObservation":{"registered":false,"count":"0"}}`
+	if _, err := s.windowStatusFromFacts(text, true, nil, nil, nil); err == nil || err.Error() != "window facts missing pageProcess" {
+		t.Fatalf("window facts without pageProcess fail with %v, want window facts missing pageProcess", err)
 	}
 }
 

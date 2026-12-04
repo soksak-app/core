@@ -43,6 +43,39 @@ fn window_document_reports_its_native_blur() {
     );
 }
 
+// contract: window.facts.webview-process
+#[test]
+fn window_document_reports_the_process_of_its_webview() {
+    let mut view = json!({"view": 7, "x": 0, "y": 0, "width": 0, "height": 0, "hidden": false,
+        "focused": false, "process": 902, "blurred": false});
+    let entry = window_document("tab-a", "page", 2, &view).unwrap();
+    assert_eq!(
+        entry["process"],
+        json!(902),
+        "document entry {entry} of a web view of the process 902"
+    );
+    view.as_object_mut().unwrap().remove("process");
+    let failure = window_document("tab-a", "page", 2, &view).unwrap_err();
+    assert_eq!(
+        failure.message, "webview facts missing process",
+        "document entry of a web view without a process"
+    );
+}
+
+// contract: window.facts.webview-process
+#[test]
+fn window_facts_without_a_page_process_are_refused() {
+    assert_eq!(window_page_process(&json!({"pageProcess": 4321})), Ok(json!(4321)));
+    assert_eq!(
+        window_page_process(&json!({})),
+        Err("window facts missing pageProcess".to_string())
+    );
+    assert_eq!(
+        window_page_process(&json!({"pageProcess": null})),
+        Err("window facts missing pageProcess".to_string())
+    );
+}
+
 // contract: exposure.window.frame-counters-are-null
 #[test]
 fn window_frame_counters_are_null_because_webkit_draws_the_workbench() {

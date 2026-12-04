@@ -10,6 +10,7 @@
 #include "input_reference.h"
 #include "input_virtual.h"
 #include "observe.h"
+#include "web_process_extension.h"
 #include "webview_geometry.h"
 
 #include <X11/Xatom.h>
@@ -777,6 +778,11 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         *error = failureText("the window is not realized or the view that holds its surfaces is not in it");
         return NULL;
     }
+    // The web view rows name the web process of each page, which only the web process extension reports.
+    if (sp_web_process_extension_failure() != NULL) {
+        *error = failureText("the web processes of the web views are unknown: %s", sp_web_process_extension_failure());
+        return NULL;
+    }
     // The order is read off the main thread through the connection of the library, which opens on the main thread.
     if (sp_window_server(error) == NULL) return NULL;
     bool onScreen = false;
@@ -910,6 +916,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     json_builder_add_int_value(builder, children);
     addMember(builder, "sheet");
     json_builder_add_null_value(builder);
+    // The process of the main web view, as the process of each row of webviews, or 0 when the window has no main web view.
+    addMember(builder, "pageProcess");
+    json_builder_add_int_value(builder, sp_webview_web_process(sp_window_main_webview(window)));
     addMember(builder, "pagelessProcesses");
     json_builder_add_null_value(builder);
     // A GtkWindow on X11 has no window buttons of its own: the window manager draws them in its frame.
@@ -945,6 +954,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
         json_builder_add_double_value(builder, background.alpha);
         addMember(builder, "main");
         json_builder_add_boolean_value(builder, webview == sp_window_main_webview(window));
+        // The web process of the page of the web view, 0 before the web process extension reports it and after its end.
+        addMember(builder, "process");
+        json_builder_add_int_value(builder, sp_webview_web_process(webview));
         // A web view is the web view of a document region when it holds the record of an open region (document_region_linux.h).
         sp_document_region *region = sp_document_region_of_view(WEBKIT_WEB_VIEW(webview));
         bool document = region != NULL;

@@ -1390,7 +1390,8 @@ type windowFacts struct {
 	Order       *WindowOrder `json:"order"`
 	Children    int          `json:"children"`
 	Sheet       *WindowSheet `json:"sheet"`
-	PageProcess int          `json:"pageProcess"`
+	// PageProcess is the WebContent process of the main web view, 0 before it has one; facts without it are refused.
+	PageProcess *int `json:"pageProcess"`
 	// PagelessProcesses is null on a platform whose facts do not report the WebContent processes without a page.
 	PagelessProcesses []PagelessProcess    `json:"pagelessProcesses"`
 	Controls          []WindowControl      `json:"controls"`
@@ -1413,8 +1414,9 @@ type windowWebviewFacts struct {
 	Document bool    `json:"document"`
 	Draws    bool    `json:"draws"`
 	Alpha    float64 `json:"alpha"`
-	Process  int     `json:"process"`
-	Blurred  bool    `json:"blurred"`
+	// Process is the WebContent process of the web view, 0 before it has one; a document row without it is refused.
+	Process *int `json:"process"`
+	Blurred bool `json:"blurred"`
 }
 
 // WindowSurface is one surface of host.window.
@@ -1440,9 +1442,12 @@ type WindowDocument struct {
 }
 
 // windowDocument is the host.window entry of the document web view of key at order.
-func windowDocument(key DocumentKey, order int, view windowWebviewFacts) WindowDocument {
+func windowDocument(key DocumentKey, order int, view windowWebviewFacts) (WindowDocument, error) {
+	if view.Process == nil {
+		return WindowDocument{}, fmt.Errorf("webview facts missing process")
+	}
 	return WindowDocument{Surface: key.Surface, Document: key.Name,
-		Frame: view.frame, Visible: !view.Hidden, Focused: view.Focused, Order: order, Process: view.Process, Blurred: view.Blurred}
+		Frame: view.frame, Visible: !view.Hidden, Focused: view.Focused, Order: order, Process: *view.Process, Blurred: view.Blurred}, nil
 }
 
 // PagelessProcess is a WebContent process that held a page of the application and holds none, while it lives. Ending is true when
@@ -1788,8 +1793,11 @@ func (s *Surfaces) windowStatusFromFacts(text string, mainPage bool, named map[u
 		Controls: facts.Controls, Surfaces: []WindowSurface{}, Documents: []WindowDocument{}, Regions: regions,
 		Webviews: []WindowWebview{}, PagelessProcesses: facts.PagelessProcesses,
 	}
+	if facts.PageProcess == nil {
+		return WindowStatus{}, fmt.Errorf("window facts missing pageProcess")
+	}
 	if mainPage {
-		out.PageProcess = &facts.PageProcess
+		out.PageProcess = facts.PageProcess
 	}
 	if s.window != nil {
 		if frames := s.window.Frames(); frames != nil {
@@ -1843,7 +1851,11 @@ func (s *Surfaces) windowStatusFromFacts(text string, mainPage bool, named map[u
 	for order, view := range facts.Webviews {
 		out.Webviews = append(out.Webviews, windowWebviewRow(order, view))
 		if key, ok := documents[view.View]; ok {
-			out.Documents = append(out.Documents, windowDocument(key, order, view))
+			document, err := windowDocument(key, order, view)
+			if err != nil {
+				return WindowStatus{}, err
+			}
+			out.Documents = append(out.Documents, document)
 		}
 	}
 	out.Responder = windowResponder(facts.Responder.Class, facts.Responder.Webview, facts.Responder.Surface, facts.Responder.Main, facts.Responder.Reference, mainPage, named, documents, modalHandle)

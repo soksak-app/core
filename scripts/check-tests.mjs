@@ -18387,7 +18387,7 @@ const FEATURE_LINKS = [
   {
     id: "F292-12",
     implementation: [
-      { file: "packages/host/go/src/exposure.go", symbol: "func windowDocument(key DocumentKey, order int, view windowWebviewFacts) WindowDocument {" },
+      { file: "packages/host/go/src/exposure.go", symbol: "func windowDocument(key DocumentKey, order int, view windowWebviewFacts) (WindowDocument, error) {" },
       { file: "packages/host/rust/src/exposure.rs", symbol: "fn window_document(" },
     ],
     tests: [
