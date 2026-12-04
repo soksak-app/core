@@ -6,8 +6,9 @@ use std::{cell::RefCell, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, AppContext, Context, Entity, IntoElement, ParentElement, Pixels, Render,
-    SharedString, Styled, TestAppContext, VisualTestContext, Window, base::input::InputState, div,
-    px,
+    SharedString, Styled, TestAppContext, VisualTestContext, Window,
+    base::{input::InputState, test_support},
+    div, px,
 };
 use serde_json::Value;
 use soksak_workbench_gpuikit::{
@@ -394,6 +395,59 @@ fn a_badge_and_a_chip_have_the_heights_of_the_sheet(app: &mut TestAppContext) {
     assert_eq!(d.number("set-miss-opacity"), sheet("Chip", "miss-opacity"));
     assert_eq!(d.number("set-r-chip"), sheet("Chip", "radius"));
     assert_eq!(d.number("set-chip-gap"), sheet("Chip", "gap"));
+}
+
+/// A Caption, each choice of a Segmented and the text of a Chip record the text that they draw, so a test finds each of them by its
+/// text, as it finds the text of the other components.
+#[gpui_kit::test]
+fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
+    let (_, cx) = draw(app, |binder| {
+        let choices = vec![
+            Choice {
+                value: "dark".into(),
+                text: "dark".into(),
+                icon: None,
+            },
+            Choice {
+                value: "light".into(),
+                text: "light".into(),
+                icon: None,
+            },
+        ];
+        vec![
+            Caption::new("a caption", look()).into_any_element(),
+            Caption::new("a help caption", look())
+                .help()
+                .into_any_element(),
+            Segmented::new(
+                binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.choice",
+                choices,
+                "dark",
+                look(),
+            )
+            .into_any_element(),
+            Chip::new(binder, "core.settings-tab.value-chip", "agent", look()).into_any_element(),
+        ]
+    });
+    let texts = cx.update(|window, cx| {
+        test_support::begin_frame(window);
+        window.draw(cx).clear(cx);
+        test_support::texts(window)
+    });
+    for text in ["a caption", "a help caption", "dark", "light", "agent"] {
+        assert!(
+            texts
+                .iter()
+                .any(|snapshot| snapshot.text() == text && snapshot.visible()),
+            "no visible text {text:?} among {:?}",
+            texts
+                .iter()
+                .map(|snapshot| snapshot.text())
+                .collect::<Vec<_>>()
+        );
+    }
 }
 
 #[gpui_kit::test]

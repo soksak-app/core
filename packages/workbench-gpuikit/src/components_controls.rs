@@ -15,7 +15,7 @@ use gpui_kit::{
     Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign, Window,
     base::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
-        RadioGroup, Select as SelectBase, StepAction, Switch,
+        RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
         actions::{SelectDown, SelectUp},
         input::{Input, InputEditorStyle, InputEvent, InputState},
         slider::{
@@ -509,7 +509,7 @@ impl RenderOnce for Segmented {
                 .when_some(choice.icon, |segment, icon| {
                     segment.child(Icon::new(icon, icon_size, ink))
                 })
-                .child(choice.text)
+                .child(div().child(choice.text.clone()).test_text(choice.text))
                 .when_some(press.clone(), |segment, press| {
                     segment.on_change(move |_, _, window, cx| press(window, cx))
                 });
@@ -661,7 +661,11 @@ impl RenderOnce for Caption {
         } else {
             (self.look.text("text-caption-at-base"), p.muted)
         };
-        div().text_size(size).text_color(color).child(self.text)
+        div()
+            .text_size(size)
+            .text_color(color)
+            .child(self.text.clone())
+            .test_text(self.text)
     }
 }
 
@@ -781,7 +785,7 @@ impl RenderOnce for Chip {
                     .line_through()
                     .text_decoration_color(mix(p.fg, d.share("set-miss-line-mix"), transparent()))
             })
-            .child(self.text)
+            .child(div().child(self.text.clone()).test_text(self.text))
             .children(self.badges)
             .children(remove);
         Bound::new(self.binder, self.name, chip)
