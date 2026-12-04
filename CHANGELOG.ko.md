@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-139: Linux에서 두 host는 IBus로 keyboard input source를 나열하고 고른다.
 - F1798-150: Linux에서 `sok app relaunch`와 두 host의 relaunch 준비는 application folder를 시작하고, activation 없는 start는 activation 변수를 넘기지 않는다.
 - F1798-149: 각 application의 Linux build는 application folder를 쓰고, release job은 그것을 gzip tar로 게시한다.
 - F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
