@@ -240,29 +240,49 @@ func FlushEventLog(log *EventLog, flushObservers func() error) error {
 	return errors.Join(observers, log.Flush())
 }
 
+// nativeWakes holds the Wake of each descriptor of a native wake pipe. The library owns the descriptor and keeps it open for
+// the life of the process (event_ring.h), so one file reads it for every writer that the process starts: the file stays
+// reachable here and is never closed. A file that the collector reclaims closes the descriptor, after which each record of the
+// library writes to a pipe without its read end, and a second file of the descriptor cannot register with the runtime poller.
+var (
+	nativeWakesLock sync.Mutex
+	nativeWakes     = map[int]nativeWakeReader{}
+)
+
+type nativeWakeReader struct {
+	pipe *os.File
+	wake chan struct{}
+}
+
 // nativeWake turns the pipe of the native ring into the Wake of the writer. The goroutine sleeps in the runtime poller until
-// a native thread writes the pipe.
+// a native thread writes the pipe. A later writer of the process takes the Wake of the earlier one, because the ring has one
+// drain at a time.
 func nativeWake(system platform.Platform) (<-chan struct{}, error) {
 	descriptor, err := system.NativeEventWake()
 	if err != nil {
 		return nil, err
 	}
-	pipe := os.NewFile(uintptr(descriptor), "native event wake")
-	wake := make(chan struct{}, 1)
+	nativeWakesLock.Lock()
+	defer nativeWakesLock.Unlock()
+	if reader, ok := nativeWakes[descriptor]; ok {
+		return reader.wake, nil
+	}
+	reader := nativeWakeReader{pipe: os.NewFile(uintptr(descriptor), "native event wake"), wake: make(chan struct{}, 1)}
+	nativeWakes[descriptor] = reader
 	routine.Go("native-event-wake", func() {
 		buffer := make([]byte, 64)
 		for {
-			if _, err := pipe.Read(buffer); err != nil {
+			if _, err := reader.pipe.Read(buffer); err != nil {
 				fmt.Fprintf(os.Stderr, "event writer: the wake of the native ring failed: %v\n", err)
 				return
 			}
 			select {
-			case wake <- struct{}{}:
+			case reader.wake <- struct{}{}:
 			default:
 			}
 		}
 	})
-	return wake, nil
+	return reader.wake, nil
 }
 
 // nativePuller is the Pull of the writer for a native ring: it moves the records of the ring into a buffer, decodes each into
