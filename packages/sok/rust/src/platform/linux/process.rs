@@ -33,6 +33,11 @@ impl Platform for Linux {
         Linux::config_dir()
     }
 
+    /// The file name of the path: a program file of Unix has no extension of its kind.
+    fn program_name(&self, path: &std::path::Path) -> Option<String> {
+        path.file_name()?.to_str().map(str::to_string)
+    }
+
     fn executable(&self, _path: &std::path::Path, metadata: &std::fs::Metadata) -> bool {
         use std::os::unix::fs::PermissionsExt;
         metadata.is_file() && metadata.permissions().mode() & 0o111 != 0

@@ -35,6 +35,9 @@ type Platform interface {
 	// IsBundle reports whether the folder at the path is an application of this platform: a bundle on macOS, an application
 	// folder on Linux. A path that does not exist is no application; another error of reading the path is an error.
 	IsBundle(path string) (bool, error)
+	// ProgramName is the name of the program file at path: its base name, on Windows without a program extension of PATHEXT, so
+	// sok.exe is named sok there.
+	ProgramName(path string) string
 	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
 	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
 	ExecutableFile(path string, info os.FileInfo) bool

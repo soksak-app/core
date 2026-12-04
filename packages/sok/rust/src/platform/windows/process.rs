@@ -356,6 +356,20 @@ impl Platform for Windows {
 
     /// Windows keeps no execute bit: the command processor and the search of a program run a file by its extension, so a program
     /// is a regular file whose extension is one of PATHEXT, or of `.COM;.EXE;.BAT;.CMD` when PATHEXT is not set.
+    /// The file name of the path without its extension when that extension is a program extension of PATHEXT, the name by which
+    /// the command processor runs the program.
+    fn program_name(&self, path: &Path) -> Option<String> {
+        let name = path.file_name()?.to_str()?;
+        let extensions = std::env::var("PATHEXT")
+            .ok()
+            .filter(|value| !value.is_empty());
+        if program_extension(path, extensions.as_deref()) {
+            Some(path.file_stem()?.to_str()?.to_string())
+        } else {
+            Some(name.to_string())
+        }
+    }
+
     fn executable(&self, path: &Path, metadata: &std::fs::Metadata) -> bool {
         metadata.is_file()
             && program_extension(

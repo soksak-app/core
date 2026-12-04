@@ -180,7 +180,7 @@ fn link(path: &Path) -> Result<Link, String> {
 
 fn is_sok(path: &Path) -> Result<bool, String> {
     Ok(path.is_absolute()
-        && path.file_name().is_some_and(|name| name == "sok")
+        && platform::current()?.program_name(path).as_deref() == Some("sok")
         && platform::current()?.registrable_sok(path)?)
 }
 
@@ -508,7 +508,8 @@ fn enable(
             .map_err(|error| file_error(executable.display(), &error))?;
         let target = registered_sok(&target)?;
         let info = fs::metadata(&target).map_err(|error| file_error(target.display(), &error))?;
-        if !system.executable(&target, &info) || target.file_name().is_none_or(|name| name != "sok")
+        if !system.executable(&target, &info)
+            || system.program_name(&target).as_deref() != Some("sok")
         {
             return Err(format!("{}: expected an executable sok", target.display()));
         }

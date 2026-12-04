@@ -555,8 +555,11 @@ impl Platform for WaitedPlatform {
     fn config_dir(&self) -> Result<PathBuf, String> {
         self.system.config_dir()
     }
-    fn executable(&self, metadata: &std::fs::Metadata) -> bool {
-        self.system.executable(metadata)
+    fn program_name(&self, path: &std::path::Path) -> Option<String> {
+        self.system.program_name(path)
+    }
+    fn executable(&self, path: &std::path::Path, metadata: &std::fs::Metadata) -> bool {
+        self.system.executable(path, metadata)
     }
     fn key(&self) -> Result<String, String> {
         self.system.key()

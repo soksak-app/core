@@ -271,3 +271,8 @@ const (
 func (darwin) ExecutableFile(_ string, info os.FileInfo) bool {
 	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
 }
+
+// ProgramName is the base name of the path: a program file of Unix has no extension of its kind.
+func (darwin) ProgramName(path string) string {
+	return filepath.Base(path)
+}

@@ -400,3 +400,13 @@ func programExtension(path, extensions string) bool {
 func (windows) ExecutableFile(path string, info os.FileInfo) bool {
 	return info.Mode().IsRegular() && programExtension(path, os.Getenv("PATHEXT"))
 }
+
+// ProgramName is the base name of the path without its extension when that extension is a program extension of PATHEXT, the
+// name by which the command processor runs the program.
+func (windows) ProgramName(path string) string {
+	base := filepath.Base(path)
+	if programExtension(base, os.Getenv("PATHEXT")) {
+		return strings.TrimSuffix(base, filepath.Ext(base))
+	}
+	return base
+}

@@ -35,6 +35,9 @@ pub trait Platform {
     -> Result<(), String>;
     /// The user configuration folder, at the same location as os.UserConfigDir of Go.
     fn config_dir(&self) -> Result<PathBuf, String>;
+    /// The name of the program file at path: its file name, on Windows without a program extension of PATHEXT, so sok.exe is
+    /// named sok there; None for a path without a file name of UTF-8.
+    fn program_name(&self, path: &std::path::Path) -> Option<String>;
     /// Whether the file at path, which metadata describes, is a regular file that the system runs as a program: one with an
     /// execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
     fn executable(&self, path: &std::path::Path, metadata: &std::fs::Metadata) -> bool;

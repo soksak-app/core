@@ -46,3 +46,14 @@ func TestAnExecutableFileIsARegularFileWithAProgramExtension(t *testing.T) {
 		t.Fatalf("a directory is a program: %v", err)
 	}
 }
+
+// contract: platform.windows.file-mode.program-extensions
+func TestTheProgramNameDropsAProgramExtension(t *testing.T) {
+	system := selectedPlatform(t)
+	t.Setenv("PATHEXT", ".EXE;.CMD")
+	for path, want := range map[string]string{`C:\bin\sok.exe`: "sok", `C:\bin\sok.EXE`: "sok", `C:\bin\sok`: "sok", `C:\bin\sok.txt`: "sok.txt"} {
+		if got := system.ProgramName(path); got != want {
+			t.Fatalf("%s: %q, want %q", path, got, want)
+		}
+	}
+}

@@ -217,3 +217,22 @@ fn a_program_is_a_regular_file_with_an_extension_of_pathext() {
         "a directory is a program"
     );
 }
+
+// contract: platform.windows.file-mode.program-extensions
+#[test]
+fn the_program_name_drops_a_program_extension() {
+    let platform = platform::current().expect("select platform");
+    // The program extensions of every Windows system hold .EXE and no .TXT, also when PATHEXT is not set.
+    for (path, want) in [
+        (r"C:\bin\sok.exe", "sok"),
+        (r"C:\bin\sok.EXE", "sok"),
+        (r"C:\bin\sok", "sok"),
+        (r"C:\bin\sok.txt", "sok.txt"),
+    ] {
+        assert_eq!(
+            platform.program_name(std::path::Path::new(path)).as_deref(),
+            Some(want),
+            "{path}"
+        );
+    }
+}

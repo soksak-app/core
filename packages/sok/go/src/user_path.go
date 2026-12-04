@@ -142,7 +142,7 @@ func linkDestination(file string) (string, error) {
 }
 
 func isSoksakExecutable(system platform.Platform, executable string) bool {
-	return filepath.IsAbs(executable) && filepath.Base(executable) == "sok" && system.RegisteredSok(executable) == nil
+	return filepath.IsAbs(executable) && system.ProgramName(executable) == "sok" && system.RegisteredSok(executable) == nil
 }
 
 func pathExecutable(system platform.Platform, environment AgentEnvironment) (string, error) {
@@ -537,7 +537,7 @@ func enableUserPath(system platform.Platform, files userPathFiles, record userPa
 		if err != nil {
 			return false, fileError(canonical, err)
 		}
-		if !system.ExecutableFile(canonical, info) || filepath.Base(canonical) != "sok" {
+		if !system.ExecutableFile(canonical, info) || system.ProgramName(canonical) != "sok" {
 			return false, fmt.Errorf("%s: expected an executable sok", canonical)
 		}
 		if err := RequireWritableVolume(canonical); err != nil {
