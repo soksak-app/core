@@ -78,8 +78,8 @@ sidecar가 surface를 위해 시작하는 프로세스(탭의 session의 shell �
 
 프로세스의 surface는, 그 프로세스의 조상 가운데 parent가 sidecar인 가장 가까운 조상을 sidecar가 시작한 surface다. Endpoint method `agent.surface`([메서드](exposure.ko.md#메서드))가 연결의 프로세스에 대해 그것을 답한다:
 
-1. 호스트는 연결의 프로세스를 호출자가 보내는 값이 아니라 socket에서 읽는다(macOS에서 `SOL_LOCAL`과 `LOCAL_PEERPID`, Linux에서 `SOL_SOCKET`과 `SO_PEERCRED`로 `getsockopt`).
-2. 호스트는 그 프로세스 자신부터 parent process들을 따라가며, 각각의 parent와 시작 시각을 process table에서 읽는다(macOS에서는 `sysctl` `kern.proc.pid`. 이것은 `sudo` 조상처럼 다른 사용자의 프로세스도 설명하며, `proc_pidinfo`는 그것을 거부한다. Linux에서는 `/proc/<pid>/stat`의 4번째와 22번째 field이며, millisecond 단위 시작 시각은 `/proc/stat`의 `btime`에 1000을 곱하고 시작 tick에 1000을 곱해 `sysconf(_SC_CLK_TCK)`로 나눈 값을 더한 것이므로, 모든 reader가 같은 값을 계산한다). 따라가기는 parent가 호스트의 실행 중인 sidecar의 프로세스인 첫 프로세스 A에서 멈춘다. 그 sidecar는 호스트가 시작한 표준 입출력 sidecar이거나 연결의 지속 서비스다.
+1. 호스트는 연결의 프로세스를 호출자가 보내는 값이 아니라 socket에서 읽는다(macOS에서 `SOL_LOCAL`과 `LOCAL_PEERPID`, Linux에서 `SOL_SOCKET`과 `SO_PEERCRED`로 `getsockopt`, Windows에서 named pipe의 `GetNamedPipeClientProcessId`).
+2. 호스트는 그 프로세스 자신부터 parent process들을 따라가며, 각각의 parent와 시작 시각을 process table에서 읽는다(macOS에서는 `sysctl` `kern.proc.pid`. 이것은 `sudo` 조상처럼 다른 사용자의 프로세스도 설명하며, `proc_pidinfo`는 그것을 거부한다. Linux에서는 `/proc/<pid>/stat`의 4번째와 22번째 field이며, millisecond 단위 시작 시각은 `/proc/stat`의 `btime`에 1000을 곱하고 시작 tick에 1000을 곱해 `sysconf(_SC_CLK_TCK)`로 나눈 값을 더한 것이므로, 모든 reader가 같은 값을 계산한다. Windows에서는 `NtQuerySystemInformation`이 `SystemProcessInformation`에 답하는 목록의 `InheritedFromUniqueProcessId`와 `CreateTime`이며, 이것은 `OpenProcess`가 권한 상승하지 않은 process에게 거부하는 다른 account의 프로세스도 설명한다). 따라가기는 parent가 호스트의 실행 중인 sidecar의 프로세스인 첫 프로세스 A에서 멈춘다. 그 sidecar는 호스트가 시작한 표준 입출력 sidecar이거나 연결의 지속 서비스다.
 3. 그 sidecar가 `processes`를 선언하면 호스트는 A에 대한 process query를 보낸다. sidecar는 surface를 위해 시작한 각 프로세스를 시작 시각과 함께, 그 프로세스를 가리킬 수 있는 process query에 답하기 전에 기록하고, 그 프로세스를 reap할 때 지운다. sidecar는 page 요청을 기다리지 않고 process query에 답한다. A는 sidecar의 살아 있는 자식이므로, 답은 같은 id를 가졌던 이전 프로세스가 아니라 sidecar가 시작한 프로세스를 가리킨다.
 4. 호스트는 연결의 프로세스부터 A까지 모든 프로세스의 parent와 시작 시각을 다시 읽는다. 그것들이 바뀌지 않았고 답의 `started`가 A의 시작 시각과 같으면 답을 받아들이고 `{surface}`를 답한다.
 

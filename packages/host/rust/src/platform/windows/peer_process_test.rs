@@ -299,3 +299,25 @@ fn the_process_entry_holds_the_parent_and_the_start_time() {
     );
     assert_eq!(Windows.process_entry(0), Ok(None));
 }
+
+/// The process number of the System process of Windows, which runs as the account SYSTEM on every Windows.
+const SYSTEM_PROCESS: u32 = 4;
+
+// contract: sidecars.process-identity.reads-the-parent-and-the-start-time
+#[test]
+fn the_process_entry_reads_a_process_of_another_user() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let entry = Windows
+        .process_entry(SYSTEM_PROCESS)
+        .unwrap()
+        .expect("the System process is in the process table");
+    assert_eq!(entry.parent, 0);
+    assert!(
+        (1..=now).contains(&entry.started),
+        "started {} is not before {now}",
+        entry.started
+    );
+}

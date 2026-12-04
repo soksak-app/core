@@ -14,11 +14,12 @@ use std::sync::Mutex;
 use std::sync::PoisonError;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
 use windows::Win32::Foundation::{
     DUPLICATE_SAME_ACCESS, DuplicateHandle, ERROR_BROKEN_PIPE, ERROR_INSUFFICIENT_BUFFER,
-    ERROR_INVALID_PARAMETER, ERROR_IO_PENDING, ERROR_NO_MORE_FILES, ERROR_NOT_FOUND,
-    ERROR_OPERATION_ABORTED, ERROR_PIPE_CONNECTED, ERROR_PIPE_NOT_CONNECTED, FILETIME, HANDLE,
-    HLOCAL, INVALID_HANDLE_VALUE, LocalFree, WAIT_OBJECT_0, WIN32_ERROR,
+    ERROR_IO_PENDING, ERROR_NOT_FOUND, ERROR_OPERATION_ABORTED, ERROR_PIPE_CONNECTED,
+    ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree,
+    STATUS_INFO_LENGTH_MISMATCH, WAIT_OBJECT_0, WIN32_ERROR,
 };
 use windows::Win32::Security::Authorization::{
     ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
@@ -30,18 +31,15 @@ use windows::Win32::Security::{
 use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile,
 };
-use windows::Win32::System::Diagnostics::ToolHelp::{
-    CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
-};
 use windows::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, GetNamedPipeClientProcessId, PIPE_READMODE_BYTE,
     PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
 };
 use windows::Win32::System::Threading::{
-    CreateEventW, GetCurrentProcess, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken,
-    PROCESS_QUERY_LIMITED_INFORMATION, SetEvent, WaitForMultipleObjects,
+    CreateEventW, GetCurrentProcess, INFINITE, OpenProcessToken, SetEvent, WaitForMultipleObjects,
 };
+use windows::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows::core::{PCWSTR, PWSTR};
 
 use super::super::{Connection, Listener, ProcessEntry};
@@ -505,70 +503,76 @@ impl Connection for PipeConnection {
 /// The time of the Unix epoch as a FILETIME, in units of 100 ns since 1601-01-01.
 const UNIX_EPOCH: i64 = 116_444_736_000_000_000;
 
-/// Reads the parent of `pid` from a toolhelp snapshot of the processes (`PROCESSENTRY32W.th32ParentProcessID`) and its start
-/// time from the creation time of GetProcessTimes. A pid that is not in the snapshot, or whose process ended before it was
-/// opened, answers None.
+/// The offset of `CreateTime` in `Reserved1` of SYSTEM_PROCESS_INFORMATION. winternl.h names the fields before `ImageName`
+/// `Reserved1`; in the layout of the kernel, which `golang.org/x/sys/windows` declares with their names, they are
+/// `WorkingSetPrivateSize` (8 bytes), `HardFaultCount` (4), `NumberOfThreadsHighWatermark` (4), `CycleTime` (8), then
+/// `CreateTime`. `Reserved2` is `InheritedFromUniqueProcessId`, the parent (docs/operations/private-native-apis.md).
+const CREATE_TIME: usize = 24;
+
+/// Reads the parent and the start time of `pid` from the process table of the kernel, the list that NtQuerySystemInformation
+/// answers for SystemProcessInformation. The list describes the process of every user without opening it, while OpenProcess
+/// refuses a process of another account to a process that is not elevated (docs/spec/sidecars.md#process-identity). A pid that
+/// the list does not have answers None.
 pub fn process_entry(pid: u32) -> Result<Option<ProcessEntry>, String> {
     if pid == 0 {
         return Ok(None);
     }
-    let Some(parent) = snapshot_parent(pid)? else {
-        return Ok(None);
-    };
-    // SAFETY: OpenProcess returns a new handle that is owned below.
-    let process = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
-        Ok(process) => process,
-        // OpenProcess answers ERROR_INVALID_PARAMETER for a process number that no process has.
-        Err(error) if is(&error, ERROR_INVALID_PARAMETER) => return Ok(None),
-        Err(error) => return Err(format!("cannot read process {pid}: {error}")),
-    };
-    // SAFETY: process is the handle that OpenProcess opened, and nothing else owns it.
-    let process = unsafe { OwnedHandle::from_raw_handle(process.0) };
-    let (mut creation, mut exit, mut kernel, mut user) = (
-        FILETIME::default(),
-        FILETIME::default(),
-        FILETIME::default(),
-        FILETIME::default(),
-    );
-    // SAFETY: the handle is open and each argument is a valid output.
-    unsafe {
-        GetProcessTimes(
-            raw(&process),
-            &mut creation,
-            &mut exit,
-            &mut kernel,
-            &mut user,
-        )
+    let table = process_table()?;
+    let mut offset = 0usize;
+    loop {
+        // SAFETY: the kernel wrote an entry at each offset of the list, aligned by the u64 buffer and the 8-byte alignment of
+        // each NextEntryOffset.
+        let entry = unsafe {
+            &*table
+                .as_ptr()
+                .cast::<u8>()
+                .add(offset)
+                .cast::<SYSTEM_PROCESS_INFORMATION>()
+        };
+        if entry.UniqueProcessId.0 as usize == pid as usize {
+            let created = i64::from_ne_bytes(
+                entry.Reserved1[CREATE_TIME..CREATE_TIME + 8]
+                    .try_into()
+                    .map_err(|error| {
+                        format!("cannot read process {pid}: the creation time: {error}")
+                    })?,
+            );
+            return Ok(Some(ProcessEntry {
+                parent: entry.Reserved2 as usize as u32,
+                started: (created - UNIX_EPOCH) / 10_000,
+            }));
+        }
+        if entry.NextEntryOffset == 0 {
+            return Ok(None);
+        }
+        offset += entry.NextEntryOffset as usize;
     }
-    .map_err(|error| format!("cannot read the times of process {pid}: {error}"))?;
-    let created = (i64::from(creation.dwHighDateTime) << 32) | i64::from(creation.dwLowDateTime);
-    Ok(Some(ProcessEntry {
-        parent,
-        started: (created - UNIX_EPOCH) / 10_000,
-    }))
 }
 
-/// Finds `pid` in a toolhelp snapshot of the processes and answers its parent.
-fn snapshot_parent(pid: u32) -> Result<Option<u32>, String> {
-    let failed = |error: windows::core::Error| format!("cannot read the process table: {error}");
-    // SAFETY: the snapshot is a new handle that is owned below.
-    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }.map_err(failed)?;
-    // SAFETY: snapshot is the handle that CreateToolhelp32Snapshot opened, and nothing else owns it.
-    let snapshot = unsafe { OwnedHandle::from_raw_handle(snapshot.0) };
-    let mut entry = PROCESSENTRY32W {
-        dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: entry is a PROCESSENTRY32W whose dwSize states its size.
-    let mut next = unsafe { Process32FirstW(raw(&snapshot), &mut entry) };
+/// Reads the list of SystemProcessInformation. The list grows between two calls when processes start, so a buffer that the
+/// call answers as too small is made as large as the answered length and a quarter more, and the call is made again.
+fn process_table() -> Result<Vec<u64>, String> {
+    let mut length = 256u32 << 10;
     loop {
-        match next {
-            Ok(()) if entry.th32ProcessID == pid => return Ok(Some(entry.th32ParentProcessID)),
-            // SAFETY: as above.
-            Ok(()) => next = unsafe { Process32NextW(raw(&snapshot), &mut entry) },
-            Err(error) if is(&error, ERROR_NO_MORE_FILES) => return Ok(None),
-            Err(error) => return Err(failed(error)),
+        // The buffer of u64 values aligns each entry of the list.
+        let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+        // SAFETY: buffer holds length bytes and length is a valid output.
+        let status = unsafe {
+            NtQuerySystemInformation(
+                SystemProcessInformation,
+                buffer.as_mut_ptr().cast(),
+                (buffer.len() * 8) as u32,
+                &mut length,
+            )
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            length += length / 4;
+            continue;
         }
+        status
+            .ok()
+            .map_err(|error| format!("cannot read the process table: {error}"))?;
+        return Ok(buffer);
     }
 }
 

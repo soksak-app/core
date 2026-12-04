@@ -77,53 +77,51 @@ func (implementation) PeerProcess(conn net.Conn) (int, error) {
 // unixEpoch is the time of the Unix epoch as a FILETIME, in units of 100 ns since 1601-01-01.
 const unixEpoch = 116444736000000000
 
-// ProcessEntry reads the parent of pid from a toolhelp snapshot of the processes (PROCESSENTRY32W.th32ParentProcessID) and its
-// start time from the creation time of GetProcessTimes. A process that is not in the snapshot, or that ended before it was opened,
-// is not found.
+// ProcessEntry reads the parent and the start time of pid from the process table of the kernel, the list that
+// NtQuerySystemInformation answers for SystemProcessInformation: InheritedFromUniqueProcessId is the parent and CreateTime the
+// start. The list describes the process of every user without opening it, while OpenProcess refuses a process of another
+// account to a process that is not elevated (docs/spec/sidecars.md#process-identity). A process that is not in the list is not
+// found.
 func (implementation) ProcessEntry(pid int) (platform.ProcessEntry, bool, error) {
 	if pid <= 0 || pid > 0xFFFFFFFF {
 		return platform.ProcessEntry{}, false, nil
 	}
-	parent, found, err := snapshotParent(uint32(pid))
-	if err != nil || !found {
+	table, err := processTable()
+	if err != nil {
 		return platform.ProcessEntry{}, false, err
 	}
-	process, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
-	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
-		// OpenProcess answers ERROR_INVALID_PARAMETER for a process number that no process has.
-		return platform.ProcessEntry{}, false, nil
+	for offset := 0; ; {
+		entry := (*windows.SYSTEM_PROCESS_INFORMATION)(unsafe.Pointer(&table[offset]))
+		if entry.UniqueProcessID == uintptr(pid) {
+			return platform.ProcessEntry{
+				Parent:  int(entry.InheritedFromUniqueProcessID),
+				Started: (entry.CreateTime - unixEpoch) / 10000,
+			}, true, nil
+		}
+		if entry.NextEntryOffset == 0 {
+			return platform.ProcessEntry{}, false, nil
+		}
+		offset += int(entry.NextEntryOffset)
 	}
-	if err != nil {
-		return platform.ProcessEntry{}, false, fmt.Errorf("cannot read process %d: %w", pid, err)
-	}
-	defer windows.CloseHandle(process)
-	var creation, exit, kernel, user windows.Filetime
-	if err := windows.GetProcessTimes(process, &creation, &exit, &kernel, &user); err != nil {
-		return platform.ProcessEntry{}, false, fmt.Errorf("cannot read the times of process %d: %w", pid, err)
-	}
-	started := (int64(creation.HighDateTime)<<32 | int64(creation.LowDateTime) - unixEpoch) / 10000
-	return platform.ProcessEntry{Parent: int(parent), Started: started}, true, nil
 }
 
-// snapshotParent finds pid in a toolhelp snapshot of the processes and answers its parent.
-func snapshotParent(pid uint32) (uint32, bool, error) {
-	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
-	if err != nil {
-		return 0, false, fmt.Errorf("cannot read the process table: %w", err)
-	}
-	defer windows.CloseHandle(snapshot)
-	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
-	err = windows.Process32First(snapshot, &entry)
-	for err == nil {
-		if entry.ProcessID == pid {
-			return entry.ParentProcessID, true, nil
+// processTable reads the list of SystemProcessInformation. The list grows between two calls when processes start, so a buffer
+// that the call answers as too small is made as large as the answered length and a quarter more, and the call is made again.
+func processTable() ([]byte, error) {
+	// The buffer of uint64 values aligns each entry of the list.
+	length := uint32(256 << 10)
+	for {
+		buffer := make([]uint64, length/8)
+		err := windows.NtQuerySystemInformation(windows.SystemProcessInformation, unsafe.Pointer(&buffer[0]), length, &length)
+		if errors.Is(err, windows.STATUS_INFO_LENGTH_MISMATCH) {
+			length += length / 4
+			continue
 		}
-		err = windows.Process32Next(snapshot, &entry)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read the process table: %w", err)
+		}
+		return unsafe.Slice((*byte)(unsafe.Pointer(&buffer[0])), len(buffer)*8), nil
 	}
-	if errors.Is(err, windows.ERROR_NO_MORE_FILES) {
-		return 0, false, nil
-	}
-	return 0, false, fmt.Errorf("cannot read the process table: %w", err)
 }
 
 // peekNamedPipe is PeekNamedPipe of kernel32, which x/sys/windows does not declare.
