@@ -22,7 +22,8 @@ pub fn mode(_path: &Path) -> std::io::Result<u32> {
 }
 
 /// Creates a symbolic link at link that names target, a directory link for a directory and a file link otherwise.
-pub fn symlink(target: &Path, link: &Path) -> std::io::Result<()> {
+pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> std::io::Result<()> {
+    let (target, link) = (target.as_ref(), link.as_ref());
     let resolved = link
         .parent()
         .map_or_else(|| target.to_path_buf(), |parent| parent.join(target));

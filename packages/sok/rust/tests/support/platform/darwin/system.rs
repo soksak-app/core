@@ -20,7 +20,7 @@ pub fn mode(path: &Path) -> std::io::Result<u32> {
 }
 
 /// Creates a symbolic link at link that names target.
-pub fn symlink(target: &Path, link: &Path) -> std::io::Result<()> {
+pub fn symlink(target: impl AsRef<Path>, link: impl AsRef<Path>) -> std::io::Result<()> {
     std::os::unix::fs::symlink(target, link)
 }
 
