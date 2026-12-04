@@ -10,6 +10,7 @@ pub mod components_notice;
 pub mod components_picker;
 pub mod components_plane;
 pub mod components_projects;
+pub mod components_setup;
 pub mod components_sidebar;
 pub mod components_work;
 pub mod layout;
