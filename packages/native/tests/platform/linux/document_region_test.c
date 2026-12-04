@@ -122,9 +122,15 @@ static void removeTree(const char *path) {
     if (g_remove(path) != 0) fprintf(stderr, "FAIL: %s is not removed\n", path);
 }
 
-// The number of the marked web views that were finalized.
+// The number of the marked objects that were finalized. GObject frees the data of an object in its finalization, and clears weak
+// pointers and calls weak reference notifies in its dispose, which the destruction of a widget runs while references remain, so
+// the free of the mark is the call that tells that no reference keeps the object.
 static int finalized;
 static void countFinalization(gpointer data) { (*(int *)data)++; }
+static void markFinalization(gpointer object) {
+    finalized = 0;
+    g_object_set_data_full(G_OBJECT(object), "finalization", &finalized, countFinalization);
+}
 
 static bool stored(void *data) { return ((const char *)data)[0] != '\0'; }
 static char storeEnd[256];
@@ -301,18 +307,18 @@ int main(int argc, char **argv) {
     mainWindowWaitPixel(window.window, 149, 100, 0xff0000, "the end of the blur shows the edge again");
 
     // The close removes the region and reports no state after it.
-    g_object_add_weak_pointer(G_OBJECT(region), (gpointer *)&region);
+    markFinalization(region);
     int before = reports;
     main_sp_document_close(region);
-    check(region == NULL, "the close releases the web view of the region", NULL);
+    check(finalized == 1, "the close releases the web view of the region", NULL);
     mainWindowWaitPixel(window.window, 15, 25, page, "the closed region draws nothing");
     check(reports == before, "a closed region reports no state", NULL);
 
-    WebKitWebContext *ended = context;
-    g_object_add_weak_pointer(G_OBJECT(ended), (gpointer *)&ended);
+    markFinalization(context);
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the store ends", stored, storeEnd);
-    check(strcmp(storeEnd, "closed") == 0 && ended == NULL, "the store of the directory ends and releases its web context", storeEnd);
+    check(strcmp(storeEnd, "closed") == 0 && finalized == 1, "the store of the directory ends and releases its web context",
+          storeEnd);
     storeEnd[0] = '\0';
     sp_document_store_close(store, storeClosed, NULL);
     check(strstr(storeEnd, "no data store of the directory") != NULL, "a directory without a store is refused", storeEnd);
