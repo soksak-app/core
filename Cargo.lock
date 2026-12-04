@@ -7544,7 +7544,7 @@ dependencies = [
 
 [[package]]
 name = "sok-gpuikit"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "soksak-host",
  "soksak-host-gpuikit",
@@ -7552,7 +7552,7 @@ dependencies = [
 
 [[package]]
 name = "sok-tauriv2"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "objc2 0.6.4",
  "serde_json",
@@ -7576,7 +7576,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "base64 0.22.1",
  "block2 0.6.2",
@@ -7610,7 +7610,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-gpuikit"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "block2 0.6.2",
  "futures",
@@ -7633,7 +7633,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-tauriv2"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "libc",
  "serde",
@@ -7651,7 +7651,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-host-test-support"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "block2 0.6.2",
  "core-foundation 0.10.1",
@@ -7665,7 +7665,7 @@ dependencies = [
 
 [[package]]
 name = "soksak-sok"
-version = "0.0.69"
+version = "0.0.70"
 dependencies = [
  "flate2",
  "hex",
