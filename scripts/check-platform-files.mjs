@@ -167,6 +167,17 @@ export function auditPlatformSelection(path, source) {
   return errors;
 }
 
+// The architectures that Go accepts after an operating system in a file name, as in name_linux_amd64.go.
+const ARCH = "(386|amd64|arm|arm64|loong64|mips|mipsle|mips64|mips64le|ppc64|ppc64le|riscv64|s390x|wasm)";
+// Go builds name_<os>.go, name_<os>_<arch>.go and the same names with _test only on that system, so the test form is an
+// operating system file too.
+const OS_FILE = new RegExp(`_${OS}(_${ARCH})?(_test)?\\.(go|rs|m|h)$`);
+
+/** Reports a source file named for one operating system outside platform/<os>/. */
+export function auditPlatformFileName(path) {
+  return OS_FILE.test(path) ? [`${path}: operating system file suffix`] : [];
+}
+
 // A platform adapter may be grouped under a domain directory (for example
 // platform/pty.rs). The owning platform root is still explicit.
 const inPlatform = (path) => /(^|\/)platform\//.test(path);
@@ -181,7 +192,7 @@ function main() {
       continue;
     }
     if (inPlatform(path)) continue;
-    if (new RegExp(`_${OS}\\.(go|rs|m|h)$`).test(path)) errors.push(`${path}: operating system file suffix`);
+    errors.push(...auditPlatformFileName(path));
     if (!SOURCE.test(path)) continue;
     errors.push(...auditPlatformSource(path, readFileSync(`${ROOT}${path}`, "utf8")));
   }
