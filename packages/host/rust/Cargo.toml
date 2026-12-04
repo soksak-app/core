@@ -146,6 +146,9 @@ serde_json = { version = "1", features = ["raw_value"] }
 tempfile = "3"
 # The role fingerprint is the first 16 hexadecimal characters of the SHA-256 digest (role_file.rs role_fingerprint).
 sha2 = "0.10"
+# The real path of a file without the verbatim prefix that std::fs::canonicalize gives on Windows, so a recorded path matches the
+# path that the Go host and the checks resolve.
+dunce = "1.0.5"
 flate2 = "1"
 tar = "0.4"
 base64 = "0.22"

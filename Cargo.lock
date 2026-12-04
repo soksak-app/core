@@ -8080,6 +8080,7 @@ dependencies = [
  "caps",
  "core-foundation 0.10.1",
  "crc32fast",
+ "dunce",
  "flate2",
  "getrandom 0.4.3",
  "hex",

@@ -1467,7 +1467,7 @@ impl Endpoint {
             stopped: Arc::new(AtomicBool::new(false)),
         };
         let executable = std::env::current_exe()
-            .and_then(std::fs::canonicalize)
+            .and_then(dunce::canonicalize)
             .map_err(|error| format!("executable path: {error}"))?;
         let record = json!({
             "transport": endpoint.listener.transport(),
