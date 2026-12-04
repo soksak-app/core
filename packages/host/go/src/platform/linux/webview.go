@@ -38,6 +38,7 @@ var (
 	mainWebviewSetSurfaceAlpha     func(view unsafe.Pointer, alpha float64)
 	mainWebviewSetSurfaceOverlays  func(view unsafe.Pointer, values *float64, count uint64)
 	modalAligned                   func(window uintptr, x, y, width, height float64, out *float64)
+	mainSpWebviewCollectGarbage    func(view unsafe.Pointer) bool
 
 	nativeWebviewCreate     func(window uintptr, identifier uint64, name, script string, x, y, width, height float64, hidden, transparent bool) unsafe.Pointer
 	nativeWebviewNavigate   func(view unsafe.Pointer, url string) bool
@@ -73,6 +74,7 @@ func init() {
 	bind("main_webviewSetSurfaceHidden", &mainWebviewSetSurfaceHidden)
 	bind("main_webviewSetSurfaceAlpha", &mainWebviewSetSurfaceAlpha)
 	bind("main_webviewSetSurfaceOverlays", &mainWebviewSetSurfaceOverlays)
+	bind("main_sp_webview_collect_garbage", &mainSpWebviewCollectGarbage)
 	bind("nativeWebviewCreate", &nativeWebviewCreate)
 	bind("nativeWebviewNavigate", &nativeWebviewNavigate)
 	bind("nativeWebviewBounds", &nativeWebviewBounds)
@@ -241,6 +243,16 @@ func (implementation) AlignRect(window platform.Window, at platform.Rect) (platf
 	var out [5]float64
 	modalAligned(uintptr(window), at.X, at.Y, at.W, at.H, &out[0])
 	return platform.Rect{X: out[0], Y: out[1], W: out[2], H: out[3]}, out[4], nil
+}
+
+// CollectGarbage sends the JavaScript garbage collection request to the web process of view, which runs a full collection before
+// it handles a later message of view. The library writes the reason of a refusal, and a failure of the request in the web process,
+// to the application log.
+func (implementation) CollectGarbage(view unsafe.Pointer) error {
+	if !mainSpWebviewCollectGarbage(view) {
+		return errors.New("the JavaScript garbage collection request is refused: the application log states the reason")
+	}
+	return nil
 }
 
 // dispatcher passes the commits and the messages of the native web views to the receivers of the last created web view; the host

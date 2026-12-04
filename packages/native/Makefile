@@ -692,9 +692,20 @@ $(LINUX_BUILD)/%.o: src/platform/linux/%.c $(wildcard include/*.h src/platform/l
 	@mkdir -p $(@D)
 	@$(CC) $(LINUX_CFLAGS) -c $< -o $@
 
+# The web process extension (src/platform/linux/web_process_extension.h): a shared object of its own in the folder web-process/
+# beside the library, because WebKitGTK loads every shared object of the extension folder of a web context into each of its web
+# processes. The library refuses its collection requests when the file is missing, so the library depends on it.
+LINUX_WEB_PROCESS_PACKAGES  := webkit2gtk-web-extension-4.1
+LINUX_WEB_PROCESS_EXTENSION := $(BUILD)/web-process/libsoksak-linux-web-process.so
+
+$(LINUX_WEB_PROCESS_EXTENSION): $(wildcard src/platform/linux/web_process/*.c) src/platform/linux/web_process_extension.h src/platform/linux/private/javascriptcore.h Makefile
+	@mkdir -p $(@D)
+	@$(CC) -std=gnu11 -fPIC -Wall -Werror -O2 -shared -Wl,-z,defs $(shell pkg-config --cflags $(LINUX_WEB_PROCESS_PACKAGES)) \
+	  $(wildcard src/platform/linux/web_process/*.c) $(shell pkg-config --libs $(LINUX_WEB_PROCESS_PACKAGES)) -o $@
+
 # -z defs refuses a reference that no linked library defines, so a function that the library calls and nothing defines fails
 # the link instead of the load.
-$(LINUX_LIBRARY): $(LINUX_OBJECTS)
+$(LINUX_LIBRARY): $(LINUX_OBJECTS) $(LINUX_WEB_PROCESS_EXTENSION)
 	@$(CC) -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux.so $(LINUX_OBJECTS) $(LINUX_LIBS) -lm -o $@
 
 $(LINUX_PKGCONFIG): pkgconfig-current | $(BUILD)
@@ -789,6 +800,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   native_webview_test \
   framework_webview_test \
   webview_page_focus_test \
+  webview_collect_garbage_test \
   webview_dialogs_test \
   surface_keyboard_test \
   host_api_shapes_test \

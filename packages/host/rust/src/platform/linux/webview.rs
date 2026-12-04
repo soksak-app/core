@@ -42,6 +42,7 @@ unsafe extern "C" {
     fn main_webviewSetSurfaceHidden(view: *mut c_void, hidden: bool);
     fn main_webviewSetSurfaceAlpha(view: *mut c_void, alpha: f64);
     fn main_webviewSetSurfaceOverlays(view: *mut c_void, values: *const f64, count: usize);
+    fn main_sp_webview_collect_garbage(view: *mut c_void) -> bool;
 }
 
 /// Returns the address of the `WebKitWebView` widget of the web view, the widget to which GTK gives the input of the web view.
@@ -66,6 +67,18 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
         return Err("the window has no registered main web view".into());
     }
     Ok(())
+}
+
+/// Sends the JavaScript garbage collection request to the web process of the web view, which runs a full collection before it
+/// handles a later message of the web view. The library writes the reason of a refusal, and a failure of the request in the web
+/// process, to the application log.
+pub fn collect_garbage(view: &PlatformWebview) -> Result<(), String> {
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    if unsafe { main_sp_webview_collect_garbage(view.inner()) } {
+        Ok(())
+    } else {
+        Err("the JavaScript garbage collection request is refused: the application log states the reason".into())
+    }
 }
 
 /// The function that receives the files dropped on the main web view. It stays alive while the library uses it, and the library

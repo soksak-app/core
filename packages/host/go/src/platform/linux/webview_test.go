@@ -162,3 +162,22 @@ func TestTheKeyboardMoveOfAModalGivesTheLibraryOneOrZero(t *testing.T) {
 		t.Fatalf("the library was asked %v, want [1 0]", asked)
 	}
 }
+
+// A collection request that the library refuses is an error of the host, and one that the library sends is no error.
+func TestACollectionRequestThatTheLibraryRefusesIsAnError(t *testing.T) {
+	saved := mainSpWebviewCollectGarbage
+	t.Cleanup(func() { mainSpWebviewCollectGarbage = saved })
+	view := unsafe.Pointer(new(byte))
+	var asked unsafe.Pointer
+	mainSpWebviewCollectGarbage = func(given unsafe.Pointer) bool { asked = given; return false }
+	if err := (implementation{}).CollectGarbage(view); err == nil {
+		t.Fatal("a refused collection request answered no error")
+	}
+	if asked != view {
+		t.Fatalf("the library was asked for %p, want %p", asked, view)
+	}
+	mainSpWebviewCollectGarbage = func(unsafe.Pointer) bool { return true }
+	if err := (implementation{}).CollectGarbage(view); err != nil {
+		t.Fatalf("a sent collection request answered %v", err)
+	}
+}

@@ -12,10 +12,6 @@ func unsupported(name string) error {
 	return fmt.Errorf("%s is not implemented on linux", name)
 }
 
-func (implementation) CollectGarbage(unsafe.Pointer) error {
-	return unsupported("JavaScript garbage collection")
-}
-
 func (implementation) SetDocumentViewportMarker(unsafe.Pointer, bool) ([3]uint8, float64, error) {
 	return [3]uint8{}, 0, unsupported("native document viewport marker")
 }

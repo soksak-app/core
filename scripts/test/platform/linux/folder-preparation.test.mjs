@@ -13,12 +13,17 @@ import { installFolder, prepareFolder, stagingFolder } from "../../../platform/l
 const prepare = (folder, application, library) => prepareFolder(folder, application, library, { platform: "linux" });
 const install = (folder) => installFolder(folder, { platform: "linux" });
 
-/** A new folder that the test removes when it ends, with a file that stands for the shared object of packages/native. */
+/**
+ * A new folder that the test removes when it ends, with a file that stands for the shared object of packages/native and one that
+ * stands for its web process extension in the folder web-process/ beside it.
+ */
 function workFolder(t) {
   const temporary = realpathSync(mkdtempSync(join(tmpdir(), "soksak-folder-preparation-")));
   t.after(() => rmSync(temporary, { recursive: true, force: true }));
   const library = join(temporary, "libsoksak-linux.so");
   writeFileSync(library, "shared object\n");
+  mkdirSync(join(temporary, "web-process"));
+  writeFileSync(join(temporary, "web-process", "libsoksak-linux-web-process.so"), "web process extension\n");
   return { temporary, library, folder: join(temporary, "tauriv2", "soksak") };
 }
 
@@ -48,7 +53,7 @@ test("folder preparation refuses a folder that a process executes from and chang
   assert.ok(!existsSync(stagingFolder(folder)), "a refused preparation created the staging folder");
 });
 
-test("folder preparation writes the staging folder anew with the version and the shared object, and installation replaces the folder", { timeout: 10000 }, async (t) => {
+test("folder preparation writes the staging folder anew with the version, the shared object and its web process extension, and installation replaces the folder", { timeout: 10000 }, async (t) => {
   const { library, folder } = workFolder(t);
   const staging = stagingFolder(folder);
   assert.equal(staging, join(dirname(folder), ".staging", "soksak"));
@@ -57,9 +62,10 @@ test("folder preparation writes the staging folder anew with the version and the
   mkdirSync(staging, { recursive: true });
   writeFileSync(join(staging, "stale"), "an earlier staging folder\n");
   assert.equal(prepare(folder, "tauriv2", library), staging);
-  assert.deepEqual(readdirSync(staging).sort(), ["libsoksak-linux.so", "version"]);
+  assert.deepEqual(readdirSync(staging).sort(), ["libsoksak-linux.so", "version", "web-process"]);
   assert.equal(readFileSync(join(staging, "version"), "utf8"), `${RELEASE}\n`);
   assert.equal(readFileSync(join(staging, "libsoksak-linux.so"), "utf8"), "shared object\n");
+  assert.equal(readFileSync(join(staging, "web-process", "libsoksak-linux-web-process.so"), "utf8"), "web process extension\n");
   assert.deepEqual(readdirSync(folder), ["earlier"]);
   // A staging folder without the executables does not verify, and the folder stays.
   await assert.rejects(() => install(folder), (error) => {
@@ -71,7 +77,7 @@ test("folder preparation writes the staging folder anew with the version and the
   executable(staging, "sok-tauriv2");
   executable(staging, "sok");
   await install(folder);
-  assert.deepEqual(readdirSync(folder).sort(), ["libsoksak-linux.so", "sok", "sok-tauriv2", "version"]);
+  assert.deepEqual(readdirSync(folder).sort(), ["libsoksak-linux.so", "sok", "sok-tauriv2", "version", "web-process"]);
   assert.deepEqual(readdirSync(dirname(staging)), []);
   // A folder that does not exist yet is installed as well.
   const other = join(dirname(dirname(folder)), "mygo", "soksak");
@@ -79,7 +85,7 @@ test("folder preparation writes the staging folder anew with the version and the
   executable(stagingFolder(other), "sok-mygo");
   executable(stagingFolder(other), "sok");
   await install(other);
-  assert.deepEqual(readdirSync(other).sort(), ["libsoksak-linux.so", "sok", "sok-mygo", "version"]);
+  assert.deepEqual(readdirSync(other).sort(), ["libsoksak-linux.so", "sok", "sok-mygo", "version", "web-process"]);
 });
 
 test("folder preparation names an unknown application, a missing shared object and another platform", { timeout: 10000 }, (t) => {

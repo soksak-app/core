@@ -1,5 +1,5 @@
 // A host API function that the Linux implementation does not implement ends the process and names its operation, so a binding
-// that calls it is stopped at that call. The test calls main_sp_webview_collect_garbage, which the Linux implementation does not
+// that calls it is stopped at that call. The test calls main_sp_document_draw_covered, which the Linux implementation does not
 // implement yet (unsupported.c).
 #include "host_api.h"
 #include <signal.h>
@@ -19,7 +19,7 @@ int main(void) {
         close(output[0]);
         if (dup2(output[1], STDERR_FILENO) < 0) _exit(2);
         close(output[1]);
-        main_sp_webview_collect_garbage(NULL);
+        main_sp_document_draw_covered(0, false);
         _exit(3);
     }
     close(output[1]);
@@ -31,7 +31,7 @@ int main(void) {
     message[count] = '\0';
     close(output[0]);
     if (!WIFSIGNALED(status) || WTERMSIG(status) != SIGABRT
-        || strcmp(message, "main_sp_webview_collect_garbage is not implemented on linux\n") != 0) {
+        || strcmp(message, "main_sp_document_draw_covered is not implemented on linux\n") != 0) {
         fprintf(stderr, "FAIL: an operation that Linux does not implement ends the process and names it: status %d, stderr %s\n",
                 status, message);
         return 1;

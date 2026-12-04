@@ -1,6 +1,6 @@
 // Builds a Linux application folder beside the folder and installs it, only when no process is executing from that folder
 // (docs/spec/installation.md#application-forms). Preparation creates the staging folder `<parent>/.staging/<name>` anew with the
-// file `version` and the shared object of packages/native; the build adds the executables and the pages; installation verifies
+// file `version`, the shared object of packages/native and its web process extension; the build adds the executables and the pages; installation verifies
 // the staging folder and puts it in the place of the folder.
 import { copyFileSync, existsSync, mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { processes } from "@soksak/window-check/platform/platform.mjs";
 import { RELEASE } from "../../check-versions.mjs";
-import { NATIVE_LIBRARY, verifyApplicationArtifact } from "./artifacts.mjs";
+import { NATIVE_LIBRARY, WEB_PROCESS_EXTENSION, verifyApplicationArtifact } from "./artifacts.mjs";
 
 const APPLICATIONS = new Set(["gpuikit", "mygo", "tauriv2", "wailsv3"]);
 
@@ -35,7 +35,8 @@ function refuseRunning(folder) {
 
 /**
  * Creates the staging folder of `folder` for `application` anew with the file `version`, which holds the core version of this
- * checkout and one newline, and a copy of the shared object `library` of packages/native, and returns its path, unless a process
+ * checkout and one newline, a copy of the shared object `library` of packages/native and a copy of its web process extension, which
+ * lies at the same path relative to the folder of `library`, and returns its path, unless a process
  * executes from `folder`. The folder itself does not change. `platform` is the system that the folder is prepared on; a test
  * passes it.
  */
@@ -49,6 +50,8 @@ export function prepareFolder(folder, application, library, { platform = process
   mkdirSync(staging, { recursive: true });
   writeFileSync(join(staging, "version"), `${RELEASE}\n`);
   copyFileSync(library, join(staging, NATIVE_LIBRARY));
+  mkdirSync(dirname(join(staging, WEB_PROCESS_EXTENSION)));
+  copyFileSync(join(dirname(library), WEB_PROCESS_EXTENSION), join(staging, WEB_PROCESS_EXTENSION));
   return staging;
 }
 

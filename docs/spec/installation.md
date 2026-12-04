@@ -93,6 +93,7 @@ The Linux application folder holds what the application reads at run time, so th
 - `sok-<host>`, the executable of the application, which is the only file of the folder whose name begins with `sok-`; a folder with another number of such files fails the start with `<folder>: the application folder holds <n> executables sok-<host>, not one`.
 - `sok`, the command line of the same core version.
 - `libsoksak-linux.so`, the shared object of `packages/native` that the executable loads at its start; the executable finds it through the run path `$ORIGIN`, the folder of the executable ([Linux state](hosts.md#linux-state)).
+- `web-process/libsoksak-linux-web-process.so`, the web process extension of `packages/native`, which the shared object finds in the folder `web-process/` beside itself and gives to each web process of the application, where it runs the JavaScript garbage collection request of a web view ([Linux state](hosts.md#linux-state)).
 - `frontend/`, the pages of an application that reads them at run time from the folder beside its executable, as gpuikit does ([frontend and executables](hosts.md#frontend-and-executables)); the other applications embed their pages in the executable.
 - `version`, the core version and one newline, such as `0.0.68` followed by a newline, which the build writes from the version of the core manifests. A file of another form fails with `<file>: the version file must hold the version and one newline, found <text>`.
 

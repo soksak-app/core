@@ -47,6 +47,8 @@ test('verifyApplicationArtifact accepts a complete application folder and names 
   await executable('sok-tauriv2');
   await executable('sok');
   await writeFile(join(folder, 'libsoksak-linux.so'), '');
+  await mkdir(join(folder, 'web-process'));
+  await writeFile(join(folder, 'web-process', 'libsoksak-linux-web-process.so'), '');
   await verifyApplicationArtifact(folder);
   const fails = (pattern) => assert.rejects(() => verifyApplicationArtifact(folder), new RegExp(`^Error: the application folder ${folder} does not verify: ${pattern}$`));
   await writeFile(join(folder, 'version'), '0.0.68');
@@ -62,6 +64,11 @@ test('verifyApplicationArtifact accepts a complete application folder and names 
   await fails(`ENOENT: no such file or directory, stat '${join(folder, 'libsoksak-linux.so')}'`);
   await mkdir(join(folder, 'libsoksak-linux.so'));
   await fails(`${join(folder, 'libsoksak-linux.so')} is not a regular file`);
+  await rm(join(folder, 'libsoksak-linux.so'), { recursive: true });
+  await writeFile(join(folder, 'libsoksak-linux.so'), '');
+  const extension = join(folder, 'web-process', 'libsoksak-linux-web-process.so');
+  await rm(extension);
+  await fails(`ENOENT: no such file or directory, stat '${extension}'`);
   await assert.rejects(() => verifyApplicationArtifact(join(parent, 'missing')), /^Error: the application folder .*missing does not verify: ENOENT/);
 });
 

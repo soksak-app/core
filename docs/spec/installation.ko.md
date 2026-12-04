@@ -93,6 +93,7 @@ Linux application folder는 애플리케이션이 실행 중에 읽는 것을 �
 - `sok-<host>`: 애플리케이션의 실행 파일이며, 이름이 `sok-`로 시작하는 folder의 유일한 파일이다. 그런 파일의 수가 다른 folder는 시작을 `<folder>: the application folder holds <n> executables sok-<host>, not one`으로 실패시킨다.
 - `sok`: 같은 core version의 command line.
 - `libsoksak-linux.so`: 실행 파일이 시작할 때 읽는 `packages/native`의 shared object. 실행 파일은 run path `$ORIGIN`, 곧 실행 파일의 folder에서 그것을 찾는다([Linux 상태](hosts.ko.md#linux-상태)).
+- `web-process/libsoksak-linux-web-process.so`: `packages/native`의 web process extension. shared object는 자기 옆의 folder `web-process/`에서 그것을 찾아 application의 각 web process에 주고, extension은 그 안에서 web view의 JavaScript garbage collection 요청을 실행한다([Linux 상태](hosts.ko.md#linux-상태)).
 - `frontend/`: gpuikit처럼 실행 파일 옆의 folder에서 실행 중에 page를 읽는 애플리케이션의 page([프런트엔드와 실행 파일](hosts.ko.md#프런트엔드와-실행-파일)). 다른 애플리케이션은 page를 실행 파일에 넣는다.
 - `version`: core version과 줄바꿈 하나. 예를 들어 `0.0.68` 뒤에 줄바꿈 하나이며, build가 core manifest의 version에서 쓴다. 다른 형태의 파일은 `<file>: the version file must hold the version and one newline, found <text>`로 실패한다.
 

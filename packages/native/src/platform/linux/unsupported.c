@@ -30,4 +30,3 @@ bool main_sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb
 // host_api_layout.h
 
 // host_api_webview.h
-bool main_sp_webview_collect_garbage(void *view) { unsupported("main_sp_webview_collect_garbage"); }

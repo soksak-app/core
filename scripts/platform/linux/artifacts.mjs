@@ -6,6 +6,12 @@ import { join } from 'node:path';
 /** The shared object of packages/native that the executable of the folder loads through its run path `$ORIGIN`. */
 export const NATIVE_LIBRARY = 'libsoksak-linux.so';
 
+/**
+ * The web process extension of packages/native, relative to the folder of its shared object, where the library looks for it
+ * (packages/native/src/platform/linux/web_process_extension.h).
+ */
+export const WEB_PROCESS_EXTENSION = 'web-process/libsoksak-linux-web-process.so';
+
 /** The application folder of application `app` in the build output `folder`, `<folder>/<app>/soksak`. */
 export function applicationArtifact(folder, app) {
   return join(folder, app, 'soksak');
@@ -24,7 +30,8 @@ async function requireFile(path, executable) {
 
 /**
  * Verifies that the application folder `artifact` holds what the application reads at run time: the file `version` with the
- * version and one newline, exactly one executable `sok-<host>`, the executable `sok` and the shared object of packages/native.
+ * version and one newline, exactly one executable `sok-<host>`, the executable `sok`, the shared object of packages/native and its
+ * web process extension.
  * It rejects with an error that names the folder and the reason otherwise. A Linux build signs no file, so the build writes
  * the folder beside it and replaces it after this check passes (scripts/platform/linux/prepare-app-folder.mjs).
  */
@@ -42,6 +49,7 @@ export async function verifyApplicationArtifact(artifact) {
     await requireFile(join(artifact, executables[0]), true);
     await requireFile(join(artifact, 'sok'), true);
     await requireFile(join(artifact, NATIVE_LIBRARY), false);
+    await requireFile(join(artifact, WEB_PROCESS_EXTENSION), false);
   } catch (error) {
     throw new Error(`the application folder ${artifact} does not verify: ${error.message}`);
   }

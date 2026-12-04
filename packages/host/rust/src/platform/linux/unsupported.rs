@@ -11,10 +11,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
-    missing("JavaScript garbage collection")
-}
-
 #[cfg(feature = "diagnostics")]
 pub fn draw_documents_covered(_window: Handle, _draw: bool) -> Result<(), String> {
     missing("covered document drawing")

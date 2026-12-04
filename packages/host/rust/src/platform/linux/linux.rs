@@ -442,7 +442,7 @@ impl Platform for Linux {
         connection_activity::hold_connection_activity(held)
     }
     fn collect_garbage(&self, view: &PlatformWebview) -> Result<(), String> {
-        unsupported::collect_garbage(view)
+        webview::collect_garbage(view)
     }
 
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String> {
