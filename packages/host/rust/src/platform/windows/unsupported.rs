@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::super::{
     ClipboardValue, CoreRootResolver, DOMOverlay, DocumentOptions, Frame, Handle, Hit,
-    ImagePresentation, ImageReleased, Insets, Listener, PersistentStream, ProcessFootprint, Raster,
+    ImagePresentation, ImageReleased, Insets, PersistentStream, ProcessFootprint, Raster,
     WindowOverlay,
 };
 
@@ -746,10 +746,6 @@ pub fn private_directory(_path: &std::path::Path) -> Result<(), String> {
     missing("private directory")
 }
 
-pub fn endpoint_listen(_directory: &Path, _name: &str) -> Result<Box<dyn Listener>, String> {
-    missing("local endpoint")
-}
-
 pub fn connect_service(_address: &str) -> Result<Box<dyn PersistentStream>, String> {
     missing("persistent sidecar transport")
 }
@@ -808,10 +804,6 @@ pub fn close_image(_image: Handle) -> Result<(), String> {
 
 pub fn want_image_frame(_image: Handle) -> Result<(), String> {
     missing("image frame request")
-}
-
-pub fn process_entry(_pid: u32) -> Result<Option<super::super::ProcessEntry>, String> {
-    missing("process entry")
 }
 
 pub fn wait_service_process_end(

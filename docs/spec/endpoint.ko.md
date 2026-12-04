@@ -2,7 +2,7 @@
 
 [English](endpoint.md)
 
-macOS 호스트가 이 명세를 구현하며 [기능 상태](../features.ko.md)가 검증 결과를 기록한다. Windows와 Linux 전송은 구현하지 않았다.
+macOS 호스트가 이 명세를 구현하고 Windows 호스트가 그 전송을 구현하며 [기능 상태](../features.ko.md)가 검증 결과를 기록한다. Linux 전송은 구현하지 않았다.
 
 네이티브 호스트는 JSON-RPC 2.0 엔드포인트로 로컬 클라이언트에 [노출](exposure.ko.md) 메서드를 제공한다. 노출은 제품 기능이므로 모든 빌드에 엔드포인트가 포함된다.
 
@@ -12,9 +12,11 @@ macOS 호스트가 이 명세를 구현하며 [기능 상태](../features.ko.md)
 | --- | --- | --- |
 | macOS | Unix 도메인 소켓 | 사용자별 임시 디렉터리(`$TMPDIR`, Go `os.TempDir`과 Rust `std::env::temp_dir`의 값) 아래 `soksak/`의 `<application>-<pid>.sock`. 호스트가 디렉터리를 모드 0700으로 생성하며, 경로가 디렉터리가 아니거나 다른 사용자 소유이거나 다른 모드이면 열지 않는다. 소켓의 모드는 0600이다 |
 | Linux | Unix 도메인 소켓 | `$XDG_RUNTIME_DIR/soksak`의 소켓. 호스트가 디렉터리를 모드 0700으로 생성한다 |
-| Windows | named pipe | `\\.\pipe\soksak-<id>`. 보안 설명자는 현재 사용자만 허용한다 |
+| Windows | named pipe | `\\.\pipe\soksak-<application>-<pid>`. 보안 설명자는 현재 사용자의 SID에 `GENERIC_ALL`을 주는 항목 하나만 가진 protected DACL이고, pipe는 다른 컴퓨터의 client를 거부하며(`PIPE_REJECT_REMOTE_CLIENTS`), 호스트는 첫 instance를 `FILE_FLAG_FIRST_PIPE_INSTANCE`로 만들어 다른 process가 이름을 먼저 가지면 생성이 실패한다 |
 
 소켓 경로 길이가 macOS에서 104바이트, Linux에서 108바이트로 제한되므로 소켓을 설정 디렉터리에 두지 않는다.
+
+Windows에서 pipe 이름의 `<id>`는 `<application>-<pid>`로, 다른 시스템의 소켓 이름 `<application>-<pid>.sock`과 같은 부분이다. `endpoint.json`의 `transport`는 `pipe`, `address`는 pipe 이름이므로, 다른 시스템처럼 client는 `endpoint.json`으로만 pipe를 찾는다. Pipe 이름은 file system의 경로가 아니므로 호스트가 listen에 넘기는 소켓 디렉터리는 Windows에서 주소에 쓰이지 않는다. Named pipe는 서버 process의 마지막 handle과 함께 끝나므로, 끝난 호스트는 다음 호스트가 제거할 것을 남기지 않는다. 호스트는 다음 client를 기다리는 pipe instance 하나를 유지한다. Rust 호스트는 client가 연결될 때 다음 instance를 만들고, Go 호스트는 `go-winio`의 listener로 accept가 기다리는 동안 instance를 만든다. 빈 instance가 없는 client는 instance를 기다린다(`WaitNamedPipe`). Connection의 handle은 overlapped이므로 client를 기다리는 read가 호스트의 write를 막지 않는다. Connection을 닫으면 기다리는 read와 write를 취소하고, client가 아직 읽지 않은 byte를 버리는 `DisconnectNamedPipe` 없이 handle을 닫는다. Client는 호스트가 쓴 byte, 예를 들어 `host.quit`의 응답을 읽은 뒤 stream의 끝을 읽는다.
 
 구현 위치: 각 [네이티브 호스트](hosts.ko.md)의 `src/platform/<os>/endpoint.*`.
 
@@ -48,7 +50,7 @@ Endpoint connection이 열려 있는 동안 host는 platform의 connection activ
 | `executable` | 심볼릭 링크를 해석한 호스트 실행 파일의 절대 경로 |
 | `started` | ISO 8601 시작 시각 |
 
-호스트는 종료할 때 파일과 소켓을 삭제한다. 종료 신호(SIGTERM, SIGINT, SIGHUP)로 요청된 종료도 `host.quit`과 같은 종료를 실행하므로 같다. SIGKILL처럼 그 종료를 거치지 않고 끝난 프로세스는 소켓을 남긴다. 같은 애플리케이션의 다음 호스트는 수신을 시작하기 전에 프로세스가 더 이상 실행 중이 아닌 `<application>-<pid>.sock` 소켓을 제거한다. 클라이언트는 이 파일을 읽어 연결한다. `pid` 프로세스가 실행 중이 아니면 클라이언트는 오류를 보고하고 연결하지 않는다.
+호스트는 종료할 때 파일과 소켓을 삭제한다(Windows에서는 pipe가 process와 함께 끝난다). 종료 신호(SIGTERM, SIGINT, SIGHUP)로 요청된 종료도 `host.quit`과 같은 종료를 실행하므로 같다. SIGKILL처럼 그 종료를 거치지 않고 끝난 프로세스는 소켓을 남긴다. 같은 애플리케이션의 다음 호스트는 수신을 시작하기 전에 프로세스가 더 이상 실행 중이 아닌 `<application>-<pid>.sock` 소켓을 제거한다. 클라이언트는 이 파일을 읽어 연결한다. `pid` 프로세스가 실행 중이 아니면 클라이언트는 오류를 보고하고 연결하지 않는다.
 
 ## 프레임
 

@@ -111,7 +111,8 @@ packages/host/go/                          packages/host/rust/
         ui_queue.go    UI thread 의 task                ui_queue.rs
         mouse_watch.go  mouse 버튼과 창 입력            mouse_watch.rs
         mouse_watch_windows.go  raw mouse input         mouse_watch_windows.rs
-        unsupported.go named pipe 엔드포인트를 포함한 "not implemented" 동작  unsupported.rs
+        endpoint.go    named pipe, process entry        endpoint.rs
+        unsupported.go "not implemented" 동작         unsupported.rs
       linux/                                     linux/
         identity.go  filesystem UUID와 file handle   identity.rs
         system.go    system 정보, os-release         system.rs
@@ -256,7 +257,7 @@ Rust: `src/platform/platform.rs`는 interface를 선언하고, 각 운영체제 
 | 식별 | 디렉터리 식별 |
 | 비공개 파일 | 현재 사용자만 접근할 수 있는 파일과 디렉터리: 경로에서 없는 디렉터리 만들기(macOS에서 mode 0700), 파일을 덧붙이기로 열고 없으면 만들기(mode 0600), 있으면 안 되는 새 파일 만들기(mode 0600), 파일 내용을 바꾸고 없으면 만들기(mode 0600), 영구 service 디렉터리 제한, 진단 build에서 확인을 거치는 비공개 디렉터리. 공용 host 코드는 이런 파일과 디렉터리를 이 연산으로만 만들고 권한 mode를 직접 정하지 않는다. 이미 있는 파일과 디렉터리는 mode를 유지한다. Windows에서는 구현하지 않는다 |
 | 비밀 저장소 | 비밀 설정 값을 macOS 키체인의 generic password로 쓰고, 읽고, 지운다. 항목이 없으면 읽기는 값을 돌려주지 않고, 없는 항목의 삭제는 성공한다. macOS 네이티브 라이브러리가 Security.framework를 호출하고, Go 호스트, mygo 어댑터, Rust 호스트의 macOS module은 자기 바인딩으로 그 함수를 부른다. cgo 라이브러리는 mygo 애플리케이션의 `CGO_ENABLED=0` 빌드를 깨고, Rust의 두 번째 구현은 라이브러리를 중복하기 때문이다. 하위 프로세스를 쓰지 않는다. Linux에서 항목은 session bus의 Secret Service의 item이며, 공유 네이티브 라이브러리가 libsecret으로 저장하고 두 Linux module이 그것을 바인딩한다([Linux 상태](#linux-상태)). Windows는 미구현([비밀 설정](settings.ko.md#비밀-설정)) |
-| 엔드포인트 | [로컬 엔드포인트](endpoint.ko.md) 전송: macOS는 Unix 소켓, Windows는 미구현 |
+| 엔드포인트 | [로컬 엔드포인트](endpoint.ko.md) 전송: macOS는 Unix 소켓, Windows는 named pipe |
 
 Rust language host library의 modal web view는 framework의 자식 web view이므로([언어 표](#언어-표)의 P7 행), 그 platform interface는 그런 web view의 input registration을 만들고 끝내며, 배치하고, 순서를 정하고, corner를 둥글게 하고, page가 keyboard를 옮기지 못하게 하고, window가 가려진 동안에도 rendering하게 한다. macOS에서 그 interface는 native library의 `modalViewConfigure`로 corner를 둥글게 하고, `surfaceRaise`로 view를 올리고, `modalViewFocus`로 keyboard를 준다. 이 함수들은 Go host가 부르는 함수이며, library는 window 밖의 view와 keyboard를 넘기지 않는 window를 application log에 쓴다. Go language host library는 modal web view를 native library에서 만든다(`CreateWebview`, H3 행). 생성은 view의 input을 등록하고 page focus를 무시하며, `SetWebviewBounds`가 배치하고, `ConfigureModal`이 corner를 둥글게 하고, `FocusModal`이 올리고, `CloseWebview`가 input registration을 끝내며, view는 window가 가려진 동안에도 rendering한다. macOS에서는 생성 때의 `sp_webview_render_occluded`로, Linux에서는 WebKitGTK가 가려진 web view를 rendering하기 때문이다([Linux 상태](#linux-상태)). 따라서 Go platform interface에는 framework web view의 operation이 없다. 그것을 부르는 Go source가 없고, [host parity](host-parity.ko.md#명제)의 명제 6은 caller가 없는 platform method를 거부한다.
 
