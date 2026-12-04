@@ -6,6 +6,7 @@
 
 #include "application_log.h"
 #include "event_ring.h"
+#include "image_region_linux.h"
 #include "window_facts.h"
 #include "window_keyboard.h"
 #include "window_objects_linux.h"
@@ -43,6 +44,8 @@ typedef struct {
     bool awaitsRegion;
     GQueue keptKeys;
     unsigned droppedKeys;
+    GPtrArray *regions;    // the image regions of the plane in the order of their creation
+    GtkWidget *lastRegion; // the region of the host that last took the keyboard, or NULL
 } surfaceHost;
 
 // The number of key presses that a surface host keeps for its region.
@@ -121,7 +124,7 @@ static const char *const inputKey = "soksak-input-region";
 // Sets the input region of the GdkWindow of a realized widget; GDK gives a pointer event to the window or a window inside it only
 // in that region. GDK 3 has no function that reads the input region of a window back, so the window keeps a copy for
 // sp_window_input_holds.
-static void setInput(GtkWidget *widget, GdkWindow *window, cairo_region_t *input) {
+void sp_widget_set_input(GtkWidget *widget, GdkWindow *window, cairo_region_t *input) {
     if (!window || !gtk_widget_get_realized(widget)) return;
     gdk_window_input_shape_combine_region(window, input, 0, 0);
     g_object_set_data_full(G_OBJECT(window), inputKey, cairo_region_copy(input), (GDestroyNotify)cairo_region_destroy);
@@ -174,7 +177,7 @@ static void applyWindowOverlays(composition *record) {
         if (!shown) shown = cairo_region_create_rectangle(&everything);
         subtractRect(shown, overlay->x, overlay->y, overlay->width, overlay->height);
     }
-    setInput(record->container, layerWindow(record->container), input);
+    sp_widget_set_input(record->container, layerWindow(record->container), input);
     if (input) cairo_region_destroy(input);
     setShown(record->container, shown);
 }
@@ -262,7 +265,7 @@ static void layerAllocated(GtkWidget *layer, GdkRectangle *allocation, gpointer 
 static void shapesRealized(GtkWidget *shapes, gpointer data) {
     (void)data;
     cairo_region_t *none = cairo_region_create();
-    setInput(shapes, layerWindow(shapes), none);
+    sp_widget_set_input(shapes, layerWindow(shapes), none);
     cairo_region_destroy(none);
 }
 
@@ -382,7 +385,7 @@ static void restackHosts(GtkWidget *container) {
 static void applyHostClip(GtkWidget *widget, surfaceHost *host) {
     cairo_region_t *input = host->alpha > 0 ? NULL : cairo_region_create();
     if (!input && host->clipped) input = cairo_region_create_rectangle(&host->clip);
-    setInput(widget, gtk_widget_get_window(widget), input);
+    sp_widget_set_input(widget, gtk_widget_get_window(widget), input);
     if (input) cairo_region_destroy(input);
     setShown(widget, host->clipped ? cairo_region_create_rectangle(&host->clip) : NULL);
 }
@@ -398,7 +401,7 @@ static void applyPlaneMask(surfaceHost *host) {
         subtractRect(mask, overlay->left, overlay->top, fmax(host->frame.width - overlay->left - overlay->right, 0),
             fmax(host->frame.height - overlay->top - overlay->bottom, 0));
     }
-    setInput(host->plane, gtk_widget_get_window(host->plane), mask);
+    sp_widget_set_input(host->plane, gtk_widget_get_window(host->plane), mask);
     setShown(host->plane, mask);
 }
 
@@ -426,6 +429,7 @@ static void hostDestroyed(GtkWidget *widget, gpointer data) {
 static void endHost(gpointer data) {
     surfaceHost *host = data;
     g_array_unref(host->overlays);
+    g_ptr_array_unref(host->regions);
     g_queue_clear_full(&host->keptKeys, (GDestroyNotify)gdk_event_free);
     g_free(host);
     sp_window_object_change(SP_WINDOW_OBJECT_SURFACE_HOST, -1);
@@ -470,6 +474,7 @@ GtkWidget *sp_surface_create(GtkWidget *view) {
     surfaceHost *host = g_new0(surfaceHost, 1);
     host->alpha = 1;
     host->overlays = g_array_new(FALSE, FALSE, sizeof(domOverlay));
+    host->regions = g_ptr_array_new();
     GtkWidget *widget = windowedFixed();
     host->plane = windowedFixed();
     g_object_set_data_full(G_OBJECT(widget), hostKey, host, endHost);
@@ -534,24 +539,125 @@ void sp_surface_focus_for_region(void *surface) {
     if (hostOf(surface, "the keyboard move for a region")) sp_window_focus_surface(surface, true);
 }
 
-void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion) {
-    surfaceHost *host = hostOf(surface, "the keyboard");
-    if (!host) return;
-    host->awaitsRegion = awaitsRegion;
-    // The host takes the keyboard only for its region, so the focus chain of the window passes it otherwise.
-    gtk_widget_set_can_focus(surface, awaitsRegion);
-    GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(surface));
-    GtkWidget *target = awaitsRegion ? surface : GTK_WIDGET(sp_window_main_webview(window));
-    if (!target) {
-        sp_log_error("surface keyboard", "the surface has no widget that takes the keyboard");
-        return;
-    }
+// Gives the keyboard of the window of the surface host widget to target and writes a refusal of GTK to the application log.
+static void grabKeyboard(GtkWidget *widget, GtkWidget *target) {
+    GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(widget));
     gtk_widget_grab_focus(target);
     if (gtk_window_get_focus(window) != target) {
         char text[128];
         snprintf(text, sizeof text, "%s refused the keyboard", G_OBJECT_TYPE_NAME(target));
         sp_log_error("surface keyboard", text);
     }
+}
+
+// Whether the image region region of a host shows: it and every widget above it are visible, which the region is only while its
+// place showed it.
+static bool regionShows(GtkWidget *region) { return sp_region_is(region) && gtk_widget_is_visible(region); }
+
+// The region of host that takes the keyboard: the region that last held it while it shows, then the first shown region.
+static GtkWidget *keyboardRegion(surfaceHost *host) {
+    if (host->lastRegion && regionShows(host->lastRegion)) return host->lastRegion;
+    for (guint index = 0; index < host->regions->len; index++) {
+        GtkWidget *region = g_ptr_array_index(host->regions, index);
+        if (regionShows(region)) return region;
+    }
+    return NULL;
+}
+
+// The host stops holding the keyboard for its region, so the focus chain of the window passes it again.
+static void endAwait(GtkWidget *surface, surfaceHost *host) {
+    host->awaitsRegion = false;
+    gtk_widget_set_can_focus(surface, FALSE);
+}
+
+void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion) {
+    surfaceHost *host = hostOf(surface, "the keyboard");
+    if (!host) return;
+    GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(surface));
+    // A region of the surface that holds the keyboard keeps it.
+    GtkWidget *focus = gtk_window_get_focus(window);
+    if (focus && focus != surface && gtk_widget_is_ancestor(focus, surface)) {
+        endAwait(surface, host);
+        return;
+    }
+    GtkWidget *region = keyboardRegion(host);
+    if (region) {
+        endAwait(surface, host);
+        grabKeyboard(surface, region);
+        return;
+    }
+    host->awaitsRegion = awaitsRegion;
+    // The host takes the keyboard only for its region, so the focus chain of the window passes it otherwise.
+    gtk_widget_set_can_focus(surface, awaitsRegion);
+    GtkWidget *target = awaitsRegion ? surface : GTK_WIDGET(sp_window_main_webview(window));
+    if (!target) {
+        sp_log_error("surface keyboard", "the surface has no widget that takes the keyboard");
+        return;
+    }
+    grabKeyboard(surface, target);
+}
+
+// The surface host of the image region region: the parent of its native plane.
+static GtkWidget *hostOfRegion(GtkWidget *region) {
+    GtkWidget *plane = gtk_widget_get_parent(region);
+    GtkWidget *widget = plane ? gtk_widget_get_parent(plane) : NULL;
+    return widget && g_object_get_data(G_OBJECT(widget), hostKey) ? widget : NULL;
+}
+
+// The region took the keyboard of its window, so a later move of the keyboard to its surface gives the keyboard to it again.
+static gboolean regionFocused(GtkWidget *region, GdkEvent *event, gpointer data) {
+    (void)event;
+    surfaceHost *host = data;
+    host->lastRegion = region;
+    return FALSE;
+}
+
+bool sp_surface_add_region(void *surface, GtkWidget *region) {
+    surfaceHost *host = hostOf(surface, "the image region");
+    if (!host) return false;
+    gtk_fixed_put(GTK_FIXED(host->plane), region, 0, 0);
+    g_ptr_array_add(host->regions, region);
+    g_signal_connect(region, "focus-in-event", G_CALLBACK(regionFocused), host);
+    return true;
+}
+
+GtkWidget *sp_region_surface_host(GtkWidget *region) { return hostOfRegion(region); }
+
+void sp_surface_give_region_keyboard(GtkWidget *region) {
+    GtkWidget *surface = hostOfRegion(region);
+    surfaceHost *host = surface ? hostOf(surface, "the keyboard of a region") : NULL;
+    if (!host) return;
+    endAwait(surface, host);
+    grabKeyboard(surface, region);
+}
+
+void sp_surface_region_shown(GtkWidget *region) {
+    GtkWidget *surface = hostOfRegion(region);
+    surfaceHost *host = surface ? hostOf(surface, "the shown region") : NULL;
+    if (!host) return;
+    GtkWindow *window = GTK_WINDOW(gtk_widget_get_toplevel(surface));
+    bool holds = host->awaitsRegion && gtk_window_get_focus(window) == surface;
+    if (host->awaitsRegion) endAwait(surface, host);
+    if (holds) grabKeyboard(surface, region);
+    // The keys that the host kept go to the region in their order, also when the keyboard left the surface meanwhile.
+    for (GdkEvent *event; (event = g_queue_pop_head(&host->keptKeys)); gdk_event_free(event)) {
+        g_object_ref(region);
+        if (sp_region_is(region)) gtk_widget_event(region, event);
+        g_object_unref(region);
+    }
+}
+
+void sp_surface_region_removing(GtkWidget *surface, GtkWidget *region) {
+    surfaceHost *host = g_object_get_data(G_OBJECT(surface), hostKey);
+    if (!host) return;
+    g_ptr_array_remove(host->regions, region);
+    if (host->lastRegion == region) host->lastRegion = NULL;
+    GtkWidget *top = gtk_widget_get_toplevel(surface);
+    // silent: a region that does not hold the keyboard of a window moves no keyboard when it leaves.
+    if (!GTK_IS_WINDOW(top) || gtk_window_get_focus(GTK_WINDOW(top)) != region) return;
+    // The keyboard of a region that closes goes on inside its surface: to another shown region or to the page of the surface.
+    gtk_window_set_focus(GTK_WINDOW(top), NULL);
+    sp_surface_give_keyboard(surface, false);
 }
 
 GtkWidget *sp_surface_native_plane(void *surface) {
@@ -592,6 +698,7 @@ void webviewSetFrame(void *surface, double x, double y, double width, double hei
     gtk_widget_set_size_request(surface, host->frame.width, host->frame.height);
     gtk_widget_set_size_request(host->plane, host->frame.width, host->frame.height);
     applyPlaneMask(host);
+    for (guint index = 0; index < host->regions->len; index++) sp_region_surface_resized(g_ptr_array_index(host->regions, index));
 }
 
 void webviewGetFrame(void *surface, double *out) {

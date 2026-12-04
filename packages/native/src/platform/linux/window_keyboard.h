@@ -24,6 +24,10 @@ void sp_window_focus_workbench(void *window);
 // that has not shown. A surface that left its window by the time the move runs leaves the keyboard to the workbench.
 void sp_window_focus_surface(GtkWidget *surface, bool awaitsRegion);
 
+// Gives the keyboard of the window of the image region region to the region, as a move of the keyboard that
+// sp_window_focus_workbench describes. A region that closed by the time the move runs leaves the keyboard to its surface host.
+void sp_window_focus_region(GtkWidget *region);
+
 // The surface host surface closes: a last move to it becomes a move to the workbench, and a keyboard inside it goes to the
 // workbench now, unless a move waits for the release of a press. Call it before the host leaves its window.
 void sp_window_surface_closing(GtkWidget *surface);

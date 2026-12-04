@@ -5,11 +5,14 @@
 //
 // GTK paints the view on the main thread, the thread of every function of this file, and a paint reads the storage only while it
 // runs, so a frame of the size of the shown frame is copied into the storage that the view shows, and the view keeps no second
-// copy.
+// copy of the frame; only a blur, which the view shows while a dialog is open, keeps a blurred copy beside it.
 #define _GNU_SOURCE
 #include "image_frame_linux.h"
 
+#include "application_log.h"
+
 #include <errno.h>
+#include <math.h>
 #include <stdarg.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -32,21 +35,89 @@ typedef struct {
     cairo_surface_t *image; // NULL before the first accepted frame
     int width, height;
     double scale;
+    double blur;               // the standard deviation of the blur in logical pixels, 0 without a blur
+    cairo_surface_t *blurred;  // the blurred copy of image while blur is set, made at the first paint after a change
 } frameView;
 
 static const char *const FRAME_VIEW = "sp-image-frame-view";
 
+static void dropBlurred(frameView *frames) {
+    if (frames->blurred) cairo_surface_destroy(frames->blurred);
+    frames->blurred = NULL;
+}
+
 static void frameViewFree(gpointer data) {
     frameView *frames = data;
     if (frames->image) cairo_surface_destroy(frames->image);
+    dropBlurred(frames);
     g_free(frames);
+}
+
+// One pass of a box blur of radius pixels along a line of count pixels of 4 bytes at step bytes apart, from source into target;
+// a pixel outside the line repeats the pixel at its end, so a uniform frame keeps its color at its edges.
+static void boxLine(const uint8_t *source, uint8_t *target, int count, size_t step, int radius) {
+    int width = 2 * radius + 1;
+    for (int channel = 0; channel < 4; channel++) {
+        const uint8_t *in = source + channel;
+        uint8_t *out = target + channel;
+        long sum = 0;
+        for (int offset = -radius; offset <= radius; offset++) sum += in[(size_t)CLAMP(offset, 0, count - 1) * step];
+        for (int index = 0; index < count; index++) {
+            out[(size_t)index * step] = (uint8_t)((sum + width / 2) / width);
+            sum += in[(size_t)MIN(index + radius + 1, count - 1) * step] - in[(size_t)MAX(index - radius, 0) * step];
+        }
+    }
+}
+
+// A copy of image blurred by three box blurs in each direction, whose sizes approximate a Gaussian blur of the standard deviation
+// sigma in device pixels. The rows of a CAIRO_FORMAT_ARGB32 image hold premultiplied channels, so each channel is blurred alike.
+// Returns NULL when cairo makes no image.
+static cairo_surface_t *blurredCopy(cairo_surface_t *image, double sigma) {
+    int width = cairo_image_surface_get_width(image), height = cairo_image_surface_get_height(image);
+    cairo_surface_t *copy = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+    cairo_surface_t *spare = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+    if (cairo_surface_status(copy) != CAIRO_STATUS_SUCCESS || cairo_surface_status(spare) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(copy);
+        cairo_surface_destroy(spare);
+        return NULL;
+    }
+    cairo_surface_flush(image);
+    int stride = cairo_image_surface_get_stride(image);
+    uint8_t *rows = cairo_image_surface_get_data(copy), *other = cairo_image_surface_get_data(spare);
+    memcpy(rows, cairo_image_surface_get_data(image), (size_t)stride * height);
+    // The box sizes of three passes whose variance is that of the Gaussian (Kovesi, Fast almost-Gaussian filtering).
+    double ideal = sqrt(12 * sigma * sigma / 3 + 1);
+    int lower = (int)floor(ideal);
+    if (lower % 2 == 0) lower--;
+    int count = (int)lround((12 * sigma * sigma - 3.0 * lower * lower - 12.0 * lower - 9) / (-4.0 * lower - 4));
+    for (int pass = 0; pass < 3; pass++) {
+        int radius = ((pass < count ? lower : lower + 2) - 1) / 2;
+        if (radius <= 0) continue;
+        for (int y = 0; y < height; y++) boxLine(rows + (size_t)y * stride, other + (size_t)y * stride, width, 4, radius);
+        for (int x = 0; x < width; x++) boxLine(other + (size_t)x * 4, rows + (size_t)x * 4, height, (size_t)stride, radius);
+    }
+    cairo_surface_destroy(spare);
+    cairo_surface_mark_dirty(copy);
+    double scaleX, scaleY;
+    cairo_surface_get_device_scale(image, &scaleX, &scaleY);
+    cairo_surface_set_device_scale(copy, scaleX, scaleY);
+    return copy;
 }
 
 static gboolean frameViewDraw(GtkWidget *widget, cairo_t *cr, gpointer data) {
     (void)widget;
     frameView *frames = data;
     if (!frames->image) return FALSE;
-    cairo_set_source_surface(cr, frames->image, 0, 0);
+    cairo_surface_t *shown = frames->image;
+    if (frames->blur > 0) {
+        if (!frames->blurred) frames->blurred = blurredCopy(frames->image, frames->blur * frames->scale);
+        if (!frames->blurred) {
+            sp_log_error("image region", "cairo makes no image for the blur of the frame, so the frame shows without the blur");
+        } else {
+            shown = frames->blurred;
+        }
+    }
+    cairo_set_source_surface(cr, shown, 0, 0);
     cairo_paint(cr);
     return FALSE;
 }
@@ -132,8 +203,22 @@ const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, i
     frames->width = width;
     frames->height = height;
     frames->scale = scale;
+    dropBlurred(frames);
     gtk_widget_queue_draw(view);
     return NULL;
+}
+
+void sp_image_frame_set_blur(GtkWidget *view, double sigma) {
+    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
+    if (frames->blur == sigma) return;
+    frames->blur = sigma;
+    dropBlurred(frames);
+    gtk_widget_queue_draw(view);
+}
+
+double sp_image_frame_blur(GtkWidget *view) {
+    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
+    return frames->blur;
 }
 
 bool sp_image_frame_presented(GtkWidget *view, double *out) {

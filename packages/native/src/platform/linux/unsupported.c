@@ -48,26 +48,6 @@ bool main_sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb
     unsupported("main_sp_document_viewport_marker");
 }
 
-// host_api_image.h
-void *imageCreate(void *surface, const char *name, uintptr_t context, uintptr_t lease) { unsupported("imageCreate"); }
-void main_sp_region_background(void *region, bool enabled) { unsupported("main_sp_region_background"); }
-void main_sp_region_caret(void *region, double x, double y, double w, double h) { unsupported("main_sp_region_caret"); }
-void main_sp_region_close(void *region) { unsupported("main_sp_region_close"); }
-const char *main_sp_region_facts(void *region) { unsupported("main_sp_region_facts"); }
-void main_sp_region_focus(void *region) { unsupported("main_sp_region_focus"); }
-char *main_sp_region_last_error(void *region) { unsupported("main_sp_region_last_error"); }
-void main_sp_region_place(void *region, double left, double top, double right, double bottom, bool visible) {
-    unsupported("main_sp_region_place");
-}
-bool main_sp_region_present(void *region, unsigned int token_id, const unsigned char *nonce, double width, double height,
-    double scale, uint64_t generation, uint64_t raster, int sequence) {
-    unsupported("main_sp_region_present");
-}
-bool main_sp_region_raster(void *region, double *out) { unsupported("main_sp_region_raster"); }
-bool main_sp_region_surface_placed(void *region) { unsupported("main_sp_region_surface_placed"); }
-void main_sp_region_text(void *region, const char *utf8) { unsupported("main_sp_region_text"); }
-void main_sp_region_want_frame(void *region) { unsupported("main_sp_region_want_frame"); }
-
 // host_api_input.h
 int main_sp_input_text(uintptr_t window, int phase, const char *text, long selection_start, long selection_length,
     long replacement_start, long replacement_length) {

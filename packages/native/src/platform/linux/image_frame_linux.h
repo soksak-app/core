@@ -18,6 +18,14 @@ GtkWidget *sp_image_frame_view_new(void);
 // text that the caller frees with g_free(): what the view found for a refusal, NULL for an accepted frame.
 const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, int height, double scale, char **detail);
 
+// Blurs the frame that the view shows with a Gaussian blur of the standard deviation sigma in logical pixels, or shows it sharp
+// again when sigma is 0. The view keeps the blurred copy of the frame while the blur is set and makes it again at the first paint
+// after a frame or the blur changed.
+void sp_image_frame_set_blur(GtkWidget *view, double sigma);
+
+// The standard deviation of the blur of the view in logical pixels, 0 without a blur.
+double sp_image_frame_blur(GtkWidget *view);
+
 // Writes the width and height in device pixels and the scale of the frame that the view shows to out[0..2]. Returns false when
 // the view shows no frame.
 bool sp_image_frame_presented(GtkWidget *view, double *out);

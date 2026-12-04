@@ -16,9 +16,9 @@
 // holds the point, and otherwise to the window below, the main web view or the widget of the framework under the native view. The
 // layer of shapes (host_api_shapes.h), a second overlay child above the container, fills the composition and takes no pointer. A
 // surface host has a GdkWindow of its own that passes the pointer through, and so has its native plane, the widget that fills the
-// host and in which its regions stand. A host therefore takes the pointer only where a region of its plane stands, as a surface
-// host without a web view of its own on macOS; a host has no web view on Linux, because no Linux operation makes a view document
-// yet. The container, a host and a plane draw inside a region of their own, the part of the container outside the cuts, the clip
+// host and in which its image regions stand (image_region_linux.h). A region has an empty input region, so the pointer passes
+// through it as well, and a host takes no pointer, as a surface host without a web view of its own on macOS; a host has no web
+// view on Linux, because no Linux operation makes a view document yet. The container, a host and a plane draw inside a region of their own, the part of the container outside the cuts, the clip
 // of a host and the part of a plane outside the visible DOM overlays, and take the pointer in the same region. The coordinates of a
 // frame, a window overlay and a clip are the logical pixels of GTK from the top left of the composition, which are the coordinates
 // of the page of the main web view.
@@ -59,11 +59,35 @@ void sp_surface_close(void *surface);
 void sp_surface_focus(void *surface);
 void sp_surface_focus_for_region(void *surface);
 
-// Gives the keyboard of the window of the surface host surface to the surface now. A host that awaits its region holds the
-// keyboard itself and keeps up to 256 key presses, which its page does not see; a key over the limit is dropped. Otherwise the
-// keyboard goes to the main web view, whose page is the surface module of a surface host on Linux: a host holds no web view and
-// no region that takes the keyboard on Linux, so the earlier steps of the rule find nothing.
+// Gives the keyboard of the window of the surface host surface to the surface now, by the rule of
+// docs/spec/native-surfaces.md#keyboard-of-a-surface: a region of the surface that holds the keyboard keeps it; otherwise the
+// region of the surface that last held the keyboard while it shows takes it, then the first shown region. Without a shown region,
+// a host that awaits its region holds the keyboard itself and keeps up to 256 key presses, which its page does not see and which
+// its first region receives in their order when it shows; a key over the limit is dropped. Otherwise the keyboard goes to the
+// main web view, whose page is the surface module of a surface host on Linux, because a host holds no web view.
 void sp_surface_give_keyboard(GtkWidget *surface, bool awaitsRegion);
+
+// Puts the image region region in the native plane of the surface host surface, after its other regions. Returns false and
+// writes the reason to the application log when surface is no surface host.
+bool sp_surface_add_region(void *surface, GtkWidget *region);
+
+// The surface host of the image region region, or NULL for a widget in no native plane.
+GtkWidget *sp_region_surface_host(GtkWidget *region);
+
+// Gives the keyboard of the window of the image region region to the region now; its host stops holding the keyboard for it.
+void sp_surface_give_region_keyboard(GtkWidget *region);
+
+// The image region region shows (its map): it takes the keyboard when its host holds it for a region, and it receives the keys
+// that its host kept, in their order.
+void sp_surface_region_shown(GtkWidget *region);
+
+// The image region region leaves the surface host surface: a later move of the keyboard to the host no longer finds it, and a
+// keyboard that it holds goes to the surface by the rule of sp_surface_give_keyboard. A second call changes nothing.
+void sp_surface_region_removing(GtkWidget *surface, GtkWidget *region);
+
+// Sets the input region of the GdkWindow window of the realized widget, or every point for NULL: GDK gives a pointer event to the
+// window or a window inside it only in that region. sp_window_input_holds reads it back.
+void sp_widget_set_input(GtkWidget *widget, GdkWindow *window, cairo_region_t *input);
 
 // The native plane of the surface host, or NULL for a handle that is no surface host.
 GtkWidget *sp_surface_native_plane(void *surface);
