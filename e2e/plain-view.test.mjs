@@ -94,7 +94,7 @@ for (const app of Object.values(APPS)) {
       assert.equal(typeof occluded, "boolean", "host.window reported no occlusion of the window of the check");
       const hostPid = s.client.endpoint.pid;
       const count = countPerformanceCpuTime([hostPid]);
-      t.after(() => count.close());
+      s.cleanup(() => count.close());
       const before = processes(USAGE);
       const startedMs = performance.now();
       const traced = await dragAndWiden(t, s, opened);
