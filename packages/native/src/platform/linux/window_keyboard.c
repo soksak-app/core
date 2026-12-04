@@ -16,6 +16,7 @@
 #include <webkit2/webkit2.h>
 
 #include "application_log.h"
+#include "composition_window.h"
 #include "event_ring.h"
 #include "image_region_linux.h"
 #include "input_inject.h"
@@ -416,6 +417,11 @@ static GtkWidget *frameworkKeyWidget(GtkWidget *widget) {
 }
 
 static void focusWorkbenchNow(GtkWindow *window) {
+    // The workbench of a composition window is GPUI, which receives the keys through the focus proxy of the window.
+    if (sp_composition_window_is(window)) {
+        sp_composition_window_focus_workbench(window);
+        return;
+    }
     GtkWidget *target = GTK_WIDGET(sp_window_main_webview(window));
     GtkWidget *content = gtk_bin_get_child(GTK_BIN(window));
     if (!target && content) target = frameworkKeyWidget(content);
