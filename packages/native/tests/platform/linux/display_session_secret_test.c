@@ -37,8 +37,8 @@ int main(void) {
     GError *error = NULL;
     SecretService *service = secret_service_get_sync(SECRET_SERVICE_LOAD_COLLECTIONS, NULL, &error);
     if (!service) stop("the Secret Service of the session bus is not reachable", error);
-    SecretCollection *collection = secret_collection_for_alias_sync(service, SECRET_COLLECTION_DEFAULT, SECRET_COLLECTION_NONE, NULL,
-        &error);
+    SecretCollection *collection =
+        secret_collection_for_alias_sync(service, SECRET_COLLECTION_DEFAULT, SECRET_COLLECTION_NONE, NULL, &error);
     if (error) stop("the default collection of the Secret Service cannot be read", error);
     check(collection != NULL, "the Secret Service of the session has a default collection");
     if (!collection) return 1;
