@@ -7,6 +7,7 @@
 #include "document_view.h"
 #include "host_api_webview.h"
 #include "host_api_window.h"
+#include "webview_input.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
 #include "window_order.h"
@@ -315,8 +316,9 @@ int main(int argc, char **argv) {
         g_free(text);
     }
     // The responder names the surface host that holds the focus widget, the view of its row in nativeSurfaces, and 0 when no
-    // surface holds the focus widget, as the main web view does not.
-    gtk_window_set_focus(composed.window, GTK_WIDGET(region));
+    // surface holds the focus widget, as the main web view does not. The region refuses a grab of its page focus outside the moves
+    // of the library (sp_webview_ignore_page_focus), so the case gives it the keyboard through the move of the library.
+    sp_widget_take_focus(GTK_WIDGET(region));
     state = facts(composed.window, parser);
     JsonObject *responder = json_object_get_object_member(state, "responder");
     text = json_to_string(json_parser_get_root(parser), FALSE);
