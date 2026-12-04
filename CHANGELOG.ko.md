@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-3: 창의 즉시 크기 변경이 Windows에서 성공한다. Windows에서는 process의 설정이 필요 없다.
 - F1798-90-2-2: Windows에서 Go host는 process의 main thread에서만 시작하고, 그 thread를 UI task의 thread로 만든다.
 - F1798-90-2-1: Go와 Rust host는 Windows에서 기록의 monotonic 시계를 `QueryUnbiasedInterruptTimePrecise`에서 읽는다.
 - F1798-11-9: check script, 그 test, 창 검사는 module 옆의 경로를 `fileURLToPath`로 얻으므로 Windows에서 저장소를 찾는다. 창 검사 source 감사는 그곳에서 파일을 forward slash로 이름한다.

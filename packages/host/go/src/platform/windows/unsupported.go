@@ -229,10 +229,6 @@ func (implementation) SelectDisplayBackend() error { return nil }
 // needs.
 func (implementation) CheckDisplay() error { return nil }
 
-func (implementation) InstantWindowResize() error {
-	return unsupported("window resize animation")
-}
-
 func (implementation) PullNativeEvents([]byte) (int, error) {
 	return 0, unsupported("native event pull")
 }

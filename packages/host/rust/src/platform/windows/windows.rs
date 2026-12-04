@@ -47,6 +47,8 @@ mod unsupported;
 mod webview;
 
 pub use show_windows::keep_front_on_show;
+#[path = "window.rs"]
+mod window;
 
 /// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
 /// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
@@ -818,7 +820,7 @@ impl Platform for Windows {
         unsupported::watch_appearance(changed)
     }
     fn instant_window_resize(&self) -> Result<(), String> {
-        unsupported::instant_window_resize()
+        window::instant_window_resize()
     }
     fn pull_native_events(&self, buffer: &mut [u8]) -> Result<usize, String> {
         unsupported::pull_native_events(buffer)

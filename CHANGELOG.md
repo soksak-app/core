@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-3: The instant resize of the windows succeeds on Windows, where it needs no setting of the process.
 - F1798-90-2-2: On Windows the Go host starts only on the main thread of the process, which it makes the thread of its UI tasks.
 - F1798-90-2-1: The Go and Rust hosts read the monotonic clock of the records on Windows from `QueryUnbiasedInterruptTimePrecise`.
 - F1798-11-9: The check scripts, their tests and the window checks take the paths beside their modules through `fileURLToPath`, so they find the repository on Windows; the audit of the window check sources names files with forward slashes there.

@@ -613,10 +613,6 @@ pub fn inject_memory_pressure(_level: &str) -> Result<(), String> {
     missing("memory pressure reports")
 }
 
-pub fn instant_window_resize() -> Result<(), String> {
-    missing("window resize animation")
-}
-
 pub fn install_fatal_handlers() -> Result<(), String> {
     Err("install fatal handlers: not implemented on windows".to_string())
 }
