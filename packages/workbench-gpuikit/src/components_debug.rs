@@ -8,7 +8,7 @@ use gpui_kit::{
     App, BoxShadow, CursorStyle, ElementId, FontWeight, Hsla, ImageSource, InteractiveElement,
     IntoElement, ParentElement, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement,
     Styled, Window,
-    base::{Button, Dialog, Scrollbar, TestTextExt},
+    base::{Button, Dialog, Progress, Scrollbar, TestTextExt},
     div, img, point,
     prelude::FluentBuilder,
     px, relative,
@@ -16,8 +16,9 @@ use gpui_kit::{
 
 use crate::{
     binder::{Binder, Press},
-    components::Palette,
+    components::{Look, Palette},
     components_binder::Bound,
+    components_notice::notice_progress,
     declarations::declarations,
 };
 
@@ -687,4 +688,42 @@ pub fn debug_filter_row(
         .gap(style.space2)
         .mb(style.space3)
         .children(controls)
+}
+
+/// debug_progress draws the progress of a save of the logs folder: the bar core.debug.progress with the role progressbar, which
+/// takes the room of its row, and after it the text of the written and the listed megabytes at the small text size in the muted color,
+/// space-2 apart and space-2 above the rest of the pane. gpui_base::Progress reports done, a share from 0 to 1, as its value from 0
+/// to 100, and the bar is the progress bar of a notice entry ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
+pub fn debug_progress(
+    binder: &Rc<Binder>,
+    style: &DebugStyle,
+    look: &Look,
+    done: f32,
+    text: impl Into<SharedString>,
+) -> impl IntoElement {
+    let text: SharedString = text.into();
+    let bar = Progress::new("core.debug.progress")
+        .value(done * 100.)
+        .accessibility_label(text.clone())
+        .flex_grow(1.)
+        .flex_basis(px(0.))
+        .min_w(px(0.))
+        .child(notice_progress(look, done));
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .gap(style.space2)
+        .mb(style.space2)
+        .child(Bound::new(binder.clone(), "core.debug.progress", bar).role("progressbar"))
+        .child(
+            div()
+                .flex_shrink_0()
+                .whitespace_nowrap()
+                .text_size(style.text_small)
+                .text_color(style.muted)
+                .child(text.clone())
+                .test_text(text),
+        )
 }
