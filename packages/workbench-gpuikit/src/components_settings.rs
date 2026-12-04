@@ -1150,7 +1150,7 @@ fn preview_card(look: &PreviewLook, card: PreviewCard) -> impl IntoElement {
         )
 }
 
-/// look_preview draws the LookPreview of the 모양 page: the two sample cards side by side in the box of set-preview-height on bg0 with
+/// look_preview draws the LookPreview of the page `look`: the two sample cards side by side in the box of set-preview-height on bg0 with
 /// the line edge and the set-preview-radius corner, the applied gap between them and around them, so a gap of 0 makes the cards share one
 /// line ([look](../../../docs/spec/settings.md#look)).
 pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoElement {
