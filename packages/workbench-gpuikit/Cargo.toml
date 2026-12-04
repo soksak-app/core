@@ -19,3 +19,6 @@ libtest-mimic = "0.8"
 name = "layout_cases_test"
 path = "tests/layout_cases_test.rs"
 harness = false
+
+[lints]
+workspace = true

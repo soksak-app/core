@@ -1327,7 +1327,10 @@ fn run_seed(shared: &Map<String, Value>, seed: u32) -> Result<Vec<String>, Strin
             let node = grid::node_of(&json!({"card": id}))?;
             run.judge(
                 step,
-                &mut |grid| grid.insert(&[target.clone()], to, &node).map(|_| ()),
+                &mut |grid| {
+                    grid.insert(std::slice::from_ref(&target), to, &node)
+                        .map(|_| ())
+                },
                 &mut |run, state, rects| run.inserted(step, &id, &target, to, state, rects),
             );
         } else if u < 0.7 {
@@ -1356,7 +1359,10 @@ fn run_seed(shared: &Map<String, Value>, seed: u32) -> Result<Vec<String>, Strin
                     // A move is one change: a refused landing leaves the layout as it was before the withdraw.
                     let landed = run.judge(
                         step,
-                        &mut |grid| grid.insert(&[target.clone()], to, &node).map(|_| ()),
+                        &mut |grid| {
+                            grid.insert(std::slice::from_ref(&target), to, &node)
+                                .map(|_| ())
+                        },
                         &mut |run, state, rects| run.inserted(step, &id, &target, to, state, rects),
                     );
                     if !landed {
