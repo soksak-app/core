@@ -4700,7 +4700,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "func (s *Shell) drawErrorToasts(" },
     ],
     tests: [
-      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats under the bell at the right of the window and of a dialog" },
+      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)" },
       { file: "packages/workbench/test/error-occurrences.test.mjs", id: "a toast expires after four seconds across repaint and movement into a dialog" },
       { file: "packages/workbench-mygo/tests/split_test.go", id: "TestAnErrorToastKeepsTheCardBoundsOfTheWindow" },
       { file: "packages/workbench-mygo/tests/errors_screen_test.go", id: "TestAnErrorToastExpiresWithoutRestartingForModalOrRepaint" },
@@ -20795,6 +20795,20 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/test/checklist.test.mjs", symbol: "- [~] G2 — task. Remains: tests." }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist permits translated text and linked follow-up identifiers" }],
     expected: "Each active item of the checklist test fixtures states its remaining work, and the checklist tests pass on the kit 0.0.21.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1788",
+    implementation: [
+      { file: "packages/workbench/app.css", symbol: "#toasts { position: fixed; bottom: calc(var(--statusbar-h) + var(--toast-bottom));" },
+      { file: "packages/workbench-mygo/src/errors_screen.go", symbol: "bottom := s.statusBarHeight() + m.toastBottom" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/error-display.test.mjs", id: "the toast stack floats above the status bar at the bottom right of the window and of a dialog, newest lowest (F1788)" },
+      { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheToastsLieAboveTheStatusBarAtTheBottomRight" },
+      { file: "packages/workbench-mygo/tests/notice_path_test.go", id: "TestTheLineLiesAboveTheStatusBarAtTheCenter" },
+    ],
+    expected: "The toasts lie above the status bar at the bottom right with the newest lowest, and the line lies above the status bar at the center, in both workbenches.",
     levels: ["unit"],
   },
   {

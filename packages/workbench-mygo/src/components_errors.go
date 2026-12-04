@@ -42,9 +42,9 @@ func (s *Shell) toastCloseColor(hovered bool) ui.Color {
 	return s.palette.Fg2
 }
 
-// drawToastPopup draws the absolute box that holds the toast stack at the top of the window.
-func drawToastPopup(c *ui.Context, s *Shell, top, width, height float32) ui.Element {
-	return ui.Box(c).Absolute().Top(top).Right(s.metrics.toastRight).Size(width, height)
+// drawToastPopup draws the absolute box that holds the toast stack at its place in the window.
+func drawToastPopup(c *ui.Context, top, left, width, height float32) ui.Element {
+	return ui.Box(c).Absolute().Top(top).Left(left).Size(width, height)
 }
 
 // drawToastCount draws the count of the toasts that the stack does not show.

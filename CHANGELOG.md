@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1788: The toasts lie at the bottom of the window above the status bar, the newest lowest, and the line at the center, in both workbenches.
 - F1785: An error notice takes its title before the first `: ` of its line or at a word, and each refused installed plugin is a notice of its own with the origin `installed plugin <id>`, in both workbenches.
 - F1813: The start document mounts the shell after the start error handler, and the first-import test counts a bare import.
 - F1812: The footprint test reads one process before and after it touches 64 MiB, and compares the lifetime peak after the touch with the footprint before it.

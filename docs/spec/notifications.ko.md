@@ -2,7 +2,7 @@
 
 [English](notifications.md)
 
-사용자가 보는 모든 notice는 하나의 notification path를 거친다. Notice는 최대 세 곳에 나타난다. 그 notice가 속한 card의 status line, 종 아래의 toast, 그리고 모든 notice를 보관하는 notice center다. 애플리케이션이 보여 주는 오류는 종류 `error`의 notice이며, 이 path가 오류의 하나뿐인 표시 경로다([오류 표시](exposure.ko.md#오류-표시)). 운영체제의 알림은 notice가 아니라 system notification이다([탭 알림](plugins.ko.md#탭-알림)).
+사용자가 보는 모든 notice는 하나의 notification path를 거친다. Notice는 최대 세 곳에 나타난다. 그 notice가 속한 card의 status line, 상태줄 위의 toast, 그리고 모든 notice를 보관하는 notice center다. 애플리케이션이 보여 주는 오류는 종류 `error`의 notice이며, 이 path가 오류의 하나뿐인 표시 경로다([오류 표시](exposure.ko.md#오류-표시)). 운영체제의 알림은 notice가 아니라 system notification이다([탭 알림](plugins.ko.md#탭-알림)).
 
 ## 알림 기록
 
@@ -34,7 +34,7 @@ error notice는 두 workbench 모두 error line에서 title과 text를 얻는다
 | 자리 | Notice | 위치 | 유지 시간 |
 | --- | --- | --- | --- |
 | 카드 status line | 그 카드의 notice, 그리고 card sidebar의 notice는 그 card sidebar의 상태줄에 | 그 카드의 content footer, 또는 card sidebar의 상태줄 | `success`와 `info`는 6초. `warning`과 `error`는 사용자가 닫을 때까지. `progress`는 끝날 때까지 |
-| Toast | card가 아닌 source의 notice, focus가 없는 card의 `warning`과 `error` notice, card [sidebar notice](#sidebar-notice)의 `warning` | 종 아래, 창의 오른쪽 | `success`와 `info`는 4초. `warning`과 `error`는 사용자가 닫을 때까지, 또는 오류·경고 자동 닫힘의 지연 뒤. `progress`는 끝날 때까지 |
+| Toast | card가 아닌 source의 notice, focus가 없는 card의 `warning`과 `error` notice, card [sidebar notice](#sidebar-notice)의 `warning` | 창 아래, 상태줄 위 | `success`와 `info`는 4초. `warning`과 `error`는 사용자가 닫을 때까지, 또는 오류·경고 자동 닫힘의 지연 뒤. `progress`는 끝날 때까지 |
 | 알림 센터 | 모든 notice | 종을 눌러 연다 | `error`는 사용자가 지울 때까지. 나머지 kind는 `at` 뒤 7일 |
 
 Focus를 가진 card의 notice는 그 card의 status line에만 보인다. Focus가 없는 card의 `warning`이나 `error` notice는 status line에 보이고, `카드로 가기` action과 함께 toast에도 보인다. 이 action은 `core.card.focus {card}`를 실행한다. Card에 focus를 두면 그 card의 notice가 모두 읽음이 된다.
@@ -53,13 +53,13 @@ Sidebar notice(source `sidebar`)는 card sidebar의 상태줄에 card 상태줄�
 
 ## 토스트
 
-Toast는 종 아래, 창의 오른쪽 가장자리에 있으며, 모든 card와 surface 위에 있다([네이티브 모달](native-modals.ko.md#toast-overlay)). 설정 토스트 모양(`toastStyle`)이 모양을 정한다.
+Toast는 창 아래쪽 상태줄 위에 있으며, 모든 card와 surface 위에 있다([네이티브 모달](native-modals.ko.md#toast-overlay)). 카드 열과 덱은 상태줄 윗변에서 `toast-bottom`, 창 오른쪽 가장자리에서 `toast-right`만큼 떨어지고, 한 줄은 창 가운데에서 상태줄 윗변으로부터 `toast-line-bottom`만큼 떨어진다. 설정 토스트 모양(`toastStyle`)이 모양을 정한다.
 
 | 값 | 라벨 | 모양 |
 | --- | --- | --- |
-| `card` | 카드 | 오른쪽 위의 열. 새것이 위에 온다. 토스트 셋을 보이고, `+<n>개 더` 줄이 나머지를 센다. 스스로 닫히는 토스트는 남은 시간을 아래쪽의 얇은 막대로 보인다 |
-| `line` | 한 줄 | 위쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 그 아래에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
-| `deck` | 덱 | 오른쪽 위의 더미. 앞의 토스트는 온전히 보이고, 더미 위에 포인터를 두면 펼쳐진다 |
+| `card` | 카드 | 오른쪽 아래의 열. 새것이 가장 아래에 오므로 새 토스트는 아래에 붙는다. 토스트 셋을 보이고, 그 위의 `+<n>개 더` 줄이 나머지를 센다. 스스로 닫히는 토스트는 남은 시간을 아래쪽의 얇은 막대로 보인다 |
+| `line` | 한 줄 | 상태줄 바로 위, 아래쪽 가운데의 반전 색 한 줄. Notice 하나를 보이고, 빨간 수가 나머지 수를 보인다. 수를 누르면 `core.toasts.list {open}`를 실행해 줄 위에 카드 형식의 열로 보인다. 줄은 action 하나를 보인다 |
+| `deck` | 덱 | 오른쪽 아래의 더미. 앞의 토스트는 가장 새롭고 가장 아래에 있으며 온전히 보이고, 그 뒤의 토스트는 각각 `toast-deck-lift`만큼 올라간다. 더미 위에 포인터를 두면 위로 펼쳐진다 |
 
 Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 control은 `core.notices.close {id}`를 실행한다. Action을 실행하면 toast가 닫힌다. 다시 실행할 수 있는 source는 실패한 작업을 `{label: "다시 시도", command, params}` action으로 오류 notice의 첫 action에 넘긴다. Core는 재시도를 더하지 않으며, core가 만든 오류에는 `다시 시도`가 없다. 오류 toast는 또 `자세히`를 제공한다. `자세히`는 `core.notices.show {id}`를 실행해 알림 센터를 그 notice에 맞춰 연다. Warning toast는 그것을 해결하는 action, 예컨대 설치를 제공한다. Success toast는 `되돌리기`나 `설정 열기`를 제공할 수 있다.
 
@@ -91,7 +91,7 @@ Toast는 아이콘, title, text, action, 닫기 control을 보인다. 닫기 con
 
 | 키 | 라벨 | 컨트롤 | 선택지 또는 범위 | 기본값 |
 | --- | --- | --- | --- | --- |
-| `toastStyle` | `토스트 모양`(설명 `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.`) | 세그먼트 | `카드`(`card`), `한 줄`(`line`), `덱`(`deck`) | `card` |
+| `toastStyle` | `토스트 모양`(설명 `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 창 아래, 상태줄 위에 나타난다.`) | 세그먼트 | `카드`(`card`), `한 줄`(`line`), `덱`(`deck`) | `card` |
 | `noticeCenterStyle` | `알림 센터`(설명 `제목줄 종을 누르면 여는 모양.`) | 세그먼트 | `팝오버`(`popover`), `서랍`(`drawer`) | `popover` |
 | `quietToasts` | `조용히`(설명 `켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.`) | 스위치 | 켬, 끔 | 끔 |
 | `autoDismissProblemToasts` | `오류·경고 자동 닫힘`(설명 `끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.`) | 스위치 | 켬, 끔 | 끔 |

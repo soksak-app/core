@@ -54,7 +54,7 @@ export function noticeSeparator(document) {
   return separator;
 }
 
-/** The holder of the toasts under the bell, which the view hides when no toast is shown (docs/spec/notifications.md#toasts). */
+/** The holder of the toasts above the status bar, which the view hides when no toast is shown (docs/spec/notifications.md#toasts). */
 export function noticeToasts(document) {
   const node = document.createElement("div");
   node.className = "toasts";
@@ -122,7 +122,7 @@ export function runToastBar(bar, remaining) {
   bar.style.animationDuration = `${remaining}ms`;
 }
 
-/** The column of the other toasts under the line form while its list is open. */
+/** The column of the other toasts above the line form while its list is open. */
 export function noticeToastList(document) {
   const node = document.createElement("div");
   node.className = "toast__list";

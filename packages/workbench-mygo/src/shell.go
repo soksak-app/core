@@ -156,7 +156,7 @@ type metrics struct {
 	cardHeadGap, cardHeadPad, cardHeadDot, cardTabsGap, cardButton, cardIcon, cardActsGap, cardActsPad, cardActHalfOpacity, tabGap, tabPadY, tabPadX, tabXPad, tabXOpacity, iconStroke, groupFramePad, groupFrameRadius, disabledOpacity, buttonDisabledOpacity, radiusMiddleRatio, radiusSmallRatio, textSmallAtBase, textBase, chipSelMix, renameSelectionMix, insetMix, tabXHoverMix float32
 	// The toasts of the notice path (#toasts, .toast and .toast__more of packages/workbench/app.css): the top right position, the card width,
 	// the paddings, the gap, the height of the line form, the stack offset of the deck form, the bar and the counter padding.
-	toastTop, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
+	toastBottom, toastLineBottom, toastRight, toastWidth, toastGap, toastPadTop, toastPadRight, toastPadBottom, toastPadX, toastLineH, toastDeckLift, toastDeckScale, toastBar, toastMorePadX float32
 	// noticeCenterW, noticeCenterMaxH, noticeGlyph and noticeDotSize are the sizes of the notice center (notice-center-w and the others of workbench.json).
 	noticeCenterW, noticeCenterMaxH, noticeGlyph float32
 	// noticeEntryDot, noticeProgH and noticeProgRadius are the unread dot of an entry and the height and radius of its progress bar
@@ -393,7 +393,8 @@ func readMetrics(declared *Declarations) (metrics, error) {
 	read("icon-stroke", &m.iconStroke)
 	read("card-group-frame-pad", &m.groupFramePad)
 	read("card-group-frame-radius", &m.groupFrameRadius)
-	read("toast-top", &m.toastTop)
+	read("toast-bottom", &m.toastBottom)
+	read("toast-line-bottom", &m.toastLineBottom)
 	read("toast-right", &m.toastRight)
 	read("toast-width", &m.toastWidth)
 	read("toast-gap", &m.toastGap)

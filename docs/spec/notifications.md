@@ -2,7 +2,7 @@
 
 [한국어](notifications.ko.md)
 
-Every notice that the person sees goes through one notification path. A notice is shown in up to three places: the status line of the card it belongs to, a toast under the bell, and the notice center, which keeps every notice. An error that the application shows is a notice of the kind `error`; this path is the one display path of errors ([exposure](exposure.md#error-presentation)). A notification of the operating system is a system notification ([tab reports](plugins.md#tab-reports)), not a notice.
+Every notice that the person sees goes through one notification path. A notice is shown in up to three places: the status line of the card it belongs to, a toast above the status bar, and the notice center, which keeps every notice. An error that the application shows is a notice of the kind `error`; this path is the one display path of errors ([exposure](exposure.md#error-presentation)). A notification of the operating system is a system notification ([tab reports](plugins.md#tab-reports)), not a notice.
 
 ## Notices
 
@@ -34,7 +34,7 @@ The workbench writes one application log line when a notice appears or merges, i
 | Place | Notices | Where | How long |
 | --- | --- | --- | --- |
 | Card status line | The notices of that card, and the notices of a card sidebar on the status line of that card sidebar | The content footer of the card, or the status line of the card sidebar | `success` and `info` 6 seconds; `warning` and `error` until the person closes them; `progress` until it ends |
-| Toast | The notices whose source is not a card or a sidebar, the `warning` and `error` notices of a card that does not have the focus, and the `warning` notices of a card sidebar as described in [sidebar notices](#sidebar-notice) | Under the bell, at the right of the window | `success` and `info` 4 seconds; `warning` and `error` until the person closes them, or after the delay of 오류·경고 자동 닫힘; `progress` until it ends |
+| Toast | The notices whose source is not a card or a sidebar, the `warning` and `error` notices of a card that does not have the focus, and the `warning` notices of a card sidebar as described in [sidebar notices](#sidebar-notice) | At the bottom of the window, above the status bar | `success` and `info` 4 seconds; `warning` and `error` until the person closes them, or after the delay of 오류·경고 자동 닫힘; `progress` until it ends |
 | Notice center | Every notice | Opened by the bell | `error` until the person clears it; every other kind 7 days after `at` |
 
 A notice of the focused card shows on its status line only. A `warning` or `error` notice of a card that does not have the focus shows on its status line and as a toast with the action `카드로 가기`, which runs `core.card.focus {card}`. Focusing a card marks its notices read.
@@ -53,13 +53,13 @@ A sidebar notice (source `sidebar`) shows on the status line of a card sidebar, 
 
 ## Toasts
 
-The toasts lie under the bell at the right edge of the window, above every card and surface ([native modals](native-modals.md#toast-overlay)). The setting 토스트 모양 (`toastStyle`) chooses their form:
+The toasts lie at the bottom of the window above the status bar, above every card and surface ([native modals](native-modals.md#toast-overlay)): a card column and a deck keep `toast-bottom` from the top of the status bar and `toast-right` from the right edge, and the line keeps `toast-line-bottom` from the top of the status bar at the center of the window. The setting 토스트 모양 (`toastStyle`) chooses their form:
 
 | Value | Label | Form |
 | --- | --- | --- |
-| `card` | 카드 | A column at the top right, newest first. Three toasts show and a line `+<n>개 더` counts the rest. A toast that closes by itself shows its remaining time as a thin bar at its bottom |
-| `line` | 한 줄 | One line of inverted colors at the top center. One notice shows; a red count shows the number of the others, and a press on the count runs `core.toasts.list {open}`, which shows them as the card column under the line. The line shows one action |
-| `deck` | 덱 | A stack at the top right. The front toast shows whole; the pointer over the stack spreads it |
+| `card` | 카드 | A column at the bottom right whose newest toast is the lowest, so a new toast joins at the bottom. Three toasts show and a line `+<n>개 더` above them counts the rest. A toast that closes by itself shows its remaining time as a thin bar at its bottom |
+| `line` | 한 줄 | One line of inverted colors at the bottom center, right above the status bar. One notice shows; a red count shows the number of the others, and a press on the count runs `core.toasts.list {open}`, which shows them as the card column above the line. The line shows one action |
+| `deck` | 덱 | A stack at the bottom right. The front toast is the newest and the lowest and shows whole, and each toast behind it rises by `toast-deck-lift`; the pointer over the stack spreads it upward |
 
 A toast shows the icon, the title, the text, its actions and a close control, which runs `core.notices.close {id}`. Running an action closes the toast. A source that can run its failed operation again passes that operation as the first action of the error notice, `{label: "다시 시도", command, params}`; core adds no retry, and an error that core makes carries none. An error also offers `자세히`, which runs `core.notices.show {id}` and opens the center at the notice; a warning offers the action that resolves it, such as an install; a success may offer `되돌리기` or `설정 열기`.
 
@@ -91,7 +91,7 @@ The group 알림 of the page 동작 ([settings](settings.md#declarations)) has t
 
 | Key | Label | Control | Choices or range | Default |
 | --- | --- | --- | --- | --- |
-| `toastStyle` | `토스트 모양` (description `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 종 아래에 나타난다.`) | Segment | `카드` (`card`), `한 줄` (`line`), `덱` (`deck`) | `card` |
+| `toastStyle` | `토스트 모양` (description `앱 알림과, 보고 있지 않은 카드의 오류·경고가 뜨는 모양. 창 아래, 상태줄 위에 나타난다.`) | Segment | `카드` (`card`), `한 줄` (`line`), `덱` (`deck`) | `card` |
 | `noticeCenterStyle` | `알림 센터` (description `제목줄 종을 누르면 여는 모양.`) | Segment | `팝오버` (`popover`), `서랍` (`drawer`) | `popover` |
 | `quietToasts` | `조용히` (description `켜면 오류만 토스트로 띄우고 나머지는 알림 센터에만 쌓는다.`) | Switch | on, off | off |
 | `autoDismissProblemToasts` | `오류·경고 자동 닫힘` (description `끄면 오류·경고 토스트는 ×로만 닫힌다. 성공·정보는 4초 뒤 늘 닫힌다.`) | Switch | on, off | off |

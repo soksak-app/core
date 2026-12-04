@@ -2432,7 +2432,7 @@ func TestTheCloseOfAToastOverAViewTakesThePointer(t *testing.T) {
 	frames()
 	close := element(t, f.tester, "core.notices.close", f.noticeFor(failure))
 	x, y := close.Bounds.X+close.Bounds.W/2, close.Bounds.Y+close.Bounds.H/2
-	// The toast sits under the bell at the top right; a point in the left quarter of a surface slot lies outside the toast and on a view.
+	// The toast sits above the status bar at the bottom right; a point in the left quarter of a surface slot lies outside the toast and on a view.
 	var slot ui.Rect
 	var find func(nodes []ui.ElementNode) bool
 	find = func(nodes []ui.ElementNode) bool {

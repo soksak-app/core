@@ -1,5 +1,5 @@
 // The notification surfaces of the window (docs/spec/notifications.md): the bell with the unread count, each of the three toast forms of
-// the setting toastStyle (card, line and deck) with a notice that shows under the bell, and the notice center in both forms of the
+// the setting toastStyle (card, line and deck) with a notice that shows above the status bar, and the notice center in both forms of the
 // setting noticeCenterStyle (popover and drawer). The check sets each setting with core.settings.set, adds the notice with
 // core.notices.add, waits on the status core.toasts or core.notices until the notice shows, reads the element rectangles, and takes a
 // still of the window for each state, so the stills of Wails and Tauri can be compared by a person. It restores both settings and closes
@@ -47,7 +47,7 @@ for (const app of Object.values(APPS)) {
 
     for (const form of TOAST_FORMS) {
       await s.run("core.settings.set", { patch: { toastStyle: form }, scope: "common" });
-      // A warning of the plugin of the start tab is not a card notice, so it shows as a toast under the bell.
+      // A warning of the plugin of the start tab is not a card notice, so it shows as a toast above the status bar.
       const id = await s.run("core.notices.add", { plugin: START_PLUGIN, kind: "warning", title: `toast form ${form} check` });
       s.cleanup(() => closeNotice(s, id));
       await s.until("core.toasts", (value) => value.toasts.some((toast) => toast.id === id),

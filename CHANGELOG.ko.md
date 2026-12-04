@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1788: 두 workbench 모두 toast는 창 아래 상태줄 위에 있고, 가장 새것이 가장 아래에 있으며, 한 줄은 가운데에 있다.
 - F1785: 오류 notice는 제목을 줄의 첫 `: ` 앞이나 단어 경계에서 끊고, 거부된 설치 plugin은 각각 origin이 `installed plugin <id>`인 자기 notice가 된다. 두 workbench 모두 같다.
 - F1813: start document는 start error handler 뒤에 shell을 mount하고, 첫 import test는 bare import도 센다.
 - F1812: footprint test는 한 process를 64 MiB를 만지기 전과 후에 읽고, touch 뒤의 lifetime peak를 touch 전의 footprint와 비교한다.

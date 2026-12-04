@@ -317,9 +317,9 @@ func TestErrorToastDismissalDefaultsToManualAndClosesOnlyTheSelectedToast(t *tes
 	f.settle()
 	firstClose := assertOnlyToastClose(t, f, first)
 	secondClose := assertOnlyToastClose(t, f, second)
-	// The newest notice is the first of the stack, as the toasts of notices.js list them newest first.
-	if firstClose.Bounds.Y <= secondClose.Bounds.Y {
-		t.Fatalf("the toasts did not stack newest first: %v and %v", firstClose.Bounds, secondClose.Bounds)
+	// The newest notice is the lowest of the stack, which grows upward from the status bar (docs/spec/notifications.md#toasts).
+	if secondClose.Bounds.Y <= firstClose.Bounds.Y {
+		t.Fatalf("the toasts did not stack newest lowest: %v and %v", firstClose.Bounds, secondClose.Bounds)
 	}
 	press(t, f.tester, "core.notices.close", f.noticeFor(first))
 	f.settle()

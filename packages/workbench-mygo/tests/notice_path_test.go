@@ -170,7 +170,7 @@ func noticeShell(t *testing.T, common map[string]any, texts ...string) *tabShell
 	return f
 }
 
-// The card form shows three toasts at the top right under the bell and counts the rest in the line +<n> more
+// The card form shows three toasts at the bottom right above the status bar and counts the rest in the line +<n> more
 // (docs/spec/notifications.md#toasts).
 func TestTheCardFormShowsThreeToastsAndCountsTheRest(t *testing.T) {
 	f := noticeShell(t, nil, "first failed", "second failed", "third failed", "fourth failed")
@@ -193,12 +193,37 @@ func TestTheLineFormShowsOneToastAndItsCount(t *testing.T) {
 	}
 }
 
-// The toasts lie under the bell at the top right of the window (docs/spec/notifications.md#toasts).
-func TestTheToastsLieAtTheTopRightOfTheWindow(t *testing.T) {
-	f := noticeShell(t, nil, "first failed")
+// The card column lies at the bottom right, toast-bottom (10 px) above the status bar, and its newest toast is the lowest
+// (docs/spec/notifications.md#toasts, F1788).
+func TestTheToastsLieAboveTheStatusBarAtTheBottomRight(t *testing.T) {
+	f := noticeShell(t, nil, "first failed", "second failed")
+	bar, ok := groupLabeled(f.tester.ElementTree(), "core.statusbar")
+	if !ok {
+		t.Fatal("the window draws no status bar")
+	}
+	older := element(t, f.tester, "core.notices.close", f.noticeFor("first failed"))
+	newest := element(t, f.tester, "core.notices.close", f.noticeFor("second failed"))
+	if newest.Bounds.X < 1200/2 || newest.Bounds.Y < bar.Bounds.Y/2 || newest.Bounds.Y+newest.Bounds.H > bar.Bounds.Y-10 {
+		t.Fatalf("the newest toast close control lies at %+v, want the bottom right above the status bar at y %v", newest.Bounds, bar.Bounds.Y)
+	}
+	if newest.Bounds.Y <= older.Bounds.Y {
+		t.Fatalf("the newest toast lies at y %v and the older one at y %v, want the newest lowest", newest.Bounds.Y, older.Bounds.Y)
+	}
+}
+
+// The line lies at the center of the window, toast-line-bottom (12 px) above the status bar (docs/spec/notifications.md#toasts, F1788).
+func TestTheLineLiesAboveTheStatusBarAtTheCenter(t *testing.T) {
+	f := noticeShell(t, map[string]any{"toastStyle": "line"}, "first failed")
+	bar, ok := groupLabeled(f.tester.ElementTree(), "core.statusbar")
+	if !ok {
+		t.Fatal("the window draws no status bar")
+	}
 	close := element(t, f.tester, "core.notices.close", f.noticeFor("first failed"))
-	if close.Bounds.X < 1200/2 || close.Bounds.Y > 120 {
-		t.Fatalf("the toast close control lies at %+v, want the top right of the 1200 px window", close.Bounds)
+	if close.Bounds.X < 1200/2 || close.Bounds.X > 1200/2+330/2 {
+		t.Fatalf("the line close control lies at x %v, want the right half of a line centered in the 1200 px window", close.Bounds.X)
+	}
+	if bottom := close.Bounds.Y + close.Bounds.H; bottom > bar.Bounds.Y-12 || bottom < bar.Bounds.Y-12-36 {
+		t.Fatalf("the line close control ends at y %v, want inside the 36 px line that ends 12 px above the status bar at y %v", bottom, bar.Bounds.Y)
 	}
 }
 
