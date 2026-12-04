@@ -690,6 +690,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     json_builder_add_string_value(builder, focus != NULL ? G_OBJECT_TYPE_NAME(focus) : "");
     addMember(builder, "webview");
     json_builder_add_int_value(builder, (gint64)(uintptr_t)owner);
+    // The surface host that holds the focus widget, the reference of its row in nativeSurfaces, or 0 when no surface holds it.
+    addMember(builder, "surface");
+    json_builder_add_int_value(builder, (gint64)(uintptr_t)sp_surface_host_of(focus));
     addMember(builder, "main");
     json_builder_add_boolean_value(builder, owner != NULL && owner == sp_window_main_webview(window));
     // The diagnostic input reference is a widget of the host outside the workbench (docs/spec/endpoint.md#diagnostic-builds).

@@ -298,6 +298,26 @@ int main(int argc, char **argv) {
     check(json_object_get_int_member(state, "appDomWebviews") == 1 && json_object_get_int_member(state, "documentWebviews") == 1,
         "the facts count the web view of a document region in documentWebviews and the main web view in appDomWebviews", text);
     g_free(text);
+    // The responder names the surface host that holds the focus widget, the view of its row in nativeSurfaces, and 0 when no
+    // surface holds the focus widget, as the main web view does not.
+    gtk_window_set_focus(composed.window, GTK_WIDGET(region));
+    state = facts(composed.window, parser);
+    JsonObject *responder = json_object_get_object_member(state, "responder");
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_object_has_member(responder, "surface") &&
+              json_object_get_int_member(responder, "surface") == (gint64)(uintptr_t)surface &&
+              json_object_get_int_member(responder, "webview") == (gint64)(uintptr_t)region &&
+              !json_object_get_boolean_member(responder, "main"),
+        "the responder in the web view of a document region names the surface that holds the region", text);
+    g_free(text);
+    gtk_window_set_focus(composed.window, GTK_WIDGET(composed.webview));
+    state = facts(composed.window, parser);
+    responder = json_object_get_object_member(state, "responder");
+    text = json_to_string(json_parser_get_root(parser), FALSE);
+    check(json_object_has_member(responder, "surface") && json_object_get_int_member(responder, "surface") == 0 &&
+              json_object_get_boolean_member(responder, "main"),
+        "the responder in the main web view names no surface", text);
+    g_free(text);
     sp_document_close(region);
     state = facts(composed.window, parser);
     text = json_to_string(json_parser_get_root(parser), FALSE);
