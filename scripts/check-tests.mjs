@@ -7914,7 +7914,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/surfaces.go", symbol: "h.removals.Abandon(s.name)" },
       { file: "packages/host/rust/src/windows.rs", symbol: "pub(crate) fn removal_page_ended(window: &Window) {" },
       { file: "packages/host/go/src/sidecars.go", symbol: "type exitOutput struct {" },
-      { file: "packages/host/go/src/platform/darwin/endpoint.go", symbol: "func (implementation) EndProcessGroup(pid int) error {" },
+      { file: "packages/host/go/src/platform/darwin/child_process.go", symbol: "func (implementation) EndProcessGroup(pid int) error {" },
       { file: "packages/host/rust/src/platform/darwin/child_process.rs", symbol: "pub fn wait_process_exit(pid: u32) -> Result<(), String> {" },
       { file: "packages/host/rust/src/platform/darwin/child_process.rs", symbol: "impl Read for ExitOutput {" },
       { file: "packages/host/rust/src/sidecars.rs", symbol: "fn end_transport(outbox: &SyncSender<Outgoing>, socket: &PersistentSocket, name: &str) {" },

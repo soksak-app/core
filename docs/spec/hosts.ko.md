@@ -93,6 +93,7 @@ packages/host/go/                          packages/host/rust/
         dock.go      Dock 메뉴                        dock.rs
         identity.go  디렉터리 식별                    identity.rs
         endpoint.go  Unix 소켓                        endpoint.rs
+        child_process.go process group, 자식 종료     child_process.rs
         termination.go 종료 신호                      termination.rs
       windows/                                   windows/
         windows.go     패키지 문서, 등록                windows.rs

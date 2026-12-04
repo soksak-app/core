@@ -94,6 +94,7 @@ packages/host/go/                          packages/host/rust/
         dock.go      Dock menu                        dock.rs
         identity.go  directory identity               identity.rs
         endpoint.go  Unix socket                      endpoint.rs
+        child_process.go process groups, child exit   child_process.rs
         termination.go termination signals            termination.rs
       windows/                                   windows/
         windows.go     package documentation, registration  windows.rs
