@@ -14,3 +14,22 @@ func TestTheRecordingRefusesANulCharacterBeforeTheLibrary(t *testing.T) {
 		t.Errorf("the still to a path with a NUL character answered %v", err)
 	}
 }
+
+// The failure of an open, a start, a still and a hold of a new window carries the prefix of every recording module, and a
+// failure without a native text states that it has no reason.
+func TestTheRecordingErrorsCarryThePrefixOfEveryRecordingModule(t *testing.T) {
+	for _, operation := range []string{"capture open failed", "capture start failed", "still capture failed"} {
+		if err := captureAnswerError(operation, captureAnswer{failure: "the window is gone", failed: true}); err == nil || err.Error() != operation+": the window is gone" {
+			t.Errorf("the failed answer of %q answered %v", operation, err)
+		}
+		if err := captureAnswerError(operation, captureAnswer{}); err == nil || err.Error() != operation+": native failure has no reason" {
+			t.Errorf("the answer of %q without a result answered %v", operation, err)
+		}
+		if err := captureAnswerError(operation, captureAnswer{result: 1}); err != nil {
+			t.Errorf("the successful answer of %q answered %v", operation, err)
+		}
+	}
+	if err := captureCallError("capture hold of a new window failed", false, nil); err == nil || err.Error() != "capture hold of a new window failed: native failure has no reason" {
+		t.Errorf("the failed hold of a new window answered %v", err)
+	}
+}
