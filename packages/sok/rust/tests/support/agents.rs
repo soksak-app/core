@@ -111,7 +111,11 @@ impl Run {
 /// Runs the sok with only the given variables in its environment and standard input from /dev/null. With HOME, the fixture
 /// program logs to `fixture.log` beside the home folder of the machine.
 pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
-    let mut command = Command::new(sok);
+    run_command(Command::new(sok), args, variables)
+}
+
+/// Runs command, which starts a sok, with the arguments added, as `run_sok` runs the sok.
+pub fn run_command(mut command: Command, args: &[&str], variables: &[(&str, &str)]) -> Run {
     command
         .args(args)
         .env_clear()
