@@ -89,8 +89,14 @@ impl Element for Control {
         _: &mut Window,
         _: &mut App,
     ) {
-        self.binder
-            .record(self.name.clone().into(), Some(bounds), None, None, None);
+        self.binder.record(
+            self.name.clone().into(),
+            Some(bounds),
+            None,
+            None,
+            None,
+            None,
+        );
     }
 
     fn paint(

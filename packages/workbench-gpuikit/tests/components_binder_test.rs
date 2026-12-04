@@ -14,7 +14,7 @@ use soksak_workbench_gpuikit::{
     components_binder::{Bound, Root},
 };
 
-/// Probe records an element of the name probe in its prepaint and keeps the names of the tree that the binder holds when its own
+/// Probe records an element of the name core.card in its prepaint and keeps the names of the tree that the binder holds when its own
 /// paint runs, after the root began its paint.
 struct Probe {
     binder: Rc<Binder>,
@@ -57,7 +57,7 @@ impl Element for Probe {
         _: &mut App,
     ) {
         self.binder
-            .record("probe".into(), Some(bounds), None, None, None);
+            .record("core.card".into(), Some(bounds), None, None, None, None);
     }
 
     fn paint(
@@ -121,7 +121,7 @@ fn the_root_commits_the_tree_of_the_frame_when_its_paint_begins() {
     cx.update(|window, cx| window.draw(cx).clear(cx));
     assert_eq!(
         *seen.borrow(),
-        ["probe#0", "probe#1"],
+        ["core.card#0", "core.card#1"],
         "the paint of a probe saw another tree"
     );
     let tree = binder.tree();
@@ -154,7 +154,7 @@ fn the_root_commits_the_tree_of_the_frame_when_its_paint_begins() {
 fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tree() {
     let binder = Rc::new(Binder::default());
     let seen = Rc::new(RefCell::new(Vec::new()));
-    binder.record("probe".into(), None, None, None, None);
+    binder.record("core.card".into(), None, None, None, None, None);
     let mut app = TestAppContext::single();
     let (_, cx) = app.add_window_view(|_, _| Page {
         binder: binder.clone(),
@@ -162,7 +162,7 @@ fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tre
         probes: 1,
     });
     cx.update(|window, cx| window.draw(cx).clear(cx));
-    assert_eq!(*seen.borrow(), ["probe#0"]);
+    assert_eq!(*seen.borrow(), ["core.card#0"]);
 }
 
 /// Tree draws bound elements in a column at the offset 10, 20 of the window: two tabs, a tab that its head keeps out of the
@@ -183,24 +183,28 @@ impl Render for Tree {
                 .top(px(20.))
                 .flex_col()
                 .child(
-                    Bound::new(binder.clone(), "core.tab", div().w(px(30.)).h(px(40.)))
+                    Bound::new(binder.clone(), "core.card.tab", div().w(px(30.)).h(px(40.)))
                         .role("button")
                         .on_press(press.clone()),
                 )
                 .child(
-                    Bound::absent(binder.clone(), "core.tab")
+                    Bound::absent(binder.clone(), "core.card.tab")
                         .role("button")
                         .on_press(press.clone()),
                 )
                 .child(
-                    Bound::new(binder.clone(), "core.tab", div().w(px(50.)).h(px(10.)))
+                    Bound::new(binder.clone(), "core.card.tab", div().w(px(50.)).h(px(10.)))
                         .role("button")
                         .on_press(press),
                 )
                 .child(
-                    Bound::new(binder.clone(), "core.search", div().w(px(80.)).h(px(24.)))
-                        .role("textbox")
-                        .on_value(value),
+                    Bound::new(
+                        binder.clone(),
+                        "core.home.search",
+                        div().w(px(80.)).h(px(24.)),
+                    )
+                    .role("textbox")
+                    .on_value(value),
                 ),
         )
     }
@@ -238,16 +242,16 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
         tree,
         [
             (
-                "core.tab".into(),
+                "core.card.tab".into(),
                 0,
                 at(10., 20., 30., 40.),
                 Some("button"),
                 true,
                 false
             ),
-            ("core.tab".into(), 1, None, Some("button"), true, false),
+            ("core.card.tab".into(), 1, None, Some("button"), true, false),
             (
-                "core.tab".into(),
+                "core.card.tab".into(),
                 2,
                 at(10., 60., 50., 10.),
                 Some("button"),
@@ -255,7 +259,7 @@ fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_el
                 false
             ),
             (
-                "core.search".into(),
+                "core.home.search".into(),
                 0,
                 at(10., 70., 80., 24.),
                 Some("textbox"),

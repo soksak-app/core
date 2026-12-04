@@ -84,7 +84,7 @@ impl Element for Control {
         _: &mut App,
     ) {
         self.binder
-            .record(self.name.into(), Some(bounds), None, None, None);
+            .record(self.name.into(), Some(bounds), None, None, None, None);
     }
 
     fn paint(

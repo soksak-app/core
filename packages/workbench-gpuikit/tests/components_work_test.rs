@@ -44,10 +44,10 @@ impl Render for Work {
             px(600.),
             tabs,
             WorkParts {
-                work: probe(binder, "work").into_any_element(),
-                left: part(tabs.left, "left"),
-                right: part(tabs.right, "right"),
-                bottom: part(tabs.bottom, "bottom"),
+                work: probe(binder, "core.plane").into_any_element(),
+                left: part(tabs.left, "core.projects.column"),
+                right: part(tabs.right, "core.projects.column"),
+                bottom: part(tabs.bottom, "core.project-tab"),
             },
         ))
     }
@@ -79,7 +79,7 @@ fn draw(tabs: ProjectTabs) -> Vec<(String, Option<Bounds<Pixels>>)> {
 fn the_work_area_places_the_work_beside_the_columns_and_above_the_row_of_the_project_tabs() {
     assert_eq!(
         draw(ProjectTabs::default()),
-        [("work".to_string(), rect(0., 0., 800., 600.))]
+        [("core.plane".to_string(), rect(0., 0., 800., 600.))]
     );
     assert_eq!(
         draw(ProjectTabs {
@@ -88,10 +88,13 @@ fn the_work_area_places_the_work_beside_the_columns_and_above_the_row_of_the_pro
             bottom: px(30.),
         }),
         [
-            ("left".to_string(), rect(0., 0., 120., 570.)),
-            ("work".to_string(), rect(120., 0., 600., 570.)),
-            ("right".to_string(), rect(720., 0., 80., 570.)),
-            ("bottom".to_string(), rect(0., 570., 800., 30.)),
+            ("core.projects.column".to_string(), rect(0., 0., 120., 570.)),
+            ("core.plane".to_string(), rect(120., 0., 600., 570.)),
+            (
+                "core.projects.column".to_string(),
+                rect(720., 0., 80., 570.)
+            ),
+            ("core.project-tab".to_string(), rect(0., 570., 800., 30.)),
         ]
     );
 }
@@ -108,8 +111,12 @@ impl Render for Placeholder {
                 &look(),
                 "The plugin is not loaded.",
                 Some(
-                    Bound::new(binder.clone(), "button", div().w(px(60.)).h(px(20.)))
-                        .into_any_element(),
+                    Bound::new(
+                        binder.clone(),
+                        "core.card.placeholder-action",
+                        div().w(px(60.)).h(px(20.)),
+                    )
+                    .into_any_element(),
                 ),
             )),
         )

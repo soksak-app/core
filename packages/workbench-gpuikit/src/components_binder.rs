@@ -9,7 +9,10 @@ use gpui_kit::{
     IntoElement, LayoutId, ParentElement, Pixels, SharedString, Style, Styled, Window, div,
 };
 
-use crate::binder::{Binder, Press, Value};
+use crate::{
+    binder::{Binder, Press, Value},
+    declarations::declarations,
+};
 
 /// Root is the root element of a window: it fills the window with its children, starts the element tree of the frame when its
 /// prepaint begins and commits that tree when its paint begins. GPUI prepaints the root, the deferred draws, the prompt and the
@@ -98,18 +101,21 @@ pub struct Bound {
     binder: Rc<Binder>,
     name: SharedString,
     role: Option<&'static str>,
+    command: Option<SharedString>,
     press: Option<Press>,
     value: Option<Value>,
     child: Option<AnyElement>,
 }
 
 impl Bound {
-    /// new returns the binder element of child, whose element name is name.
+    /// new returns the binder element of child, whose element name is name. A name that the declaration does not hold stops the
+    /// build with the name, as the binder of the mygo workbench refuses it.
     pub fn new(binder: Rc<Binder>, name: impl Into<SharedString>, child: impl IntoElement) -> Self {
         Self {
             binder,
-            name: name.into(),
+            name: declared(name.into()),
             role: None,
+            command: None,
             press: None,
             value: None,
             child: Some(child.into_any_element()),
@@ -120,8 +126,9 @@ impl Bound {
     pub fn absent(binder: Rc<Binder>, name: impl Into<SharedString>) -> Self {
         Self {
             binder,
-            name: name.into(),
+            name: declared(name.into()),
             role: None,
+            command: None,
             press: None,
             value: None,
             child: None,
@@ -131,6 +138,17 @@ impl Bound {
     /// role sets the ARIA role that the component of the element reports.
     pub fn role(mut self, role: &'static str) -> Self {
         self.role = Some(role);
+        self
+    }
+
+    /// command sets the declared command that the element runs, which the element tree holds. A command that the declaration does
+    /// not hold stops the build with the command.
+    pub fn command(mut self, command: impl Into<SharedString>) -> Self {
+        let command = command.into();
+        if !declarations().is_command(&command) {
+            panic!("command {command} is not declared");
+        }
+        self.command = Some(command);
         self
     }
 
@@ -191,11 +209,19 @@ impl Element for Bound {
             self.name.clone(),
             child.as_ref().map(|_| bounds),
             self.role,
+            self.command.clone(),
             self.press.clone(),
             self.value.clone(),
         );
         if let Some(child) = child {
+            let dialog = self.role == Some("dialog");
+            if dialog {
+                self.binder.open_dialog();
+            }
             child.prepaint(window, cx);
+            if dialog {
+                self.binder.close_dialog();
+            }
         }
     }
 
@@ -213,4 +239,12 @@ impl Element for Bound {
             child.paint(window, cx);
         }
     }
+}
+
+/// declared returns name when the declaration holds it as an element name and stops the build with the name otherwise.
+fn declared(name: SharedString) -> SharedString {
+    if !declarations().is_element(&name) {
+        panic!("element name {name} is not declared");
+    }
+    name
 }

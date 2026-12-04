@@ -56,7 +56,11 @@ impl Render for Toasts {
                         width,
                         vec![
                             toast_body(div().child(toast_title(&look, "The save failed.")).child(
-                                Bound::new(binder.clone(), "body", div().w_full().h(px(BODY))),
+                                Bound::new(
+                                    binder.clone(),
+                                    "core.notices.action",
+                                    div().w_full().h(px(BODY)),
+                                ),
                             ))
                             .into_any_element(),
                             toast_close(binder, &look, "e1", "Close", self.press("close"))
@@ -92,7 +96,9 @@ fn a_toast_keeps_the_declared_padding_and_its_controls_record_their_press() {
             .find(|element| element.name == name)
             .unwrap_or_else(|| panic!("the tree holds no {name}"))
     };
-    let body = find("body").bounds.expect("the body has no bounds");
+    let body = find("core.notices.action")
+        .bounds
+        .expect("the body has no bounds");
     let close = find("core.notices.close");
     let close_bounds = close.bounds.expect("the close control has no bounds");
     let declared = declarations();

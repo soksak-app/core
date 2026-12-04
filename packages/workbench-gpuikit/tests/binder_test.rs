@@ -1,27 +1,33 @@
-//! The binder holds the element tree of the last frame that its window drew and answers the element requests from it
-//! ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
+//! The binder holds the element tree of the last frame that its window drew, with each element that an open dialog makes inert
+//! ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), [exposure](../../../docs/spec/exposure.md)).
 
-use std::{cell::RefCell, rc::Rc};
-
-use gpui_kit::{
-    Bounds, Context, IntoElement, ParentElement, Render, Styled, TestAppContext, VisualTestContext,
-    Window, div, point, px, size,
-};
-use soksak_workbench_gpuikit::{
-    binder::{Action, Binder, Press, Rect, Value},
-    components_binder::{Bound, Root},
-    registry::{FAILED, Refusal, UNREGISTERED},
-};
+use gpui_kit::{Bounds, point, px, size};
+use soksak_workbench_gpuikit::binder::Binder;
 
 #[test]
 fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
     let binder = Binder::default();
     binder.begin();
-    binder.record("core.tab".into(), None, Some("button"), None, None);
-    binder.record("core.save".into(), None, Some("button"), None, None);
     binder.record(
-        "core.tab".into(),
+        "core.card.tab".into(),
+        None,
+        Some("button"),
+        None,
+        None,
+        None,
+    );
+    binder.record(
+        "core.debug.save-all".into(),
+        None,
+        Some("button"),
+        None,
+        None,
+        None,
+    );
+    binder.record(
+        "core.card.tab".into(),
         Some(Bounds::new(point(px(1.), px(2.)), size(px(3.), px(4.)))),
+        None,
         None,
         None,
         None,
@@ -35,9 +41,9 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
     assert_eq!(
         tree,
         [
-            ("core.tab".into(), 0, Some("button")),
-            ("core.save".into(), 0, Some("button")),
-            ("core.tab".into(), 1, None)
+            ("core.card.tab".into(), 0, Some("button")),
+            ("core.debug.save-all".into(), 0, Some("button")),
+            ("core.card.tab".into(), 1, None)
         ]
     );
 }
@@ -46,17 +52,17 @@ fn each_element_takes_the_next_index_of_its_name_in_the_order_of_the_records() {
 fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
     let binder = Binder::default();
     binder.begin();
-    binder.record("core.tab".into(), None, None, None, None);
+    binder.record("core.card.tab".into(), None, None, None, None, None);
     binder.commit();
     binder.begin();
-    binder.record("core.save".into(), None, None, None, None);
+    binder.record("core.debug.save-all".into(), None, None, None, None, None);
     assert_eq!(
         binder
             .tree()
             .iter()
             .map(|element| element.name.to_string())
             .collect::<Vec<_>>(),
-        ["core.tab"]
+        ["core.card.tab"]
     );
     binder.commit();
     assert_eq!(
@@ -65,157 +71,53 @@ fn the_tree_of_the_last_frame_stays_until_the_next_commit() {
             .iter()
             .map(|element| element.name.to_string())
             .collect::<Vec<_>>(),
-        ["core.save"]
+        ["core.debug.save-all"]
     );
 }
 
-/// Page draws a tab at 10, 20, a tab that its head keeps out of the layout, a text field and a label. Each handler writes what it
-/// received into done.
-struct Page {
-    binder: Rc<Binder>,
-    done: Rc<RefCell<Vec<String>>>,
-}
-
-impl Render for Page {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        let binder = &self.binder;
-        let press = |done: Rc<RefCell<Vec<String>>>, tab: &'static str| -> Press {
-            Rc::new(move |_, _| done.borrow_mut().push(tab.into()))
-        };
-        let done = self.done.clone();
-        let value: Value =
-            Rc::new(move |text, _, _| done.borrow_mut().push(format!("search {text}")));
-        Root::new(binder.clone()).child(
-            div()
-                .absolute()
-                .left(px(10.))
-                .top(px(20.))
-                .flex_col()
-                .child(
-                    Bound::new(binder.clone(), "core.tab", div().w(px(30.)).h(px(40.)))
-                        .role("button")
-                        .on_press(press(self.done.clone(), "tab 0")),
-                )
-                .child(
-                    Bound::absent(binder.clone(), "core.tab")
-                        .role("button")
-                        .on_press(press(self.done.clone(), "tab 1")),
-                )
-                .child(
-                    Bound::new(binder.clone(), "core.search", div().w(px(80.)).h(px(24.)))
-                        .role("textbox")
-                        .on_value(value),
-                )
-                .child(Bound::new(
-                    binder.clone(),
-                    "core.label",
-                    div().w(px(80.)).h(px(24.)),
-                )),
-        )
-    }
-}
-
-/// drawn opens a window of Page on the GPUI test platform and draws one frame of it.
-fn drawn(
-    app: &mut TestAppContext,
-) -> (Rc<Binder>, Rc<RefCell<Vec<String>>>, &mut VisualTestContext) {
-    let binder = Rc::new(Binder::default());
-    let done = Rc::new(RefCell::new(Vec::new()));
-    let (_, cx) = app.add_window_view(|_, _| Page {
-        binder: binder.clone(),
-        done: done.clone(),
-    });
-    cx.update(|window, cx| window.draw(cx).clear(cx));
-    (binder, done, cx)
-}
-
+/// A dialog that the frame lays out makes each element outside it inert, and the dialog and the elements that the frame records
+/// while it is open stay active; a dialog that its component keeps out of the layout makes no element inert.
 #[test]
-fn a_rectangle_is_the_bounds_of_the_element_and_zero_for_an_element_out_of_the_layout() {
-    let mut app = TestAppContext::single();
-    let (binder, _, _) = drawn(&mut app);
-    assert_eq!(
-        binder.rect("core.tab", 0),
-        Ok(Rect {
-            bounds: Bounds::new(point(px(10.), px(20.)), size(px(30.), px(40.))),
-            role: Some("button")
-        })
-    );
-    assert_eq!(
-        binder.rect("core.tab", 1),
-        Ok(Rect {
-            bounds: Bounds::default(),
-            role: Some("button")
-        })
-    );
-    assert_eq!(binder.rect("core.label", 0).map(|rect| rect.role), Ok(None));
-}
-
-#[test]
-fn click_and_input_run_the_handlers_of_the_element() {
-    let mut app = TestAppContext::single();
-    let (binder, done, cx) = drawn(&mut app);
-    cx.update(|window, cx| {
+fn an_open_dialog_makes_each_element_outside_it_inert() {
+    let laid = Some(Bounds::new(point(px(0.), px(0.)), size(px(10.), px(10.))));
+    let inert = |dialog: Option<Bounds<_>>| {
+        let binder = Binder::default();
+        binder.begin();
+        binder.record("core.card.tab".into(), laid, None, None, None, None);
+        binder.record(
+            "core.debug.card".into(),
+            dialog,
+            Some("dialog"),
+            None,
+            None,
+            None,
+        );
+        binder.open_dialog();
+        binder.record("core.debug.close".into(), laid, None, None, None, None);
+        binder.close_dialog();
+        binder.record("core.debug.scrim".into(), laid, None, None, None, None);
+        binder.commit();
         binder
-            .act("core.tab", 0, Action::Click, window, cx)
-            .unwrap();
-        binder
-            .act("core.tab", 1, Action::Click, window, cx)
-            .unwrap();
-        binder
-            .act("core.search", 0, Action::Input("abc".into()), window, cx)
-            .unwrap();
-    });
-    assert_eq!(*done.borrow(), ["tab 0", "tab 1", "search abc"]);
-}
-
-#[test]
-fn dispatch_and_an_action_without_its_handler_fail() {
-    let mut app = TestAppContext::single();
-    let (binder, done, cx) = drawn(&mut app);
-    let refused = |code, message: &str| {
-        Err(Refusal {
-            code,
-            message: message.into(),
-        })
+            .tree()
+            .into_iter()
+            .map(|element| (element.name.to_string(), element.inert))
+            .collect::<Vec<_>>()
     };
-    cx.update(|window, cx| {
-        assert_eq!(
-            binder.act("core.tab", 0, Action::Dispatch, window, cx),
-            refused(FAILED, "the gpuikit workbench has no DOM events")
-        );
-        assert_eq!(
-            binder.act("core.label", 0, Action::Click, window, cx),
-            refused(FAILED, "element core.label takes no click")
-        );
-        assert_eq!(
-            binder.act("core.tab", 0, Action::Input("x".into()), window, cx),
-            refused(FAILED, "element core.tab takes no input")
-        );
-    });
-    assert!(
-        done.borrow().is_empty(),
-        "a refused action ran a handler: {:?}",
-        done.borrow()
+    assert_eq!(
+        inert(laid),
+        [
+            ("core.card.tab".into(), true),
+            ("core.debug.card".into(), false),
+            ("core.debug.close".into(), false),
+            ("core.debug.scrim".into(), true),
+        ]
     );
+    assert!(inert(None).iter().all(|(_, inert)| !inert));
 }
 
+/// A dialog that closes without an open dialog is a defect of its element and stops the frame.
 #[test]
-fn a_request_for_a_name_or_an_index_without_an_element_fails() {
-    let mut app = TestAppContext::single();
-    let (binder, _, cx) = drawn(&mut app);
-    assert_eq!(
-        binder.rect("core.save", 0),
-        Err(Refusal {
-            code: UNREGISTERED,
-            message: "element core.save has no element".into()
-        })
-    );
-    let refusal = cx.update(|window, cx| binder.act("core.tab", 2, Action::Click, window, cx));
-    assert_eq!(
-        refusal,
-        Err(Refusal {
-            code: UNREGISTERED,
-            message: "element core.tab has no element at index 2".into()
-        })
-    );
+#[should_panic(expected = "close_dialog ran without an open dialog")]
+fn a_dialog_that_closes_without_opening_stops_the_frame() {
+    Binder::default().close_dialog();
 }
