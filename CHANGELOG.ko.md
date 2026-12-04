@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-148: Linux에서 host test를 따로 또는 반복해 돌리는 make target은 Linux display에서 test를 돌린다.
+- F1798-147: main web view의 native 검사는 registration이 dispose에서 끝나고 web view가 그 뒤에 finalize되는지 판단한다.
 - F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.
 - F1798-151: `sok-test-app`의 window check는 gzip tar release의 Linux application을 실행하고, Linux process의 footprint, 그 peak, runnable 시간을 procfs에서 읽는다.
 - F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.

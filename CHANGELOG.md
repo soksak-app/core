@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-148: On Linux the make targets that run host tests alone or repeatedly run them under the Linux display.
+- F1798-147: The native check of the main web view judges that the registration ends at the dispose and that the web view is finalized afterwards.
 - F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
