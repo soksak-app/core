@@ -95,6 +95,9 @@ bool sp_window_input_holds(GdkWindow *window, int x, int y);
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 
+// The surface host that is widget or holds it, found while going up from widget to its toplevel, or NULL.
+GtkWidget *sp_surface_host_of(GtkWidget *widget);
+
 // For diagnostic builds: the number of elements of the main document of view, with the elements of every open shadow root in it,
 // and the number of its documents (the main document and its frames), evaluated in the page content world or, when document is
 // true, in the content world "soksak-document" of document regions. done is called once on the thread of the default GLib main

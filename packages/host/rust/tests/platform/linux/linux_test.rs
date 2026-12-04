@@ -18,6 +18,9 @@ mod gtk_window;
 #[path = "input_test.rs"]
 mod input_test;
 #[cfg(target_os = "linux")]
+#[path = "input_watch_test.rs"]
+mod input_watch_test;
+#[cfg(target_os = "linux")]
 #[path = "link_test.rs"]
 mod link_test;
 #[cfg(all(target_os = "linux", feature = "diagnostics"))]
@@ -153,6 +156,9 @@ fn input_tests() -> Vec<MainTest> {
         }),
         ("a_key_input_reaches_the_window", || {
             on_display(input_test::a_key_input_reaches_the_window)
+        }),
+        ("a_press_over_a_surface_host_reaches_the_watch", || {
+            on_display(input_watch_test::a_press_over_a_surface_host_reaches_the_watch)
         }),
     ]
 }

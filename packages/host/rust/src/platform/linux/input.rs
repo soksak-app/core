@@ -1,8 +1,11 @@
 //! Native input delivery and window activation through the input functions of the native library (host_api_input.h). Each
 //! function runs its native call on the main thread through hostRunOnMain, and the library answers a delivery and an activation
-//! through the callbacks input_delivered and input_activated with the context that the call took (callback_handlers.rs).
+//! through the callbacks input_delivered and input_activated with the context that the call took (callback_handlers.rs). The
+//! watch of the presses over the surface hosts answers through surface_pressed and surface_point with its owner.
 
-use std::ffi::{CStr, CString, c_char, c_int};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 use super::super::{ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld};
 
@@ -29,6 +32,72 @@ unsafe extern "C" {
         reason: *mut *const c_char,
     ) -> c_int;
     fn main_sp_input_virtual_end(reason: *const c_char);
+    fn surfaceWatchMouse(window: usize, owner: usize) -> usize;
+    fn surfaceUnwatchMouse(monitor: usize);
+}
+
+/// The receivers of one watch of surfaceWatchMouse, whose address is the owner of the watch.
+struct Watch {
+    pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
+    pointed: Box<dyn Fn(u8, f64, f64)>,
+}
+
+thread_local! {
+    /// The owner of each watch by its monitor. The library runs the callbacks of a watch on the main thread, which also starts
+    /// and ends the watches.
+    static WATCHES: RefCell<HashMap<Handle, usize>> = RefCell::new(HashMap::new());
+}
+
+/// The callback surface_pressed: gives the surface host of a press to the watch of owner. The library already decided that the
+/// view is a surface host, so the answer of pressed is not used.
+pub extern "C" fn surface_pressed(owner: usize, view: *mut c_void) {
+    // SAFETY: owner is the address of the Watch that watch made, which unwatch frees after the library ended the watch.
+    let watch = unsafe { &*(owner as *const Watch) };
+    (watch.pressed)(vec![view as Handle]);
+}
+
+/// The callback surface_point: gives a step of the drag of a press over a surface host to the watch of owner.
+pub extern "C" fn surface_point(owner: usize, phase: c_int, x: f64, y: f64) {
+    // SAFETY: as in surface_pressed.
+    let watch = unsafe { &*(owner as *const Watch) };
+    let phase = u8::try_from(phase)
+        .unwrap_or_else(|_| panic!("surface_point reported the unknown phase {phase}"));
+    (watch.pointed)(phase, x, y);
+}
+
+/// Watches the presses of the left button over the surface hosts of the window and their drags, and returns the monitor. pressed
+/// receives the surface host of a press, and pointed the phases of its drag (0 press, 1 move, 2 release) in the coordinates of
+/// the page of the main web view. Call it on the main thread.
+pub fn watch(
+    window: Handle,
+    pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
+    pointed: Box<dyn Fn(u8, f64, f64)>,
+) -> Result<Handle, String> {
+    let owner = Box::into_raw(Box::new(Watch { pressed, pointed })) as usize;
+    // SAFETY: window is the address of a GtkWindow, and the library keeps owner as a number until surfaceUnwatchMouse.
+    let monitor = unsafe { surfaceWatchMouse(window, owner) };
+    if monitor == 0 {
+        // SAFETY: the library refused the watch, so it holds no reference to owner.
+        drop(unsafe { Box::from_raw(owner as *mut Watch) });
+        return Err(format!(
+            "surfaceWatchMouse refused the window {window:#x}, which is no GTK window"
+        ));
+    }
+    WATCHES.with(|watches| watches.borrow_mut().insert(monitor, owner));
+    Ok(monitor)
+}
+
+/// Ends the watch of monitor and frees its receivers. A monitor that no watch holds returns an error. Call it on the main thread.
+pub fn unwatch(monitor: Handle) -> Result<(), String> {
+    let owner = WATCHES
+        .with(|watches| watches.borrow_mut().remove(&monitor))
+        .ok_or_else(|| format!("the monitor {monitor:#x} names no surface input watch"))?;
+    // SAFETY: monitor is a watch of the library that has not ended; the library runs no callback of it after this call, because
+    // the callbacks run on the main thread, which runs this call.
+    unsafe { surfaceUnwatchMouse(monitor) };
+    // SAFETY: owner is the Watch of the ended watch.
+    drop(unsafe { Box::from_raw(owner as *mut Watch) });
+    Ok(())
 }
 
 /// The result value of sp_input_pointer (input_inject.h).

@@ -644,6 +644,13 @@ void sp_window_surface_hosts(GtkWindow *window, GPtrArray *found) {
     g_list_free(children);
 }
 
+GtkWidget *sp_surface_host_of(GtkWidget *widget) {
+    for (; widget; widget = gtk_widget_get_parent(widget)) {
+        if (hosts && g_hash_table_contains(hosts, widget)) return widget;
+    }
+    return NULL;
+}
+
 // The script of sp_webview_count_objects: the elements of the main document with the elements of every open shadow root in it,
 // nested ones too, because a surface draws in the open shadow root of its host; and the documents of the page, which are the
 // document and its frames.

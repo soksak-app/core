@@ -718,10 +718,10 @@ impl Platform for Linux {
         pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
         pointed: Box<dyn Fn(u8, f64, f64)>,
     ) -> Result<Handle, String> {
-        unsupported::watch_input(window, pressed, pointed)
+        input::watch(window, pressed, pointed)
     }
     fn unwatch_input(&self, monitor: Handle) -> Result<(), String> {
-        unsupported::unwatch_input(monitor)
+        input::unwatch(monitor)
     }
     fn input_pointer(
         &self,

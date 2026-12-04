@@ -106,8 +106,6 @@ int main_sp_input_text(uintptr_t window, int phase, const char *text, long selec
     long replacement_start, long replacement_length) {
     unsupported("main_sp_input_text");
 }
-void surfaceUnwatchMouse(uintptr_t monitor) { unsupported("surfaceUnwatchMouse"); }
-uintptr_t surfaceWatchMouse(uintptr_t nsWindow, uintptr_t owner) { unsupported("surfaceWatchMouse"); }
 
 // host_api_input_person.h
 bool main_sp_input_person(uintptr_t window, const char *action, double x, double y, char **error) {

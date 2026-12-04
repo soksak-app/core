@@ -55,13 +55,55 @@ var (
 	injectPointer         func(window uintptr, pointer *byte, x, y float64, phase, button int32, deltaX, deltaY float64, clicks int32, handle uintptr)
 	mainSpInputKey        func(window uintptr, key string, text *byte, modifiers uint32, down bool, reason **byte) int32
 	mainSpInputVirtualEnd func(reason string)
+	surfaceWatchMouse     func(window, owner uintptr) uintptr
+	surfaceUnwatchMouse   func(monitor uintptr)
 )
+
+// watchers are the input handles of each monitor. They are read and changed only in main-thread steps, which also run the
+// callbacks of the watches.
+var watchers = map[uintptr]handles.Handle{}
+
+// surfacePressed is the callback surface_pressed: it gives the surface host of a press to the input of owner. The library already
+// decided that the view is a surface host, so the answer of Press is not used.
+func surfacePressed(owner uintptr, view unsafe.Pointer) {
+	handles.Handle(owner).Value().(platform.Input).Press(uintptr(view))
+}
+
+// surfacePoint is the callback surface_point: it gives a step of the drag of a press over a surface host to the input of owner.
+func surfacePoint(owner uintptr, phase int32, x, y float64) {
+	handles.Handle(owner).Value().(platform.Input).Point(int(phase), x, y)
+}
+
+// WatchInput watches the presses of the left button over the surface hosts of window and their drags with surfaceWatchMouse.
+// Call it in a main-thread step.
+func (implementation) WatchInput(window platform.Window, input platform.Input) (uintptr, error) {
+	handle := handles.NewHandle(input)
+	monitor := surfaceWatchMouse(uintptr(window), uintptr(handle))
+	if monitor == 0 {
+		handle.Delete()
+		return 0, fmt.Errorf("surfaceWatchMouse refused the window %#x, which is no GTK window", uintptr(window))
+	}
+	watchers[monitor] = handle
+	return monitor, nil
+}
+
+// UnwatchInput ends the watch of monitor and releases its input. A monitor that no watch holds is left alone, as on macOS. Call it
+// in a main-thread step.
+func (implementation) UnwatchInput(monitor uintptr) {
+	if handle, ok := watchers[monitor]; ok {
+		surfaceUnwatchMouse(monitor)
+		handle.Delete()
+		delete(watchers, monitor)
+	}
+}
 
 func init() {
 	bind("activateWindowAt", &activateWindowAt)
 	bind("injectPointer", &injectPointer)
 	bind("main_sp_input_key", &mainSpInputKey)
 	bind("main_sp_input_virtual_end", &mainSpInputVirtualEnd)
+	bind("surfaceWatchMouse", &surfaceWatchMouse)
+	bind("surfaceUnwatchMouse", &surfaceUnwatchMouse)
 }
 
 // withoutNul returns the error of a text that holds a NUL character, which a C text cannot carry.

@@ -291,14 +291,6 @@ func (implementation) SampleThreads(string) error {
 	return unsupported("thread sampling")
 }
 
-func (implementation) WatchInput(platform.Window, platform.Input) (uintptr, error) {
-	return 0, unsupported("surface input watch")
-}
-
-func (implementation) UnwatchInput(uintptr) {
-	unreachable("surface input watch end")
-}
-
 func (implementation) InjectText(platform.Window, int, string, int, int, int, int) (platform.PointerResult, error) {
 	return platform.PointerRejected, unsupported("text input")
 }

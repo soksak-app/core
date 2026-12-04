@@ -335,18 +335,6 @@ pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {
     missing("input registration")
 }
 
-pub fn watch_input(
-    _window: Handle,
-    _pressed: Box<dyn Fn(Vec<Handle>) -> bool>,
-    _pointed: Box<dyn Fn(u8, f64, f64)>,
-) -> Result<Handle, String> {
-    missing("window input watch")
-}
-
-pub fn unwatch_input(_monitor: Handle) -> Result<(), String> {
-    missing("window input watch")
-}
-
 pub fn input_text(
     _window: Handle,
     _text: &super::super::TextInput,
