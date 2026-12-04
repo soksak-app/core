@@ -21,6 +21,9 @@ func (implementation) NewProcessGroup(command *exec.Cmd) error {
 	return nil
 }
 
+// JoinProcessGroup changes nothing: setpgid at the start made command the leader of its group.
+func (implementation) JoinProcessGroup(*exec.Cmd) error { return nil }
+
 // EndProcessGroup sends SIGKILL to the process group pid; ESRCH, or EPERM while no process of the group runs, means that the group
 // has ended (signalProcessGroup).
 func (implementation) EndProcessGroup(pid int) error {

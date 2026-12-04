@@ -35,6 +35,8 @@ mod application_identifier;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "child_process.rs"]
+mod child_process;
 #[path = "connection_activity.rs"]
 mod connection_activity;
 #[path = "diagnostic_reports.rs"]
@@ -57,6 +59,8 @@ mod identity;
 mod input;
 #[path = "layout.rs"]
 mod layout;
+#[path = "login_shell.rs"]
+mod login_shell;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
@@ -67,6 +71,9 @@ mod notifications;
 mod observe;
 #[path = "private_files.rs"]
 mod private_files;
+#[cfg(feature = "diagnostics")]
+#[path = "process_exit.rs"]
+mod process_exit;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "stall_sample.rs"]
@@ -248,7 +255,7 @@ impl Platform for Windows {
         unsupported::processor_time()
     }
     fn login_shell(&self) -> Result<String, String> {
-        unsupported::login_shell()
+        login_shell::login_shell()
     }
     fn secret_set(&self, service: &str, account: &str, value: &[u8]) -> Result<(), String> {
         unsupported::secret_set(service, account, value)
@@ -790,7 +797,7 @@ impl Platform for Windows {
         pid: i32,
         done: Box<dyn FnOnce(bool) + Send>,
     ) -> Result<super::WaitEnd, String> {
-        unsupported::when_process_exited(pid, done)
+        process_exit::when_exited(pid, done)
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_start(&self) -> Result<(), String> {
@@ -1036,13 +1043,17 @@ impl Platform for Windows {
         endpoint::wait_service_process_end(pid, stop)
     }
     fn new_session(&self, command: &mut std::process::Command) -> Result<(), String> {
-        unsupported::new_session(command)
+        endpoint::new_session(command)
     }
     fn exit_status(&self, status: std::process::ExitStatus) -> Result<String, String> {
-        unsupported::exit_status(status)
+        endpoint::exit_status(status)
     }
-    fn new_process_group(&self, _command: &mut std::process::Command) -> Result<(), String> {
-        Err("new process group is not implemented on windows".to_string())
+    fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
+        child_process::new_process_group(command);
+        Ok(())
+    }
+    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
+        child_process::join_process_group(child)
     }
     fn set_program_name(
         &self,
@@ -1055,22 +1066,28 @@ impl Platform for Windows {
         // Windows has no signals: every process ends with an exit code.
         None
     }
-    fn end_process_group(&self, _pid: u32) -> Result<(), String> {
-        Err("process group end is not implemented on windows".to_string())
+    fn end_process_group(&self, pid: u32) -> Result<(), String> {
+        child_process::end_process_group(pid)
     }
-    fn terminate_process_group(&self, _pid: u32) -> Result<(), String> {
-        Err("process group termination is not implemented on windows".to_string())
+    fn terminate_process_group(&self, pid: u32) -> Result<(), String> {
+        child_process::terminate_process_group(pid)
     }
     fn exited_by_termination(&self, _status: std::process::ExitStatus) -> bool {
+        // Windows has no terminate signal, and a process that the termination asked to end exits with the code that it chooses.
         false
     }
-    fn wait_process_exit(&self, _pid: u32) -> Result<(), String> {
-        Err("process exit wait is not implemented on windows".to_string())
+    fn wait_process_exit(&self, pid: u32) -> Result<(), String> {
+        child_process::wait_process_exit(pid)
     }
     fn exit_output(
         &self,
-        _output: super::OutputPipe,
+        output: super::OutputPipe,
     ) -> Result<(Box<dyn std::io::Read + Send>, super::OutputEnd), String> {
-        Err("output end is not implemented on windows".to_string())
+        let handle = match output {
+            super::OutputPipe::Stdout(pipe) => std::os::windows::io::OwnedHandle::from(pipe),
+            super::OutputPipe::Stderr(pipe) => std::os::windows::io::OwnedHandle::from(pipe),
+        };
+        let (reads, end) = child_process::exit_output(handle)?;
+        Ok((Box::new(reads), Box::new(move || end.end())))
     }
 }

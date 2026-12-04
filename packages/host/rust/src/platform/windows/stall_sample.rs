@@ -1,7 +1,7 @@
 //! The heartbeat and the sample of a stall of the host on Windows (docs/spec/logging.md, stalls). The heartbeat is a message to
 //! the task window of the UI thread, which the message loop of the framework dispatches: the dispatch is the answer, on the
 //! monotonic clock of `monotonic_ns`. Windows reports the start of the wait of a message loop to no other thread, so
-//! `stall_await_awake` returns at once and a heartbeat also reaches a UI thread that waits for a message. The sample takes
+//! `stall_await_awake` returns at once and a heartbeat is also delivered to a UI thread that waits for a message. The sample takes
 //! snapshots of the process with `PssCaptureSnapshot`, which captures the context of every thread and a clone of the address
 //! space in one call, so the threads of the process run on while the stacks are read from the clone and no thread stays suspended
 //! while this thread allocates; dbghelp walks each stack (`StackWalk64`) and names its frames.

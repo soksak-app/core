@@ -4667,6 +4667,13 @@ impl<O: Owner> Core<O> {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|e| format!("sidecar {name}: {}: {e}", program.display()))?;
+        if let Err(error) = platform.join_process_group(&child) {
+            // The join ended the process that it could not place, which the wait reaps.
+            if let Err(wait) = child.wait() {
+                log_error(&format!("sidecar {name}"), format!("wait: {wait}"));
+            }
+            return Err(format!("sidecar {name}: {error}"));
+        }
         let pid = child.id();
         let outputs = (|| -> Result<_, String> {
             let stdout = child.stdout.take().ok_or("sidecar stdout is missing")?;

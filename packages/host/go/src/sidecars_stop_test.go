@@ -107,6 +107,9 @@ func TestAGroupEndsBeforeItsLeaderIsReaped(t *testing.T) {
 	if err := leader.Start(); err != nil {
 		t.Fatal(err)
 	}
+	if err := current.JoinProcessGroup(leader); err != nil {
+		t.Fatal(err)
+	}
 	pid := leader.Process.Pid
 	// The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
 	// process.

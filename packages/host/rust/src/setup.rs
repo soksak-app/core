@@ -39,6 +39,7 @@ const LOGIN_SHELL_BOUND: Duration = Duration::from_secs(10);
 pub trait LoginShellProcesses: Send + Sync {
     fn login_shell(&self) -> Result<String, String>;
     fn new_process_group(&self, command: &mut Command) -> Result<(), String>;
+    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String>;
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
 }
 
@@ -51,6 +52,9 @@ impl LoginShellProcesses for SystemProcesses {
     }
     fn new_process_group(&self, command: &mut Command) -> Result<(), String> {
         self.0.new_process_group(command)
+    }
+    fn join_process_group(&self, child: &std::process::Child) -> Result<(), String> {
+        self.0.join_process_group(child)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         self.0.end_process_group(pid)
@@ -499,6 +503,13 @@ impl Inner {
         let mut child = command
             .spawn()
             .map_err(|error| fail(format!("start: {}", os_reason(&error))))?;
+        if let Err(error) = self.processes.join_process_group(&child) {
+            // The join ended the process that it could not place, which the wait reaps.
+            return Err(fail(match child.wait() {
+                Ok(_) => error,
+                Err(wait) => format!("{error}; wait: {wait}"),
+            }));
+        }
         let group = child.id();
         // default: a child spawned with piped standard output and error has both pipes.
         let (Some(stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take()) else {

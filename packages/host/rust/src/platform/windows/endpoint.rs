@@ -686,6 +686,25 @@ pub fn wait_service_process_end(pid: u32, stop: &super::super::StopSignal) -> Re
     }
 }
 
+/// Makes command start without the console of the host and as the leader of a console process group of its own, so no console
+/// control event of the host or of its console is delivered to it.
+pub fn new_session(command: &mut std::process::Command) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    use windows::Win32::System::Threading::{CREATE_NEW_PROCESS_GROUP, DETACHED_PROCESS};
+    command.creation_flags(CREATE_NEW_PROCESS_GROUP.0 | DETACHED_PROCESS.0);
+    Ok(())
+}
+
+/// Writes the exit code of an ended process as `exit status <code>`: every process of Windows ends with an exit code, also one
+/// that TerminateProcess or TerminateJobObject ended, which sets the code that it names. The code is the unsigned value of the
+/// system, which the standard library returns as a signed number, as the Go host writes it.
+pub fn exit_status(status: std::process::ExitStatus) -> Result<String, String> {
+    status
+        .code()
+        .map(|code| format!("exit status {}", code as u32))
+        .ok_or_else(|| format!("the exit {status} has no exit code"))
+}
+
 #[cfg(test)]
 #[path = "endpoint_test.rs"]
 mod endpoint_test;

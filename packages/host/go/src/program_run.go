@@ -198,6 +198,16 @@ func RunProgram(ctx context.Context, run ProgramRun) (ProgramOutcome, error) {
 	if err := command.Start(); err != nil {
 		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
 	}
+	if err := system.JoinProcessGroup(command); err != nil {
+		// The join ended the process that it could not place, which the wait reaps.
+		if waitErr := command.Wait(); waitErr != nil {
+			var exit *exec.ExitError
+			if !errors.As(waitErr, &exit) {
+				err = errors.Join(err, fmt.Errorf("wait: %w", waitErr))
+			}
+		}
+		return ProgramOutcome{}, fmt.Errorf("program %s: start failed: %w", run.Program, err)
+	}
 	if run.OnStart != nil {
 		run.OnStart(command.Process.Pid)
 	}

@@ -95,6 +95,7 @@ fn a_group_ends_before_its_leader_is_reaped() {
     let mut command = Command::new("true");
     platform.new_process_group(&mut command).unwrap();
     let mut leader = command.spawn().unwrap();
+    platform.join_process_group(&leader).unwrap();
     let pid = leader.id();
     // The signal 0 reaches a process that exists, and a zombie that no one reaped exists; after the reap the pid names no
     // process.

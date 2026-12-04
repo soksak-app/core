@@ -113,6 +113,9 @@ packages/host/go/                          packages/host/rust/
         mouse_watch_windows.go  raw mouse input         mouse_watch_windows.rs
         connection_activity.go  endpoint connection의 power throttling  connection_activity.rs
         stall_sample.go  stall heartbeat, schedule, thread sample  stall_sample.rs
+        child_process.go  process groups as job objects, output end  child_process.rs
+        login_shell.go  the command interpreter of ComSpec  login_shell.rs
+        process_exit.go  diagnostic wait for a process exit  process_exit.rs
         endpoint.go    named pipe, process entry        endpoint.rs
         unsupported.go "not implemented" 동작         unsupported.rs
       linux/                                     linux/

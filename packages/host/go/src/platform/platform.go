@@ -479,8 +479,8 @@ type Platform interface {
 	// ProcessorTime returns the processor time, user and system, that this process used since it started
 	// (docs/spec/performance-trace.md).
 	ProcessorTime() (time.Duration, error)
-	// LoginShell returns the login shell of the user of this process, as the user database (getpwuid_r) names it
-	// (docs/spec/cli.md#agents-in-the-application).
+	// LoginShell returns the login shell of the user of this process, as the user database (getpwuid_r) names it, and on Windows the
+	// command interpreter that ComSpec names (docs/spec/cli.md#agents-in-the-application).
 	LoginShell() (string, error)
 	// SecretSet writes value as the keychain generic password of service and account, replacing an earlier value
 	// (docs/spec/settings.md#secret-settings). Not implemented on Windows.
@@ -840,8 +840,14 @@ type Platform interface {
 	// command.
 	NewSession(command *exec.Cmd) error
 	// NewProcessGroup makes command start as the leader of a new process group, so the processes that it starts belong to that
-	// group unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before starting command.
+	// group unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before starting command, and call
+	// JoinProcessGroup right after the start.
 	NewProcessGroup(command *exec.Cmd) error
+	// JoinProcessGroup completes the group of the started command of NewProcessGroup. On Windows the group is a job object, which
+	// the standard library cannot name at the start, so the process starts suspended and this assigns it to its job and resumes
+	// it; when that fails, it ends the process, which the caller still reaps. On Linux and macOS the start made the group, so it
+	// changes nothing.
+	JoinProcessGroup(command *exec.Cmd) error
 	// EndProcessGroup sends the force-kill signal to the process group whose leader is pid. A group without a process has ended.
 	EndProcessGroup(pid int) error
 	// PeerProcess is the process that made the connection conn of the endpoint listener, read from the socket and not from a

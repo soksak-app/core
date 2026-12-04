@@ -15,6 +15,8 @@ import (
 	"io"
 	"net"
 	"os"
+	"os/exec"
+	"syscall"
 	"unsafe"
 
 	"github.com/Microsoft/go-winio"
@@ -179,6 +181,22 @@ func (implementation) WaitServiceProcessEnd(pid int, stop <-chan struct{}) (ende
 		err = fmt.Errorf("cannot wake the wait for service process %d: %w", pid, triggerErr)
 	}
 	return ended, err
+}
+
+// NewSession makes command start without the console of the host and as the leader of a console process group of its own, so no
+// console control event of the host or of its console is delivered to it.
+func (implementation) NewSession(command *exec.Cmd) error {
+	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.DETACHED_PROCESS}
+	return nil
+}
+
+// ExitStatus writes the exit code of an ended process as `exit status <code>`: every process of Windows ends with an exit code,
+// also one that TerminateProcess or TerminateJobObject ended, which sets the code that it names.
+func (implementation) ExitStatus(state *os.ProcessState) (string, error) {
+	if !state.Exited() {
+		return "", fmt.Errorf("process %d has not ended", state.Pid())
+	}
+	return fmt.Sprintf("exit status %d", state.ExitCode()), nil
 }
 
 // closeWaitHandle closes a handle of the wait for pid and joins a failure to err.
