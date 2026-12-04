@@ -9,11 +9,13 @@ runs:
   using: composite
   steps:
     - name: Install Node
-      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
       with:
         node-version-file: ${{ inputs.root }}/.node-version
+        # The pnpm of the workspace is installed in the next step, so the cache of the package manager, which needs pnpm, stays off.
+        package-manager-cache: false
     - name: Install pnpm
-      uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       with:
         package_json_file: ${{ inputs.root }}/package.json
         run_install: false

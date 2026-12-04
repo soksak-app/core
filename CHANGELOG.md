@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1784: The workflows of core pin releases of checkout, setup-node, setup-go, pnpm/action-setup, upload-artifact, download-artifact and action-gh-release whose `action.yml` declares `node24`; setup-node keeps the cache of the package manager off, because pnpm is installed after it.
 - F1814: The quit stop of both hosts ends after each start that began before it.
 - F1782: The stop of the exit of both hosts returns after each start that began before it, so no process of such a start outlives the stop.
 - F1788: The toasts lie at the bottom of the window above the status bar, the newest lowest, and the line at the center, in both workbenches.
