@@ -1261,10 +1261,13 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     wait->activeChanged = g_signal_connect(window, "notify::is-active", G_CALLBACK(activeChanged), wait);
     // In an application that is really active another toplevel holds the focus of the X server, and only the X server moves it:
     // GDK asks the X server, or the window manager when it supports _NET_ACTIVE_WINDOW, to focus the window, and the wait goes on
-    // when GTK makes the window active.
+    // when GTK makes the window active. The request carries the current time of the X server, which gdk_x11_get_server_time reads
+    // from the PropertyNotify of a property change on the window: the X server ignores a focus request whose time is earlier than
+    // its last focus change or later than its current time, and the clock of the X server is not a clock of this process.
     if (!gtk_window_is_active(window) && sp_input_virtual_real_active()) {
         wait->focusAsked = true;
-        gdk_window_focus(gtk_widget_get_window(GTK_WIDGET(window)), eventTime());
+        GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+        gdk_window_focus(native, gdk_x11_get_server_time(native));
         return;
     }
     if (!sp_input_virtual_enter(window) || !gtk_window_is_active(window)) {
