@@ -411,9 +411,15 @@ var (
 // shell item array without items and a failed read are.
 func shellItemPaths(data uintptr) ([][]uint16, error) {
 	var items uintptr
-	// default: data that holds no shell item offers no path, which leaves the drag without files.
+	// Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
+	// files; any other failure is an error.
+	// default: SHCreateShellItemArrayFromDataObject reports its failure in the HRESULT that it returns, not through GetLastError.
 	if result, _, _ := procSHCreateShellItemArrayFromDataObject.Call(data, uintptr(unsafe.Pointer(&iidShellItemArray)), uintptr(unsafe.Pointer(&items))); failedResult(result) {
-		return nil, nil
+		switch uint32(result) {
+		case dvEFormatEtc, dvETymed, dvEDvAspect, dvELindex, dvEClipFormat:
+			return nil, nil
+		}
+		return nil, resultError("SHCreateShellItemArrayFromDataObject", result)
 	}
 	defer comCall(items, slotRelease)
 	var count uint32

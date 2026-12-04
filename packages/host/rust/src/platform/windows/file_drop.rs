@@ -301,10 +301,12 @@ fn hdrop_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
 /// parsing name that is no absolute path, which no file URL names, and its drag is refused with an error that names it, as a shell item
 /// array without items and a failed read are.
 fn shell_item_paths(data: &IDataObject) -> Result<Option<Vec<OsString>>, String> {
-    // default: data that holds no shell item offers no path, which leaves the drag without files.
-    let Ok(items) = (unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) })
-    else {
-        return Ok(None);
+    // Data that offers no shell item list answers one of the codes of a format that it does not offer, which leaves the drag without
+    // files; any other failure is an error.
+    let items = match unsafe { SHCreateShellItemArrayFromDataObject::<_, IShellItemArray>(data) } {
+        Ok(items) => items,
+        Err(e) if NOT_OFFERED.contains(&e.code()) => return Ok(None),
+        Err(e) => return Err(error("SHCreateShellItemArrayFromDataObject", e)),
     };
     let count = unsafe { items.GetCount() }.map_err(|e| error("IShellItemArray::GetCount", e))?;
     if count == 0 {

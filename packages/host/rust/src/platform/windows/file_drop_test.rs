@@ -303,7 +303,9 @@ fn the_file_drop_starts_ole_in_a_process_with_only_com() {
 #[test]
 fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
     use ::windows::Win32::UI::Shell::Common::ITEMIDLIST;
-    use ::windows::Win32::UI::Shell::{ILFree, SHParseDisplayName};
+    use ::windows::Win32::UI::Shell::{
+        ILClone, ILFindLastID, ILFree, ILRemoveLastID, SHParseDisplayName,
+    };
     use ::windows::core::HSTRING;
     start_ole();
     let dropped = Dropped::new("long");
@@ -315,8 +317,19 @@ fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
     let mut item: *mut ITEMIDLIST = std::ptr::null_mut();
     unsafe { SHParseDisplayName(&name, None, &mut item, 0, None) }
         .expect("the shell did not parse the long path");
-    let data: IDataObject = unsafe { SHCreateDataObject(None, Some(&[item.cast_const()]), None) }
-        .expect("the test data object was not made");
+    // The shell names the items of a data object relative to their folder, as File Explorer does; a data object of a list relative
+    // to the desktop offers no shell item list (DV_E_FORMATETC).
+    let folder = unsafe { ILClone(item.cast_const()) };
+    assert!(!folder.is_null(), "ILClone answered no list");
+    assert!(
+        unsafe { ILRemoveLastID(Some(folder)) }.as_bool(),
+        "ILRemoveLastID removed no item"
+    );
+    let child = unsafe { ILFindLastID(item.cast_const()) };
+    let data: IDataObject =
+        unsafe { SHCreateDataObject(Some(folder.cast_const()), Some(&[child.cast_const()]), None) }
+            .expect("the test data object was not made");
+    unsafe { ILFree(Some(folder.cast_const())) };
     unsafe { ILFree(Some(item.cast_const())) };
     // The shell items of the data hold the path whatever its length.
     assert_eq!(

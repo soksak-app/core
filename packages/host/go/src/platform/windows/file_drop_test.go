@@ -277,6 +277,9 @@ func fileDropWithOnlyCOM(t *testing.T) {
 var (
 	procSHParseDisplayName = shell32.NewProc("SHParseDisplayName")
 	procILFree             = shell32.NewProc("ILFree")
+	procILClone            = shell32.NewProc("ILClone")
+	procILRemoveLastID     = shell32.NewProc("ILRemoveLastID")
+	procILFindLastID       = shell32.NewProc("ILFindLastID")
 )
 
 // contract: platform.windows.file-drop.drop-delivers-file-urls
@@ -297,15 +300,30 @@ func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
 		t.Fatal(resultError("SHParseDisplayName", result))
 	}
 	defer procILFree.Call(item)
+	// The shell names the items of a data object relative to their folder, as File Explorer does; a data object of a list relative to
+	// the desktop offers no shell item list (DV_E_FORMATETC).
+	folder, _, _ := procILClone.Call(item)
+	if folder == 0 {
+		t.Fatal("ILClone answered no list")
+	}
+	defer procILFree.Call(folder)
+	if removed, _, _ := procILRemoveLastID.Call(folder); removed == 0 {
+		t.Fatal("ILRemoveLastID removed no item")
+	}
+	child, _, _ := procILFindLastID.Call(item)
 	var data uintptr
-	items := [1]uintptr{item}
-	if result, _, _ := procSHCreateDataObject.Call(0, 1, uintptr(unsafe.Pointer(&items[0])), 0, uintptr(unsafe.Pointer(&iidDataObject)), uintptr(unsafe.Pointer(&data))); failedResult(result) {
+	items := [1]uintptr{child}
+	if result, _, _ := procSHCreateDataObject.Call(folder, 1, uintptr(unsafe.Pointer(&items[0])), 0, uintptr(unsafe.Pointer(&iidDataObject)), uintptr(unsafe.Pointer(&data))); failedResult(result) {
 		t.Fatal(resultError("SHCreateDataObject", result))
 	}
 	defer comCall(data, slotRelease)
 	// The shell items of the data hold the path whatever its length.
 	if got, err := shellItemPaths(data); err != nil || len(got) != 1 || string(utf16.Decode(got[0])) != long {
-		t.Fatalf("shell item paths %q, %v, want %q", got, err, long)
+		names := make([]string, 0, len(got))
+		for _, name := range got {
+			names = append(names, string(utf16.Decode(name)))
+		}
+		t.Fatalf("shell item paths %q, %v, want %q", names, err, long)
 	}
 	if got, err := droppedPaths(data); err != nil || !slices.Equal(got, []string{long}) {
 		t.Fatalf("dropped paths %q, %v, want %q", got, err, long)
