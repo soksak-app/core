@@ -383,6 +383,16 @@ px 크기를 가진 node는 재귀 최소 크기([cuts](#cuts))까지 내준다.
 않는다. `boundaryRange` 는 끌기의 한계를 정할 뿐, 끌기가 어디서 멈출 수 있는지를 나열하지
 않는다.
 
+`moveBoundary` 는 받은 px 를 `boundaryRange` 안으로 제한한다. `snap` 이 `"merge"` 이고
+`allowSnap` 이 `false` 가 아니면, 이어서 경계 앞의 선, 그다음 경계 뒤의 선이 범위 안에 서
+있고 `snapDistance` 보다 가까우면 그 선의 위치를 받는다. 그래서 이웃한 선에 거의 닿은
+seam 은 그 선 위에 내려앉는다. 경계가 서 있는 위치에서 10억분의 1 px 안의 위치는 아무것도
+바꾸지 않는다. `centerBoundary` 는 snap 없이, 그 선에서 끝나는 가장 가까운 카드와 그 선에서
+시작하는 가장 가까운 카드가 같은 크기로 그려지는 곳으로 경계를 옮긴다. 한 축의 첫 선과
+마지막 선을 포함해 경계가 아닌 선은 `boundaryRange` 가 `[0, 0]` 이다. 그런 선의
+`moveBoundary` 와 `centerBoundary`, 유한하지 않은 px 로의 `moveBoundary` 는 아무것도 바꾸지
+않고 그 선의 `boundaryPos` 를 돌려주며, 그 값은 축에 없는 선이면 `0` 이다.
+
 같은 규칙이 나타나거나 사라지는 카드를 정리한다. root의 kid i와 i+1 사이 경계에 삽입된
 카드는 kid i 옆 kid i+1 쪽에 더해진다([add and remove](#add-and-remove)). fraction을
 받는 root의 kid들이 하나의 fraction을 가지거나 kid i가 px 크기를 가지면, fraction을 받는
@@ -409,6 +419,18 @@ grid.boundaryRange("x", 1);            // [min, max] px, 무언가 최소 크기
 grid.moveBoundary("x", 1, 260);        // px
 grid.centerBoundary("x", 1);
 ```
+
+경계의 stretch 는 그 선에서 끝나는 카드와 그 선에서 시작하는 카드가 함께 덮는, 다른 축의
+cell 들이 이어진 구간이다. 그 선을 가로지르는 카드는 구간을 끊는다. `dividers()` 는 stretch
+마다 잡는 영역 `{key, axis, line, x, y, w, h}` 하나를 준다. key 는 축, 선, stretch 가
+시작하는 다른 축의 선으로 된 `<axis>:<line>:<from>` 이고, x 가 y 보다 먼저, 각 축은 선의
+순서대로 온다. 그 두께는 `gap` 과 `grabSize` 중 큰 쪽이고, 선의 위치를 가운데에 두며,
+stretch 시작의 카드 가장자리에서 끝의 카드 가장자리까지 뻗는다. `rules()` 는 각 축의 첫
+선과 마지막 선 사이의 선마다 판 전체를 가로지르는 `virtual: true` 의 rule `v<axis>:<line>`
+하나를 주고, 이어서 stretch 마다 `virtual: false` 의 rule `s<axis>:<line>:<from>` 하나를
+준다. rule 은 `{key, axis, line, virtual, x, y, w, h}` 이고 두께가 1 px 이며 선의 위치보다
+0.5 px 앞에서 시작한다. stretch 의 rule 은 시작의 카드 가장자리보다 통로의 절반 앞에서 끝의
+카드 가장자리보다 통로의 절반 뒤까지, 판 안에서 뻗는다.
 
 ## Cuts
 
@@ -605,8 +627,17 @@ grid.zoneAt(x, y, { headerPx: 34, footerPx: 24, edge: 0.25, centreOnly: dragging
 
 `centre` 는 카드 자체를 뜻한다. 방향은 그 옆의 새 자리를 뜻한다. `headerPx` 와
 `footerPx` 는 제외되므로 크롬 위의 점은 방향이 아니라 카드를 반환한다. `edge` 는 각
-가장자리가 차지하는 몫이며 px 가 아니라 몸통의 비율이다. 기본값은 `0.25` 이고
-`0..0.5` 밖의 값은 다른 옵션과 같이 거절된다.
+가장자리가 차지하는 몫이며 px 가 아니라 몸통의 비율이다. 기본값은 `0.25` 이고,
+`0..0.5` 안의 유한한 수가 아닌 값은 다른 곳에서 범위 밖의 옵션이 기본값을 유지하듯
+`0.25` 로 센다([옵션](#옵션)).
+
+카드는 `cards` 가운데 사각형이 가장자리를 포함해 그 점을 담는 첫 카드이고, 어느 카드
+아래에도 없는 점이나 유한하지 않은 좌표는 `null` 을 준다. 0 이상의 유한한 수가 아닌
+`headerPx` 나 `footerPx` 는 0 으로 센다. 몸통은 사각형에서 위의 header 와 아래의 footer 를
+뺀 것이다. 몸통 밖의 점, 너비나 높이가 없는 몸통, `centreOnly` 가 가리키는 카드의 모든
+점은 `centre` 를 준다. 그 밖에는 점을 각 축에서 몸통의 비율로 잰다. 모든 변에서 `edge`
+보다 멀면 `centre` 이고, 아니면 그 비율로 가장 가까운 변이며, 두 변이 같이 가까우면 left,
+right, top, bottom 순서로 앞의 것이다.
 
 ## 외곽선
 
@@ -655,6 +686,10 @@ share를 받지 않는다. fixed 카드를 담은 cut이나 box는 다른 kid처
 | `frames` | `"corridor"` | box의 프레임이 왼쪽, 오른쪽, 아래쪽에서 차지하는 것 (R5). `"none"` 이면 아무것도 차지하지 않는다. |
 | `snapDistance` | `7` | 얼마나 가까워야 하는지, px. |
 | `width`, `height` | `0` | 판의 크기. `resize(w, h)` 가 갱신하며 뷰가 대신 해 준다. |
+
+0 이상의 유한한 수가 아닌 숫자 옵션과 `"merge"` 나 `"off"` 가 아닌 `snap` 은 받지 않는다.
+생성자는 기본값을 유지하고 setter 는 앞서 설정된 값을 유지한다. `frames` 만 frame mode 가
+아닌 값에 대해 throw 한다 (R5).
 
 ## API
 

@@ -429,6 +429,19 @@ always holds the position the boundary stands at. A move that would leave a card
 with no area, as `the minimum: 0` allows, changes nothing. `boundaryRange` bounds a
 drag; it does not list where the drag can stop.
 
+`moveBoundary` holds the px it is given within `boundaryRange`. With `snap` at
+`"merge"` and `allowSnap` not `false`, it then takes the position of the line
+before the boundary, and then of the line after it, where that line stands inside
+the range and nearer than `snapDistance`, so a seam that nearly meets a
+neighbouring line lands on it. A position within a billionth of a px of where the
+boundary stands changes nothing. `centerBoundary` moves the boundary without snap
+to where the nearest card ending on its line and the nearest card starting on it
+are drawn the same size. A line that is no boundary, the first and the last line
+of an axis among them, gives `boundaryRange` `[0, 0]`; `moveBoundary` and
+`centerBoundary` of such a line, and `moveBoundary` to a px that is not finite,
+change nothing and return `boundaryPos` of the line, which is `0` for a line the
+axis does not hold.
+
 The same rule settles a card that appears or disappears. A card inserted at the
 boundary between kids i and i+1 of the root is added beside kid i toward kid
 i+1 ([add and remove](#add-and-remove)): when the kids of the root that take a
@@ -460,6 +473,21 @@ grid.boundaryRange("x", 1);            // [min, max] px, before something hits t
 grid.moveBoundary("x", 1, 260);        // px
 grid.centerBoundary("x", 1);
 ```
+
+A stretch of a boundary is a run of the cells of the other axis that both a card
+ending on its line and a card starting on it cover; a card that crosses the line
+breaks the run. `dividers()` gives one grab area `{key, axis, line, x, y, w, h}`
+for each stretch, keyed `<axis>:<line>:<from>` by the axis, the line and the line
+of the other axis that the stretch starts at, x before y and each in the order of
+its lines. It is as thick as the larger of `gap` and `grabSize`, centred on the
+position of the line, and runs from the edge of the cards at the start of the
+stretch to their edge at its end. `rules()` gives, for each axis and each line
+between its first and its last, a rule `v<axis>:<line>` with `virtual: true`
+across the whole plane, followed by one rule `s<axis>:<line>:<from>` with
+`virtual: false` for each stretch. A rule is `{key, axis, line, virtual, x, y, w,
+h}`, 1 px thick and starting 0.5 px before the position of its line; a stretch
+rule runs from half a corridor before the edge of the cards at its start to half
+a corridor past their edge at its end, held inside the plane.
 
 ## Cuts
 
@@ -685,8 +713,19 @@ grid.zoneAt(x, y, { headerPx: 34, footerPx: 24, edge: 0.25, centreOnly: dragging
 `centre` means the card itself. A side means a new place beside it.
 `headerPx` and `footerPx` are excluded, so a point on the chrome returns the
 card, not a side. `edge` is how much of the body each edge claims, as a fraction
-of it rather than px; it defaults to `0.25` and a value outside `0..0.5` is
-refused, as an option out of range is everywhere else.
+of it rather than px; it defaults to `0.25`, and a value that is not a finite
+number in `0..0.5` counts as `0.25`, as an option out of range keeps its default
+everywhere else ([options](#options)).
+
+The card is the first card of `cards` whose rectangle holds the point, its edges
+included, and a point under no card, or a coordinate that is not finite, gives
+`null`. A `headerPx` or `footerPx` that is not a finite number from 0 counts as 0.
+The body is the rectangle less the header at its top and the footer at its
+bottom. A point outside the body, a body with no width or height, and every point
+of the card that `centreOnly` names give `centre`. Otherwise the point is measured
+as a fraction of the body on each axis: farther than `edge` from every side it is
+`centre`, and else it is the side it is nearest by that fraction, left before
+right before top before bottom where two are equally near.
 
 ## The outline
 
@@ -738,6 +777,11 @@ first.
 | `frames` | `"corridor"` | What the frame of a box takes on its left, right and bottom side (R5). `"none"`: nothing. |
 | `snapDistance` | `7` | How close it must come, px. |
 | `width`, `height` | `0` | Plane size. `resize(w, h)` updates it; the view does this for you. |
+
+A number option that is not a finite number from 0, and a `snap` that is not
+`"merge"` or `"off"`, is not taken: the constructor keeps the default, and a
+setter keeps the value set before. `frames` alone throws for a value that is no
+frame mode (R5).
 
 ## API
 
