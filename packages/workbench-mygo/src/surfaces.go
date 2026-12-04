@@ -75,6 +75,13 @@ type installedUnit struct {
 	Activity []string
 	// Dialogs holds the declaration of each dialog that the plugin declares (docs/spec/plugins.md#dialogs).
 	Dialogs map[string]dialogDeclaration
+	// Service is the service that the plugin declares, and nil for a plugin without one (docs/spec/plugins.md#services).
+	Service *serviceDeclaration
+}
+
+// serviceDeclaration is the declaration service of plugin.json: the page of the view without presentation.
+type serviceDeclaration struct {
+	Page string `json:"page"`
 }
 
 // dialogDeclaration is the declaration of a dialog: its page and the regions of its composition, nil without regions.
@@ -117,6 +124,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 				Settings     json.RawMessage              `json:"settings"`
 				Data         map[string]dataDeclaration   `json:"data"`
 				Dialogs      map[string]dialogDeclaration `json:"dialogs"`
+				Service      *serviceDeclaration          `json:"service"`
 			} `json:"manifest"`
 		} `json:"plugins"`
 	}
@@ -141,6 +149,7 @@ func readSurfaceUnits(document []byte) (map[string]*installedUnit, error) {
 		unit.Sessions = plugin.Manifest.Sessions
 		unit.Programs = plugin.Manifest.Programs
 		unit.Accounts = plugin.Manifest.Accounts
+		unit.Service = plugin.Manifest.Service
 		for name, dialog := range plugin.Manifest.Dialogs {
 			if unit.Dialogs == nil {
 				unit.Dialogs = map[string]dialogDeclaration{}
@@ -221,6 +230,8 @@ type heldSurface struct {
 	section *sectionStart
 	// dialog is the start value of a dialog surface, and nil for the surface of a tab or a section (docs/spec/plugins.md#dialogs).
 	dialog *dialogStart
+	// service tells that the surface is the service of its plugin, which no frame seats (docs/spec/plugins.md#services).
+	service bool
 	// unload is the declaration of unload of a section surface.
 	unload *surfaceUnload
 	// declared tells that the host took its composition, and hosted that a placement that held it finished, so the host holds its

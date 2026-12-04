@@ -670,6 +670,9 @@ type Shell struct {
 	windowSidebars map[string]layout.WindowSidebar
 
 	units map[string]*installedUnit
+	// serving tells that the start decided the first screen of the window, from which the window holds the service of each loaded
+	// plugin that declares one (docs/spec/plugins.md#services).
+	serving bool
 	// activity follows the statuses that declare activity on the surface of each tab of the window (docs/spec/activity.md).
 	activity *ActivityFollow
 	// projectRecord is the record of the project activities of the application that the host sent last, revision -1 before the first
@@ -1009,6 +1012,7 @@ func (s *Shell) Start() {
 			}
 			s.openTabs(func() {
 				s.showRequested(func() {
+					s.serving = true
 					s.options.FirstScreen()
 					// The start reads keep one order in every run: the theme (surfaces) answers, then the notice entries are read, which the first draw
 					// does not wait for, and the ready report follows their answers (docs/spec/notifications.md#notice-center).
@@ -1366,6 +1370,7 @@ func (s *Shell) View(c *ui.Context) {
 	s.forgetUnseated()
 	s.observeSections()
 	s.holdHiddenTabs()
+	s.holdServices()
 	s.followKeyboard(true)
 	s.placeSurfaces()
 	s.followKeyboard(false)

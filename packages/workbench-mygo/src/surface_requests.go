@@ -68,8 +68,8 @@ type surfaceObserver struct {
 	name   string
 	wanted *string
 	exact  bool
-	// sections is the plugin whose section surface the observer follows while no tab surface registered its status, for a view of
-	// another plugin (docs/spec/exposure.md#choosing-a-surface); empty for every other observer.
+	// sections is the plugin whose section surface the observer follows while neither the service nor a tab surface registered its
+	// status, for a view of another plugin (docs/spec/exposure.md#choosing-a-surface); empty for every other observer.
 	sections string
 	fn       func(value any)
 	placed   bool
@@ -119,6 +119,18 @@ func sectionSurface(surface string) bool { return strings.Contains(surface, "/")
 func (r *Registry) sectionOf(owners []string, owner string) string {
 	for _, candidate := range owners {
 		if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// serviceOf returns the service of the plugin owner among owners, the surfaces that hold the registration of an entry, or "" when the
+// service did not register it: the service answers a request without a surface for a name of its plugin first
+// (docs/spec/exposure.md#choosing-a-surface). The plugin link gives a service that the window no longer holds no plugin.
+func (r *Registry) serviceOf(owners []string, owner string) string {
+	for _, candidate := range owners {
+		if serviceSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
 			return candidate
 		}
 	}
@@ -260,7 +272,8 @@ func (r *Registry) ownersOf(kind, name string) []string {
 }
 
 // pick returns the surface that receives a request among the surfaces that registered the entry: the surface that the request
-// names, the first preferred surface, or the surface registered last. A section answers only a request that names it.
+// names, the service of the owner of the entry, the first preferred surface, or the surface registered last. A section answers only a
+// request that names it.
 func (r *Registry) pick(kind, name string, requested json.RawMessage) (string, error) {
 	owners := r.ownersOf(kind, name)
 	links := r.surfaces.links
@@ -276,6 +289,9 @@ func (r *Registry) pick(kind, name string, requested json.RawMessage) (string, e
 			return "", Refuse(Unregistered, "tab %s is unloaded", *surface)
 		}
 		return "", Refuse(Unregistered, "surface %s has not registered %s %s", *surface, kind, name)
+	}
+	if service := r.serviceOf(owners, ownerOf(name)); service != "" {
+		return service, nil
 	}
 	choices := slices.DeleteFunc(owners, sectionSurface)
 	if len(choices) == 0 {
@@ -477,7 +493,7 @@ func (r *Registry) Observe(name string, wanted *string, exact bool, fn func(valu
 }
 
 // ObserveOther follows the status name without a surface for a view of another plugin than owner, the owner of the name: it follows
-// the surface that Observe chooses, and a section surface of owner while no tab surface registered the status
+// the surface that Observe chooses, and a section surface of owner while neither the service nor a tab surface registered the status
 // (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) ObserveOther(name, owner string, fn func(value any)) (stop func()) {
 	observer := &surfaceObserver{name: name, sections: owner, fn: fn}
@@ -517,10 +533,10 @@ func (r *Registry) start(observer *surfaceObserver) observationEnds {
 	return observationEnds{stop: end(true), leave: end(false)}
 }
 
-// target returns the surface that an observer follows among the surfaces that registered its status. A surface that the window no
-// longer holds, a closed tab or a section that a frame left out, keeps its registrations until the host ends its view, and the
-// plugin link gives it no plugin, so the choice skips it: a registration change in that time chooses again
-// (docs/spec/exposure.md#choosing-a-surface).
+// target returns the surface that an observer follows among the surfaces that registered its status: the surface that it wants, the
+// service of the owner of the status, then a tab surface. A surface that the window no longer holds, a closed tab or a section that
+// a frame left out, keeps its registrations until the host ends its view, and the plugin link gives it no plugin, so the choice skips
+// it: a registration change in that time chooses again (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) target(observer *surfaceObserver) *string {
 	owners := r.ownersOf("status", observer.name)
 	held := func(surface string) bool { return r.surfaces.links.Plugin(surface) != "" }
@@ -532,6 +548,9 @@ func (r *Registry) target(observer *surfaceObserver) *string {
 	}
 	if observer.exact {
 		return nil
+	}
+	if service := r.serviceOf(owners, ownerOf(observer.name)); service != "" {
+		return &service
 	}
 	choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })
 	if len(choices) == 0 {
@@ -677,8 +696,9 @@ func (r *Registry) RunOn(name string, params json.RawMessage, surface string, an
 }
 
 // RunOwned runs a command that a surface of the plugin owner registered: on surface when the caller names one, otherwise on caller,
-// the surface of the calling view, when it registered the command, otherwise on the preferred tab surface of the owner
-// (docs/spec/native-surfaces.md#view-surfaces, view calls). An empty surface or caller names none.
+// the surface of the calling view, when it registered the command, otherwise on the service of the owner when it registered the
+// command, otherwise on the preferred tab surface of the owner (docs/spec/native-surfaces.md#view-surfaces, view calls,
+// docs/spec/exposure.md#choosing-a-surface). An empty surface or caller names none.
 func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, surface, caller string, answer func(result any, err error)) {
 	owners := r.ownersOf("command", name)
 	links := r.surfaces.links
@@ -694,6 +714,8 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 		chosen = surface
 	case caller != "" && held(caller):
 		chosen = caller
+	case r.serviceOf(owners, owner) != "":
+		chosen = r.serviceOf(owners, owner)
 	default:
 		choices := slices.DeleteFunc(slices.Clone(owners), func(candidate string) bool { return sectionSurface(candidate) || !held(candidate) })
 		for _, candidate := range links.Preferred() {
@@ -706,7 +728,7 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 			chosen = choices[len(choices)-1]
 		}
 		// A view of another plugin, a dependent or a plugin whose category setting names owner, reaches a section surface of owner when
-		// no tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
+		// neither the service nor a tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
 		if chosen == "" && caller != "" && links.Plugin(caller) != owner {
 			chosen = r.sectionOf(owners, owner)
 		}

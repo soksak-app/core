@@ -153,6 +153,8 @@ func (h *surfaceHost) keyboardTarget() (*string, bool) {
 
 func (h *surfaceHost) surfaceTable() map[string]workbench.HostCall {
 	table := h.table()
+	// The host restarts the view of a surface; a test that follows the restarts serves the call in extra.
+	table["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
 	for name, call := range h.extra {
 		table[name] = call
 	}

@@ -438,6 +438,7 @@ func (s *Shell) register() {
 		return s.selectTab(value.Tab)
 	})
 	s.registerTabReload()
+	s.registerServiceReload()
 	command(s, "core.tab.close", func(value tabParam) (any, error) {
 		if err := s.requirePlane(); err != nil {
 			return nil, err

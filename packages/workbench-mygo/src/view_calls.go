@@ -386,11 +386,23 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		}
 		return value, nil
 	}
+	// A service presents nothing, so the calls that present are refused to it (docs/spec/plugins.md#services).
+	service := s.isService(call.Surface)
+	if service {
+		if err := serviceRefusal(call.Command); err != nil {
+			return err
+		}
+	}
 	if strings.HasPrefix(call.Command, "document.") || strings.HasPrefix(call.Command, "image.") {
 		return s.runRegion(call, answer)
 	}
 	switch call.Command {
 	case "composition.declaration":
+		// The view of a service has the composition of the service, a view without regions and overlays.
+		if service {
+			answer(map[string]any{"kind": "view", "regions": []json.RawMessage{}, "overlays": []string{}}, nil)
+			return nil
+		}
 		// The view of a dialog has the composition of its dialog, with the regions that the dialog declares and no overlays, not the one
 		// of the tab surface of its plugin (docs/spec/plugins.md#dialogs).
 		if s.dialog != nil && s.dialog.id() == call.Surface {
@@ -1296,6 +1308,10 @@ func (s *Shell) runNativeCall(call viewCallEvent, view *viewState, unit *install
 		if kind == "command" && !surfaceNames[name] {
 			return fmt.Errorf("view call %s: command %s is registered through runtime.command.register", fields.Name, name)
 		}
+		// A service presents nothing, so it has no element (docs/spec/plugins.md#services).
+		if kind == "element" && s.isService(call.Surface) {
+			return fmt.Errorf("view call %s element %s is not served to a service", fields.Name, name)
+		}
 		// The registry applies the registration, then the host records it, as the page does.
 		if err := s.registry.Registered(SurfaceRegistered{Surface: call.Surface, Kind: kind, Name: name}); err != nil {
 			return err
@@ -1444,6 +1460,10 @@ func (s *Shell) viewStopped(data []any) {
 	// The host sends view-stopped for a view that stopped its restarts and for a page that failed before its first call; a page that
 	// failed after a call keeps its surface (docs/spec/native-surfaces.md#view-surfaces).
 	s.surfaces.failed[event.Surface] = event.Reason
+	// A service has no seat that shows the reason, so the error display shows it at service <plugin> (docs/spec/plugins.md#services).
+	if held := s.surfaces.held[event.Surface]; held != nil && held.service {
+		s.errors.Show(serviceErrorPlace(held.tab.Plugin), event.Reason, "")
+	}
 	// A dialog whose view stopped its restarts is removed, and its open call fails (docs/spec/plugins.md#dialogs).
 	if s.dialog != nil && s.dialog.id() == event.Surface {
 		s.failDialog(event.Reason)

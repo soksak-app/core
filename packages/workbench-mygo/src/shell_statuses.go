@@ -482,6 +482,12 @@ func (s *Shell) surfacesState() ([]any, error) {
 			entry.Kind = "dialog"
 			entry.Dialog = held.dialog
 		}
+		if held.service {
+			// A service is never seated, so it is listed hidden and without dimming (docs/spec/plugins.md#services).
+			entry.Composition = optionalText("view")
+			entry.Kind = "service"
+			entry.Dim = false
+		}
 		status = append(status, entry)
 	}
 	for _, row := range s.unloadedSections() {
