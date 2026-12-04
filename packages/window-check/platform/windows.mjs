@@ -3,7 +3,7 @@
 // (docs/spec/installation.md#application-forms), which the file explorer of Windows opens without another program, and which holds
 // the executable of the application and `sok.exe`.
 import { createWriteStream, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join } from "node:path/win32";
 import { pipeline } from "node:stream/promises";
 import yauzl from "yauzl";
 

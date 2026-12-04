@@ -1,6 +1,6 @@
 // The macOS implementation of the platform operations of platform/platform.mjs. The selector loads this module only when an operation runs
 // for the platform `darwin`. The published application zip holds the bundle `soksak.app` (docs/spec/hosts.md).
-import { join } from "node:path";
+import { join } from "node:path/posix";
 
 /** The extension of the release file of an application: the zip of the bundle. */
 export function releaseExtension() {

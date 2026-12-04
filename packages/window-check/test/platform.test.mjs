@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import test from "node:test";
 
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, PlatformOperationNotImplemented, quitKeys,
@@ -63,9 +62,9 @@ test("on Linux the run waits for a lock with flock", async () => {
 test("on Windows the application of an extracted zip is its folder soksak, which holds the application and sok as executables with .exe", async () => {
   const platform = "win32";
   assert.equal(await releaseExtension({ platform }), "zip");
-  assert.equal(await applicationBundle(join("c", "0.0.41", "mygo"), { platform }), join("c", "0.0.41", "mygo", "soksak"));
-  assert.deepEqual(await applicationExecutables(join("c", "soksak"), "tauriv2", { platform }),
-    { application: join("c", "soksak", "sok-tauriv2.exe"), sok: join("c", "soksak", "sok.exe") });
+  assert.equal(await applicationBundle("C:\\c\\0.0.41\\mygo", { platform }), "C:\\c\\0.0.41\\mygo\\soksak");
+  assert.deepEqual(await applicationExecutables("C:\\c\\soksak", "tauriv2", { platform }),
+    { application: "C:\\c\\soksak\\sok-tauriv2.exe", sok: "C:\\c\\soksak\\sok.exe" });
   assert.deepEqual(await quitKeys({ platform }), { menu: "cmd+q", key: { key: "q", text: "q", modifiers: ["control"] } });
 });
 

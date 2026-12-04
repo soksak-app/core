@@ -2,7 +2,7 @@
 // for the platform `linux`. The release of a Linux application is the gzip tar of the application folder `soksak/`
 // (docs/spec/installation.md#application-forms), which holds the executable of the application and `sok`.
 import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join } from "node:path/posix";
 import { extract, list } from "tar";
 
 /** The extension of the release file of an application: the gzip tar. */
