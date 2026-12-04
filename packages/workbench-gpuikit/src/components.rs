@@ -6,8 +6,8 @@
 use std::{borrow::Cow, sync::OnceLock};
 
 use gpui_kit::{
-    App, AssetSource, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled, Window, img, px,
-    svg,
+    App, AssetSource, ElementId, IntoElement, Pixels, RenderOnce, Rgba, SharedString, Styled,
+    Window, img, px, svg,
 };
 use serde_json::{Map, Value};
 
@@ -280,6 +280,29 @@ impl FrameLook {
     pub fn radius_small(&self) -> Pixels {
         px((f32::from(self.palette.r) * declared().number("r-xs-ratio")).round())
     }
+}
+
+/// hovered returns whether the pointer stood on the element id in the last frame and the listener that keeps it: a component whose
+/// children change with the hover, such as the color of an icon, reads it while it draws.
+pub fn hovered(
+    id: impl Into<ElementId>,
+    window: &mut Window,
+    cx: &mut App,
+) -> (
+    bool,
+    impl Fn(&bool, &mut Window, &mut App) + Clone + 'static,
+) {
+    let state = window.use_keyed_state(id, cx, |_, _| false);
+    let now = *state.read(cx);
+    let listener = move |hovered: &bool, _: &mut Window, cx: &mut App| {
+        state.update(cx, |state, cx| {
+            if *state != *hovered {
+                *state = *hovered;
+                cx.notify();
+            }
+        })
+    };
+    (now, listener)
 }
 
 /// transparent returns the color `transparent` of CSS.
