@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-80: Linux에서 view를 가진 surface는 keyboard를 그 view에 주고, view에서의 keyboard 이동은 더 이상 modal web view에서의 이동으로 거부되지 않는다.
 - F1798-73: Go host는 Rust host와 같이 Linux 통합 test에서 실제 창을 녹화하고 새 창을 hold한다.
 - F1798-11-7: Linux에서 Rust host는 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal을 platform interface로 구현한다.
 - F1798-11-7: Rust host library가 Windows용으로 컴파일된다. 파일의 permission bit, program이 시작하는 이름, process를 끝낸 signal은 platform interface의 method다.
