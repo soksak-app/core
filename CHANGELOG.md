@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-86: On Linux a press or a release that does not arrive in its web view writes its reason to the application log.
 - F1798-111: The Linux focus test of the gpuikit container window passes the Rust format check.
 - F1798-11-10: The program lookup of a run fails with the error of the platform when it cannot test a candidate of the PATH, instead of reporting that no program was found.
 - F1798-82: The host file check reports the pair findings on every system before the main-thread audit, and the host file table lists the Linux files of the host pairs.

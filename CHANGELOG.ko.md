@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
 - F1798-111: gpuikit container window의 Linux focus test가 Rust format 검사를 통과한다.
 - F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
 - F1798-82: host file 검사가 모든 system에서 main-thread audit 전에 pair finding을 보고하고, host file 표가 host pair의 Linux file을 나열한다.
