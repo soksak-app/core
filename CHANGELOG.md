@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-33: The native test interface of the Go host tests exists on Linux.
+- F1798-35: The platform file check rejects test file names of one system.
 - F1798-47: The Linux library observes the screen and keymap once GDK opens the display.
 - F1798-49: The still reader accepts a failed still that was never requested.
 - F1798-50: The specifications state the still clock of each system.
