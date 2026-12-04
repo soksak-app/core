@@ -98,14 +98,17 @@ pub use main_thread_targets as view_binary;
 pub use main_thread_targets as window_close_layout;
 
 /// The child whose crash exception port the host test library services (tests/fatal_exception_test.rs,
-/// tests/fatal_signal_test.rs). Windows takes it from its unsupported module.
+/// tests/fatal_signal_test.rs). Linux and Windows take it from their unsupported modules.
 #[cfg(target_os = "macos")]
 #[path = "darwin/crash_child.rs"]
 pub mod crash_child;
 
 #[cfg(target_os = "linux")]
-#[path = "linux/crash_child.rs"]
-pub mod crash_child;
+#[path = "linux/unsupported.rs"]
+mod unsupported;
+
+#[cfg(target_os = "linux")]
+pub use unsupported::crash_child;
 
 /// The same main-thread targets on Windows, which hold no test.
 #[cfg(windows)]
