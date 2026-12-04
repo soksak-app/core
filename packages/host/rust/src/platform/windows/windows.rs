@@ -1,6 +1,6 @@
 //! The Windows implementation.
 //!
-//! It implements directory identification, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
+//! It implements directory identification, the files and directories of the current user only, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
 //! "not implemented on windows" error from unsupported.
 
 use std::fs::Metadata;
@@ -45,6 +45,8 @@ mod input;
 mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
 mod mouse_watch_windows;
+#[path = "private_files.rs"]
+mod private_files;
 #[path = "show_windows.rs"]
 mod show_windows;
 #[path = "termination.rs"]
@@ -937,22 +939,22 @@ impl Platform for Windows {
     }
 
     fn create_private_directories(&self, path: &Path) -> Result<(), String> {
-        unsupported::create_private_directories(path)
+        private_files::create_private_directories(path)
     }
     fn append_private_file(&self, path: &Path) -> Result<std::fs::File, String> {
-        unsupported::append_private_file(path)
+        private_files::append_private_file(path)
     }
     fn create_private_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
-        unsupported::create_private_file(path)
+        private_files::create_private_file(path)
     }
     fn open_private_file(&self, path: &Path) -> std::io::Result<std::fs::File> {
-        unsupported::open_private_file(path)
+        private_files::open_private_file(path)
     }
     fn is_named_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String> {
-        unsupported::is_named_file(file, path)
+        private_files::is_named_file(file, path)
     }
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String> {
-        unsupported::write_private_file(path, data)
+        private_files::write_private_file(path, data)
     }
     fn private_file_options(&self) -> std::fs::OpenOptions {
         // The access of a new file comes from its folder.
@@ -975,7 +977,7 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn private_directory(&self, path: &Path) -> Result<(), String> {
-        unsupported::private_directory(path)
+        private_files::private_directory(path)
     }
 
     fn endpoint_listen(&self, directory: &Path, name: &str) -> Result<Box<dyn Listener>, String> {
@@ -985,7 +987,7 @@ impl Platform for Windows {
         unsupported::connect_service(address)
     }
     fn secure_service_directory(&self, path: &Path) -> Result<(), String> {
-        unsupported::secure_service_directory(path)
+        private_files::secure_service_directory(path)
     }
     fn process_entry(&self, pid: u32) -> Result<Option<super::ProcessEntry>, String> {
         endpoint::process_entry(pid)

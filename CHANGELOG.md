@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-6: On Windows the Go and Rust hosts create their private files and directories with a protected access list that allows the current user alone, keep the access of an existing one, and refuse a checked private directory of another owner or with an entry for another user.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
 - F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.

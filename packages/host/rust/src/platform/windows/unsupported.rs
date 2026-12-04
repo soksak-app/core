@@ -691,17 +691,8 @@ pub fn screens() -> Result<Value, String> {
     missing("display list")
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn private_directory(_path: &std::path::Path) -> Result<(), String> {
-    missing("private directory")
-}
-
 pub fn connect_service(_address: &str) -> Result<Box<dyn PersistentStream>, String> {
     missing("persistent sidecar transport")
-}
-
-pub fn secure_service_directory(_path: &Path) -> Result<(), String> {
-    missing("persistent sidecar service directory")
 }
 
 pub fn create_image(
@@ -769,30 +760,6 @@ pub fn new_session(_command: &mut std::process::Command) -> Result<(), String> {
 
 pub fn exit_status(_status: std::process::ExitStatus) -> Result<String, String> {
     missing("process exit status")
-}
-
-pub fn create_private_directories(_path: &std::path::Path) -> Result<(), String> {
-    missing("private directory creation")
-}
-
-pub fn append_private_file(_path: &std::path::Path) -> Result<std::fs::File, String> {
-    missing("private file creation")
-}
-
-pub fn create_private_file(_path: &std::path::Path) -> std::io::Result<std::fs::File> {
-    missing("new private file creation").map_err(std::io::Error::other)
-}
-
-pub fn open_private_file(_path: &std::path::Path) -> std::io::Result<std::fs::File> {
-    missing("existing private file opening").map_err(std::io::Error::other)
-}
-
-pub fn is_named_file(_file: &std::fs::File, _path: &std::path::Path) -> Result<bool, String> {
-    missing("file identity")
-}
-
-pub fn write_private_file(_path: &std::path::Path, _data: &[u8]) -> Result<(), String> {
-    missing("private file writing")
 }
 
 #[cfg(feature = "diagnostics")]
