@@ -13,7 +13,7 @@ use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
 use gtk::glib::object::ObjectType as _;
-use gtk::prelude::{BinExt as _, Cast as _, ObjectExt as _, WidgetExt as _, WidgetExtManual as _};
+use gtk::prelude::{Cast as _, ObjectExt as _, WidgetExt as _};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
 use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
@@ -122,9 +122,9 @@ pub fn application() -> Result<gpui::Application, String> {
     Ok(gpui::platform::linux(gpui::WindowingModes::X11))
 }
 
-/// The GtkWindow that holds the WebKitWebView of view. wry wraps the container X window of a child web view, a child window of
-/// the GPUI window, in a GtkWindow whose GdkWindow is that container (`create_gtk_window` in `src/webkitgtk/mod.rs`), so the
-/// web view has a GTK top level as in a window of the other hosts.
+/// The GtkWindow that holds the WebKitWebView of view. wry gives a child web view a GtkWindow whose own `GdkWindow` is the
+/// container, reparented into the X window of the GPUI window (`new_x11` in `src/webkitgtk/mod.rs`), so the web view has a
+/// GTK top level as in a window of the other hosts.
 fn gtk_window(view: &WebView) -> Result<gtk::Window, String> {
     view.webview()
         .toplevel()
@@ -276,13 +276,8 @@ fn window_changed(window: u32, event: &WindowEvent) {
 
 /// Closes a web view of the host and frees it.
 ///
-/// wry destroys the container X window of a child web view through Xlib when it drops the web view (`X11Data` in
-/// `src/webkitgtk/mod.rs`), and GDK then reads the DestroyNotify of each `GdkWindow` of the widgets in the container as a
-/// destruction that it did not make and warns `GdkWindow <id> unexpectedly destroyed`. The adapter therefore destroys the
-/// widgets of the `GtkWindow` of the container through GTK first, which destroys their `GdkWindow`s itself, so the X window
-/// that wry destroys holds no `GdkWindow` of GDK. The `GtkWindow` itself stays undestroyed: its destruction would destroy its
-/// foreign `GdkWindow`, and wry unregisters the `GtkWindow` from that `GdkWindow` at the drop, which GTK refuses with an
-/// assertion that ends the process once the `GdkWindow` is destroyed.
+/// The drop of the wry web view destroys its `GtkWindow`, which owns the `GdkWindow` of the container, so GTK destroys the
+/// widgets, the `GdkWindow`s and the container X window itself, and the X window of the GPUI window stays as it was.
 fn close_webview(view: *mut WebView) {
     placements().remove(&(view as usize));
     // SAFETY: view is a web view that build_webview boxed, and its caller gives it up here.
@@ -291,10 +286,6 @@ fn close_webview(view: *mut WebView) {
         Ok(window) => {
             if let Err(error) = menu::remove_window(&window) {
                 soksak_host::application_log::log_error("web view close", error);
-            }
-            if let Some(content) = window.child() {
-                // SAFETY: the content of the window belongs to the web view that closes, and no other part holds it.
-                unsafe { content.destroy() };
             }
         }
         Err(error) => soksak_host::application_log::log_error("web view close", error),

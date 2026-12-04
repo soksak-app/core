@@ -467,6 +467,139 @@ fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(
     })
 }
 
+// A GtkWindow freezes the frame clock of its GdkWindow when it asks for a size that its GdkWindow does not have, at its show and
+// at each later layout of its widgets, and GDK gives no frame clock to a foreign GdkWindow, the wrapper of an X window that GDK
+// did not create. So the container of a child web view is a GdkWindow with a frame clock, and GDK logs no critical message when
+// the web view is created and its widgets ask for a size larger than its container.
+// contract: gpuikit.platform.linux-child-web-view-shows-without-gdk-critical
+#[cfg(target_os = "linux")]
+fn a_child_web_view_shows_without_a_gdk_critical_message() -> Result<(), String> {
+    use gtk::glib;
+    use gtk::prelude::*;
+    use std::sync::{Arc, Mutex, PoisonError};
+    use wry::WebViewExtUnix as _;
+
+    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
+    let sink = Arc::clone(&messages);
+    let handler = glib::log_set_handler(
+        Some("Gdk"),
+        glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
+        false,
+        false,
+        move |_, level, message| {
+            // default: a poisoned lock still holds the list, which the test reads after the web view.
+            sink.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(format!("{level:?}: {message}"));
+        },
+    );
+    let ran = with_child_web_view(|view| {
+        let window = view
+            .webview()
+            .toplevel()
+            .ok_or("the web view is in no window")?;
+        let gdk_window = window
+            .window()
+            .ok_or("the GtkWindow of the container has no GdkWindow")?;
+        // The web view asks for a size larger than its container, so the GtkWindow asks its GdkWindow for a new size.
+        view.webview()
+            .set_size_request(VIEW.0 as i32 * 2, VIEW.1 as i32 * 2);
+        window
+            .downcast_ref::<gtk::Window>()
+            .ok_or("the top level widget of the web view is not a window")?
+            .check_resize();
+        if gdk_window.frame_clock().is_none() {
+            return Err(
+                "the GdkWindow of the container of the child web view has no frame clock"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    });
+    glib::log_remove_handler(Some("Gdk"), handler);
+    // default: a poisoned lock still holds the list.
+    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
+    if !messages.is_empty() {
+        return Err(format!("GDK logged {messages:?} for the child web view"));
+    }
+    ran
+}
+
+// The GtkWindow that wry made for the container of a child web view owns the X window of the container, so the drop of the web
+// view destroys the GtkWindow through GTK, which destroys that X window, and no GtkWindow stays for a closed web view.
+// contract: gpuikit.platform.linux-closed-child-web-view-frees-its-gtk-window
+#[cfg(target_os = "linux")]
+fn a_closed_child_web_view_frees_its_gtk_window() -> Result<(), String> {
+    use gtk::glib;
+    use gtk::prelude::*;
+    use std::sync::{Arc, Mutex, PoisonError};
+    use wry::WebViewExtUnix as _;
+
+    let messages = Arc::new(Mutex::new(Vec::<String>::new()));
+    let handlers: Vec<_> = ["Gdk", "Gtk"]
+        .into_iter()
+        .map(|domain| {
+            let sink = Arc::clone(&messages);
+            let handler = glib::log_set_handler(
+                Some(domain),
+                glib::LogLevels::LEVEL_CRITICAL | glib::LogLevels::LEVEL_WARNING,
+                false,
+                false,
+                move |domain, level, message| {
+                    // default: a poisoned lock still holds the list, which the test reads after the close.
+                    sink.lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .push(format!("{domain:?} {level:?}: {message}"));
+                },
+            );
+            (domain, handler)
+        })
+        .collect();
+    let ran = with_window(|parent| {
+        let toplevels = gtk::Window::list_toplevels().len();
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+        };
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
+            .map_err(|error| format!("child web view: {error}"))?;
+        let window = view
+            .webview()
+            .toplevel()
+            .ok_or("the web view is in no window")?
+            .downcast::<gtk::Window>()
+            .map_err(|_| "the top level widget of the web view is not a window".to_string())?
+            .downgrade();
+        drop(view);
+        let context = glib::MainContext::default();
+        while context.pending() {
+            context.iteration(false);
+        }
+        if window.upgrade().is_some() {
+            return Err("the GtkWindow of the closed child web view still exists".to_string());
+        }
+        let remaining = gtk::Window::list_toplevels().len();
+        if remaining != toplevels {
+            return Err(format!(
+                "{remaining} GtkWindows exist after the close of the child web view, {toplevels} before its creation"
+            ));
+        }
+        Ok(())
+    });
+    for (domain, handler) in handlers {
+        glib::log_remove_handler(Some(domain), handler);
+    }
+    // default: a poisoned lock still holds the list.
+    let messages = messages.lock().unwrap_or_else(PoisonError::into_inner);
+    if !messages.is_empty() {
+        return Err(format!(
+            "GDK and GTK logged {messages:?} for the child web view"
+        ));
+    }
+    ran
+}
+
 // The menu bar sits above the web view in the GtkWindow of the main web view; an item of the host runs its call when it is
 // chosen and when the window receives its key.
 // contract: gpuikit.platform.linux-menu-bar-runs-the-host-items
@@ -874,6 +1007,14 @@ fn main() {
         (
             "the_gtk_window_of_the_container_takes_the_focus_of_its_x_window",
             the_gtk_window_of_the_container_takes_the_focus_of_its_x_window,
+        ),
+        (
+            "a_child_web_view_shows_without_a_gdk_critical_message",
+            a_child_web_view_shows_without_a_gdk_critical_message,
+        ),
+        (
+            "a_closed_child_web_view_frees_its_gtk_window",
+            a_closed_child_web_view_frees_its_gtk_window,
         ),
         (
             "the_menu_bar_of_the_window_runs_the_items_of_the_host",

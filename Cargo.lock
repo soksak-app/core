@@ -10777,7 +10777,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "wry"
 version = "0.58.2"
-source = "git+https://github.com/min-0-max/wry?tag=wry-v0.58.2-soksak.2#b6881a7eeb39e8261ea383075b4f91bb3f25be6f"
+source = "git+https://github.com/min-0-max/wry?tag=wry-v0.58.2-soksak.3#135c613fb00e49ce343ba59820ab75bbc54d1504"
 dependencies = [
  "base64 0.23.1",
  "block2 0.6.2",
