@@ -364,20 +364,12 @@ pub fn settle_state() -> Result<String, String> {
     missing("surface settle state")
 }
 
-pub fn menu_items() -> Result<Value, String> {
-    missing("application menu")
-}
-
 pub fn os_version() -> Result<String, String> {
     missing("operating system version")
 }
 
 pub fn application_active() -> Result<bool, String> {
     missing("application activation state")
-}
-
-pub fn menu_select(_window: Handle, _menu: &str, _title: &str) -> Result<(), String> {
-    missing("application menu")
 }
 
 pub fn main_window() -> Result<Handle, String> {

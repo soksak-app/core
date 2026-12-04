@@ -988,7 +988,7 @@ impl Platform for Windows {
         Ok(dock::items())
     }
     fn menu_items(&self) -> Result<Value, String> {
-        unsupported::menu_items()
+        dock::menu()
     }
     fn preferred_language(&self) -> Result<String, String> {
         dock::preferred_language()
@@ -1000,7 +1000,7 @@ impl Platform for Windows {
         unsupported::application_active()
     }
     fn menu_select(&self, window: Handle, menu: &str, title: &str) -> Result<(), String> {
-        unsupported::menu_select(window, menu, title)
+        dock::menu_select(window, menu, title)
     }
     fn main_window(&self) -> Result<Handle, String> {
         unsupported::main_window()

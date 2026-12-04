@@ -15,12 +15,14 @@
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 
-use ::windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use ::windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use ::windows::Win32::System::Threading::GetCurrentThreadId;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GA_ROOT, GetAncestor, HACCEL, HC_ACTION, MSG, PM_REMOVE, SetWindowsHookExW,
-    TranslateAcceleratorW, WH_GETMESSAGE, WM_KEYDOWN, WM_NULL, WM_SYSKEYDOWN,
+    CallNextHookEx, GA_ROOT, GetAncestor, GetPropW, HACCEL, HC_ACTION, MSG, PM_REMOVE, RemovePropW,
+    SetPropW, SetWindowsHookExW, TranslateAcceleratorW, WH_GETMESSAGE, WM_KEYDOWN, WM_NULL,
+    WM_SYSKEYDOWN,
 };
+use ::windows::core::HSTRING;
 use soksak_host::framework::WindowEvent;
 use soksak_host::menu::Menu;
 
@@ -66,6 +68,23 @@ pub fn add_window(window: *mut c_void) -> Result<(), String> {
         Box::new(move |event| {
             if *event == WindowEvent::Destroyed {
                 WINDOWS.with(|windows| windows.borrow_mut().retain(|known| *known != key));
+                // The property list of a window is emptied before the window is destroyed, and WM_DESTROY comes before; a
+                // window that took no menu has no property.
+                let (window, name) = (
+                    HWND(key as *mut c_void),
+                    HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+                );
+                // SAFETY: the window is still a window in WM_DESTROY.
+                if unsafe { GetPropW(window, &name) }.is_invalid() {
+                    return;
+                }
+                // SAFETY: as above.
+                if let Err(error) = unsafe { RemovePropW(window, &name) } {
+                    soksak_host::application_log::log_error(
+                        "application menu",
+                        format!("the menu property of a closed window stays: {error}"),
+                    );
+                }
             }
         }),
     )?;
@@ -83,7 +102,18 @@ fn show(menu: &muda::Menu, window: usize) -> Result<(), String> {
         .map_err(|error| format!("the menu is not installed in the window: {error}"))?;
     // SAFETY: as above; muda installed the menu in the window just before.
     unsafe { menu.hide_for_hwnd(window as isize) }
-        .map_err(|error| format!("the menu bar of the window is not hidden: {error}"))
+        .map_err(|error| format!("the menu bar of the window is not hidden: {error}"))?;
+    // The host reads the menu of the window from this property, because the window shows no menu bar.
+    // SAFETY: as above; the popup menu lives while the installed menu does, which the next set_menu replaces with the
+    // property.
+    unsafe {
+        SetPropW(
+            HWND(window as *mut c_void),
+            &HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+            Some(HANDLE(muda::ContextMenu::hpopupmenu(menu) as *mut c_void)),
+        )
+    }
+    .map_err(|error| format!("the window does not take the menu property: {error}"))
 }
 
 /// The popup menu of the installed menu, which holds the submenus of the menu with the same items and the same command ids, or

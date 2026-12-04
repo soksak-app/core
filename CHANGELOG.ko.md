@@ -8,6 +8,7 @@
 - F1798-90-5-1-4: Windows에서 Go와 Rust host가 진단 input reference를 창의 view 위의 system edit control로 연다. 그 문서는 caret 자리에 IMM32 조합을 담고, 기다림은 control의 message로 끝난다.
 - F1798-90-5-1-3: Windows에서 Go와 Rust host가 `diagnostics.input.source`의 keyboard input source를 TSF input profile로 읽고 선택한다. 미국 keyboard layout, Microsoft IME Korean, Microsoft IME Japanese이며, 입력기는 native mode로 열린다.
 - F1798-90-5-1-5: Windows에서 DevTools protocol이 활성으로 보이게 한 web view가 Go와 Rust host의 virtual key window다. 다른 web view가 그것을 옮기고, `input.virtual.end`와 web view의 닫힘이 그것을 끝내며, 각 변경은 `native.input.virtual`로 기록된다.
+- F1798-90-13-3: Windows에서 Rust host는 Tauri와 GPUI adapter가 property `soksak.menu`로 각 창에 주는 메뉴에서 `host.menu`를 읽고, 항목의 `WM_COMMAND`로 `host.menu.select`를 실행한다. GPUI adapter의 패널 thread는 host의 thread 입구로 시작하고 COM의 실패를 버리지 않고 알린다.
 - F1798-90-8-11: Windows에서 Go와 Rust host가 keyboard를 workbench, 곧 main web view나 창 자신으로 옮기고, modal이 기다리는 동안의 이동은 wait의 끝까지 두며, 주입된 key를 decision이나 modal이 기다리는 동안 기다리게 했다가 순서대로 주고, 창이 닫히면 버린다. 그래서 mygo application이 첫 modal keyboard 호출에서 멈추지 않는다.
 - F1798-90-5-1-2: Windows에서 Go와 Rust host가 `input.text`의 mark, insert, unmark 단계를 DevTools protocol의 `Input.imeSetComposition`과 `Input.insertText`로 page의 focus된 요소에 준다.
 - F1798-90-5-1-1: Windows에서 Go와 Rust host가 foreground 창으로 가는 `input.key`의 키를 물리 키의 scan code나 text의 UTF-16 단위로 `SendInput`을 거쳐 전달하므로 keyboard layout과 입력기가 그것을 바꾼다. 활성 application의 다른 창으로 가는 키는 1006을 반환한다.

@@ -102,20 +102,20 @@ fn on_panel_thread(
         return Err(format!("{what}: the window is closed"));
     }
     let owner = window as usize;
-    std::thread::Builder::new()
-        .name(what.to_string())
-        .spawn(move || {
-            // SAFETY: the thread starts COM once, as a single-threaded apartment, and ends it after the panel.
-            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
-                .ok()
-                .map_err(|error| format!("{what}: COM does not start: {error}"))?;
-            let answer =
-                panel(HWND(owner as *mut c_void)).map_err(|error| format!("{what}: {error}"));
-            // SAFETY: the thread started COM above, and every object of the panel was released when it returned.
-            unsafe { CoUninitialize() };
-            answer
-        })
-        .map_err(|error| format!("{what}: the thread of the panel does not start: {error}"))?
-        .join()
-        .map_err(|_| format!("{what}: the thread of the panel ended with a panic"))?
+    soksak_host::routine::spawn_named(what, move || {
+        // SAFETY: the thread starts COM once, as a single-threaded apartment, and ends it after the panel.
+        let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+        if started.is_err() {
+            return Err(format!(
+                "{what}: COM does not start: {}",
+                ::windows::core::Error::from(started)
+            ));
+        }
+        let answer = panel(HWND(owner as *mut c_void)).map_err(|error| format!("{what}: {error}"));
+        // SAFETY: the thread started COM above, and every object of the panel was released when it returned.
+        unsafe { CoUninitialize() };
+        answer
+    })
+    .join()
+    .map_err(|_| format!("{what}: the thread of the panel ended with a panic"))?
 }

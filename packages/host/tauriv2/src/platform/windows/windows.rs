@@ -9,9 +9,9 @@ use soksak_host::framework::{self as port, PlatformWebview};
 use soksak_host::platform::process_failure::{ProcessFailure, process_failure};
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
 use webview2_com::ProcessFailedEventHandler;
-use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::GetMenu;
-use windows::core::Interface;
+use windows::Win32::Foundation::{HANDLE, HWND};
+use windows::Win32::UI::WindowsAndMessaging::{GetMenu, GetPropW, RemovePropW, SetPropW};
+use windows::core::{HSTRING, Interface};
 
 use super::{PageProcessEnd, Platform};
 
@@ -115,7 +115,8 @@ impl Platform for Windows {
     /// Hides the menu bar of the window, which has no place under the page title bar: the title bar makes the whole window the
     /// client area, and Windows places a menu bar in the non-client area under the caption. The window keeps the menu, its
     /// subclass and its keys. `hide_menu` of Tauri drops the error of muda, so the window is read again after it, and a menu bar
-    /// that stays is an error.
+    /// that stays is an error. The window then gives the host its menu, the popup menu of the application menu, under the window
+    /// property of the application menu (docs/spec/hosts.md#menu-titles).
     fn place_application_menu(&self, window: &tauri::Window) -> Result<(), String> {
         let held = window.clone();
         let (sender, answer) = std::sync::mpsc::channel();
@@ -124,13 +125,15 @@ impl Platform for Windows {
                 let hidden = held.hide_menu().map_err(|e| e.to_string()).and_then(|()| {
                     let hwnd = held.hwnd().map_err(|e| e.to_string())?;
                     // SAFETY: GetMenu accepts any window handle and answers no menu for a window without one.
-                    if unsafe { GetMenu(hwnd) }.is_invalid() {
-                        Ok(())
-                    } else {
-                        Err(format!(
+                    if !unsafe { GetMenu(hwnd) }.is_invalid() {
+                        return Err(format!(
                             "window {}: the menu bar stays after it was hidden",
                             held.label()
-                        ))
+                        ));
+                    }
+                    match held.menu() {
+                        Some(menu) => give_menu(&held, hwnd, &menu),
+                        None => Ok(()),
                     }
                 });
                 // default: a receiver that ended keeps no answer, because its caller already ended.
@@ -144,6 +147,52 @@ impl Platform for Windows {
             )
         })?
     }
+}
+
+/// Sets the popup menu of menu as the window property of the application menu of window, whose host reads it. The first set
+/// registers the removal of the property at the destruction of the window, which empties the property list of a window.
+fn give_menu(
+    window: &tauri::Window,
+    hwnd: HWND,
+    menu: &tauri::menu::Menu<tauri::Wry>,
+) -> Result<(), String> {
+    use tauri::menu::ContextMenu as _;
+    let name = HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY);
+    let popup = menu.hpopupmenu().map_err(|e| e.to_string())?;
+    // SAFETY: GetPropW accepts any window handle and answers no handle for a window without the property.
+    let first = unsafe { GetPropW(hwnd, &name) }.is_invalid();
+    // SAFETY: the window is a window of this thread, and the popup menu lives while the application menu does, which the next
+    // set_menu replaces together with the property.
+    unsafe { SetPropW(hwnd, &name, Some(HANDLE(popup as *mut c_void))) }.map_err(|error| {
+        format!(
+            "window {}: the window does not take the menu property: {error}",
+            window.label()
+        )
+    })?;
+    if first {
+        let (label, handle) = (window.label().to_string(), hwnd.0 as usize);
+        window.on_window_event(move |event| {
+            if !matches!(event, tauri::WindowEvent::Destroyed) {
+                return;
+            }
+            // SAFETY: Tauri delivers Destroyed while the window handles WM_NCDESTROY, so the window is still a window.
+            let removed = unsafe {
+                RemovePropW(
+                    HWND(handle as *mut c_void),
+                    &HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+                )
+            };
+            if let Err(error) = removed {
+                log_error(
+                    "application menu",
+                    format!(
+                        "window {label}: the menu property of the closed window stays: {error}"
+                    ),
+                );
+            }
+        });
+    }
+    Ok(())
 }
 
 /// The plugin that reads the process failures of every web view, which Tauri does not offer on Windows. ended receives a web view that lost

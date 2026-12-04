@@ -403,7 +403,7 @@ fn the_main_web_view_registers_with_the_gpui_window() -> Result<(), String> {
 }
 
 // The application menu of the adapter is installed in the GPUI window with its menu bar hidden, which has no place under the
-// page title bar; an item of the host runs its call when it is chosen, which sends the WM_COMMAND of the item to the window,
+// page title bar, and the window gives the host the menu under the window property of the application menu; an item of the host runs its call when it is chosen, which sends the WM_COMMAND of the item to the window,
 // and when the loop takes the key message of the item from the queue of the window.
 // contract: gpuikit.platform.windows-hidden-menu-runs-the-host-items
 #[cfg(windows)]
@@ -413,8 +413,8 @@ fn the_hidden_menu_of_the_window_runs_the_items_of_the_host() -> Result<(), Stri
         GetKeyboardState, SetKeyboardState, VK_CONTROL, VK_OEM_COMMA,
     };
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        GetMenu, GetMenuItemCount, GetMenuItemID, GetSubMenu, HMENU, MSG, PM_REMOVE, PeekMessageW,
-        PostMessageW, SendMessageW, WM_COMMAND, WM_KEYDOWN, WM_NULL,
+        GetMenu, GetMenuItemCount, GetMenuItemID, GetPropW, GetSubMenu, HMENU, MSG, PM_REMOVE,
+        PeekMessageW, PostMessageW, SendMessageW, WM_COMMAND, WM_KEYDOWN, WM_NULL,
     };
     use soksak_host::menu::{Menu, MenuItem};
     use soksak_host_gpuikit::platform::windows::{self, menu};
@@ -448,6 +448,16 @@ fn the_hidden_menu_of_the_window_runs_the_items_of_the_host() -> Result<(), Stri
         let item = unsafe {
             if !GetMenu(window).is_invalid() {
                 return Err("the window shows a menu bar after set_menu".to_string());
+            }
+            let given = GetPropW(
+                window,
+                &::windows::core::HSTRING::from(soksak_host::menu::WINDOW_MENU_PROPERTY),
+            );
+            if given.0 as isize != popup {
+                return Err(format!(
+                    "the window gives the host the menu {:?}, not the installed menu {popup:#x}",
+                    given.0
+                ));
             }
             let popup = HMENU(popup as *mut std::ffi::c_void);
             let menus = GetMenuItemCount(Some(popup));
