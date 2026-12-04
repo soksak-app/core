@@ -1,9 +1,9 @@
 // The keyboard of a surface (docs/spec/native-surfaces.md#keyboard-of-a-surface): a surface that declared an image region holds the
 // keyboard itself and keeps up to 256 keys that its page does not see; a surface without a region gives the keyboard to the main web
-// view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view that holds the
-// keyboard gives it to its surface, at the release of an open left press; a move waits for the release of an open left press, and a
-// surface that closed while its move waited leaves the keyboard to the workbench; a surface that closes with the keyboard gives it to the workbench; the close of a
-// surface records the keys that it kept as dropped.
+// view, whose page its surface module is, and a surface that holds a view gives it to that view; the close of a view or of a
+// document region that holds the keyboard gives it to its surface, at the release of an open left press; a move waits for the
+// release of an open left press, and a surface that closed while its move waited leaves the keyboard to the workbench; a surface
+// that closes with the keyboard gives it to the workbench; the close of a surface records the keys that it kept as dropped.
 #include "document_view.h"
 #include "host_api_document.h"
 #include "host_api_input.h"
@@ -183,6 +183,24 @@ int main(int argc, char **argv) {
     press(page, 3);
     check(focusOf(page) == main, "the release gives the keyboard of the closed view to its surface", NULL);
     main_sp_window_keys_decided(window);
+
+    // The close of a document region that holds the keyboard gives the keyboard to its surface, which stays open and holds a view:
+    // the view of the surface takes it. The region takes the keyboard as a click of a person gives it: GTK moves the focus of the
+    // window to the widget.
+    void *regioned = shownSurface(window);
+    void *regionedView = documentCreate(regioned, store, store, "probe", "label", "", false, 0);
+    void *documentRegion = documentCreate(regioned, store, store, "probe", "label", NULL, false, 0);
+    check(regionedView && documentRegion, "the view and the document region of a surface are created", main_sp_document_last_error());
+    main_sp_document_place(regionedView, 0, 0, 0, 0, true);
+    main_sp_document_place(documentRegion, 10, 10, 10, 10, true);
+    main_sp_surface_focus(regioned);
+    check(focusOf(page) == regionedView, "the surface of the document region gives the keyboard to its view", NULL);
+    gtk_widget_grab_focus(documentRegion);
+    check(focusOf(page) == documentRegion, "the document region takes the keyboard", NULL);
+    main_sp_document_close(documentRegion);
+    check(focusOf(page) == regionedView, "the close of a document region that holds the keyboard gives the keyboard to its surface",
+          NULL);
+    main_sp_surface_close(regioned);
     sp_document_store_close(store, storeClosed, NULL);
     eventWait("the data store of the view ends", stored, storeEnd);
     check(strcmp(storeEnd, "closed") == 0, "the data store of the view ends after the view closes", storeEnd);
