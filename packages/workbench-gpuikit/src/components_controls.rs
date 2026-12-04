@@ -1,5 +1,5 @@
 //! The controls of the component set of the gpuikit workbench ([controls](../../../docs/spec/settings.md#controls)): Button, Toggle,
-//! Segmented, Badge, Caption, Chip, MenuItem, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
+//! Segmented, Badge, Caption, Chip, Text, Search, Number, Slider and Select. Each control takes its behavior from the primitive of `gpui-base` that the component
 //! table names ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)), draws the look of the settings design with
 //! the chrome tokens of `workbench.json` and the colors of the applied theme, and records each interactive element through the binder
 //! with its element name, its role and the handler that a press runs.
@@ -789,115 +789,6 @@ impl RenderOnce for Chip {
             .children(self.badges)
             .children(remove);
         Bound::new(self.binder, self.name, chip)
-    }
-}
-
-/// MenuItem is one item of the menu of the settings tab: its declared icon, its label and its end mark (a badge, a count or a dot);
-/// the selected item has the fill chip-on. Its press runs its handler. The item reports the role menuitem, which the Button of
-/// `gpui-base` takes as a parameter.
-#[derive(IntoElement)]
-pub struct MenuItem {
-    binder: Rc<Binder>,
-    name: SharedString,
-    key: SharedString,
-    label: SharedString,
-    look: Look,
-    icon: Option<SharedString>,
-    on: bool,
-    end: Option<AnyElement>,
-    press: Option<Press>,
-}
-
-impl MenuItem {
-    /// new returns the item of the element name name with the label label.
-    pub fn new(
-        binder: &Rc<Binder>,
-        name: impl Into<SharedString>,
-        label: impl Into<SharedString>,
-        look: Look,
-    ) -> Self {
-        Self {
-            binder: binder.clone(),
-            name: name.into(),
-            key: SharedString::default(),
-            label: label.into(),
-            look,
-            icon: None,
-            on: false,
-            end: None,
-            press: None,
-        }
-    }
-
-    pub fn key(mut self, key: impl Into<SharedString>) -> Self {
-        self.key = key.into();
-        self
-    }
-
-    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
-        self.icon = Some(name.into());
-        self
-    }
-
-    /// on marks the item as the selected item.
-    pub fn on(mut self, on: bool) -> Self {
-        self.on = on;
-        self
-    }
-
-    /// end sets the mark at the end of the item.
-    pub fn end(mut self, end: impl IntoElement) -> Self {
-        self.end = Some(end.into_any_element());
-        self
-    }
-
-    pub fn on_press(mut self, press: Press) -> Self {
-        self.press = Some(press);
-        self
-    }
-}
-
-impl RenderOnce for MenuItem {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
-        let d = declarations();
-        let p = self.look.palette;
-        let ink = if self.on { p.fg } else { p.muted };
-        let press = self.press.clone();
-        let item = ButtonBase::new(element_id(&self.name, &self.key))
-            .role(gpui_kit::Role::MenuItem)
-            .accessibility_label(self.label.clone())
-            .flex_none()
-            .justify_start()
-            .gap(d.length("space-2"))
-            .w_full()
-            .h(d.length("set-menu-item-h"))
-            .pl(d.length("set-menu-item-pad-start"))
-            .pr(d.length("space-2"))
-            .rounded(d.length("set-r"))
-            .text_color(ink)
-            .text_size(d.length("set-text"))
-            .map(|item| {
-                if self.on {
-                    item.bg(p.chip_on()).font_weight(FontWeight::SEMIBOLD)
-                } else {
-                    item.hover(move |style| {
-                        style
-                            .bg(mix(p.fg, d.share("inset-mix"), transparent()))
-                            .text_color(p.fg)
-                    })
-                }
-            })
-            .when_some(self.icon, |item, icon| {
-                item.child(Icon::new(icon, d.length("set-menu-icon"), ink))
-            })
-            .child(self.label)
-            .when_some(self.end, |item, end| item.child(div().ml_auto().child(end)))
-            .when_some(press, |item, press| {
-                item.on_click(move |_, window, cx| press(window, cx))
-            });
-        Bound::new(self.binder, self.name, item)
-            .role("menuitem")
-            .map_press(self.press)
     }
 }
 

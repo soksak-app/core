@@ -16,8 +16,8 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_controls::{
-        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, MenuItem, Number, Search,
-        Segmented, Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
+        Badge, Button, ButtonLook, Caption, Chip, ChipRemove, Choice, Number, Search, Segmented,
+        Select, SelectOption, Slider, Text, Toggle, Tone, Variant, button_look,
     },
     declarations::declarations,
 };
@@ -448,36 +448,6 @@ fn a_caption_a_segment_and_a_chip_record_their_text(app: &mut TestAppContext) {
                 .collect::<Vec<_>>()
         );
     }
-}
-
-#[gpui_kit::test]
-fn a_menu_item_reports_the_role_menuitem_and_runs_its_press(app: &mut TestAppContext) {
-    let (seen, make) = log();
-    let nav = make("nav");
-    let (binder, cx) = draw(app, move |binder| {
-        vec![
-            div()
-                .w(px(204.))
-                .child(
-                    MenuItem::new(binder, "core.settings-tab.nav", "모양", look())
-                        .icon("settings-look")
-                        .on(true)
-                        .end(Badge::new("1", Tone::Neutral, look()))
-                        .on_press(nav.clone()),
-                )
-                .into_any_element(),
-            Caption::new("설정이 닫혀 있다", look()).into_any_element(),
-        ]
-    });
-    let items = named(&binder, "core.settings-tab.nav");
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].role, Some("menuitem"));
-    assert_eq!(
-        size_of(&items[0]),
-        (px(204.), declarations().length("set-menu-item-h"))
-    );
-    press(cx, &items[0]);
-    assert_eq!(*seen.borrow(), ["nav"]);
 }
 
 /// FieldPage draws the field controls that its draw function gives over the input states that the page owns.

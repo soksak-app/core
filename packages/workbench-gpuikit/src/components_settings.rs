@@ -379,9 +379,9 @@ pub fn section(
         .children(after)
 }
 
-/// MenuItem is one item of the menu: its element name, the identity of its button among the items, its label, the asset path of its
-/// icon, whether it is the shown page, the count at its end, whether it ends with the dot of an enabled plugin, the badge at its end, and
-/// the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
+/// MenuItem is the MenuItem of the component set, one item of the menu: its element name, the identity of its button among the items,
+/// its label, the asset path of its icon, whether it is the shown page, the count at its end, whether it ends with the dot of an
+/// enabled plugin, the badge at its end, and the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
 pub struct MenuItem {
     name: SharedString,
     id: SharedString,
