@@ -547,6 +547,7 @@ func (s *Shell) drawErrorToasts(c *ui.Context, width float32) {
 					if !s.binder.Declares(action.Command) {
 						continue
 					}
+					// silent: the height of the label is not used; the line height toast-line-h sets the height of the line.
 					labelWidth, _ := ui.ShapeText(action.Label, ui.Font{Family: theme.Font, Size: s.textControl(), Lang: c.Locale(), LineHeight: m.lineHeight}, 0).Size()
 					titleWidth -= labelWidth + 2*m.space3 + 2*s.palette.BorderWidth + m.toastGap
 				}
