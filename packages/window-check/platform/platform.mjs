@@ -15,7 +15,8 @@ export class PlatformOperationNotImplemented extends Error {
   }
 }
 
-const implementations = new Map([["darwin", () => import("./darwin.mjs")], ["linux", () => import("./linux.mjs")]]);
+const implementations = new Map([["darwin", () => import("./darwin.mjs")], ["linux", () => import("./linux.mjs")],
+  ["win32", () => import("./windows.mjs")]]);
 const releaseSystems = new Map([["darwin", "darwin"], ["linux", "linux"], ["win32", "windows"]]);
 const releaseArchitectures = new Set(["arm64", "x64"]);
 
@@ -77,11 +78,13 @@ export async function listProcesses() {
 
 // The process table is read synchronously by the group signals of the test runner, so its implementation is loaded once with this
 // module; a platform without one rejects each read with the named error.
-const processTables = new Map([["darwin", "./darwin/processes.mjs"], ["linux", "./linux/processes.mjs"]]);
+const processTables = new Map([["darwin", "./darwin/processes.mjs"], ["linux", "./linux/processes.mjs"],
+  ["win32", "./windows/processes.mjs"]]);
 const processTable = processTables.has(runPlatform()) ? await import(processTables.get(runPlatform())) : undefined;
 
 /**
- * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and `command`,
+ * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie` and `pgid` null on Windows,
+ * which has no process groups, and `command`,
  * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes`, `runnableSeconds` and `performanceCpuSeconds` when
  * `fields` names them (docs/spec/verification.md#process-table).
  */

@@ -514,9 +514,10 @@ build: install
 # packages/window-check/test, which start no application and need no display. The fixture registry test reads target/debug/sok,
 # so the target builds it first. The owners of a platform implementation take
 # its facilities by injection, so they run on any system; CI runs this selection on Linux. A test that needs a live facility of
-# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run.
+# macOS (the SDK, FSEvents, sample) is a system owner placed in platform/darwin/system/, which the macOS jobs run, and one of
+# Windows (kernel32 and its locks and processes) is placed in platform/windows/system/, which runs on Windows.
 test-headless-owners: build-sok
-	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system
+	@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system
 
 test-all: install check-docs check-exposure check-tests check-page-wire-cases check-hosts-same check-components
 	@pnpm test

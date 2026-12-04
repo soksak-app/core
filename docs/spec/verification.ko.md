@@ -128,6 +128,7 @@ Node에는 process table interface가 없으므로, Node check와 script는 하�
 
 - `platform/darwin/processes.mjs`는 관리되는 foreign function library인 koffi로 system libSystem의 C 함수를 호출한다. 표는 `sysctl` `KERN_PROC_ALL`, 인자는 `KERN_PROCARGS2`, executable은 `proc_pidpath`, resident size와 CPU time은 `proc_pidinfo` `PROC_PIDTASKINFO`, physical footprint와 그 lifetime peak(`ri_phys_footprint`와 `ri_lifetime_max_phys_footprint`, `footprint` 도구가 출력하는 `phys_footprint`와 `phys_footprint_peak`), runnable time(`ri_runnable_time`, thread가 CPU에서 실행되거나 CPU를 기다린 시간이므로 대기 시간은 runnable time에서 CPU time을 뺀 값이다), performance core의 CPU time(`ri_user_ptime`과 `ri_system_ptime`)은 `proc_pid_rusage` `RUSAGE_INFO_V6`, working directory는 `PROC_PIDVNODEPATHINFO`로 읽는다. check는 footprint를 이 module로 읽고 `footprint` 도구를 시작하지 않는다. 그 도구는 process의 모든 memory region을 읽으며 WebContent process에서 몇 분 동안 실행된 적이 있고, 동기 시작은 check의 event loop도 멈추므로 check의 시간 한도가 그것을 끝내지 못한다. system interface가 주지 않는 process의 memory 범주를 측정할 때만 그 도구를 시작한다.
 - `platform/linux/processes.mjs`는 procfs와 sysfs를 읽는다: 표와 CPU time(clock tick으로 나눈 `utime`과 `stime`)은 `/proc/<pid>/stat`, 인자는 `cmdline`, executable은 `exe`, working directory는 `cwd`, resident size(`VmRSS`)와 peak(`VmHWM`)는 `status`, footprint는 `smaps_rollup`, 각 thread의 CPU 대기는 `task/<tid>/schedstat`, core의 종류는 sysfs의 각 CPU의 `cpu_capacity`와 `devices/cpu_atom`에서 읽는다.
+- `platform/windows/processes.mjs`는 koffi로 kernel32, ntdll, shell32를 호출한다. 표는 `CreateToolhelp32Snapshot`과 `Process32FirstW`, `Process32NextW`, command line은 `NtQueryInformationProcess` `ProcessCommandLineInformation`이며 `CommandLineToArgvW`가 C runtime의 규칙으로 인자로 나눈다. executable은 `QueryFullProcessImageNameW`, resident size(`WorkingSetSize`)와 footprint(`PrivateUsage`)와 그 peak(`PeakPagefileUsage`)는 `K32GetProcessMemoryInfo`, CPU time은 `GetProcessTimes`, core의 efficiency class는 `GetSystemCpuSetInformation`, working directory는 `NtQueryInformationProcess` `ProcessBasicInformation`과 process parameter의 `CurrentDirectory`를 읽는 `ReadProcessMemory`에서 읽는다.
 
 Linux에서 각 값은 kernel이 보관하는 범위에서 macOS 값의 의미를 가진다:
 
@@ -137,6 +138,16 @@ Linux에서 각 값은 kernel이 보관하는 범위에서 macOS 값의 의미�
 - `performanceCpuSeconds`는 core가 한 종류인 processor에서 `cpuSeconds`이다. 그런 processor에서는 모든 core가 performance core다: `/sys/devices/system/cpu`의 모든 CPU가 같은 `cpu_capacity`를 주거나 어느 CPU도 주지 않고, `/sys/devices/cpu_atom`이 없다. procfs는 process의 CPU time을 그것을 실행한 core 없이 주므로, 종류가 다른 core를 가진 processor에서 이 field를 읽으면 capacity 또는 atom core를 밝히는 error가 된다.
 
 `smaps_rollup`이 없는 kernel(Linux 4.14 이전)이나 `schedstat`이 없는 kernel(`CONFIG_SCHED_INFO` 없음)은 그것이 필요한 field의 읽기를 그 file을 밝히는 error로 실패시킨다.
+
+Windows에서 각 값은 system이 주는 범위에서 macOS 값의 의미를 가진다:
+
+- `pgid`는 null이다. Windows의 process는 어떤 process group에도 속하지 않고 group으로 보내는 signal(`process.kill(-pgid)`)이 없으므로, 어떤 행도 test runner의 group signal이 찾을 group을 밝히지 않는다.
+- `state`는 `running`이다. snapshot은 끝나지 않은 process만 나열하고, handle이 붙잡은 끝난 process는 `STILL_ACTIVE`가 아닌 exit code를 답하므로 빠진다.
+- `name`은 실행 파일의 파일 이름(`szExeFile`), 예컨대 `node.exe`이고, `command`는 공백으로 이은 인자이므로 공백이 있는 경로의 실행 파일은 command line의 따옴표 없이 나온다. system이 이 사용자에게 command line을 주지 않는 process, protected process, System이나 Registry처럼 user address space가 없는 process는 macOS와 같이 괄호 안의 이름을 command로 가진다.
+- `footprintBytes`는 `PrivateUsage`, 곧 process의 private commit이다. 그 process만 가진 memory로 resident이든 page file에 있든 센다. process가 한 번도 쓰지 않은 commit page도 세는데, macOS의 `phys_footprint`는 그것을 뺀다. working set은 실행 파일과 library의 공유 page를 세고 page out된 private memory를 빼므로 채택하지 않았다. `peakFootprintBytes`는 같은 private commit의 peak인 `PeakPagefileUsage`이다.
+- `runnableSeconds`는 읽을 수 없다. Windows는 process의 thread가 CPU를 기다린 시간을 주지 않으므로, 그 읽기는 그것을 밝히는 error다.
+- `performanceCpuSeconds`는 모든 CPU set이 한 efficiency class를 가진 processor(`GetSystemCpuSetInformation`)에서 `cpuSeconds`이고, 그렇지 않으면 그 읽기는 class들을 밝히는 error다.
+- 64-bit Windows의 32-bit process의 working directory는 그 32-bit environment block에 있고 module은 그것을 읽지 않으므로, 그 읽기는 그것을 밝히는 error다.
 
 행은 `{pid, ppid, pgid, state, name}`이고 `state`는 `running`, `exiting`, `zombie` 중 하나이며, 호출하는 쪽이 지정하면 `command`, `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes`, `runnableSeconds`, `performanceCpuSeconds`를 가진다. macOS에서 `peakFootprintBytes`는 footprint ledger의 lifetime peak이고 macOS는 이것을 balance보다 늦게 갱신하므로, 한 번 읽은 값에서 `footprintBytes`보다 한 page 낮을 수 있다. macOS에서 다른 사용자 process의 CPU time이나 Linux에서 그런 process의 footprint처럼 system이 이 사용자에게 주지 않는 값은 그 행에 없고, zombie에는 kernel accounting의 네 memory·time 값(`footprintBytes`, `peakFootprintBytes`, `runnableSeconds`, `performanceCpuSeconds`)이 없고, 표를 읽는 동안 끝난 process는 빠진다. koffi는 자기 release의 prebuilt binary를 설치하므로 workspace는 그 build script를 실행하지 않는다. pnpm은 어떤 설정도 정하지 않은 build script가 있는 install을 실패시키므로, `@soksak/window-check`를 설치하는 저장소는 pnpm workspace의 `allowBuilds`에 `koffi: false`를 선언한다.
 

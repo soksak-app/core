@@ -93,7 +93,7 @@
     "sok-test-app": "./sok-test-app.mjs"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs test/platform/linux/*.test.mjs test/platform/darwin/system/*.test.mjs"
+    "test": "node --test test/*.test.mjs test/platform/linux/*.test.mjs test/platform/windows/*.test.mjs test/platform/darwin/system/*.test.mjs"
   },
   "specFiles": [
     "docs/spec/events.json"
@@ -104,6 +104,7 @@
     "@soksak/log-contract": "workspace:*",
     "@soksak/plugin-api": "workspace:*",
     "koffi": "3.3.7",
-    "tar": "7.5.23"
+    "tar": "7.5.23",
+    "yauzl": "3.2.0"
   }
 }

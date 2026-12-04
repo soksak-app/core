@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import test from "node:test";
 
 import { applicationBundle, applicationExecutables, extractApplication, listProcesses, PlatformOperationNotImplemented, quitKeys,
@@ -59,6 +60,15 @@ test("on Linux the run waits for a lock with flock", async () => {
   assert.deepEqual(lock.calls, [["flock", "--shared", "--wait", "60", "/r/process.lock", "true"]]);
 });
 
+test("on Windows the application of an extracted zip is its folder soksak, which holds the application and sok as executables with .exe", async () => {
+  const platform = "win32";
+  assert.equal(await releaseExtension({ platform }), "zip");
+  assert.equal(await applicationBundle(join("c", "0.0.41", "mygo"), { platform }), join("c", "0.0.41", "mygo", "soksak"));
+  assert.deepEqual(await applicationExecutables(join("c", "soksak"), "tauriv2", { platform }),
+    { application: join("c", "soksak", "sok-tauriv2.exe"), sok: join("c", "soksak", "sok.exe") });
+  assert.deepEqual(await quitKeys({ platform }), { menu: "cmd+q", key: { key: "q", text: "q", modifiers: ["control"] } });
+});
+
 test("the process list holds this process with its command line", async () => {
   const listed = await listProcesses();
   const own = listed.filter((entry) => entry.pid === process.pid);
@@ -71,7 +81,7 @@ test("the process list holds this process with its command line", async () => {
 });
 
 test("an operation that the platform does not implement rejects with its name and runs nothing", async () => {
-  for (const platform of ["win32"]) {
+  for (const platform of ["freebsd"]) {
     const { calls, run } = recorder();
     const operations = {
       releaseExtension: () => releaseExtension({ platform }),

@@ -185,7 +185,7 @@ test("a download writes its file whole or leaves none", async (t) => {
 
 test("on a platform that declares no application artifact the run fails by the operation before any download", async (t) => {
   const host = await serve(t, {});
-  for (const platform of ["win32"]) {
+  for (const platform of ["freebsd"]) {
     const cache = folder(t);
     await assert.rejects(cachedBundle(cache, "0.0.41", "mygo", { platform, arch: "x64", releases: host.url }),
       new RegExp(`^PlatformOperationNotImplemented: applicationBundle is not implemented on ${platform}$`));
