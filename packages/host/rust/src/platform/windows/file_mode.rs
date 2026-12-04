@@ -88,6 +88,7 @@ fn with_security<T>(
             &mut descriptor,
         )
     }
+    // silent: ok turns the status of GetNamedSecurityInfoW into the Result reported on the next line
     .ok()
     .map_err(|error| format!("{}: {}", path.display(), io_error(error)))?;
     let mut owner = PSID::default();
@@ -185,6 +186,7 @@ pub fn set_file_mode(path: &Path, mode: u32) -> Result<(), String> {
                     None,
                 )
             }
+            // silent: ok turns the status of SetNamedSecurityInfoW into the Result reported on the next line
             .ok()
             .map_err(|error| format!("{}: mode {mode:o}: {}", path.display(), io_error(error)))
         },
