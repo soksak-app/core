@@ -59,6 +59,14 @@ path = "tests/platform/darwin/service_process_test.rs"
 name = "private_files_windows"
 path = "tests/platform/windows/private_files_test.rs"
 
+[[test]]
+name = "service_process_windows"
+path = "tests/platform/windows/service_process_test.rs"
+
+[[test]]
+name = "operations_windows"
+path = "tests/platform/windows/operations_test.rs"
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
@@ -93,6 +101,20 @@ rustix = { version = "1", features = ["fs"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 # The copy of an application folder walks it (docs/spec/installation.md#application-forms).
 walkdir = "2"
+
+# The Windows module reads the processes, the access lists, the locks and the volumes of files and the console control events
+# through the Windows API, with the major version of windows that the host uses.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+] }
 
 [dev-dependencies]
 # The registry tests use the release server of this crate, which the release-server-fixture feature builds.

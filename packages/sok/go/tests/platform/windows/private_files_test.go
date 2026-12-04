@@ -3,41 +3,198 @@
 package windows
 
 import (
-	"fmt"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	sys "golang.org/x/sys/windows"
 
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 )
 
-// contract: platform.private.answers-by-its-implementation
-func TestPrivateFileOperationsFailExplicitlyWithoutCreatingFiles(t *testing.T) {
+func selectedPlatform(t *testing.T) platform.Platform {
+	t.Helper()
 	current, err := platform.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
-	root := t.TempDir()
-	logs := filepath.Join(root, "logs")
-	logFile := filepath.Join(logs, "sok-boot.jsonl")
-	lockFile := filepath.Join(root, "process.lock")
+	return current
+}
 
-	if err := current.PrepareLogDirectory(logs); err == nil || err.Error() != fmt.Sprintf("event log directory %s is not implemented on windows", logs) {
-		t.Fatalf("prepare log directory error %v", err)
+// accessList is the access list of the file at path in the form of a security descriptor string, and whether it is protected from
+// the entries of its folder.
+func accessList(t *testing.T, path string) (string, bool) {
+	t.Helper()
+	descriptor, err := sys.GetNamedSecurityInfo(path, sys.SE_FILE_OBJECT, sys.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatalf("access list of %s: %v", path, err)
 	}
-	if _, err := current.CreateLogFile(logFile); err == nil || err.Error() != fmt.Sprintf("event log file %s is not implemented on windows", logFile) {
-		t.Fatalf("create log file error %v", err)
+	control, _, err := descriptor.Control()
+	if err != nil {
+		t.Fatalf("control of %s: %v", path, err)
 	}
-	if _, err := current.AppendLogFile(logFile); err == nil || err.Error() != fmt.Sprintf("event log file %s is not implemented on windows", logFile) {
-		t.Fatalf("append log file error %v", err)
+	return descriptor.String(), control&sys.SE_DACL_PROTECTED != 0
+}
+
+// requirePrivate fails unless the access list of path is protected and gives the user of the test, and nobody else, full access;
+// folder tells whether the entry passes to the files and folders that are created in it.
+func requirePrivate(t *testing.T, path string, folder bool) {
+	t.Helper()
+	user, err := sys.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, err := current.OpenProcessLockFile(lockFile); err == nil || err.Error() != fmt.Sprintf("process lock file %s is not implemented on windows", lockFile) {
-		t.Fatalf("open process lock error %v", err)
+	inherit := ""
+	if folder {
+		inherit = "OICI"
 	}
-	for _, path := range []string{logs, logFile, lockFile} {
-		if _, err := os.Stat(path); !os.IsNotExist(err) {
-			t.Fatalf("unsupported operation created %s: %v", path, err)
+	want := "D:P(A;" + inherit + ";FA;;;" + user.User.Sid.String() + ")"
+	got, protected := accessList(t, path)
+	// SetNamedSecurityInfo marks the list as one that the automatic inheritance wrote (AI), which changes no entry.
+	got = strings.Replace(got, "D:PAI(", "D:P(", 1)
+	if got != want || !protected {
+		t.Fatalf("access list of %s is %s (protected %v), want %s", path, got, protected, want)
+	}
+}
+
+// contract: log.writer.files-are-private
+func TestPrepareLogDirectoryCreatesAndRestrictsDirectory(t *testing.T) {
+	root := t.TempDir()
+	before, _ := accessList(t, root)
+	leaf := filepath.Join(root, "nested", "logs")
+	if err := selectedPlatform(t).PrepareLogDirectory(leaf); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivate(t, leaf, true)
+	requirePrivate(t, filepath.Dir(leaf), true)
+	if after, _ := accessList(t, root); after != before {
+		t.Fatalf("parent directory access list %s, want preserved %s", after, before)
+	}
+	shared := filepath.Join(root, "shared")
+	if err := os.Mkdir(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := selectedPlatform(t).PrepareLogDirectory(shared); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivate(t, shared, true)
+}
+
+// contract: platform.private.creates-new-owner-only-file, platform.private.answers-by-its-implementation
+func TestCreateLogFileIsNewAndOwnerOnly(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sok.jsonl")
+	file, err := selectedPlatform(t).CreateLogFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivate(t, path, false)
+	if _, err := selectedPlatform(t).CreateLogFile(path); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("creating the existing event-log file returned %v, want existence error", err)
+	}
+}
+
+// contract: platform.private.appends-owner-only-file
+func TestAppendLogFileCreatesOwnerOnlyAndPreservesExistingAccess(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sok.stderr")
+	for _, text := range []string{"first\n", "second\n"} {
+		file, err := selectedPlatform(t).AppendLogFile(path)
+		if err != nil {
+			t.Fatal(err)
 		}
+		_, writeErr := io.WriteString(file, text)
+		if err := errors.Join(writeErr, file.Close()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "first\nsecond\n" {
+		t.Fatalf("appended file contains %q", data)
+	}
+	requirePrivate(t, path, false)
+	shared := filepath.Join(t.TempDir(), "shared.log")
+	if err := os.WriteFile(shared, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := accessList(t, shared)
+	file, err := selectedPlatform(t).AppendLogFile(shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := accessList(t, shared); after != before {
+		t.Fatalf("existing appended file access list %s, want preserved %s", after, before)
+	}
+}
+
+// contract: endpoint.process.lock-mode-0600
+func TestOpenProcessLockFileCreatesOwnerOnlyAndPreservesExistingAccess(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "process.lock")
+	file, err := selectedPlatform(t).OpenProcessLockFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The owner removes the lock file while it holds it open (docs/spec/endpoint.md#discovery).
+	if err := os.Remove(path); err != nil {
+		t.Fatalf("remove the open lock file: %v", err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	file, err = selectedPlatform(t).OpenProcessLockFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivate(t, path, false)
+	shared := filepath.Join(t.TempDir(), "existing.lock")
+	if err := os.WriteFile(shared, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := accessList(t, shared)
+	file, err = selectedPlatform(t).OpenProcessLockFile(shared)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if after, _ := accessList(t, shared); after != before {
+		t.Fatalf("existing process-lock file access list %s, want preserved %s", after, before)
+	}
+}
+
+// contract: platform.private.answers-by-its-implementation
+func TestOpenAgentSetupLockFileIsOwnerOnlyAndRefusesASymbolicLink(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "agent-setup.lock")
+	file, err := selectedPlatform(t).OpenAgentSetupLockFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Close(); err != nil {
+		t.Fatal(err)
+	}
+	requirePrivate(t, path, false)
+	link := filepath.Join(root, "link.lock")
+	if err := os.Symlink(path, link); err != nil {
+		t.Fatalf("create the symbolic link (the test needs the developer mode of Windows or the right to create one): %v", err)
+	}
+	if file, err := selectedPlatform(t).OpenAgentSetupLockFile(link); err == nil {
+		file.Close()
+		t.Fatal("the user setup lock opened a symbolic link")
 	}
 }

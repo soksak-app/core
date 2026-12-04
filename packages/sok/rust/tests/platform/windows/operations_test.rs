@@ -1,0 +1,129 @@
+#![cfg(windows)]
+
+#[path = "../../support/folder.rs"]
+mod folder;
+
+use std::time::Duration;
+
+use folder::Folder;
+use soksak_sok::platform;
+
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_key_names_windows_and_the_architecture() {
+    let key = platform::current()
+        .expect("select platform")
+        .key()
+        .expect("key");
+    let want = match std::env::consts::ARCH {
+        "x86_64" => "windows-x64",
+        "aarch64" => "windows-arm64",
+        other => panic!("no key for {other}"),
+    };
+    assert_eq!(key, want);
+}
+
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_monotonic_clock_advances() {
+    let platform = platform::current().expect("select platform");
+    let first = platform.monotonic_nanos().expect("first read");
+    std::thread::sleep(Duration::from_millis(20));
+    let second = platform.monotonic_nanos().expect("second read");
+    assert!(
+        first > 0 && second >= first + 10_000_000,
+        "the clock read {first} and then {second} after 20 ms"
+    );
+}
+
+// contract: endpoint.process.lock-mode-0600
+#[test]
+fn a_lock_excludes_another_open_file_until_its_close() {
+    let folder = Folder::new("lock");
+    let path = folder.path().join("sok.jsonl.idx");
+    let platform = platform::current().expect("select platform");
+    let holder = platform.open_index(&path).expect("open holder");
+    platform.lock_file(&holder).expect("lock holder");
+    let other = platform.open_index(&path).expect("open other");
+    assert!(
+        other.try_lock().is_err(),
+        "a second open file took the held lock"
+    );
+    assert!(
+        platform.same_file(&other, &path).expect("same file"),
+        "the open index is not the file at its path"
+    );
+    let (sender, waited) = std::sync::mpsc::channel();
+    let waiter = std::thread::spawn(move || {
+        let result = platform::current()
+            .expect("select platform")
+            .lock_file(&other);
+        sender.send(result).expect("send the result");
+        other
+    });
+    assert!(
+        waited.recv_timeout(Duration::from_millis(100)).is_err(),
+        "the wait for the held lock ended before its release"
+    );
+    platform.close_file(holder, &path).expect("close holder");
+    waited
+        .recv()
+        .expect("the wait answers")
+        .expect("lock after the release");
+    let other = waiter.join().expect("waiter");
+    let renamed = folder.path().join("renamed.idx");
+    std::fs::rename(&path, &renamed).expect("rename the open index");
+    assert!(
+        !platform.same_file(&other, &path).expect("same file"),
+        "a missing path names the open file"
+    );
+    std::fs::write(&path, "").expect("create another file at the path");
+    assert!(
+        !platform.same_file(&other, &path).expect("same file"),
+        "another file at the path names the open file"
+    );
+    assert!(
+        platform.same_file(&other, &renamed).expect("same file"),
+        "the renamed path does not name the open file"
+    );
+}
+
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_temporary_folder_is_on_a_writable_volume_and_the_configuration_is_in_app_data() {
+    let folder = Folder::new("volume");
+    let platform = platform::current().expect("select platform");
+    assert!(
+        !platform
+            .read_only_volume(folder.path())
+            .expect("read the volume"),
+        "the temporary folder is on a read-only volume"
+    );
+    let app_data = std::env::var_os("AppData").expect("AppData is set");
+    assert_eq!(
+        platform.config_dir().expect("configuration folder"),
+        std::path::PathBuf::from(app_data)
+    );
+}
+
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn set_executable_clears_the_read_only_attribute() {
+    let folder = Folder::new("modes");
+    let path = folder.path().join("program.exe");
+    std::fs::write(&path, "").expect("create");
+    let mut permissions = std::fs::metadata(&path).expect("metadata").permissions();
+    permissions.set_readonly(true);
+    std::fs::set_permissions(&path, permissions).expect("read-only");
+    let platform = platform::current().expect("select platform");
+    platform.set_executable(&path, true).expect("set");
+    let metadata = std::fs::metadata(&path).expect("metadata");
+    assert!(
+        !metadata.permissions().readonly(),
+        "the file stayed read-only"
+    );
+    assert!(
+        !platform.executable(&metadata),
+        "a file of Windows has an execute bit"
+    );
+}

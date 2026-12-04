@@ -1,0 +1,681 @@
+use std::os::windows::ffi::OsStrExt;
+use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, OwnedHandle};
+use std::path::{Path, PathBuf};
+
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND,
+    ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_PATH_NOT_FOUND, FILETIME, HANDLE,
+    HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
+};
+use windows::Win32::Security::Authorization::{
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    SE_FILE_OBJECT, SetNamedSecurityInfoW,
+};
+use windows::Win32::Security::{
+    ACL, DACL_SECURITY_INFORMATION, EqualSid, GetSecurityDescriptorDacl, GetTokenInformation,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
+    TOKEN_USER, TokenUser,
+};
+use windows::Win32::Storage::FileSystem::{
+    BY_HANDLE_FILE_INFORMATION, CREATE_NEW, CreateDirectoryW, CreateFileW, FILE_APPEND_DATA,
+    FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_REPARSE_POINT, FILE_CREATION_DISPOSITION,
+    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_FLAGS_AND_ATTRIBUTES,
+    FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    FILE_WRITE_ATTRIBUTES, FILE_WRITE_EA, GetFileInformationByHandle, GetVolumeInformationW,
+    GetVolumePathNameW, OPEN_ALWAYS, OPEN_EXISTING, READ_CONTROL, SYNCHRONIZE,
+};
+use windows::Win32::System::SystemServices::FILE_READ_ONLY_VOLUME;
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, GetProcessTimes, INFINITE, OpenProcess, OpenProcessToken,
+    PROCESS_ACCESS_RIGHTS, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    WaitForSingleObject,
+};
+use windows::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTimePrecise;
+use windows::core::{PCWSTR, PWSTR};
+
+use super::super::{Connection, Platform};
+use super::Windows;
+use super::unsupported;
+
+/// The text of a path for a wide function of Windows, ended by a NUL.
+fn wide(path: &Path) -> Vec<u16> {
+    path.as_os_str().encode_wide().chain(Some(0)).collect()
+}
+
+/// An open process, or none when no process has the identifier; Windows answers ERROR_INVALID_PARAMETER for such an identifier. The
+/// handle is closed when the value is dropped: a process handle holds no data, so its close has no result to report.
+fn open_process(
+    pid: u32,
+    access: PROCESS_ACCESS_RIGHTS,
+) -> Result<Option<OwnedHandle>, windows::core::Error> {
+    if pid == 0 {
+        return Ok(None);
+    }
+    // SAFETY: OpenProcess takes no pointer.
+    match unsafe { OpenProcess(access, false, pid) } {
+        Ok(handle) => {
+            // SAFETY: the handle was just opened and nothing else owns it.
+            Ok(Some(unsafe { OwnedHandle::from_raw_handle(handle.0) }))
+        }
+        Err(error) if error.code() == ERROR_INVALID_PARAMETER.to_hresult() => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+/// Whether the opened process ended, from the state of its process object, which Windows signals at the end of the process.
+fn ended(process: &OwnedHandle) -> Result<bool, String> {
+    // SAFETY: the handle is an open process handle.
+    let event = unsafe { WaitForSingleObject(HANDLE(process.as_raw_handle()), 0) };
+    if event == WAIT_OBJECT_0 {
+        Ok(true)
+    } else if event == WAIT_TIMEOUT {
+        Ok(false)
+    } else {
+        Err(format!(
+            "WaitForSingleObject returned {:#x}: {}",
+            event.0,
+            std::io::Error::last_os_error()
+        ))
+    }
+}
+
+/// The access that the process checks ask for: the creation time and the token, and the wait for the end.
+const PROCESS_ACCESS: PROCESS_ACCESS_RIGHTS =
+    PROCESS_ACCESS_RIGHTS(PROCESS_QUERY_LIMITED_INFORMATION.0 | PROCESS_SYNCHRONIZE.0);
+
+/// Whether ERROR_ACCESS_DENIED is the error.
+fn access_denied(error: &windows::core::Error) -> bool {
+    error.code() == ERROR_ACCESS_DENIED.to_hresult()
+}
+
+/// The user of the token of the process, as the bytes of the TOKEN_USER structure, whose SID lies in the same buffer.
+fn token_user(process: HANDLE) -> Result<Option<Vec<u64>>, String> {
+    let mut token = HANDLE::default();
+    // SAFETY: token is a valid place for the handle of the token.
+    match unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) } {
+        Ok(()) => {}
+        Err(error) if access_denied(&error) => return Ok(None),
+        Err(error) => return Err(format!("OpenProcessToken: {error}")),
+    }
+    // SAFETY: the token was just opened and nothing else owns it.
+    let token = unsafe { OwnedHandle::from_raw_handle(token.0) };
+    let mut length = 0u32;
+    // SAFETY: the first call asks only for the length; it fails with ERROR_INSUFFICIENT_BUFFER, which the length answers.
+    match unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            None,
+            0,
+            &mut length,
+        )
+    } {
+        Err(error) if error.code() == ERROR_INSUFFICIENT_BUFFER.to_hresult() => {}
+        Ok(()) => return Err("the user of the process token: no length was asked for".into()),
+        Err(error) => {
+            return Err(format!(
+                "the length of the user of the process token: {error}"
+            ));
+        }
+    }
+    // A buffer of u64 aligns the TOKEN_USER structure that GetTokenInformation writes at its start.
+    let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+    // SAFETY: the buffer holds length bytes.
+    unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            length,
+            &mut length,
+        )
+    }
+    .map_err(|error| format!("the user of the process token: {error}"))?;
+    Ok(Some(buffer))
+}
+
+/// The SID of a TOKEN_USER buffer of token_user.
+fn sid_of(buffer: &[u64]) -> windows::Win32::Security::PSID {
+    // SAFETY: the buffer starts with the TOKEN_USER structure that GetTokenInformation wrote.
+    unsafe { (*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid }
+}
+
+/// Whether the token of the opened process names the user of this process. A token that the user may not open belongs to another
+/// user.
+fn owned_by_user(process: &OwnedHandle) -> Result<bool, String> {
+    let Some(owner) = token_user(HANDLE(process.as_raw_handle()))? else {
+        return Ok(false);
+    };
+    // SAFETY: GetCurrentProcess returns the pseudo handle of this process, which needs no close.
+    let current = token_user(unsafe { GetCurrentProcess() })?
+        .ok_or_else(|| "the user of this process: the token cannot be opened".to_string())?;
+    // SAFETY: both SIDs lie in their live buffers; EqualSid fails without an error when they differ.
+    Ok(unsafe { EqualSid(sid_of(&owner), sid_of(&current)) }.is_ok())
+}
+
+/// The SID of the user of this process as text (`S-1-5-…`).
+fn user_sid() -> Result<String, String> {
+    // SAFETY: GetCurrentProcess returns the pseudo handle of this process, which needs no close.
+    let user = token_user(unsafe { GetCurrentProcess() })?
+        .ok_or_else(|| "the user of this process: the token cannot be opened".to_string())?;
+    let mut text = PWSTR::null();
+    // SAFETY: the SID lies in its live buffer, and text receives a string that LocalFree releases.
+    unsafe { ConvertSidToStringSidW(sid_of(&user), &mut text) }
+        .map_err(|error| format!("the user of this process: {error}"))?;
+    // SAFETY: the function wrote a NUL-terminated string.
+    let sid = unsafe { text.to_string() };
+    // SAFETY: the string was allocated by LocalAlloc and is released once.
+    unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
+    sid.map_err(|error| format!("the user of this process: {error}"))
+}
+
+/// The security descriptor that gives the user of this process full access and nobody else any: a protected access list with one
+/// entry, so no entry of the parent folder is inherited. `inherit` lets the entry of a folder pass to the files and folders that are
+/// created in it. It is the access of mode 0700 and 0600 on the other systems. LocalFree releases it when the value is dropped.
+struct PrivateDescriptor(PSECURITY_DESCRIPTOR);
+
+impl PrivateDescriptor {
+    fn new(inherit: bool) -> Result<PrivateDescriptor, String> {
+        let text = format!(
+            "D:P(A;{};FA;;;{})",
+            if inherit { "OICI" } else { "" },
+            user_sid()?
+        );
+        let text: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+        let mut descriptor = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: text is a NUL-terminated string, and descriptor receives a descriptor that LocalFree releases.
+        unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                PCWSTR(text.as_ptr()),
+                SDDL_REVISION_1,
+                &mut descriptor,
+                None,
+            )
+        }
+        .map_err(|error| format!("the private security descriptor: {error}"))?;
+        Ok(PrivateDescriptor(descriptor))
+    }
+
+    fn attributes(&self) -> SECURITY_ATTRIBUTES {
+        SECURITY_ATTRIBUTES {
+            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: self.0.0,
+            bInheritHandle: false.into(),
+        }
+    }
+
+    /// The access list of the descriptor, which lives as long as the descriptor.
+    fn dacl(&self) -> Result<*mut ACL, String> {
+        let mut present = windows::core::BOOL::default();
+        let mut defaulted = windows::core::BOOL::default();
+        let mut dacl: *mut ACL = std::ptr::null_mut();
+        // SAFETY: the descriptor is valid, and the three places receive its parts.
+        unsafe { GetSecurityDescriptorDacl(self.0, &mut present, &mut dacl, &mut defaulted) }
+            .map_err(|error| format!("the private access list: {error}"))?;
+        Ok(dacl)
+    }
+}
+
+impl Drop for PrivateDescriptor {
+    fn drop(&mut self) {
+        // SAFETY: the descriptor was allocated by LocalAlloc and is released once; LocalFree of it cannot fail.
+        unsafe { LocalFree(Some(HLOCAL(self.0.0))) };
+    }
+}
+
+/// Creates `path` and its missing parents with the descriptor, as `create_dir_all` does with a mode.
+fn create_private_directories(path: &Path, descriptor: &PrivateDescriptor) -> std::io::Result<()> {
+    match std::fs::metadata(path) {
+        Ok(metadata) if metadata.is_dir() => return Ok(()),
+        Ok(_) => return Err(std::io::Error::from(std::io::ErrorKind::NotADirectory)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        create_private_directories(parent, descriptor)?;
+    }
+    let name = wide(path);
+    let attributes = descriptor.attributes();
+    // SAFETY: name is a NUL-terminated path, and the attributes point to the live descriptor.
+    match unsafe { CreateDirectoryW(PCWSTR(name.as_ptr()), Some(&attributes)) } {
+        Ok(()) => Ok(()),
+        Err(error) if error.code() == ERROR_ALREADY_EXISTS.to_hresult() => Ok(()),
+        Err(error) => Err(std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF)),
+    }
+}
+
+/// Opens `path` with the access and the disposition, and creates it with private access when the disposition creates a file. The
+/// share mode lets other open files read, write, rename and remove it, as the files of the other systems allow, so the owner of the
+/// process lock removes the file before it closes it. An existing file keeps its access list.
+fn open_private(
+    path: &Path,
+    access: u32,
+    disposition: FILE_CREATION_DISPOSITION,
+) -> Result<std::fs::File, String> {
+    open_private_with(path, access, disposition, FILE_FLAGS_AND_ATTRIBUTES(0))
+}
+
+/// `open_private` with the flags of the open.
+fn open_private_with(
+    path: &Path,
+    access: u32,
+    disposition: FILE_CREATION_DISPOSITION,
+    flags: FILE_FLAGS_AND_ATTRIBUTES,
+) -> Result<std::fs::File, String> {
+    let descriptor =
+        PrivateDescriptor::new(false).map_err(|error| format!("{}: {error}", path.display()))?;
+    let name = wide(path);
+    let attributes = descriptor.attributes();
+    // SAFETY: name is a NUL-terminated path, and the attributes point to the live descriptor.
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(name.as_ptr()),
+            access,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            Some(&attributes),
+            disposition,
+            FILE_ATTRIBUTE_NORMAL | flags,
+            None,
+        )
+    }
+    .map_err(|error| {
+        crate::files::file_error(
+            path.display(),
+            &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+        )
+    })?;
+    // SAFETY: the handle was just opened and nothing else owns it.
+    Ok(unsafe { std::fs::File::from_raw_handle(handle.0) })
+}
+
+/// The access of a file that is written only at its end: every right of writing except FILE_WRITE_DATA, as the append mode of the
+/// standard library asks for.
+const APPEND_ACCESS: u32 =
+    FILE_APPEND_DATA.0 | FILE_WRITE_ATTRIBUTES.0 | FILE_WRITE_EA.0 | READ_CONTROL.0 | SYNCHRONIZE.0;
+
+/// The access of a file that is read and written.
+const READ_WRITE_ACCESS: u32 = FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0;
+
+/// The volume serial number and the file index of the open file, which name the file on its volume.
+fn file_identity(handle: HANDLE) -> std::io::Result<(u32, u64)> {
+    let mut information = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is an open file, and information receives its data.
+    unsafe { GetFileInformationByHandle(handle, &mut information) }
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))?;
+    Ok((
+        information.dwVolumeSerialNumber,
+        (u64::from(information.nFileIndexHigh) << 32) | u64::from(information.nFileIndexLow),
+    ))
+}
+
+impl Platform for Windows {
+    /// Opens the process and reads whether its process object is signaled, which Windows sets at the end of the process. A process
+    /// that the user may not open (ERROR_ACCESS_DENIED), such as one of another user, exists and is running, as EPERM of signal 0 is
+    /// on the other systems.
+    fn process_running(&self, pid: i32) -> Result<(), String> {
+        let process = match open_process(pid.max(0) as u32, PROCESS_ACCESS) {
+            Ok(Some(process)) => process,
+            Ok(None) => {
+                return Err(format!(
+                    "process {pid} is not running: no process has the identifier"
+                ));
+            }
+            Err(error) if access_denied(&error) => return Ok(()),
+            Err(error) => return Err(format!("process {pid} is not running: {error}")),
+        };
+        if ended(&process).map_err(|error| format!("process {pid} is not running: {error}"))? {
+            return Err(format!("process {pid} is not running: the process ended"));
+        }
+        Ok(())
+    }
+
+    fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
+        unsupported::connect(address)
+    }
+
+    fn on_interrupt(
+        &self,
+        interrupted: Box<dyn FnOnce(&'static str) + Send>,
+    ) -> Result<(), String> {
+        Windows::on_interrupt(interrupted)
+    }
+
+    fn config_dir(&self) -> Result<PathBuf, String> {
+        Windows::config_dir()
+    }
+
+    /// Windows keeps no execute bit: a file runs by its format and the extension of its name, and the file modes of the Go library
+    /// have no execute bit on Windows either. No file therefore has the bit, and a check that requires it refuses the file in both
+    /// languages.
+    fn executable(&self, _metadata: &std::fs::Metadata) -> bool {
+        false
+    }
+
+    /// Windows keeps no execute bit, and the only bit of the modes 0755 and 0644 that a file of Windows keeps is the write bit of
+    /// the owner, which both set: the read-only attribute is cleared, as os.Chmod of Go does with these modes.
+    fn set_executable(&self, path: &Path, _executable: bool) -> Result<(), String> {
+        let mut permissions = std::fs::metadata(path)
+            .map_err(|error| crate::files::file_error(path.display(), &error))?
+            .permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        permissions.set_readonly(false);
+        std::fs::set_permissions(path, permissions)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn close_file(&self, file: std::fs::File, path: &Path) -> Result<(), String> {
+        let handle = file.into_raw_handle();
+        // SAFETY: the handle was taken from the file, which no longer closes it.
+        unsafe { CloseHandle(HANDLE(handle)) }.map_err(|error| {
+            crate::files::file_error(
+                path.display(),
+                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+            )
+        })
+    }
+
+    /// Creates the index file with private access when it does not exist.
+    fn open_index(&self, path: &Path) -> Result<std::fs::File, String> {
+        open_private(path, READ_WRITE_ACCESS, OPEN_ALWAYS)
+    }
+
+    /// Takes the exclusive LockFileEx of every byte of the file through `File::lock`, which excludes the other open files of the same
+    /// file in every process and is the lock of the Go library. Windows releases it when the file is closed or the process ends.
+    fn lock_file(&self, file: &std::fs::File) -> Result<(), String> {
+        file.lock()
+            .map_err(|error| format!("the file cannot be locked: {error}"))
+    }
+
+    /// Compares the volume serial number and the file index of the open file and of the file at the path.
+    fn same_file(&self, file: &std::fs::File, path: &Path) -> Result<bool, String> {
+        let opened = file_identity(HANDLE(file.as_raw_handle()))
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
+        let name = wide(path);
+        // SAFETY: name is a NUL-terminated path; the open asks for no access, and FILE_FLAG_BACKUP_SEMANTICS opens a folder too.
+        let named = match unsafe {
+            CreateFileW(
+                PCWSTR(name.as_ptr()),
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                None,
+                OPEN_EXISTING,
+                FILE_FLAGS_AND_ATTRIBUTES(FILE_FLAG_BACKUP_SEMANTICS.0),
+                None,
+            )
+        } {
+            Ok(handle) => handle,
+            Err(error)
+                if error.code() == ERROR_FILE_NOT_FOUND.to_hresult()
+                    || error.code() == ERROR_PATH_NOT_FOUND.to_hresult() =>
+            {
+                return Ok(false);
+            }
+            Err(error) => {
+                return Err(crate::files::file_error(
+                    path.display(),
+                    &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+                ));
+            }
+        };
+        // SAFETY: the handle was just opened and nothing else owns it; a handle opened without access holds no data, so its close
+        // has no result to report.
+        let named = unsafe { OwnedHandle::from_raw_handle(named.0) };
+        let named = file_identity(HANDLE(named.as_raw_handle()))
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
+        Ok(opened == named)
+    }
+
+    /// Creates the missing event-log directories with private access and restricts the final directory to the user of this
+    /// process, as mode 0700 does on the other systems.
+    fn prepare_log_directory(&self, path: &Path) -> Result<(), String> {
+        let descriptor =
+            PrivateDescriptor::new(true).map_err(|error| format!("{}: {error}", path.display()))?;
+        create_private_directories(path, &descriptor)
+            .map_err(|error| crate::files::file_error(path.display(), &error))?;
+        let dacl = descriptor
+            .dacl()
+            .map_err(|error| format!("{}: {error}", path.display()))?;
+        let name = wide(path);
+        // SAFETY: name is a NUL-terminated path, and the access list lives in the live descriptor.
+        let result = unsafe {
+            SetNamedSecurityInfoW(
+                PCWSTR(name.as_ptr()),
+                SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                None,
+                None,
+                Some(dacl),
+                None,
+            )
+        };
+        if result.is_err() {
+            return Err(crate::files::file_error(
+                path.display(),
+                &std::io::Error::from_raw_os_error(result.0 as i32),
+            ));
+        }
+        Ok(())
+    }
+
+    fn create_log_file(&self, path: &Path) -> Result<std::fs::File, String> {
+        open_private(path, APPEND_ACCESS, CREATE_NEW)
+    }
+
+    fn append_log_file(&self, path: &Path) -> Result<std::fs::File, String> {
+        open_private(path, APPEND_ACCESS, OPEN_ALWAYS)
+    }
+
+    fn open_process_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {
+        open_private(path, READ_WRITE_ACCESS, OPEN_ALWAYS)
+    }
+
+    /// Reads the interrupt time of the system without the time that the machine slept: `QueryUnbiasedInterruptTimePrecise`, whose
+    /// unit is 100 ns, the clock of `mono_ns` that the hosts read on Windows.
+    fn monotonic_nanos(&self) -> Result<u64, String> {
+        // SAFETY: the function takes no argument of the caller and returns the time.
+        let units = unsafe { QueryUnbiasedInterruptTimePrecise() };
+        if units == 0 {
+            return Err("the monotonic clock cannot be read: it returned zero".into());
+        }
+        units.checked_mul(100).ok_or_else(|| {
+            format!(
+                "the monotonic clock cannot be read: {units} units of 100 ns exceed the nanoseconds of u64"
+            )
+        })
+    }
+
+    fn user_path(&self) -> Result<(), String> {
+        unsupported::user_path()
+    }
+
+    fn user_config_folder(
+        &self,
+        home: &Path,
+        variables: &std::collections::BTreeMap<String, String>,
+    ) -> Result<PathBuf, String> {
+        unsupported::user_config_folder(home, variables)
+    }
+
+    /// Opens or creates the user setup lock with private access and refuses a symbolic link: the open names the link itself
+    /// (FILE_FLAG_OPEN_REPARSE_POINT), and an entry that is a reparse point fails as O_NOFOLLOW fails on the other systems.
+    fn open_agent_setup_lock_file(&self, path: &Path) -> Result<std::fs::File, String> {
+        let file = open_private_with(
+            path,
+            READ_WRITE_ACCESS,
+            OPEN_ALWAYS,
+            FILE_FLAG_OPEN_REPARSE_POINT,
+        )?;
+        let mut information = BY_HANDLE_FILE_INFORMATION::default();
+        // SAFETY: the file is open, and information receives its data.
+        unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut information) }
+            .map_err(|error| {
+                crate::files::file_error(
+                    path.display(),
+                    &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+                )
+            })?;
+        if information.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+            return Err(format!("{}: the path is a symbolic link", path.display()));
+        }
+        Ok(file)
+    }
+
+    /// Creates the missing folders of the path with private access and leaves the existing folders unchanged.
+    fn create_private_folders(&self, path: &Path) -> Result<(), String> {
+        let descriptor =
+            PrivateDescriptor::new(true).map_err(|error| format!("{}: {error}", path.display()))?;
+        create_private_directories(path, &descriptor)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
+    }
+
+    fn create_symlink(&self, target: &Path, link: &Path) -> std::io::Result<()> {
+        unsupported::create_symlink(target, link)
+    }
+
+    fn runs_as_root(&self) -> Result<bool, String> {
+        unsupported::runs_as_root()
+    }
+
+    fn extract_bundle(&self, zip: &Path, folder: &Path) -> Result<(), String> {
+        unsupported::extract_bundle(zip, folder)
+    }
+
+    /// Checks whether pid is the live process that published the persistent service endpoint whose modification time is
+    /// `published` (docs/spec/persistent-services.md#endpoint-publisher). A pid that names no process has ended, and so has a process
+    /// whose process object is signaled, which a handle of another process keeps after the end; a process that the user may not
+    /// open, or whose token names another user, did not publish the endpoint, because the service runs as the user of the host; and
+    /// a process that started later than `published` received the pid after the publisher ended.
+    fn service_process_exists(
+        &self,
+        pid: u32,
+        published: std::time::SystemTime,
+    ) -> Result<bool, String> {
+        let fail = |error: String| format!("cannot inspect service process {pid}: {error}");
+        let process = match open_process(pid, PROCESS_ACCESS) {
+            Ok(Some(process)) => process,
+            Ok(None) => return Ok(false),
+            Err(error) if access_denied(&error) => return Ok(false),
+            Err(error) => return Err(fail(error.to_string())),
+        };
+        if ended(&process).map_err(fail)? {
+            return Ok(false);
+        }
+        let owned = owned_by_user(&process).map_err(fail)?;
+        let (mut creation, mut exit, mut kernel, mut user) = (
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+            FILETIME::default(),
+        );
+        // SAFETY: the handle is an open process handle, and the four places receive its times.
+        unsafe {
+            GetProcessTimes(
+                HANDLE(process.as_raw_handle()),
+                &mut creation,
+                &mut exit,
+                &mut kernel,
+                &mut user,
+            )
+        }
+        .map_err(|error| fail(format!("GetProcessTimes: {error}")))?;
+        // A FILETIME counts 100 ns from 1601-01-01, 11644473600 s before the Unix epoch.
+        let units = (u64::from(creation.dwHighDateTime) << 32) | u64::from(creation.dwLowDateTime);
+        let since_unix = units
+            .checked_sub(11_644_473_600 * 10_000_000)
+            .ok_or_else(|| fail(format!("the creation time {units} is before 1970")))?;
+        let started = std::time::UNIX_EPOCH + std::time::Duration::from_nanos(since_unix * 100);
+        Ok(owned && started <= published)
+    }
+
+    /// Waits for the process object of pid, which Windows signals at the end of the process, so no timer asks whether it ended. It
+    /// takes no time limit: the wait ends by the end of the process, or at once when no process has the identifier.
+    fn wait_process_end(&self, pid: i32) -> Result<(), String> {
+        let process = match open_process(pid.max(0) as u32, PROCESS_SYNCHRONIZE) {
+            Ok(Some(process)) => process,
+            Ok(None) => return Ok(()),
+            Err(error) => return Err(format!("cannot wait for process {pid}: {error}")),
+        };
+        // SAFETY: the handle is an open process handle.
+        let event = unsafe { WaitForSingleObject(HANDLE(process.as_raw_handle()), INFINITE) };
+        if event != WAIT_OBJECT_0 {
+            return Err(format!(
+                "cannot wait for process {pid}: WaitForSingleObject returned {:#x}: {}",
+                event.0,
+                std::io::Error::last_os_error()
+            ));
+        }
+        Ok(())
+    }
+
+    fn copy_bundle(&self, source: &Path, destination: &Path) -> Result<(), String> {
+        unsupported::copy_bundle(source, destination)
+    }
+
+    fn open_application(
+        &self,
+        bundle: &Path,
+        arguments: &[String],
+        activate: bool,
+    ) -> Result<(), String> {
+        unsupported::open_application(bundle, arguments, activate)
+    }
+
+    fn bundle_version(&self, bundle: &Path) -> Result<String, String> {
+        unsupported::bundle_version(bundle)
+    }
+
+    fn is_bundle(&self, path: &Path) -> Result<bool, String> {
+        unsupported::is_bundle(path)
+    }
+
+    fn executable_bundle(&self, executable: &Path) -> Result<Option<PathBuf>, String> {
+        unsupported::executable_bundle(executable)
+    }
+
+    fn key(&self) -> Result<String, String> {
+        match std::env::consts::ARCH {
+            "aarch64" => Ok("windows-arm64".into()),
+            "x86_64" => Ok("windows-x64".into()),
+            other => Err(format!("windows/{other} has no platform key")),
+        }
+    }
+
+    /// Reads the flags of the volume that holds the path; FILE_READ_ONLY_VOLUME is the flag of a volume that is mounted read-only.
+    fn read_only_volume(&self, path: &Path) -> Result<bool, String> {
+        let fail = |error: windows::core::Error| {
+            crate::files::file_error(
+                path.display(),
+                &std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF),
+            )
+        };
+        let name = wide(path);
+        let mut volume = vec![0u16; 32768];
+        // SAFETY: name is a NUL-terminated path, and volume receives the root of its volume.
+        unsafe { GetVolumePathNameW(PCWSTR(name.as_ptr()), &mut volume) }.map_err(fail)?;
+        let mut flags = 0u32;
+        // SAFETY: volume holds the NUL-terminated root, and flags receives the flags of the volume.
+        unsafe {
+            GetVolumeInformationW(
+                PCWSTR(volume.as_ptr()),
+                None,
+                None,
+                None,
+                Some(&mut flags),
+                None,
+            )
+        }
+        .map_err(fail)?;
+        Ok(flags & FILE_READ_ONLY_VOLUME != 0)
+    }
+
+    fn registrable_sok(&self, sok: &Path) -> Result<bool, String> {
+        unsupported::registrable_sok(sok)
+    }
+
+    fn exec(&self, program: &Path, arguments: &[String]) -> String {
+        unsupported::exec(program, arguments)
+    }
+}
