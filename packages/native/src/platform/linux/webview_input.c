@@ -39,7 +39,7 @@ typedef struct {
     gulong messageHandler;
     GList *ends;  // sp_webview_input_end, in the order of their observation
     GList *waits; // receiptWait, in the order of their sends
-    bool ended;   // the view was destroyed or its web process ended
+    bool ended;   // the view was destroyed or closed
     char *endText;
 } viewInput;
 
@@ -77,13 +77,24 @@ static void freeState(gpointer data) {
     g_free(state);
 }
 
-static void viewDestroyed(GtkWidget *widget, viewInput *state) {
-    (void)widget;
+// The first end of the web view, its destroy or its close as a document, ends its registration and its waits; a later end calls
+// nothing.
+static void endView(viewInput *state, const char *text) {
     if (state->ended) return;
     state->ended = true;
-    state->endText = g_strdup("the web view was destroyed");
+    state->endText = g_strdup(text);
     stopRegistration(state);
     endAll(state, state->endText);
+}
+
+static void viewDestroyed(GtkWidget *widget, viewInput *state) {
+    (void)widget;
+    endView(state, "the web view was destroyed");
+}
+
+void webviewInputClosed(WebKitWebView *view) {
+    viewInput *state = g_object_get_data(G_OBJECT(view), STATE_KEY);
+    if (state) endView(state, "the web view was closed");
 }
 
 static const char *terminationName(WebKitWebProcessTerminationReason reason) {

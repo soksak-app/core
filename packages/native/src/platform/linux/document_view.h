@@ -81,6 +81,10 @@ const char *sp_document_last_error(void);
 // Makes the next creation fail with cause, as a failed creation of the native layer does. Only the owning tests call it.
 void sp_document_fail_creation_for_test(const char *cause);
 
+// The number of closed views whose page waits for the loads of the views of its WebContent process (sp_document_close). Only the
+// owning tests call it.
+int sp_document_held_closes_for_test(void);
+
 // A message of a view page through the sok-view handler (docs/spec/native-surfaces.md#view-surfaces): the JSON object
 // {"message": <value>} for each message that the page posts, or {"error": <reason>} when the value is not JSON. A script message of
 // WebKitGTK names no frame, so every message counts as a message of the main frame (docs/spec/hosts.md#linux-state). json is
@@ -149,8 +153,10 @@ char *sp_document_interaction_state(void *document);
 const char *sp_document_restore(void *document, const char *state);
 
 // Removes and releases the web view. changed is not called afterward. A web view that holds the keyboard of its window gives it to
-// its surface (sp_surface_give_keyboard). The end of the surface host of the document (sp_surface_close) closes the document as
-// well, so a later call with its handle names no open document.
+// its surface (sp_surface_give_keyboard). The close ends the layout joins and the input waits of the web view in its turn. A view
+// that closes while another view of its WebContent process loads keeps its page, out of its surface host and without its channel,
+// until no view of that process loads (docs/spec/native-surfaces.md#view-surfaces). The end of the surface host of the document
+// (sp_surface_close) closes the document as well, so a later call with its handle names no open document.
 void sp_document_close(void *document);
 
 // Called when the data store of a directory has ended. error is NULL, or the reason that the store did not end; it is released

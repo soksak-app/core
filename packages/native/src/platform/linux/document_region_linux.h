@@ -35,6 +35,9 @@ typedef struct {
     // Whether the document is a view (docs/spec/native-surfaces.md#view-surfaces), whether it shares the WebContent process of the
     // views of its plugin, and whether its first document committed, which it keeps.
     bool isView, sharesProcess, viewCommitted;
+    // Whether the page code of the current document of a view has sent a channel message other than view.ready, which tells that its
+    // module graph no longer waits for a load (docs/spec/native-surfaces.md#view-surfaces).
+    bool pageCodeStarted;
     // The path of the page that the view loaded last, which receives the view import map, or NULL.
     char *viewPage;
     // The outcome of each request of the current view page and of the files that it requested, by address, or NULL before the first

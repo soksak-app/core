@@ -58,6 +58,11 @@ bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebVie
 // under the layout that the end committed.
 void sp_surface_layout_end_by_input(void);
 
+// Ends each open join of the web view view with the reason closed, as its destroy does, because a view out of its window never
+// presents. The close of a document view calls it in the turn of the close, also when the page of the view stays until the loads of
+// the views of its process end (document_view.h).
+void sp_surface_layout_view_closed(WebKitWebView *view);
+
 // Ends the join of the web view view in the open transaction of owner without a presentation; the join calls nothing afterward.
 // Returns false when the view has no open join of owner.
 bool surfaceLayoutAbandonView(void *owner, void *view);

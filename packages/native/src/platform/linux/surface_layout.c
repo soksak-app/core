@@ -590,15 +590,38 @@ static void joinPresented(const char *failure, void *context) {
     releaseJoin(join);
 }
 
-// A view out of its window never presents, so its destroy ends its join with the reason closed in the turn of the destroy, as the
-// close of a view does on macOS, and the deferred commit ends when no other view is joined.
-static void joinedViewDestroyed(GtkWidget *view, gpointer data) {
-    (void)view;
-    viewJoin *join = data;
-    sp_observe_delivered("surface_layout.view_destroy");
+// A view out of its window never presents, so its close ends its join with the reason closed, and the deferred commit ends when no
+// other view is joined.
+static void endClosedJoin(viewJoin *join) {
     detachJoin(join);
     join->ended("closed", join->context);
     finishDeferredCommit(join->owner, SURFACE_LAYOUT_COMMIT_VIEW_ABANDON);
+}
+
+// The destroy of a joined view ends its join in the turn of the destroy, as the close of a view does on macOS.
+static void joinedViewDestroyed(GtkWidget *view, gpointer data) {
+    (void)view;
+    sp_observe_delivered("surface_layout.view_destroy");
+    endClosedJoin(data);
+}
+
+// The open join of view in layout, or NULL.
+static viewJoin *joinOf(windowLayout *layout, WebKitWebView *view) {
+    for (guint at = 0; layout && at < layout->joins->len; at++) {
+        viewJoin *join = g_ptr_array_index(layout->joins, at);
+        if (join->view == view) return join;
+    }
+    return NULL;
+}
+
+void sp_surface_layout_view_closed(WebKitWebView *view) {
+    if (!layouts) return;
+    // The end of a join can finish the transaction of its owner, which frees the layout, so the layout is looked up again after
+    // each end.
+    GList *owners = g_hash_table_get_keys(layouts);
+    for (GList *owner = owners; owner; owner = owner->next)
+        for (viewJoin *join; (join = joinOf(layoutOf(owner->data), view));) endClosedJoin(join);
+    g_list_free(owners);
 }
 
 bool sp_surface_layout_join_view(GtkWindow *owner, uint64_t ticket, WebKitWebView *view, sp_surface_layout_join_ended ended,

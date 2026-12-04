@@ -20,8 +20,14 @@ char *webviewInputRegister(WebKitWebView *view);
 void webviewInputUnregister(WebKitWebView *view);
 bool webviewInputRegistered(WebKitWebView *view);
 
-// The ends of a web view: its destruction, which the close of its window causes, the end of its web process
-// (WebKitWebView::web-process-terminated) and the end of its input registration, which a view without one does not have.
+// Main thread only. Ends the registration and the waits of view as its destroy does, with the end "the web view was closed". The close
+// of a document view calls it in the turn of the close, also when the page of the view stays until the loads of the views of its
+// process end (document_view.h).
+void webviewInputClosed(WebKitWebView *view);
+
+// The ends of a web view: its destruction, which the close of its window causes, its close as a document (webviewInputClosed), the
+// end of its web process (WebKitWebView::web-process-terminated) and the end of its input registration, which a view without one
+// does not have.
 typedef void (*sp_webview_input_ended)(void *context, const char *end);
 typedef struct sp_webview_input_end sp_webview_input_end;
 

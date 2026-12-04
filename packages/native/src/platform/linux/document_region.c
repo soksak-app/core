@@ -16,7 +16,9 @@
 #include <string.h>
 
 #include "application_log.h"
+#include "surface_layout_linux.h"
 #include "webview_geometry.h"
+#include "webview_input.h"
 #include "webview_paint.h"
 
 // The script world of the host in a document.
@@ -144,8 +146,12 @@ static gboolean deliverReport(gpointer data) {
     return G_SOURCE_REMOVE;
 }
 
-// Combines the changes of one turn of the main context into one report.
+static void endHeldCloses(void);
+
+// Combines the changes of one turn of the main context into one report. Every change of the load state of a document is reported,
+// so the report also ends the held closes that no load holds any more.
 void sp_document_report(sp_document_region *region) {
+    endHeldCloses();
     if (region->closed || region->report) return;
     region->report = g_idle_add(deliverReport, region);
 }
@@ -273,6 +279,7 @@ static void loadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer dat
         g_free(region->committed);
         region->committed = g_strdup(webkit_web_view_get_uri(region->view));
         if (region->isView) region->viewCommitted = true;
+        region->pageCodeStarted = false;
         sp_document_committed(region);
         break;
     case WEBKIT_LOAD_FINISHED:
@@ -408,10 +415,11 @@ static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResu
     (void)manager;
     sp_document_region *region = data;
     JSCValue *value = webkit_javascript_result_get_js_value(result);
+    char *eventText = NULL;
     if (jsc_value_is_object(value)) {
         JSCValue *event = jsc_value_object_get_property(value, "event");
         JSCValue *reason = jsc_value_object_get_property(value, "reason");
-        char *eventText = jsc_value_is_string(event) ? jsc_value_to_string(event) : NULL;
+        eventText = jsc_value_is_string(event) ? jsc_value_to_string(event) : NULL;
         char *reasonText = jsc_value_is_string(reason) ? jsc_value_to_string(reason) : NULL;
         if (g_strcmp0(eventText, "view.error") == 0 && reasonText && g_str_has_suffix(reasonText, " failed to load")) {
             char *requests = sp_document_describe_outcomes(region);
@@ -420,11 +428,17 @@ static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResu
             g_free(text);
             g_free(requests);
         }
-        g_free(eventText);
         g_free(reasonText);
         g_object_unref(event);
         g_object_unref(reason);
     }
+    // The channel script sends view.ready before the page code runs, so the first other message tells that the code of the page
+    // runs and its module graph no longer waits for a load of another page of its process.
+    if (!region->pageCodeStarted && g_strcmp0(eventText, "view.ready") != 0) {
+        region->pageCodeStarted = true;
+        endHeldCloses();
+    }
+    g_free(eventText);
     char *json = jsc_value_to_json(value, 0);
     JSCContext *context = jsc_value_get_context(value);
     if (jsc_context_get_exception(context)) jsc_context_clear_exception(context);
@@ -481,13 +495,11 @@ static WebKitWebView *sharingView(const char *plugin, WebKitWebContext *web) {
     return found;
 }
 
-// The web view of a document is destroyed, by the close of the document or by the end of its surface host, which destroys the web
-// views that it holds: the document leaves the open documents, reports nothing after it, stops its load and releases its binary
-// ids, so no record of an open document keeps a web view that ended.
-static void documentDestroyed(GtkWidget *widget, gpointer data) {
-    sp_document_region *region = data;
+// Ends the document of a region: it leaves the open documents, reports nothing after it, receives no message of its page and no
+// signal of its web view, and releases its binary ids, so no record of an open document keeps a web view that ended.
+static void endDocument(sp_document_region *region) {
     region->closed = true;
-    g_hash_table_remove(openRegions, widget);
+    g_hash_table_remove(openRegions, region->view);
     if (region->report) g_source_remove(region->report);
     region->report = 0;
     g_signal_handler_disconnect(region->plane, region->planeWidth);
@@ -495,8 +507,69 @@ static void documentDestroyed(GtkWidget *widget, gpointer data) {
     g_signal_handlers_disconnect_by_data(region->manager, region);
     g_signal_handlers_disconnect_by_data(webkit_web_view_get_back_forward_list(region->view), region);
     g_signal_handlers_disconnect_by_data(region->view, region);
-    webkit_web_view_stop_loading(region->view);
     sp_document_binary_release(region);
+}
+
+// The closed views whose page stays until no view that shares their WebContent process loads (sp_document_close). The array holds a
+// reference to each web view, which is out of its surface host.
+static GPtrArray *heldCloses;
+
+// Whether an open view that shares the WebContent process of the closing view loads its page. Views share a process when both were
+// created with sharesProcess for the same plugin and web context (sharingView).
+static bool loadsBesideClosing(sp_document_region *closing) {
+    if (!closing->sharesProcess || !openRegions) return false; // silent: a view with its own process gives no other view its loads
+    GHashTableIter iterator;
+    gpointer key;
+    g_hash_table_iter_init(&iterator, openRegions);
+    while (g_hash_table_iter_next(&iterator, &key, NULL)) {
+        sp_document_region *open = sp_document_region_of_view(key);
+        if (!open || open == closing || !open->isView || !open->sharesProcess || strcmp(open->plugin, closing->plugin) != 0 ||
+            webkit_web_view_get_context(key) != webkit_web_view_get_context(closing->view))
+            continue;
+        // WebKit ends the load of a page while its module graph still waits for a module load that another page of the process
+        // runs, so a page whose code has not started counts as a page that loads.
+        if (webkit_web_view_is_loading(key) || open->requested || !open->pageCodeStarted) return true;
+    }
+    return false; // silent: no view of the process loads, so the close stops the view at once
+}
+
+static void writeHeldClose(sp_document_region *region, const char *what) {
+    const char *address = webkit_web_view_get_uri(region->view);
+    char *text = g_strdup_printf("%s page %s: %s", region->plugin, address ? address : "(no page)", what);
+    sp_log_info("document view", text);
+    g_free(text);
+}
+
+// Ends the held closes whose process has no view that loads: each page stops and its web view is destroyed and released. The change
+// of the load state of a view, the first message of its page code and the close of a view call it, because each can end the loads
+// of a process.
+static void endHeldCloses(void) {
+    if (!heldCloses) return;
+    for (guint at = 0; at < heldCloses->len;) {
+        WebKitWebView *view = g_ptr_array_index(heldCloses, at);
+        sp_document_region *region = g_object_get_data(G_OBJECT(view), regionKey);
+        if (loadsBesideClosing(region)) {
+            at++;
+            continue;
+        }
+        writeHeldClose(region, "the held close ends");
+        g_ptr_array_remove_index(heldCloses, at);
+        webkit_web_view_stop_loading(view);
+        gtk_widget_destroy(GTK_WIDGET(view));
+        g_object_unref(view);
+    }
+}
+
+int sp_document_held_closes_for_test(void) { return heldCloses ? (int)heldCloses->len : 0; }
+
+// The web view of a document is destroyed, by the close of the document or by the end of its surface host, which destroys the web
+// views that it holds: the document ends and stops its load, and the held closes that waited for a load of it are judged again.
+static void documentDestroyed(GtkWidget *widget, gpointer data) {
+    (void)widget;
+    sp_document_region *region = data;
+    endDocument(region);
+    webkit_web_view_stop_loading(region->view);
+    endHeldCloses();
 }
 
 void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
@@ -735,9 +808,26 @@ void sp_document_close(void *document) {
     GtkWidget *top = gtk_widget_get_toplevel(view);
     GtkWidget *focus = GTK_IS_WINDOW(top) ? gtk_window_get_focus(GTK_WINDOW(top)) : NULL;
     bool holdsKeyboard = focus && (focus == view || gtk_widget_is_ancestor(focus, view));
-    // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and its
-    // record; its destroy ends the document (documentDestroyed).
-    gtk_widget_destroy(view);
+    // A view out of its window never presents and receives no input, so its close ends its layout joins and its input waits in this
+    // turn, also when its page stays.
+    sp_surface_layout_view_closed(region->view);
+    webviewInputClosed(region->view);
+    if (region->isView && loadsBesideClosing(region)) {
+        // WebKit gives a page that loads a resource the load of the same address that another page of its WebContent process runs
+        // (CachedResourceLoader::determineRevalidationPolicy uses a resource that is still loading), and the stop of the page that
+        // runs that load fails the load for both pages. The destroy of a web view closes its page, so this view ends its document and
+        // leaves its surface host but keeps its web view until no view that shares its process loads
+        // (docs/spec/native-surfaces.md#view-surfaces).
+        endDocument(region);
+        if (!heldCloses) heldCloses = g_ptr_array_new();
+        g_ptr_array_add(heldCloses, g_object_ref(region->view));
+        gtk_container_remove(GTK_CONTAINER(region->parent), view);
+        writeHeldClose(region, "the close waits for the loads of the views of its process");
+    } else {
+        // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and
+        // its record; its destroy ends the document (documentDestroyed).
+        gtk_widget_destroy(view);
+    }
     // The keyboard of a document that closes goes on inside its surface, which stays open, as that of an image region that closes.
     if (holdsKeyboard) sp_surface_give_keyboard(surface, false);
 }
