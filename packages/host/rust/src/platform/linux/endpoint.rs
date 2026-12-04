@@ -461,7 +461,10 @@ impl PersistentStream for PersistentUnixStream {
             }
             let error = std::io::Error::last_os_error();
             if error.kind() != std::io::ErrorKind::Interrupted {
-                return Err(error);
+                return Err(std::io::Error::new(
+                    error.kind(),
+                    format!("cannot receive from the service: {error}"),
+                ));
             }
         };
         let mut images = Vec::new();

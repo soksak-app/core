@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"unsafe"
 
@@ -170,5 +171,41 @@ func TestAFrameLineBringsItsTransferImage(t *testing.T) {
 	}
 	if got.Ino != want.Ino {
 		t.Fatalf("the transfer image names the inode %d, want %d", got.Ino, want.Ino)
+	}
+}
+
+// A receive that recvmsg fails gives no byte and an error that names the receive of the service. The supplier closes the
+// connection while bytes of the host wait unread in its socket, so the kernel resets the connection and recvmsg fails with
+// ECONNRESET (unix(7)).
+func TestAFailedReceiveOfTheServiceIsAnErrorThatNamesTheReceive(t *testing.T) {
+	address := filepath.Join(t.TempDir(), "service.sock")
+	listener, err := net.Listen("unix", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	conn, err := net.Dial("unix", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	supplier, err := listener.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conn.Write([]byte("{\"unread\":true}\n")); err != nil {
+		t.Fatal(err)
+	}
+	supplier.Close()
+	read, file, err := (implementation{}).ReceiveService(conn, make([]byte, 1024))
+	if file != nil {
+		file.Close()
+		t.Error("the failed receive brought a transfer image")
+	}
+	if read != 0 {
+		t.Errorf("the failed receive gave a byte count of %d, want 0", read)
+	}
+	if err == nil || !strings.HasPrefix(err.Error(), "cannot receive from the service: ") || !errors.Is(err, unix.ECONNRESET) {
+		t.Fatalf("the failed receive gave the error %v, want a reset that names the receive of the service", err)
 	}
 }

@@ -267,6 +267,14 @@ fn webview_tests() -> Vec<MainTest> {
             on_display(image_test::a_frame_line_brings_its_transfer_image)
         }),
         (
+            "a_failed_receive_of_the_service_is_an_error_that_names_the_receive",
+            || {
+                on_display(
+                    image_test::a_failed_receive_of_the_service_is_an_error_that_names_the_receive,
+                )
+            },
+        ),
+        (
             "a_memfd_frame_presents_the_transfer_image_of_its_line",
             || on_display(image_test::a_memfd_frame_presents_the_transfer_image_of_its_line),
         ),
