@@ -327,7 +327,7 @@ static bool pressOnWorkbench(GtkWindow *window, GdkWindow *target) {
     if (!holdsSurface || !GTK_IS_WIDGET(data) || !content) return false;
     GtkWidget *widget = data;
     if (widget != content && !gtk_widget_is_ancestor(widget, content)) return false;
-    if (sp_surface_holds_widget(widget)) return false;
+    if (sp_surface_host_of(widget)) return false;
     WebKitWebView *page = webViewOf(widget);
     return !page || page == sp_window_main_webview(window);
 }
