@@ -5,6 +5,7 @@ package linux
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -39,9 +40,37 @@ func (linux) Key() (string, error) {
 	return "", fmt.Errorf("linux/%s has no platform key", runtime.GOARCH)
 }
 
-// WaitProcessEnd is not implemented on Linux.
-func (linux) WaitProcessEnd(int) error {
-	return errors.New("waiting for a process end is not implemented on linux")
+// WaitProcessEnd waits on a pidfd of the process, which poll reports readable when the process ends, also while it stays a
+// zombie, so no timer asks whether it ended. It takes no time limit: the wait ends by the end of the process, or at once when
+// the process is absent, for which pidfd_open answers ESRCH.
+func (linux) WaitProcessEnd(pid int) (err error) {
+	if pid <= 0 || pid > math.MaxInt32 {
+		return nil
+	}
+	process, err := unix.PidfdOpen(pid, 0)
+	if errors.Is(err, unix.ESRCH) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("cannot wait for process %d: pidfd_open: %w", pid, err)
+	}
+	defer func() {
+		if closeErr := unix.Close(process); closeErr != nil && err == nil {
+			err = fmt.Errorf("cannot wait for process %d: close the pidfd: %w", pid, closeErr)
+		}
+	}()
+	descriptors := []unix.PollFd{{Fd: int32(process), Events: unix.POLLIN}}
+	for {
+		// A timeout of -1 waits for the end of the process.
+		_, err := unix.Poll(descriptors, -1)
+		switch {
+		case errors.Is(err, unix.EINTR):
+			continue
+		case err != nil:
+			return fmt.Errorf("cannot wait for process %d: poll: %w", pid, err)
+		}
+		return nil
+	}
 }
 
 func (linux) ServiceProcessExists(int, time.Time) (bool, error) {

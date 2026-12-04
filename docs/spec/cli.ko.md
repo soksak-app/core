@@ -8,7 +8,7 @@
 
 `sok`은 macOS와 Linux에서 실행된다. platform key는 `arm64`나 `x64`를 쓴 `<os>-<arch>`다([설치](installation.ko.md)). Linux에서 설정 폴더는 `$XDG_CONFIG_HOME` 아래, 그것이 없으면 `~/.config` 아래의 애플리케이션 식별자이고, 엔드포인트는 macOS처럼 Unix socket이다([엔드포인트](endpoint.ko.md)). Windows에서는 private event-log 디렉터리와 파일, process ownership lock file을 지원하지 않는다. 이 동작은 경로를 만들기 전에 `event log directory <path> is not implemented on windows`, `event log file <path> is not implemented on windows`, `process lock file <path> is not implemented on windows`를 보고한다. Event-log 준비 실패는 표준 오류에 보고한 뒤 기록 없이 명령을 실행하며, process-lock 실패는 쓰기 명령을 거부한다.
 
-현재 Linux와 Windows platform 구현은 process 종료 대기를 지원하지 않는다고 보고한다. interrupt signal을 감시하지 않는 Rust CLI의 Windows platform은 기다림이 시작 전에 SIGINT와 SIGTERM을 감시하므로 interrupt signal이 지원되지 않는다고 먼저 보고한다. 따라서 해당 시스템에서 `sok process wait`는 명시적인 오류로 실패한다. macOS에서는 kernel process-exit notification을 사용한다.
+macOS는 kernel process-exit notification으로 기다리고, Linux는 process의 pidfd에서 기다리며 `poll`은 process가 끝나면 그 pidfd를 readable로 보고한다. 없는 process에 대해 `pidfd_open`은 `ESRCH`로 답하며, 그 process는 끝난 것이다. Windows platform 구현은 process 종료 대기를 지원하지 않는다고 보고한다. interrupt signal을 감시하지 않는 Rust CLI의 Windows platform은 기다림이 시작 전에 SIGINT와 SIGTERM을 감시하므로 interrupt signal이 지원되지 않는다고 먼저 보고한다. 따라서 Windows에서 `sok process wait`는 명시적인 오류로 실패한다.
 
 ## 명령
 

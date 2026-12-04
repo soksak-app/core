@@ -227,8 +227,49 @@ impl Platform for Linux {
         Err("service process inspection is not implemented on linux".into())
     }
 
-    fn wait_process_end(&self, _pid: i32) -> Result<(), String> {
-        Err("waiting for a process end is not implemented on linux".into())
+    /// Waits on a pidfd of the process, which poll reports readable when the process ends, also while it stays a zombie, so
+    /// no timer asks whether it ended. A process that does not exist has ended; pidfd_open answers ESRCH for it.
+    fn wait_process_end(&self, pid: i32) -> Result<(), String> {
+        if pid <= 0 {
+            return Ok(());
+        }
+        let failed = |operation: &str, error: std::io::Error| {
+            format!("cannot wait for process {pid}: {operation}: {error}")
+        };
+        // SAFETY: pidfd_open only creates a descriptor of the process.
+        let descriptor = unsafe { libc::syscall(libc::SYS_pidfd_open, pid, 0) };
+        if descriptor < 0 {
+            let error = std::io::Error::last_os_error();
+            if error.raw_os_error() == Some(libc::ESRCH) {
+                return Ok(());
+            }
+            return Err(failed("pidfd_open", error));
+        }
+        let process = descriptor as libc::c_int;
+        let mut entry = libc::pollfd {
+            fd: process,
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let result = loop {
+            // SAFETY: entry is the one entry that the call states, and the pidfd is open; a timeout of -1 waits for the end.
+            if unsafe { libc::poll(&mut entry, 1, -1) } < 0 {
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(libc::EINTR) {
+                    continue;
+                }
+                break Err(failed("poll", error));
+            }
+            break Ok(());
+        };
+        // SAFETY: process is the descriptor that pidfd_open returned above, which nothing else owns.
+        if unsafe { libc::close(process) } < 0 {
+            return result.and(Err(failed(
+                "close the pidfd",
+                std::io::Error::last_os_error(),
+            )));
+        }
+        result
     }
 
     fn copy_bundle(
