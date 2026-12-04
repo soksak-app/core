@@ -14,6 +14,18 @@ use access_list::{access_list, require_private};
 use folder::Folder;
 use soksak_sok::platform;
 
+/// The reason that a file error of the sok gives for the error code of the system: its text in the language of the system,
+/// without the code that the standard library appends and with a lowercase first letter (contract
+/// cli.file.errors-name-the-path-and-the-reason).
+fn reason(code: i32) -> String {
+    let text = std::io::Error::from_raw_os_error(code).to_string();
+    let mut letters = text
+        .trim_end_matches(&format!(" (os error {code})"))
+        .chars();
+    let first = letters.next().expect("the reason has a first letter");
+    first.to_lowercase().chain(letters).collect()
+}
+
 // contract: log.writer.files-are-private
 #[test]
 fn prepare_log_directory_creates_and_restricts_the_directory() {
@@ -42,10 +54,8 @@ fn create_log_file_is_new_and_owner_only() {
     drop(platform.create_log_file(&path).expect("create"));
     require_private(&path, false);
     let error = platform.create_log_file(&path).unwrap_err();
-    // ERROR_FILE_EXISTS (80) in the language of the system, without the code that the reason of an error leaves out.
-    let exists = std::io::Error::from_raw_os_error(80).to_string();
-    let exists = exists.trim_end_matches(" (os error 80)");
-    assert_eq!(error, format!("{}: {exists}", path.display()));
+    // ERROR_FILE_EXISTS (80).
+    assert_eq!(error, format!("{}: {}", path.display(), reason(80)));
 }
 
 // contract: platform.private.appends-owner-only-file
@@ -187,17 +197,11 @@ fn a_replacement_file_is_private_and_beside_its_destination() {
         "the folder holds a file other than state.json"
     );
     let missing = folder.path().join("missing").join("state.json");
-    // ERROR_PATH_NOT_FOUND (3) in the language of the system, without the code, starting with a lowercase letter as the reason of an
-    // error does.
-    let reason = std::io::Error::from_raw_os_error(3).to_string();
-    let reason = reason.trim_end_matches(" (os error 3)");
-    let mut letters = reason.chars();
-    let first = letters.next().expect("the reason has a first letter");
-    let reason: String = first.to_lowercase().chain(letters).collect();
+    // ERROR_PATH_NOT_FOUND (3).
     assert_eq!(
         platform
             .create_replacement_file(&missing)
             .expect_err("the folder is missing"),
-        format!("{}: {reason}", missing.display())
+        format!("{}: {}", missing.display(), reason(3))
     );
 }
