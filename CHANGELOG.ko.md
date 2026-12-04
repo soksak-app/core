@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-68: Linux에서 cursor 관찰은 외부 top-level window 안의 web view에서도 widget tree로 web view의 window를 찾는다.
+- F1798-64: workbench의 shortcut label은 Linux와 Windows에서 `Ctrl`, `Alt`, `Shift`를 이름하고 macOS에서는 macOS 기호를 유지한다.
 - F1798-20-17: Linux에서 공유 native library는 window의 dialog를 보류하고 답하며, application menu를 읽고 실행하고 main window를 판단하며, recording을 위해 새 window의 show를 보류한다. Rust host는 이를 bind하고 Go host는 dialog와 menu를 bind한다.
 - F1798-66: Linux run의 display session은 run이 SIGKILL로 끝날 때도 그 Xvfb server, session bus, Secret Service를 끝낸다.
 - F1798-69: Linux에서 map되지 않은 window의 trace된 commit은 `surface_layout.trace_unmapped`로 센다.
