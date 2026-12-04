@@ -36,6 +36,7 @@ func capturer(t *testing.T) (platform.Platform, platform.Capturer, platform.NewW
 
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the main
 // context. A still on the main thread would wait for itself, so it is refused.
+// contract: recording.linux.still-off-the-main-thread
 func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 	_, capture, _ := capturer(t)
 	number := shownTestWindow(t, 40, 40).number()
@@ -61,6 +62,7 @@ func TestAStillOffTheMainThreadWritesTheImageOfTheWindow(t *testing.T) {
 // A recording that a thread other than the main thread opens, starts and stops writes a frame of each still that its plan
 // requested, stills.jsonl and display-link.json, while the main thread runs the main context; its counts follow the plan. An open
 // on the main thread would wait for itself, so it is refused.
+// contract: recording.linux.recording-off-the-main-thread
 func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 	_, capture, _ := capturer(t)
 	number := shownTestWindow(t, 40, 40).number()
@@ -101,6 +103,7 @@ func TestARecordingOffTheMainThreadWritesTheFramesOfTheWindow(t *testing.T) {
 // The list of the delivered notifications reaches each caller in the order of the calls through the diagnostic callback
 // delivered_notifications of the library, after the notifications started on the session bus of the display run. The host posted
 // no notification, so each list is empty.
+// contract: recording.linux.delivered-notifications-in-call-order
 func TestEachListOfTheDeliveredNotificationsReachesItsCaller(t *testing.T) {
 	system, capture, _ := capturer(t)
 	answers := make(chan string, 2)
@@ -123,6 +126,7 @@ func TestEachListOfTheDeliveredNotificationsReachesItsCaller(t *testing.T) {
 
 // The hold of a new window keeps the next show of a window that is not mapped off the screen and reports the X window of that
 // window to a wait off the main thread; the release puts the window on screen. A second hold while one is set is refused.
+// contract: recording.linux.held-new-window
 func TestAHeldNewWindowIsReportedAndReleasedThroughTheLibrary(t *testing.T) {
 	system, _, hold := capturer(t)
 	var first, second error

@@ -14,6 +14,7 @@ const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 // A still that a thread other than the main thread asks for writes the PNG image of the window while the main thread runs the
 // main context, and its answer reaches the caller through capture_answered. A still on the main thread would wait for itself, so it
 // is refused.
+// contract: recording.linux.still-off-the-main-thread
 pub fn a_still_off_the_main_thread_writes_the_image_of_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -47,6 +48,7 @@ type Recorded = Result<(i32, i32), String>;
 // A recording that a thread other than the main thread opens, starts and stops writes a frame of each still that its plan
 // requested, stills.jsonl and display-link.json, while the main thread runs the main context; its counts follow the plan. An open
 // on the main thread would wait for itself, so it is refused.
+// contract: recording.linux.recording-off-the-main-thread
 pub fn a_recording_off_the_main_thread_writes_the_frames_of_the_window() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let window = TestWindow::shown(40, 40);
@@ -95,6 +97,7 @@ pub fn a_recording_off_the_main_thread_writes_the_frames_of_the_window() -> Resu
 // The list of the delivered notifications reaches each caller in the order of the calls through the diagnostic callback
 // delivered_notifications of the library, after the notifications started on the session bus of the display run. The host posted
 // no notification, so each list is empty.
+// contract: recording.linux.delivered-notifications-in-call-order
 pub fn each_list_of_the_delivered_notifications_reaches_its_caller() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     platform.start_notifications(Box::new(|_| {}))?;
@@ -117,6 +120,7 @@ pub fn each_list_of_the_delivered_notifications_reaches_its_caller() -> Result<(
 
 // The hold of a new window keeps the next show of a window that is not mapped off the screen and reports the X window of that
 // window to a wait off the main thread; the release puts the window on screen. A second hold while one is set is refused.
+// contract: recording.linux.held-new-window
 pub fn a_held_new_window_is_reported_and_released_through_the_library() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     platform.capture_hold_new_window()?;
