@@ -81,7 +81,6 @@ mod unbound {
         window_objects_counted(usize, c_long, c_long, c_long, bool);
         page_objects_counted(usize, c_long, c_long, *mut c_char);
         input_reference_reply(usize, *mut c_char, *mut c_char);
-        process_exit_answered(usize, bool);
     }
 }
 
@@ -140,6 +139,6 @@ callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLB
     page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = unbound::page_objects_counted;
     delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;
     input_reference_reply: fn(usize, *mut c_char, *mut c_char) = unbound::input_reference_reply;
-    process_exit_answered: fn(usize, bool) = unbound::process_exit_answered;
+    process_exit_answered: fn(usize, bool) = super::process_exit::answered;
     capture_answered: fn(usize, c_long, *mut c_char) = super::capture::answered;
 });

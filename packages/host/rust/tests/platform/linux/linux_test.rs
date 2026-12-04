@@ -20,6 +20,9 @@ mod input_test;
 #[cfg(target_os = "linux")]
 #[path = "link_test.rs"]
 mod link_test;
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+#[path = "process_exit_test.rs"]
+mod process_exit_test;
 #[cfg(target_os = "linux")]
 #[path = "webview_test.rs"]
 mod webview_test;
@@ -107,6 +110,15 @@ fn capture_tests() -> Vec<MainTest> {
     ]
 }
 
+/// The tests of the diagnostic waits and counts, which exist only in a diagnostic build.
+#[cfg(all(target_os = "linux", feature = "diagnostics"))]
+fn diagnostic_tests() -> Vec<MainTest> {
+    vec![(
+        "a_wait_answers_the_end_of_the_process_or_its_own_end",
+        || on_display(process_exit_test::a_wait_answers_the_end_of_the_process_or_its_own_end),
+    )]
+}
+
 /// The tests of the input delivery and the window activation.
 #[cfg(target_os = "linux")]
 fn input_tests() -> Vec<MainTest> {
@@ -161,6 +173,7 @@ fn tests() -> Vec<MainTest> {
         window_tests(),
         window_number_tests(),
         capture_tests(),
+        diagnostic_tests(),
         input_tests(),
         webview_tests(),
         service_tests(),

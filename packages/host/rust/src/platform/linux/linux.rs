@@ -75,6 +75,9 @@ mod native;
 mod notifications;
 #[path = "observation.rs"]
 mod observation;
+#[cfg(feature = "diagnostics")]
+#[path = "process_exit.rs"]
+mod process_exit;
 #[path = "private_files.rs"]
 mod private_files;
 #[path = "processor_time.rs"]
@@ -812,7 +815,7 @@ impl Platform for Linux {
         pid: i32,
         done: Box<dyn FnOnce(bool) + Send>,
     ) -> Result<super::WaitEnd, String> {
-        unsupported::when_process_exited(pid, done)
+        Ok(process_exit::when_exited(pid, done))
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_start(&self) -> Result<(), String> {

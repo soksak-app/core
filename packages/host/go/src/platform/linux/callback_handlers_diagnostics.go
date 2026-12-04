@@ -21,7 +21,7 @@ var diagnosticCallbacks = []callback{
 	{"page_objects_counted", func(uintptr, int64, int64, *byte) { abortArrival("page_objects_counted") }},
 	{"delivered_notifications", deliveredNotifications},
 	{"input_reference_reply", func(uintptr, *byte, *byte) { abortArrival("input_reference_reply") }},
-	{"process_exit_answered", func(uintptr, bool) { abortArrival("process_exit_answered") }},
+	{"process_exit_answered", processExitAnswered},
 	{"capture_answered", captureAnswered},
 }
 

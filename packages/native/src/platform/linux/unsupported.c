@@ -132,10 +132,6 @@ char *main_sp_input_source_current(void) { unsupported("main_sp_input_source_cur
 // host_api_page_objects.h
 void countPageObjects(void *view, bool document, uintptr_t handle) { unsupported("countPageObjects"); }
 
-// host_api_process_exit.h
-void endExitWait(uintptr_t handle) { unsupported("endExitWait"); }
-void whenExited(int32_t pid, uintptr_t handle) { unsupported("whenExited"); }
-
 // host_api_process_footprint.h
 int hostProcessFootprint(int pid, uint64_t *values, int *step, uint32_t *count, uint32_t *expected, int *negativeLedger,
     int64_t *negativeValue) {
