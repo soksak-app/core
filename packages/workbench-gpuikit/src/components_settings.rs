@@ -673,7 +673,7 @@ fn back_link(binder: &Rc<Binder>, pane: &SettingsPane, back: BackLink) -> impl I
 /// beside the title with its top at the top of the title and below it when the width is short; the head is padded by space-4 above,
 /// set-pad-x at each side and set-head-pad-b below, and ends with the rule line. The title is set-head-title at weight 650 in the text
 /// color and each description line set-text-sm in fg2, the first set-head-desc-gap under the title. The side stacks the badge, the
-/// scope control and the folder caption, the element core.settings-tab.folder at set-text-xs in the muted color
+/// scope control and the folder caption, the element core.settings-tab.folder in the UI mono font at set-text-xs in the muted color
 /// ([page head](../../../docs/spec/settings.md#page-head)).
 pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> impl IntoElement {
     let plugin = head.back.is_some();
@@ -729,6 +729,7 @@ pub fn page_head(binder: &Rc<Binder>, pane: &SettingsPane, head: PageHead) -> im
                 binder.clone(),
                 "core.settings-tab.folder",
                 div()
+                    .font_family(mono_font())
                     .text_size(pane.text_xs)
                     .text_color(pane.muted)
                     .child(folder.clone())
@@ -1189,6 +1190,12 @@ use gpui_kit::{
 /// Change is the handler of a part that changes a value: it runs with the new value.
 type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
+/// mono_font returns the UI mono font of the declaration (ui-mono-font), in which the settings draw the values of code: a path, a
+/// number of a row, the meta line of a plugin and the identifier and the kind of an account, as the web tab does.
+fn mono_font() -> SharedString {
+    SharedString::from(chrome().token("ui-mono-font").to_string())
+}
+
 /// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
 /// narrow.
 fn special_text(
@@ -1294,10 +1301,10 @@ impl OrderItem {
 }
 
 /// order draws an Order without row controls, the design's .c-order: one box with the edge line2 and the set-r corner on the card
-/// color, whose rows of set-order-row-h follow each other with no gap; the separator of each row after the first is the line width
-/// at its top in the rule color, inside the height of the row. A row holds its number in set-order-n at set-text-xs in the muted
-/// color, its label that fills the row at set-text in the text color with its note and its badges, and its buttons ↑ and ↓, space-2
-/// apart, padded by set-order-pad-start and set-order-pad-end. key is the key of the Order, which the buttons of its rows carry
+/// color, whose rows of set-order-row-h follow each other with no gap; the separator of each row after the first is the line width at
+/// its top in the rule color, inside the height of the row. A row holds its number in set-order-n in the UI mono font at set-text-xs in
+/// the muted color, its label that fills the row at set-text in the text color with its note and its badges, and its buttons ↑ and ↓,
+/// space-2 apart, padded by set-order-pad-start and set-order-pad-end. key is the key of the Order, which the buttons of its rows carry
 /// ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn order(
     binder: &Rc<Binder>,
@@ -1322,7 +1329,10 @@ pub fn order(
             .pr(d.length("set-order-pad-end"))
             .when(index > 0, |line| line.border_t(p.bw).border_color(p.rule))
             .child(special_text(
-                div().w(d.length("set-order-n")).flex_shrink_0(),
+                div()
+                    .w(d.length("set-order-n"))
+                    .flex_shrink_0()
+                    .font_family(mono_font()),
                 SharedString::from((index + 1).to_string()),
                 d.length("set-text-xs"),
                 p.muted,
@@ -1371,9 +1381,9 @@ pub fn order(
 /// side_list draws an Order with row controls, the design's side list (.sl) of a sidebar group: its rows stand directly in the card of
 /// the section. Each row is the element core.settings-tab.side with the role listitem, at least set-side-row-min-h high, padded by
 /// set-side-pad-y above and below, set-side-pad-end at its end and set-side-pad-start at its start, with the separator of the line
-/// width in the line color at the top of each row after the first. Its columns, space-2 apart, are the number in set-side-n at
-/// set-text-xs in weight 600 in fg3, the side name in set-side-name-w at set-text in weight 600, the badges and the note in the width
-/// that is left, the set select in set-order-select-w, each further control and the buttons ↑ and ↓
+/// width in the line color at the top of each row after the first. Its columns, space-2 apart, are the number in set-side-n in the UI
+/// mono font at set-text-xs in weight 600 in fg3, the side name in set-side-name-w at set-text in weight 600, the badges and the note
+/// in the width that is left, the set select in set-order-select-w, each further control and the buttons ↑ and ↓
 /// ([order rows](../../../docs/spec/settings.md#order-rows)).
 pub fn side_list(
     binder: &Rc<Binder>,
@@ -1401,6 +1411,7 @@ pub fn side_list(
                 div()
                     .w(d.length("set-side-n"))
                     .flex_shrink_0()
+                    .font_family(mono_font())
                     .font_weight(FontWeight::SEMIBOLD),
                 SharedString::from((index + 1).to_string()),
                 d.length("set-text-xs"),
@@ -1482,9 +1493,9 @@ pub struct StatusLine {
 /// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
 /// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
 /// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
-/// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path at set-text-xs in the muted
-/// color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status without rows
-/// draws no box ([controls](../../../docs/spec/settings.md#controls)).
+/// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path in the UI mono font at set-text-xs
+/// in the muted color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status
+/// without rows draws no box ([controls](../../../docs/spec/settings.md#controls)).
 pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
@@ -1525,7 +1536,7 @@ pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl 
                         p.fg,
                     ))
                     .child(special_text(
-                        div(),
+                        div().font_family(mono_font()),
                         line.path,
                         d.length("set-text-xs"),
                         p.muted,
@@ -2485,8 +2496,9 @@ fn plugin_action(
 /// when rule is set: the lead, which holds the Mark and the head set-plugin-lead-gap apart, and the actions in set-control-w, space-2
 /// apart from its start. The head holds the name line, at least set-plugin-lab-min-h high, with the name at set-text in weight 550, or
 /// the name button core.settings-tab.browse-row of a catalog row in weight 600, and the badges set-plugin-lab-gap apart; under it the
-/// description core.settings-tab.plugins.about, the meta line set-plugin-meta-gap below at set-text-xs in fg3, and the line of the
-/// running operation, each on one line ([installed](../../../docs/spec/settings.md#installed), [browse](../../../docs/spec/settings.md#browse)).
+/// description core.settings-tab.plugins.about, the meta line set-plugin-meta-gap below in the UI mono font at set-text-xs in fg3, and
+/// the line of the running operation, each on one line ([installed](../../../docs/spec/settings.md#installed),
+/// [browse](../../../docs/spec/settings.md#browse)).
 fn plugin_row_lines(
     binder: &Rc<Binder>,
     look: &Look,
@@ -2558,7 +2570,9 @@ fn plugin_row_lines(
         })
         .when_some(meta, |head, meta| {
             head.child(special_text(
-                div().mt(d.length("set-plugin-meta-gap")),
+                div()
+                    .mt(d.length("set-plugin-meta-gap"))
+                    .font_family(mono_font()),
                 meta,
                 d.length("set-text-xs"),
                 p.fg3,
@@ -3140,13 +3154,13 @@ impl Account {
 }
 
 /// account_row draws one account, the design's .set-account: the element core.settings-tab.account with the role group, a column of
-/// lines space-2 apart. The head holds, space-1 apart, the identifier at set-text and the kind value in set-account-kind-w at
-/// set-text-help in fg3, and the login badge core.settings-tab.account-state: `로그인 중` (acc) while a login runs, `로그인됨` (ok),
-/// `로그인 안 됨` (neutral) or `-` (neutral) while unknown. The lines under it are `<until>까지` while logged in, the source
+/// lines space-2 apart. The head holds, space-1 apart, in the UI mono font the identifier at set-text and the kind value in
+/// set-account-kind-w at set-text-help in fg3, and the login badge core.settings-tab.account-state: `로그인 중` (acc) while a login runs,
+/// `로그인됨` (ok), `로그인 안 됨` (neutral) or `-` (neutral) while unknown. The lines under it are `<until>까지` while logged in, the source
 /// core.settings-tab.account-source, the error and the usage lines; the buttons, space-1 apart, are `취소`
-/// (core.settings-tab.account-login-cancel) while a login runs, `로그인` (sm, core.settings-tab.account-login) while logged out or
-/// `로그아웃` (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove
-/// `<id> 계정 제거` with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
+/// (core.settings-tab.account-login-cancel) while a login runs, `로그인` (sm, core.settings-tab.account-login) while logged out or `로그아웃`
+/// (core.settings-tab.account-logout) while logged in, and the small ghost icon button core.settings-tab.account-remove `<id> 계정 제거`
+/// with the icon settings-close ([plugin page](../../../docs/spec/settings.md#plugin-page)).
 fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoElement {
     let d = chrome();
     let p = look.palette;
@@ -3198,9 +3212,16 @@ fn account_row(binder: &Rc<Binder>, look: &Look, account: Account) -> impl IntoE
                 .flex_wrap()
                 .items_center()
                 .gap(d.length("space-1"))
-                .child(special_text(div(), id.clone(), d.length("set-text"), p.fg))
                 .child(special_text(
-                    div().w(d.length("set-account-kind-w")),
+                    div().font_family(mono_font()),
+                    id.clone(),
+                    d.length("set-text"),
+                    p.fg,
+                ))
+                .child(special_text(
+                    div()
+                        .w(d.length("set-account-kind-w"))
+                        .font_family(mono_font()),
                     account.kind,
                     d.length("set-text-help"),
                     p.fg3,
