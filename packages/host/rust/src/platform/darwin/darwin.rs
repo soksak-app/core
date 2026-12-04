@@ -291,7 +291,7 @@ impl Platform for Darwin {
         window::numbers(window::handle(window)?)
     }
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-        input::hit(window, x, y)
+        window::hit(window, x, y)
     }
     fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
         window::facts_begin(window)

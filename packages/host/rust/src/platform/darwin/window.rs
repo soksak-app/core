@@ -8,7 +8,7 @@ use crate::framework::Window;
 use objc2::runtime::Bool;
 use serde_json::Value;
 
-use super::super::{Frame, FullscreenResult, Handle, WindowFactsRead};
+use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
 
 /// Returns the NSWindow address of the window.
 pub fn handle(window: &Window) -> Result<Handle, String> {
@@ -367,6 +367,70 @@ pub fn numbers(window: Handle) -> Result<Vec<isize>, String> {
         }
         capacity *= 2;
     }
+}
+
+/// The view at window coordinates (x, y) from the top left of the content view (sp_window_hit of window_facts.h), as the Go host
+/// of macOS reads it. The host looks for a web view in chain, so chain holds the web view that contains the point, which the
+/// library answers as view, and is empty when no web view contains it; the leaf is the view that hitTest: of the content view
+/// answers.
+pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
+    unsafe extern "C" {
+        fn main_sp_window_hit(window: usize, x: f64, y: f64) -> *mut c_char;
+    }
+    // SAFETY: window is the address of an NSWindow; the library checks it on the main thread.
+    let text = unsafe { main_sp_window_hit(window, x, y) };
+    if text.is_null() {
+        return Err(
+            "window hit testing: the native library read no facts and wrote the reason to the application log".into(),
+        );
+    }
+    let facts = facts_value(text, "window hit testing")?;
+    let malformed = || format!("window hit testing: the library answered {facts}");
+    let view = facts
+        .get("view")
+        .and_then(Value::as_u64)
+        .ok_or_else(malformed)?;
+    let identifier = facts
+        .get("identifier")
+        .and_then(Value::as_str)
+        .ok_or_else(malformed)?
+        .to_string();
+    let (view_class, view_frame) = match facts.get("hit") {
+        Some(Value::Null) => (None, None),
+        Some(leaf) => {
+            let class = leaf
+                .get("class")
+                .and_then(Value::as_str)
+                .ok_or_else(malformed)?;
+            let frame = leaf.get("frame").ok_or_else(malformed)?;
+            let number = |name: &str| {
+                frame
+                    .get(name)
+                    .and_then(Value::as_f64)
+                    .ok_or_else(malformed)
+            };
+            (
+                Some(class.to_string()),
+                Some((
+                    number("x")?,
+                    number("y")?,
+                    number("width")?,
+                    number("height")?,
+                )),
+            )
+        }
+        None => return Err(malformed()),
+    };
+    Ok(Hit {
+        chain: if view == 0 {
+            Vec::new()
+        } else {
+            vec![view as Handle]
+        },
+        identifier,
+        view_class,
+        view_frame,
+    })
 }
 
 /// Reads and releases the JSON string that packages/native returned.

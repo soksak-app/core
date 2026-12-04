@@ -12,8 +12,7 @@ use objc2::msg_send;
 use objc2::runtime::{AnyClass, AnyObject, Bool};
 
 use super::super::{
-    ButtonHeld, Delivery, Frame, FrontmostApplication, Handle, Hit, Key, Pointer, PointerHeld,
-    TextInput,
+    ButtonHeld, Delivery, FrontmostApplication, Handle, Key, Pointer, PointerHeld, TextInput,
 };
 use super::{NSPoint, NSRect};
 
@@ -371,71 +370,6 @@ pub fn text(window: Handle, text: &TextInput) -> Result<Delivery, String> {
         SP_INPUT_DELIVERED => Delivery::Delivered,
         _ => Delivery::Rejected(String::new()),
     })
-}
-
-/// Returns the view at the point x, y relative to the upper left of the content area and the list of its ancestor
-/// views. Call it on the main thread.
-pub fn hit(window: Handle, x: f64, y: f64) -> Result<Hit, String> {
-    unsafe {
-        let window = window as *mut AnyObject;
-        if window.is_null() {
-            return Err("window is gone".into());
-        }
-        let content: *mut AnyObject = msg_send![window, contentView];
-        if content.is_null() {
-            return Err("window has no content view".into());
-        }
-        let content_bounds: NSRect = msg_send![content, bounds];
-        // hitTest: uses the parent coordinates of the receiving view.
-        let local = NSPoint {
-            x,
-            y: content_bounds.size.y - y,
-        };
-        let parent: *mut AnyObject = msg_send![content, superview];
-        let point: NSPoint = msg_send![content, convertPoint: local, toView: parent];
-        let found: *mut AnyObject = msg_send![content, hitTest: point];
-        let mut identifier = String::new();
-        if !found.is_null() {
-            let name: *mut AnyObject = msg_send![found, identifier];
-            if !name.is_null() {
-                let text: *const c_char = msg_send![name, UTF8String];
-                if !text.is_null() {
-                    identifier = std::ffi::CStr::from_ptr(text)
-                        .to_string_lossy()
-                        .into_owned();
-                }
-            }
-        }
-        let mut chain = Vec::new();
-        let mut view_class = None;
-        let mut view_frame: Option<Frame> = None;
-        let mut view = found;
-        if !view.is_null() {
-            let class: &AnyClass = msg_send![view, class];
-            view_class = Some(class.name().to_string_lossy().into_owned());
-            let view_bounds: NSRect = msg_send![view, bounds];
-            let rect: NSRect = msg_send![view, convertRect: view_bounds, toView: content];
-            view_frame = Some((
-                rect.origin.x,
-                content_bounds.size.y - rect.origin.y - rect.size.y,
-                rect.size.x,
-                rect.size.y,
-            ));
-        }
-        while !view.is_null() {
-            chain.push(view as Handle);
-            if view == content {
-                break;
-            }
-            view = msg_send![view, superview];
-        }
-        Ok(Hit {
-            chain,
-            identifier,
-            view_class,
-            view_frame,
-        })
-    }
 }
 
 /// Registers an application webview in the common native pointer routing and returns whether it was registered.
