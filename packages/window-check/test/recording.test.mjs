@@ -30,12 +30,15 @@ function configDirectory(t, prefix = "soksak-record-") {
 }
 
 /**
- * The recording that the host wrote for a plan of `stills` stills at `gap` ms on the window `window` (null for the display): the
- * folder under the captures of `directory`, its first two stills written and the rest stopped, the start reply and the stop reply.
+ * The recording that the host wrote for a plan of `stills` stills at `gap` ms, or at each frame of the window without a gap (`gap`
+ * null, with a frame every 1000/120 ms), on the window `window` (null for the display): the folder under the captures of
+ * `directory`, its first two stills written and the rest stopped, the start reply and the stop reply.
  */
-function written(directory, name, { gap = 1000 / 120, stills = 4096, window = 7, failed = [] } = {}) {
+function written(directory, name, { gap = null, stills = 4096, window = 7, failed = [] } = {}) {
   const frames = join(directory, "logs", "captures", name);
-  const stop = writeStillRecording(frames, { gap, until: (stills - 1) * gap, stoppedAt: 2, failed, window });
+  const plan = gap === null ? { gap, frameTimes: Array.from({ length: stills }, (_, index) => index * 1000 / 120) }
+    : { gap, until: (stills - 1) * gap };
+  const stop = writeStillRecording(frames, { ...plan, stoppedAt: 2, failed, window });
   const reply = { ...stop, frames, stills: join(frames, "stills.jsonl") };
   return { frames, started: { frames, window }, stop: reply, values: { started: { frames, window }, stop: reply } };
 }
@@ -161,41 +164,24 @@ test("a stopped recording is removed after finalization without another stop", a
   assert.equal(existsSync(recording.frames), false, "the recording folder stayed");
 });
 
-// A recording takes one still each refresh of the display of its window, read when it starts, and plans as many stills as a
-// recording holds, so it records until the check stops it. The check may ask for its own gap and length. The start of each case
-// carries the gap and the number of stills, so a start that differs from them fails the case.
-test("a recording asks for one still each refresh of the display of its window and the most stills a recording holds", async (t) => {
+// A recording takes one still at each frame of its window and plans as many stills as a recording holds, so it records until the
+// check stops it; it assumes no refresh rate and reads none. The check may ask for its own gap and length. The start of each case
+// carries the plan, so a start that differs from it fails the case.
+test("a recording asks for one still at each frame of its window and the most stills a recording holds", async (t) => {
   const directory = configDirectory(t);
-  for (const [name, gap] of [["display-stop", 1000 / 120], ["display-60-stop", 1000 / 60]]) {
-    const host = written(directory, `capture-${name}`, { gap, window: null });
+  for (const [name, params, start] of [
+    ["display-stop", { display: true }, { display: true, frames: 4096 }],
+    ["gap-seconds-stop", { gap: 20, seconds: 2 }, { gap: 20, seconds: 2 }],
+  ]) {
+    const host = written(directory, `capture-${name}`, params.gap ? { gap: 20, stills: 100 } : { window: null });
     const { server, client } = await play(t, `window-check-recording-${name}`, host.values);
     const s = newSession(directory, client);
-    await (await s.record({ display: true })).stop();
+    await (await s.record(params)).stop();
     assert.deepEqual(sent(server).find((request) => request.method === "diagnostics.capture.start"),
-      { method: "diagnostics.capture.start", window: "main", display: true, gap, frames: 4096 });
+      { method: "diagnostics.capture.start", window: "main", ...start });
+    assert.equal(sent(server).some((request) => request.method === "status.get"), false, "a recording read a status of the window");
     await cleanUp(s);
   }
-  const host = written(directory, "capture-own", { gap: 20, stills: 100 });
-  const { server, client } = await play(t, "window-check-recording-gap-seconds-stop", host.values);
-  const s = newSession(directory, client);
-  await (await s.record({ gap: 20, seconds: 2 })).stop();
-  assert.deepEqual(sent(server).find((request) => request.method === "diagnostics.capture.start"),
-    { method: "diagnostics.capture.start", window: "main", gap: 20, seconds: 2 });
-  assert.equal(sent(server).some((request) => request.method === "status.get"), false,
-    "a recording with its own gap read the refresh rate");
-  await cleanUp(s);
-});
-
-test("a recording of a window on no display is told and does not start", async (t) => {
-  const directory = configDirectory(t);
-  const { server, client } = await play(t, "window-check-recording-no-display");
-  const s = newSession(directory, client);
-  const recording = await s.record();
-  assert.throws(() => recording.judge(), /^Error: a recording takes one still each refresh, and host\.window\.refreshRate is null$/);
-  assert.equal(sent(server).some((request) => request.method === "diagnostics.capture.start"), false);
-  assert.deepEqual(s.recordingNotes,
-    ["the recording did not start: a recording takes one still each refresh, and host.window.refreshRate is null"]);
-  await cleanUp(s);
 });
 
 test("a tracked recording is finalized when its frame path has an equivalent filesystem spelling", async (t) => {
@@ -266,11 +252,10 @@ for (const [what, damage, error] of [
     writeFileSync(path, lines.join("\n") + "\n");
     return reply;
   }, /the still recording .* has the row of still 6 at the place of still 5/],
-  ["whose stills were taken at another gap", (reply, stored) => {
-    const path = join(stored, "stills.jsonl");
-    writeFileSync(path, readFileSync(path, "utf8").replaceAll(`"requestedGap":${1000 / 120}`, '"requestedGap":16'));
+  ["whose stills were taken at a gap", (reply, stored) => {
+    writeStillRecording(stored, { gap: 16, until: 4095 * 16, stoppedAt: 2 });
     return reply;
-  }, new RegExp(`the still recording .* took still 0 at a gap of 16ms, not the ${1000 / 120}ms that the recording asked for`)],
+  }, /the still recording .* took still 0 at a gap of 16ms, not at each frame of the window as the recording asked/],
   ["without the frame of a written still", (reply, stored) => { rmSync(join(stored, "frame-0001.bgra")); return reply; },
     /the still recording .* has no frame-0001\.bgra for its written still 1/],
   ["with a frame file of no written still", (reply, stored) => { writeFileSync(join(stored, "frame-0005.bgra"), ""); return reply; },
@@ -404,11 +389,11 @@ test("the judgment of a recording whose plan ends before the time that it is sto
 });
 
 /**
- * The still recording of a captured drag on a display of 125 Hz, as the host writes it: the 4096 stills that window-check asks
- * for at a gap of 8ms, those up to `until` (ms) taken 1ms each, and the rest stopped.
+ * The still recording of a captured drag, as the host writes it: the 4096 stills that window-check asks for at each frame of the
+ * window, with a frame every 8ms, those up to `until` (ms) taken 1ms each, and the rest stopped.
  */
-const dragRecording = (frames, { until, ...stills }) =>
-  writeStillRecording(frames, { ...stills, gap: 8, until: 4095 * 8, stoppedAt: Math.floor(until / 8) + 1, took: 1 });
+const dragRecording = (frames, { until, ...stills }) => writeStillRecording(frames, { ...stills, gap: null,
+  frameTimes: Array.from({ length: 4096 }, (_, index) => index * 8), stoppedAt: Math.floor(until / 8) + 1, took: 1 });
 
 test("a captured drag remains available when the session fails", async (t) => {
   const directory = configDirectory(t, "soksak-drag-record-");
@@ -465,9 +450,9 @@ const every = (from, to, step) => Array.from({ length: Math.floor((to - from) / 
 test("a captured drag asks for the recording that window-check plans and returns its counts", async (t) => {
   const { s, server } = await dragSession(t, "drag-y-880", { until: 900, ticks: [...every(152, 244, 8), ...every(402, 494, 8)] });
   const result = await drag(s, gapPlan, { capture: true });
-  assert.deepEqual(sent(server).find((request) => request.method === "diagnostics.drag").capture, { gap: 8, frames: 4096 });
+  assert.deepEqual(sent(server).find((request) => request.method === "diagnostics.drag").capture, { frames: 4096 });
   assert.equal(result.count, 113);
-  // Each still up to the stop is written, so the longest gap is one gap of 8ms.
+  // Each still up to the stop is written, so the longest gap is one frame of 8ms.
   assert.equal(result.longestGap, 8);
   assert.equal(result.stills, join(result.frameDir, "stills.jsonl"));
   assert.deepEqual(s.recordingNotes, []);
@@ -500,18 +485,6 @@ test("a captured drag whose host recording did not start tells the host failure 
   assert.equal(result.took, 100);
   assert.equal(sent(server).some((request) => request.method === "diagnostics.capture.stop"), false);
   assert.deepEqual(s.recordingNotes, ["the recording of the drag: the recording did not start: no window"]);
-});
-
-test("a captured drag of a window on no display runs without a recording and tells it", async (t) => {
-  const directory = configDirectory(t, "soksak-drag-record-");
-  const { server, client } = await play(t, "window-check-recording-drag-no-display");
-  const s = newSession(directory, client);
-  const result = await drag(s, gapPlan, { capture: true });
-  assert.equal(sent(server).find((request) => request.method === "diagnostics.drag").capture, false);
-  assert.equal(sent(server).some((request) => request.method === "diagnostics.capture.stop"), false);
-  assert.equal(result.took, 100);
-  assert.deepEqual(s.recordingNotes,
-    ["the recording of the drag did not start: a recording takes one still each refresh, and host.window.refreshRate is null"]);
 });
 
 test("a captured drag whose reply names no recorded window tells it", async (t) => {

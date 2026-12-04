@@ -6100,7 +6100,10 @@
             "type": "boolean"
           },
           "gap": {
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "plannedStills": {
             "type": "number"
@@ -6166,7 +6169,7 @@
           "reason"
         ]
       },
-      "description": "The trace of one still recording. Debug records describe the start, the written still 0 (first-still) and the stop; an error-level still-failed record is emitted for each still that failed, with its error as reason. The end record closes the recording at error level when the recording has an error, which is its reason. A still record carries the index of the still and its planned, requested and completed raw Mach ticks, null where the still has none; records without a still carry null there. gap is the interval in ms between planned requests, plannedStills the planned count, written the written frames and settled the stills with an outcome at the time of the record. The stop record's reason holds the host's after value in ms, null for a stop that requests no later still. Time fields are raw Mach ticks with the recorded timebase."
+      "description": "The trace of one still recording. Debug records describe the start, the written still 0 (first-still) and the stop; an error-level still-failed record is emitted for each still that failed, with its error as reason. The end record closes the recording at error level when the recording has an error, which is its reason. A still record carries the index of the still and its planned, requested and completed raw Mach ticks, null where the still has none; records without a still carry null there. gap is the interval in ms between planned requests, null for a recording that plans a still at each frame of the window, plannedStills the planned count, written the written frames and settled the stills with an outcome at the time of the record. The stop record's reason holds the host's after value in ms, null for a stop that requests no later still. Time fields are raw Mach ticks with the recorded timebase."
     },
     "native.input.key_down": {
       "layer": "native",

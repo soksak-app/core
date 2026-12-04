@@ -619,7 +619,11 @@ bool sp_capture_still(long windowNumber, const char *path, char **error) {
 //
 // Still n is planned at the request of still 0 plus n·gap. A thread of the recording waits for the planned time of the next still
 // and requests it on a worker, whether or not the stills before it completed: the plan is a time that the caller set, and no event
-// of the X server or of GTK marks it, so the thread waits for that time on the clock of the recording. Each still reads the
+// of the X server or of GTK marks it, so the thread waits for that time on the clock of the recording. A recording without a gap
+// (gap 0) plans each still after still 0 at a frame of the recorded window: the after-paint of the frame clock that paints it
+// (sp_window_frame_clock), which the recording keeps updating so that the clock runs a frame at each refresh that GDK paces, also
+// while nothing in the window changes. The handler plans and requests the next still at each after-paint on the main thread, so
+// the recording follows the frames that the window gets and assumes no refresh rate. Each still reads the
 // Composite pixmaps of its windows on its worker through the XCB connection of the library, as a still does, so the main thread
 // neither waits for the X server nor moves a request. The windows of the next still follow GTK: each map and unmap of a window of
 // the application reads, on the main thread, the windows that GTK shows of the recorded window.
@@ -652,6 +656,8 @@ static const char *const stageNames[] = { "writeStartTime", "writeCompleteTime",
 // The record of one planned still, a row of stills.jsonl. A time of 0 is a time that was not read.
 typedef struct {
     int outcome;
+    // The planned time of a still of a recording without a gap: the after-paint that requested it, or 0 before it.
+    uint64_t planned;
     uint64_t requested;
     uint64_t completed;
     char *error;
@@ -668,6 +674,7 @@ typedef struct {
     char *directory;
     long windowNumber;
     bool display;
+    // The gap of the plan in ms, or 0 for a recording that takes a still at each frame of the window.
     double gap;
     guint planned;
     uint64_t start;
@@ -694,6 +701,10 @@ typedef struct {
     // The recorded window and the handler of its destroy, which ends the recording.
     GtkWidget *window;
     gulong closeHandler;
+    // The frame clock of a recording without a gap and its after-paint handler, or the reason that the recording observes none.
+    GdkFrameClock *clock;
+    gulong paintHandler;
+    char *clockFailure;
 } recording;
 
 // The state of the recordings and of the waits of the capture calls. recordingChanged announces each change of it.
@@ -715,7 +726,10 @@ static GHashTable *captureEnds;
 static GMutex pendingLock;
 static size_t pendingBytes;
 
-static uint64_t plannedTime(recording *r, guint index) { return r->start + (uint64_t)llround((double)index * r->gap * 1e6); }
+static uint64_t plannedTime(recording *r, guint index) {
+    if (r->gap == 0) return r->rows[index].planned;
+    return r->start + (uint64_t)llround((double)index * r->gap * 1e6);
+}
 
 static bool operationFailure(char **error, const char *format, ...) {
     va_list arguments;
@@ -816,7 +830,8 @@ static void emitLifecycle(recording *r, const char *phase, uint8_t level, long i
     json_builder_set_member_name(builder, "display");
     json_builder_add_boolean_value(builder, r->display);
     json_builder_set_member_name(builder, "gap");
-    json_builder_add_double_value(builder, r->gap);
+    if (r->gap > 0) json_builder_add_double_value(builder, r->gap);
+    else json_builder_add_null_value(builder);
     json_builder_set_member_name(builder, "plannedStills");
     json_builder_add_int_value(builder, r->planned);
     const char *names[] = { "plannedMachTicks", "requestedMachTicks", "completedMachTicks" };
@@ -1188,29 +1203,51 @@ static void takeStill(gpointer data, gpointer user) {
     g_mutex_unlock(&recordingLock);
 }
 
-// Requests every still whose planned time has come: on a worker, or, when kCaptureInFlight stills are in flight, it fails at once
-// with no window, so the requests after it keep their planned times. Call it with recordingLock held; it returns with it held.
-static void requestDueStills(recording *r, uint64_t now) {
-    while (!r->closed && r->nextIndex < r->planned && plannedTime(r, r->nextIndex) <= now) {
-        guint index = r->nextIndex++;
-        GError *error = NULL;
-        if (r->inFlight < kCaptureInFlight) {
-            r->inFlight++;
-            if (g_thread_pool_push(r->workers, GUINT_TO_POINTER(index + 1), &error)) continue;
-            r->inFlight--;
-        }
-        stillRow *row = &r->rows[index];
-        row->requested = now;
-        row->windows = g_array_new(FALSE, FALSE, sizeof(uint32_t));
-        char *failure = error != NULL ? g_strdup_printf("the worker of the still did not start: %s", error->message)
-            : g_strdup_printf("capture in-flight capacity exceeded (%u stills)", kCaptureInFlight);
-        if (error != NULL) g_error_free(error);
-        g_mutex_unlock(&recordingLock);
-        settleStill(r, index, STILL_FAILED, failure);
-        g_mutex_lock(&recordingLock);
-        g_free(failure);
+// Requests still index at now: on a worker, or, when kCaptureInFlight stills are in flight, it fails at once with no window, so the
+// requests after it keep their planned times. Call it with recordingLock held; it returns with it held.
+static void requestStill(recording *r, guint index, uint64_t now) {
+    GError *error = NULL;
+    if (r->inFlight < kCaptureInFlight) {
+        r->inFlight++;
+        if (g_thread_pool_push(r->workers, GUINT_TO_POINTER(index + 1), &error)) return;
+        r->inFlight--;
     }
+    stillRow *row = &r->rows[index];
+    row->requested = now;
+    row->windows = g_array_new(FALSE, FALSE, sizeof(uint32_t));
+    char *failure = error != NULL ? g_strdup_printf("the worker of the still did not start: %s", error->message)
+        : g_strdup_printf("capture in-flight capacity exceeded (%u stills)", kCaptureInFlight);
+    if (error != NULL) g_error_free(error);
+    g_mutex_unlock(&recordingLock);
+    settleStill(r, index, STILL_FAILED, failure);
+    g_mutex_lock(&recordingLock);
+    g_free(failure);
+}
+
+// Requests every still whose planned time has come. A recording without a gap plans a still only at a frame of the window
+// (framePainted), so no time makes one due. Call it with recordingLock held; it returns with it held.
+static void requestDueStills(recording *r, uint64_t now) {
+    while (r->gap > 0 && !r->closed && r->nextIndex < r->planned && plannedTime(r, r->nextIndex) <= now)
+        requestStill(r, r->nextIndex++, now);
     if (r->nextIndex >= r->planned) r->requestsDone = true;
+}
+
+// The after-paint of the frame clock of the recorded window, on the main thread: a recording without a gap plans the next still at
+// this frame and requests it. Still 0 is the still of the start, so a frame before the start plans no still.
+static void framePainted(GdkFrameClock *clock, gpointer data) {
+    (void)clock;
+    recording *r = data;
+    sp_stall_mark_capture_work();
+    uint64_t now = sp_mono_ns();
+    g_mutex_lock(&recordingLock);
+    if (r->nextIndex > 0 && !r->closed && r->nextIndex < r->planned) {
+        guint index = r->nextIndex++;
+        r->rows[index].planned = now;
+        requestStill(r, index, now);
+        if (r->nextIndex >= r->planned) r->requestsDone = true;
+        g_cond_broadcast(&recordingChanged);
+    }
+    g_mutex_unlock(&recordingLock);
 }
 
 // Closes the requests of r: no later still is requested, and the stills not requested fail with failure when it is given. Call it
@@ -1353,9 +1390,30 @@ static void attachStep(recording *r) {
     r->window = g_object_ref(window);
     r->closeHandler = sp_observe_signal("capture.window_close", SP_OBSERVE_COUNT, window, "destroy",
         G_CALLBACK(recordedWindowClosed), r, 0);
+    if (r->gap > 0) return;
+    GdkFrameClock *clock = sp_window_frame_clock(GTK_WINDOW(window));
+    if (clock == NULL) {
+        r->clockFailure = g_strdup_printf("the recorded window %ld has no frame clock", r->windowNumber);
+        return;
+    }
+    r->paintHandler = sp_observe_signal("capture.frames", SP_OBSERVE_COUNT, clock, "after-paint", G_CALLBACK(framePainted), r, 0);
+    if (r->paintHandler == 0) {
+        r->clockFailure = g_strdup_printf("the frames of the recorded window %ld are not observed", r->windowNumber);
+        return;
+    }
+    r->clock = g_object_ref(clock);
+    // A frame clock that updates runs a frame at each refresh that GDK paces, so a window whose content does not change still has
+    // its frames.
+    gdk_frame_clock_begin_updating(clock);
 }
 
 static void detachStep(recording *r) {
+    if (r->clock != NULL) {
+        g_signal_handler_disconnect(r->clock, r->paintHandler);
+        gdk_frame_clock_end_updating(r->clock);
+        g_object_unref(r->clock);
+        r->clock = NULL;
+    }
     if (r->window == NULL) return;
     // The dispose of a destroyed window removed its handlers already.
     if (r->closeHandler != 0 && g_signal_handler_is_connected(r->window, r->closeHandler))
@@ -1415,7 +1473,8 @@ static bool writeStills(recording *r) {
         if (row->frame && row->profile) json_builder_add_string_value(builder, srgbProfile()->name);
         else json_builder_add_null_value(builder);
         json_builder_set_member_name(builder, "requestedGap");
-        json_builder_add_double_value(builder, r->gap);
+        if (r->gap > 0) json_builder_add_double_value(builder, r->gap);
+        else json_builder_add_null_value(builder);
         json_builder_set_member_name(builder, "machTimebaseNumerator");
         json_builder_add_int_value(builder, 1);
         json_builder_set_member_name(builder, "machTimebaseDenominator");
@@ -1476,6 +1535,7 @@ static void freeRecording(recording *r) {
     g_free(r->rows);
     if (r->target != NULL) g_array_unref(r->target);
     g_free(r->targetFailure);
+    g_free(r->clockFailure);
     g_free(r->session);
     g_free(r->directory);
     g_free(r);
@@ -1511,7 +1571,8 @@ static int finishRecording(recording *r) {
             if (previous != 0 && row->requested > previous) longest = MAX(longest, (double)(row->requested - previous) / 1e6);
             previous = row->requested;
         }
-        if (row->requested > plannedTime(r, index) + gap) late++;
+        // A still of a recording without a gap is planned when it is requested, so it is never late.
+        if (r->gap > 0 && row->requested > plannedTime(r, index) + gap) late++;
     }
     recordingMissed = missed;
     recordingLate = late;
@@ -1684,10 +1745,12 @@ static void showHeldStep(stillRequest *request) {
 }
 
 static char *planStills(double gap, double seconds, int frames, guint *planned) {
-    if (!isfinite(gap) || gap < 1 || gap > 1000) return g_strdup("gap must be a number of milliseconds from 1 to 1000");
+    if (gap != 0 && (!isfinite(gap) || gap < 1 || gap > 1000)) return g_strdup("gap must be a number of milliseconds from 1 to 1000");
     bool hasSeconds = seconds != 0, hasFrames = frames != 0;
     if (hasSeconds && hasFrames) return g_strdup("give seconds or frames, not both");
     if (!hasSeconds && !hasFrames) return g_strdup("a recording needs seconds or frames");
+    // The frames of a window come at times that no plan knows, so a length in seconds gives no number of stills.
+    if (gap == 0 && hasSeconds) return g_strdup("a recording without a gap takes frames, not seconds");
     if (hasSeconds) {
         if (!(seconds > 0 && seconds <= 600)) return g_strdup("seconds must be above 0 and at most 600");
         // Every still whose planned time n·gap is before the length.
@@ -1815,12 +1878,19 @@ bool sp_capture_start(const char *directory, double gap, double seconds, int fra
     char *timerFailure = NULL;
     g_mutex_lock(&recordingLock);
     r->start = sp_mono_ns();
+    if (gap == 0) r->rows[0].planned = r->start;
     r->nextIndex = 1;
     r->inFlight = 1;
     r->requestsDone = planned == 1;
     g_mutex_unlock(&recordingLock);
     GError *threadError = NULL;
-    if (planned > 1) {
+    if (r->clockFailure != NULL) {
+        // A recording without a gap that observes no frame of its window requests no still after still 0.
+        timerFailure = g_strdup(r->clockFailure);
+        g_mutex_lock(&recordingLock);
+        closeRequests(r, NULL);
+        g_mutex_unlock(&recordingLock);
+    } else if (planned > 1 && gap > 0) {
         r->requests = g_thread_try_new("soksak.capture.requests", requestStills, r, &threadError);
         if (r->requests == NULL) {
             timerFailure = g_strdup_printf("the timer of the still requests could not be made: %s", threadError->message);

@@ -22,8 +22,11 @@ const BRACKETS = [["writeStartTime", "writeCompleteTime"], ["writerStartTime", "
 const ORDER = [["completed", "writeStartTime"], ["writeStartTime", "writeCompleteTime"], ["writeCompleteTime", "writerEnqueuedTime"],
   ["writerEnqueuedTime", "writerStartTime"], ["writerStartTime", "writerCompleteTime"]];
 
-/** Whether still row `row` (stills.jsonl) was requested more than one gap after its plan, on the raw mach clock of the row. */
-const lateRow = (row) => row.requested !== null && Number(BigInt(row.requested) - BigInt(row.planned))
+/**
+ * Whether still row `row` (stills.jsonl) was requested more than one gap after its plan, on the raw mach clock of the row. A still
+ * of a recording without a gap is planned at the frame that requests it, so it is never late.
+ */
+const lateRow = (row) => row.requestedGap !== null && row.requested !== null && Number(BigInt(row.requested) - BigInt(row.planned))
   > row.requestedGap * 1e6 * row.machTimebaseDenominator / row.machTimebaseNumerator;
 
 /**
@@ -32,7 +35,8 @@ const lateRow = (row) => row.requested !== null && Number(BigInt(row.requested) 
  * window list for a written still and for a failed one whose windows were taken (a failed still whose windows could not be
  * taken has no completion time and the window list []), no times and no window list for a still that was not requested,
  * also when the close of the recorded window failed it, a request no earlier than the plan and a completion no earlier than the
- * request, the frame of its index exactly for a written still, an error exactly for a failed still, a positive gap, a positive
+ * request, the frame of its index exactly for a written still, an error exactly for a failed still, a positive gap or none (null,
+ * a recording without a gap, which plans no still that it did not request) equal to the first row's, a positive
  * timebase equal to the first row's, and stage times (STAGES) that are exact decimal mach times or null, each stage for a
  * written still and none for a still that took no image, bracketed (BRACKETS) and in order (ORDER), and the colour of its
  * image: a colour space that is a name or null and a profile file (PROFILE_FILE), which a written still names and a still
@@ -46,10 +50,17 @@ function requireStillRow(row, place, path, first) {
       fail(`has the ${name} time ${JSON.stringify(value)}, not an exact decimal mach time`);
     }
   };
-  exact("planned", row.planned);
   // The close of the recorded window fails each still that was not requested yet, which keeps no request time
   // (docs/spec/diagnostics.md, stills.jsonl).
   const requested = row.outcome === "written" || (row.outcome === "failed" && row.requested !== null);
+  // A recording without a gap plans a still at the frame that requests it, so a still that it did not request has no plan.
+  if (row.requestedGap === null && !requested) {
+    if (row.planned !== null) {
+      fail(`is ${row.outcome} in a recording without a gap and has the planned time ${JSON.stringify(row.planned)}`);
+    }
+  } else {
+    exact("planned", row.planned);
+  }
   const unrequested = row.outcome === "not-requested" ? "is not-requested with" : "failed without its request and has";
   // A failed still whose windows could not be taken has no completion time (docs/spec/diagnostics.md, stills.jsonl).
   const taken = row.outcome === "written" || (requested && row.outcome === "failed" && row.completed !== null);
@@ -84,8 +95,11 @@ function requireStillRow(row, place, path, first) {
   if (requested && !taken && !(Array.isArray(row.windows) && row.windows.length === 0)) {
     fail(`failed before its windows were taken and has the window list ${JSON.stringify(row.windows)}, not []`);
   }
-  if (!(Number.isFinite(row.requestedGap) && row.requestedGap > 0)) {
-    fail(`has the gap ${JSON.stringify(row.requestedGap)}, not a positive number of ms`);
+  if (!(row.requestedGap === null || (Number.isFinite(row.requestedGap) && row.requestedGap > 0))) {
+    fail(`has the gap ${JSON.stringify(row.requestedGap)}, not a positive number of ms or null`);
+  }
+  if (row.requestedGap !== first.requestedGap) {
+    fail(`has the gap ${JSON.stringify(row.requestedGap)}, not the gap ${JSON.stringify(first.requestedGap)} of the first row`);
   }
   for (const name of STAGES) {
     if (!(row[name] === null || (typeof row[name] === "string" && DECIMAL.test(row[name])))) {
@@ -125,8 +139,9 @@ const rawStills = (path) => readFileSync(path, "utf8").split("\n").filter(Boolea
 
 /**
  * The rows of the still recording file `path` (stills.jsonl), one per planned still in the order of the plan, with the times of
- * each still in ms on the clock of the recording: `planned`, `requested` and `completed` (null for a still that was not
- * requested), `gap` (the requested gap), `outcome`, `error`, `frame` (the path of its frame file, null for a still that wrote
+ * each still in ms on the clock of the recording: `planned` (null for a still that a recording without a gap did not request),
+ * `requested` and `completed` (null for a still that was not requested), `gap` (the requested gap, null for a recording without a
+ * gap), `outcome`, `error`, `frame` (the path of its frame file, null for a still that wrote
  * none), `windows`, `late`, whether it was requested later than one gap after its plan, `colorSpace` and `colorProfile` (the
  * path of the ICC profile of its image, null for a still without one). A row whose fields contradict each
  * other or its outcome is refused (requireStillRow).
@@ -137,7 +152,7 @@ export function readStills(path) {
   return raw.map((row, place) => {
     requireStillRow(row, place, path, raw[0]);
     const ms = (ticks) => ticks === null ? null : machMs(ticks, row.machTimebaseNumerator, row.machTimebaseDenominator);
-    const planned = ms(row.planned);
+    const planned = ms(row.planned ?? null);
     const requested = ms(row.requested);
     return { index: row.index, planned, requested, completed: ms(row.completed), gap: row.requestedGap, outcome: row.outcome,
       error: row.error, frame: row.frame === null ? null : join(directory, row.frame), windows: row.windows, late: lateRow(row),

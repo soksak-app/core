@@ -442,17 +442,27 @@ struct CaptureStartOptions {
 /// The largest number of stills that a recording plans (packages/native/include/capture.h).
 const CAPTURE_PLAN_LIMIT: f64 = 4096.0;
 
-/// Reads the plan of the stills of a recording, gap and seconds or frames, and refuses it with the messages of the native
-/// start (packages/native/include/capture.h) before any window is held or prepared.
+/// Reads the plan of the stills of a recording, an optional gap and seconds or frames, and refuses it with the messages of
+/// the native start (packages/native/include/capture.h) before any window is held or prepared. A plan without a gap takes a
+/// still at each frame of the window, `gap` 0, and its length is frames.
 fn parse_capture_plan(params: &Map<String, Value>) -> Result<Plan, Failure> {
     let given = |name: &str| params.get(name).filter(|value| !value.is_null());
-    let gap = given("gap")
-        .and_then(Value::as_f64)
-        .filter(|gap| (1.0..=1000.0).contains(gap))
-        .ok_or_else(|| Failure::params("gap must be a number of milliseconds from 1 to 1000"))?;
+    let gap = match given("gap") {
+        None => 0.0,
+        Some(gap) => gap
+            .as_f64()
+            .filter(|gap| (1.0..=1000.0).contains(gap))
+            .ok_or_else(|| {
+                Failure::params("gap must be a number of milliseconds from 1 to 1000")
+            })?,
+    };
     match (given("seconds"), given("frames")) {
         (Some(_), Some(_)) => Err(Failure::params("give seconds or frames, not both")),
         (None, None) => Err(Failure::params("a recording needs seconds or frames")),
+        // The frames of a window come at times that no plan knows, so a length in seconds gives no number of stills.
+        (Some(_), None) if gap == 0.0 => Err(Failure::params(
+            "a recording without a gap takes frames, not seconds",
+        )),
         (Some(seconds), None) => {
             let seconds = seconds
                 .as_f64()
@@ -2337,6 +2347,23 @@ mod capture_start_options_test {
                     frames: 1,
                 },
             ),
+            // A plan without a gap takes a still at each frame of the window.
+            (
+                json!({"frames": 4096}),
+                Plan {
+                    gap: 0.0,
+                    seconds: 0.0,
+                    frames: 4096,
+                },
+            ),
+            (
+                json!({"gap": null, "frames": 10}),
+                Plan {
+                    gap: 0.0,
+                    seconds: 0.0,
+                    frames: 10,
+                },
+            ),
         ] {
             assert_eq!(
                 parse(params.clone()).unwrap().plan,
@@ -2346,15 +2373,11 @@ mod capture_start_options_test {
         }
         for (params, expected) in [
             (
-                json!({"frames": 10}),
-                "gap must be a number of milliseconds from 1 to 1000",
-            ),
-            (
-                json!({"gap": null, "frames": 10}),
-                "gap must be a number of milliseconds from 1 to 1000",
-            ),
-            (
                 json!({"gap": "8", "frames": 10}),
+                "gap must be a number of milliseconds from 1 to 1000",
+            ),
+            (
+                json!({"gap": 0, "frames": 10}),
                 "gap must be a number of milliseconds from 1 to 1000",
             ),
             (
@@ -2402,10 +2425,18 @@ mod capture_start_options_test {
                 json!({"gap": 146, "seconds": 600}),
                 "the recording plans 4110 stills, more than 4096",
             ),
+            (
+                json!({"seconds": 2}),
+                "a recording without a gap takes frames, not seconds",
+            ),
+            (
+                json!({"frames": 4097}),
+                "frames must be an integer from 1 to 4096",
+            ),
             // The plan is checked before newWindow holds a window.
             (
                 json!({"newWindow": true}),
-                "gap must be a number of milliseconds from 1 to 1000",
+                "a recording needs seconds or frames",
             ),
         ] {
             assert_eq!(
@@ -2452,6 +2483,15 @@ mod drag_capture_options_test {
                     frames: 0,
                 },
             ),
+            (
+                json!({"capture": {"frames": 4096}}),
+                true,
+                Plan {
+                    gap: 0.0,
+                    seconds: 0.0,
+                    frames: 4096,
+                },
+            ),
             // A plan at the top level of the drag is not a plan of its recording.
             (json!({"gap": 8, "frames": 10}), false, none),
         ] {
@@ -2485,7 +2525,15 @@ mod drag_capture_options_test {
             ),
             (
                 json!({"capture": {}}),
+                "a recording needs seconds or frames",
+            ),
+            (
+                json!({"capture": {"gap": 0.5, "frames": 10}}),
                 "gap must be a number of milliseconds from 1 to 1000",
+            ),
+            (
+                json!({"capture": {"seconds": 2}}),
+                "a recording without a gap takes frames, not seconds",
             ),
             (
                 json!({"capture": {"gap": 8, "seconds": 1, "frames": 10}}),

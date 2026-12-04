@@ -303,8 +303,8 @@ type Capturer interface {
 	// that holds the window.
 	CaptureOpen(windowNumber int, display bool) error
 	// CaptureStart starts the recording of the prepared window in directory and returns once still 0 is written; a failed still 0
-	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, and the length is
-	// seconds or frames, the other 0.
+	// fails the start and ends the recording. gap is the time in ms between the requests of two stills, or 0 for a still at each
+	// frame of the window, and the length is seconds or frames, the other 0.
 	CaptureStart(directory string, gap, seconds float64, frames int, token uint64) error
 	// CaptureStop ends the recording and returns the number of written frames. With after above 0 (ms, on the clock of
 	// CaptureClock), the recording continues until a still requested at or after after has completed; with 0 it requests no

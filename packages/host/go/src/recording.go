@@ -27,7 +27,8 @@ type CaptureTarget struct {
 }
 
 // CapturePlan is the plan of the stills of a recording: Gap is the time in ms from the request of one still to the request of
-// the next, and the length is Seconds or Frames, the other 0.
+// the next, or 0 for a recording that takes a still at each frame of the window, and the length is Seconds or Frames, the other 0;
+// a plan without a gap has Frames.
 type CapturePlan struct {
 	Gap     float64
 	Seconds float64
