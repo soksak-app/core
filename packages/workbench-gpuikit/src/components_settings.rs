@@ -3,11 +3,20 @@
 //! `components_controls`, and draw no part by hand. A component takes its measures and colors from `SettingsPane`, which reads them from
 //! the declaration of the workbench, `workbench.json`.
 
+use std::rc::Rc;
+
 use gpui_kit::{
-    FontWeight, Hsla, IntoElement, ParentElement, Pixels, SharedString, Styled, base::TestTextExt,
-    div, prelude::FluentBuilder, px, relative, rgba,
+    AnyElement, App, Bounds, Element, ElementId, FontWeight, GlobalElementId, Hsla,
+    InspectorElementId, InteractiveElement, IntoElement, LayoutId, ParentElement, Pixels, Role,
+    SharedString, Styled, Window,
+    base::{Button, TestTextExt},
+    div,
+    prelude::FluentBuilder,
+    px, relative, rgba, svg,
 };
 use serde_json::Value;
+
+use crate::binder::{Binder, Press};
 
 /// SettingsPane holds the measures, the text sizes and the colors of the settings tab, each read from the declaration of the workbench
 /// by its token: the chrome metrics, the colors of the theme in the color scheme, and the line width of the theme shape. A text size grows
@@ -45,8 +54,35 @@ pub struct SettingsPane {
     pub text: Pixels,
     pub text_sm: Pixels,
     pub text_help: Pixels,
+    /// The menu: its width, the gap between its items, its padding, the height of an item, the padding before the icon of an item and
+    /// the side of an icon (set-menu-w, set-menu-gap, set-menu-pad-y, set-menu-pad-x, set-menu-item-h, set-menu-item-pad-start,
+    /// set-menu-icon).
+    pub menu_w: Pixels,
+    pub menu_gap: Pixels,
+    pub menu_pad_y: Pixels,
+    pub menu_pad_x: Pixels,
+    pub menu_item_h: Pixels,
+    pub menu_item_pad_start: Pixels,
+    pub menu_icon: Pixels,
+    /// The corner of a menu item (set-r) and the side of the dot of an enabled plugin (set-dot).
+    pub menu_item_r: Pixels,
+    pub dot: Pixels,
+    /// The spaces of the design (space-1, space-2, space-3).
+    pub space1: Pixels,
+    pub space2: Pixels,
+    pub space3: Pixels,
+    /// The shares of the text color under the pointer and of the rail color on the chosen item (inset-mix, chip-on-mix).
+    pub inset_mix: f32,
+    pub chip_on_mix: f32,
+    /// The small text and the caption text at the size setting (text-small-at-base, text-caption-at-base).
+    pub text_small: Pixels,
+    pub text_caption: Pixels,
     /// The colors of the theme in the color scheme.
     pub fg: Hsla,
+    pub fg2: Hsla,
+    pub rail: Hsla,
+    pub ok: Hsla,
+    pub rule: Hsla,
     pub fg3: Hsla,
     pub muted: Hsla,
     pub edge: Hsla,
@@ -80,7 +116,27 @@ impl SettingsPane {
             text: text("set-text")?,
             text_sm: text("set-text-sm")?,
             text_help: text("set-text-help")?,
+            menu_w: metric("set-menu-w")?,
+            menu_gap: metric("set-menu-gap")?,
+            menu_pad_y: metric("set-menu-pad-y")?,
+            menu_pad_x: metric("set-menu-pad-x")?,
+            menu_item_h: metric("set-menu-item-h")?,
+            menu_item_pad_start: metric("set-menu-item-pad-start")?,
+            menu_icon: metric("set-menu-icon")?,
+            menu_item_r: metric("set-r")?,
+            dot: metric("set-dot")?,
+            space1: metric("space-1")?,
+            space2: metric("space-2")?,
+            space3: metric("space-3")?,
+            inset_mix: declared.share("inset-mix")?,
+            chip_on_mix: declared.share("chip-on-mix")?,
+            text_small: px(declared.number("text-small-at-base", "")? * scale),
+            text_caption: px(declared.number("text-caption-at-base", "")? * scale),
             fg: declared.color("fg")?,
+            fg2: declared.color("fg2")?,
+            rail: declared.color("rail")?,
+            ok: declared.color("ok")?,
+            rule: declared.color("rule")?,
             fg3: declared.color("fg3")?,
             muted: declared.color("muted")?,
             edge: declared.color("edge")?,
@@ -149,6 +205,11 @@ impl<'a> Declared<'a> {
         })
     }
 
+    /// share is the chrome metric name, a percentage, as a share of 1.
+    pub(crate) fn share(&self, name: &str) -> Result<f32, String> {
+        self.number(name, "%").map(|value| value / 100.)
+    }
+
     /// shape is the length name of the shape of the theme in points.
     pub(crate) fn shape(&self, name: &str) -> Result<f32, String> {
         let value = self
@@ -209,6 +270,117 @@ fn number(value: &str, unit: &str) -> Option<f32> {
         .parse::<f32>()
         .ok()
         .filter(|number| number.is_finite())
+}
+
+/// faded is color at share of its opacity, as color-mix in srgb with transparent.
+pub(crate) fn faded(color: Hsla, share: f32) -> Hsla {
+    Hsla {
+        a: color.a * share,
+        ..color
+    }
+}
+
+/// Named is the element of a declared element name: it takes the layout of the element that it wraps and records it in the element
+/// tree of the frame in its prepaint, with its bounds in window points, the role of its component and the handlers that its component
+/// gave it ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions), K1).
+pub(crate) struct Named {
+    binder: Rc<Binder>,
+    name: SharedString,
+    role: Option<&'static str>,
+    press: Option<Press>,
+    child: Option<AnyElement>,
+}
+
+impl Named {
+    /// new returns the element of the name name that child draws.
+    pub(crate) fn new(
+        binder: &Rc<Binder>,
+        name: impl Into<SharedString>,
+        child: impl IntoElement,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            name: name.into(),
+            role: None,
+            press: None,
+            child: Some(child.into_any_element()),
+        }
+    }
+
+    /// role sets the role that the component of the element reports.
+    pub(crate) fn role(mut self, role: &'static str) -> Self {
+        self.role = Some(role);
+        self
+    }
+
+    /// press sets the handler of a press of the element.
+    pub(crate) fn press(mut self, press: Option<Press>) -> Self {
+        self.press = press;
+        self
+    }
+}
+
+impl Element for Named {
+    type RequestLayoutState = Option<AnyElement>;
+    type PrepaintState = ();
+
+    fn id(&self) -> Option<ElementId> {
+        None
+    }
+
+    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
+        None
+    }
+
+    fn request_layout(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> (LayoutId, Option<AnyElement>) {
+        let mut child = self
+            .child
+            .take()
+            .unwrap_or_else(|| div().into_any_element());
+        (child.request_layout(window, cx), Some(child))
+    }
+
+    fn prepaint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        bounds: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.binder.record(
+            self.name.clone(),
+            Some(bounds),
+            self.role,
+            self.press.clone(),
+            None,
+        );
+        if let Some(child) = child {
+            child.prepaint(window, cx);
+        }
+    }
+
+    fn paint(
+        &mut self,
+        _: Option<&GlobalElementId>,
+        _: Option<&InspectorElementId>,
+        _: Bounds<Pixels>,
+        child: &mut Option<AnyElement>,
+        _: &mut (),
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        if let Some(child) = child {
+            child.paint(window, cx);
+        }
+    }
 }
 
 /// shown is text as the shared text that an element shows.
@@ -371,4 +543,187 @@ pub fn section(
                 .children(rows),
         )
         .children(after)
+}
+
+/// MenuItem is one item of the menu: its element name, the identity of its button among the items, its label, the asset path of its
+/// icon, whether it is the shown page, the count at its end, whether it ends with the dot of an enabled plugin, the badge at its end, and
+/// the handler of its press ([menu](../../../docs/spec/settings.md#menu)).
+pub struct MenuItem {
+    name: SharedString,
+    id: SharedString,
+    label: SharedString,
+    icon: SharedString,
+    press: Press,
+    selected: bool,
+    count: Option<SharedString>,
+    dot: bool,
+    badge: Option<AnyElement>,
+}
+
+impl MenuItem {
+    /// new returns the item of the element name name whose button has the identity id among the items, with its label, the asset
+    /// path of its icon and the handler of its press.
+    pub fn new(
+        name: impl Into<SharedString>,
+        id: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        icon: impl Into<SharedString>,
+        press: Press,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            id: id.into(),
+            label: label.into(),
+            icon: icon.into(),
+            press,
+            selected: false,
+            count: None,
+            dot: false,
+            badge: None,
+        }
+    }
+
+    /// selected marks the item of the shown page.
+    pub fn selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
+        self
+    }
+
+    /// count ends the item with a count without a tone, plain muted text.
+    pub fn count(mut self, count: impl Into<SharedString>) -> Self {
+        self.count = Some(count.into());
+        self
+    }
+
+    /// dot ends the item with the dot of an enabled plugin.
+    pub fn dot(mut self) -> Self {
+        self.dot = true;
+        self
+    }
+
+    /// badge ends the item with a count with a tone, the Badge of the component set.
+    pub fn badge(mut self, badge: impl IntoElement) -> Self {
+        self.badge = Some(badge.into_any_element());
+        self
+    }
+}
+
+/// menu_item draws an item of the menu, the .set-button--nav of the design: a button of the role menuitem, set-menu-item-h high, with
+/// its icon, its label at set-text and its end, space-2 apart; the label and the icon are fg2, and fg under the pointer on the text color
+/// at inset-mix; the shown page is bold in fg on the rail color at chip-on-mix. The dot of an enabled plugin is the element
+/// core.settings-tab.dot in the ok color ([menu](../../../docs/spec/settings.md#menu)).
+fn menu_item(binder: &Rc<Binder>, pane: &SettingsPane, item: MenuItem) -> impl IntoElement {
+    let hovered = SharedString::from(format!("menu-item-{}", item.id));
+    let color = if item.selected { pane.fg } else { pane.fg2 };
+    let hover = pane.fg;
+    let press = item.press.clone();
+    let button = Button::new(ElementId::Name(item.id.clone()))
+        .role(Role::MenuItem)
+        .accessibility_label(item.label.clone())
+        .on_click(move |_, window, cx| press(window, cx))
+        .group(hovered.clone())
+        .flex()
+        .flex_row()
+        .items_center()
+        .w_full()
+        .h(pane.menu_item_h)
+        .flex_shrink_0()
+        .pl(pane.menu_item_pad_start)
+        .pr(pane.space2)
+        .gap(pane.space2)
+        .rounded(pane.menu_item_r)
+        .text_color(color)
+        .when(item.selected, |button| {
+            button.bg(faded(pane.rail, pane.chip_on_mix))
+        })
+        .when(!item.selected, |button| {
+            button.hover(|style| style.bg(faded(pane.fg, pane.inset_mix)).text_color(hover))
+        })
+        .child(
+            svg()
+                .path(item.icon.clone())
+                .size(pane.menu_icon)
+                .flex_shrink_0()
+                .text_color(color)
+                .group_hover(hovered.clone(), |style| style.text_color(hover)),
+        )
+        .child(
+            div()
+                .whitespace_nowrap()
+                .text_size(pane.text)
+                .when(item.selected, |label| label.font_weight(FontWeight::BOLD))
+                .child(item.label.clone())
+                .test_text(item.label.clone()),
+        )
+        .child(div().flex_grow(1.))
+        .when(item.dot, |button| {
+            button.child(
+                Named::new(
+                    binder,
+                    "core.settings-tab.dot",
+                    div().size(pane.dot).rounded(pane.dot / 2.).bg(pane.ok),
+                )
+                .role("img"),
+            )
+        })
+        .children(item.badge)
+        .when_some(item.count.clone(), |button, count| {
+            button.child(
+                div()
+                    .whitespace_nowrap()
+                    .text_size(pane.text_caption)
+                    .text_color(pane.muted)
+                    .child(count.clone())
+                    .test_text(count),
+            )
+        });
+    Named::new(binder, item.name, button)
+        .role("menuitem")
+        .press(Some(item.press))
+}
+
+/// MenuGroup is a group of the menu: its label and its items.
+pub struct MenuGroup {
+    pub label: SharedString,
+    pub items: Vec<MenuItem>,
+}
+
+/// menu draws the menu at the start of the tab, the .set-menu of the design: a column of set-menu-w with the rule line at its end, its
+/// search field on top, and each group with its label, bold at the small text size in the muted color, and its items
+/// ([menu](../../../docs/spec/settings.md#menu)).
+pub fn menu(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    search: impl IntoElement,
+    groups: Vec<MenuGroup>,
+) -> impl IntoElement {
+    let mut column = div()
+        .flex()
+        .flex_col()
+        .w(pane.menu_w)
+        .flex_shrink_0()
+        .h_full()
+        .gap(pane.menu_gap)
+        .px(pane.menu_pad_x)
+        .py(pane.menu_pad_y)
+        .border_r(pane.border)
+        .border_color(pane.rule)
+        .child(search);
+    for group in groups {
+        column = column.child(
+            div()
+                .pt(pane.space3)
+                .pb(pane.space1)
+                .px(pane.menu_item_pad_start)
+                .font_weight(FontWeight::BOLD)
+                .text_size(pane.text_small)
+                .text_color(pane.muted)
+                .child(group.label.clone())
+                .test_text(group.label),
+        );
+        for item in group.items {
+            column = column.child(menu_item(binder, pane, item));
+        }
+    }
+    column
 }

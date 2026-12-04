@@ -1,7 +1,7 @@
 //! The settings components in a window of the GPUI test platform: each draws its part with the measures of the declaration of the
 //! workbench ([controls](../../../docs/spec/settings.md#controls)).
 
-use std::{path::PathBuf, rc::Rc};
+use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
 use gpui_kit::{
     AnyElement, App, Bounds, Context, Element, ElementId, GlobalElementId, InspectorElementId,
@@ -12,7 +12,9 @@ use serde_json::Value;
 use soksak_workbench_gpuikit::{
     binder::{Binder, Element as Recorded},
     components_binder::Root,
-    components_settings::{SettingsPane, section, settings_row, wide_row},
+    components_settings::{
+        MenuGroup, MenuItem, SettingsPane, menu, section, settings_row, wide_row,
+    },
 };
 
 /// The width and the height of the window of the sheet condition (docs/spec/cases/form-components-sheet.json).
@@ -138,6 +140,17 @@ fn drawn(
     height: f32,
     draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
 ) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
+    drawn_and_pressed(width, height, draw, &[])
+}
+
+/// drawn_and_pressed draws as drawn does, then runs the press handler of the first element of each name of presses in a step of the
+/// window, as an element action runs it.
+fn drawn_and_pressed(
+    width: f32,
+    height: f32,
+    draw: impl Fn(&Rc<Binder>) -> AnyElement + 'static,
+    presses: &[&str],
+) -> (Vec<Recorded>, Vec<test_support::TextSnapshot>) {
     let binder = Rc::new(Binder::default());
     let mut app = TestAppContext::single();
     let (_, cx) = app.add_window_view(|_, _| Page {
@@ -150,7 +163,15 @@ fn drawn(
         window.draw(cx).clear(cx);
         test_support::texts(window)
     });
-    (binder.tree(), texts)
+    let tree = binder.tree();
+    for name in presses {
+        let press = element(&tree, name)
+            .press
+            .clone()
+            .unwrap_or_else(|| panic!("the element {name} has no press"));
+        cx.update(|window, cx| press(window, cx));
+    }
+    (tree, texts)
 }
 
 /// element is the element of the name name in the tree.
@@ -340,4 +361,102 @@ fn a_missing_token_fails_the_pane_with_its_name() {
         SettingsPane::declared(&workbench, &theme, "dusk", 13.),
         Err("the color scheme \"dusk\" is neither dark nor light".to_string())
     );
+}
+
+/// The menu draws its search field on top and each group with its label and its items: each item is the element of its name with the
+/// role menuitem, set-menu-item-h high across the menu inside its padding, and its press runs the handler of its item; the item of an
+/// enabled plugin ends with the dot core.settings-tab.dot of set-dot (docs/spec/settings.md#menu).
+#[test]
+fn the_menu_draws_its_groups_and_items_and_an_item_press_runs_its_handler() {
+    let pane = pane();
+    let drawn_pane = pane.clone();
+    let pressed = Rc::new(RefCell::new(Vec::new()));
+    let log = pressed.clone();
+    let (tree, texts) = drawn_and_pressed(
+        SHEET_WINDOW.0,
+        SHEET_WINDOW.1,
+        move |binder| {
+            let item = |name: &str, id: &str, label: &str| {
+                let log = log.clone();
+                let id = id.to_string();
+                MenuItem::new(
+                    name.to_string(),
+                    id.clone(),
+                    label.to_string(),
+                    "icons/settings-look.svg",
+                    Rc::new(move |_, _| log.borrow_mut().push(id.clone())),
+                )
+            };
+            let groups = vec![
+                MenuGroup {
+                    label: "설정".into(),
+                    items: vec![
+                        item("core.settings-tab.nav", "look", "모양").selected(true),
+                        item("core.settings-tab.nav", "installed", "설치됨").count("3"),
+                    ],
+                },
+                MenuGroup {
+                    label: "플러그인".into(),
+                    items: vec![item("core.settings-tab.plugin-item", "probe", "프로브").dot()],
+                },
+            ];
+            let search = Control {
+                binder: binder.clone(),
+                name: "search".into(),
+                width: 120.,
+                height: 28.,
+            };
+            div()
+                .size_full()
+                .flex()
+                .child(menu(binder, &drawn_pane, search, groups))
+                .into_any_element()
+        },
+        &["core.settings-tab.plugin-item", "core.settings-tab.nav"],
+    );
+    assert_eq!(*pressed.borrow(), ["probe", "look"]);
+    let items: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| {
+            element.name == "core.settings-tab.nav"
+                || element.name == "core.settings-tab.plugin-item"
+        })
+        .collect();
+    assert_eq!(items.len(), 3);
+    let search = bounds(&tree, "search");
+    assert_eq!(
+        (search.origin.x, search.origin.y),
+        (px(metric("set-menu-pad-x")), px(metric("set-menu-pad-y")))
+    );
+    for item in &items {
+        let place = item.bounds.expect("an item in the layout");
+        assert_eq!(item.role, Some("menuitem"));
+        assert_eq!(place.size.height, px(metric("set-menu-item-h")));
+        assert_eq!(place.origin.x, px(metric("set-menu-pad-x")));
+        // The rule line at the end of the menu takes the line width inside its width, so an item spans the rest without the padding.
+        assert_eq!(
+            place.size.width,
+            pane.menu_w - pane.border - px(2. * metric("set-menu-pad-x"))
+        );
+    }
+    let dot = element(&tree, "core.settings-tab.dot");
+    let place = dot.bounds.expect("the dot in the layout");
+    assert_eq!(
+        (dot.role, place.size.width, place.size.height),
+        (Some("img"), px(metric("set-dot")), px(metric("set-dot")))
+    );
+    let plugin = items[2].bounds.expect("an item in the layout");
+    assert_eq!(
+        place.origin.x + place.size.width,
+        plugin.origin.x + plugin.size.width - px(metric("space-2"))
+    );
+    let order: Vec<f32> = ["설정", "모양", "설치됨", "플러그인", "프로브"]
+        .iter()
+        .map(|label| f32::from(text(&texts, label).bounds().origin.y))
+        .collect();
+    assert!(
+        order.windows(2).all(|pair| pair[0] < pair[1]),
+        "the menu texts stand at {order:?}"
+    );
+    assert!(text(&texts, "3").bounds().origin.x > text(&texts, "설치됨").bounds().origin.x);
 }
