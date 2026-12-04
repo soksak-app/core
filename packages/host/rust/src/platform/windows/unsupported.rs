@@ -580,13 +580,6 @@ pub fn observe_activity() -> Result<(), String> {
     missing("activity observers")
 }
 
-pub fn watch_file(
-    _path: &std::path::Path,
-    _changed: std::sync::Arc<dyn Fn() + Send + Sync>,
-) -> Result<Box<dyn FnOnce() + Send>, String> {
-    missing("file watch")
-}
-
 pub fn install_dock_menu(_new_window: Box<dyn Fn()>) -> Result<(), String> {
     missing("Dock menu")
 }
