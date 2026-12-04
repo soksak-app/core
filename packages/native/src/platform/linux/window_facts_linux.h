@@ -15,6 +15,14 @@
 // destroyed or no longer exists. Call it on the thread that runs the default GLib main context.
 bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char **failure);
 
+// The registration of the main web view for the language host libraries whose framework gives the web view, as nativeWindowSetMainWebview
+// of host_api_webview.h, which finds the web view in the widget tree of the window, registers it: window is the address of the GtkWindow
+// and main the address of the WebKitWebView that the framework shows the main page in. Registers main as sp_window_register_main does
+// and prepares it as nativeWindowSetMainWebview does, on the thread of the default main context (main_thread_linux.h). Returns NULL, or
+// the reason of the failure, which the caller frees with free: a main that is missing or in another window is refused with "the main
+// web view to register is missing or belongs to another window". A second call with the registered web view returns NULL.
+char *main_sp_window_register_main_webview(uintptr_t window, void *main);
+
 // The top-level window of a GtkWindow whose GdkWindow is a foreign window (docs/spec/hosts.md#linux-state). wry makes the
 // container of a child web view on X11 a GtkWindow around a foreign X window, a child of the window of the application, whose
 // position, stacking and opacity belong to that window. The operations that concern the window itself, the placement, the

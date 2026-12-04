@@ -12,8 +12,7 @@ use serde_json::Value;
 use super::super::{Frame, FullscreenResult, Handle, Hit, WindowFactsRead};
 
 unsafe extern "C" {
-    fn nativeWindowSetMainWebview(window: usize) -> *mut c_char;
-    fn main_sp_window_main_webview(window: usize) -> *mut c_void;
+    fn main_sp_window_register_main_webview(window: usize, main: *mut c_void) -> *mut c_char;
     fn main_sp_window_show(window: usize);
     fn main_sp_window_place_new(window: usize, error: *mut *mut c_char) -> bool;
     fn main_sp_window_reveal_after_load(window: usize, error: *mut *mut c_char) -> bool;
@@ -85,22 +84,15 @@ fn owned_text(text: *mut c_char) -> String {
     message
 }
 
-/// Registers the main web view of window. The library finds the web view of the window itself, so the registration is checked
-/// against the web view that the host named.
+/// Registers main, the WebKitWebView that the framework shows the main page in, as the main web view of window. The library
+/// refuses a web view that is missing or belongs to another window with that cause.
 pub fn set_main_webview(window: Handle, main: Handle) -> Result<(), String> {
-    // SAFETY: window is the address of a GtkWindow.
-    let failure = unsafe { nativeWindowSetMainWebview(window) };
+    // SAFETY: window is the address of a GtkWindow and main the address that the framework gives as its web view.
+    let failure = unsafe { main_sp_window_register_main_webview(window, main as *mut c_void) };
     if !failure.is_null() {
         return Err(format!(
             "the main web view was not registered: {}",
             owned_text(failure)
-        ));
-    }
-    // SAFETY: window is the address of a GtkWindow.
-    let registered = unsafe { main_sp_window_main_webview(window) } as Handle;
-    if registered != main {
-        return Err(format!(
-            "the main web view was not registered: the library registered the web view {registered:#x} of the window, not {main:#x}"
         ));
     }
     Ok(())
