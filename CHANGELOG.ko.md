@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-20-17: Linux에서 공유 native library는 diagnostic build의 input reference를 composition 위의 text view로 주고, process 안의 GDK event로 사람의 동작을 실행한다. Rust와 Go host가 둘을 bind한다.
 - F1798-70: Linux에서 Go host는 공유 native library로 window를 record하고 새 window의 show를 보류한다.
 - F1798-20-15: Linux에서 공유 native library는 native web view를 자체 위치, 순서, 모서리, message handler, script를 가진 main web view의 overlay child로 만들고, modal view를 설정하고 focus한다. Go host가 이를 bind한다.
 - F1798-68: Linux에서 cursor 관찰은 외부 top-level window 안의 web view에서도 widget tree로 web view의 window를 찾는다.

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-20-17: On Linux the shared native library gives the input reference of a diagnostic build as a text view over the composition and performs the action of a person with GDK events in the process; the Rust and Go hosts bind both.
 - F1798-70: On Linux the Go host records a window and holds the show of a new window through the shared native library.
 - F1798-20-15: On Linux the shared native library creates native web views as overlay children of the main web view with their own position, order, corners, message handler and scripts, and configures and focuses modal views; the Go host binds them.
 - F1798-68: On Linux the cursor observation finds the window of a web view through the widget tree, also for a web view in a foreign top-level window.
