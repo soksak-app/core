@@ -33,7 +33,7 @@ func TestACommandOfAViewIsAnOpenCallUntilItsReply(t *testing.T) {
 	if got := status[[]openCallRead](t, r.f, "core.plugin.open-calls"); len(got) != 0 {
 		t.Fatalf("the open calls are %+v before a command", got)
 	}
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	request := r.request(0)
 	got := status[[]openCallRead](t, r.f, "core.plugin.open-calls")
 	if len(got) != 1 || got[0].Plugin != "textprobe" || got[0].Count != 1 || got[0].OldestStartedAt == nil || *got[0].OldestStartedAt <= 0 {
@@ -52,7 +52,7 @@ func TestACommandOfAViewWaitsForItsReplyWithoutALimit(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.close"})
-	r.ask(9, "command.run", `{"name": "textprobe.close", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.close", "params": {}}`)
 	request := r.request(0)
 	// The view received the request, and the steps that the request started ran: nothing but the reply is left to end it.
 	r.f.pending.drain(t)
@@ -82,7 +82,7 @@ func TestAReplyAfterTheCommandEndedCountsALateReply(t *testing.T) {
 	r.post = func(map[string]any) (any, error) {
 		return map[string]any{"cancelled": true, "sourceGeneration": 1}, nil
 	}
-	r.ask(9, "command.run", `{"name": "textprobe.close", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.close", "params": {}}`)
 	request := r.request(0)
 	r.answer(9)
 	if got := status[[]lossRead](t, r.f, "core.plugin.losses"); len(got) != 0 {
@@ -102,7 +102,7 @@ func TestALossRowHoldsThePluginAndThreeKindsOfLoss(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	r.request(0)
 	r.f.run("core.tab.close", map[string]string{"tab": surface})
 	r.f.pending.drain(t)
@@ -125,7 +125,7 @@ func TestASurfaceThatClosesLosesItsOpenCalls(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	r.request(0)
 	r.f.run("core.tab.close", map[string]string{"tab": surface})
 	r.f.pending.drain(t)
@@ -143,7 +143,7 @@ func TestAViewThatEndsCountsNoLoss(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	r.request(0)
 	r.emit("view-process-ended", map[string]any{"surface": surface, "generation": 1})
 	r.answer(9)

@@ -39,7 +39,7 @@ test("a core command starts no timer and answers the result of its handler when 
   const handler = heldHandler();
   made.command("core.fixture.slow", handler.run);
   const timers = activeTimeouts();
-  const answer = made.handle({ method: "command.run", params: { name: "core.fixture.slow", params: {} } });
+  const answer = made.handle({ method: "command.run", params: { name: "core.fixture.slow", params: {}, caller: { kind: "outside" } } });
   await handler.entered;
   assert.ok(activeTimeouts() <= timers, "the main page started a timer for a core command");
   handler.reply.resolve(7);
@@ -53,7 +53,7 @@ test("a plugin command that a state module runs in the main page starts no timer
   const handler = heldHandler();
   made.plugin("probe").command("probe.wait", handler.run);
   const timers = activeTimeouts();
-  const answer = made.handle({ method: "command.run", params: { name: "probe.wait", params: {} } });
+  const answer = made.handle({ method: "command.run", params: { name: "probe.wait", params: {}, caller: { kind: "outside" } } });
   await handler.entered;
   assert.ok(activeTimeouts() <= timers, "the main page started a timer for the handler of a state module");
   handler.reply.resolve({ waited: true });
@@ -65,7 +65,7 @@ test("a plugin command whose state module handler rejects answers the error of t
   made.declare("probe", pluginExposes());
   const handler = heldHandler();
   made.plugin("probe").command("probe.wait", handler.run);
-  const answer = made.handle({ method: "command.run", params: { name: "probe.wait", params: {} } });
+  const answer = made.handle({ method: "command.run", params: { name: "probe.wait", params: {}, caller: { kind: "outside" } } });
   await handler.entered;
   handler.reply.reject(new Error("probe wait failed"));
   const { error } = await answer;

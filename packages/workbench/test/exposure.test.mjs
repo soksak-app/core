@@ -127,8 +127,7 @@ test("command timing names endpoint and UI commands at the registry boundary", (
   made.declare("core", coreExposes());
   made.command("core.fixture.add", ({ n }) => n + 1);
   assert.deepEqual(await made.handle({ method: "command.run", params: {
-    name: "core.fixture.add", params: { n: 2 },
-  } }), { result: 3 });
+    name: "core.fixture.add", params: { n: 2 }, caller: { kind: "outside" } } }), { result: 3 });
   assert.equal(await made.run("core.fixture.add", { n: 3 }), 4);
   await flushEvents();
   assert.deepEqual(tracedEvents(wire, "command").map(({ name }) => name), ["core.fixture.add", "core.fixture.add"]);
@@ -246,11 +245,11 @@ test("core entries answer requests and undeclared or unregistered names fail wit
   const code = async (request) => (await made.handle(request)).error?.code;
   assert.equal(await code({ method: "status.get", params: { name: "core.fixture.none" } }), EXPOSURE_ERRORS.unknownName);
   assert.equal(await code({ method: "element.rect", params: { name: "core.fixture.missing" } }), EXPOSURE_ERRORS.unregistered);
-  assert.equal(await code({ method: "command.run", params: { name: "core.fixture.add", params: { n: "1" } } }), EXPOSURE_ERRORS.invalidParams);
+  assert.equal(await code({ method: "command.run", params: { name: "core.fixture.add", params: { n: "1" }, caller: { kind: "outside" } } }), EXPOSURE_ERRORS.invalidParams);
   assert.equal(await code({ method: "windows.list", params: {} }), EXPOSURE_ERRORS.unknownMethod);
 
   assert.deepEqual(await made.handle({ method: "status.get", params: { name: "core.fixture.count" } }), { result: 1 });
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "core.fixture.add", params: { n: 2 } } }), { result: 3 });
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "core.fixture.add", params: { n: 2 }, caller: { kind: "outside" } } }), { result: 3 });
 
   const button = document.querySelector('[data-expose="core.fixture.button"]');
   button.getBoundingClientRect = () => ({ left: 4, top: 5, width: 6, height: 7 });
@@ -338,7 +337,7 @@ test("the surface menu command is owned by the main document", { timeout: 5000 }
   made.declare("core", { commands: [{ name: "core.surface.menu", description: "Opens the menu.",
     params: { type: "object" }, result: { type: "string" } }] });
   made.command("core.surface.menu", () => "main menu");
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "core.surface.menu", params: {} } }),
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "core.surface.menu", params: {}, caller: { kind: "outside" } } }),
     { result: "main menu" });
   assert.deepEqual(made.surfaceDeclarations().commands, [], "the menu was handed to the view document");
 });
@@ -463,15 +462,15 @@ test("requests for surface names are forwarded to the preferred surface in the a
     surfacePlugin: () => "probe",
     preferred: () => preferred,
   });
-  assert.equal((await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } })).error.code,
+  assert.equal((await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } })).error.code,
     EXPOSURE_ERRORS.unregistered);
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
   made.registered({ surface: "tab-b", kind: "command", name: "probe.send" });
   made.registered({ surface: "tab-a", kind: "element", name: "probe.lines" });
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } }), { result: "tab-b" },
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } }), { result: "tab-b" },
     "without a preference the latest registration receives the request");
   preferred = ["tab-c", "tab-a"];
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } }), { result: "tab-a" });
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } }), { result: "tab-a" });
   assert.deepEqual(await made.handle({ method: "element.rect", params: { name: "probe.lines" } }),
     { result: { x: 1, y: 2, width: 3, height: 4, document: { x: 0, y: 0 } } });
   const forwarded = calls().filter(([name]) => name === "exposureForward").map(([, arg]) => arg);
@@ -526,8 +525,8 @@ test("a forwarded request carries no timeout", async () => {
   made.configure({ surfacePlugin: () => "probe" });
   for (const name of ["probe.send", "probe.wait"]) made.registered({ surface: "tab-a", kind: "command", name });
   made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
-  await made.handle({ method: "command.run", params: { name: "probe.wait", params: {} } });
-  await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } });
+  await made.handle({ method: "command.run", params: { name: "probe.wait", params: {}, caller: { kind: "outside" } } });
+  await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } });
   await made.handle({ method: "status.get", params: { name: "probe.lines" } });
   const forwarded = calls().filter(([name]) => name === "exposureForward").map(([, arg]) => arg);
   assert.equal(forwarded.length, 3);
@@ -557,7 +556,7 @@ function originRegistry(name) {
 // contract: exposure.relay.connection-end-ends-its-requests
 test("a forward made while the main page handles an exposure-request carries the id of that request as origin", async () => {
   const { made, forwards } = originRegistry("exposure-registry-origin-request");
-  await made.handle({ id: 41, method: "command.run", params: { name: "probe.send", params: {} } });
+  await made.handle({ id: 41, method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } });
   await made.handle({ id: 42, method: "status.get", params: { name: "probe.lines" } });
   await made.handle({ id: 43, method: "element.rect", params: { name: "probe.lines" } });
   await made.handle({ id: 44, method: "status.watch", params: { name: "probe.lines" } });
@@ -606,6 +605,33 @@ test("run executes a core command locally with schema checks", async () => {
   assert.equal(await made.run("core.fixture.add", { n: 2 }), 3);
   await assert.rejects(made.run("core.fixture.add", { n: "two" }), { code: EXPOSURE_ERRORS.invalidParams });
   await assert.rejects(made.run("core.fixture.missing", {}), { code: EXPOSURE_ERRORS.unknownName });
+});
+
+test("a core command receives the caller of its run: core for a run of the document, and the caller that the host sets for an endpoint request", async () => {
+  const made = coreRegistry(null);
+  const callers = [];
+  made.command("core.fixture.add", ({ n }, context) => { callers.push(context.caller); return n + 1; });
+  assert.equal(await made.run("core.fixture.add", { n: 1 }), 2);
+  assert.deepEqual(await made.handle({ id: 7, method: "command.run", params: { name: "core.fixture.add", params: { n: 2 }, caller: { kind: "outside" } } }),
+    { result: 3 });
+  assert.deepEqual(await made.handle({ id: 8, method: "command.run", params: { name: "core.fixture.add", params: { n: 3 }, caller: { kind: "surface", surface: "tab-a" } } }),
+    { result: 4 });
+  assert.deepEqual(callers, [{ kind: "core" }, { kind: "outside" }, { kind: "surface", surface: "tab-a" }]);
+  // A request of the host without a caller reaches no handler (docs/spec/exposure.md#the-caller-of-a-command).
+  assert.deepEqual(await made.handle({ id: 9, method: "command.run", params: { name: "core.fixture.add", params: { n: 4 } } }),
+    { error: { code: EXPOSURE_ERRORS.invalidParams, message: "command.run for core.fixture.add requires a caller" } });
+  assert.equal(callers.length, 3);
+});
+
+test("runOwned runs the command of a view for the surface of that view, and refuses a run without a calling surface", async () => {
+  const made = coreRegistry(null);
+  const plugins = { "tab-a": "probe" };
+  made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => [] });
+  const callers = [];
+  made.plugin("probe").command("probe.send", (params, context) => { callers.push(context.caller); return null; });
+  await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-a");
+  assert.deepEqual(callers, [{ kind: "surface", surface: "tab-a" }]);
+  await assert.rejects(made.runOwned("probe.send", {}, "probe", []), { name: "TypeError", message: "runOwned requires the surface of the calling view" });
 });
 
 test("a watched surface status receives the values that the surface sends, and no forward waits for a change", async () => {
@@ -659,7 +685,7 @@ test("without a host the registry answers in the page and cannot forward", async
   const made = coreRegistry(null);
   made.configure({ surfacePlugin: () => "probe" });
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
-  assert.equal((await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } })).error.code,
+  assert.equal((await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } })).error.code,
     EXPOSURE_ERRORS.gone);
   let count = 0;
   made.status("core.fixture.count", () => count, () => () => {});
@@ -877,7 +903,7 @@ test("a request without surface chooses a tab surface, and a section surface ans
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
   made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "command", name: "probe.send" });
   made.registered({ surface: "spc-aaaaaa/right/probe.dom", kind: "command", name: "probe.send" });
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {} } }), { result: "tab-a" },
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, caller: { kind: "outside" } } }), { result: "tab-a" },
     "the preferred and the latest registrations are section surfaces, so the tab surface answers");
   made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "status", name: "probe.lines" });
   assert.equal((await made.handle({ method: "status.get", params: { name: "probe.lines" } })).error.code, EXPOSURE_ERRORS.unregistered,
@@ -908,11 +934,11 @@ test("runOwned runs a command of the plugin on the named surface, and otherwise 
   made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
   made.registered({ surface: "tab-b", kind: "command", name: "probe.send" });
   made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "command", name: "probe.send" });
-  assert.equal(await made.runOwned("probe.send", {}, "probe", [], "tab-a"), "tab-a");
-  assert.equal(await made.runOwned("probe.send", {}, "probe", []), "tab-b", "without surface the preferred tab surface of the plugin runs it");
-  await assert.rejects(made.runOwned("probe.send", {}, "probe", [], "tab-c"),
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], "tab-a", "tab-z"), "tab-a");
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-z"), "tab-b", "without surface the preferred tab surface of the plugin runs it");
+  await assert.rejects(made.runOwned("probe.send", {}, "probe", [], "tab-c", "tab-z"),
     { code: EXPOSURE_ERRORS.unregistered, message: "surface tab-c has not registered command probe.send" });
-  await assert.rejects(made.runOwned("probe.other", {}, "probe", []),
+  await assert.rejects(made.runOwned("probe.other", {}, "probe", [], undefined, "tab-z"),
     { code: EXPOSURE_ERRORS.unregistered, message: "owner probe has not registered command probe.other" });
   await wire.finish();
 });
@@ -1057,8 +1083,8 @@ test("a plugin state registers entries in the page that answer before surfaces a
   assert.throws(() => state.status("core.fixture.count", () => 0, () => () => {}), /does not belong to probe/);
   state.status("probe.lines", () => lines, (fn) => { listeners.add(fn); return () => listeners.delete(fn); });
   state.command("probe.send", ({ n }) => `page ${n}`);
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: { n: 1 } } }), { result: "page 1" });
-  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, surface: "tab-a" } }),
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: { n: 1 }, caller: { kind: "outside" } } }), { result: "page 1" });
+  assert.deepEqual(await made.handle({ method: "command.run", params: { name: "probe.send", params: {}, surface: "tab-a", caller: { kind: "outside" } } }),
     { result: "from tab-a" }, "a request naming a surface still reaches it");
   assert.equal(await made.run("probe.send", { n: 2 }), "page 2");
   assert.equal(made.list().status.find((entry) => entry.name === "probe.lines").registered, true);

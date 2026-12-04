@@ -17822,7 +17822,7 @@ const FEATURE_LINKS = [
     tests: [
       { file: "packages/plugin-api/test/view-operations-contract.test.mjs", id: "view.operation.begin-logs-first-event-and-carries-cids" },
       { file: "packages/plugin-api/test/view-commands-contract.test.mjs", id: "view.commands.run-passes-cids-to-handler" },
-      { file: "packages/plugin-api/test/exposure.test.mjs", id: "a command run hands the cids of its cause and the surface of its caller to the handler as its context, and refuses a list a line cannot hold" },
+      { file: "packages/plugin-api/test/exposure.test.mjs", id: "a command run hands the cids of its cause, the surface it names and its caller to the handler as its context, and refuses a list a line cannot hold" },
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a call that carries the cids of its cause hands them to the command of its plugin" },
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a core command call that carries the cids of its cause hands them to runCore" },
       { file: "packages/workbench/test/app-update.test.mjs", id: "the release page of a command that carries the cids of its cause opens it with those cids" },
@@ -20916,6 +20916,23 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
     ],
     expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1842",
+    implementation: [
+      { file: "packages/host/go/src/endpoint.go", symbol: "func (e *Endpoint) connectionCaller(ctx context.Context, conn *endpointConn) (json.RawMessage, error) {" },
+      { file: "packages/host/rust/src/endpoint.rs", symbol: "fn connection_caller(shared: &Shared, peer_process: Result<u32, String>) -> Result<Value, Failure> {" },
+      { file: "packages/plugin-api/calls.js", symbol: "export function isCommandCaller(value) {" },
+      { file: "packages/workbench-mygo/src/registry.go", symbol: "func callerRefusal(method string, params json.RawMessage) error {" },
+    ],
+    tests: [
+      { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_command_run_caller" },
+      { file: "packages/host/rust/tests/endpoint_test.rs", id: "scripted_command_run_caller_outside" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "a core command receives the caller of its run: core for a run of the document, and the caller that the host sets for an endpoint request" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestACommandRequestWithoutACallerIsRefused" },
+    ],
+    expected: "The handler of a command receives the caller that core sets from the channel of the request, the endpoint refuses a request that names one, and both workbenches refuse a run without one.",
     levels: ["unit"],
   },
   {

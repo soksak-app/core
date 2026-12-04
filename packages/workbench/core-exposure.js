@@ -209,7 +209,8 @@ async function dropFiles(payload) {
     const command = plugin(slot.dataset.nativePlugin).drop;
     if (!command) throw new Error(`plugin ${slot.dataset.nativePlugin} declares no drop command`);
     record.command = command;
-    const reply = await registry.handle({ method: "command.run", params: { name: command, params: { urls }, surface: record.surface } });
+    // The drop is a step of the workbench, so core is the caller of the command (docs/spec/exposure.md#the-caller-of-a-command).
+    const reply = await registry.handle({ method: "command.run", params: { name: command, params: { urls }, surface: record.surface, caller: { kind: "core" } } });
     if (reply.error) throw new Error(reply.error.message);
     log(`drop: command ${command} accepted ${urls.length} file(s) on surface ${record.surface}`);
   } catch (error) {

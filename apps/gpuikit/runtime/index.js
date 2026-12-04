@@ -397,6 +397,9 @@ export const page = (() => {
     }),
     // Registration and requests of exposed entries. When a request event has a surface, only the events of this surface are handled.
     exposure: {
+      // A press on a bound element of a modal document, which core presents, runs its command for core
+      // (docs/spec/exposure.md#the-caller-of-a-command).
+      caller: Object.freeze({ kind: "core" }),
       register: (kind, name) => call("exposureRegister", { surface, kind, name }),
       onRequest: (fn) => listen("exposure-request", (payload) => {
         if (payload.surface === undefined || payload.surface === surface) fn(payload);

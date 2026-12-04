@@ -105,7 +105,11 @@
             "params": {
               "b": 2
             },
-            "surface": "probe-surface"
+            "surface": "probe-surface",
+            "caller": {
+              "kind": "surface",
+              "surface": "probe-surface"
+            }
           }
         }
       }

@@ -1,0 +1,21 @@
+{
+  "name": "command-run-caller",
+  "description": "A command.run that the endpoint relays to the page carries the caller of the connection, the surface of the process that made it, which the host reads from the socket; a request that names a caller itself is refused with -32602.",
+  "replay": false,
+  "reason": "the surface of the process of a connection comes from the sidecars of the application, which the case states with processSurface",
+  "page": "scripted",
+  "windows": ["main"],
+  "processSurface": { "surface": "tab-a" },
+  "steps": [
+    { "send": { "jsonrpc": "2.0", "id": 1, "method": "command.run", "params": { "window": "main", "name": "probe.run", "params": {}, "caller": { "kind": "surface", "surface": "tab-b" } } } },
+    { "reply": { "jsonrpc": "2.0", "id": 1, "error": { "code": -32602, "message": "command.run takes no caller: the application sets it" } } },
+    { "send": { "jsonrpc": "2.0", "id": 2, "method": "command.run", "params": { "window": "main", "name": "probe.run", "params": {} } } },
+    { "page": { "call": { "name": "command.run", "payload": { "name": "probe.run", "params": {}, "caller": { "kind": "surface", "surface": "tab-a" } } } } },
+    { "page": { "reply": { "result": 7 } } },
+    { "reply": { "jsonrpc": "2.0", "id": 2, "result": 7 } },
+    { "send": { "jsonrpc": "2.0", "id": 3, "method": "command.run", "params": { "window": "main", "name": "probe.run", "params": {}, "surface": "tab-c" } } },
+    { "page": { "call": { "name": "command.run", "payload": { "name": "probe.run", "params": {}, "surface": "tab-c", "caller": { "kind": "surface", "surface": "tab-a" } } } } },
+    { "page": { "reply": { "result": 8 } } },
+    { "reply": { "jsonrpc": "2.0", "id": 3, "result": 8 } }
+  ]
+}

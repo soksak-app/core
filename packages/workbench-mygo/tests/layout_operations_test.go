@@ -553,7 +553,7 @@ func TestConcurrentLayoutOpensAddOneTab(t *testing.T) {
 		}}}
 	f := newTabShell(t, host)
 	f.open(t)
-	params := json.RawMessage(`{"name":"core.layout.open","params":{"card":"main","plugin":"notes","params":{"path":"c.md"}}}`)
+	params := json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.layout.open","params":{"card":"main","plugin":"notes","params":{"path":"c.md"}}}`)
 	// Both requests arrive before either is answered.
 	f.shell.Event("exposure-request", []any{map[string]any{"id": 1, "method": "command.run", "params": params}})
 	f.shell.Event("exposure-request", []any{map[string]any{"id": 2, "method": "command.run", "params": params}})

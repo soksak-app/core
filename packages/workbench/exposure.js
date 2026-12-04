@@ -13,18 +13,22 @@ import { timed, trace } from "./performance.js";
 import { emitEvent } from "./page-log.js";
 import {
   EXPOSE_KINDS, EXPOSURE_ERRORS, ExposureError, METHOD_KINDS, inertRefusal, surfaceDocumentEntry, declarationKey, declarationMap,
-  exposureEntries, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
+  exposureEntries, isCommandCaller, replyPayload, secretParamsShown, validateExposes, validateExposureFile,
 } from "@soksak/plugin-api";
 
 /**
- * The command.run request of a run. A surface and the cids of the cause are members only when given, so a request without them is the
- * same request as before.
+ * The command.run request of a run of this document. A surface and the cids of the cause are members only when given; the caller names who
+ * made the request (docs/spec/exposure.md#the-caller-of-a-command).
  */
-const commandRequest = (name, params, surface, cids) => ({
+const commandRequest = (name, params, surface, cids, caller) => ({
   name, params,
   ...(surface === undefined ? {} : { surface }),
   ...(cids === undefined ? {} : { cids }),
+  caller,
 });
+
+/** The caller of a run that core makes: a press, a key, a menu item or a step of the workbench. */
+const CORE_CALLER = Object.freeze({ kind: "core" });
 
 /** Elements of a core element entry. They are found in the main document by the data-expose attribute. */
 const byAttribute = (name) => () => [...document.querySelectorAll(`[data-expose="${name}"]`)];
@@ -310,6 +314,11 @@ export function createRegistry({ call = null, report = null } = {}) {
 
   /** Answers one request. origin is the id of the exposure-request that it answers, or undefined for a request of this document. */
   function answer(method, params, origin) {
+    // Every run names its caller, which core sets from the channel of the request: a run of this document, a call of a surface or the host
+    // for a request of the endpoint (docs/spec/exposure.md#the-caller-of-a-command).
+    if (method === "command.run" && typeof params?.name === "string" && !isCommandCaller(params.caller)) {
+      return Promise.reject(new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${params.name} requires a caller`));
+    }
     return method === "command.run" && typeof params?.name === "string"
       // default: a request without parameters runs the command with none, as dispatch gives it.
       ? recorded(params.name, params.params ?? {}, () => timed(params.name, () => dispatch(method, params, origin))) : dispatch(method, params, origin);
@@ -631,8 +640,8 @@ export function createRegistry({ call = null, report = null } = {}) {
 
     /** Registers a core status. subscribe(fn) returns a function that unsubscribes. */
     status: (name, read, subscribe, options) => core.status(name, read, subscribe, options),
-    // The handler receives the context of the request, {cids} with the correlation identifiers of its cause when the request has them
-    // and {surface} with the surface of the caller when the request names one (a view that runs a core command, docs/spec/exposure.md).
+    // The handler receives the context of the request: {caller} with who made it (docs/spec/exposure.md#the-caller-of-a-command), {cids}
+    // with the correlation identifiers of its cause when the request has them, and {surface} with the surface that the request names.
     command: (name, run) => core.command(name, async (params, context) => {
       // A core command has no time limit: its handler's reply or error ends it, and its layout presentation follows by its own events.
       const result = await run(params, context);
@@ -649,7 +658,7 @@ export function createRegistry({ call = null, report = null } = {}) {
     /**
      * Runs one core command of this document. It is validated by the params schema of the declaration. The UI of the document performs operations through this path, so a human operation and an external request go through the same command. cids are the correlation identifiers of the operation that causes the run; a command of a view receives them (docs/spec/native-surfaces.md#view-surfaces).
      */
-    run: (name, params = {}, surface, cids) => answer("command.run", commandRequest(name, params, surface, cids)),
+    run: (name, params = {}, surface, cids) => answer("command.run", commandRequest(name, params, surface, cids, CORE_CALLER)),
 
     /**
      * Installs what observes each command request of this document and of the host: watch(name, params) is called when the command
@@ -674,31 +683,34 @@ export function createRegistry({ call = null, report = null } = {}) {
      * (docs/spec/native-surfaces.md#view-surfaces, view calls).
      */
     runOwned(name, params, owner, cids, surface, caller) {
-      if (pageOf("command", name)) return answer("command.run", commandRequest(name, params, undefined, cids));
+      // The view that runs the command is its caller (docs/spec/exposure.md#the-caller-of-a-command).
+      if (typeof caller !== "string" || caller === "") return Promise.reject(new TypeError("runOwned requires the surface of the calling view"));
+      const from = { kind: "surface", surface: caller };
+      if (pageOf("command", name)) return answer("command.run", commandRequest(name, params, undefined, cids, from));
       const owners = surfaces.get(declarationKey("command", name));
       if (surface !== undefined) {
         if (!owners?.has(surface) || options.surfacePlugin(surface) !== owner) {
           return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `surface ${surface} has not registered command ${name}`));
         }
-        return answer("command.run", commandRequest(name, params, surface, cids));
+        return answer("command.run", commandRequest(name, params, surface, cids, from));
       }
       // A view runs the commands that it registered itself; a section surface is chosen only this way, as the caller.
-      if (caller !== undefined && owners?.has(caller) && options.surfacePlugin(caller) === owner && !options.leftOut(caller)) {
-        return answer("command.run", commandRequest(name, params, caller, cids));
+      if (owners?.has(caller) && options.surfacePlugin(caller) === owner && !options.leftOut(caller)) {
+        return answer("command.run", commandRequest(name, params, caller, cids, from));
       }
       // The service of the owner comes before its tabs and its sections (docs/spec/exposure.md#choosing-a-surface).
       const service = serviceOf(owners, owner);
-      if (service !== undefined) return answer("command.run", commandRequest(name, params, service, cids));
+      if (service !== undefined) return answer("command.run", commandRequest(name, params, service, cids, from));
       const choices = tabSurfacesOf(owners).filter((candidate) => options.surfacePlugin(candidate) === owner);
       // default: when the preferred surface has not registered, the surface registered last answers.
       const tab = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);
       // A view of another plugin, a dependent or a plugin whose category setting names owner, reaches a section surface of owner when
       // no tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
-      const other = caller !== undefined && options.surfacePlugin(caller) !== owner;
+      const other = options.surfacePlugin(caller) !== owner;
       const chosen = tab === undefined && other ? sectionOf(owners, owner) : tab;
       // default: the error sentence writes a missing owner (null) as none.
       if (chosen === undefined) return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `owner ${owner ?? "none"} has not registered command ${name}`));
-      return answer("command.run", commandRequest(name, params, chosen, cids));
+      return answer("command.run", commandRequest(name, params, chosen, cids, from));
     },
 
     /**

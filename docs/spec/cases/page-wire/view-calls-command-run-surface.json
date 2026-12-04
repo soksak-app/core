@@ -77,7 +77,11 @@
             "params": {
               "x": 1
             },
-            "surface": "tab-a"
+            "surface": "tab-a",
+            "caller": {
+              "kind": "surface",
+              "surface": "probe-surface"
+            }
           }
         }
       }

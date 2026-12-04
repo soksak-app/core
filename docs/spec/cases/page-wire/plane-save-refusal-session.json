@@ -75,7 +75,10 @@
           "params": {
             "name": "fixture-close-modified.save",
             "params": {},
-            "surface": "$generated-1"
+            "surface": "$generated-1",
+            "caller": {
+              "kind": "core"
+            }
           }
         }
       }

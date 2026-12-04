@@ -43,13 +43,13 @@
     {"reply":{"result":null}},
     {"call":{"command":"runtime.native.call","params":{"name":"registered","payload":{"kind":"command","name":"core.surface.clock"}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1001,"command":"probeplain.view.frames","params":{"action":"start"}}},
-    {"request":{"id":1002,"command":"probeplain.view.frames","params":{"action":"start"}}},
+    {"request":{"id":1001,"command":"probeplain.view.frames","params":{"action":"start"},"caller":{"kind":"outside"}}},
+    {"request":{"id":1002,"command":"probeplain.view.frames","params":{"action":"start"},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}},
-    {"request":{"id":1003,"command":"probeplain.view.frames","params":{"action":"stop"}}},
-    {"request":{"id":1004,"command":"probeplain.view.frames","params":{"action":"stop"}}},
-    {"request":{"id":1005,"command":"probeplain.view.frames","params":{"action":"pause"}}},
+    {"request":{"id":1003,"command":"probeplain.view.frames","params":{"action":"stop"},"caller":{"kind":"outside"}}},
+    {"request":{"id":1004,"command":"probeplain.view.frames","params":{"action":"stop"},"caller":{"kind":"outside"}}},
+    {"request":{"id":1005,"command":"probeplain.view.frames","params":{"action":"pause"},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$later-events"}}},
     {"reply":{"result":null}}
   ]

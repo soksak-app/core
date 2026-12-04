@@ -75,7 +75,11 @@
             "surface": "probe-surface",
             "cids": [
               "p1700000000000.4"
-            ]
+            ],
+            "caller": {
+              "kind": "surface",
+              "surface": "probe-surface"
+            }
           }
         }
       }

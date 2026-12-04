@@ -68,6 +68,6 @@ test("a handler that throws fails its command with its own error and starts no t
   await assert.rejects(made.run("core.fixture.throws", {}), /fixture handler failed/);
   await assert.rejects(made.run("core.fixture.rejects", {}), /fixture handler rejected/);
   assert.ok(activeTimeouts() <= timers, "the main page started a timer for a command");
-  const answer = await made.handle({ method: "command.run", params: { name: "core.fixture.throws", params: {} } });
+  const answer = await made.handle({ method: "command.run", params: { name: "core.fixture.throws", params: {}, caller: { kind: "outside" } } });
   assert.equal(answer.error.code, EXPOSURE_ERRORS.failed);
 });

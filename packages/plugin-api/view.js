@@ -7,7 +7,7 @@
 // the view import map (rule 4). Its imports are the call layer, the plugin runtime and the composition controller with its
 // region handles, which import nothing else.
 
-import { causeCids, createCalls } from "./calls.js";
+import { causeCids, createCalls, isCommandCaller } from "./calls.js";
 import { createOperationCids } from "./operation.js";
 import { createPluginRuntime } from "./plugin-runtime.js";
 import { createEventBatcher } from "./log-batch.js";
@@ -21,6 +21,8 @@ const PLUGIN = /^[a-z][a-z0-9-]*$/;
 const BINARY_ID = /^[0-9a-f]{32}$/;
 /** The code of a command that the view did not register: EXPOSURE_ERRORS.unregistered of index.js, which this module does not import. */
 const UNREGISTERED_COMMAND = 1002;
+// The code of a request whose parameters are refused: EXPOSURE_ERRORS.invalidParams of plugin-api.
+const INVALID_PARAMS = -32602;
 /** The code of a command that failed: EXPOSURE_ERRORS.failed of index.js. */
 const FAILED_COMMAND = -32000;
 /** Runs a command handler with its params and its context and settles with the reply payload {result} or {error: {code, message}}, as the exposure relay expects. */
@@ -467,11 +469,14 @@ export function createViewBridge({ handler, report }) {
   const answerRequest = (request) => {
     if (!Number.isInteger(request.id)) throw new TypeError("command request has no integer id");
     const run = handlers.get(request.command);
-    // The context of the handler holds the cids of the cause of the request, and no cids member when the request has none.
-    const context = request.cids === undefined ? {} : { cids: request.cids };
-    const reply = run
-      ? runCommand(run, request.params, context)
-      : Promise.resolve({ error: { code: UNREGISTERED_COMMAND, message: `view command ${request.command} is not registered` } });
+    // The context of the handler holds the caller of the request, which core sets on every request, and the cids of its cause, with no
+    // cids member when the request has none (docs/spec/exposure.md#the-caller-of-a-command).
+    const context = { caller: request.caller, ...(request.cids === undefined ? {} : { cids: request.cids }) };
+    const reply = !isCommandCaller(request.caller)
+      ? Promise.resolve({ error: { code: INVALID_PARAMS, message: `view command ${request.command} has no valid caller` } })
+      : run
+        ? runCommand(run, request.params, context)
+        : Promise.resolve({ error: { code: UNREGISTERED_COMMAND, message: `view command ${request.command} is not registered` } });
     reply.then((payload) => channel.send({ sok: 1, reply: request.id, ...payload }));
   };
   const dispatch = (message) => {

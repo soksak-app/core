@@ -166,13 +166,13 @@ func TestARegistrationThatTheDeclarationRefusesIsAnError(t *testing.T) {
 	if err := f.registry.Registered(workbench.SurfaceRegistered{Surface: "tab-gone", Kind: "command", Name: "textprobe.input"}); err != nil {
 		t.Fatal(err)
 	}
-	f.refuses(`{"name": "textprobe.input", "params": {}}`, workbench.Unregistered, "command textprobe.input is not registered")
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`, workbench.Unregistered, "command textprobe.input is not registered")
 }
 
 func TestARequestChoosesTheSurfaceOfItsName(t *testing.T) {
 	f := newSurfaceRequests(t)
-	input := `{"name": "textprobe.input", "params": {"data": "x"}}`
-	f.refuses(`{"name": "textprobe.none", "params": {}}`, workbench.UnknownName, "unknown command textprobe.none")
+	input := `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {"data": "x"}}`
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.none", "params": {}}`, workbench.UnknownName, "unknown command textprobe.none")
 	f.refuses(input, workbench.Unregistered, "command textprobe.input is not registered")
 	f.register("space/left/fieldprobe", "command", "textprobe.input")
 	f.refuses(input, workbench.Unregistered, "command textprobe.input is not registered")
@@ -198,20 +198,20 @@ func TestARequestChoosesTheSurfaceOfItsName(t *testing.T) {
 	if got := chosen(); got != "tab-a" {
 		t.Fatalf("a repeated registration did not move the surface last: %v", got)
 	}
-	named := `{"name": "textprobe.input", "params": {}, "surface": "tab-b"}`
+	named := `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": "tab-b"}`
 	f.ask("command.run", named)
 	last := f.forwards[len(f.forwards)-1]
 	if last["surface"] != "tab-b" || last["method"] != "command.run" {
 		t.Fatalf("the forward is %v", last)
 	}
-	if !reflect.DeepEqual(last["params"], map[string]any{"name": "textprobe.input", "params": map[string]any{}, "surface": "tab-b"}) {
+	if !reflect.DeepEqual(last["params"], map[string]any{"caller": map[string]any{"kind": "outside"}, "name": "textprobe.input", "params": map[string]any{}, "surface": "tab-b"}) {
 		t.Fatalf("the forward changed the params: %v", last["params"])
 	}
-	f.refuses(`{"name": "textprobe.input", "params": {}, "surface": "tab-c"}`, workbench.Unregistered, "surface tab-c has not registered command textprobe.input")
-	f.refuses(`{"name": "textprobe.input", "params": {}, "surface": 7}`, workbench.InvalidParams, "surface must be a string")
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": "tab-c"}`, workbench.Unregistered, "surface tab-c has not registered command textprobe.input")
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": 7}`, workbench.InvalidParams, "surface must be a string")
 	f.unloaded["tab-c"] = true
-	f.refuses(`{"name": "textprobe.input", "params": {}, "surface": "tab-c"}`, workbench.Unregistered, "tab tab-c is unloaded")
-	f.ask("command.run", `{"name": "textprobe.input", "params": {}, "surface": "space/left/fieldprobe"}`)
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": "tab-c"}`, workbench.Unregistered, "tab tab-c is unloaded")
+	f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": "space/left/fieldprobe"}`)
 	if got := f.forwards[len(f.forwards)-1]["surface"]; got != "space/left/fieldprobe" {
 		t.Fatalf("a section that a request names was not chosen: %v", got)
 	}
@@ -232,8 +232,8 @@ func TestAForwardCarriesNoTimeoutAndTheReplyOfTheSurface(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.register("tab-a", "command", "textprobe.input")
 	f.register("tab-a", "command", "textprobe.close")
-	f.ask("command.run", `{"name": "textprobe.input", "params": {}}`)
-	f.ask("command.run", `{"name": "textprobe.close", "params": {}}`)
+	f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
+	f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.close", "params": {}}`)
 	for _, forward := range f.forwards {
 		if _, present := forward["timeout"]; present {
 			t.Fatalf("a forward carries a time limit: %v", forward)
@@ -243,15 +243,15 @@ func TestAForwardCarriesNoTimeoutAndTheReplyOfTheSurface(t *testing.T) {
 		t.Fatal("two forwards have one id")
 	}
 	f.reply = func(map[string]any) (any, error) { return map[string]any{}, nil }
-	if reply := f.ask("command.run", `{"name": "textprobe.input", "params": {}}`); reply["result"] != nil {
+	if reply := f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`); reply["result"] != nil {
 		t.Fatalf("a reply without a result answered %v", reply)
 	}
 	f.reply = func(map[string]any) (any, error) {
 		return map[string]any{"error": map[string]any{"code": 1005, "message": "no reply"}}, nil
 	}
-	f.refuses(`{"name": "textprobe.input", "params": {}}`, 1005, "no reply")
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`, 1005, "no reply")
 	f.reply = func(map[string]any) (any, error) { return nil, errors.New("no window") }
-	f.refuses(`{"name": "textprobe.input", "params": {}}`, workbench.Failed, "no window")
+	f.refuses(`{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`, workbench.Failed, "no window")
 }
 
 func TestAForwardedCommandIsRecordedWhenItEnds(t *testing.T) {
@@ -263,11 +263,11 @@ func TestAForwardedCommandIsRecordedWhenItEnds(t *testing.T) {
 		failures = append(failures, failure)
 	})
 	f.register("tab-a", "command", "textprobe.input")
-	f.ask("command.run", `{"name": "textprobe.input", "params": {}}`)
+	f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	f.reply = func(map[string]any) (any, error) {
 		return map[string]any{"error": map[string]any{"code": 1002, "message": "gone"}}, nil
 	}
-	f.ask("command.run", `{"name": "textprobe.input", "params": {}}`)
+	f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	if strings.Join(names, " ") != "textprobe.input textprobe.input" || failures[0] != nil || failures[1] == nil {
 		t.Fatalf("recorded %v with %v", names, failures)
 	}
@@ -450,12 +450,34 @@ func TestAControlOfASurfaceRunsItsCommandOnThatSurface(t *testing.T) {
 	if failure != nil || string(result.(json.RawMessage)) != `"done"` {
 		t.Fatalf("the run answered %v %v", result, failure)
 	}
-	if got := f.last(); got["surface"] != "tab-a" || !reflect.DeepEqual(got["params"], map[string]any{"name": "textprobe.input", "params": map[string]any{}, "surface": "tab-a"}) {
+	if got := f.last(); got["surface"] != "tab-a" || !reflect.DeepEqual(got["params"], map[string]any{"name": "textprobe.input", "params": map[string]any{}, "surface": "tab-a", "caller": map[string]any{"kind": "core"}}) {
 		t.Fatalf("the forward is %v", got)
 	}
 	f.registry.RunOn("textprobe.input", nil, "tab-c", func(_ any, err error) { failure = err })
 	if failure == nil || failure.Error() != "surface tab-c has not registered command textprobe.input" {
 		t.Fatalf("the run gave %v", failure)
+	}
+}
+
+// A request command.run without a valid caller is refused before it reaches a surface or a command, as the registry of the page refuses
+// it (docs/spec/exposure.md#the-caller-of-a-command).
+func TestACommandRequestWithoutACallerIsRefused(t *testing.T) {
+	f := newSurfaceRequests(t)
+	f.register("tab-a", "command", "textprobe.input")
+	before := len(f.forwards)
+	for _, caller := range []string{``, `,"caller":null`, `,"caller":{"kind":"surface"}`, `,"caller":{"kind":"core","surface":"tab-a"}`} {
+		request := json.RawMessage(`{"name":"textprobe.input","params":{},"surface":"tab-a"` + caller + `}`)
+		var failure error
+		f.registry.Reply("command.run", request, nil, func(_ any, err error) { failure = err })
+		if failure == nil || failure.Error() != "command.run for textprobe.input requires a caller" {
+			t.Fatalf("the reply to %s gave %v", request, failure)
+		}
+		if _, err := f.registry.Answer("command.run", request, nil); err == nil || err.Error() != "command.run for textprobe.input requires a caller" {
+			t.Fatalf("the answer to %s gave %v", request, err)
+		}
+	}
+	if len(f.forwards) != before {
+		t.Fatalf("a request without a caller was forwarded: %v", f.forwards[before:])
 	}
 }
 
@@ -468,7 +490,7 @@ func TestAViewRunsTheCommandsOfItsPlugin(t *testing.T) {
 		t.Helper()
 		var surfaceOf any
 		var failure error
-		f.registry.RunOwned("textprobe.input", json.RawMessage(`{"data": "x"}`), json.RawMessage(`["cid"]`), "textprobe", surface, caller, func(_ any, err error) {
+		f.registry.RunOwned("textprobe.input", json.RawMessage(`{"data": "x"}`), json.RawMessage(`["cid"]`), "textprobe", surface, caller, json.RawMessage(`{"kind":"surface","surface":"tab-v"}`), func(_ any, err error) {
 			failure = err
 			if err == nil {
 				surfaceOf = f.last()["surface"]
@@ -481,6 +503,10 @@ func TestAViewRunsTheCommandsOfItsPlugin(t *testing.T) {
 	}
 	if params := f.last()["params"].(map[string]any); !reflect.DeepEqual(params["cids"], []any{"cid"}) {
 		t.Fatalf("the cause did not follow: %v", params)
+	}
+	// The caller of the command is the view that made the call, whichever surface answers it (docs/spec/exposure.md#the-caller-of-a-command).
+	if params := f.last()["params"].(map[string]any); !reflect.DeepEqual(params["caller"], map[string]any{"kind": "surface", "surface": "tab-v"}) {
+		t.Fatalf("the caller did not follow: %v", params)
 	}
 	if got, err := run("", "space/left/fieldprobe"); err != nil || got != "space/left/fieldprobe" {
 		t.Fatalf("a section that runs its own command gave %v %v", got, err)
@@ -513,7 +539,7 @@ func TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner(t *testing.T) {
 		t.Helper()
 		var surfaceOf any
 		var failure error
-		f.registry.RunOwned("textprobe.input", json.RawMessage(`{}`), json.RawMessage(`[]`), "textprobe", "", caller, func(_ any, err error) {
+		f.registry.RunOwned("textprobe.input", json.RawMessage(`{}`), json.RawMessage(`[]`), "textprobe", "", caller, json.RawMessage(`{"kind":"surface","surface":"tab-v"}`), func(_ any, err error) {
 			failure = err
 			if err == nil {
 				surfaceOf = f.last()["surface"]
@@ -737,7 +763,7 @@ func TestAForwardNamesTheRequestThatItServes(t *testing.T) {
 		}
 		return map[string]any{"result": nil}, nil
 	}
-	if reply := f.ask("command.run", `{"name": "textprobe.input", "params": {}, "surface": "tab-a"}`); reply["error"] != nil {
+	if reply := f.ask("command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}, "surface": "tab-a"}`); reply["error"] != nil {
 		t.Fatalf("the command answered %v", reply)
 	}
 	if reply := f.ask("exposure.snapshot", `{}`); reply["error"] != nil {

@@ -330,6 +330,10 @@ func (r *Registry) Reply(method string, params json.RawMessage, changed Changed,
 // ReplyFor is Reply for the request origin of the host, the id of its exposure-request: each forward to a surface that serves the
 // request names it, so the end of the request ends the forward (docs/spec/exposure.md#relay). origin 0 names no request.
 func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage, changed Changed, answer func(result any, err error)) {
+	if err := callerRefusal(method, params); err != nil {
+		answer(nil, err)
+		return
+	}
 	if name, command := commandOf(method, params); command && r.recorder != nil {
 		started, answered := time.Now(), answer
 		answer = func(result any, err error) {
@@ -392,6 +396,9 @@ func (r *Registry) ReplyFor(origin uint64, method string, params json.RawMessage
 // Answer answers one request of the relay (docs/spec/exposure.md#relay) with its result, or with a Refusal in the words of the page.
 // A status that the request starts to watch sends its values to changed.
 func (r *Registry) Answer(method string, params json.RawMessage, changed Changed) (any, error) {
+	if err := callerRefusal(method, params); err != nil {
+		return nil, err
+	}
 	name, command := commandOf(method, params)
 	if !command || r.recorder == nil {
 		return r.dispatch(method, params, changed)
@@ -461,6 +468,32 @@ func commandOf(method string, params json.RawMessage) (string, bool) {
 		return "", false
 	}
 	return *request.Name, true
+}
+
+// coreCaller is the caller of a run that the workbench makes itself, such as a press, a key, a menu item or a step of the workbench
+// (docs/spec/exposure.md#the-caller-of-a-command).
+var coreCaller = json.RawMessage(`{"kind":"core"}`)
+
+// surfaceCaller is the caller of a run that surface made, through a call of its view.
+func surfaceCaller(surface string) json.RawMessage {
+	caller, _ := json.Marshal(map[string]string{"kind": "surface", "surface": surface}) // silent: a map of strings always encodes.
+	return caller
+}
+
+// callerRefusal refuses a request command.run whose caller is missing or is no caller, as the registry of the page refuses it: every run
+// names its caller, which core sets from the channel of the request (docs/spec/exposure.md#the-caller-of-a-command).
+func callerRefusal(method string, params json.RawMessage) error {
+	name, command := commandOf(method, params)
+	if !command {
+		return nil
+	}
+	var fields struct {
+		Caller json.RawMessage `json:"caller"`
+	}
+	if json.Unmarshal(params, &fields) != nil || !host.ValidCommandCaller(fields.Caller) {
+		return Refuse(InvalidParams, "command.run for %s requires a caller", name)
+	}
+	return nil
 }
 
 // dispatch answers a request of the method.

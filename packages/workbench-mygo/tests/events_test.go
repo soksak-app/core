@@ -727,7 +727,7 @@ func TestARequestThatNamesNoCommandIsNotRecorded(t *testing.T) {
 	f.follow("debug")
 	registry := workbench.NewRegistry(&workbench.Declarations{Commands: map[string]bool{}, Statuses: map[string]bool{}, Elements: map[string]bool{}})
 	registry.Record(f.events.Command)
-	for _, c := range [][2]string{{"command.run", `{}`}, {"status.get", `{"name":"core.test"}`}} {
+	for _, c := range [][2]string{{"command.run", `{}`}, {"status.get", `{"caller":{"kind":"outside"},"name":"core.test"}`}} {
 		if _, err := registry.Answer(c[0], json.RawMessage(c[1]), nil); err == nil {
 			t.Fatalf("%s %s was answered", c[0], c[1])
 		}
@@ -833,7 +833,7 @@ func TestTheShellWritesItsEventsThroughTheHostCallLog(t *testing.T) {
 	if strings.Join(startCalls(called), " ") != "windowControls workspace workspace windowReady notificationState pluginsState sidecarsOutdated sidecarsRetain" {
 		t.Fatalf("the shell recorded the calls %v", called)
 	}
-	if _, err := f.shell.Registry().Answer("command.run", json.RawMessage(`{"name":"core.unknown","params":{}}`), nil); err == nil {
+	if _, err := f.shell.Registry().Answer("command.run", json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.unknown","params":{}}`), nil); err == nil {
 		t.Fatal("the unknown command was answered")
 	}
 	f.pending.until(t, func() bool { return len(stored.written("workbench.command")) == 1 })
@@ -859,7 +859,7 @@ func TestTheHostEventLogPolicyReachesTheWriter(t *testing.T) {
 	queue.until(t, func() bool { return len(stored.written("workbench.start")) == 1 })
 	queue.drain(t)
 	app.Emit(window, "log-policy", map[string]any{"classes": traceClasses()})
-	app.Emit(window, "exposure-request", map[string]any{"id": 7, "method": "command.run", "params": json.RawMessage(`{"name":"core.unknown","params":{}}`)})
+	app.Emit(window, "exposure-request", map[string]any{"id": 7, "method": "command.run", "params": json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.unknown","params":{}}`)})
 	queue.until(t, func() bool { return len(stored.written("workbench.command")) == 1 })
 }
 
@@ -883,10 +883,10 @@ func TestACommandRequestIsRecorded(t *testing.T) {
 		name, params, level, failure string
 		run                          func(json.RawMessage) (any, error)
 	}{
-		{name: "a command that answers", params: `{"name":"core.home.show","params":{}}`, level: "debug", run: func(json.RawMessage) (any, error) { return 1, nil }},
-		{name: "a command that fails", params: `{"name":"core.home.show","params":{}}`, level: "warn", failure: "-32000: stored failure", run: func(json.RawMessage) (any, error) { return nil, errors.New("stored failure") }},
-		{name: "a refusal keeps its code", params: `{"name":"core.home.show","params":{}}`, level: "warn", failure: "1002: command core.home.show is not registered"},
-		{name: "a command without a declaration", params: `{"name":"core.unknown","params":{}}`, level: "warn", failure: "1001: unknown command core.unknown"},
+		{name: "a command that answers", params: `{"caller":{"kind":"outside"},"name":"core.home.show","params":{}}`, level: "debug", run: func(json.RawMessage) (any, error) { return 1, nil }},
+		{name: "a command that fails", params: `{"caller":{"kind":"outside"},"name":"core.home.show","params":{}}`, level: "warn", failure: "-32000: stored failure", run: func(json.RawMessage) (any, error) { return nil, errors.New("stored failure") }},
+		{name: "a refusal keeps its code", params: `{"caller":{"kind":"outside"},"name":"core.home.show","params":{}}`, level: "warn", failure: "1002: command core.home.show is not registered"},
+		{name: "a command without a declaration", params: `{"caller":{"kind":"outside"},"name":"core.unknown","params":{}}`, level: "warn", failure: "1001: unknown command core.unknown"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -941,7 +941,7 @@ func TestEveryRunOfACommandIsRecordedOnce(t *testing.T) {
 	if _, err := registry.Run("core.home.show", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := registry.Answer("command.run", json.RawMessage(`{"name":"core.home.show","params":{}}`), nil); err != nil {
+	if _, err := registry.Answer("command.run", json.RawMessage(`{"caller":{"kind":"outside"},"name":"core.home.show","params":{}}`), nil); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"core.home.show <nil>", "core.projects.browse stored failure", "core.home.show <nil>", "core.home.show <nil>"}

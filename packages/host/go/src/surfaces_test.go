@@ -970,7 +970,7 @@ func TestStaleViewCommandsAreCancelledAfterTheViewRestarts(t *testing.T) {
 	if err != nil || accepted {
 		t.Fatalf("stale event: accepted %v, error %v; want rejected without error", accepted, err)
 	}
-	result, err := s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: oldGeneration, ID: 1, Command: "probe.run"})
+	result, err := s.pushViewRequest(ViewRequestRequest{Surface: "probe-surface", Generation: oldGeneration, ID: 1, Command: "probe.run", Caller: json.RawMessage(`{"kind":"core"}`)})
 	want := map[string]any{"cancelled": true, "sourceGeneration": oldGeneration}
 	if err != nil || !reflect.DeepEqual(result, want) {
 		t.Fatalf("stale request: result %v, error %v; want %v without error", result, err, want)
@@ -996,7 +996,7 @@ func TestViewEventKeepsANullDataAsItsValue(t *testing.T) {
 	if got, want := p.waitReceived(t, before+1)[before], map[string]any{"data": nil, "event": "run-start", "sok": float64(1)}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("event message %v, want %v", got, want)
 	}
-	if request, err := argument[ViewRequestRequest]("request", json.RawMessage(`{"surface":"probe-surface","generation":1,"id":1,"command":"probe.run","params":null}`)); err != nil || string(request.Params) != "null" {
+	if request, err := argument[ViewRequestRequest]("request", json.RawMessage(`{"surface":"probe-surface","generation":1,"id":1,"command":"probe.run","params":null,"caller":{"kind":"core"}}`)); err != nil || string(request.Params) != "null" {
 		t.Fatalf("request with null params: %s, error %v", request.Params, err)
 	}
 	if _, err := argument[ViewEventRequest]("request", json.RawMessage(`{"surface":"probe-surface","generation":1,"event":"run-start"}`)); err == nil || err.Error() != "argument request.data is missing" {
@@ -1078,7 +1078,8 @@ func TestViewStatusWatchIsForwardedAndStatusValueIsPosted(t *testing.T) {
 // contract: view.command.request
 func TestViewCommandRequestPostsTheRequestToTheReadyDocument(t *testing.T) {
 	p := echoViewProbe(t)
-	request := ViewRequestRequest{Surface: "probe-surface", Generation: viewGeneration(p.s, "probe-surface"), ID: 7, Command: "probe.run", Params: json.RawMessage(`{"a":1}`)}
+	caller := json.RawMessage(`{"kind":"surface","surface":"tab-a"}`)
+	request := ViewRequestRequest{Surface: "probe-surface", Generation: viewGeneration(p.s, "probe-surface"), ID: 7, Command: "probe.run", Params: json.RawMessage(`{"a":1}`), Caller: caller}
 	var pushed error
 	push := func(request ViewRequestRequest) {
 		p.main(func() { _, pushed = p.s.pushViewRequest(request) })
@@ -1094,8 +1095,9 @@ func TestViewCommandRequestPostsTheRequestToTheReadyDocument(t *testing.T) {
 		t.Fatalf("request: %v", pushed)
 	}
 	posted := p.waitReceived(t, before+1)[before]
-	if posted["sok"] != float64(1) || posted["id"] != float64(7) || posted["command"] != "probe.run" || !reflect.DeepEqual(posted["params"], map[string]any{"a": float64(1)}) {
-		t.Fatalf("request message %v, want sok 1, id 7, command probe.run and the params", posted)
+	if posted["sok"] != float64(1) || posted["id"] != float64(7) || posted["command"] != "probe.run" || !reflect.DeepEqual(posted["params"], map[string]any{"a": float64(1)}) ||
+		!reflect.DeepEqual(posted["caller"], map[string]any{"kind": "surface", "surface": "tab-a"}) {
+		t.Fatalf("request message %v, want sok 1, id 7, command probe.run, the params and the caller", posted)
 	}
 	push(ViewRequestRequest{Surface: "probe-surface", Generation: viewGeneration(p.s, "probe-surface"), ID: 0, Command: "probe.run"})
 	if pushed == nil || pushed.Error() != "view request has no id" {
@@ -1107,7 +1109,7 @@ func TestViewCommandRequestPostsTheRequestToTheReadyDocument(t *testing.T) {
 	}
 	// A request that carries the cids of its cause posts them with the request, and a request without cids posts no member.
 	var caused ViewRequestRequest
-	if err := json.Unmarshal([]byte(`{"surface":"probe-surface","generation":1,"id":9,"command":"probe.run","params":null,"cids":["p1700000000000.7"]}`), &caused); err != nil {
+	if err := json.Unmarshal([]byte(`{"surface":"probe-surface","generation":1,"id":9,"command":"probe.run","params":null,"caller":{"kind":"core"},"cids":["p1700000000000.7"]}`), &caused); err != nil {
 		t.Fatalf("request with cids: %v", err)
 	}
 	push(caused)
@@ -1133,6 +1135,16 @@ func TestViewCommandRequestPostsTheRequestToTheReadyDocument(t *testing.T) {
 	push(refused)
 	if pushed == nil || pushed.Error() != "view request 10 cids must be non-empty strings without a quote, a backslash or a control character" {
 		t.Fatalf("request with an invalid cid: %v, want the cids refusal", pushed)
+	}
+	// A request without a valid caller is posted to no view (docs/spec/exposure.md#the-caller-of-a-command).
+	for _, text := range []string{``, `null`, `{"kind":"surface"}`, `{"kind":"surface","surface":""}`, `{"kind":"core","surface":"tab-a"}`, `{"kind":"tab"}`} {
+		push(ViewRequestRequest{Surface: "probe-surface", Generation: viewGeneration(p.s, "probe-surface"), ID: 11, Command: "probe.run", Caller: json.RawMessage(text)})
+		if pushed == nil || pushed.Error() != "view request 11 has no valid caller" {
+			t.Fatalf("request with the caller %q: %v, want view request 11 has no valid caller", text, pushed)
+		}
+	}
+	if len(p.received()) != before+3 {
+		t.Fatalf("messages posted: %d, want 3", len(p.received())-before)
 	}
 }
 

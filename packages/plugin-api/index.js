@@ -11,7 +11,7 @@
  */
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
-import { causeCids } from "./calls.js";
+import { causeCids, isCommandCaller } from "./calls.js";
 
 export { INTERACTIVE, commandOf, createBinder, valueOf } from "./binder.js";
 export { surfaceDocumentEntry } from "./surface-document.js";
@@ -26,7 +26,7 @@ export { CLIPBOARD_TYPES, ClipboardError, base64Of, bytesFrom, createClipboardBr
 export { createLinkBridge } from "./links.js";
 export { drawList } from "./list.js";
 export { createOperationCids } from "./operation.js";
-export { causeCids, createCalls, ENDED_CALLS_KEPT, PEER_LOST_REASONS } from "./calls.js";
+export { causeCids, commandCaller, createCalls, ENDED_CALLS_KEPT, isCommandCaller, PEER_LOST_REASONS } from "./calls.js";
 export { checkNotice, checkNoticeDone, checkNoticeProgress, NOTICE_KINDS } from "./tab-notice.js";
 
 export const ENVIRONMENT = "environment.json";
@@ -2704,7 +2704,10 @@ export function exposureEntries(declared, { place = () => null, inert = () => fa
         } catch (error) {
           throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `${method} for ${name}: ${error.message}`);
         }
-        const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }) });
+        // Core sets the caller of every run from the channel of the request, and a run without one is refused before its handler
+        // (docs/spec/exposure.md#the-caller-of-a-command).
+        if (!isCommandCaller(params.caller)) throw new ExposureError(EXPOSURE_ERRORS.invalidParams, `command.run for ${name} requires a caller`);
+        const result = await run(input, { cids, ...(params.surface === undefined ? {} : { surface: params.surface }), caller: params.caller });
         // A command that declares no result (result type null) answers null when it returns nothing. Any other command
         // returns a JSON value, so undefined is refused.
         if (result === undefined && found.declaration.result?.type === "null") return null;
@@ -2761,6 +2764,8 @@ export function applyTheme(root, theme) {
  * Exposure registration of a surface page.
  *
  * port is page.exposure of the runtime and load is a function that returns a declaration bundle in the manifest format or a declaration Map.
+ * port.caller is the caller of the commands that a press on a bound element of the document runs; without it, the document is a view
+ * document whose start values name its surface.
  * The declarations are read once at the first registration. Registration happens after the declarations are read,
  * and the returned promise is rejected when the name is not declared. A request that the main page forwards is
  * answered with the entries registered in this document.
@@ -2773,6 +2778,17 @@ export function createExpose(port, load) {
   if (typeof port?.report !== "function") throw new TypeError("createExpose requires the port report function");
   // The values of a watched status leave this document only through port.changed.
   if (typeof port.changed !== "function") throw new TypeError("createExpose requires the port changed function");
+  // A press on a bound element of this document runs its command for the caller of the document (docs/spec/exposure.md#the-caller-of-a-command):
+  // the caller that the port names, which a document without its own start values has, such as a module surface of the main page or a
+  // modal document that core presents, or else the surface of the start values of the view document. A document with neither refuses
+  // the press, and only the press: its statuses and its forwarded requests need no caller.
+  if (port.caller !== undefined && !isCommandCaller(port.caller)) throw new TypeError("createExpose port caller is not a command caller");
+  const pressCaller = () => {
+    if (port.caller !== undefined) return port.caller;
+    const ownSurface = globalThis.window?.sokSurface?.surface;
+    if (typeof ownSurface === "string" && ownSurface !== "") return Object.freeze({ kind: "surface", surface: ownSurface });
+    throw new TypeError("a press needs the port caller or the start values of a surface document");
+  };
   // A failure that port.report cannot carry is given with both texts to reportError, which dispatches the error event of the page
   // that the page error path records.
   const reportFailure = async (text) => {
@@ -2832,7 +2848,7 @@ export function createExpose(port, load) {
     await port.register(kind, name);
   };
   const bindings = new Set();
-  const binder = createBinder((name, params) => ready().then((e) => e.answer("command.run", { name, params })), {
+  const binder = createBinder((name, params) => ready().then((e) => e.answer("command.run", { name, params, caller: pressCaller() })), {
     check(name) {
       if (!loaded?.declared.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared`);
     },

@@ -130,7 +130,7 @@ func TestTheDebugViewShowsAFileAndSavesIt(t *testing.T) {
 	app.Emit(window, "menu-command", map[string]any{"name": "core.debug.open"})
 	queue.drain(t)
 	app.Emit(window, "exposure-request", map[string]any{"id": 1, "method": "command.run",
-		"params": map[string]any{"name": "core.debug.view", "params": map[string]string{"path": "newer.log"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.debug.view", "params": map[string]string{"path": "newer.log"}}})
 	queue.drain(t)
 	tester := ui.NewTester(view, 900, 700)
 	tester.SetSystemSymbols(squareSymbols)
@@ -142,7 +142,7 @@ func TestTheDebugViewShowsAFileAndSavesIt(t *testing.T) {
 		t.Fatalf("opening called %v, want the state recorded", stored.calls)
 	}
 	app.Emit(window, "exposure-request", map[string]any{"id": 2, "method": "command.run",
-		"params": map[string]any{"name": "core.debug.close", "params": map[string]any{}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.debug.close", "params": map[string]any{}}})
 	queue.drain(t)
 	tester.Frame()
 	if slices.Contains(tester.Texts(), "text of newer.log") {

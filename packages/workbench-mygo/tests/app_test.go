@@ -288,7 +288,7 @@ func TestExposureRequestRunsACommandInAStep(t *testing.T) {
 	app.Shown(window)
 	window.settle(t, queue, tester)
 	app.Emit(window, "exposure-request", map[string]any{"id": 7, "method": "command.run",
-		"params": map[string]any{"name": "core.home.import", "params": map[string]string{}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.home.import", "params": map[string]string{}}})
 	window.settle(t, queue, tester)
 	if len(*replies) != 1 || (*replies)[0]["id"] != float64(7) || (*replies)[0]["error"] != nil {
 		t.Fatalf("the replies are %v", *replies)
@@ -414,7 +414,7 @@ func TestPluginsApplyStartsTheWorkbenchAgain(t *testing.T) {
 	app.Shown(window)
 	queue.drain(t)
 	app.Emit(window, "exposure-request", map[string]any{"id": 8, "method": "command.run",
-		"params": map[string]any{"name": "core.plugins.apply", "params": map[string]any{}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.plugins.apply", "params": map[string]any{}}})
 	queue.drain(t)
 	window.started(t, queue)
 	if len(*replies) != 1 || (*replies)[0]["result"].(map[string]any)["reloaded"] != true {
@@ -436,7 +436,7 @@ func TestAPluginChangeStartsAfterTheReplyOfARunningCommand(t *testing.T) {
 	app.Shown(window)
 	window.settle(t, queue, tester)
 	app.Emit(window, "exposure-request", map[string]any{"id": 8, "method": "command.run",
-		"params": map[string]any{"name": "core.plugins.enable", "params": map[string]any{"plugin": "probe"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.plugins.enable", "params": map[string]any{"plugin": "probe"}}})
 	window.settle(t, queue, tester)
 	app.Emit(window, "plugins-changed", map[string]any{"action": "enable", "plugin": "probe"})
 	window.settle(t, queue, tester)
@@ -633,7 +633,7 @@ func TestAHiddenTabWithAViewOpensNoBackgroundSession(t *testing.T) {
 	tester.Frame()
 	queue.drain(t)
 	app.Emit(window, "exposure-request", map[string]any{"id": 8, "method": "command.run",
-		"params": map[string]any{"name": "core.tab.select", "params": map[string]string{"tab": "tab-aaaaaa"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.tab.select", "params": map[string]string{"tab": "tab-aaaaaa"}}})
 	queue.drain(t)
 	tester.Frame()
 	queue.drain(t)
@@ -677,7 +677,7 @@ func TestAnInstalledPluginGetsItsBackgroundSessionInTheApplication(t *testing.T)
 	app.Shown(window)
 	queue.drain(t)
 	app.Emit(window, "exposure-request", map[string]any{"id": 8, "method": "command.run",
-		"params": map[string]any{"name": "core.project.activate", "params": map[string]string{"id": "prj-a"}}})
+		"params": map[string]any{"caller": map[string]string{"kind": "outside"}, "name": "core.project.activate", "params": map[string]string{"id": "prj-a"}}})
 	queue.drain(t)
 	var listen, send, record string
 	for len(sent) > 0 {

@@ -661,7 +661,7 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
           try {
             // The surface keeps its forwarding handler; each replacement restores its public registration.
             if (previous === undefined) {
-              await context.exposure.command(name, (params, cause) => viewCommands.run(name, params, cause.cids));
+              await context.exposure.command(name, (params, cause) => viewCommands.run(name, params, cause.cids, cause.caller));
             } else registry.registered({ surface: surface.surfaceId, kind: "command", name });
           } catch (error) {
             if (registeredViewCommands.get(name) === generation) {

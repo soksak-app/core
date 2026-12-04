@@ -1,6 +1,6 @@
 {
   "surface": "packages/plugin-api/view.js#createViewBridge commands.register",
-  "description": "Ordered steps of command registration on a view page: a register step calls commands.register with a run function (run is echo, which returns its params, fail, which throws, none, which returns no value, or text, which is not a function) and then delivers the host answer (answer) to the declaration request that the step posted. A request step delivers a host request {id, command, params} for a command of the view. Each step lists what it produces: posted is the messages the page sends in order, result is the value of the register call, and throws is the text of the error the step raises, or null. The page is soksak://probe/.",
+  "description": "Ordered steps of command registration on a view page: a register step calls commands.register with a run function (run is echo, which returns its params, fail, which throws, none, which returns no value, or text, which is not a function) and then delivers the host answer (answer) to the declaration request that the step posted. A request step delivers a host request {id, command, params, caller, cids?} for a command of the view; caller names who made the request (docs/spec/exposure.md#the-caller-of-a-command). Each step lists what it produces: posted is the messages the page sends in order, result is the value of the register call, and throws is the text of the error the step raises, or null. The page is soksak://probe/.",
   "cases": [
     {
       "id": "view.commands.register-answers-and-refuses-unregistered",
@@ -14,11 +14,11 @@
           }
         },
         {
-          "request": { "id": 10, "command": "demo.save", "params": { "id": "a" } },
+          "request": { "id": 10, "command": "demo.save", "params": { "id": "a" }, "caller": { "kind": "core" } },
           "output": { "posted": [{ "sok": 1, "reply": 10, "result": { "id": "a" } }], "result": null, "throws": null }
         },
         {
-          "request": { "id": 11, "command": "demo.open", "params": null },
+          "request": { "id": 11, "command": "demo.open", "params": null, "caller": { "kind": "core" } },
           "output": {
             "posted": [{ "sok": 1, "reply": 11, "error": { "code": 1002, "message": "view command demo.open is not registered" } }],
             "result": null, "throws": null
@@ -33,7 +33,7 @@
           }
         },
         {
-          "request": { "id": 12, "command": "demo.open", "params": {} },
+          "request": { "id": 12, "command": "demo.open", "params": {}, "caller": { "kind": "core" } },
           "output": {
             "posted": [{ "sok": 1, "reply": 12, "error": { "code": 1002, "message": "view command demo.open is not registered" } }],
             "result": null, "throws": null
@@ -61,7 +61,7 @@
           }
         },
         {
-          "request": { "id": 1, "command": "demo.open", "params": {} },
+          "request": { "id": 1, "command": "demo.open", "params": {}, "caller": { "kind": "core" } },
           "output": {
             "posted": [{ "sok": 1, "reply": 1, "error": { "code": -32000, "message": "save failed" } }],
             "result": null, "throws": null
@@ -76,7 +76,7 @@
           }
         },
         {
-          "request": { "id": 2, "command": "demo.none", "params": null },
+          "request": { "id": 2, "command": "demo.none", "params": null, "caller": { "kind": "core" } },
           "output": { "posted": [{ "sok": 1, "reply": 2, "result": null }], "result": null, "throws": null }
         }
       ]
@@ -93,12 +93,47 @@
           }
         },
         {
-          "request": { "id": 20, "command": "demo.trace", "params": {}, "cids": ["p1700000000000.7"] },
-          "output": { "posted": [{ "sok": 1, "reply": 20, "result": { "cids": ["p1700000000000.7"] } }], "result": null, "throws": null }
+          "request": { "id": 20, "command": "demo.trace", "params": {}, "cids": ["p1700000000000.7"], "caller": { "kind": "core" } },
+          "output": { "posted": [{ "sok": 1, "reply": 20, "result": { "cids": ["p1700000000000.7"], "caller": { "kind": "core" } } }], "result": null, "throws": null }
         },
         {
-          "request": { "id": 21, "command": "demo.trace", "params": {} },
-          "output": { "posted": [{ "sok": 1, "reply": 21, "result": {} }], "result": null, "throws": null }
+          "request": { "id": 21, "command": "demo.trace", "params": {}, "caller": { "kind": "core" } },
+          "output": { "posted": [{ "sok": 1, "reply": 21, "result": { "caller": { "kind": "core" } } }], "result": null, "throws": null }
+        }
+      ]
+    },
+    {
+      "id": "view.commands.run-passes-caller-to-handler",
+      "steps": [
+        {
+          "register": { "name": "demo.trace", "run": "context" },
+          "answer": { "result": null },
+          "output": {
+            "posted": [{ "sok": 1, "id": 1, "command": "runtime.command.register", "params": { "name": "demo.trace" } }],
+            "result": null, "throws": null
+          }
+        },
+        {
+          "request": { "id": 30, "command": "demo.trace", "params": {}, "caller": { "kind": "surface", "surface": "tab-aaaaaa" } },
+          "output": { "posted": [{ "sok": 1, "reply": 30, "result": { "caller": { "kind": "surface", "surface": "tab-aaaaaa" } } }], "result": null, "throws": null }
+        },
+        {
+          "request": { "id": 31, "command": "demo.trace", "params": {}, "caller": { "kind": "outside" } },
+          "output": { "posted": [{ "sok": 1, "reply": 31, "result": { "caller": { "kind": "outside" } } }], "result": null, "throws": null }
+        },
+        {
+          "request": { "id": 32, "command": "demo.trace", "params": {} },
+          "output": {
+            "posted": [{ "sok": 1, "reply": 32, "error": { "code": -32602, "message": "view command demo.trace has no valid caller" } }],
+            "result": null, "throws": null
+          }
+        },
+        {
+          "request": { "id": 33, "command": "demo.trace", "params": {}, "caller": { "kind": "surface", "surface": "" } },
+          "output": {
+            "posted": [{ "sok": 1, "reply": 33, "error": { "code": -32602, "message": "view command demo.trace has no valid caller" } }],
+            "result": null, "throws": null
+          }
         }
       ]
     }

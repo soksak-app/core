@@ -314,6 +314,21 @@ fn scripted_close_reason_recorded() {
     endpoint_case::play("scripted_close_reason_recorded", "close-reason-recorded");
 }
 
+// contract: endpoint.command-run.caller-of-the-connection, endpoint.command-run.refuses-a-request-caller
+#[test]
+fn scripted_command_run_caller() {
+    endpoint_case::play("scripted_command_run_caller", "command-run-caller");
+}
+
+// contract: endpoint.command-run.caller-of-the-connection
+#[test]
+fn scripted_command_run_caller_outside() {
+    endpoint_case::play(
+        "scripted_command_run_caller_outside",
+        "command-run-caller-outside",
+    );
+}
+
 // contract: exposure.command.ends-by-reply-or-peer-end, exposure.relay.connection-end-ends-its-requests
 #[test]
 fn scripted_connection_end_ends_page_request() {
@@ -475,6 +490,8 @@ const SCRIPTED: &[&str] = &[
     "agent-surface",
     "agent-surface-refused",
     "close-reason-recorded",
+    "command-run-caller",
+    "command-run-caller-outside",
     "connection-end-ends-page-request",
     "element-rect-role",
     "exposure-list-host-entries",
@@ -1076,8 +1093,9 @@ impl Service for QuitOwner {
         &self,
         _pid: u32,
     ) -> Result<String, soksak_host::sidecars::ProcessSurfaceError> {
-        Err(soksak_host::sidecars::ProcessSurfaceError::Failed(
-            "this service has no sidecars".into(),
+        // The test process is outside every surface, so its command.run carries the caller outside.
+        Err(soksak_host::sidecars::ProcessSurfaceError::Refused(
+            "the test process is not a process of a surface".into(),
         ))
     }
 
@@ -1117,7 +1135,7 @@ fn a_zero_ready_termination_intent_replies_before_the_actual_socket_closes() {
         &["main"],
         vec![exchange(
             "command.run",
-            json!({"name": "probe.terminate"}),
+            json!({"name": "probe.terminate", "caller": {"kind": "outside"}}),
             Value::Null,
         )],
     );

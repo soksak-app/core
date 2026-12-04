@@ -669,12 +669,12 @@ func (r *Registry) detachThen(observer *surfaceObserver, release bool) {
 	}
 }
 
-// commandRequest is the request command.run of a run. A surface and the cids of the cause are members only when given.
-func commandRequest(name string, params json.RawMessage, surface string, cids json.RawMessage) (json.RawMessage, error) {
+// commandRequest is the request command.run of a run for its caller. A surface and the cids of the cause are members only when given.
+func commandRequest(name string, params json.RawMessage, surface string, cids, caller json.RawMessage) (json.RawMessage, error) {
 	if len(params) == 0 || string(params) == "null" {
 		params = json.RawMessage(`{}`)
 	}
-	request := map[string]any{"name": name, "params": params}
+	request := map[string]any{"name": name, "params": params, "caller": caller}
 	if surface != "" {
 		request["surface"] = surface
 	}
@@ -685,9 +685,9 @@ func commandRequest(name string, params json.RawMessage, surface string, cids js
 }
 
 // RunOn runs the command name on surface and gives answer its result in a later step. It is the path of a control of the workbench
-// that belongs to a surface, as an item of its context menu.
+// that belongs to a surface, as an item of its context menu, so core is its caller.
 func (r *Registry) RunOn(name string, params json.RawMessage, surface string, answer func(result any, err error)) {
-	request, err := commandRequest(name, params, surface, nil)
+	request, err := commandRequest(name, params, surface, nil, coreCaller)
 	if err != nil {
 		answer(nil, err)
 		return
@@ -698,8 +698,9 @@ func (r *Registry) RunOn(name string, params json.RawMessage, surface string, an
 // RunOwned runs a command that a surface of the plugin owner registered: on surface when the caller names one, otherwise on caller,
 // the surface of the calling view, when it registered the command, otherwise on the service of the owner when it registered the
 // command, otherwise on the preferred tab surface of the owner (docs/spec/native-surfaces.md#view-surfaces, view calls,
-// docs/spec/exposure.md#choosing-a-surface). An empty surface or caller names none.
-func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, surface, caller string, answer func(result any, err error)) {
+// docs/spec/exposure.md#choosing-a-surface). An empty surface or caller names none. from is the caller of the command
+// (docs/spec/exposure.md#the-caller-of-a-command): the surface of the view that made the call, or core for a press of the workbench.
+func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, surface, caller string, from json.RawMessage, answer func(result any, err error)) {
 	owners := r.ownersOf("command", name)
 	links := r.surfaces.links
 	held := func(candidate string) bool {
@@ -737,7 +738,7 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 			return
 		}
 	}
-	request, err := commandRequest(name, params, chosen, cids)
+	request, err := commandRequest(name, params, chosen, cids, from)
 	if err != nil {
 		answer(nil, err)
 		return

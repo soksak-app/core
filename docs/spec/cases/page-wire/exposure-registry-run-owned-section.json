@@ -15,7 +15,11 @@
             "name": "probe.send",
             "params": {},
             "surface": "spc-aaaaaa/right/probe.list",
-            "cids": []
+            "cids": [],
+            "caller": {
+              "kind": "surface",
+              "surface": "tab-x"
+            }
           }
         }
       }
@@ -38,7 +42,11 @@
             "name": "probe.send",
             "params": {},
             "surface": "spc-aaaaaa/left/probe.tree",
-            "cids": []
+            "cids": [],
+            "caller": {
+              "kind": "surface",
+              "surface": "tab-x"
+            }
           }
         }
       }
@@ -61,7 +69,11 @@
             "name": "probe.send",
             "params": {},
             "surface": "tab-a",
-            "cids": []
+            "cids": [],
+            "caller": {
+              "kind": "surface",
+              "surface": "tab-x"
+            }
           }
         }
       }

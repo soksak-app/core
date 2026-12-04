@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { inspect, isDeepStrictEqual } from "node:util";
 import { runInContext, runInNewContext } from "node:vm";
 import { JSDOM } from "jsdom";
-import { createExpose } from "./index.js";
+import { commandCaller, createExpose, isCommandCaller } from "./index.js";
 import { answerViewCall } from "./view-answer.js";
 import { createViewBridge } from "./view.js";
 import { createTestHost } from "./view-host.js";
@@ -230,7 +230,9 @@ const SHAPE = {
     request(request, where, fail, only) {
       if (!Number.isInteger(request.id)) fail(`${where} request must have an integer id`);
       if (typeof request.command !== "string" || request.command === "") fail(`${where} request must name a command`);
-      only(["id", "command", "params"]);
+      // The host sends the caller of every request (docs/spec/exposure.md#the-caller-of-a-command).
+      if (!isCommandCaller(request.caller)) fail(`${where} request must have a caller`);
+      only(["id", "command", "params", "caller"]);
     },
   },
 };
@@ -522,7 +524,8 @@ export async function openView(name, { cases, host: fixtures, start, declaration
     const request = nextHostStep("request", `run ${command}`);
     if (request.command !== command) throw wire.fail(`run ${command}: the case requests ${request.command}`);
     sameAs(`run ${command}`, request.params, params);
-    host({ id: request.id, command, params });
+    // The case records the caller that the host sent with the request (docs/spec/exposure.md#the-caller-of-a-command).
+    host({ id: request.id, command, params, caller: request.caller });
     const answered = await sentWhere((message) => message.reply === request.id);
     if ("error" in answered) throw new Error(answered.error.message);
     return answered.result;
@@ -589,11 +592,17 @@ export async function openView(name, { cases, host: fixtures, start, declaration
      * Runs the command `command` of the page as the host runs a command of a view (host mode): a command request with a fresh id, which the
      * page answers. Resolves with the result of the command, or rejects with its error. The commands of a page are registered with
      * runtime.command.register, so the host reaches them by a command request, not by an exposure request (native-surfaces.md, view commands).
+     * options.caller is the caller of the request that the handler receives in its context, {kind: "surface", surface}, {kind: "core"} or
+     * {kind: "outside"} (docs/spec/exposure.md#the-caller-of-a-command).
      */
-    request(command, params) {
+    request(command, params, options = {}) {
       hostOnly("request");
+      const unknown = Object.keys(options).filter((key) => key !== "caller");
+      if (unknown.length) throw new TypeError(`view.request has no option ${unknown.join(", ")}`);
+      // default: a request without a named caller is one that core made, such as a press of the workbench.
+      const caller = commandCaller(options.caller ?? { kind: "core" });
       const id = ++requestIds;
-      host({ id, command, params: structuredClone(params) });
+      host({ id, command, params: structuredClone(params), caller: structuredClone(caller) });
       return commandAnswer(id);
     },
     /**

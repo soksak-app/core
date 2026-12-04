@@ -170,14 +170,14 @@ func TestTheServiceAnswersTheNamesOfItsPluginWithoutASurface(t *testing.T) {
 		w.mustCall(surface, "boxprobe", "runtime.command.register", map[string]any{"name": "boxprobe.open"})
 		w.mustCall(surface, "boxprobe", "runtime.native.call", map[string]any{"name": "registered", "payload": map[string]any{"kind": "status", "name": "boxprobe.page"}})
 	}
-	w.ask(9, "command.run", `{"name": "boxprobe.open", "params": {}}`)
+	w.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "boxprobe.open", "params": {}}`)
 	if request := w.request(0); request["surface"] != boxService {
 		t.Fatalf("the command without a surface ran on %v, want the service", request["surface"])
 	} else {
 		w.emit("view-reply", map[string]any{"surface": boxService, "plugin": "boxprobe", "id": request["id"], "result": nil})
 	}
 	w.answer(9)
-	w.ask(10, "command.run", `{"name": "boxprobe.open", "params": {}, "surface": "`+tab+`"}`)
+	w.ask(10, "command.run", `{"caller":{"kind":"outside"},"name": "boxprobe.open", "params": {}, "surface": "`+tab+`"}`)
 	if request := w.request(1); request["surface"] != tab {
 		t.Fatalf("the command that names the tab ran on %v", request["surface"])
 	} else {

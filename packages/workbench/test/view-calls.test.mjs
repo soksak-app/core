@@ -373,7 +373,7 @@ test("runtime.command.run runs a command of the view's plugin on a surface that 
     // runtime.command.run {name: "probe.run", params: {x: 1}, surface: "tab-a"}
     assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 1, command: "runtime.command.run", params: { name: "probe.run", params: { x: 1 }, surface: "tab-a" } } })).result, { owned: true });
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
-      [["tab-a", "command.run", { name: "probe.run", params: { x: 1 }, surface: "tab-a" }]]);
+      [["tab-a", "command.run", { name: "probe.run", params: { x: 1 }, surface: "tab-a", caller: { kind: "surface", surface: "probe-surface" } }]]);
   } finally {
     end();
     await h.close();
@@ -520,7 +520,7 @@ test("a core command runs through runCore and a command of the plugin through ru
     assert.deepEqual((await h.call({ event: "view-call", payload: { surface: "probe-surface", plugin: "probe", generation: 1, id: 2, command: "probe.run", params: { b: 2 } } })).result, { owned: true });
     assert.deepEqual(ran.core.slice(before), [{ name: "core.tab.select", params: { tab: "tab-a" }, cids: undefined }]);
     assert.deepEqual(h.sent(from, ["exposureForward"]).map(([, forward]) => [forward.surface, forward.method, forward.params]),
-      [["probe-surface", "command.run", { name: "probe.run", params: { b: 2 }, surface: "probe-surface" }]],
+      [["probe-surface", "command.run", { name: "probe.run", params: { b: 2 }, surface: "probe-surface", caller: { kind: "surface", surface: "probe-surface" } }]],
       "a command of the plugin carries the surface of the calling view");
   } finally {
     end();

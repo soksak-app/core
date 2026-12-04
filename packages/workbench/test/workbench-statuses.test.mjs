@@ -56,8 +56,7 @@ test("core.window.workbench, core.toasts and core.workbench.audit describe the w
     assert.equal((await get("core.workbench.error")).error?.code, 1001, "the replaced status core.workbench.error is not declared");
     for (const text of ["", "an unknown error"]) {
       const refusal = await registry.handle({ method: "command.run", params: {
-        name: "core.notices.close", params: { text },
-      } });
+        name: "core.notices.close", params: { text }, caller: { kind: "outside" } } });
       assert.equal(refusal.error?.code, EXPOSURE_ERRORS.invalidParams, JSON.stringify(refusal));
     }
     const loose = document.createElement("button");

@@ -705,7 +705,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {
 			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, owner)
 		}
-		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", answer)
+		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", surfaceCaller(call.Surface), answer)
 	case "runtime.status.watch", "runtime.status.unwatch":
 		fields, err := viewFields[struct {
 			Name    string  `json:"name"`
@@ -899,7 +899,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		s.registry.RunLaterOn(call.Command, call.Params, call.Surface, answer)
 		return nil
 	case owner == call.Plugin:
-		s.registry.RunOwned(call.Command, call.Params, call.Cids, call.Plugin, "", call.Surface, answer)
+		s.registry.RunOwned(call.Command, call.Params, call.Cids, call.Plugin, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
 	case owner == "tab" || owner == "runtime":
 		return fmt.Errorf("view call %s is not served", call.Command)
@@ -913,7 +913,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		if !declared {
 			return fmt.Errorf("view call %s is not a declared command", call.Command)
 		}
-		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, answer)
+		s.registry.RunOwned(call.Command, call.Params, call.Cids, owner, "", call.Surface, surfaceCaller(call.Surface), answer)
 		return nil
 	}
 	return fmt.Errorf("command %s belongs to %s, not %s", call.Command, owner, call.Plugin)
@@ -922,7 +922,7 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 // runViewCommand sends a command that the view of surface registered to that view. The reply arrives as the event view-reply, and
 // the post may instead settle the command, for a view whose source was replaced. The command has no time limit: the reply, the
 // post that settles it or the end of the view ends it (docs/spec/exposure.md, command timeout).
-func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids json.RawMessage, answer viewAnswer) {
+func (s *Shell) runViewCommand(surface string, view *viewState, name string, params, cids, caller json.RawMessage, answer viewAnswer) {
 	s.surfaces.command++
 	id := s.surfaces.command
 	ended := false
@@ -943,7 +943,7 @@ func (s *Shell) runViewCommand(surface string, view *viewState, name string, par
 	view.requests[id] = settle
 	s.processes.openCall(id, view.plugin)
 	s.options.Invalidate()
-	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params)}
+	request := map[string]any{"surface": surface, "generation": view.generation, "id": id, "command": name, "params": rawOrNull(params), "caller": caller}
 	if len(cids) > 0 {
 		request["cids"] = cids
 	}
@@ -1015,6 +1015,7 @@ func (s *Shell) viewExposure(data []any) bool {
 			Name   string          `json:"name"`
 			Params json.RawMessage `json:"params"`
 			Cids   json.RawMessage `json:"cids"`
+			Caller json.RawMessage `json:"caller"`
 		} `json:"params"`
 	}](data[0])
 	if err != nil || request.Surface == "" {
@@ -1022,7 +1023,7 @@ func (s *Shell) viewExposure(data []any) bool {
 	}
 	answer := func(result any, err error) { s.requests.ReplyFor(request.Surface, request.ID, result, err) }
 	if view := s.surfaces.views[request.Surface]; view != nil && request.Method == "command.run" && view.commands[request.Params.Name] {
-		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, answer)
+		s.runViewCommand(request.Surface, view, request.Params.Name, request.Params.Params, request.Params.Cids, request.Params.Caller, answer)
 		return true
 	}
 	if !s.viewEvent("exposure-request", data) {

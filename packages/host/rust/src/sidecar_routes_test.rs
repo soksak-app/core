@@ -159,6 +159,7 @@ fn view_messages_refuse_generation_zero_with_the_source_generation_text() {
         id: 1,
         command: "probe".into(),
         params: None,
+        caller: serde_json::json!({"kind": "core"}),
         cids: Vec::new(),
     };
     let event = ViewEventRequest {

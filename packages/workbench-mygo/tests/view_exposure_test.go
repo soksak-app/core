@@ -179,7 +179,7 @@ func TestACommandOfAViewRunsInThatView(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {"data": "ls\r"}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {"data": "ls\r"}}`)
 	request := r.request(0)
 	if request["surface"] != surface || request["command"] != "textprobe.input" || request["generation"] != float64(1) ||
 		!reflect.DeepEqual(request["params"], map[string]any{"data": "ls\r"}) {
@@ -205,11 +205,11 @@ func TestTheRegistrationOfACommandFollowsItsDeclaration(t *testing.T) {
 	refused("textprobe.none", "surface "+surface+" registered undeclared command textprobe.none")
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
 	refused("textprobe.input", "command textprobe.input is already registered")
-	r.ask(9, "command.run", `{"name": "textprobe.none", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.none", "params": {}}`)
 	if failure := r.answer(9)["error"].(map[string]any); failure["code"] != float64(workbench.UnknownName) {
 		t.Fatalf("the reply is %v", failure)
 	}
-	r.ask(10, "command.run", `{"name": "textprobe.close", "params": {}}`)
+	r.ask(10, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.close", "params": {}}`)
 	if failure := r.answer(10)["error"].(map[string]any); failure["code"] != float64(workbench.Unregistered) {
 		t.Fatalf("the reply is %v", failure)
 	}
@@ -219,7 +219,7 @@ func TestAFailedCommandOfAViewKeepsItsCode(t *testing.T) {
 	r := newViewRelay(t)
 	surface := r.surface()
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	request := r.request(0)
 	r.emit("view-reply", map[string]any{"surface": surface, "plugin": "textprobe", "id": request["id"], "error": map[string]any{"code": 1002, "message": "no session"}})
 	if failure := r.answer(9)["error"].(map[string]any); failure["code"] != float64(1002) || failure["message"] != "no session" {
@@ -244,17 +244,17 @@ func TestAPostOfAReplacedViewSettlesItsCommand(t *testing.T) {
 	r.post = func(map[string]any) (any, error) {
 		return map[string]any{"cancelled": true, "sourceGeneration": 1}, nil
 	}
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	if reply := r.answer(9); !reflect.DeepEqual(reply["result"], map[string]any{"cancelled": true, "sourceGeneration": float64(1)}) {
 		t.Fatalf("the reply is %v", reply)
 	}
 	r.post = func(map[string]any) (any, error) { return "later", nil }
-	r.ask(10, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(10, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	if failure := r.answer(10)["error"].(map[string]any); failure["message"] != "native command post returned an invalid disposition" {
 		t.Fatalf("the reply is %v", failure)
 	}
 	r.post = func(map[string]any) (any, error) { return nil, errors.New("no document") }
-	r.ask(11, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(11, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	if failure := r.answer(11)["error"].(map[string]any); failure["message"] != "no document" {
 		t.Fatalf("the reply is %v", failure)
 	}
@@ -356,7 +356,7 @@ func TestAClosedSurfaceLeavesTheChoice(t *testing.T) {
 	r.call(surface, "runtime.command.register", map[string]any{"name": "textprobe.input"})
 	r.emit("exposure-registered", map[string]any{"surface": surface, "closed": true})
 	r.f.settle()
-	r.ask(9, "command.run", `{"name": "textprobe.input", "params": {}}`)
+	r.ask(9, "command.run", `{"caller":{"kind":"outside"},"name": "textprobe.input", "params": {}}`)
 	if failure := r.answer(9)["error"].(map[string]any); failure["code"] != float64(workbench.Unregistered) {
 		t.Fatalf("the reply is %v", failure)
 	}

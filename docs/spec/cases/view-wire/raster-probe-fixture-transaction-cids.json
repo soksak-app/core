@@ -109,7 +109,7 @@
     {"notice":{"event":"exposure-request","data":{"id":1004,"method":"status.get","params":{"name":"rasterprobe.input"}}}},
     {"call":{"command":"runtime.native.call","params":{"name":"exposureReply","payload":{"id":1004,"result":{"focused":false,"transactions":3,"preedit":{"text":"ㅎ"},"actions":[],"errors":[],"log":[{"sequence":1,"cids":["n.1"],"actions":[],"preedit":{"text":"ㅎ"},"errors":[],"received":{"operation":"input","sequence":1,"actions":[],"preedit":{"text":"ㅎ"}},"receivedCids":["n.1"],"frame":{"generation":3,"raster":2,"sequence":7}},{"sequence":2,"cids":["n.2"],"actions":[],"preedit":{"text":"ㅎ"},"errors":[],"received":{"operation":"input","sequence":2,"actions":[],"preedit":{"text":"ㅎ"}},"receivedCids":["n.2"],"frame":{"generation":3,"raster":2,"sequence":7}},{"sequence":3,"cids":["n.3"],"actions":[],"preedit":{"text":"ㅎ"},"errors":[],"received":null,"receivedCids":null,"frame":{"generation":3,"raster":2,"sequence":8}}],"pointer":[],"pressFocus":0}}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1005,"command":"rasterprobe.input.clear","params":{}}},
+    {"request":{"id":1005,"command":"rasterprobe.input.clear","params":{},"caller":{"kind":"outside"}}},
     {"notice":{"event":"sidecar.message","data":{"id":"tab-9","body":{"event":"frame","generation":3,"raster":2,"sequence":11,"inputs":[1]}}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}}

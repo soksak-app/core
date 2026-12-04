@@ -108,14 +108,14 @@
     {"notice":{"event":"exposure-request","data":{"id":1008,"method":"status.get","params":{"name":"layoutprobe.document"}}}},
     {"call":{"command":"runtime.native.call","params":{"name":"exposureReply","payload":{"id":1008,"result":{"url":"soksak://layoutprobe/ui/document.html?key=tab-7","reported":true,"scheme":"dark","document":"hidden","visibility":"hidden","changes":1,"stored":"kept","color":"rgb(0, 128, 96)"}}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1009,"command":"layoutprobe.document.color","params":{"color":"rgb(200, 0, 0)"}}},
+    {"request":{"id":1009,"command":"layoutprobe.document.color","params":{"color":"rgb(200, 0, 0)"},"caller":{"kind":"outside"}}},
     {"call":{"command":"document.post","params":{"name":"page","message":{"to":"layoutprobe.document","color":"rgb(200, 0, 0)"}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1010,"command":"layoutprobe.document.store","params":{"value":"site value"}}},
+    {"request":{"id":1010,"command":"layoutprobe.document.store","params":{"value":"site value"},"caller":{"kind":"outside"}}},
     {"call":{"command":"document.post","params":{"name":"page","message":{"to":"layoutprobe.document","store":"site value"}}}},
     {"reply":{"result":null}},
-    {"request":{"id":1011,"command":"layoutprobe.document.color","params":{"color":""}}},
-    {"request":{"id":1012,"command":"layoutprobe.document.store","params":{"value":3}}},
+    {"request":{"id":1011,"command":"layoutprobe.document.color","params":{"color":""},"caller":{"kind":"outside"}}},
+    {"request":{"id":1012,"command":"layoutprobe.document.store","params":{"value":3},"caller":{"kind":"outside"}}},
     {"call":{"command":"runtime.log","params":{"action":"batch","events":"$events"}}},
     {"reply":{"result":null}}
   ]

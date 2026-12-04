@@ -139,7 +139,7 @@ func (b *Binder) run(command string, params any) {
 	}
 	// A command of a plugin runs on a surface of the plugin that registered it, as a run of the exposure does.
 	if !b.registry.declared.Commands[command] {
-		b.registry.RunOwned(command, raw, nil, ownerOf(command), "", "", answer)
+		b.registry.RunOwned(command, raw, nil, ownerOf(command), "", "", coreCaller, answer)
 		return
 	}
 	b.registry.RunLater(command, raw, answer)

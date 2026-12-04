@@ -13,6 +13,7 @@ const EXPECTED_IDS = [
   "view.commands.register-answers-and-refuses-unregistered",
   "view.commands.run-failure-and-empty-result",
   "view.commands.run-passes-cids-to-handler",
+  "view.commands.run-passes-caller-to-handler",
 ];
 
 const RUNS = {
@@ -20,7 +21,7 @@ const RUNS = {
   fail: () => { throw new Error("save failed"); },
   none: () => undefined,
   text: "not a function",
-  // The context that the handler receives with the request: the cids of the request, and no key when the request has none.
+  // The context that the handler receives with the request: its caller, and the cids of the request, with no key when the request has none.
   context: (params, context) => structuredClone(context),
 };
 
