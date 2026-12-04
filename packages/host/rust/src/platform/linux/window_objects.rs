@@ -47,9 +47,9 @@ pub extern "C" fn counted(
     match done {
         Some(done) => done(
             WindowObjects {
-                window_compositions: compositions as i64,
-                surface_hosts: hosts as i64,
-                input_registrations: registrations as i64,
+                window_compositions: compositions,
+                surface_hosts: hosts,
+                input_registrations: registrations,
             },
             reached,
         ),

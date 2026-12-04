@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-85: Rust host의 Linux source가 workspace의 clippy 검사를 통과한다.
 - F1798-11-6: Rust host의 test가 Windows용으로 컴파일된다. test의 system 호출은 host의 platform interface와 test support의 system module을 거치며, 이 module은 Windows가 구현하지 않은 연산을 이름한다.
 - F1798-80: Linux에서 view를 가진 surface는 keyboard를 그 view에 주고, view에서의 keyboard 이동은 더 이상 modal web view에서의 이동으로 거부되지 않는다.
 - F1798-73: Go host는 Rust host와 같이 Linux 통합 test에서 실제 창을 녹화하고 새 창을 hold한다.

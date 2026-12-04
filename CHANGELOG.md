@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-85: The Linux sources of the Rust host pass the clippy check of the workspace.
 - F1798-11-6: The tests of the Rust host compile for Windows; their system calls go through the platform interface of the host and the system module of the test support, which names the operation that Windows does not implement.
 - F1798-80: On Linux a surface that holds a view gives the keyboard to that view, and a move of the keyboard from the view is no longer refused as a move from a modal web view.
 - F1798-73: The Go host records a real window and holds a new window in a Linux integration test, as the Rust host does.

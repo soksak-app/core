@@ -255,8 +255,10 @@ pub fn clock() -> f64 {
 
 /// The done of each list of the delivered notifications that the library has not answered, in the order of the calls: the library
 /// answers the calls of listDeliveredNotifications in their order and without a context.
-static DELIVERED_WAITS: Mutex<VecDeque<Box<dyn FnOnce(String) + Send>>> =
-    Mutex::new(VecDeque::new());
+static DELIVERED_WAITS: Mutex<VecDeque<DeliveredWait>> = Mutex::new(VecDeque::new());
+
+/// The done of one list of the delivered notifications, which receives the JSON list.
+type DeliveredWait = Box<dyn FnOnce(String) + Send>;
 
 /// The callback delivered_notifications: gives the list to the earliest caller that waits.
 pub extern "C" fn delivered(_context: usize, json: *mut c_char) {

@@ -77,7 +77,7 @@ pub fn the_objects_of_a_page_are_counted_through_the_library() -> Result<(), Str
     wait_until(|| finished.get().then_some(()));
     let (sender, answers) = mpsc::channel();
     // The refusal of the window answers during the call and the page count answers later, so each answer carries its view.
-    for handle in [view as usize, window.window as usize] {
+    for handle in [view as usize, window.window] {
         let sender = sender.clone();
         platform.count_page_objects(
             handle,
