@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"encoding/json"
 	"fmt"
 	"sync"
 	"syscall"
@@ -205,4 +206,502 @@ func placeNewWindow(window uintptr) error {
 		return fmt.Errorf("window %#x move: %w", window, err)
 	}
 	return nil
+}
+
+// The state of a window that its facts read (winuser.h, dwmapi.h).
+const (
+	monitorDefaultToNull                 = 0
+	gwOwner                              = 4
+	gwlExStyle                           = ^uintptr(19) // GWL_EXSTYLE, -20
+	wsExTopmost                          = 0x00000008
+	enumCurrentSettings                  = ^uintptr(0) // ENUM_CURRENT_SETTINGS, -1
+	webviewGetBrowserPid                 = 37
+	controller2GetDefaultBackgroundColor = 26
+)
+
+var (
+	procDwmGetWindowAttribute = dwmapi.NewProc("DwmGetWindowAttribute")
+	procGetClientRect         = user32.NewProc("GetClientRect")
+	procIsZoomed              = user32.NewProc("IsZoomed")
+	procGetWindow             = user32.NewProc("GetWindow")
+	procGetWindowLongPtrW     = user32.NewProc("GetWindowLongPtrW")
+	procGetGUIThreadInfo      = user32.NewProc("GetGUIThreadInfo")
+	procGetFocus              = user32.NewProc("GetFocus")
+	procGetClassNameW         = user32.NewProc("GetClassNameW")
+	procEnumDisplayMonitors   = user32.NewProc("EnumDisplayMonitors")
+	procGetMonitorInfoExW     = user32.NewProc("GetMonitorInfoW")
+	procEnumDisplaySettingsW  = user32.NewProc("EnumDisplaySettingsW")
+	procIntersectRect         = user32.NewProc("IntersectRect")
+)
+
+// windowExists reports whether window names a window.
+func windowExists(window uintptr) bool {
+	// default: IsWindow sets no error that GetLastError reads, so its value is the whole answer.
+	exists, _, _ := procIsWindow.Call(window)
+	return exists != 0
+}
+
+// cloaked reports whether the desktop window manager composes no picture of window: its application, the shell or the system cloaked it.
+func cloaked(window uintptr) (bool, error) {
+	var value uint32
+	// default: DwmGetWindowAttribute reports its failure in the HRESULT that it returns, not through GetLastError.
+	if result, _, _ := procDwmGetWindowAttribute.Call(window, dwmwaCloaked, uintptr(unsafe.Pointer(&value)), unsafe.Sizeof(value)); failedResult(result) {
+		return false, resultError("DwmGetWindowAttribute(DWMWA_CLOAKED)", result)
+	}
+	return value != 0, nil
+}
+
+// onScreen reports whether some part of window can show on the screen: the window is shown, not minimized, not cloaked, and on a
+// monitor. Windows reports no cover of a window by other windows, so a window that other windows cover counts as on the screen.
+func onScreen(window uintptr) (bool, error) {
+	if !windowExists(window) {
+		return false, fmt.Errorf("the window %#x is gone", window)
+	}
+	// default: IsWindowVisible and IsIconic set no error that GetLastError reads, so their values are the whole answer.
+	visible, _, _ := procIsWindowVisible.Call(window)
+	// default: as IsWindowVisible.
+	iconic, _, _ := procIsIconic.Call(window)
+	if visible == 0 || iconic != 0 {
+		return false, nil
+	}
+	hidden, err := cloaked(window)
+	if err != nil || hidden {
+		return false, err
+	}
+	// default: MonitorFromWindow with MONITOR_DEFAULTTONULL answers 0 for a window on no monitor and sets no error.
+	monitor, _, _ := procMonitorFromWindow.Call(window, monitorDefaultToNull)
+	return monitor != 0, nil
+}
+
+// WindowOnScreen reports whether some part of the window can show on the screen (onScreen). Call it on the UI thread.
+func (implementation) WindowOnScreen(window platform.Window) (bool, error) {
+	shown, err := onScreen(uintptr(window))
+	if err != nil {
+		return false, fmt.Errorf("window on screen: %w", err)
+	}
+	return shown, nil
+}
+
+// windowScale is the scale of window: its DPI over the 96 DPI of a scale of 1.
+func windowScale(window uintptr) (float64, error) {
+	// default: GetDpiForWindow answers 0 for a handle that names no window and sets no error that GetLastError reads.
+	dpi, _, _ := procGetDpiForWindow.Call(window)
+	if dpi == 0 {
+		return 0, fmt.Errorf("the window %#x has no DPI", window)
+	}
+	return float64(dpi) / 96, nil
+}
+
+// contentSize is the size of the client area of window in points, its pixels divided by its scale.
+func contentSize(window uintptr) (width, height float64, err error) {
+	var client rect
+	if read, _, err := procGetClientRect.Call(window, uintptr(unsafe.Pointer(&client))); read == 0 {
+		return 0, 0, fmt.Errorf("the window %#x has no client area: %w", window, err)
+	}
+	scale, err := windowScale(window)
+	if err != nil {
+		return 0, 0, err
+	}
+	return float64(client.right-client.left) / scale, float64(client.bottom-client.top) / scale, nil
+}
+
+// WindowContentSize returns the size of the client area of the window in points. Call it on the UI thread.
+func (implementation) WindowContentSize(window platform.Window) (width, height float64, err error) {
+	width, height, err = contentSize(uintptr(window))
+	if err != nil {
+		return 0, 0, fmt.Errorf("window content size: %w", err)
+	}
+	return width, height, nil
+}
+
+// monitorInfoEx is a MONITORINFOEXW of the system.
+type monitorInfoEx struct {
+	monitorInfo
+	device [32]uint16
+}
+
+// displayMonitors collects the monitors of an enumeration of monitors, which EnumDisplayMonitors runs on the calling thread.
+var displayMonitors struct {
+	sync.Mutex
+	found []uintptr
+}
+
+var addDisplayMonitor = syscall.NewCallback(func(monitor, _, _, _ uintptr) uintptr {
+	displayMonitors.found = append(displayMonitors.found, monitor)
+	return 1
+})
+
+// displayIndex is the index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or
+// nil when no monitor holds it.
+func displayIndex(window uintptr) (*int, error) {
+	// default: MonitorFromWindow with MONITOR_DEFAULTTONULL answers 0 for a window on no monitor and sets no error.
+	monitor, _, _ := procMonitorFromWindow.Call(window, monitorDefaultToNull)
+	if monitor == 0 {
+		return nil, nil
+	}
+	displayMonitors.Lock()
+	defer displayMonitors.Unlock()
+	displayMonitors.found = nil
+	if listed, _, err := procEnumDisplayMonitors.Call(0, 0, addDisplayMonitor, 0); listed == 0 {
+		return nil, fmt.Errorf("monitor enumeration: %w", err)
+	}
+	for index, each := range displayMonitors.found {
+		if each == monitor {
+			return &index, nil
+		}
+	}
+	return nil, fmt.Errorf("the monitor %#x of the window %#x is not among the monitors", monitor, window)
+}
+
+// refreshRate is the refresh rate (Hz) of the current mode of the monitor that holds the most of window, or nil when the window is on no
+// monitor or the mode names the default rate of the hardware, which the values 0 and 1 mean.
+func refreshRate(window uintptr) (*int, error) {
+	// default: MonitorFromWindow with MONITOR_DEFAULTTONULL answers 0 for a window on no monitor and sets no error.
+	monitor, _, _ := procMonitorFromWindow.Call(window, monitorDefaultToNull)
+	if monitor == 0 {
+		return nil, nil
+	}
+	info := monitorInfoEx{monitorInfo: monitorInfo{size: uint32(unsafe.Sizeof(monitorInfoEx{}))}}
+	if read, _, err := procGetMonitorInfoExW.Call(monitor, uintptr(unsafe.Pointer(&info))); read == 0 {
+		return nil, fmt.Errorf("monitor %#x: %w", monitor, err)
+	}
+	// DEVMODEW holds dmDisplayFrequency at byte 184 of its 220 bytes; dmSize at byte 68 states the size of the structure.
+	var mode [220]byte
+	*(*uint16)(unsafe.Pointer(&mode[68])) = uint16(len(mode))
+	if read, _, err := procEnumDisplaySettingsW.Call(uintptr(unsafe.Pointer(&info.device[0])), enumCurrentSettings, uintptr(unsafe.Pointer(&mode[0]))); read == 0 {
+		return nil, fmt.Errorf("display mode of %s: %w", sys.UTF16ToString(info.device[:]), err)
+	}
+	rate := int(*(*uint32)(unsafe.Pointer(&mode[184])))
+	if rate <= 1 {
+		return nil, nil
+	}
+	return &rate, nil
+}
+
+// guiThreadInfo is a GUITHREADINFO of the system.
+type guiThreadInfo struct {
+	size                                               uint32
+	flags                                              uint32
+	active, focus, capture, menuOwner, moveSize, caret uintptr
+	caretRect                                          rect
+}
+
+// focusIn returns the window that holds the keyboard focus inside window, or 0 when the focus is outside it. The focus of the
+// foreground thread may belong to another process, as to the browser process of a WebView2; the focus of the UI thread holds the focus
+// of a window of this process that is not in the foreground.
+func focusIn(window uintptr) uintptr {
+	info := guiThreadInfo{size: uint32(unsafe.Sizeof(guiThreadInfo{}))}
+	candidates := []uintptr{}
+	// default: GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of the UI
+	// thread to read.
+	if read, _, _ := procGetGUIThreadInfo.Call(0, uintptr(unsafe.Pointer(&info))); read != 0 {
+		candidates = append(candidates, info.focus)
+	}
+	// default: GetFocus answers 0 when the UI thread holds no focus and sets no error.
+	own, _, _ := procGetFocus.Call()
+	candidates = append(candidates, own)
+	for _, focus := range candidates {
+		if focus == 0 {
+			continue
+		}
+		// default: GetAncestor of a window answers its root, and its error holds nothing.
+		if root, _, _ := procGetAncestor.Call(focus, gaRoot); root == window {
+			return focus
+		}
+	}
+	return 0
+}
+
+// className is the class name of window.
+func className(window uintptr) (string, error) {
+	var name [256]uint16
+	if length, _, err := procGetClassNameW.Call(window, uintptr(unsafe.Pointer(&name[0])), uintptr(len(name))); length == 0 {
+		return "", fmt.Errorf("window %#x class: %w", window, err)
+	}
+	return sys.UTF16ToString(name[:]), nil
+}
+
+// browserProcess is the browser process of the web view, which owns the windows that draw its page.
+func (v *nativeWebview) browserProcess() (uint32, error) {
+	var process uint32
+	if result := comCall(v.core, webviewGetBrowserPid, uintptr(unsafe.Pointer(&process))); failedResult(result) {
+		return 0, resultError("get_BrowserProcessId", result)
+	}
+	return process, nil
+}
+
+// webviewFacts are the facts of the main web view of a window: its frame in the client area of the window in points, whether it is
+// hidden and holds the focus, and the alpha of its default background.
+func (v *nativeWebview) facts(window uintptr, scale float64, focus uintptr) (map[string]any, error) {
+	frame, err := v.bounds()
+	if err != nil {
+		return nil, err
+	}
+	var visible int32
+	if result := comCall(v.controller, controllerGetIsVisible, uintptr(unsafe.Pointer(&visible))); failedResult(result) {
+		return nil, resultError("get_IsVisible", result)
+	}
+	controller, err := queryInterface(v.controller, &iidController2, "ICoreWebView2Controller2")
+	if err != nil {
+		return nil, err
+	}
+	defer comCall(controller, slotRelease)
+	// COREWEBVIEW2_COLOR is four bytes A, R, G and B.
+	var color [4]uint8
+	if result := comCall(controller, controller2GetDefaultBackgroundColor, uintptr(unsafe.Pointer(&color))); failedResult(result) {
+		return nil, resultError("get_DefaultBackgroundColor", result)
+	}
+	browser, err := v.browserProcess()
+	if err != nil {
+		return nil, err
+	}
+	focused := focus != 0 && windowProcess(focus) == browser
+	return map[string]any{
+		"view": uint64(uintptr(v.controllerPointer)), "x": float64(frame.left) / scale, "y": float64(frame.top) / scale,
+		"width": float64(frame.right-frame.left) / scale, "height": float64(frame.bottom-frame.top) / scale,
+		"hidden": visible == 0, "focused": focused, "draws": color[0] != 0, "alpha": float64(color[0]) / 255, "document": false,
+	}, nil
+}
+
+// ownedWindows counts the shown top-level windows that window owns, its child OS windows.
+func ownedWindows(window uintptr) (int, error) {
+	count := 0
+	err := eachTopLevelWindow(func(each uintptr) {
+		// default: GetWindow answers 0 for a window without an owner and sets no error that matters here.
+		owner, _, _ := procGetWindow.Call(each, gwOwner)
+		// default: IsWindowVisible sets no error that GetLastError reads, so its value is the whole answer.
+		visible, _, _ := procIsWindowVisible.Call(each)
+		if owner == window && visible != 0 {
+			count++
+		}
+	})
+	return count, err
+}
+
+// topLevelWindows collects the windows of an enumeration of eachTopLevelWindow, which EnumWindows runs on the calling thread.
+var topLevelWindows struct {
+	sync.Mutex
+	found []uintptr
+}
+
+var addTopLevelWindow = syscall.NewCallback(func(window, _ uintptr) uintptr {
+	topLevelWindows.found = append(topLevelWindows.found, window)
+	return 1
+})
+
+// eachTopLevelWindow calls visit with each top-level window, from the front to the back.
+func eachTopLevelWindow(visit func(window uintptr)) error {
+	topLevelWindows.Lock()
+	topLevelWindows.found = nil
+	listed, _, err := procEnumWindows.Call(addTopLevelWindow, 0)
+	found := topLevelWindows.found
+	topLevelWindows.Unlock()
+	if listed == 0 {
+		return fmt.Errorf("window enumeration: %w", err)
+	}
+	for _, window := range found {
+		visit(window)
+	}
+	return nil
+}
+
+// topmost reports whether window stands at the topmost level of windows.
+func topmost(window uintptr) bool {
+	// default: GetWindowLongPtrW answers the style, 0 for a window that is gone, and the order skips such a window.
+	style, _, _ := procGetWindowLongPtrW.Call(window, gwlExStyle)
+	return style&wsExTopmost != 0
+}
+
+// windowOrder is the place of window among the windows on the screen at its level, topmost or not, of every process: index is the
+// number of such windows in front of it, count the number of such windows, and otherInFront whether a window of another process in
+// front of it covers a part of its frame. A window that is not on the screen has no place, and the result is nil.
+func windowOrder(window uintptr) (map[string]any, error) {
+	shown, err := onScreen(window)
+	if err != nil || !shown {
+		return nil, err
+	}
+	frame, err := windowRect(window)
+	if err != nil {
+		return nil, err
+	}
+	level, process := topmost(window), windowProcess(window)
+	index, count, otherInFront, behind := 0, 0, false, false
+	var failure error
+	err = eachTopLevelWindow(func(each uintptr) {
+		if each == window {
+			behind = true
+			count++
+			return
+		}
+		if topmost(each) != level {
+			return
+		}
+		shown, err := onScreen(each)
+		if err != nil {
+			// A window that closed during the order is no window on the screen.
+			if windowExists(each) {
+				failure = err
+			}
+			return
+		}
+		if !shown {
+			return
+		}
+		count++
+		if behind {
+			return
+		}
+		index++
+		if windowProcess(each) == process {
+			return
+		}
+		other, err := windowRect(each)
+		if err != nil {
+			// A window that closed during the order is no window on the screen.
+			if windowExists(each) {
+				failure = err
+			}
+			return
+		}
+		var common rect
+		// default: IntersectRect answers 0 for frames that do not meet and sets no error.
+		if met, _, _ := procIntersectRect.Call(uintptr(unsafe.Pointer(&common)), uintptr(unsafe.Pointer(&frame)), uintptr(unsafe.Pointer(&other))); met != 0 {
+			otherInFront = true
+		}
+	})
+	if err == nil {
+		err = failure
+	}
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"index": index, "count": count, "otherInFront": otherInFront}, nil
+}
+
+// windowFactsRead holds the facts that WindowFactsBegin read on the UI thread, which WindowFactsFinish completes with the order.
+type windowFactsRead struct {
+	window uintptr
+	facts  map[string]any
+}
+
+// WindowFactsBegin reads the facts of the window but its order on the UI thread, in the form of sp_window_facts
+// (packages/native/include/window_facts.h): the frame of the window and the pointer in the screen coordinates of Windows (pixels), the
+// client area in points, the scale of the window, its refresh rate, its states, the window that holds the focus inside it and the main
+// web view. Windows attaches no sheet to a window and sets no cursor for a virtual key window, keeps no counter of activation
+// notifications, and names no render process of a web view, so sheet, cursor and pageProcess are null and the activation observation is
+// not registered. Call it on the UI thread.
+func (implementation) WindowFactsBegin(window platform.Window) (platform.WindowFactsRead, error) {
+	facts, err := windowFactsBegin(uintptr(window))
+	if err != nil {
+		return platform.WindowFactsRead{}, fmt.Errorf("window state: %w", err)
+	}
+	return platform.WindowFactsRead{Read: unsafe.Pointer(&windowFactsRead{window: uintptr(window), facts: facts}), Order: int64(window)}, nil
+}
+
+func windowFactsBegin(window uintptr) (map[string]any, error) {
+	if !windowExists(window) {
+		return nil, fmt.Errorf("the window %#x is gone", window)
+	}
+	frame, err := windowRect(window)
+	if err != nil {
+		return nil, err
+	}
+	scale, err := windowScale(window)
+	if err != nil {
+		return nil, err
+	}
+	width, height, err := contentSize(window)
+	if err != nil {
+		return nil, err
+	}
+	shown, err := onScreen(window)
+	if err != nil {
+		return nil, err
+	}
+	display, err := displayIndex(window)
+	if err != nil {
+		return nil, err
+	}
+	rate, err := refreshRate(window)
+	if err != nil {
+		return nil, err
+	}
+	children, err := ownedWindows(window)
+	if err != nil {
+		return nil, err
+	}
+	var pointer [2]int32
+	if read, _, err := procGetCursorPos.Call(uintptr(unsafe.Pointer(&pointer))); read == 0 {
+		return nil, fmt.Errorf("pointer: %w", err)
+	}
+	// default: IsZoomed sets no error that GetLastError reads, so its value is the whole answer.
+	zoomed, _, _ := procIsZoomed.Call(window)
+	foreground := uintptr(sys.GetForegroundWindow())
+	focus := focusIn(window)
+	responder := map[string]any{"class": "", "webview": uint64(0), "main": false, "reference": false}
+	if focus != 0 {
+		class, err := className(focus)
+		if err != nil {
+			return nil, err
+		}
+		responder["class"] = class
+	}
+	webviews := []any{}
+	main := uint64(0)
+	if view, err := mainWebviewOf(platform.Window(window)); err == nil {
+		facts, err := view.facts(window, scale, focus)
+		if err != nil {
+			return nil, err
+		}
+		webviews = append(webviews, facts)
+		main = uint64(uintptr(view.controllerPointer))
+		if facts["focused"] == true {
+			responder["webview"], responder["main"] = main, true
+		}
+	}
+	return map[string]any{
+		"activationObservation": map[string]any{"registered": false, "count": "0"},
+		"responder":             responder,
+		"main":                  main,
+		"frame":                 map[string]any{"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
+		"pointer":               map[string]any{"x": pointer[0], "y": pointer[1]},
+		"content":               map[string]any{"width": width, "height": height},
+		"scale":                 scale,
+		"refreshRate":           rate,
+		"zoomed":                zoomed != 0,
+		"key":                   foreground == window,
+		"virtualKey":            false,
+		"cursor":                nil,
+		"active":                foreground != 0 && windowProcess(foreground) == sys.GetCurrentProcessId(),
+		"occluded":              !shown,
+		"display":               display,
+		"children":              children,
+		"sheet":                 nil,
+		"pageProcess":           nil,
+		"pagelessProcesses":     nil,
+		"controls":              []any{},
+		"webviews":              webviews,
+		"nativeSurfaces":        []any{},
+		"appDomWebviews":        len(webviews),
+		"documentWebviews":      0,
+	}, nil
+}
+
+// WindowFactsFinish adds the order of the window among the windows on the screen to the facts that WindowFactsBegin read and returns
+// them as JSON. EnumWindows reads the order on the calling thread.
+func (implementation) WindowFactsFinish(read platform.WindowFactsRead) (string, error) {
+	begun := (*windowFactsRead)(read.Read)
+	if begun == nil {
+		return "", fmt.Errorf("window state: there is no read of the window facts to finish")
+	}
+	order, err := windowOrder(begun.window)
+	if err != nil {
+		return "", fmt.Errorf("window state: %w", err)
+	}
+	begun.facts["order"] = order
+	text, err := json.Marshal(begun.facts)
+	if err != nil {
+		return "", fmt.Errorf("window state: %w", err)
+	}
+	return string(text), nil
 }

@@ -18,7 +18,6 @@ import (
 
 var (
 	procShowWindowAsync   = user32.NewProc("ShowWindowAsync")
-	procGetWindowLongPtrW = user32.NewProc("GetWindowLongPtrW")
 	procGetShellWindow    = user32.NewProc("GetShellWindow")
 	procAttachThreadInput = user32.NewProc("AttachThreadInput")
 	procBringWindowToTop  = user32.NewProc("BringWindowToTop")
@@ -29,7 +28,6 @@ const (
 	swRestore      = 9
 	wsOverlapped   = 0x00CF0000 // WS_OVERLAPPEDWINDOW
 	wsVisible      = 0x10000000
-	gwlExStyle     = ^uintptr(19) // GWL_EXSTYLE, -20
 	recordWaitTime = 5 * time.Second
 )
 

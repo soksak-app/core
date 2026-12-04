@@ -178,7 +178,7 @@ fn a_cloaked_window_is_cloaked_by_the_application() {
 }
 
 /// Loads a page in the web view and runs the messages of the test thread until the navigation completed.
-fn load_page(view: &TestWebview) {
+pub(in crate::platform) fn load_page(view: &TestWebview) {
     let core = unsafe { view.0.CoreWebView2() }.expect("the test web view has no core");
     let (sent, completed) = mpsc::channel();
     let handler = NavigationCompletedEventHandler::create(Box::new(move |_, _| {
@@ -255,5 +255,105 @@ fn an_address_that_names_no_window_has_no_handle() {
             "native window handle: {:p} is no window",
             std::ptr::null_mut::<std::ffi::c_void>()
         ))
+    );
+}
+
+/// Shows window on the screen fully transparent, so the window counts as on the screen while the test puts no visible picture there.
+pub(in crate::platform) fn show_transparent(window: &TestWindow) {
+    use ::windows::Win32::UI::WindowsAndMessaging::{
+        LWA_ALPHA, SetLayeredWindowAttributes, SetWindowLongPtrW, WS_EX_LAYERED,
+    };
+    let style = unsafe { GetWindowLongPtrW(window.0, GWL_EXSTYLE) };
+    unsafe { SetWindowLongPtrW(window.0, GWL_EXSTYLE, style | WS_EX_LAYERED.0 as isize) };
+    unsafe { SetLayeredWindowAttributes(window.0, Default::default(), 0, LWA_ALPHA) }
+        .expect("the test window was not made transparent");
+    let _was_shown = unsafe { ShowWindow(window.0, SW_SHOWNOACTIVATE) };
+}
+
+// contract: platform.windows.window.on-screen-is-shown-uncloaked-and-unminimized
+#[test]
+fn a_window_is_on_the_screen_while_it_shows_uncloaked() {
+    let hidden = TestWindow::new();
+    assert_eq!(window_on_screen(hidden.handle()), Ok(false));
+    let window = TestWindow::new();
+    show_transparent(&window);
+    assert_eq!(window_on_screen(window.handle()), Ok(true));
+    set_cloaked(window.handle(), true).expect("the test window was not cloaked");
+    assert_eq!(window_on_screen(window.handle()), Ok(false));
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(
+        window_on_screen(gone),
+        Err(format!("window on screen: the window {gone:#x} is gone"))
+    );
+}
+
+/// Reads the facts of window in their two parts.
+fn read_facts(window: &TestWindow) -> Value {
+    let read = window_facts_begin(window.handle()).expect("the facts were not begun");
+    window_facts_finish(read).expect("the facts were not finished")
+}
+
+// contract: platform.windows.window.facts-read-the-window
+#[test]
+fn the_facts_read_the_frame_the_states_and_the_order_of_the_window() {
+    let window = TestWindow::new();
+    show_transparent(&window);
+    let facts = read_facts(&window);
+    let frame = window_rect(window.0).expect("no frame");
+    assert_eq!(
+        facts["frame"],
+        json!({"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top})
+    );
+    let (width, height) = content_size(window.0).expect("no content");
+    assert_eq!(facts["content"], json!({"width": width, "height": height}));
+    let order = &facts["order"];
+    assert!(order["count"].as_u64() >= Some(1), "order {order}");
+    assert!(
+        order["index"].as_u64() < order["count"].as_u64(),
+        "order {order}"
+    );
+    assert_eq!(facts["occluded"], false);
+    assert!(facts["display"].is_u64());
+    assert_eq!(facts["sheet"], Value::Null);
+    assert_eq!(facts["cursor"], Value::Null);
+    assert_eq!(
+        facts["activationObservation"],
+        json!({"registered": false, "count": "0"})
+    );
+    assert_eq!(facts["webviews"], json!([]));
+    assert_eq!(facts["appDomWebviews"], 0);
+    assert_eq!(facts["children"], 0);
+}
+
+// contract: platform.windows.window.facts-read-the-window
+#[test]
+fn the_facts_list_the_main_web_view() {
+    let window = TestWindow::new();
+    let main = TestWebview::new(&window);
+    set_main(window.handle(), main.id()).expect("the main web view was not registered");
+    let facts = read_facts(&window);
+    assert_eq!(facts["main"], main.id() as u64);
+    assert_eq!(facts["appDomWebviews"], 1);
+    assert_eq!(facts["webviews"][0]["view"], main.id() as u64);
+    assert_eq!(facts["webviews"][0]["document"], false);
+}
+
+// contract: platform.windows.window.facts-read-the-window
+#[test]
+fn a_window_off_the_screen_has_no_order() {
+    let window = TestWindow::new();
+    let facts = read_facts(&window);
+    assert_eq!(facts["order"], Value::Null);
+    assert_eq!(facts["occluded"], true);
+    let gone = window.handle();
+    drop(window);
+    assert_eq!(
+        window_facts_begin(gone).err(),
+        Some(format!("window state: the window {gone:#x} is gone"))
+    );
+    assert_eq!(
+        window_facts_finish(WindowFactsRead { read: 0, order: 0 }).err(),
+        Some("window state: there is no read of the window facts to finish".to_string())
     );
 }

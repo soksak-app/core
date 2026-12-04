@@ -4,21 +4,30 @@ use std::ffi::c_void;
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT};
 use ::windows::Win32::Graphics::Dwm::{
-    DWMWA_CLOAK, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWINDOWATTRIBUTE, DwmSetWindowAttribute,
+    DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_TRANSITIONS_FORCEDISABLED, DWMWINDOWATTRIBUTE,
+    DwmGetWindowAttribute, DwmSetWindowAttribute,
 };
 use ::windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTOPRIMARY, MONITORINFO,
-    MonitorFromPoint, MonitorFromWindow,
+    DEVMODEW, ENUM_CURRENT_SETTINGS, EnumDisplayMonitors, EnumDisplaySettingsW, GetMonitorInfoW,
+    HDC, HMONITOR, IntersectRect, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL,
+    MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MONITORINFOEXW, MonitorFromPoint, MonitorFromWindow,
 };
 use ::windows::Win32::System::Threading::GetCurrentProcessId;
+use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
+use ::windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
 use ::windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
-    SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    EnumWindows, GA_ROOT, GUITHREADINFO, GW_OWNER, GWL_EXSTYLE, GetAncestor, GetClassNameW,
+    GetClientRect, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetWindow,
+    GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
+    IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos,
+    WS_EX_TOPMOST,
 };
-use ::windows::core::BOOL;
+use ::windows::core::{BOOL, Interface, PCWSTR};
+use serde_json::{Value, json};
+use webview2_com::Microsoft::Web::WebView2::Win32::{COREWEBVIEW2_COLOR, ICoreWebView2Controller2};
 
 use crate::framework::Window;
-use crate::platform::Handle;
+use crate::platform::{Handle, WindowFactsRead};
 
 /// Changes nothing for the process. Windows sends a window its new size at once, and the animation of a maximize or a minimize is a
 /// transition of the desktop window manager that each window has on its own, so no setting before the first window shortens it; the
@@ -204,6 +213,390 @@ fn native_handle(native: *mut c_void) -> Result<Handle, String> {
     } else {
         Err(format!("native window handle: {native:p} is no window"))
     }
+}
+
+/// Whether window names a window.
+fn exists(window: HWND) -> bool {
+    unsafe { IsWindow(Some(window)) }.as_bool()
+}
+
+/// Whether the desktop window manager composes no picture of window: its application, the shell or the system cloaked it.
+fn is_cloaked(window: HWND) -> Result<bool, String> {
+    let mut value = 0u32;
+    unsafe {
+        DwmGetWindowAttribute(
+            window,
+            DWMWA_CLOAKED,
+            (&raw mut value).cast(),
+            std::mem::size_of::<u32>() as u32,
+        )
+    }
+    .map_err(|e| format!("DwmGetWindowAttribute(DWMWA_CLOAKED): {e}"))?;
+    Ok(value != 0)
+}
+
+/// Whether some part of window can show on the screen: the window is shown, not minimized, not cloaked, and on a monitor. Windows reports
+/// no cover of a window by other windows, so a window that other windows cover counts as on the screen.
+fn on_screen(window: HWND) -> Result<bool, String> {
+    if !exists(window) {
+        return Err(format!("the window {:#x} is gone", window.0 as Handle));
+    }
+    if !unsafe { IsWindowVisible(window) }.as_bool() || unsafe { IsIconic(window) }.as_bool() {
+        return Ok(false);
+    }
+    if is_cloaked(window)? {
+        return Ok(false);
+    }
+    Ok(!unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) }.is_invalid())
+}
+
+/// Whether some part of the window can show on the screen (on_screen). Call it on the UI thread.
+pub fn window_on_screen(window: Handle) -> Result<bool, String> {
+    on_screen(HWND(window as *mut c_void)).map_err(|e| format!("window on screen: {e}"))
+}
+
+/// The scale of window: its DPI over the 96 DPI of a scale of 1.
+fn scale(window: HWND) -> Result<f64, String> {
+    match unsafe { GetDpiForWindow(window) } {
+        0 => Err(format!("the window {:#x} has no DPI", window.0 as Handle)),
+        dpi => Ok(f64::from(dpi) / 96.0),
+    }
+}
+
+/// The size of the client area of window in points, its pixels divided by its scale.
+fn content_size(window: HWND) -> Result<(f64, f64), String> {
+    let mut client = RECT::default();
+    unsafe { GetClientRect(window, &mut client) }.map_err(|e| {
+        format!(
+            "the window {:#x} has no client area: {e}",
+            window.0 as Handle
+        )
+    })?;
+    let scale = scale(window)?;
+    Ok((
+        f64::from(client.right - client.left) / scale,
+        f64::from(client.bottom - client.top) / scale,
+    ))
+}
+
+/// The index of the monitor that holds the most of window among the monitors in the order of EnumDisplayMonitors, or None when no
+/// monitor holds it.
+fn display_index(window: HWND) -> Result<Option<usize>, String> {
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
+    if monitor.is_invalid() {
+        return Ok(None);
+    }
+    unsafe extern "system" fn add(monitor: HMONITOR, _: HDC, _: *mut RECT, found: LPARAM) -> BOOL {
+        // SAFETY: display_index passes its vector, which lives until EnumDisplayMonitors returns.
+        unsafe { &mut *(found.0 as *mut Vec<HMONITOR>) }.push(monitor);
+        true.into()
+    }
+    let mut monitors: Vec<HMONITOR> = Vec::new();
+    if !unsafe { EnumDisplayMonitors(None, None, Some(add), LPARAM(&raw mut monitors as isize)) }
+        .as_bool()
+    {
+        return Err(format!(
+            "monitor enumeration: {}",
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    monitors
+        .iter()
+        .position(|each| *each == monitor)
+        .map(Some)
+        .ok_or_else(|| {
+            format!(
+                "the monitor {:?} of the window {:#x} is not among the monitors",
+                monitor.0, window.0 as Handle
+            )
+        })
+}
+
+/// The refresh rate (Hz) of the current mode of the monitor that holds the most of window, or None when the window is on no monitor or
+/// the mode names the default rate of the hardware, which the values 0 and 1 mean.
+fn refresh_rate(window: HWND) -> Result<Option<u32>, String> {
+    let monitor = unsafe { MonitorFromWindow(window, MONITOR_DEFAULTTONULL) };
+    if monitor.is_invalid() {
+        return Ok(None);
+    }
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    if !unsafe { GetMonitorInfoW(monitor, (&raw mut info).cast()) }.as_bool() {
+        return Err(format!(
+            "monitor {:?}: {}",
+            monitor.0,
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    let mut mode = DEVMODEW {
+        dmSize: std::mem::size_of::<DEVMODEW>() as u16,
+        ..Default::default()
+    };
+    if !unsafe {
+        EnumDisplaySettingsW(
+            PCWSTR(info.szDevice.as_ptr()),
+            ENUM_CURRENT_SETTINGS,
+            &mut mode,
+        )
+    }
+    .as_bool()
+    {
+        return Err(format!(
+            "display mode of {}: {}",
+            String::from_utf16_lossy(&info.szDevice).trim_end_matches('\0'),
+            ::windows::core::Error::from_thread()
+        ));
+    }
+    Ok((mode.dmDisplayFrequency > 1).then_some(mode.dmDisplayFrequency))
+}
+
+/// The window that holds the keyboard focus inside window, or None when the focus is outside it. The focus of the foreground thread may
+/// belong to another process, as to the browser process of a WebView2; the focus of the UI thread holds the focus of a window of this
+/// process that is not in the foreground.
+fn focus_in(window: HWND) -> Option<HWND> {
+    let mut info = GUITHREADINFO {
+        cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
+        ..Default::default()
+    };
+    // GetGUIThreadInfo of the foreground thread fails while no thread is in the foreground, which leaves the focus of the UI thread.
+    let foreground = unsafe { GetGUIThreadInfo(0, &mut info) }
+        .ok()
+        .map(|()| info.hwndFocus);
+    let own = unsafe { GetFocus() };
+    [foreground, Some(own)]
+        .into_iter()
+        .flatten()
+        .find(|focus| !focus.is_invalid() && unsafe { GetAncestor(*focus, GA_ROOT) } == window)
+}
+
+/// The class name of window.
+fn class_name(window: HWND) -> Result<String, String> {
+    let mut name = [0u16; 256];
+    match unsafe { GetClassNameW(window, &mut name) } {
+        0 => Err(format!(
+            "window {:#x} class: {}",
+            window.0 as Handle,
+            ::windows::core::Error::from_thread()
+        )),
+        length => Ok(String::from_utf16_lossy(&name[..length as usize])),
+    }
+}
+
+/// The process of the thread that created window, 0 for a window that is gone.
+fn process_of(window: HWND) -> u32 {
+    let mut process = 0u32;
+    // A window that closed meanwhile names no process, which leaves 0.
+    unsafe { GetWindowThreadProcessId(window, Some(&mut process)) };
+    process
+}
+
+/// The facts of the main web view of a window: its frame in the client area of the window in points, whether it is hidden and holds the
+/// focus, and the alpha of its default background.
+fn webview_facts(
+    view: &super::webview::View,
+    scale: f64,
+    focus: Option<HWND>,
+) -> Result<Value, String> {
+    let controller = &view.controller;
+    let mut frame = RECT::default();
+    unsafe { controller.Bounds(&mut frame) }.map_err(|e| format!("get_Bounds: {e}"))?;
+    let mut visible = BOOL::default();
+    unsafe { controller.IsVisible(&mut visible) }.map_err(|e| format!("get_IsVisible: {e}"))?;
+    let mut color = COREWEBVIEW2_COLOR::default();
+    unsafe {
+        controller
+            .cast::<ICoreWebView2Controller2>()
+            .and_then(|controller| controller.DefaultBackgroundColor(&mut color))
+    }
+    .map_err(|e| format!("get_DefaultBackgroundColor: {e}"))?;
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| format!("web view: {e}"))?;
+    let mut browser = 0u32;
+    unsafe { core.BrowserProcessId(&mut browser) }
+        .map_err(|e| format!("get_BrowserProcessId: {e}"))?;
+    let focused = focus.is_some_and(|focus| process_of(focus) == browser);
+    Ok(json!({
+        "view": controller.as_raw() as Handle as u64,
+        "x": f64::from(frame.left) / scale,
+        "y": f64::from(frame.top) / scale,
+        "width": f64::from(frame.right - frame.left) / scale,
+        "height": f64::from(frame.bottom - frame.top) / scale,
+        "hidden": !visible.as_bool(),
+        "focused": focused,
+        "draws": color.A != 0,
+        "alpha": f64::from(color.A) / 255.0,
+        "document": false,
+    }))
+}
+
+/// The top-level windows, from the front to the back.
+fn top_level_windows() -> Result<Vec<HWND>, String> {
+    unsafe extern "system" fn add(window: HWND, found: LPARAM) -> BOOL {
+        // SAFETY: top_level_windows passes its vector, which lives until EnumWindows returns.
+        unsafe { &mut *(found.0 as *mut Vec<HWND>) }.push(window);
+        true.into()
+    }
+    let mut found = Vec::new();
+    unsafe { EnumWindows(Some(add), LPARAM(&raw mut found as isize)) }
+        .map_err(|e| format!("window enumeration: {e}"))?;
+    Ok(found)
+}
+
+/// The number of shown top-level windows that window owns, its child OS windows.
+fn owned_windows(window: HWND) -> Result<usize, String> {
+    Ok(top_level_windows()?
+        .into_iter()
+        .filter(|each| {
+            // A window without an owner answers an error, which leaves it out.
+            unsafe { GetWindow(*each, GW_OWNER) }.ok() == Some(window)
+                && unsafe { IsWindowVisible(*each) }.as_bool()
+        })
+        .count())
+}
+
+/// Whether window stands at the topmost level of windows.
+fn topmost(window: HWND) -> bool {
+    // A window that is gone answers the style 0, and the order skips such a window.
+    (unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } as u32 & WS_EX_TOPMOST.0) != 0
+}
+
+/// The place of window among the windows on the screen at its level, topmost or not, of every process: index is the number of such
+/// windows in front of it, count the number of such windows, and otherInFront whether a window of another process in front of it covers
+/// a part of its frame. A window that is not on the screen has no place, and the result is null.
+fn window_order(window: HWND) -> Result<Value, String> {
+    if !on_screen(window)? {
+        return Ok(Value::Null);
+    }
+    let frame = window_rect(window)?;
+    let (level, process) = (topmost(window), process_of(window));
+    let (mut index, mut count, mut other_in_front, mut behind) = (0, 0, false, false);
+    for each in top_level_windows()? {
+        if each == window {
+            behind = true;
+            count += 1;
+            continue;
+        }
+        if topmost(each) != level {
+            continue;
+        }
+        let shown = match on_screen(each) {
+            Ok(shown) => shown,
+            // A window that closed during the order is no window on the screen.
+            Err(_) if !exists(each) => false,
+            Err(failure) => return Err(failure),
+        };
+        if !shown {
+            continue;
+        }
+        count += 1;
+        if behind {
+            continue;
+        }
+        index += 1;
+        if process_of(each) == process {
+            continue;
+        }
+        let other = match window_rect(each) {
+            Ok(other) => other,
+            Err(_) if !exists(each) => continue,
+            Err(failure) => return Err(failure),
+        };
+        let mut common = RECT::default();
+        if unsafe { IntersectRect(&mut common, &frame, &other) }.as_bool() {
+            other_in_front = true;
+        }
+    }
+    Ok(json!({"index": index, "count": count, "otherInFront": other_in_front}))
+}
+
+/// Reads the facts of the window but its order on the UI thread, in the form of sp_window_facts (packages/native/include/window_facts.h):
+/// the frame of the window and the pointer in the screen coordinates of Windows (pixels), the client area in points, the scale of the
+/// window, its refresh rate, its states, the window that holds the focus inside it and the main web view. Windows attaches no sheet to a
+/// window and sets no cursor for a virtual key window, keeps no counter of activation notifications, and names no render process of a
+/// web view, so sheet, cursor and pageProcess are null and the activation observation is not registered. Call it on the UI thread.
+pub fn window_facts_begin(window: Handle) -> Result<WindowFactsRead, String> {
+    let facts =
+        facts_begin(HWND(window as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
+    Ok(WindowFactsRead {
+        read: Box::into_raw(Box::new(facts)) as usize,
+        order: window as i64,
+    })
+}
+
+fn facts_begin(window: HWND) -> Result<Value, String> {
+    if !exists(window) {
+        return Err(format!("the window {:#x} is gone", window.0 as Handle));
+    }
+    let frame = window_rect(window)?;
+    let scale = scale(window)?;
+    let (width, height) = content_size(window)?;
+    let shown = on_screen(window)?;
+    let display = display_index(window)?;
+    let rate = refresh_rate(window)?;
+    let children = owned_windows(window)?;
+    let mut pointer = POINT::default();
+    unsafe { GetCursorPos(&mut pointer) }.map_err(|e| format!("pointer: {e}"))?;
+    let foreground = unsafe { GetForegroundWindow() };
+    let focus = focus_in(window);
+    let mut responder = json!({"class": "", "webview": 0, "main": false, "reference": false});
+    if let Some(focus) = focus {
+        responder["class"] = Value::from(class_name(focus)?);
+    }
+    let mut webviews = Vec::new();
+    let mut main = 0u64;
+    if let Ok(view) = super::webview::view_of(window.0 as Handle) {
+        let facts = webview_facts(&view, scale, focus)?;
+        main = view.controller.as_raw() as Handle as u64;
+        if facts["focused"] == true {
+            responder["webview"] = Value::from(main);
+            responder["main"] = Value::from(true);
+        }
+        webviews.push(facts);
+    }
+    let active =
+        !foreground.is_invalid() && process_of(foreground) == unsafe { GetCurrentProcessId() };
+    Ok(json!({
+        "activationObservation": {"registered": false, "count": "0"},
+        "responder": responder,
+        "main": main,
+        "frame": {"x": frame.left, "y": frame.top, "width": frame.right - frame.left, "height": frame.bottom - frame.top},
+        "pointer": {"x": pointer.x, "y": pointer.y},
+        "content": {"width": width, "height": height},
+        "scale": scale,
+        "refreshRate": rate,
+        "zoomed": unsafe { IsZoomed(window) }.as_bool(),
+        "key": foreground == window,
+        "virtualKey": false,
+        "cursor": null,
+        "active": active,
+        "occluded": !shown,
+        "display": display,
+        "children": children,
+        "sheet": null,
+        "pageProcess": null,
+        "pagelessProcesses": null,
+        "controls": [],
+        "appDomWebviews": webviews.len(),
+        "webviews": webviews,
+        "nativeSurfaces": [],
+        "documentWebviews": 0,
+    }))
+}
+
+/// Takes the facts that window_facts_begin read out of read, None for a read without facts.
+pub(super) fn take_facts(read: &mut WindowFactsRead) -> Option<Value> {
+    let facts = std::mem::replace(&mut read.read, 0) as *mut Value;
+    // SAFETY: a nonzero read is the box of window_facts_begin, which only this function takes, once.
+    (!facts.is_null()).then(|| *unsafe { Box::from_raw(facts) })
+}
+
+/// Adds the order of the window among the windows on the screen to the facts that window_facts_begin read. EnumWindows reads the order
+/// on the calling thread.
+pub fn window_facts_finish(mut read: WindowFactsRead) -> Result<Value, String> {
+    let mut facts = take_facts(&mut read)
+        .ok_or("window state: there is no read of the window facts to finish")?;
+    facts["order"] =
+        window_order(HWND(read.order as *mut c_void)).map_err(|e| format!("window state: {e}"))?;
+    Ok(facts)
 }
 
 #[cfg(test)]

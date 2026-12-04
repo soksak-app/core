@@ -60,6 +60,8 @@ mod foreground_wait_windows;
 mod identity;
 #[path = "input.rs"]
 mod input;
+#[path = "layout.rs"]
+mod layout;
 #[path = "memory_pressure.rs"]
 mod memory_pressure;
 #[path = "mouse_watch_windows.rs"]
@@ -88,6 +90,13 @@ mod webview;
 mod window;
 
 pub use show_windows::keep_front_on_show;
+
+/// Releases the facts of a window facts read that was dropped unfinished.
+impl Drop for super::WindowFactsRead {
+    fn drop(&mut self) {
+        drop(window::take_facts(self));
+    }
+}
 
 /// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
 /// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
@@ -222,14 +231,14 @@ impl Platform for Windows {
     fn hit(&self, window: Handle, x: f64, y: f64) -> Result<Hit, String> {
         unsupported::hit(window, x, y)
     }
-    fn window_facts_begin(&self, window: Handle) -> Result<WindowFactsRead, String> {
-        unsupported::window_facts_begin(window)
+    fn window_facts_begin(&self, window: Handle) -> Result<super::WindowFactsRead, String> {
+        window::window_facts_begin(window)
     }
-    fn window_facts_finish(&self, read: WindowFactsRead) -> Result<Value, String> {
-        unsupported::window_facts_finish(read)
+    fn window_facts_finish(&self, read: super::WindowFactsRead) -> Result<Value, String> {
+        window::window_facts_finish(read)
     }
     fn window_on_screen(&self, window: Handle) -> Result<bool, String> {
-        unsupported::window_on_screen(window)
+        window::window_on_screen(window)
     }
     fn window_refresh_rate(&self, window: Handle) -> Result<Option<u64>, String> {
         unsupported::window_refresh_rate(window)
@@ -609,7 +618,7 @@ impl Platform for Windows {
         unsupported::observe_layout()
     }
     fn watch_layout_ends(&self, _ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        unsupported::watch_layout_ends()
+        layout::watch_layout_ends()
     }
     fn start_page_titlebar(
         &self,
@@ -621,7 +630,7 @@ impl Platform for Windows {
         unsupported::start_page_titlebar(window, ticket, height, ready)
     }
     fn main_presentation(&self, view: &PlatformWebview) -> Result<Handle, String> {
-        unsupported::main_presentation(view)
+        layout::main_presentation(view)
     }
     fn function_presentation(&self, present: crate::platform::Present) -> Result<Handle, String> {
         unsupported::function_presentation(present)
@@ -632,7 +641,7 @@ impl Platform for Windows {
         present: Handle,
         done: Box<dyn Fn(Result<f64, String>)>,
     ) -> Result<(), String> {
-        unsupported::after_settled(window, present, done)
+        layout::after_settled(window, present, done)
     }
     fn after_refresh(
         &self,
@@ -649,7 +658,7 @@ impl Platform for Windows {
         view: &PlatformWebview,
         done: Box<dyn Fn()>,
     ) -> Result<(), String> {
-        unsupported::after_presentation(view, done)
+        layout::after_presentation(view, done)
     }
     fn after_drawn(
         &self,
@@ -657,7 +666,7 @@ impl Platform for Windows {
         ticket: u64,
         done: Box<dyn Fn(Result<(), String>)>,
     ) -> Result<(), String> {
-        unsupported::after_drawn(window, ticket, done)
+        layout::after_drawn(window, ticket, done)
     }
 
     fn create_shape(&self, window: Handle, frame: Frame) -> Result<Handle, String> {
