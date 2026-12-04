@@ -1329,13 +1329,118 @@ static guint modifierState(GdkKeymap *keymap, unsigned modifiers) {
     return state;
 }
 
+// A key of sp_input_key: its arguments, which its record states, and whether it waited before its turn.
+typedef struct {
+    char *key;
+    char *text;
+    unsigned modifiers;
+    bool down;
+    bool held;
+} keyCall;
+
+static keyCall *newCall(const char *key, const char *text, unsigned modifiers, bool down) {
+    keyCall *call = g_new0(keyCall, 1);
+    *call = (keyCall){.key = g_strdup(key), .text = g_strdup(text), .modifiers = modifiers, .down = down};
+    return call;
+}
+
+static void freeCall(keyCall *call) {
+    g_free(call->key);
+    g_free(call->text);
+    g_free(call);
+}
+
+// Records the result of a key with its arguments, as the record `input inject` of kind key that the library writes on macOS
+// (docs/spec/diagnostics.md): responder is the type of the widget that held the keyboard of the window when the key was sent, or
+// "none", and the record adds whether the window is active. Every key has one record: in its call, or in the turn that sends or
+// drops a key that waited. No path of this library takes a key past the input method context of a widget, so virtualKeyText and
+// inputContextAbsent, which state that path of macOS, are false.
+static void logKey(void *handle, const keyCall *call, sp_input_result result, const char *why, const char *responder,
+    bool equivalent) {
+    bool window = onMainThread() && GTK_IS_WINDOW(handle);
+    GString *record = g_string_new("{\"kind\":\"key\",\"key\":");
+    appendString(record, call->key);
+    g_string_append(record, ",\"text\":");
+    appendString(record, call->text);
+    g_string_append_printf(record, ",\"modifiers\":%u,\"down\":%s,\"result\":\"%s\",\"reason\":", call->modifiers,
+        call->down ? "true" : "false", resultName(result));
+    appendString(record, why ? why : "");
+    g_string_append(record, ",\"responder\":");
+    appendString(record, responder);
+    g_string_append_printf(record, ",\"keyWindow\":%s,\"equivalent\":%s,\"virtualKeyText\":false,\"inputContextAbsent\":false,"
+        "\"held\":%s}", window && gtk_window_is_active(GTK_WINDOW(handle)) ? "true" : "false", equivalent ? "true" : "false",
+        call->held ? "true" : "false");
+    sp_log_info("input inject", record->str);
+    g_string_free(record, TRUE);
+}
+
+// The type of the widget that holds the keyboard of window, or "none".
+static const char *keyResponder(void *handle) {
+    GtkWidget *focus = onMainThread() && GTK_IS_WINDOW(handle) ? gtk_window_get_focus(GTK_WINDOW(handle)) : NULL;
+    return focus ? G_OBJECT_TYPE_NAME(focus) : "none";
+}
+
+// Whether an accelerator or a mnemonic took the key that sendKey sends: GtkWindow gives a key down to its mnemonics and its
+// accelerator groups before its focus widget (gtk_window_activate_key), and each that takes the key emits
+// GtkWidget::mnemonic-activate or GtkAccelGroup::accel-activate. The hosts attach the keys of their menus through accelerator
+// groups (application_menu.c reads them there).
+static bool sendingKey;
+static bool keyTaken;
+
+static gboolean keyEquivalentTaken(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
+    (void)hint;
+    (void)count;
+    (void)values;
+    (void)data;
+    if (sendingKey) keyTaken = true;
+    return TRUE;
+}
+
+static void watchKeyEquivalents(void) {
+    static bool watching;
+    if (watching) return;
+    watching = true;
+    // A class holds its signals once it is initialized, and the library keeps both classes for the process.
+    g_type_class_ref(GTK_TYPE_ACCEL_GROUP);
+    g_type_class_ref(GTK_TYPE_WIDGET);
+    g_signal_add_emission_hook(g_signal_lookup("accel-activate", GTK_TYPE_ACCEL_GROUP), 0, keyEquivalentTaken, NULL, NULL);
+    g_signal_add_emission_hook(g_signal_lookup("mnemonic-activate", GTK_TYPE_WIDGET), 0, keyEquivalentTaken, NULL, NULL);
+}
+
+// Gives the key event of call to window and writes its record. A key that the delivery sends keeps its own answer, so the state of
+// the key around it returns after it.
+static void sendKey(GtkWindow *window, GdkEvent *event, const keyCall *call) {
+    watchKeyEquivalents();
+    const char *responder = keyResponder(window);
+    bool outerSending = sendingKey, outerTaken = keyTaken;
+    sendingKey = true;
+    keyTaken = false;
+    sp_input_virtual_deliver(event);
+    bool equivalent = call->down && keyTaken;
+    sendingKey = outerSending;
+    keyTaken = outerTaken;
+    logKey(window, call, SP_INPUT_DELIVERED, "", responder, equivalent);
+}
+
 // The keys of a window that a key made the virtual key window wait until its pages heard the active state (activateWindow), so the
 // page of the focus of the window has the focus when it receives the first key, as for a person who activates a window and then
-// types. The keys keep their order, and the result of each kept key is SP_INPUT_DELIVERED; the close of the window drops them.
+// types. The keys keep their order, and the result of each kept key is SP_INPUT_DELIVERED; the close of the window drops them, and
+// the record of each dropped key states it.
+typedef struct {
+    GdkEvent *event;
+    keyCall *call;
+} heldKey;
+
 static GtkWindow *heldWindow;
 static gulong heldWindowDestroyed;
 static GQueue heldKeys = G_QUEUE_INIT;
 static unsigned heldActivation; // the activation whose answer releases the keys
+
+static void freeHeldKey(heldKey *held) {
+    gdk_event_free(held->event);
+    freeCall(held->call);
+    g_free(held);
+}
 
 static void forgetHeldWindow(void) {
     if (heldWindowDestroyed) g_signal_handler_disconnect(heldWindow, heldWindowDestroyed);
@@ -1345,23 +1450,28 @@ static void forgetHeldWindow(void) {
 }
 
 static void releaseKeys(void) {
+    GtkWindow *window = heldWindow;
     forgetHeldWindow();
-    // A key can hold keys again while it runs, so each one leaves the queue before its delivery.
+    // A key can hold keys again while it runs, so each one leaves the queue before its delivery. The window stays while its keys
+    // go, also when a key closes it.
     GQueue keys = heldKeys;
     g_queue_init(&heldKeys);
-    for (GdkEvent *event; (event = g_queue_pop_head(&keys));) {
-        sp_input_virtual_deliver(event);
-        gdk_event_free(event);
+    g_object_ref(window);
+    for (heldKey *held; (held = g_queue_pop_head(&keys));) {
+        sendKey(window, held->event, held->call);
+        freeHeldKey(held);
     }
+    g_object_unref(window);
 }
 
 static void heldWindowClosed(GtkWidget *widget, gpointer data) {
-    (void)widget;
     (void)data;
     heldWindowDestroyed = 0;
     forgetHeldWindow();
-    g_queue_free_full(&heldKeys, (GDestroyNotify)gdk_event_free);
-    g_queue_init(&heldKeys);
+    for (heldKey *held; (held = g_queue_pop_head(&heldKeys));) {
+        logKey(widget, held->call, SP_INPUT_REJECTED, "the window closed while the key waited", keyResponder(widget), false);
+        freeHeldKey(held);
+    }
 }
 
 // Every answer of the activation releases the keys: a page that did not hear the state, because the window lost it or a web view
@@ -1372,8 +1482,13 @@ static void keysActivated(void *context, sp_activate_result result, const char *
     if ((uintptr_t)context == heldActivation && heldWindow) releaseKeys();
 }
 
-static void holdKey(GtkWindow *window, GdkEvent *event) {
-    g_queue_push_tail(&heldKeys, event);
+// Keeps a copy of the key event and of call until the activation of window answers.
+static void holdKey(GtkWindow *window, GdkEvent *event, const keyCall *call) {
+    heldKey *held = g_new0(heldKey, 1);
+    held->event = gdk_event_copy(event);
+    held->call = newCall(call->key, call->text, call->modifiers, call->down);
+    held->call->held = true;
+    g_queue_push_tail(&heldKeys, held);
     if (heldWindow == window) return;
     heldWindow = window;
     heldWindowDestroyed = g_signal_connect(window, "destroy", G_CALLBACK(heldWindowClosed), NULL);
@@ -1457,46 +1572,68 @@ static sp_input_result keyEvent(void *handle, const char *key, const char *text,
     return SP_INPUT_DELIVERED;
 }
 
-// Gives the key event of window to the window, after the keys that wait for the activation of another window and after the
-// activation of window. The caller keeps event.
-static sp_input_result deliverKey(GtkWindow *window, GdkEvent *event, const char **why) {
+// Gives the key event of call to window, after the keys that wait for the activation of another window and after the activation
+// of window, and writes the record of a key that it sends or refuses. The caller keeps event and call.
+static sp_input_result deliverKey(GtkWindow *window, GdkEvent *event, const keyCall *call, const char **why) {
     // The keys that wait for another window go first, in their order.
     if (heldWindow && heldWindow != window) releaseKeys();
     bool entering = !gtk_window_is_active(window);
     if (entering && !sp_input_virtual_enter(window)) {
         *why = "another window of the application is active";
+        logKey(window, call, SP_INPUT_INACTIVE, *why, keyResponder(window), false);
         return SP_INPUT_INACTIVE;
     }
     if (entering || heldWindow == window) {
-        holdKey(window, gdk_event_copy(event));
+        holdKey(window, event, call);
         return SP_INPUT_DELIVERED;
     }
-    sp_input_virtual_deliver(event);
+    sendKey(window, event, call);
     return SP_INPUT_DELIVERED;
 }
 
-// Delivers a key that waited for the keyboard of its window (window_keyboard.h). The caller of sp_input_key had its answer when the
-// key began to wait, so a refusal at the delivery is written to the application log.
-static void deliverWaitedKey(GtkWindow *window, GdkEvent *event) {
+// Delivers a key that waited for the keyboard of its window (window_keyboard.h), or records the key that the close of its window
+// dropped. The caller of sp_input_key had its answer when the key began to wait, so a refusal at the delivery is also written to
+// the application log as an error.
+static void deliverWaitedKey(GtkWindow *window, GdkEvent *event, void *context, bool dropped) {
+    keyCall *call = context;
     const char *why = "";
-    if (!sp_input_window_shown(window)) why = "the window is not shown";
-    else if (deliverKey(window, event, &why) == SP_INPUT_DELIVERED) return;
+    if (dropped) {
+        logKey(window, call, SP_INPUT_REJECTED, "the window closed while the key waited", keyResponder(window), false);
+        freeCall(call);
+        return;
+    }
+    if (!sp_input_window_shown(window)) {
+        why = "the window is not shown";
+        logKey(window, call, SP_INPUT_REJECTED, why, keyResponder(window), false);
+    } else if (deliverKey(window, event, call, &why) == SP_INPUT_DELIVERED) {
+        freeCall(call);
+        return;
+    }
+    freeCall(call);
     char *text = g_strdup_printf("a key that waited for the keyboard of its window was not delivered: %s", why);
     sp_log_error("key wait", text);
     g_free(text);
 }
 
 // A key of a window whose keys wait for the keyboard of the window waits with them and answers SP_INPUT_DELIVERED; its delivery
-// comes at the end of the wait.
+// comes at the end of the wait, which writes its record.
 static sp_input_result keyInput(void *window, const char *key, const char *text, unsigned modifiers, bool down, const char **why) {
     GdkEvent *event;
     sp_input_result result = keyEvent(window, key, text, modifiers, down, why, &event);
-    if (result != SP_INPUT_DELIVERED) return result;
+    keyCall *call = newCall(key, text, modifiers, down);
+    if (result != SP_INPUT_DELIVERED) {
+        logKey(window, call, result, *why, keyResponder(window), false);
+        freeCall(call);
+        return result;
+    }
     // A key down ends the open layout transactions before it waits or goes on, as a key down of the X server does.
     if (down) sp_surface_layout_end_by_input();
-    if (sp_window_keys_take(GTK_WINDOW(window), event, true, deliverWaitedKey)) return SP_INPUT_DELIVERED;
-    result = deliverKey(GTK_WINDOW(window), event, why);
+    call->held = true;
+    if (sp_window_keys_take(GTK_WINDOW(window), event, true, deliverWaitedKey, call)) return SP_INPUT_DELIVERED;
+    call->held = false;
+    result = deliverKey(GTK_WINDOW(window), event, call, why);
     gdk_event_free(event);
+    freeCall(call);
     return result;
 }
 

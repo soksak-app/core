@@ -3,7 +3,8 @@
 // (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it, and a scroll whose web view ends
 // during its wait or whose window is not shown, answer SP_INPUT_UNRECEIVED and write the reason to the application log. In a
 // GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view of the gpuikit host, the points are window
-// coordinates of the top-level window (docs/spec/hosts.md#linux-state).
+// coordinates of the top-level window (docs/spec/hosts.md#linux-state). Each key that the library injects writes its key record
+// to the application log when it is sent or refused (docs/spec/diagnostics.md).
 #include "host_api_input.h"
 #include "host_api_webview.h"
 #include "support/event_wait.h"
@@ -12,6 +13,7 @@
 #include "support/main_window.h"
 #include "support/records.h"
 #include "webview_input.h"
+#include "window_keyboard.h"
 #include <X11/Xlib.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -160,6 +162,17 @@ static void receiptAnswered(void *context, bool received, const char *end) {
     lastReceived = received;
     g_free(lastEnd);
     lastEnd = g_strdup(end);
+}
+
+// The accelerator of the window of the key checks, which counts its activations.
+static int accelerations;
+static gboolean accelerated(GtkAccelGroup *group, GObject *target, guint keyval, GdkModifierType modifiers) {
+    (void)group;
+    (void)target;
+    (void)keyval;
+    (void)modifiers;
+    accelerations++;
+    return TRUE;
 }
 
 // The warnings and the critical messages of GDK, which the check counts and writes as GLib writes them.
@@ -386,6 +399,66 @@ int main(int argc, char **argv) {
           "target presents nothing until it shows\""),
           "the scroll into a window that is not shown writes its reason to the application log", NULL);
     inputPageClose(fresh);
+
+    // Each key writes its key record (docs/spec/diagnostics.md) when it is sent or refused, with the widget that holds the keyboard
+    // when it is sent and whether the window is active. The first key of a window that is not active waits until the pages of the
+    // window heard the active state, so its record states that it waited; a key of the active window goes at once.
+    inputPage *typed = inputPageOpen(0, 0);
+    failure = nativeWindowSetMainWebview((uintptr_t)typed->window);
+    check(failure == NULL, "the main web view of the key checks is set", failure);
+    free(failure);
+    const char *reason = NULL;
+    check(main_sp_input_key((uintptr_t)typed->window, "a", "a", 0, true, &reason) == SP_INPUT_DELIVERED,
+          "a key down into a window that is not active is delivered", reason);
+    inputPageWait(typed, "keydown", 1);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"a\",\"text\":\"a\",\"modifiers\":0,\"down\":true,"
+          "\"result\":\"delivered\",\"reason\":\"\",\"responder\":\"WebKitWebView\",\"keyWindow\":true,", "\"equivalent\":false,"
+          "\"virtualKeyText\":false,\"inputContextAbsent\":false,\"held\":true}"),
+          "a key down that waited for the activation of its window writes its key record when it is sent", NULL);
+    check(main_sp_input_key((uintptr_t)typed->window, "a", "a", 0, false, &reason) == SP_INPUT_DELIVERED,
+          "a key up into the active window is delivered", reason);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"a\",\"text\":\"a\",\"modifiers\":0,\"down\":false,"
+          "\"result\":\"delivered\",\"reason\":\"\",\"responder\":\"WebKitWebView\",\"keyWindow\":true,", "\"held\":false}"),
+          "a key up of the active window writes its key record in its call", NULL);
+    // A key down that an accelerator of the window takes is a key equivalent.
+    GtkAccelGroup *accelerators = gtk_accel_group_new();
+    gtk_accel_group_connect(accelerators, GDK_KEY_q, GDK_CONTROL_MASK, 0, g_cclosure_new(G_CALLBACK(accelerated), NULL, NULL));
+    gtk_window_add_accel_group(typed->window, accelerators);
+    // GtkWindow builds its table of keys again in an idle source after a change of its accelerators, so the sources that are
+    // ready run before the key.
+    while (g_main_context_iteration(NULL, FALSE)) continue;
+    check(main_sp_input_key((uintptr_t)typed->window, "q", NULL, 2, true, &reason) == SP_INPUT_DELIVERED && accelerations == 1,
+          "the accelerator of the window takes a key down of Control+Q", reason);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"q\",\"text\":null,\"modifiers\":2,\"down\":true,"
+          "\"result\":\"delivered\",", "\"equivalent\":true,"),
+          "a key down that an accelerator of the window takes writes that it was a key equivalent", NULL);
+    main_sp_input_key((uintptr_t)typed->window, "q", NULL, 2, false, &reason);
+    gtk_window_remove_accel_group(typed->window, accelerators);
+    g_object_unref(accelerators);
+    // A refused key writes its record with the reason that its call answers.
+    check(main_sp_input_key((uintptr_t)typed->window, "nokey", NULL, 0, true, &reason) == SP_INPUT_REJECTED,
+          "a key of an unknown name is refused", reason);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"nokey\",\"text\":null,\"modifiers\":0,\"down\":true,"
+          "\"result\":\"rejected\",\"reason\":\"unknown key name\",", "\"held\":false}"),
+          "a refused key writes its record with its reason", NULL);
+    // A key that waits for the keyboard of its window writes its record in its turn, and a key that the close of its window drops
+    // writes it as rejected.
+    sp_window_keys_wait_for_decision(typed->window);
+    check(main_sp_input_key((uintptr_t)typed->window, "b", "b", 0, true, &reason) == SP_INPUT_DELIVERED,
+          "a key down that waits for the keyboard of its window is delivered", reason);
+    check(!injectLogged("info", "{\"kind\":\"key\",\"key\":\"b\",", "\"held\":"),
+          "a key that waits for the keyboard of its window writes no key record before its turn", NULL);
+    sp_window_keys_decided(typed->window);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"b\",\"text\":\"b\",\"modifiers\":0,\"down\":true,"
+          "\"result\":\"delivered\",\"reason\":\"\",", "\"held\":true}"),
+          "a key that waited for the keyboard of its window writes its key record in its turn", NULL);
+    main_sp_input_key((uintptr_t)typed->window, "b", "b", 0, false, &reason);
+    sp_window_keys_wait_for_decision(typed->window);
+    main_sp_input_key((uintptr_t)typed->window, "c", "c", 0, true, &reason);
+    inputPageClose(typed);
+    check(injectLogged("info", "{\"kind\":\"key\",\"key\":\"c\",\"text\":\"c\",\"modifiers\":0,\"down\":true,"
+          "\"result\":\"rejected\",\"reason\":\"the window closed while the key waited\",", "\"held\":true}"),
+          "a key that the close of its window drops writes its key record as rejected", NULL);
     mainWindowEnd();
     XDestroyWindow(framework, top);
     XCloseDisplay(framework);

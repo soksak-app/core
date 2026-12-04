@@ -25,10 +25,11 @@
 #include "webview_input.h"
 #include "window_facts.h"
 
-// One key that waits: the event and the function that gives it to its window.
+// One key that waits: the event and the function that gives it to its window with its context.
 typedef struct {
     GdkEvent *event;
     sp_window_key_deliver deliver;
+    void *context;
     bool injected;
     unsigned long number; // the number of the piece in the process, which its records of native.input.held carry
 } keyPiece;
@@ -122,13 +123,17 @@ static void freePiece(keyPiece *piece) {
     g_free(piece);
 }
 
+// The close of the window of a key that waits drops the key, which its function hears.
+static void dropPiece(GtkWindow *window, keyPiece *piece) {
+    recordPiece(window, piece, "dropped");
+    piece->deliver(window, piece->event, piece->context, true);
+    freePiece(piece);
+}
+
 // The close of a window drops the keys that wait and records how many.
 static void dropKeys(GtkWindow *window, windowKeyboard *keyboard) {
     unsigned count = 0;
-    for (keyPiece *piece; (piece = g_queue_pop_head(&keyboard->keys)); count++) {
-        recordPiece(window, piece, "dropped");
-        freePiece(piece);
-    }
+    for (keyPiece *piece; (piece = g_queue_pop_head(&keyboard->keys)); count++) dropPiece(window, piece);
     if (count == 0) return;
     char fields[64];
     snprintf(fields, sizeof fields, "{\"count\":%u,\"reason\":\"closed\"}", count);
@@ -147,9 +152,10 @@ static GtkWindow *windowOfEvent(GdkWindow *surface) {
 
 static void pressEnded(GtkWindow *window, bool lost);
 
-static void deliverPerson(GtkWindow *window, GdkEvent *event) {
+static void deliverPerson(GtkWindow *window, GdkEvent *event, void *context, bool dropped) {
     (void)window;
-    gtk_main_do_event(event);
+    (void)context;
+    if (!dropped) gtk_main_do_event(event);
 }
 
 // The event function of GDK once a key wait, a keyboard move that waits for a release or a layout transaction existed in the
@@ -166,7 +172,7 @@ static void dispatchEvent(GdkEvent *event) {
         GtkWindow *window = windowOfEvent(event->key.window);
         // GDK frees its event after this function returns, so the wait keeps a copy.
         GdkEvent *copy = gdk_event_copy(event);
-        if (window && sp_window_keys_take(window, copy, false, deliverPerson)) return;
+        if (window && sp_window_keys_take(window, copy, false, deliverPerson, NULL)) return;
         gdk_event_free(copy);
         break;
     }
@@ -230,13 +236,14 @@ void sp_window_dispatch_event(GdkEvent *event) {
     else gtk_main_do_event(event);
 }
 
-bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver) {
+bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver, void *context) {
     windowKeyboard *keyboard = keyboardOf(window, false);
     // silent: a window whose keys do not wait takes no key, and the caller keeps and delivers the event.
     if (!keyboard || !keyboard->waiting) return false;
     keyPiece *piece = g_new0(keyPiece, 1);
     piece->event = event;
     piece->deliver = deliver;
+    piece->context = context;
     piece->injected = injected;
     piece->number = ++pieces;
     g_queue_push_tail(&keyboard->keys, piece);
@@ -256,8 +263,7 @@ static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
     for (keyPiece *piece; (piece = g_queue_pop_head(&keys));) {
         windowKeyboard *now = keyboardOf(window, false);
         if (!now) {
-            recordPiece(window, piece, "dropped");
-            freePiece(piece);
+            dropPiece(window, piece);
             continue;
         }
         if (now->waiting) {
@@ -266,7 +272,7 @@ static void giveKeys(GtkWindow *window, windowKeyboard *keyboard) {
             continue;
         }
         recordPiece(window, piece, piece->injected ? "ran" : "returned");
-        piece->deliver(window, piece->event);
+        piece->deliver(window, piece->event, piece->context, false);
         freePiece(piece);
     }
     g_object_unref(window);
