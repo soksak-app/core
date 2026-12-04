@@ -1844,6 +1844,7 @@ fn invalid_json_closes_connection() {
 | `cli.output.platform-key-is-the-system-and-the-architecture` | `sok`의 platform key는 실행 중인 `sok`의 운영체제와 architecture다. | all |
 | `cli.output.replacement-writes-the-whole-file` | `sok`의 파일 교체는 파일 전체를 쓰고 폴더에 임시 파일을 남기지 않는다. | all |
 | `cli.output.replacement-in-a-missing-folder-is-refused` | 없는 폴더 안의 파일 교체는 파일의 경로와 함께 실패하고 아무것도 남기지 않는다. | all |
+| `cli.output.replacement-write-failure-names-the-file` | 파일 교체의 write가 실패하면 파일의 경로와 system의 이유와 함께 실패하고 새 파일을 지운다. | all |
 | `cli.output.replacement-file-is-private` | platform은 `sok` 파일 교체의 새 파일을 파일 옆에 고유한 이름과 macOS와 Linux에서 mode 0600으로 만들고, 실패는 파일을 이름으로 든다. Windows는 이것을 구현하지 않는다. | all |
 | `cli.output.bytes-as-lowercase-hexadecimal` | byte의 16진수 텍스트는 byte마다 소문자 16진수 두 자리를 가진다. | tauriv2, gpuikit only: Go `sok`은 표준 library의 `encoding/hex`로 텍스트를 쓰고, Rust `sok`은 자기 함수로 쓴다 |
 | `cli.output.json-file-is-refused-with-its-path` | configuration directory의 JSON 파일이 없거나 JSON이 아니면 그 경로와 함께 거부된다. | all |

@@ -1844,6 +1844,7 @@ Items:
 | `cli.output.platform-key-is-the-system-and-the-architecture` | The platform key of `sok` is the operating system and the architecture of the running `sok`. | all |
 | `cli.output.replacement-writes-the-whole-file` | A file replacement of `sok` writes the whole file and leaves no temporary file in the folder. | all |
 | `cli.output.replacement-in-a-missing-folder-is-refused` | A file replacement in a folder that does not exist fails with the path of the file and leaves nothing. | all |
+| `cli.output.replacement-write-failure-names-the-file` | A failed write of a file replacement fails with the path of the file and the reason of the system, and removes the new file. | all |
 | `cli.output.replacement-file-is-private` | The platform creates the new file of a file replacement of `sok` beside the file, with a unique name and mode 0600 on macOS and Linux, and a failure names the file; Windows does not implement it. | all |
 | `cli.output.bytes-as-lowercase-hexadecimal` | The hexadecimal text of bytes has two lowercase hexadecimal digits for each byte. | tauriv2, gpuikit only: the Go `sok` writes the text with `encoding/hex` of the standard library, and the Rust `sok` writes it with its own function |
 | `cli.output.json-file-is-refused-with-its-path` | A JSON file of the configuration directory that is missing or is not JSON is refused with its path. | all |

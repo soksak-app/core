@@ -43,7 +43,8 @@ fn replace_with(
 /// Changes path once with data.
 pub fn replace_file(path: &Path, data: &[u8]) -> Result<(), String> {
     replace_with(path, |file| {
-        file.write_all(data).map_err(|error| error.to_string())
+        file.write_all(data)
+            .map_err(|error| crate::files::file_error(path.display(), &error))
     })
 }
 

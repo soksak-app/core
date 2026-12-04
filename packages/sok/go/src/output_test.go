@@ -3,6 +3,7 @@ package sok
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -61,6 +62,32 @@ func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(folder, "missing")); !os.IsNotExist(err) {
 		t.Fatalf("replaceFile created the missing folder: %v", err)
+	}
+}
+
+// A write of a replacement that fails names the file and leaves no new file. The file size limit 0 of a process makes each write
+// of a file fail with EFBIG, so the test runs itself again in a shell that sets that limit and ignores SIGXFSZ, and that run
+// replaces the file that SOK_LIMITED_REPLACEMENT names.
+// contract: cli.output.replacement-write-failure-names-the-file
+func TestAFailedWriteOfAReplacementNamesTheFile(t *testing.T) {
+	if path, ok := os.LookupEnv("SOK_LIMITED_REPLACEMENT"); ok {
+		err := replaceFile(path, []byte("{}"))
+		if err == nil || err.Error() != path+": file too large" {
+			t.Fatalf("replaceFile with the size limit = %v; want %s: file too large", err, path)
+		}
+		return
+	}
+	folder := t.TempDir()
+	path := filepath.Join(folder, "state.json")
+	run := exec.Command("sh", "-c", `trap "" XFSZ; ulimit -f 0; exec "$0" "$@"`, os.Args[0], "-test.run", "^TestAFailedWriteOfAReplacementNamesTheFile$", "-test.v")
+	run.Env = append(os.Environ(), "SOK_LIMITED_REPLACEMENT="+path)
+	output, err := run.CombinedOutput()
+	if err != nil || !strings.Contains(string(output), "--- PASS: TestAFailedWriteOfAReplacementNamesTheFile") {
+		t.Fatalf("the run with the size limit ended with %v: %s", err, output)
+	}
+	entries, err := os.ReadDir(folder)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("folder holds %v, %v; want nothing", entries, err)
 	}
 }
 

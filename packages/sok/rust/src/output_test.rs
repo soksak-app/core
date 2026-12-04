@@ -52,6 +52,45 @@ fn a_replacement_in_a_missing_folder_is_refused() {
     assert!(!folder.path().join("missing").exists());
 }
 
+// A write of a replacement that fails names the file and leaves no new file. The file size limit 0 of a process makes each write
+// of a file fail with EFBIG, so the test runs itself again in a shell that sets that limit and ignores SIGXFSZ, and that run
+// replaces the file that SOK_LIMITED_REPLACEMENT names.
+// contract: cli.output.replacement-write-failure-names-the-file
+#[test]
+fn a_failed_write_of_a_replacement_names_the_file() {
+    if let Some(path) = std::env::var_os("SOK_LIMITED_REPLACEMENT") {
+        let path = Path::new(&path);
+        let error = replace_file(path, b"{}").expect_err("the size limit stops the write");
+        assert_eq!(error, format!("{}: file too large", path.display()));
+        return;
+    }
+    let folder = tempfile::tempdir().expect("temporary folder");
+    let path = folder.path().join("state.json");
+    let output = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(r#"trap "" XFSZ; ulimit -f 0; exec "$0" "$@""#)
+        .arg(std::env::current_exe().expect("the test executable"))
+        .args([
+            "--exact",
+            "output::tests::a_failed_write_of_a_replacement_names_the_file",
+        ])
+        .env("SOK_LIMITED_REPLACEMENT", &path)
+        .output()
+        .expect("run the test with the size limit");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && stdout.contains("test result: ok. 1 passed"),
+        "the run with the size limit ended with {}: {stdout} {}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let names: Vec<_> = std::fs::read_dir(folder.path())
+        .expect("folder")
+        .map(|entry| entry.expect("entry").file_name())
+        .collect();
+    assert_eq!(names, Vec::<std::ffi::OsString>::new());
+}
+
 // Bytes are written as two lowercase hexadecimal digits each.
 // contract: cli.output.bytes-as-lowercase-hexadecimal
 #[test]
