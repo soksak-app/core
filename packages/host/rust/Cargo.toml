@@ -55,6 +55,12 @@ name = "window_close_layout_test"
 harness = false
 required-features = ["host-test"]
 
+# The close of a surface that a sync removes runs the native layer, which runs only on the main thread, so this target runs its tests
+# on the main thread of its process with a real window; it answers --list and --exact as the harness does.
+[[test]]
+name = "surfaces_sync_close_test"
+harness = false
+
 # The reports of the memory pressure source belong to the main thread, so this target runs its tests on the main thread of its
 # process; it answers --list and --exact as the harness does.
 [[test]]

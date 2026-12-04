@@ -21,6 +21,16 @@ pub use implementation::*;
 #[path = "darwin/surface_drawing.rs"]
 pub mod surface_drawing;
 
+/// The window drawing of the surface tests on Linux, from the native test interface of the host tests.
+#[cfg(target_os = "linux")]
+#[path = "linux/surface_drawing.rs"]
+pub mod surface_drawing;
+
+/// The tests of the close of a surface that a sync removes on Linux (tests/surfaces_sync_close_test.rs).
+#[cfg(target_os = "linux")]
+#[path = "linux/surfaces_sync_close.rs"]
+pub mod surfaces_sync_close;
+
 /// The operating system key of the sidecar folders of the installation (docs/spec/installation.md).
 #[cfg(target_os = "macos")]
 #[path = "darwin/installation.rs"]
@@ -97,6 +107,14 @@ pub use main_thread_targets as view_binary;
 #[cfg(target_os = "linux")]
 pub use main_thread_targets as window_close_layout;
 
+/// The main-thread targets whose tests hold only on Linux, which hold no test on macOS.
+#[cfg(target_os = "macos")]
+#[path = "darwin/main_thread_targets.rs"]
+pub mod main_thread_targets;
+
+#[cfg(target_os = "macos")]
+pub use main_thread_targets as surfaces_sync_close;
+
 /// The child whose crash exception port the host test library services (tests/fatal_exception_test.rs,
 /// tests/fatal_signal_test.rs). Linux and Windows take it from their unsupported modules.
 #[cfg(target_os = "macos")]
@@ -123,3 +141,6 @@ pub use main_thread_targets as view_binary;
 
 #[cfg(windows)]
 pub use main_thread_targets as window_close_layout;
+
+#[cfg(windows)]
+pub use main_thread_targets as surfaces_sync_close;

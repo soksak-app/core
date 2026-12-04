@@ -1769,7 +1769,45 @@ fn apply_surfaces(
 
     // Only the page writes the surface list, so a surface that is not in the list is a removed surface.
     let alive: HashSet<String> = request.surfaces.iter().map(|s| s.id.clone()).collect();
-    let removed = removed_surfaces(surface_hosts, &alive)?;
+    close_removed_surfaces(
+        window,
+        context,
+        &alive,
+        removed_ids,
+        &mut |native| match native {
+            WindowNative::Document(handle) => platform.close_document(handle),
+            WindowNative::Image(handle) => platform.close_image(handle),
+            WindowNative::Surface(handle) => platform.close_surface(handle),
+        },
+    )?;
+
+    // Returns the actual position of each surface. The host fits the rectangles that the page declared to display
+    // pixels, so the difference between the two values is reported to the page.
+    targets
+        .into_iter()
+        .filter_map(|(handle, id, visible)| {
+            with_registered_surface(surface_hosts, &id, handle, |handle| {
+                surface_handle_placement(platform, handle, &id, visible, scale)
+            })
+            .transpose()
+        })
+        .collect()
+}
+
+/// Closes each surface of the window records `context` that the list `alive` of the page no longer holds, in the main-thread step
+/// of the sync: it ends the records of the surface, closes its document regions and image regions and then the surface through
+/// close_surface_natives, and forgets the composition of the surface. Each removed id is added to `removed_ids`, also before a
+/// failure. A failed close does not stop the closes of the others, and the failures are returned together. close closes one native
+/// object, as the close of a window passes it to close_window_surfaces.
+pub fn close_removed_surfaces(
+    window: &Window,
+    context: &crate::windows::WindowData,
+    alive: &HashSet<String>,
+    removed_ids: &mut HashSet<String>,
+    close: &mut dyn FnMut(WindowNative) -> Result<(), String>,
+) -> Result<(), String> {
+    let surface_hosts = &context.surface_hosts;
+    let removed = removed_surfaces(surface_hosts, alive)?;
     // A failed close does not stop the closes of the others.
     let mut close_failures = Vec::new();
     for (id, handle) in removed {
@@ -1788,20 +1826,16 @@ fn apply_surfaces(
             &context.documents,
             &context.images,
             &mut |native| match native {
-                WindowNative::Document(handle) => {
+                WindowNative::Document(_) | WindowNative::Image(_) => {
                     regions = true;
-                    platform.close_document(handle)
-                }
-                WindowNative::Image(handle) => {
-                    regions = true;
-                    platform.close_image(handle)
+                    close(native)
                 }
                 WindowNative::Surface(handle) => close_registered_surface(
                     &context.views.0,
                     surface_hosts,
                     &id,
                     handle,
-                    |handle| platform.close_surface(handle),
+                    |handle| close(WindowNative::Surface(handle)),
                 )
                 .map(|_| ()),
             },
@@ -1832,21 +1866,11 @@ fn apply_surfaces(
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&id);
     }
-    if !close_failures.is_empty() {
-        return Err(format!("surface close: {}", close_failures.join("; ")));
+    if close_failures.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("surface close: {}", close_failures.join("; ")))
     }
-
-    // Returns the actual position of each surface. The host fits the rectangles that the page declared to display
-    // pixels, so the difference between the two values is reported to the page.
-    targets
-        .into_iter()
-        .filter_map(|(handle, id, visible)| {
-            with_registered_surface(surface_hosts, &id, handle, |handle| {
-                surface_handle_placement(platform, handle, &id, visible, scale)
-            })
-            .transpose()
-        })
-        .collect()
 }
 
 /// Restores the title bar of a layout that ended without its presentation. A window that closed has no title bar to
