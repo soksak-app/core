@@ -14,11 +14,6 @@ use serde_json::{Map, Value, json};
 
 use crate::service::{Class, Level};
 
-unsafe extern "C" {
-    /// The monotonic clock of docs/spec/logging.md#event (`CLOCK_UPTIME_RAW` on macOS) in nanoseconds.
-    fn clock_gettime_nsec_np(clock: libc::clockid_t) -> u64;
-}
-
 pub const ROLE: &str = "rasterprobe";
 const CLASSES: [&str; 5] = ["lifecycle", "input", "call", "io", "frame"];
 const LEVELS: [&str; 6] = ["off", "error", "warn", "info", "debug", "trace"];
@@ -191,9 +186,7 @@ impl EventLog {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_micros() as u64;
-        // SAFETY: the call takes a clock id and returns its time.
-        let mono_ns = unsafe { clock_gettime_nsec_np(libc::CLOCK_UPTIME_RAW) };
-        (ts_us, mono_ns)
+        (ts_us, crate::platform::monotonic_ns())
     }
 
     fn line(

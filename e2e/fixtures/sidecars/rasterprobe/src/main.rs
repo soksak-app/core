@@ -4,7 +4,8 @@
 //     sok-rasterprobe --service-dir <dir> [--log-dir <dir>]   the service that the host starts (docs/spec/persistent-services.md)
 //     sok-rasterprobe --session <id>                           the child process of one session: it ends when its input ends
 mod events;
-mod iosurface;
+#[path = "platform/platform.rs"]
+mod platform;
 mod raster;
 mod server;
 mod service;

@@ -5,7 +5,7 @@
   "description": "Window check fixture: a persistent, versioned sidecar service with sessions that draws solid frames into the image region of its surface.",
   "license": "MIT",
   "repository": "https://github.com/soksak-app/core",
-  "os": ["darwin"],
+  "os": ["darwin", "linux"],
   "files": ["sidecar.json", "events.json", "bin"],
   "scripts": {
     "build": "cargo build --release --locked && metadata=$(cargo metadata --format-version 1 --no-deps --locked) && target=$(node -p 'JSON.parse(process.argv[1]).target_directory' \"$metadata\") && mkdir -p bin && cp \"$target/release/sok-rasterprobe\" bin/sok-rasterprobe"

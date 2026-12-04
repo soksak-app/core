@@ -1,6 +1,7 @@
 // The protocol state of the persistent service (docs/spec/persistent-services.md, docs/spec/sidecars.md#messages and #image-envelope,
 // docs/spec/native-surfaces.md#image-regions). It takes one line of one connection at a time and returns the lines to write; the
-// socket is the one of server.rs; the transfer images are IOSurfaces (iosurface.rs) and each session has one child process.
+// socket is the one of server.rs; the transfer images are those of the system (platform/<os>/transfer.rs) and each session has one
+// child process.
 //
 // Requests of the page, by `operation`:
 //   open {image?, color?, rows?, textSize?}  opens the session of the surface, which starts one child process, or reattaches to it;
@@ -27,13 +28,14 @@
 // The host reads the member `image` of every body that the service sends as an image envelope (docs/spec/sidecars.md#image-envelope),
 // so only a frame and a detach answer carry it.
 use std::collections::HashMap;
+use std::os::fd::RawFd;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Map, Value, json};
 
 use crate::events::EventLog;
-use crate::iosurface::Surface as Transfer;
+use crate::platform::Transfer;
 use crate::raster::{Grid, Rgb, Scene};
 
 /// The name of the sidecar in its events, `sidecar.rasterprobe.*`.
@@ -130,6 +132,10 @@ pub type Conn = u64;
 #[derive(Debug, PartialEq)]
 pub struct Out {
     pub conn: Conn,
+    /// The descriptor of the transfer image that travels with the line of a frame as SCM_RIGHTS data, on a system whose token
+    /// names no image (docs/spec/native-surfaces.md#image-frames-on-linux). The service owns it and keeps it open while the
+    /// line is written, which happens under the lock of the service.
+    pub descriptor: Option<RawFd>,
     pub line: Value,
 }
 
@@ -328,24 +334,6 @@ fn envelope(surface: &str, cids: &[String], body: Value) -> Value {
     Value::Object(line)
 }
 
-fn base64(bytes: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for chunk in bytes.chunks(3) {
-        let word = (u32::from(chunk[0]) << 16)
-            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
-            | u32::from(*chunk.get(2).unwrap_or(&0));
-        for index in 0..4 {
-            if index <= chunk.len() {
-                out.push(ALPHABET[(word >> (18 - 6 * index) & 63) as usize] as char);
-            } else {
-                out.push('=');
-            }
-        }
-    }
-    out
-}
-
 impl Service {
     pub fn new(identity: Identity, executable: PathBuf, log: EventLog) -> Service {
         Service {
@@ -415,6 +403,7 @@ impl Service {
         Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: json!({"operation": "error", "ok": false, "error": error}),
             }],
             close: true,
@@ -426,6 +415,7 @@ impl Service {
         let refused = |error: &str| Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: json!({"operation": "hello", "ok": false, "error": error}),
             }],
             close: true,
@@ -458,6 +448,7 @@ impl Service {
         Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: json!({"operation": "hello", "protocol": 1, "version": self.identity.version, "ok": true}),
             }],
             ..Handled::default()
@@ -578,6 +569,7 @@ impl Service {
         Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: reply("closed-owner", &request, result),
             }],
             ..Handled::default()
@@ -591,6 +583,7 @@ impl Service {
             return Handled {
                 out: vec![Out {
                     conn,
+                    descriptor: None,
                     line: reply("shutdown", &request, result),
                 }],
                 ..Handled::default()
@@ -600,6 +593,7 @@ impl Service {
         Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: reply("shutdown", &request, Ok(Map::new())),
             }],
             ..Handled::default()
@@ -639,6 +633,7 @@ impl Service {
         Handled {
             out: vec![Out {
                 conn,
+                descriptor: None,
                 line: reply("retained", &request, result),
             }],
             ..Handled::default()
@@ -714,7 +709,11 @@ impl Service {
             };
             self.surfaces.remove(&key);
             return Handled {
-                out: vec![Out { conn, line }],
+                out: vec![Out {
+                    conn,
+                    descriptor: None,
+                    line,
+                }],
                 ..Handled::default()
             };
         }
@@ -743,12 +742,14 @@ impl Service {
                 Ok(_) => {}
                 Err(error) => out.push(Out {
                     conn,
+                    descriptor: None,
                     line: envelope(&surface, &cids, json!({"error": error})),
                 }),
             }
         } else {
             out.push(Out {
                 conn,
+                descriptor: None,
                 line: envelope(
                     &surface,
                     &cids,
@@ -802,6 +803,7 @@ impl Service {
         let answer = |out: &mut Vec<Out>, body: Value| {
             out.push(Out {
                 conn,
+                descriptor: None,
                 line: envelope(&surface, cids, body),
             })
         };
@@ -972,6 +974,7 @@ impl Service {
             );
             out.push(Out {
                 conn,
+                descriptor: None,
                 line: envelope(
                     &key.1,
                     cids,
@@ -1024,6 +1027,7 @@ impl Service {
         let body = self.session_body(key, "session", created);
         out.push(Out {
             conn,
+            descriptor: None,
             line: envelope(&key.1, cids, body),
         });
         Ok(())
@@ -1047,6 +1051,7 @@ impl Service {
             let Some(fields) = value.as_object() else {
                 out.push(Out {
                     conn,
+                    descriptor: None,
                     line: envelope(
                         &key.1,
                         &[],
@@ -1134,6 +1139,7 @@ impl Service {
                 answer.extend(result);
                 out.push(Out {
                     conn,
+                    descriptor: None,
                     line: envelope(&key.1, &[], json!({"image": {"detached": answer}})),
                 });
                 if detached {
@@ -1178,6 +1184,7 @@ impl Service {
             other => {
                 out.push(Out {
                     conn,
+                    descriptor: None,
                     line: envelope(
                         &key.1,
                         &[],
@@ -1338,6 +1345,7 @@ impl Service {
                     crate::events::record("error", "frame", &error);
                     out.push(Out {
                         conn: state.attachment,
+                        descriptor: None,
                         line: envelope(&key.1, &[], json!({"event": "error", "error": error})),
                     });
                     return;
@@ -1357,6 +1365,7 @@ impl Service {
             image.dirty = false;
             out.push(Out {
                 conn: state.attachment,
+                descriptor: None,
                 line: envelope(&key.1, &[], json!({"event": "error", "error": error})),
             });
             return;
@@ -1374,7 +1383,7 @@ impl Service {
             "name": image.name,
             "generation": generation,
             "raster": config.raster,
-            "token": {"kind": "iosurface-global", "id": transfer.id(), "nonce": base64(&transfer.nonce())},
+            "token": transfer.token(),
             "width": config.width,
             "height": config.height,
             "scale": config.scale,
@@ -1402,10 +1411,12 @@ impl Service {
         let conn = state.attachment;
         out.push(Out {
             conn,
+            descriptor: transfer.descriptor(),
             line: envelope(&key.1, &[], json!({"image": frame})),
         });
         out.push(Out {
             conn,
+            descriptor: None,
             line: envelope(&key.1, &[], report.clone()),
         });
         self.event(
@@ -1417,18 +1428,5 @@ impl Service {
             &[],
             report,
         );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn base64_encodes_with_padding() {
-        assert_eq!(base64(b"f"), "Zg==");
-        assert_eq!(base64(b"fo"), "Zm8=");
-        assert_eq!(base64(b"foo"), "Zm9v");
-        assert_eq!(base64(&[0xff; 16]), "/////////////////////w==");
     }
 }

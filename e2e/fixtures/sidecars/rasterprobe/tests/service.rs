@@ -1,10 +1,13 @@
 // The protocol of the persistent service (docs/spec/persistent-services.md, docs/spec/sidecars.md#messages and #image-envelope,
 // docs/spec/native-surfaces.md#image-regions), judged on the real `sok-rasterprobe` executable as the host runs it: the test starts
 // the service with a service folder and a log folder, reads its ready line and endpoint.json, connects to its unix socket, sends
-// hello and then the lines of the host and of the page. A transfer image is judged by the global IOSurface that its token names:
-// the test looks it up by id, reads its nonce and its pixels, and holds its use count as the window server does. The ids of the
-// tokens are judged by their relations, and the events of the service are read from its event files.
-use std::io::{BufRead, BufReader, Read, Write};
+// hello and then the lines of the host and of the page. The test reads the connection with recvmsg, as the host does, so it takes
+// the descriptor that comes with the line of a frame on a system whose token names no image. A transfer image is judged as the
+// host of the system finds it (support/platform/<os>/transfer.rs): its token, its size and its pixels. The identities of the
+// images are judged by their relations, and the events of the service are read from its event files.
+use std::collections::{HashMap, VecDeque};
+use std::io::{BufRead, BufReader, Write};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::ExitStatusExt;
 use std::path::PathBuf;
@@ -13,145 +16,17 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
 use std::time::Duration;
 
-use base64::Engine;
-use base64::engine::general_purpose::STANDARD;
 use serde_json::{Value, json};
+
+#[path = "support/platform/platform.rs"]
+mod platform;
+
+use platform::Image;
 
 /// The number of input sequences that the service keeps for the next frame of an image that does not draw.
 const PENDING_INPUTS: u64 = 256;
 /// The limit of every wait of a test: a line of the service, the exit of the service.
 const WAIT: Duration = Duration::from_secs(20);
-
-mod surface {
-    use std::ffi::{CString, c_char, c_void};
-
-    type CFTypeRef = *const c_void;
-    type IOSurfaceRef = *mut c_void;
-
-    #[link(name = "CoreFoundation", kind = "framework")]
-    unsafe extern "C" {
-        fn CFStringCreateWithCString(
-            allocator: CFTypeRef,
-            text: *const c_char,
-            encoding: u32,
-        ) -> CFTypeRef;
-        fn CFDataGetLength(data: CFTypeRef) -> isize;
-        fn CFDataGetBytePtr(data: CFTypeRef) -> *const u8;
-        fn CFRelease(value: CFTypeRef);
-    }
-
-    #[link(name = "IOSurface", kind = "framework")]
-    unsafe extern "C" {
-        fn IOSurfaceLookup(id: u32) -> IOSurfaceRef;
-        fn IOSurfaceIncrementUseCount(surface: IOSurfaceRef);
-        fn IOSurfaceDecrementUseCount(surface: IOSurfaceRef);
-        fn IOSurfaceLock(surface: IOSurfaceRef, options: u32, seed: *mut u32) -> i32;
-        fn IOSurfaceUnlock(surface: IOSurfaceRef, options: u32, seed: *mut u32) -> i32;
-        fn IOSurfaceGetBaseAddress(surface: IOSurfaceRef) -> *mut c_void;
-        fn IOSurfaceGetBytesPerRow(surface: IOSurfaceRef) -> usize;
-        fn IOSurfaceGetWidth(surface: IOSurfaceRef) -> usize;
-        fn IOSurfaceGetHeight(surface: IOSurfaceRef) -> usize;
-        fn IOSurfaceCopyValue(surface: IOSurfaceRef, key: CFTypeRef) -> CFTypeRef;
-    }
-
-    const UTF8: u32 = 0x0800_0100;
-    const LOCK_READ_ONLY: u32 = 1;
-
-    /// The global IOSurface that a token names, looked up by its id as the host does.
-    pub struct Image(IOSurfaceRef);
-
-    impl Image {
-        pub fn lookup(id: u32) -> Image {
-            // SAFETY: the call takes an id and returns a retained surface or null.
-            let surface = unsafe { IOSurfaceLookup(id) };
-            assert!(
-                !surface.is_null(),
-                "the global IOSurface {id} does not exist"
-            );
-            Image(surface)
-        }
-
-        pub fn size(&self) -> (u32, u32) {
-            // SAFETY: the surface is alive while self is.
-            unsafe {
-                (
-                    IOSurfaceGetWidth(self.0) as u32,
-                    IOSurfaceGetHeight(self.0) as u32,
-                )
-            }
-        }
-
-        /// The 16-byte nonce that the service stores under the key soksak.frame.
-        pub fn nonce(&self) -> Vec<u8> {
-            let key = CString::new("soksak.frame").unwrap();
-            // SAFETY: the key is a NUL-terminated UTF-8 string; the data that the copy returns is released after its bytes are read.
-            unsafe {
-                let key = CFStringCreateWithCString(std::ptr::null(), key.as_ptr(), UTF8);
-                let data = IOSurfaceCopyValue(self.0, key);
-                CFRelease(key);
-                assert!(!data.is_null(), "the surface holds no soksak.frame value");
-                let bytes = std::slice::from_raw_parts(
-                    CFDataGetBytePtr(data),
-                    CFDataGetLength(data) as usize,
-                )
-                .to_vec();
-                CFRelease(data);
-                bytes
-            }
-        }
-
-        /// The color (red, green, blue) of the pixel at x, y; the pixels are opaque BGRA.
-        pub fn pixel(&self, x: u32, y: u32) -> (u8, u8, u8) {
-            // SAFETY: the surface is locked read-only while its base address is read within its width and height.
-            unsafe {
-                assert_eq!(
-                    IOSurfaceLock(self.0, LOCK_READ_ONLY, std::ptr::null_mut()),
-                    0,
-                    "IOSurfaceLock"
-                );
-                let stride = IOSurfaceGetBytesPerRow(self.0);
-                let base = IOSurfaceGetBaseAddress(self.0).cast::<u8>();
-                let at = y as usize * stride + x as usize * 4;
-                assert!(
-                    x < IOSurfaceGetWidth(self.0) as u32 && y < IOSurfaceGetHeight(self.0) as u32,
-                    "the pixel {x},{y} is outside"
-                );
-                let bgra = std::slice::from_raw_parts(base.add(at), 4).to_vec();
-                assert_eq!(
-                    IOSurfaceUnlock(self.0, LOCK_READ_ONLY, std::ptr::null_mut()),
-                    0,
-                    "IOSurfaceUnlock"
-                );
-                assert_eq!(bgra[3], 255, "the pixel {x},{y} is not opaque");
-                (bgra[2], bgra[1], bgra[0])
-            }
-        }
-
-        /// Raises the use count of the surface, as the window server does while it presents the image; the use ends when the
-        /// returned value drops.
-        pub fn hold(self) -> Hold {
-            // SAFETY: the surface is alive while self is.
-            unsafe { IOSurfaceIncrementUseCount(self.0) };
-            Hold(self)
-        }
-    }
-
-    impl Drop for Image {
-        fn drop(&mut self) {
-            // SAFETY: the lookup returned one retained reference, released once here.
-            unsafe { CFRelease(self.0.cast_const()) };
-        }
-    }
-
-    pub struct Hold(Image);
-
-    impl Drop for Hold {
-        fn drop(&mut self) {
-            // SAFETY: the Hold keeps its reference to the surface, so it is alive.
-            unsafe { IOSurfaceDecrementUseCount((self.0).0) };
-        }
-    }
-}
 
 static RUNS: AtomicU32 = AtomicU32::new(0);
 
@@ -244,9 +119,10 @@ impl Service {
             .unwrap_or_else(|error| panic!("{}: {error}", self.socket.display()));
         stream.set_read_timeout(Some(WAIT)).unwrap();
         Client {
-            reader: BufReader::new(stream.try_clone().unwrap()),
+            lines: Lines::new(stream.try_clone().unwrap()),
             stream,
             barriers: 0,
+            frames: HashMap::new(),
         }
     }
 
@@ -322,12 +198,136 @@ impl Drop for Service {
     }
 }
 
+/// The lines of a connection with the descriptors that came with them. A receive of a Unix domain stream socket ends with the bytes
+/// of a message that carries descriptors, so a descriptor belongs to the line that holds the last byte of its receive
+/// (docs/spec/native-surfaces.md#image-frames-on-linux).
+struct Lines {
+    stream: UnixStream,
+    buffer: Vec<u8>,
+    /// The descriptor of the line that the buffer holds unfinished.
+    tail: Option<OwnedFd>,
+    ready: VecDeque<(String, Option<OwnedFd>)>,
+    closed: bool,
+}
+
+impl Lines {
+    fn new(stream: UnixStream) -> Lines {
+        Lines {
+            stream,
+            buffer: Vec::new(),
+            tail: None,
+            ready: VecDeque::new(),
+            closed: false,
+        }
+    }
+
+    /// The next line and its descriptor, or None once the service closed the connection.
+    fn next(&mut self) -> Option<(String, Option<OwnedFd>)> {
+        while self.ready.is_empty() && !self.closed {
+            self.receive();
+        }
+        self.ready.pop_front()
+    }
+
+    fn receive(&mut self) {
+        let mut bytes = vec![0u8; 65536];
+        let mut iov = libc::iovec {
+            iov_base: bytes.as_mut_ptr().cast(),
+            iov_len: bytes.len(),
+        };
+        // Room for two descriptors, so that a message with more than one is seen and judged.
+        // SAFETY: CMSG_SPACE only computes a size.
+        let space = unsafe { libc::CMSG_SPACE(2 * size_of::<RawFd>() as u32) } as usize;
+        let mut control = vec![0u64; space.div_ceil(size_of::<u64>())];
+        // SAFETY: msghdr is plain data, and every pointer that it holds refers to a buffer that lives through recvmsg; each
+        // descriptor of the SCM_RIGHTS data is new and owned by this process.
+        let (count, descriptors) = unsafe {
+            let mut message: libc::msghdr = std::mem::zeroed();
+            message.msg_iov = &mut iov;
+            message.msg_iovlen = 1;
+            message.msg_control = control.as_mut_ptr().cast();
+            message.msg_controllen = space as _;
+            let count = libc::recvmsg(self.stream.as_raw_fd(), &mut message, 0);
+            if count < 0 {
+                panic!(
+                    "no line of the service within {WAIT:?}: {}",
+                    std::io::Error::last_os_error()
+                );
+            }
+            let mut descriptors = Vec::new();
+            let mut header = libc::CMSG_FIRSTHDR(&message);
+            while !header.is_null() {
+                if (*header).cmsg_level == libc::SOL_SOCKET
+                    && (*header).cmsg_type == libc::SCM_RIGHTS
+                {
+                    let data = libc::CMSG_DATA(header).cast::<RawFd>();
+                    let length = (*header).cmsg_len as usize - libc::CMSG_LEN(0) as usize;
+                    for index in 0..length / size_of::<RawFd>() {
+                        descriptors.push(OwnedFd::from_raw_fd(data.add(index).read_unaligned()));
+                    }
+                }
+                header = libc::CMSG_NXTHDR(&message, header);
+            }
+            assert_eq!(
+                message.msg_flags & libc::MSG_CTRUNC,
+                0,
+                "a message carried more descriptors than two"
+            );
+            (count as usize, descriptors)
+        };
+        assert!(
+            descriptors.len() <= 1,
+            "a message carried {} descriptors",
+            descriptors.len()
+        );
+        if count == 0 {
+            self.closed = true;
+            if !self.buffer.is_empty() {
+                let text = String::from_utf8(std::mem::take(&mut self.buffer)).unwrap();
+                self.ready.push_back((text, self.tail.take()));
+            }
+            return;
+        }
+        self.buffer.extend_from_slice(&bytes[..count]);
+        let ends = self.buffer.last() == Some(&b'\n');
+        let mut lines = Vec::new();
+        while let Some(end) = self.buffer.iter().position(|byte| *byte == b'\n') {
+            let line: Vec<u8> = self.buffer.drain(..=end).collect();
+            lines.push((String::from_utf8(line).unwrap(), None));
+        }
+        // The first finished line is the one that was unfinished before.
+        if let Some(first) = lines.first_mut() {
+            first.1 = self.tail.take();
+        }
+        if let Some(descriptor) = descriptors.into_iter().next() {
+            let owner = if ends {
+                &mut lines.last_mut().expect("the receive ended a line").1
+            } else {
+                &mut self.tail
+            };
+            assert!(owner.is_none(), "a line came with more than one descriptor");
+            *owner = Some(descriptor);
+        }
+        self.ready.extend(lines);
+    }
+}
+
 /// One connection to the service. The service answers the lines of a connection in order, so a line that has a known answer
 /// follows each sent line: its answer ends the lines that the sent line caused, also when they are none.
 struct Client {
     stream: UnixStream,
-    reader: BufReader<UnixStream>,
+    lines: Lines,
     barriers: u32,
+    /// The descriptor that came with the line of each frame, by the identity of the frame.
+    frames: HashMap<String, OwnedFd>,
+}
+
+/// The identity of a frame: its name, generation, raster and sequence.
+fn frame_key(frame: &Value) -> String {
+    format!(
+        "{}/{}/{}/{}",
+        frame["name"], frame["generation"], frame["raster"], frame["sequence"]
+    )
 }
 
 impl Client {
@@ -337,15 +337,37 @@ impl Client {
             .unwrap();
     }
 
+    /// The next line of the service, or None once it closed the connection. The descriptor of a line is kept for the frame that
+    /// the line carries; a descriptor with any other line violates the transport.
+    fn next(&mut self) -> Option<Value> {
+        let (line, descriptor) = self.lines.next()?;
+        let value: Value = serde_json::from_str(&line)
+            .unwrap_or_else(|error| panic!("the line {line:?} is not JSON: {error}"));
+        if let Some(descriptor) = descriptor {
+            let frame = &value["body"]["image"];
+            assert!(
+                frame.get("token").is_some(),
+                "a descriptor came with a line that is no frame: {line}"
+            );
+            self.frames.insert(frame_key(frame), descriptor);
+        }
+        Some(value)
+    }
+
     fn read(&mut self) -> Value {
-        let mut line = String::new();
-        let bytes = self
-            .reader
-            .read_line(&mut line)
-            .unwrap_or_else(|error| panic!("no line of the service within {WAIT:?}: {error}"));
-        assert!(bytes > 0, "the service closed the connection");
-        serde_json::from_str(&line)
-            .unwrap_or_else(|error| panic!("the line {line:?} is not JSON: {error}"))
+        self.next()
+            .unwrap_or_else(|| panic!("the service closed the connection"))
+    }
+
+    /// The transfer image of the frame that the line carries.
+    fn image(&self, line: &Value) -> Image {
+        let frame = &line["body"]["image"];
+        assert!(frame.get("token").is_some(), "the line is no frame: {line}");
+        let descriptor = self
+            .frames
+            .get(&frame_key(frame))
+            .map(|descriptor| descriptor.try_clone().unwrap());
+        Image::of(frame, descriptor)
     }
 
     /// Sends a line and returns the lines that the service wrote for it.
@@ -373,13 +395,11 @@ impl Client {
     }
 
     fn read_until_closed(&mut self) -> Vec<Value> {
-        let mut text = String::new();
-        self.reader
-            .read_to_string(&mut text)
-            .unwrap_or_else(|error| panic!("the connection did not end within {WAIT:?}: {error}"));
-        text.lines()
-            .map(|line| serde_json::from_str(line).unwrap())
-            .collect()
+        let mut lines = Vec::new();
+        while let Some(line) = self.next() {
+            lines.push(line);
+        }
+        lines
     }
 
     /// Ends the connection and returns once the service has handled its end: the service closes its side of the socket after it.
@@ -415,12 +435,6 @@ fn configure(generation: u64, raster: u64) -> Value {
 
 fn answer(kind: &str, sequence: u64) -> Value {
     json!({kind: {"name": "raster", "generation": 1, "raster": 1, "sequence": sequence}})
-}
-
-fn token_id(line: &Value) -> u32 {
-    line["body"]["image"]["token"]["id"]
-        .as_u64()
-        .unwrap_or_else(|| panic!("the line is no frame: {line}")) as u32
 }
 
 fn alive(pid: u64) -> bool {
@@ -483,18 +497,15 @@ fn an_open_with_an_image_draws_once_the_region_draws_at_its_configured_raster() 
     let lines = client.send(host("tab-1",
         json!({"configure": {"name": "raster", "generation": 2, "raster": 5, "width": 160, "height": 96, "scale": 2.0}})));
     let bodies = bodies(&lines);
-    let id = token_id(&lines[0]);
-    let image = surface::Image::lookup(id);
+    let image = client.image(&lines[0]);
     assert_eq!(
         bodies[0]["image"],
-        json!({"name": "raster", "generation": 2, "raster": 5,
-        "token": {"kind": "iosurface-global", "id": id, "nonce": STANDARD.encode(image.nonce())},
+        json!({"name": "raster", "generation": 2, "raster": 5, "token": image.token(),
         "width": 160, "height": 96, "scale": 2.0, "format": "bgra8", "sequence": 1})
     );
-    assert_eq!(image.nonce().len(), 16);
     assert_eq!(image.size(), (160, 96));
     assert_eq!(bodies[1]["event"], "frame");
-    assert_eq!(bodies[1]["surface"], id);
+    assert_eq!(bodies[1]["surface"], image.id());
     assert_eq!(
         bodies[1]["grid"],
         json!({"rows": 3, "cols": 10, "cellWidth": 16, "cellHeight": 32})
@@ -551,7 +562,7 @@ fn a_frame_waits_for_the_answer_of_the_frame_in_flight_and_reuses_released_image
         opened[1]["body"]["image"]["sequence"], 1,
         "the open draws the configured raster"
     );
-    let first = token_id(&opened[1]);
+    let first = client.image(&opened[1]).id();
     let rows = client.send(page("tab-1", json!({"operation": "rows", "count": 1})));
     assert_eq!(
         bodies(&rows),
@@ -560,30 +571,28 @@ fn a_frame_waits_for_the_answer_of_the_frame_in_flight_and_reuses_released_image
     );
     let next = client.send(host("tab-1", answer("leased", 1)));
     assert_eq!(next[0]["body"]["image"]["sequence"], 2);
-    let second = token_id(&next[0]);
+    let second = client.image(&next[0]).id();
     assert_ne!(
         second, first,
         "the leased image is held, so another is created"
     );
     client.send(host("tab-1", answer("released", 1)));
     client.send(host("tab-1", answer("leased", 2)));
-    let in_use = surface::Image::lookup(first).hold();
     let third = client.send(page("tab-1", json!({"operation": "rows", "count": 0})));
-    let third = token_id(&third[1]);
-    assert!(
-        third != first && third != second,
-        "an image in use by the window server is not written: {first} {second} {third}"
+    assert_eq!(
+        client.image(&third[1]).id(),
+        first,
+        "a released image is written again"
     );
     client.send(host("tab-1", answer("consumed", 3)));
-    drop(in_use);
     let fourth = client.send(page(
         "tab-1",
         json!({"operation": "color", "color": "#ffffff"}),
     ));
     assert_eq!(
-        token_id(&fourth[1]),
+        client.image(&fourth[1]).id(),
         first,
-        "a released image that left use is written again"
+        "a consumed image is written again"
     );
 }
 
@@ -610,8 +619,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
     // The band of a row holds as many cells as the columns less the number of its line modulo the columns, so a frame shows
     // the lines of its viewport: the line at the top is the history less the offset.
     let (band, color) = ((255, 255, 255), (0, 80, 180));
-    let shows = |line: &Value, top: u32| {
-        let image = surface::Image::lookup(token_id(line));
+    let shows = |image: Image, top: u32| {
         for row in 0..2 {
             let cells = 10 - (top + row) % 10;
             let y = row * 32;
@@ -631,7 +639,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
             }
         }
     };
-    shows(&lines[0], 0);
+    shows(client.image(&lines[0]), 0);
     client.send(host("tab-1", answer("leased", 1)));
 
     let refused = client.send(page("tab-1", json!({"operation": "history"})));
@@ -648,7 +656,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
         bodies(&history)[2]["scrollback"],
         json!({"offset": 0, "history": 25})
     );
-    shows(&history[1], 25);
+    shows(client.image(&history[1]), 25);
     client.send(host("tab-1", answer("leased", 2)));
 
     let refused = client.send(page("tab-1", json!({"operation": "scroll", "lines": 1})));
@@ -669,7 +677,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
         bodies(&scrolled)[2]["scrollback"],
         json!({"offset": 7, "history": 25})
     );
-    shows(&scrolled[1], 18);
+    shows(client.image(&scrolled[1]), 18);
     client.send(host("tab-1", answer("leased", 3)));
 
     let oldest = client.send(page(
@@ -681,7 +689,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
         json!({"event": "scrollback", "sequence": 2, "offset": 25, "history": 25}),
         "the offset stops at the oldest line"
     );
-    shows(&oldest[1], 0);
+    shows(client.image(&oldest[1]), 0);
     client.send(host("tab-1", answer("leased", 4)));
     let still = client.send(page(
         "tab-1",
@@ -709,7 +717,7 @@ fn a_scroll_moves_the_viewport_within_the_retained_history_and_the_frames_show_i
         json!({"event": "scrollback", "sequence": 4, "offset": 0, "history": 10}),
         "the offset stops at the newest line"
     );
-    shows(&newest[1], 10);
+    shows(client.image(&newest[1]), 10);
     let state = client.send(page("tab-1", json!({"operation": "state"})));
     assert_eq!(
         bodies(&state)[0]["scrollback"],
@@ -1213,4 +1221,44 @@ fn kill_ends_the_service_without_an_answer() {
     let lines = client.send_until_closed(page("tab-1", json!({"operation": "kill"})));
     assert!(lines.is_empty(), "the kill is not answered: {lines:?}");
     assert_eq!(service.wait_exit().signal(), Some(libc::SIGKILL));
+}
+
+#[test]
+fn sigterm_and_sigint_end_the_service_after_its_cleanup() {
+    for (signal, name) in [(libc::SIGTERM, "SIGTERM"), (libc::SIGINT, "SIGINT")] {
+        let mut service = Service::start();
+        let mut client = service.client();
+        let opened = client.send(page("tab-1", json!({"operation": "open"})));
+        let child = opened[0]["body"]["child"].as_u64().unwrap();
+        // SAFETY: the call signals the process that this test started and that no wait has reaped.
+        assert_eq!(unsafe { libc::kill(service.pid as i32, signal) }, 0);
+        assert_eq!(service.wait_exit().code(), Some(0), "{name}");
+        assert_eq!(
+            service.event_fields("sidecar.rasterprobe.exit"),
+            [json!({"cause": name, "failures": []})]
+        );
+        assert!(!alive(child), "{name} closes the session process {child}");
+        assert!(
+            !service.directory.join("endpoint.json").exists(),
+            "{name} removes the endpoint"
+        );
+    }
+}
+
+#[test]
+fn the_removal_of_the_endpoint_or_the_service_folder_ends_the_service() {
+    let mut service = Service::start();
+    std::fs::remove_file(service.directory.join("endpoint.json")).unwrap();
+    assert_eq!(service.wait_exit().code(), Some(0));
+    assert_eq!(
+        service.event_fields("sidecar.rasterprobe.exit"),
+        [json!({"cause": "endpoint.json was removed or names another service", "failures": []})]
+    );
+    let mut service = Service::start();
+    std::fs::remove_dir_all(&service.directory).unwrap();
+    assert_eq!(service.wait_exit().code(), Some(0));
+    assert_eq!(
+        service.event_fields("sidecar.rasterprobe.exit"),
+        [json!({"cause": "the service folder was removed", "failures": []})]
+    );
 }

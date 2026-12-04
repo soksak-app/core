@@ -1,7 +1,11 @@
-// The transfer images of the fixture: global IOSurfaces of BGRA pixels that carry their 16-byte nonce under the key soksak.frame
-// and declare the sRGB color space (docs/spec/sidecars.md#image-envelope, docs/spec/native-surfaces.md#image-regions). The host
-// looks a surface up by its global id and compares the nonce before it presents it.
+// The transfer images of the fixture on macOS: global IOSurfaces of BGRA pixels that carry their 16-byte nonce under the key
+// soksak.frame and declare the sRGB color space (docs/spec/sidecars.md#image-envelope, docs/spec/native-surfaces.md#image-regions).
+// The host looks a surface up by the global id of the token and compares the nonce before it presents it, so no descriptor travels
+// with the line of a frame.
 use std::ffi::{CString, c_char, c_void};
+use std::os::fd::RawFd;
+
+use serde_json::{Value, json};
 
 use crate::raster::{Scene, paint};
 
@@ -146,18 +150,26 @@ impl Surface {
         }
     }
 
-    pub fn id(&self) -> u32 {
-        self.id
+    /// The global id of the surface, which the frame event reports.
+    pub fn id(&self) -> u64 {
+        u64::from(self.id)
     }
 
-    pub fn nonce(&self) -> [u8; 16] {
-        self.nonce
+    /// The token of the image envelope: the global id and the nonce.
+    pub fn token(&self) -> Value {
+        json!({"kind": "iosurface-global", "id": self.id, "nonce": base64(&self.nonce)})
+    }
+
+    /// The descriptor that travels with the line of a frame: none, as the token names the surface.
+    pub fn descriptor(&self) -> Option<RawFd> {
+        None
     }
 
     pub fn size(&self) -> (u32, u32) {
         (self.width, self.height)
     }
 
+    /// Whether the window server presents the surface: its use count is raised while a layer shows it.
     pub fn in_use(&self) -> bool {
         // SAFETY: the surface is alive while self is.
         unsafe { IOSurfaceIsInUse(self.surface) != 0 }
@@ -194,5 +206,36 @@ impl Drop for Surface {
     fn drop(&mut self) {
         // SAFETY: the service holds one reference from IOSurfaceCreate, released once here.
         unsafe { CFRelease(self.surface.cast_const()) };
+    }
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in bytes.chunks(3) {
+        let word = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        for index in 0..4 {
+            if index <= chunk.len() {
+                out.push(ALPHABET[(word >> (18 - 6 * index) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_encodes_with_padding() {
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(&[0xff; 16]), "/////////////////////w==");
     }
 }

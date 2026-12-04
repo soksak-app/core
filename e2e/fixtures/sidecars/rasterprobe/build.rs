@@ -53,13 +53,17 @@ fn main() {
         identity.join("lib").display()
     );
     println!("cargo:rustc-link-lib=static=soksak-process-identity");
-    for framework in [
-        "ApplicationServices",
-        "CoreServices",
-        "Foundation",
-        "IOSurface",
-        "CoreFoundation",
-    ] {
-        println!("cargo:rustc-link-lib=framework={framework}");
+    // The macOS library calls LaunchServices and the transfer images are IOSurfaces; on Linux the library and the memfds of the
+    // transfer images need only the C library.
+    if std::env::var("CARGO_CFG_TARGET_OS").expect("cargo sets CARGO_CFG_TARGET_OS") == "macos" {
+        for framework in [
+            "ApplicationServices",
+            "CoreServices",
+            "Foundation",
+            "IOSurface",
+            "CoreFoundation",
+        ] {
+            println!("cargo:rustc-link-lib=framework={framework}");
+        }
     }
 }
