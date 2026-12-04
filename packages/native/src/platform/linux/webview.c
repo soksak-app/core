@@ -11,6 +11,7 @@
 #include "webview_dialogs.h"
 #include "webview_geometry.h"
 #include "webview_input.h"
+#include "webview_paint.h"
 #include "window_controls.h"
 #include "window_facts.h"
 #include "window_facts_linux.h"
@@ -63,6 +64,8 @@ static void setMainWebviewOnMain(void *context) {
         call->failure = strdup(drawn);
         return;
     }
+    // A region of the window that is drawn again, as under a shape that changes, shows the page in its place.
+    sp_webview_paint_install(main);
     // The file choosers and the downloads of the main web view go through the dialogs of its window.
     sp_webview_route_dialogs(main);
     // The main web view takes the input registration when it is set, so a press or a release into the main page answers after
@@ -433,6 +436,8 @@ static const char *createNative(nativeCall *call) {
         g_object_unref(view);
         return failure;
     }
+    // The rounded clip of the composition (sp_composition_add_view) applies first, and a region drawn again shows the page.
+    sp_webview_paint_install(view);
     // The show of a window shows its widgets one by one (main_sp_window_show), and a hidden view stays hidden through it.
     gtk_widget_set_no_show_all(GTK_WIDGET(view), TRUE);
     sp_composition_view_frame(view, call->x, call->y, call->width, call->height);

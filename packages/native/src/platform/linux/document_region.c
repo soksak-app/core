@@ -17,6 +17,7 @@
 
 #include "application_log.h"
 #include "webview_geometry.h"
+#include "webview_paint.h"
 
 // The script world of the host in a document.
 const char *const sp_document_world = "soksak-document";
@@ -580,6 +581,8 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     region->planeWidth = g_signal_connect(plane, "notify::width-request", G_CALLBACK(planeResized), region);
     region->planeHeight = g_signal_connect(plane, "notify::height-request", G_CALLBACK(planeResized), region);
     sp_document_blur_install(region);
+    // The blur draws the full web view first when it applies; otherwise a region drawn again shows the page in its place.
+    sp_webview_paint_install(view);
 
     // The region is hidden until the page places it as shown. A view draws the declared overlays of its composition in its own
     // document, so it stands in its surface host below the native plane, which the overlay mask cuts.
