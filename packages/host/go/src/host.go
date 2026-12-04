@@ -49,7 +49,7 @@ func removeAgentVariables() error {
 }
 
 // applicationVersion is the version that the endpoint announces.
-const applicationVersion = "0.0.68"
+const applicationVersion = "0.0.69"
 
 // system is the operating system implementation that Run selected.
 var system platform.Platform
