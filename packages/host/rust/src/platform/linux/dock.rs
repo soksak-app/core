@@ -45,13 +45,16 @@ pub fn preferred_language() -> Result<String, String> {
     Ok(tag)
 }
 
+/// A function that receives the address of a deep link of the desktop.
+type LinkReceiver = Box<dyn Fn(String)>;
+
 thread_local! {
     /// The function of the new window action, which the installation holds on the main thread, the thread on which the library
     /// delivers the action.
     static NEW_WINDOW: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
     /// The function that receives the address of each deep link of the desktop, which the installation holds on the main thread,
     /// the thread on which the library delivers the links.
-    static OPEN_LINK: RefCell<Option<Box<dyn Fn(String)>>> = const { RefCell::new(None) };
+    static OPEN_LINK: RefCell<Option<LinkReceiver>> = const { RefCell::new(None) };
 }
 
 /// Installs the launcher actions of the application identifier, whose new window action calls new_window on the main thread, and
@@ -60,7 +63,7 @@ thread_local! {
 pub fn install_menu(
     identifier: &str,
     new_window: Box<dyn Fn()>,
-    open_link: Box<dyn Fn(String)>,
+    open_link: LinkReceiver,
 ) -> Result<(), String> {
     let text = CString::new(identifier)
         .map_err(|_| "application identifier contains a NUL byte".to_string())?;

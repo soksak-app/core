@@ -186,9 +186,14 @@ fn arguments() -> &'static command_line::Arguments {
 /// arguments of the application: its configuration directory is config_dir. The arguments are set once per process.
 #[cfg(feature = "host-test")]
 pub fn set_arguments_for_tests(config_dir: &std::path::Path) {
+    // The diagnostic arguments exist only with the feature diagnostics, so each is named under that feature; a struct update
+    // would have no field to fill without it.
     let arguments = command_line::Arguments {
         config_dir: Some(config_dir.to_string_lossy().into_owned()),
-        ..command_line::Arguments::default()
+        #[cfg(feature = "diagnostics")]
+        registry_ca: None,
+        #[cfg(feature = "diagnostics")]
+        system_notifications: None,
     };
     if ARGUMENTS.set(arguments).is_err() {
         panic!("the application arguments of the test process are set once");
