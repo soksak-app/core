@@ -58,9 +58,16 @@ void sp_window_modal_hold_end(void *window);
 // may be NULL when the modal has left the window.
 bool sp_window_keyboard_after_modal(void *window, void *closing);
 
-// Installs the event function of GDK of the library once (gdk_event_handler_set), which the key wait and the end of the layout
-// transactions by a press or a key down (surface_layout_linux.h) share; no other code of the library installs one.
+// Installs the event function of GDK of the library once (gdk_event_handler_set), which the key wait, the end of the layout
+// transactions by a press or a key down (surface_layout_linux.h) and the watch of the input of a person (input_inject.c) share; no
+// other code of the library installs one.
 void sp_window_input_watch(void);
+
+// The number of the dispatch of event by the event function of the library, which counts from 1, when the event function
+// dispatches event now; 0 for any other event. An event that GDK read from the X server, or that sp_window_dispatch_event gave
+// after sp_window_input_watch, is dispatched there; an event that code of the process gives to gtk_main_do_event, such as a wheel
+// event that WebKitGTK did not handle and gives again as a copy, is not.
+unsigned long sp_window_event_dispatch(GdkEvent *event);
 
 // Gives event, which the caller made in the process, to the event function of GDK as GDK gives an event that it read from the X
 // server: to the event function of the library once sp_window_input_watch installed it, and otherwise to gtk_main_do_event, which

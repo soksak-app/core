@@ -602,13 +602,15 @@ static void heldDone(sp_input_done done, void *context, sp_input_result result, 
     held->why = NULL;
 }
 
-// The input of a person: a press, a move or a scroll that GDK read from the X server and gave a widget of the application, which
-// sp_input_virtual_deliver did not give. It ends every open synthetic gesture in its turn: each press is released on its target at
-// the point of its last press or drag, and the pointer keeps the message for the next drag or release of the button
-// (docs/spec/exposure.md#named-pointers). GTK emits the signal of one event on each widget that the event passes, so the event is
-// told once.
-static GdkEvent *lastPersonEvent;
-static guint32 lastPersonTime;
+// The input of a person: a press, a move or a scroll that GDK read from the X server and the event function of the library
+// dispatches to a widget of the application (sp_window_event_dispatch). It ends every open synthetic gesture in its turn: each
+// press is released on its target at the point of its last press or drag, and the pointer keeps the message for the next drag or
+// release of the button (docs/spec/exposure.md#named-pointers). GTK emits the signal of one event on each widget that the event
+// passes, so the event is told once by the number of its dispatch. An event that does not pass the event function is no new
+// action: WebKitGTK gives a wheel event that its page did not handle to gtk_main_do_event again as a copy, after the answer of the
+// web process (webkitWebViewBasePropagateWheelEvent of WebKitGTK 2.52), and the copy of an earlier scroll would otherwise end a
+// gesture that opened after that scroll.
+static unsigned long lastPersonDispatch;
 
 static void interruptGestures(GdkEvent *event) {
     if (!pointers) return;
@@ -660,11 +662,9 @@ static gboolean personInput(GSignalInvocationHint *hint, guint count, const GVal
     (void)data;
     if (sp_input_virtual_delivering() || count < 2) return TRUE;
     GdkEvent *event = g_value_get_boxed(&values[1]);
-    if (!event) return TRUE;
-    guint32 time = gdk_event_get_time(event);
-    if (event == lastPersonEvent && time == lastPersonTime) return TRUE;
-    lastPersonEvent = event;
-    lastPersonTime = time;
+    unsigned long dispatch = sp_window_event_dispatch(event);
+    if (dispatch == 0 || dispatch == lastPersonDispatch) return TRUE;
+    lastPersonDispatch = dispatch;
     interruptGestures(event);
     return TRUE;
 }
@@ -673,6 +673,8 @@ static void observePersonInput(void) {
     static bool observing;
     if (observing) return;
     observing = true;
+    // The input of a person is the input that the event function of the library dispatches.
+    sp_window_input_watch();
     g_type_class_unref(g_type_class_ref(GTK_TYPE_WIDGET));
     const char *signals[] = {"button-press-event", "motion-notify-event", "scroll-event"};
     for (size_t index = 0; index < G_N_ELEMENTS(signals); index++) {

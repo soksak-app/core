@@ -155,8 +155,7 @@ static void deliverPerson(GtkWindow *window, GdkEvent *event) {
 // keyboard move that waits for it after the release went on. The end of the transactions comes first, so the keys that a press releases and the press
 // itself go to the widgets under the committed layout. A key release and the second and third press events of a click end no
 // transaction: a key release continues the action of its key down, and GDK reports a GDK_BUTTON_PRESS before each of the others.
-static void keyboardEvent(GdkEvent *event, gpointer data) {
-    (void)data;
+static void dispatchEvent(GdkEvent *event) {
     if (event->type == GDK_KEY_PRESS || event->type == GDK_BUTTON_PRESS) sp_surface_layout_end_by_input();
     switch (event->type) {
     case GDK_KEY_PRESS:
@@ -198,6 +197,24 @@ static void keyboardEvent(GdkEvent *event, gpointer data) {
         if (window) pressEnded(window, true);
     }
 }
+
+// The event that the event function dispatches now and the number of that dispatch, which sp_window_event_dispatch answers. A
+// dispatch inside the dispatch of another event, such as in the main loop of a menu, keeps the outer one and restores it after.
+static GdkEvent *dispatching;
+static unsigned long dispatchNumber, dispatches;
+
+static void keyboardEvent(GdkEvent *event, gpointer data) {
+    (void)data;
+    GdkEvent *outerEvent = dispatching;
+    unsigned long outerNumber = dispatchNumber;
+    dispatching = event;
+    dispatchNumber = ++dispatches;
+    dispatchEvent(event);
+    dispatching = outerEvent;
+    dispatchNumber = outerNumber;
+}
+
+unsigned long sp_window_event_dispatch(GdkEvent *event) { return event && event == dispatching ? dispatchNumber : 0; }
 
 void sp_window_input_watch(void) {
     if (watching) return;

@@ -85,6 +85,7 @@ static void pagePresented(const char *failure, void *context) {
     eventWake();
 }
 static bool isTrue(void *flag) { return *(bool *)flag; }
+static bool isPositive(void *count) { return *(int *)count > 0; }
 
 static void pointerAt(int *x, int *y) {
     GdkSeat *seat = gdk_display_get_default_seat(gdk_display_get_default());
@@ -145,6 +146,37 @@ int main(int argc, char **argv) {
     free(error);
     check(inject(page, 50, 30, 3) == SP_INPUT_INTERRUPTED && strstr(lastReason, "move of a person"),
           "the next release of the pointer answers the interruption", lastReason);
+
+    // WebKitGTK gives a wheel event that its page did not handle, such as a scroll of a document that fits its window, to
+    // gtk_main_do_event again after the answer of the web process. That event is a copy of the scroll of the person and no new
+    // action, so it ends no gesture that a pointer opened after the scroll.
+    char *fits = inputPageEvaluate(page, "document.body.style.height = '100px';"
+        " return document.documentElement.scrollHeight <= innerHeight");
+    check(strcmp(fits, "true") == 0, "the document of the page fits its window", fits);
+    g_free(fits);
+    presented = false;
+    sp_surface_layout_after_view_presentation(page->view, pagePresented, &presented);
+    eventWait("the presentation update of the page", isTrue, &presented);
+    unhandledScrolls = 0;
+    int wheelsBefore = inputPageCount(page, "wheel");
+    error = person(page->window, "scroll", 100, 100);
+    check(error == NULL, "a scroll of the document that fits its window is dispatched", error);
+    free(error);
+    // The scroll of the person is freed after its dispatch, and the copy that WebKitGTK gives again may take its address. The
+    // check holds an event of the same size until the copy came, so the copy has another address, as it has whenever the process
+    // allocated between the two.
+    GdkEvent *held = gdk_event_new(GDK_SCROLL);
+    // The press opens its gesture in this turn, before the answer of the web process to the scroll arrives.
+    check(sp_input_pointer(page->window, 50, 30, 1, 0, 0, 0) == SP_INPUT_DELIVERED && sp_input_pointer_buttons("main") == 1,
+          "a press of the pointer main after the scroll opens its gesture", NULL);
+    wheels = (wheelWait){page, wheelsBefore + 1};
+    eventWait("the wheel event of the page", wheelOrUnhandled, &wheels);
+    eventWait("the return of the unhandled scroll", isPositive, &unhandledScrolls);
+    gdk_event_free(held);
+    check(inputPageCount(page, "wheel") == wheelsBefore + 1, "the page hears the scroll of the document that fits its window",
+          NULL);
+    check(sp_input_pointer_buttons("main") == 1, "the returned scroll leaves the gesture open", NULL);
+    check(inject(page, 50, 30, 3) == SP_INPUT_DELIVERED, "the release of the gesture is delivered", lastReason);
 
     int afterX, afterY;
     pointerAt(&afterX, &afterY);
