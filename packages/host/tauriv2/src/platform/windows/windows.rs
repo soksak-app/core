@@ -39,17 +39,17 @@ impl Platform for Windows {
         // The pointers stay valid after these copies drop: the web view holds its controller and core until it closes.
         let controller = webview.controller();
         let mut parent = HWND::default();
-        // SAFETY: the controller is valid and parent is valid for one write. A failure leaves the null pointer, which no window has.
-        let window = match unsafe { controller.ParentWindow(&mut parent) } {
-            Ok(()) => parent.0,
-            Err(_) => std::ptr::null_mut(),
-        };
-        // SAFETY: the controller is valid. A controller that closed has no core, and it answers the null pointer.
-        let core = unsafe { controller.CoreWebView2() };
+        // SAFETY: the controller is valid and parent is valid for one write.
+        unsafe { controller.ParentWindow(&mut parent) }.map_err(|error| {
+            port::Error::from(format!("the web view has no parent window: {error}"))
+        })?;
+        // SAFETY: the controller is valid. A controller that closed has no core and answers an error.
+        let core = unsafe { controller.CoreWebView2() }
+            .map_err(|error| port::Error::from(format!("the web view has no core: {error}")))?;
         Ok(PlatformWebview {
-            webview: core.map_or(std::ptr::null_mut(), |core| core.as_raw()),
+            webview: core.as_raw(),
             controller: controller.as_raw(),
-            window,
+            window: parent.0,
         })
     }
 
