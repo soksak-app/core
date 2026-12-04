@@ -14,6 +14,9 @@ type System interface {
 	MakeReadable(path string) error
 	// DeniedRead is the error of the system for a read that the permissions of a file refuse.
 	DeniedRead() error
+	// SokEnvironment is the whole environment of a sok that a test starts with the home folder home: the variables through which
+	// the sok finds its folders on this system, each in home, and those that the system needs to start a program.
+	SokEnvironment(home string) ([]string, error)
 }
 
 var current System

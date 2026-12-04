@@ -223,7 +223,10 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	// The reader is a process of the built sok, because the mode cannot stop a read of this process when it overrides the
 	// permissions.
 	reader.Args = append(reader.Args, "conversation", "read", "--agent", "claude-code", "--cwd", cwd)
-	reader.Env = []string{"HOME=" + h.home}
+	reader.Env, err = support.SokEnvironment(h.home)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var stdout, stderr bytes.Buffer
 	reader.Stdout, reader.Stderr = &stdout, &stderr
 	runErr := reader.Run()

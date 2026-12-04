@@ -63,6 +63,16 @@ func UnlockFile(file string) error {
 	return system.MakeReadable(file)
 }
 
+// SokEnvironment is the whole environment of a sok that a test starts with the home folder home, the variables that the sok needs
+// on this system to find its folders in home and to start.
+func SokEnvironment(home string) ([]string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	return system.SokEnvironment(home)
+}
+
 // DeniedReadReason is the reason that the sok gives for a read that the file refuses: the text of the error of the system with
 // a lowercase first letter, as a file error of the sok writes its reason (contract
 // cli.file.errors-name-the-path-and-the-reason).

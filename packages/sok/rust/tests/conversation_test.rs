@@ -30,7 +30,7 @@ fn run_reader(mut command: Command, home: &Path, args: &[&str]) -> (i32, String,
         .arg("read")
         .args(args)
         .env_clear()
-        .env("HOME", home)
+        .envs(system::sok_environment(home))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

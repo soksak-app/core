@@ -152,6 +152,23 @@ fn set_descriptor_access_list(
     Ok(())
 }
 
+/// The whole environment of a sok that a test starts with the home folder home: HOME, under which the sok finds the folders of
+/// the agents, AppData in home, under which it finds its configuration directory (docs/spec/cli.md#operating-systems), and the
+/// SystemRoot of the test process, which Windows needs to load the libraries of the system into a program.
+pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+    let root = std::env::var_os("SystemRoot")
+        .filter(|root| !root.is_empty())
+        .expect("%SystemRoot% of the test process is defined");
+    vec![
+        ("HOME", home.as_os_str().to_os_string()),
+        (
+            "AppData",
+            home.join("AppData").join("Roaming").into_os_string(),
+        ),
+        ("SystemRoot", root),
+    ]
+}
+
 /// The effective user id of this process, which Windows does not have.
 pub fn effective_user() -> u32 {
     panic!("the effective user id is not implemented on windows")

@@ -29,6 +29,12 @@ pub fn denied_read() -> std::io::Error {
     std::io::Error::from_raw_os_error(libc::EACCES)
 }
 
+/// The whole environment of a sok that a test starts with the home folder home: HOME, under which the sok finds its
+/// configuration directory and the folders of the agents.
+pub fn sok_environment(home: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+    vec![("HOME", home.as_os_str().to_os_string())]
+}
+
 /// The effective user id of this process.
 pub fn effective_user() -> u32 {
     // SAFETY: geteuid reads the effective uid and takes no arguments or memory.
