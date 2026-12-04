@@ -181,10 +181,6 @@ func (implementation) SelectDisplayBackend() error { return nil }
 // needs.
 func (implementation) CheckDisplay() error { return nil }
 
-func (implementation) ObserveActivity() error {
-	return unsupported("activity observers")
-}
-
 func (implementation) DockItems() (string, error) {
 	return "", unsupported("Dock menu")
 }

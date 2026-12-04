@@ -143,7 +143,7 @@ func (implementation) OnQuitRequest(quit func(senderPid int, sender string)) err
 		// default: DefWindowProcW sets no error that GetLastError reads, so its value is the whole answer and the error of Call holds nothing.
 		result, _, _ := procDefWindowProcW.Call(window, message, wParam, lParam)
 		return result
-	}), 0)
+	}), 0, 0)
 	if err != nil {
 		return fmt.Errorf("failed to register the quit request handler: %w", err)
 	}

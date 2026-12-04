@@ -63,12 +63,12 @@ var uiTasks = uiQueue{
 
 // createMessageWindow registers a window class of that name and creates a message-only window of it on this thread.
 func createMessageWindow(className string, proc uintptr) (uintptr, error) {
-	return createWindow(className, proc, hwndMessage)
+	return createWindow(className, proc, 0, hwndMessage)
 }
 
-// createWindow registers a window class of that name and creates a window of it on this thread with parent: HWND_MESSAGE for a
-// message-only window, or 0 for a hidden top-level window, which also receives the broadcasts of the system.
-func createWindow(className string, proc, parent uintptr) (uintptr, error) {
+// createWindow registers a window class of that name and creates a window of it on this thread with the extended style exStyle and
+// parent: HWND_MESSAGE for a message-only window, or 0 for a hidden top-level window, which also receives the broadcasts of the system.
+func createWindow(className string, proc, exStyle, parent uintptr) (uintptr, error) {
 	name, err := sys.UTF16PtrFromString(className)
 	if err != nil {
 		return 0, err
@@ -82,7 +82,7 @@ func createWindow(className string, proc, parent uintptr) (uintptr, error) {
 	if atom, _, err := procRegisterClassExW.Call(uintptr(unsafe.Pointer(&class))); atom == 0 {
 		return 0, fmt.Errorf("class: %w", err)
 	}
-	window, _, err := procCreateWindowExW.Call(0, uintptr(unsafe.Pointer(name)), 0, 0, 0, 0, 0, 0, parent, 0, instance, 0)
+	window, _, err := procCreateWindowExW.Call(exStyle, uintptr(unsafe.Pointer(name)), 0, 0, 0, 0, 0, 0, parent, 0, instance, 0)
 	if window == 0 {
 		return 0, fmt.Errorf("creation: %w", err)
 	}

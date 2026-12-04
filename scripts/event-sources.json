@@ -31,6 +31,13 @@
         "only": "^packages/(sok|workbench-mygo)/"
       },
       {
+        "call": "RecordNative",
+        "level": 0,
+        "event": 1,
+        "fields": 2,
+        "only": "^packages/host/go/src/platform/windows/"
+      },
+      {
         "call": "Trace",
         "fixed": "debug",
         "prefix": "workbench.trace.",
@@ -59,6 +66,13 @@
       }
     ],
     "rs": [
+      {
+        "call": "emit_native",
+        "level": 0,
+        "event": 1,
+        "fields": 2,
+        "only": "^packages/host/rust/src/platform/windows/"
+      },
       {
         "call": "emit",
         "level": 0,

@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/soksak-app/core/packages/host/go/src/platform"
 	"github.com/soksak-app/core/packages/host/go/src/routine"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -34,6 +35,7 @@ var startEndedOnce sync.Once
 
 func init() {
 	routine.Record = recordPanic
+	platform.RecordNative = recordNative
 }
 
 // NotifyStartBegan records that the start of the host began. A panic before the writer is attached waits for the writer only
@@ -416,6 +418,27 @@ func EmitHost(level Level, event string, fields map[string]any) {
 	}
 	// events: forwarded
 	storeEvent(level, "host", event, event, nil, text, produced)
+}
+
+// recordNative stores an event of the layer `native` that the platform code of a system without a native library records in
+// the host event log (platform.RecordNative, docs/spec/logging.md#writers). It passes the gate of the class that the catalog
+// declares for the name, as the native ring passes it. A name outside `native.` and fields that cannot be serialized are reported
+// on the standard error and nothing is stored.
+func recordNative(level, event string, fields map[string]any) {
+	if !strings.HasPrefix(event, "native.") {
+		fmt.Fprintf(os.Stderr, "event writer: the native event %q does not start with native.\n", event)
+		return
+	}
+	if class, declared := sok.EventClassOf(event); declared && !sok.PassesEveryGate(event) && !GateEvent(class, Level(level)) {
+		return
+	}
+	text, produced, err := sok.BoundedMarshal(fields, EventFieldsLimitBytes)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "event writer: the fields of %s cannot be serialized: %v\n", event, err)
+		return
+	}
+	// events: forwarded
+	storeEvent(Level(level), "native", event, event, nil, text, produced)
 }
 
 // EmitHostCids stores an event of the layer `host` like EmitHost, with the correlation identifiers of the inputs it belongs to
