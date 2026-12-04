@@ -23,6 +23,7 @@
 - F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
 - F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
 - F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
+- F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.
 - F1798-90-3-1: Tauri application이 Linux처럼 Windows에서 스스로 활성화하지 않고 launch한다. 다른 application을 무시하는 활성화는 Windows를 이름하는 오류로 거부한다.
 - F1798-92: `scripts/check-unsupported-items.mjs`가 platform이 미구현으로 답하는데 그것을 만드는 열린 checklist 항목이 없는 연산과, system을 이름하지 않는 공용 코드의 답을 나열한다. Windows 연산은 F1798-90의 항목으로 등재했고, Windows 답은 Windows를 이름하며, 새 창 녹화와 input reference는 Windows platform이 직접 답하므로 공용 코드가 대신 답하지 않는다.
 - F1798-90-2-7: Windows에서 Go와 Rust host의 event log가 시작한다. 그곳에서 어떤 라이브러리도 채우지 않는 native ring은 아무것도 돌려주지 않고 손실을 보고하지 않으며, boot 식별자와 policy는 다른 system처럼 검사된다.
