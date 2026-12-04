@@ -17,7 +17,7 @@ func unsupported(name string) error {
 }
 
 // unreachable fails in an operation that has no error result. Such an operation takes an object that only an operation of this
-// file makes (a web view, a document, an image, a surface host or a shape), and that operation returns the not implemented error,
+// file makes (a web view, a document, a surface host or a shape), and that operation returns the not implemented error,
 // so this operation is not called. If it is called, that contract is broken, so it stops with an error that names the operation.
 func unreachable(name string) {
 	panic(unsupported(name))
@@ -150,62 +150,8 @@ func (implementation) WaitProcessExit(int) error {
 	return unsupported("process exit wait")
 }
 
-func (implementation) CreateImage(unsafe.Pointer, string, func(string), func(uint64, uint64, int)) (unsafe.Pointer, error) {
-	return nil, unsupported("image view")
-}
-
-func (implementation) PlaceImage(unsafe.Pointer, float64, float64, float64, float64, bool) {
-	unreachable("image placement")
-}
-
-func (implementation) SurfacePlacedImage(unsafe.Pointer) bool {
-	unreachable("image surface placement")
-	return false
-}
-
-func (implementation) RasterImage(unsafe.Pointer) (int, int, float64, bool) {
-	unreachable("image raster geometry")
-	return 0, 0, 0, false
-}
-
-func (implementation) PresentImage(unsafe.Pointer, uint32, [16]byte, float64, float64, float64, uint64, uint64, int) error {
-	return unsupported("image presentation")
-}
-
-func (implementation) FocusImage(unsafe.Pointer) {
-	unreachable("image focus")
-}
-
-func (implementation) CaretImage(unsafe.Pointer, float64, float64, float64, float64) {
-	unreachable("image caret")
-}
-
-func (implementation) TextImage(unsafe.Pointer, string) {
-	unreachable("image text")
-}
-
-func (implementation) SetImageBackground(unsafe.Pointer, bool) {
-	unreachable("image background")
-}
-
-func (implementation) FactsImage(unsafe.Pointer) (string, error) {
-	return "", unsupported("image facts")
-}
-
-func (implementation) CloseImage(unsafe.Pointer) {
-	unreachable("image removal")
-}
-
-func (implementation) WantImageFrame(unsafe.Pointer) error {
-	return unsupported("image frame request")
-}
-
 func (implementation) SampleThreads(string) error {
 	return unsupported("thread sampling")
-}
-
-func (implementation) InjectText(platform.Window, int, string, int, int, int, int) (platform.PointerResult, error) {
-	return platform.PointerRejected, unsupported("text input")
 }
 
 // directoryIdentityForm names the absence of an identity: no Linux function of this module gives one.

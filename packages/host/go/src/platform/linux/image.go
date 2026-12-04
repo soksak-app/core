@@ -1,0 +1,145 @@
+//go:build linux
+
+package linux
+
+// The image regions of the surface hosts through the image functions of the native library (host_api_image.h). Each function
+// runs its native call on the main thread through hostRunOnMain, and the library gives the events of a region to the host
+// callback image_changed with the context that imageCreate took (callback_handlers.go).
+//
+// The token of a frame on Linux is the descriptor of a sealed memfd, which the token id of a presentation holds and the caller
+// keeps; a memfd token has no nonce (docs/spec/native-surfaces.md#image-frames-on-linux). Linux has no lease mode, so a region
+// with a receiver of released frames is refused.
+
+import (
+	"errors"
+	"unsafe"
+
+	handles "github.com/soksak-app/core/packages/host/go/src/callback"
+)
+
+var (
+	imageCreate               func(surface unsafe.Pointer, name string, context, lease uintptr) unsafe.Pointer
+	mainSpRegionPlace         func(region unsafe.Pointer, left, top, right, bottom float64, visible bool)
+	mainSpRegionRaster        func(region unsafe.Pointer, out *float64) bool
+	mainSpRegionSurfacePlaced func(region unsafe.Pointer) bool
+	mainSpRegionBackground    func(region unsafe.Pointer, enabled bool)
+	mainSpRegionWantFrame     func(region unsafe.Pointer)
+	mainSpRegionFacts         func(region unsafe.Pointer) *byte
+	mainSpRegionPresent       func(region unsafe.Pointer, tokenID uint32, nonce *byte, width, height, scale float64, generation, raster uint64, sequence int32) bool
+	mainSpRegionLastError     func(region unsafe.Pointer) *byte
+	mainSpRegionFocus         func(region unsafe.Pointer)
+	mainSpRegionCaret         func(region unsafe.Pointer, x, y, w, h float64)
+	mainSpRegionText          func(region unsafe.Pointer, utf8 string)
+	mainSpRegionClose         func(region unsafe.Pointer)
+)
+
+func init() {
+	bind("imageCreate", &imageCreate)
+	bind("main_sp_region_place", &mainSpRegionPlace)
+	bind("main_sp_region_raster", &mainSpRegionRaster)
+	bind("main_sp_region_surface_placed", &mainSpRegionSurfacePlaced)
+	bind("main_sp_region_background", &mainSpRegionBackground)
+	bind("main_sp_region_want_frame", &mainSpRegionWantFrame)
+	bind("main_sp_region_facts", &mainSpRegionFacts)
+	bind("main_sp_region_present", &mainSpRegionPresent)
+	bind("main_sp_region_last_error", &mainSpRegionLastError)
+	bind("main_sp_region_focus", &mainSpRegionFocus)
+	bind("main_sp_region_caret", &mainSpRegionCaret)
+	bind("main_sp_region_text", &mainSpRegionText)
+	bind("main_sp_region_close", &mainSpRegionClose)
+}
+
+// images are the event receiver handles of each open region. They are read and changed only in main-thread steps.
+var images = map[unsafe.Pointer]handles.Handle{}
+
+// imageChanged is the callback image_changed: it gives the event of a region to its receiver.
+func imageChanged(context uintptr, json *byte) {
+	changed := handles.Handle(context).Value().(func(string))
+	changed(goString(json))
+}
+
+// CreateImage creates a hidden region named name in the surface host surface.
+func (implementation) CreateImage(surface unsafe.Pointer, name string, changed func(event string),
+	released func(generation, raster uint64, sequence int)) (unsafe.Pointer, error) {
+	if released != nil {
+		return nil, errors.New("image lease mode is not implemented on linux")
+	}
+	if err := withoutNul("image region: the name", name); err != nil {
+		return nil, err
+	}
+	receiver := handles.NewHandle(changed)
+	image := imageCreate(surface, name, uintptr(receiver), 0)
+	if image == nil {
+		receiver.Delete()
+		return nil, errors.New("cannot create an image region in this surface")
+	}
+	images[image] = receiver
+	return image, nil
+}
+
+func (implementation) PlaceImage(image unsafe.Pointer, left, top, right, bottom float64, visible bool) {
+	mainSpRegionPlace(image, left, top, right, bottom, visible)
+}
+
+func (implementation) RasterImage(image unsafe.Pointer) (int, int, float64, bool) {
+	var out [3]float64
+	ok := mainSpRegionRaster(image, &out[0])
+	return int(out[0]), int(out[1]), out[2], ok
+}
+
+func (implementation) SurfacePlacedImage(image unsafe.Pointer) bool {
+	return mainSpRegionSurfacePlaced(image)
+}
+
+// PresentImage presents the sealed memfd tokenID; a memfd token has no nonce, so none is passed. The error is the reason of a
+// refusal.
+func (implementation) PresentImage(image unsafe.Pointer, tokenID uint32, _ [16]byte, width, height, scale float64,
+	generation, raster uint64, sequence int) error {
+	if mainSpRegionPresent(image, tokenID, nil, width, height, scale, generation, raster, int32(sequence)) {
+		return nil
+	}
+	reason := mainSpRegionLastError(image)
+	if reason == nil {
+		return errors.New("image presentation rejected without a native reason")
+	}
+	return errors.New(ownedText(reason))
+}
+
+func (implementation) FocusImage(image unsafe.Pointer) {
+	mainSpRegionFocus(image)
+}
+
+func (implementation) CaretImage(image unsafe.Pointer, x, y, w, h float64) {
+	mainSpRegionCaret(image, x, y, w, h)
+}
+
+// TextImage gives the text of the region to its input method. The caller rejects a text that holds a NUL character.
+func (implementation) TextImage(image unsafe.Pointer, utf8 string) {
+	mainSpRegionText(image, utf8)
+}
+
+func (implementation) SetImageBackground(image unsafe.Pointer, enabled bool) {
+	mainSpRegionBackground(image, enabled)
+}
+
+func (implementation) FactsImage(image unsafe.Pointer) (string, error) {
+	json := mainSpRegionFacts(image)
+	if json == nil {
+		return "", errors.New("image facts are unavailable")
+	}
+	return ownedText(json), nil
+}
+
+// CloseImage removes the region; its receiver is released after the library calls no more event of it.
+func (implementation) CloseImage(image unsafe.Pointer) {
+	mainSpRegionClose(image)
+	if receiver, ok := images[image]; ok {
+		receiver.Delete()
+		delete(images, image)
+	}
+}
+
+func (implementation) WantImageFrame(image unsafe.Pointer) error {
+	mainSpRegionWantFrame(image)
+	return nil
+}

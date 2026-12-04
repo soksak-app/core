@@ -144,3 +144,22 @@ func TestARefusedKeyCarriesTheReasonOfTheLibrary(t *testing.T) {
 		t.Fatalf("the delivered key answered %v, %q, %v, want PointerDelivered without a reason", result, reason, err)
 	}
 }
+
+// A step of a composition answers the result of the library. sp_input_text answers no reason, so the library writes the reason
+// of a refusal to the application log.
+// contract: endpoint.input.rejection-reason
+func TestARefusedCompositionStepAnswersTheRefusalOfTheLibrary(t *testing.T) {
+	saved := mainSpInputText
+	t.Cleanup(func() { mainSpInputText = saved })
+	for answer, want := range map[int32]platform.PointerResult{
+		spInputDelivered: platform.PointerDelivered,
+		spInputInactive:  platform.PointerInactive,
+		spInputRejected:  platform.PointerRejected,
+	} {
+		mainSpInputText = func(uintptr, int32, *byte, int64, int64, int64, int64) int32 { return answer }
+		result, err := (implementation{}).InjectText(1, spInputTextUnmark, "", 0, 0, -1, 0)
+		if err != nil || result != want {
+			t.Fatalf("the library answer %d gave %v, %v, want %v", answer, result, err, want)
+		}
+	}
+}

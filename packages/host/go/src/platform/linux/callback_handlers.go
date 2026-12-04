@@ -31,7 +31,7 @@ var callbacks = []callback{
 	{"file_dropped", fileDropped},
 	{"file_drop_released", fileDropReleased},
 	{"image_released", func(uintptr, uint64, uint64, int32) { abortArrival("image_released") }},
-	{"image_changed", func(uintptr, *byte) { abortArrival("image_changed") }},
+	{"image_changed", imageChanged},
 	{"native_start_page_ready", startPageReady},
 	{"native_layout_ready", layoutReady},
 	{"native_presentation_done", presentationDone},

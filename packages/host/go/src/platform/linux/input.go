@@ -57,6 +57,7 @@ var (
 	mainSpInputVirtualEnd func(reason string)
 	surfaceWatchMouse     func(window, owner uintptr) uintptr
 	surfaceUnwatchMouse   func(monitor uintptr)
+	mainSpInputText       func(window uintptr, phase int32, text *byte, selectionStart, selectionLength, replacementStart, replacementLength int64) int32
 )
 
 // watchers are the input handles of each monitor. They are read and changed only in main-thread steps, which also run the
@@ -104,6 +105,7 @@ func init() {
 	bind("main_sp_input_virtual_end", &mainSpInputVirtualEnd)
 	bind("surfaceWatchMouse", &surfaceWatchMouse)
 	bind("surfaceUnwatchMouse", &surfaceUnwatchMouse)
+	bind("main_sp_input_text", &mainSpInputText)
 }
 
 // withoutNul returns the error of a text that holds a NUL character, which a C text cannot carry.
@@ -269,4 +271,42 @@ func (implementation) VirtualKeyEnd(reason string) error {
 	}
 	mainSpInputVirtualEnd(reason)
 	return nil
+}
+
+// spInputTextUnmark is SP_INPUT_TEXT_UNMARK of sp_input_text_phase (input_inject.h), the step that takes no text.
+const spInputTextUnmark = 2
+
+// InjectText gives one step of a composition to the focus of window: an image region or a web view (input_inject.h
+// sp_input_text). The answer carries no reason: the library writes the reason of a refusal to the application log.
+func (implementation) InjectText(window platform.Window, phase int, text string, selectionStart, selectionLength, replacementStart,
+	replacementLength int) (platform.PointerResult, error) {
+	var typed *byte
+	if phase != spInputTextUnmark {
+		if err := withoutNul("text input: the text", text); err != nil {
+			return platform.PointerRejected, err
+		}
+		typed = strdup(text)
+		if typed == nil {
+			return platform.PointerRejected, errors.New("text input: no memory for the copy of the text")
+		}
+		defer free(unsafe.Pointer(typed))
+	}
+	result := mainSpInputText(uintptr(window), int32(phase), typed, int64(selectionStart), int64(selectionLength),
+		int64(replacementStart), int64(replacementLength))
+	return textDelivery(result), nil
+}
+
+// textDelivery is the delivery of a result of sp_input_text. An unknown result is a contract violation of the library, which
+// stops and names the violation.
+func textDelivery(result int32) platform.PointerResult {
+	switch result {
+	case spInputDelivered:
+		return platform.PointerDelivered
+	case spInputInactive:
+		return platform.PointerInactive
+	case spInputRejected:
+		return platform.PointerRejected
+	default:
+		panic(fmt.Sprintf("sp_input_text answered the unknown result %d", result))
+	}
 }

@@ -1374,6 +1374,10 @@ func (s *Surfaces) caretImage(viewID uint64, req ImageRequest, x, y, w, h float6
 }
 
 func (s *Surfaces) textImage(viewID uint64, req ImageRequest, text string) error {
+	// The native library takes a NUL-terminated text, which cannot carry a NUL character.
+	if strings.IndexByte(text, 0) >= 0 {
+		return errors.New("the text of an image region holds a NUL character")
+	}
 	return s.withImage(viewID, req, func(handle unsafe.Pointer) error {
 		system.TextImage(handle, text)
 		return nil
