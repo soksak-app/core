@@ -3,11 +3,15 @@
 package linux
 
 // The file drop of the main web view, the keyboard of the workbench, the surface hosts in the window composition of the main
-// web view and the native web views of the host, the modal web views (host_api_webview.h).
+// web view and the native web views of the host, the modal web views (host_api_webview.h), and the observation of the end of the
+// web process of a web view (webview_process_end.h).
 
 import (
 	"errors"
+	"sync"
 	"unsafe"
+
+	"github.com/ebitengine/purego"
 
 	handles "github.com/soksak-app/core/packages/host/go/src/callback"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
@@ -39,6 +43,7 @@ var (
 	mainWebviewSetSurfaceOverlays  func(view unsafe.Pointer, values *float64, count uint64)
 	modalAligned                   func(window uintptr, x, y, width, height float64, out *float64)
 	mainSpWebviewCollectGarbage    func(view unsafe.Pointer) bool
+	mainSpWebviewObserveProcessEnd func(view, ended, release, context uintptr) bool
 
 	nativeWebviewCreate     func(window uintptr, identifier uint64, name, script string, x, y, width, height float64, hidden, transparent bool) unsafe.Pointer
 	nativeWebviewNavigate   func(view unsafe.Pointer, url string) bool
@@ -75,6 +80,7 @@ func init() {
 	bind("main_webviewSetSurfaceAlpha", &mainWebviewSetSurfaceAlpha)
 	bind("main_webviewSetSurfaceOverlays", &mainWebviewSetSurfaceOverlays)
 	bind("main_sp_webview_collect_garbage", &mainSpWebviewCollectGarbage)
+	bind("main_sp_webview_observe_process_end", &mainSpWebviewObserveProcessEnd)
 	bind("nativeWebviewCreate", &nativeWebviewCreate)
 	bind("nativeWebviewNavigate", &nativeWebviewNavigate)
 	bind("nativeWebviewBounds", &nativeWebviewBounds)
@@ -251,6 +257,35 @@ func (implementation) AlignRect(window platform.Window, at platform.Rect) (platf
 func (implementation) CollectGarbage(view unsafe.Pointer) error {
 	if !mainSpWebviewCollectGarbage(view) {
 		return errors.New("the JavaScript garbage collection request is refused: the application log states the reason")
+	}
+	return nil
+}
+
+// The C functions of the process end observation, which purego makes once: the library calls processEnded with the context and
+// the reason of each end, and processEndReleased once when the observation ends with the web view.
+var processEndCallbacks = sync.OnceValues(func() (uintptr, uintptr) {
+	return purego.NewCallback(processEnded), purego.NewCallback(processEndReleased)
+})
+
+// processEnded gives the reason of an end of the web process to the receiver of the context.
+func processEnded(context uintptr, reason *byte) {
+	handles.Handle(context).Value().(func(string))(goString(reason))
+}
+
+// processEndReleased deletes the receiver of the context.
+func processEndReleased(context uintptr) {
+	handles.Handle(context).Delete()
+}
+
+// ObserveWebviewProcessEnd calls ended with the reason each time the web process of the WebKitWebView webview ends
+// (webview_process_end.h), on the thread of the default main context. The observation ends with the web view, and the library then
+// releases ended. A framework adapter observes each web view that it creates, because no framework on Linux reports the end.
+func ObserveWebviewProcessEnd(webview unsafe.Pointer, ended func(reason string)) error {
+	endedCallback, releaseCallback := processEndCallbacks()
+	handle := handles.NewHandle(ended)
+	if !mainSpWebviewObserveProcessEnd(uintptr(webview), endedCallback, releaseCallback, uintptr(handle)) {
+		handle.Delete()
+		return errors.New("the end of the web process cannot be observed: the view is no web view")
 	}
 	return nil
 }

@@ -801,6 +801,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   framework_webview_test \
   webview_page_focus_test \
   webview_collect_garbage_test \
+  webview_process_end_test \
   webview_dialogs_test \
   surface_keyboard_test \
   host_api_shapes_test \

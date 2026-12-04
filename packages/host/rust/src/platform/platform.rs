@@ -164,6 +164,11 @@ pub use windows::keep_front_on_show;
 #[cfg(target_os = "linux")]
 pub use linux::check_display;
 
+// The framework adapter observes the end of the web process of each web view that it creates, because no framework on Linux
+// reports it (docs/spec/hosts.md#linux-state).
+#[cfg(target_os = "linux")]
+pub use linux::observe_web_process_end;
+
 #[cfg(any(windows, test))]
 #[path = "windows/devtools_input.rs"]
 mod devtools_input;

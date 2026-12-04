@@ -86,8 +86,9 @@ impl Platform for Linux {
             .map_err(crate::framework::error)
     }
 
-    /// Tauri offers the end of a page process only on macOS and iOS, so a plugin connects the signal `web-process-terminated` of
-    /// each web view. Every reason ends the page of the web view: a crash, the memory limit and a termination by the API.
+    /// Tauri offers the end of a page process only on macOS and iOS, so a plugin observes the end of the web process of each web
+    /// view through the native library. Every reason ends the page of the web view: a crash, the memory limit and a termination by
+    /// the API.
     fn watch_page_process_end(
         &self,
         builder: tauri::Builder<tauri::Wry>,
@@ -125,7 +126,8 @@ impl Platform for Linux {
     }
 }
 
-/// The plugin that watches the end of the page process of every web view. ended receives a web view whose page ended.
+/// The plugin that watches the end of the page process of every web view through the observation of the host library
+/// (`soksak_host::platform::observe_web_process_end`). ended receives a web view whose page ended.
 fn page_process_plugin(ended: PageProcessEnd) -> tauri::plugin::TauriPlugin<tauri::Wry> {
     let ended = Arc::new(ended);
     tauri::plugin::Builder::<tauri::Wry>::new("web-view-process")
@@ -133,14 +135,20 @@ fn page_process_plugin(ended: PageProcessEnd) -> tauri::plugin::TauriPlugin<taur
             let ended = ended.clone();
             let watched = webview.clone();
             let handled = webview.with_webview(move |view| {
-                view.inner()
-                    .connect_web_process_terminated(move |_, reason| {
+                let address: *mut webkit2gtk::ffi::WebKitWebView = view.inner().to_glib_none().0;
+                let observed = soksak_host::platform::observe_web_process_end(
+                    address as usize,
+                    Box::new(move |reason| {
                         log_info(
                             "web view process",
-                            format!("{}: page process ended: {reason:?}", watched.label()),
+                            format!("{}: page process ended: {reason}", watched.label()),
                         );
                         ended(&watched);
-                    });
+                    }),
+                );
+                if let Err(error) = observed {
+                    log_error("web view process", error);
+                }
             });
             if let Err(error) = handled {
                 log_error("web view process", error);

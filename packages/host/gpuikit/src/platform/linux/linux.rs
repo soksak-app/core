@@ -214,6 +214,7 @@ fn build_webview(
     background: Option<Color>,
     bounds: Rect,
 ) -> Result<*mut WebView, String> {
+    let observer = app.clone();
     let view = WEB_CONTEXT.with(|context| {
         let mut context = context.borrow_mut();
         let registered = context.is_custom_protocol_registered("soksak");
@@ -228,6 +229,7 @@ fn build_webview(
         )
         .map_err(|error| format!("webview {label}: {error}"))
     })?;
+    watch_page_process_end(&view, observer, label)?;
     let view = Box::into_raw(Box::new(view));
     placements().insert(
         view as usize,
@@ -237,6 +239,32 @@ fn build_webview(
         },
     );
     Ok(view)
+}
+
+/// Observes the end of the web process of view, which wry does not report, through the host library, and hands each end to
+/// the host as the Tauri host does (docs/spec/diagnostics.md): the host writes the error line and loads the page again. The
+/// observation ends with the web view.
+fn watch_page_process_end(view: &WebView, app: AppHandle, label: &str) -> Result<(), String> {
+    let ended_label = label.to_string();
+    // The address stays valid while the observation lives, because the observation ends with the web view.
+    let address = view.webview().as_ptr() as usize;
+    soksak_host::platform::observe_web_process_end(
+        address,
+        Box::new(move |reason| {
+            soksak_host::application_log::log_info(
+                "web view process",
+                format!("{ended_label}: page process ended: {reason}"),
+            );
+            match crate::frontend::context(&app, &ended_label) {
+                Some((_, webview)) => soksak_host::web_content_process_terminated(&webview),
+                None => soksak_host::application_log::log_error(
+                    "web view process",
+                    format!("{ended_label}: no window holds the web view whose page process ended"),
+                ),
+            }
+        }),
+    )
+    .map_err(|error| format!("webview {label}: {error}"))
 }
 
 /// The bounds of a web view at position with size, in logical pixels.

@@ -172,6 +172,7 @@ mod window_test;
 
 pub use display::check_display;
 pub use endpoint::TransferImage;
+pub use webview::observe_web_process_end;
 
 /// The token kind of the images that Linux presents: a sealed memfd whose descriptor comes with the line of the envelope
 /// (docs/spec/native-surfaces.md#image-frames-on-linux).

@@ -45,6 +45,12 @@ unsafe extern "C" {
     fn main_webviewSetSurfaceAlpha(view: *mut c_void, alpha: f64);
     fn main_webviewSetSurfaceOverlays(view: *mut c_void, values: *const f64, count: usize);
     fn main_sp_webview_collect_garbage(view: *mut c_void) -> bool;
+    fn main_sp_webview_observe_process_end(
+        view: usize,
+        ended: extern "C" fn(*mut c_void, *const c_char),
+        release: extern "C" fn(*mut c_void),
+        context: *mut c_void,
+    ) -> bool;
 }
 
 // The library returns the reason of a refused input registration from g_strdup, which g_free frees.
@@ -346,6 +352,37 @@ pub fn modal_hold(window: Handle) {
 pub fn modal_hold_end(window: Handle) {
     // SAFETY: as in focus_workbench.
     unsafe { main_sp_window_modal_hold_end(window) }
+}
+
+/// The function of a process end observation, which the library calls with the reason of each end.
+struct ProcessEnded(Box<dyn Fn(&str)>);
+
+extern "C" fn process_ended(context: *mut c_void, reason: *const c_char) {
+    // SAFETY: the context is the function of an observation that the library has not released, and the reason is a static
+    // NUL-terminated text of the library.
+    let (ended, reason) = unsafe { (&*(context as *const ProcessEnded), CStr::from_ptr(reason)) };
+    (ended.0)(&reason.to_string_lossy());
+}
+
+extern "C" fn process_end_released(context: *mut c_void) {
+    // SAFETY: the library releases the context once, after which it calls no end.
+    drop(unsafe { Box::from_raw(context as *mut ProcessEnded) });
+}
+
+/// Calls ended on the main thread with the reason each time the web process of the `WebKitWebView` at webview ends
+/// (webview_process_end.h). The observation ends with the web view, and the library then releases ended.
+pub fn observe_web_process_end(webview: Handle, ended: Box<dyn Fn(&str)>) -> Result<(), String> {
+    super::native::start()?;
+    let context = Box::into_raw(Box::new(ProcessEnded(ended))) as *mut c_void;
+    // SAFETY: webview is the address of a WebKitWebView, and the library keeps the context until it calls process_end_released.
+    if unsafe {
+        main_sp_webview_observe_process_end(webview, process_ended, process_end_released, context)
+    } {
+        return Ok(());
+    }
+    // SAFETY: the library refused the observation, so it holds no reference to the context.
+    drop(unsafe { Box::from_raw(context as *mut ProcessEnded) });
+    Err("the end of the web process cannot be observed: the view is no web view".into())
 }
 
 #[cfg(test)]
