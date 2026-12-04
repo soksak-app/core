@@ -9,6 +9,7 @@
 - F1798-90-2-26: On Windows the Go and Rust hosts center a new window in the work area of the monitor of the front window of the application and keep it cloaked until the first load of its main web view completed.
 - F1798-90-2-4: On Windows the Go and Rust hosts turn the maximize and minimize transitions of the desktop window manager off for each window before its first show.
 - F1798-90-2-13: The Go and Rust hosts store the core root resolver and the view import map on Windows, so their start passes both operations.
+- F1798-90-6-2-2: On Windows the Go and Rust hosts turn the power throttling of the process off while an endpoint connection is open.
 - F1798-90-6-2-1: On Windows the Go and Rust hosts wait for the end of a service process on its process handle, and the stop of the sidecars ends the wait.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.
 - F1798-90-1-7: The application arguments of the Go and Rust hosts accept one address of the deep link scheme, which Windows gives when it starts the program of the scheme. On Windows the GPUI adapter registers the scheme for the current user, delivers the address of its start to the host, and a later start delivers its address to the running process through a message-only window and ends.
