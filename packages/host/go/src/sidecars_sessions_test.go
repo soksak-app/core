@@ -75,7 +75,7 @@ func answerSessions(t *testing.T, c *Sidecars, process *sidecar, answer func(req
 	if request.Operation != "sessions" {
 		t.Fatalf("the request operation is %q, want sessions", request.Operation)
 	}
-	if violation, handled := c.handlePersistentLine(process, []byte(answer(request.Request))); handled {
+	if violation, handled := c.handlePersistentLine(process, []byte(answer(request.Request)), nil); handled {
 		t.Fatalf("sessions answer: %s", violation)
 	}
 	got := receiveAnswer(t, done)
@@ -269,7 +269,7 @@ func TestAnsweredSendResolvesWithTheMatchingReplyAndForwardsTheBodyUnchanged(t *
 	if string(request.Body) != `{"operation":"open","session":{"creation":"c1"},"cols":80,"rows":24,"params":{}}` {
 		t.Fatalf("the body was changed: %s", request.Body)
 	}
-	if violation, handled := c.handlePersistentLine(process, []byte(`{"surface":"tab-owner","cids":["cid-1"],"body":{"session":"s1","creation":"c1"}}`)); handled {
+	if violation, handled := c.handlePersistentLine(process, []byte(`{"surface":"tab-owner","cids":["cid-1"],"body":{"session":"s1","creation":"c1"}}`), nil); handled {
 		t.Fatalf("reply: %s", violation)
 	}
 	if err := receiveAnswer(t, errs); err != nil {
@@ -285,7 +285,7 @@ func TestAnsweredSendRejectsWithTheErrorOfTheReplyBody(t *testing.T) {
 	c, process := sessionsFixture(t)
 	_, errs := awaitFixture(t, c, []string{"cid-3"}, json.RawMessage(`{"operation":"end","session":"s9"}`))
 	receiveLine(t, process)
-	if violation, handled := c.handlePersistentLine(process, []byte(`{"surface":"tab-owner","cids":["cid-3"],"body":{"error":"session s9 is not open"}}`)); handled {
+	if violation, handled := c.handlePersistentLine(process, []byte(`{"surface":"tab-owner","cids":["cid-3"],"body":{"error":"session s9 is not open"}}`), nil); handled {
 		t.Fatalf("reply: %s", violation)
 	}
 	if err := receiveAnswer(t, errs); err == nil || err.Error() != "session s9 is not open" {

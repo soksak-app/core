@@ -16,6 +16,11 @@ use crate::framework::Window;
 /// An authenticated persistent sidecar stream that the active platform provides.
 pub trait PersistentStream: Read + Write + Send {
     fn try_clone(&self) -> Result<Box<dyn PersistentStream>, String>;
+    /// Reads the next bytes of the connection into buffer, with the transfer image that came with them. A transport that carries
+    /// no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
+    fn receive(&mut self, buffer: &mut [u8]) -> std::io::Result<(usize, Option<TransferImage>)> {
+        self.read(buffer).map(|read| (read, None))
+    }
     /// Closes both directions of the connection. The io error is returned as it is so that the caller can tell an
     /// unconnected socket (ENOTCONN).
     fn shutdown(&self) -> std::io::Result<()>;
@@ -140,6 +145,17 @@ pub use windows::{current, end_on_exception};
 
 #[cfg(target_os = "linux")]
 pub use linux::{current, end_on_exception};
+
+// The transfer image that a persistent connection carries with the line of an image envelope, and the token kind of the images
+// that the platform presents (docs/spec/sidecars.md#image-envelope).
+#[cfg(target_os = "macos")]
+pub use darwin::{IMAGE_TOKEN_KIND, TransferImage};
+
+#[cfg(windows)]
+pub use windows::{IMAGE_TOKEN_KIND, TransferImage};
+
+#[cfg(target_os = "linux")]
+pub use linux::{IMAGE_TOKEN_KIND, TransferImage};
 
 #[cfg(windows)]
 pub use windows::keep_front_on_show;

@@ -1,5 +1,5 @@
-//! The Unix domain socket of the local endpoint, the connection to a persistent service, and the process entries of the process
-//! table of Linux (`/proc`).
+//! The Unix domain socket of the local endpoint, the connection to a persistent service with the transfer images that it carries,
+//! and the process entries of the process table of Linux (`/proc`).
 //!
 //! The socket is placed in a directory that the caller decides (the application uses `soksak/` under the temporary
 //! directory of the user). The path of the configuration directory can exceed the length limit of a socket path (108
@@ -9,7 +9,7 @@
 use std::fs;
 use std::io::{Read, Write};
 use std::net::Shutdown;
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -312,12 +312,86 @@ impl Write for PersistentUnixStream {
     }
 }
 
+/// The descriptor of a transfer image, a sealed memfd, that came with the line of an image envelope; dropping it closes it
+/// (docs/spec/native-surfaces.md#image-frames-on-linux).
+#[derive(Debug)]
+pub struct TransferImage(OwnedFd);
+
+impl TransferImage {
+    /// The token identifier that the image region presents: the number of the descriptor, which stays open while this value lives.
+    pub fn token_id(&self) -> u32 {
+        self.0.as_raw_fd() as u32
+    }
+}
+
 impl PersistentStream for PersistentUnixStream {
     fn try_clone(&self) -> Result<Box<dyn PersistentStream>, String> {
         self.0
             .try_clone()
             .map(|stream| Box::new(Self(stream)) as Box<dyn PersistentStream>)
             .map_err(|error| error.to_string())
+    }
+
+    /// Reads with one `recvmsg` call, which returns the bytes and the `SCM_RIGHTS` descriptors that came with them. A receive of
+    /// a Unix domain stream socket ends with the bytes of a message that carries descriptors, so the descriptor belongs to the
+    /// line that holds the last byte that the call returned. A message with more than one descriptor violates the transport: its
+    /// descriptors are closed and the receive fails.
+    fn receive(&mut self, buffer: &mut [u8]) -> std::io::Result<(usize, Option<TransferImage>)> {
+        // The control buffer holds the header and one descriptor, aligned for the header (cmsg(3)).
+        let mut control = [0u64; 4];
+        // SAFETY: CMSG_SPACE computes a size from its argument.
+        let space = unsafe { libc::CMSG_SPACE(std::mem::size_of::<libc::c_int>() as u32) } as usize;
+        debug_assert!(space <= std::mem::size_of_val(&control));
+        let mut part = libc::iovec {
+            iov_base: buffer.as_mut_ptr().cast(),
+            iov_len: buffer.len(),
+        };
+        // SAFETY: msghdr is a plain C structure, for which all bytes zero is a valid value.
+        let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
+        message.msg_iov = &mut part;
+        message.msg_iovlen = 1;
+        message.msg_control = control.as_mut_ptr().cast();
+        message.msg_controllen = space as _;
+        let read = loop {
+            // SAFETY: message points to the buffer and the control buffer, which live during the call.
+            let read =
+                unsafe { libc::recvmsg(self.0.as_raw_fd(), &mut message, libc::MSG_CMSG_CLOEXEC) };
+            if read >= 0 {
+                break read as usize;
+            }
+            let error = std::io::Error::last_os_error();
+            if error.kind() != std::io::ErrorKind::Interrupted {
+                return Err(error);
+            }
+        };
+        let mut images = Vec::new();
+        // SAFETY: the kernel wrote message and its control buffer; CMSG_FIRSTHDR and CMSG_NXTHDR stay inside msg_controllen.
+        unsafe {
+            let mut header = libc::CMSG_FIRSTHDR(&message);
+            while !header.is_null() {
+                if (*header).cmsg_level == libc::SOL_SOCKET
+                    && (*header).cmsg_type == libc::SCM_RIGHTS
+                {
+                    let data = libc::CMSG_DATA(header).cast::<libc::c_int>();
+                    let count = ((*header).cmsg_len as usize - libc::CMSG_LEN(0) as usize)
+                        / std::mem::size_of::<libc::c_int>();
+                    for index in 0..count {
+                        // SAFETY: the kernel installed each descriptor of SCM_RIGHTS for this process, which now owns it.
+                        images.push(TransferImage(OwnedFd::from_raw_fd(
+                            data.add(index).read_unaligned(),
+                        )));
+                    }
+                }
+                header = libc::CMSG_NXTHDR(&message, header);
+            }
+        }
+        if message.msg_flags & libc::MSG_CTRUNC != 0 || images.len() > 1 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "a message of the service carried more than one descriptor",
+            ));
+        }
+        Ok((read, images.pop()))
     }
 
     fn shutdown(&self) -> std::io::Result<()> {

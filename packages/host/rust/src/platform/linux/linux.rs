@@ -120,6 +120,11 @@ mod window_objects;
 mod window_test;
 
 pub use display::check_display;
+pub use endpoint::TransferImage;
+
+/// The token kind of the images that Linux presents: a sealed memfd whose descriptor comes with the line of the envelope
+/// (docs/spec/native-surfaces.md#image-frames-on-linux).
+pub const IMAGE_TOKEN_KIND: Option<&str> = Some("memfd");
 
 /// Releases the native facts of a window facts read that was dropped unfinished.
 impl Drop for super::WindowFactsRead {

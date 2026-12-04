@@ -170,3 +170,209 @@ pub fn the_host_presents_an_image_region() -> Result<(), String> {
     wait_for_child_processes()?;
     checked
 }
+
+/// Sends line with the descriptor image as `SCM_RIGHTS` ancillary data in one message, as a supplier sends an image envelope.
+fn send_with_descriptor(
+    socket: &std::os::unix::net::UnixStream,
+    line: &[u8],
+    image: std::os::fd::RawFd,
+) -> Result<(), String> {
+    use std::os::fd::AsRawFd;
+    let mut control = [0u64; 4];
+    // SAFETY: CMSG_SPACE and CMSG_LEN compute sizes from their argument.
+    let (space, length) = unsafe {
+        (
+            libc::CMSG_SPACE(std::mem::size_of::<libc::c_int>() as u32) as usize,
+            libc::CMSG_LEN(std::mem::size_of::<libc::c_int>() as u32) as usize,
+        )
+    };
+    let mut part = libc::iovec {
+        iov_base: line.as_ptr() as *mut c_void,
+        iov_len: line.len(),
+    };
+    // SAFETY: msghdr is a plain C structure, for which all bytes zero is a valid value.
+    let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
+    message.msg_iov = &mut part;
+    message.msg_iovlen = 1;
+    message.msg_control = control.as_mut_ptr().cast();
+    message.msg_controllen = space as _;
+    // SAFETY: the control buffer holds one header with one descriptor, and message points to buffers that live during the call.
+    let sent = unsafe {
+        let header = libc::CMSG_FIRSTHDR(&message);
+        (*header).cmsg_level = libc::SOL_SOCKET;
+        (*header).cmsg_type = libc::SCM_RIGHTS;
+        (*header).cmsg_len = length as _;
+        libc::CMSG_DATA(header)
+            .cast::<libc::c_int>()
+            .write_unaligned(image);
+        libc::sendmsg(socket.as_raw_fd(), &message, 0)
+    };
+    if sent != line.len() as isize {
+        return Err(format!(
+            "sendmsg sent {sent} of {} bytes: {}",
+            line.len(),
+            std::io::Error::last_os_error()
+        ));
+    }
+    Ok(())
+}
+
+/// The inode of the file that descriptor names.
+fn inode(descriptor: std::os::fd::RawFd) -> Result<u64, String> {
+    // SAFETY: stat is a plain C structure that fstat fills.
+    let mut status: libc::stat = unsafe { std::mem::zeroed() };
+    // SAFETY: descriptor is open, and status lives during the call.
+    if unsafe { libc::fstat(descriptor, &mut status) } != 0 {
+        return Err(format!("fstat: {}", std::io::Error::last_os_error()));
+    }
+    Ok(status.st_ino)
+}
+
+/// A persistent connection gives each line with the transfer image that came with it and no other line an image, also when one
+/// receive returns a line without an image before the line of an image (docs/spec/native-surfaces.md#image-frames-on-linux).
+pub fn a_frame_line_brings_its_transfer_image() -> Result<(), String> {
+    use soksak_host::sidecars::{MessageLine, ReceivedLines};
+    use std::io::Write;
+    use std::os::fd::AsRawFd;
+    let platform = soksak_host::platform::current()?;
+    let folder = soksak_host_test_support::folder::Folder::new();
+    let address = folder.path().join("service.sock");
+    let listener =
+        std::os::unix::net::UnixListener::bind(&address).map_err(|error| error.to_string())?;
+    let stream = platform.connect_service(&address.to_string_lossy())?;
+    let (mut supplier, _) = listener.accept().map_err(|error| error.to_string())?;
+    let image = transfer_image(2, 2)?;
+    // The lines are written before the first receive, so the receive that brings the image also returns the line before it.
+    supplier
+        .write_all(b"{\"line\":1}\n")
+        .map_err(|error| error.to_string())?;
+    send_with_descriptor(&supplier, b"{\"line\":2}\n", image.as_raw_fd())?;
+    supplier
+        .write_all(b"{\"line\":3}\n")
+        .map_err(|error| error.to_string())?;
+    drop(supplier);
+    let mut lines = ReceivedLines::new(stream);
+    let mut line = Vec::new();
+    let mut received = Vec::new();
+    loop {
+        let (end, brought) = lines
+            .read_line(1024, &mut line)
+            .map_err(|error| error.to_string())?;
+        match end {
+            MessageLine::Complete => {
+                let brought = brought
+                    .map(|brought| inode(brought.token_id() as i32))
+                    .transpose()?;
+                received.push((String::from_utf8_lossy(&line).into_owned(), brought));
+            }
+            MessageLine::End => break,
+            other => return Err(format!("the connection ended with {other:?}")),
+        }
+    }
+    let expected = vec![
+        ("{\"line\":1}\n".to_string(), None),
+        (
+            "{\"line\":2}\n".to_string(),
+            Some(inode(image.as_raw_fd())?),
+        ),
+        ("{\"line\":3}\n".to_string(), None),
+    ];
+    if received != expected {
+        return Err(format!("the lines came as {received:?}, want {expected:?}"));
+    }
+    Ok(())
+}
+
+/// A memfd token presents the transfer image of its line, whose descriptor the decision holds, and a memfd token without a
+/// transfer image is answered `notFound`; an IOSurface token is answered `unsupported` on Linux
+/// (docs/spec/native-surfaces.md#image-frames-on-linux).
+pub fn a_memfd_frame_presents_the_transfer_image_of_its_line() -> Result<(), String> {
+    use soksak_host::images::{Decision, Images, Key, decide};
+    use soksak_host::message_body::MessageBody;
+    use std::os::fd::AsRawFd;
+    let images = Images::default();
+    let key: Key = ("tab-1".to_string(), "view".to_string());
+    images.reserve(&key, "owner", "supplier")?;
+    images.set(&key, 100);
+    let configured = images
+        .configure_raster(&key, 4, 2, 1.0, true)?
+        .ok_or("the region has no configuration")?;
+    let envelope = |token: serde_json::Value, sequence: i32| {
+        serde_json::json!({
+            "image": {
+                "name": "view", "token": token, "width": 4, "height": 2, "scale": 1.0, "format": "bgra8",
+                "generation": configured.generation, "raster": configured.raster, "sequence": sequence
+            }
+        })
+        .to_string()
+    };
+    let error = |decision: Decision| match decision {
+        Decision::Reply { reason, .. } => reason,
+        other => format!("{other:?}"),
+    };
+
+    let memfd = envelope(serde_json::json!({"kind": "memfd"}), 1);
+    let answer = error(decide(
+        &MessageBody::read(&memfd),
+        "supplier",
+        "tab-1",
+        &images,
+    ));
+    if answer != "notFound" {
+        return Err(format!(
+            "a memfd token without a transfer image was answered {answer}"
+        ));
+    }
+
+    let iosurface = envelope(
+        serde_json::json!({"kind": "iosurface-global", "id": 7, "nonce": "AAAAAAAAAAAAAAAAAAAAAA=="}),
+        2,
+    );
+    let answer = error(decide(
+        &MessageBody::read(&iosurface),
+        "supplier",
+        "tab-1",
+        &images,
+    ));
+    if answer != "unsupported" {
+        return Err(format!("an IOSurface token on Linux was answered {answer}"));
+    }
+
+    // The transfer image comes through the connection, as the reader of a persistent service receives it.
+    let folder = soksak_host_test_support::folder::Folder::new();
+    let address = folder.path().join("service.sock");
+    let listener =
+        std::os::unix::net::UnixListener::bind(&address).map_err(|error| error.to_string())?;
+    let stream = soksak_host::platform::current()?.connect_service(&address.to_string_lossy())?;
+    let (supplier, _) = listener.accept().map_err(|error| error.to_string())?;
+    let image = transfer_image(4, 2)?;
+    let line = envelope(serde_json::json!({"kind": "memfd"}), 3) + "\n";
+    send_with_descriptor(&supplier, line.as_bytes(), image.as_raw_fd())?;
+    let mut lines = soksak_host::sidecars::ReceivedLines::new(stream);
+    let mut received = Vec::new();
+    let (_, brought) = lines
+        .read_line(1024, &mut received)
+        .map_err(|error| error.to_string())?;
+    let brought = brought.ok_or("the line of the frame came without its transfer image")?;
+    let body = MessageBody::read(&line);
+    body.give_transfer_image(brought);
+    match decide(&body, "supplier", "tab-1", &images) {
+        Decision::Present {
+            id,
+            image: Some(held),
+            ..
+        } if id == held.token_id() => {
+            if inode(id as i32)? != inode(image.as_raw_fd())? {
+                return Err(
+                    "the presented descriptor names another file than the transfer image".into(),
+                );
+            }
+        }
+        other => {
+            return Err(format!(
+                "the memfd frame with its transfer image was decided {other:?}"
+            ));
+        }
+    }
+    Ok(())
+}

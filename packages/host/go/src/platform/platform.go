@@ -661,6 +661,9 @@ type Platform interface {
 	// CloseDocument removes the document web view. changed is not called afterward.
 	CloseDocument(document unsafe.Pointer)
 
+	// ReceiveService reads the next bytes of the persistent connection conn into buffer, with the transfer image that came with
+	// them. A transport that carries no transfer image reads the bytes alone (docs/spec/native-surfaces.md#image-frames-on-linux).
+	ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error)
 	// CreateImage creates an external picture display region inside the surface web view surface. event receives
 	// keyboard, IME and input events as a JSON string ({key, insert, compose, focus, size, error})
 	// on the main thread. A non-nil released puts the region in the lease mode and receives, on a worker, the frame identity of
@@ -1195,3 +1198,9 @@ type LayoutRecord struct {
 	// the commit was sent. It is NaN when Displayed is.
 	Refreshed float64
 }
+
+// ErrTransportViolation is the error of a receive whose bytes or descriptors violate the persistent transport, which ends the
+// connection as a protocol violation (docs/spec/native-surfaces.md#image-frames-on-linux).
+type ErrTransportViolation string
+
+func (e ErrTransportViolation) Error() string { return string(e) }

@@ -2,7 +2,8 @@
 
 package linux
 
-// The Unix domain socket of the local endpoint and the process entries of the process table of Linux (`/proc`).
+// The Unix domain socket of the local endpoint, the transfer images that a persistent connection carries, and the process
+// entries of the process table of Linux (`/proc`).
 
 import (
 	"errors"
@@ -257,3 +258,50 @@ func (implementation) ExitStatus(state *os.ProcessState) (string, error) {
 		return "", fmt.Errorf("process %d has not ended: wait status %#x", state.Pid(), uint32(status))
 	}
 }
+
+// ReceiveService reads with one recvmsg call, which returns the bytes and the SCM_RIGHTS descriptors that came with them. A
+// receive of a Unix domain stream socket ends with the bytes of a message that carries descriptors, so the descriptor belongs to
+// the line that holds the last byte that the call returned. A message with more than one descriptor violates the transport: its
+// descriptors are closed and the receive fails with errMessageDescriptors.
+func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
+	socket, ok := conn.(*net.UnixConn)
+	if !ok {
+		return 0, nil, fmt.Errorf("the persistent connection is a %T, not a Unix domain socket", conn)
+	}
+	// The control buffer holds the header and one descriptor; a second descriptor fits as well, so that a count above one is
+	// seen rather than cut.
+	control := make([]byte, unix.CmsgSpace(2*4))
+	read, controlRead, flags, _, err := socket.ReadMsgUnix(buffer, control)
+	if err != nil {
+		return read, nil, err
+	}
+	messages, err := unix.ParseSocketControlMessage(control[:controlRead])
+	if err != nil {
+		return read, nil, fmt.Errorf("read the control message of the service: %w", err)
+	}
+	var files []*os.File
+	for index := range messages {
+		// The connection asks for no other control message than SCM_RIGHTS, so a message of another type carries no descriptor.
+		descriptors, err := unix.ParseUnixRights(&messages[index])
+		if err != nil {
+			continue
+		}
+		for _, descriptor := range descriptors {
+			// ReadMsgUnix receives with MSG_CMSG_CLOEXEC, so the descriptor is closed on exec.
+			files = append(files, os.NewFile(uintptr(descriptor), "transfer image"))
+		}
+	}
+	if flags&unix.MSG_CTRUNC != 0 || len(files) > 1 {
+		for _, file := range files {
+			file.Close()
+		}
+		return read, nil, errMessageDescriptors
+	}
+	if len(files) == 0 {
+		return read, nil, nil
+	}
+	return read, files[0], nil
+}
+
+// errMessageDescriptors is the violation of a message of a service that carried more than one descriptor.
+var errMessageDescriptors = platform.ErrTransportViolation("a message of the service carried more than one descriptor")

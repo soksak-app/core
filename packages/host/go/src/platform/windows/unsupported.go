@@ -782,3 +782,9 @@ func (implementation) CloseImage(unsafe.Pointer) {
 func (implementation) WantImageFrame(unsafe.Pointer) error {
 	return unsupported("image frame request")
 }
+
+// ReceiveService reads the bytes of the connection alone, because Windows presents no image that a line could carry.
+func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
+	read, err := conn.Read(buffer)
+	return read, nil, err
+}

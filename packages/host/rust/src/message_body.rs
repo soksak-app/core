@@ -1,6 +1,7 @@
 //! A message line of a sidecar is decoded once, its body once and the member image of the body once; the reader dispatches the message
 //! by the members that these decodes found (docs/spec/sidecars.md#messages).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -33,6 +34,9 @@ pub struct MessageBody<'a> {
     pub(crate) error: Option<&'a RawValue>,
     /// The member image of an object body: its text and its members, or `None` as members when it is not an object.
     pub(crate) image: Option<(&'a RawValue, Option<Members<'a>>)>,
+    /// The transfer image that came with the line of the message, which the decision of an image frame takes
+    /// (docs/spec/native-surfaces.md#image-frames-on-linux).
+    transfer_image: RefCell<Option<crate::platform::TransferImage>>,
 }
 
 impl<'a> MessageBody<'a> {
@@ -45,6 +49,7 @@ impl<'a> MessageBody<'a> {
                 raw,
                 error: None,
                 image: None,
+                transfer_image: RefCell::new(None),
             };
         };
         let image = members.get("image").map(|image| {
@@ -55,7 +60,18 @@ impl<'a> MessageBody<'a> {
             raw,
             error: members.get("error").copied(),
             image,
+            transfer_image: RefCell::new(None),
         }
+    }
+
+    /// Gives the body the transfer image that came with the line of its message.
+    pub fn give_transfer_image(&self, image: crate::platform::TransferImage) {
+        *self.transfer_image.borrow_mut() = Some(image);
+    }
+
+    /// Takes the transfer image that came with the line of the message, when there is one.
+    pub fn take_transfer_image(&self) -> Option<crate::platform::TransferImage> {
+        self.transfer_image.borrow_mut().take()
     }
 
     /// The member of the member image named `name`, when the image is an object that holds it.

@@ -376,3 +376,10 @@ func (implementation) ExitStatus(state *os.ProcessState) (string, error) {
 		return "", fmt.Errorf("process %d has not ended: wait status %#x", state.Pid(), uint32(status))
 	}
 }
+
+// ReceiveService reads the bytes of the connection alone: an IOSurface token names its image, so no descriptor comes with a line
+// (docs/spec/sidecars.md#image-envelope).
+func (implementation) ReceiveService(conn net.Conn, buffer []byte) (int, *os.File, error) {
+	read, err := conn.Read(buffer)
+	return read, nil, err
+}

@@ -5,6 +5,7 @@ package host
 
 import (
 	"encoding/json"
+	"os"
 	"sync/atomic"
 )
 
@@ -83,6 +84,29 @@ type MessageBody struct {
 	image          *imageMembers
 	imageRaw       json.RawMessage
 	imageMalformed bool
+	// transferImage holds the transfer image that came with the line of the message, which the decision of an image frame
+	// takes (docs/spec/native-surfaces.md#image-frames-on-linux). The copies of a body share it.
+	transferImage *transferImageSlot
+}
+
+// transferImageSlot is the transfer image of the line of a message until a decision takes it.
+type transferImageSlot struct {
+	file *os.File
+}
+
+// giveTransferImage gives the body the transfer image that came with the line of its message.
+func (body *MessageBody) giveTransferImage(file *os.File) {
+	body.transferImage = &transferImageSlot{file: file}
+}
+
+// takeTransferImage takes the transfer image that came with the line of the message, or nil when there is none.
+func (body MessageBody) takeTransferImage() *os.File {
+	if body.transferImage == nil {
+		return nil
+	}
+	file := body.transferImage.file
+	body.transferImage.file = nil
+	return file
 }
 
 // imageMembers are the members of the member image of a body that the decisions of an image message read (docs/spec/native-surfaces.md#image-regions).

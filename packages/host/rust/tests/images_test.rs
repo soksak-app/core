@@ -173,6 +173,7 @@ fn attached_image_is_presented() {
         Decision::Present {
             id,
             nonce,
+            image,
             width,
             height,
             scale,
@@ -183,6 +184,7 @@ fn attached_image_is_presented() {
         } => {
             assert_eq!(id, 12345u32);
             assert_eq!(nonce, [0; 16]);
+            assert!(image.is_none(), "an IOSurface token has no transfer image");
             assert_eq!(width, 800);
             assert_eq!(height, 600);
             assert_eq!(scale, 2.0);

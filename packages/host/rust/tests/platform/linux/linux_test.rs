@@ -205,6 +205,13 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),
+        ("a_frame_line_brings_its_transfer_image", || {
+            on_display(image_test::a_frame_line_brings_its_transfer_image)
+        }),
+        (
+            "a_memfd_frame_presents_the_transfer_image_of_its_line",
+            || on_display(image_test::a_memfd_frame_presents_the_transfer_image_of_its_line),
+        ),
     ]
 }
 

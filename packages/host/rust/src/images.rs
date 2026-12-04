@@ -1988,8 +1988,14 @@ pub enum Decision {
     },
     /// The image to display.
     Present {
+        /// The token identifier that the region presents: the global identifier of an IOSurface, or the descriptor number of
+        /// the transfer image of a memfd token.
         id: u32,
+        /// The nonce of an IOSurface; a memfd token has none, so it is zero.
         nonce: [u8; 16],
+        /// The transfer image of a memfd token. It stays open until the presentation that holds it ran or was dropped, and
+        /// closes then (docs/spec/native-surfaces.md#image-frames-on-linux).
+        image: Option<crate::platform::TransferImage>,
         width: u32,
         height: u32,
         scale: f64,
@@ -2233,11 +2239,13 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         sequence: i32,
     }
 
+    // The token names its kind; an IOSurface token names its global identifier and nonce, and a memfd token names neither
+    // (docs/spec/sidecars.md#image-envelope).
     #[derive(Deserialize)]
     struct TokenInfo {
         kind: String,
-        id: u32,
-        nonce: String,
+        id: Option<u32>,
+        nonce: Option<String>,
     }
 
     fn field<T: serde::de::DeserializeOwned>(members: &Members<'_>, name: &str) -> Option<T> {
@@ -2263,8 +2271,16 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         return malformed();
     };
 
-    // Validates the format and the token kind.
-    if envelope.format != "bgra8" || envelope.token.kind != "iosurface-global" {
+    // The transfer image of the line belongs to this frame whatever the decision answers, so a refused frame closes it.
+    let transfer_image = body.take_transfer_image();
+
+    // Validates the format and the token kind. A platform with image regions accepts only its own kind; a platform without image
+    // regions has no kind, and its frames name a region that does not exist, which the authorization answers `notAttached`
+    // (docs/spec/sidecars.md#image-envelope).
+    if envelope.format != "bgra8"
+        || !matches!(envelope.token.kind.as_str(), "iosurface-global" | "memfd")
+        || platform::IMAGE_TOKEN_KIND.is_some_and(|kind| kind != envelope.token.kind)
+    {
         return image_reply(
             "unsupported",
             &envelope.name,
@@ -2273,56 +2289,51 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
             envelope.sequence,
         );
     }
-
-    // Decodes the nonce from base64 into a [u8; 16] array.
-    let decoded_nonce = match base64::engine::general_purpose::STANDARD
-        .decode(&envelope.token.nonce)
-    {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            // The refusal record states only the reply, so the cause of the refusal is written here.
-            crate::application_log::log_error(
+    let token = if envelope.token.kind == "memfd" {
+        if envelope.token.id.is_some() || envelope.token.nonce.is_some() {
+            return malformed();
+        }
+        None
+    } else {
+        let (Some(id), Some(nonce)) = (envelope.token.id, envelope.token.nonce.as_deref()) else {
+            return malformed();
+        };
+        if transfer_image.is_some() {
+            log_error(
                 "image frame",
                 format!(
-                    "surface={surface} name={} sender={sender} generation={} raster={} sequence={} nonce is not base64: {error}",
-                    envelope.name, envelope.generation, envelope.raster, envelope.sequence
+                    "surface={surface} name={} sender={sender} sequence={} a transfer image came with a token of the kind {}; it is closed",
+                    envelope.name, envelope.sequence, envelope.token.kind
                 ),
             );
-            return image_reply(
-                "unsupported",
-                &envelope.name,
-                envelope.generation,
-                envelope.raster,
-                envelope.sequence,
-            );
         }
+        Some((id, nonce))
     };
-
-    // The decoded nonce must be exactly 16 bytes.
-    if decoded_nonce.len() != 16 {
-        crate::application_log::log_error(
-            "image frame",
-            format!(
-                "surface={surface} name={} sender={sender} generation={} raster={} sequence={} nonce is {} bytes, want 16",
-                envelope.name,
-                envelope.generation,
-                envelope.raster,
-                envelope.sequence,
-                decoded_nonce.len()
-            ),
-        );
-        return image_reply(
-            "unsupported",
-            &envelope.name,
-            envelope.generation,
-            envelope.raster,
-            envelope.sequence,
-        );
-    }
-
-    // Converts the nonce into a [u8; 16] array.
-    let mut nonce: [u8; 16] = [0; 16];
-    nonce.copy_from_slice(&decoded_nonce[..16]);
+    // A memfd token names its image through the transfer image of its line.
+    let memfd = token.is_none();
+    let (id, nonce) = match token {
+        None => (0, [0; 16]),
+        Some((id, nonce)) => match iosurface_nonce(nonce) {
+            Ok(nonce) => (id, nonce),
+            Err(cause) => {
+                // The refusal record states only the reply, so the cause of the refusal is written here.
+                crate::application_log::log_error(
+                    "image frame",
+                    format!(
+                        "surface={surface} name={} sender={sender} generation={} raster={} sequence={} {cause}",
+                        envelope.name, envelope.generation, envelope.raster, envelope.sequence
+                    ),
+                );
+                return image_reply(
+                    "unsupported",
+                    &envelope.name,
+                    envelope.generation,
+                    envelope.raster,
+                    envelope.sequence,
+                );
+            }
+        },
+    };
 
     let key = (surface.to_string(), envelope.name.clone());
     let frame = FrameIdentity {
@@ -2342,9 +2353,24 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
             envelope.sequence,
         );
     }
+    // A memfd token without the descriptor of its image names no image (docs/spec/native-surfaces.md#image-frames-on-linux).
+    let id = match (memfd, &transfer_image) {
+        (true, None) => {
+            return image_reply(
+                "notFound",
+                &envelope.name,
+                envelope.generation,
+                envelope.raster,
+                envelope.sequence,
+            );
+        }
+        (true, Some(image)) => image.token_id(),
+        (false, _) => id,
+    };
     Decision::Present {
-        id: envelope.token.id,
+        id,
         nonce,
+        image: transfer_image,
         width: envelope.width,
         height: envelope.height,
         scale: envelope.scale,
@@ -2353,6 +2379,15 @@ pub fn decide(body: &MessageBody<'_>, sender: &str, surface: &str, images: &Imag
         raster: envelope.raster,
         sequence: envelope.sequence,
     }
+}
+
+/// Decodes the nonce of an IOSurface token: base64 of exactly 16 bytes. The error states what the nonce holds.
+fn iosurface_nonce(text: &str) -> Result<[u8; 16], String> {
+    let decoded = base64::engine::general_purpose::STANDARD
+        .decode(text)
+        .map_err(|error| format!("nonce is not base64: {error}"))?;
+    <[u8; 16]>::try_from(decoded.as_slice())
+        .map_err(|_| format!("nonce is {} bytes, want 16", decoded.len()))
 }
 
 /// The answer to a frame that a region in the lease mode presents: the host holds its IOSurface.
@@ -2607,6 +2642,7 @@ where
         Decision::Present {
             id,
             nonce,
+            image,
             width,
             height,
             scale,
@@ -2639,6 +2675,9 @@ where
                     let current_images = images.clone();
                     let current_key = key.clone();
                     let presentation = on_main(Box::new(move || {
+                        // The presentation holds the transfer image, so its descriptor stays open until the presentation
+                        // ran or was dropped.
+                        let _image = &image;
                         current_images
                             .frame_status(&current_key, generation, raster, sequence)
                             .map_err(str::to_string)?;

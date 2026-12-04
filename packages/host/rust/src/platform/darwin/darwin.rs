@@ -103,6 +103,22 @@ mod stall_sample;
 #[path = "standard_error.rs"]
 mod standard_error;
 pub use standard_error::end_on_exception;
+
+/// The token kind of the images that macOS presents: the global identifier of an IOSurface with its nonce
+/// (docs/spec/sidecars.md#image-envelope).
+pub const IMAGE_TOKEN_KIND: Option<&str> = Some("iosurface-global");
+
+/// A transfer image that came with a line of a persistent connection. The persistent transport of macOS carries no descriptor, so
+/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
+#[derive(Debug)]
+pub enum TransferImage {}
+
+impl TransferImage {
+    /// The token identifier of the image that the platform presents.
+    pub fn token_id(&self) -> u32 {
+        match *self {}
+    }
+}
 #[path = "secret.rs"]
 mod secret;
 #[cfg(all(test, feature = "diagnostics"))]

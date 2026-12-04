@@ -2599,7 +2599,11 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 	if err != nil {
 		return nil, fmt.Errorf("sidecar %s: connect authenticated service: %w", name, err)
 	}
-	reader := bufio.NewReader(conn)
+	lines, err := newReceivedLines(conn)
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("sidecar %s: read the service connection: %w", name, err)
+	}
 	hello, err := json.Marshal(map[string]any{"operation": "hello", "protocol": 1, "token": endpoint.Token, "client": c.configDir})
 	if err != nil {
 		conn.Close()
@@ -2623,8 +2627,17 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 			stoppedHello <- false
 		}
 	})
-	responseLine, err := reader.ReadBytes('\n')
+	responseLine, responseImage, responseEnd, err := lines.readLine(sidecarMessageLimit)
 	close(answered)
+	if responseImage != nil {
+		responseImage.Close()
+		err = errors.New("the hello answer came with a transfer image")
+	} else if err == nil && responseEnd != lineComplete {
+		err = io.ErrUnexpectedEOF
+	}
+	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
+		LogError("sidecar "+name, fmt.Sprintf("hello read: %v", err))
+	}
 	stopped := <-stoppedHello
 	// The goroutine may choose the answer when the stop came first but the goroutine ran only after the answer, so a stop that
 	// closed before the read ended decides the start too.
@@ -2675,7 +2688,7 @@ func (c *Sidecars) processPersistent(name, program string, lost *revival, attach
 	}
 	process.begin = func() {
 		routine.Go("sidecar-write-persistent", func() { c.writePersistent(process) })
-		routine.Go("sidecar-read-persistent", func() { c.readPersistent(process, reader) })
+		routine.Go("sidecar-read-persistent", func() { c.readPersistent(process, lines) })
 	}
 	return process, nil
 }
@@ -3017,9 +3030,9 @@ func (c *Sidecars) relay(process *sidecar, stdout io.Reader) string {
 	return ""
 }
 
-func (c *Sidecars) readPersistent(process *sidecar, reader *bufio.Reader) {
+func (c *Sidecars) readPersistent(process *sidecar, lines *receivedLines) {
 	process.endReason = "eof"
-	violation := c.readPersistentLines(process, reader)
+	violation := c.readPersistentLines(process, lines)
 	process.conn.Close()
 	wasCurrent := false
 	var owned []ownedSurface
@@ -3130,23 +3143,36 @@ func recordReady(process *sidecar) {
 // readPersistentLines reads the lines of a persistent connection and passes replies and events. It returns an empty string when the connection ends and the reason when the protocol is
 // violated. When the part of a line before the line break exceeds sidecarMessageLimit bytes, it does not buffer more and
 // fails (docs/spec/persistent-services.md#service-transport).
-func (c *Sidecars) readPersistentLines(process *sidecar, reader *bufio.Reader) string {
-	scanner := bufio.NewScanner(reader)
-	// The buffer holds the limit and one line break. A longer line is bufio.ErrTooLong.
-	scanner.Buffer(make([]byte, 0, 64*1024), sidecarMessageLimit+1)
-	unfinished := 0
-	scanner.Split(MessageLines(&unfinished))
-	for scanner.Scan() {
-		if violation, handled := c.handlePersistentLine(process, scanner.Bytes()); handled {
+func (c *Sidecars) readPersistentLines(process *sidecar, lines *receivedLines) string {
+	for {
+		line, image, end, err := lines.readLine(sidecarMessageLimit)
+		switch {
+		case err != nil:
+			return c.endPersistentLines(process, err, 0)
+		case end == lineTooLong:
+			return fmt.Sprintf("message exceeds %d bytes", sidecarMessageLimit)
+		case end == lineEnded:
+			return c.endPersistentLines(process, nil, 0)
+		case end == lineUnfinished:
+			return c.endPersistentLines(process, nil, len(line))
+		}
+		if violation, handled := c.handlePersistentLine(process, line, image); handled {
 			return violation
 		}
 	}
-	return c.endPersistentLines(process, scanner, unfinished)
 }
 
-// handlePersistentLine handles one line of a persistent connection and counts its work as a wake of the routine
-// `service-messages` (docs/spec/performance-trace.md). It returns true with the reason of a violation that ends the connection.
-func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte) (string, bool) {
+// handlePersistentLine handles one line of a persistent connection with the transfer image that came with it, nil for none, and
+// counts its work as a wake of the routine `service-messages` (docs/spec/performance-trace.md). It returns true with the reason
+// of a violation that ends the connection. A line that is not an image envelope carries no transfer image
+// (docs/spec/native-surfaces.md#image-frames-on-linux), so an image that no envelope took is closed with an error.
+func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte, image *os.File) (string, bool) {
+	defer func() {
+		if image != nil {
+			image.Close()
+			LogError("sidecar "+process.name, "a transfer image came with a line that is not an image envelope; it is closed")
+		}
+	}()
 	started := time.Now()
 	defer routine.Work("service-messages", started, int64(len(line)))
 	// The wake also counts as the routine of its kind, so the work of the lines is attributed to the kinds of messages
@@ -3243,6 +3269,13 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte) (string, 
 	}
 	event := sidecarEvent{Surface: *output.Surface, Body: output.Body}
 	body := ReadMessageBody(output.Body)
+	if body.image != nil || body.imageMalformed {
+		if image != nil {
+			body.giveTransferImage(image)
+			image = nil
+		}
+	}
+	defer closeUnpresented(process.name, event.Surface, body)
 	c.recordReply(process.name, event.Surface, output.Cids, body)
 	c.deliverReply(process.name, event.Surface, output.Cids, event.Body)
 	c.mu.Lock()
@@ -3265,12 +3298,25 @@ func (c *Sidecars) handlePersistentLine(process *sidecar, line []byte) (string, 
 	return "", false
 }
 
-// endPersistentLines reads the end of a persistent connection after its last line: the reason of a violation, or an empty string.
-func (c *Sidecars) endPersistentLines(process *sidecar, scanner *bufio.Scanner, unfinished int) string {
+// closeUnpresented closes the transfer image of an image envelope that presented no frame, such as a malformed envelope or one
+// for a surface that no window owns, and records it. A frame that was answered took its image.
+func closeUnpresented(sidecar, surface string, body MessageBody) {
+	if file := body.takeTransferImage(); file != nil {
+		file.Close()
+		LogInfo("sidecar "+sidecar, fmt.Sprintf("the transfer image of a message for surface %s presented no frame; it is closed", surface))
+	}
+}
+
+// endPersistentLines reads the end of a persistent connection after its last line, the error of the read that ended it, and the
+// bytes of a line that the end cut: the reason of a violation, or an empty string.
+func (c *Sidecars) endPersistentLines(process *sidecar, err error, unfinished int) string {
+	// A receive that violates the transport, such as a line with more than one transfer image, ends the connection as a violation.
+	var violation platform.ErrTransportViolation
+	if errors.As(err, &violation) {
+		return violation.Error()
+	}
 	// net.ErrClosed means that this host closed the connection (cleanup after termination or failure). When the peer closes, it is EOF and there is no error.
-	if err := scanner.Err(); errors.Is(err, bufio.ErrTooLong) {
-		return fmt.Sprintf("message exceeds %d bytes", sidecarMessageLimit)
-	} else if err != nil {
+	if err != nil {
 		process.endReason = fmt.Sprintf("read error: %v", err)
 		if !errors.Is(err, net.ErrClosed) {
 			LogError("sidecar "+process.name, fmt.Sprintf("persistent read: %v", err))
@@ -3298,6 +3344,122 @@ func MessageLines(unfinished *int) bufio.SplitFunc {
 		}
 		return 0, nil, nil
 	}
+}
+
+// receiveSize is the number of bytes that a receive of receivedLines asks for at most.
+const receiveSize = 64 << 10
+
+// lineEnd states how a read of receivedLines ended.
+type lineEnd int
+
+const (
+	// lineComplete is a line with its line break, a message.
+	lineComplete lineEnd = iota
+	// lineEnded is the end of the connection before a byte of a line.
+	lineEnded
+	// lineUnfinished is the end of the connection in a line without a line break, which is not a message.
+	lineUnfinished
+	// lineTooLong is a line whose part before its line break exceeds the limit; nothing more is buffered.
+	lineTooLong
+)
+
+// receivedImage is a received transfer image with the index in the pending bytes of the last byte of the receive that brought it.
+type receivedImage struct {
+	last int
+	file *os.File
+}
+
+// receivedLines are the lines of a persistent connection with the transfer images that came with them. A supplier sends a
+// transfer image with the bytes of the line of its image envelope in one message, and a receive of a Unix domain stream socket
+// ends with the bytes of a message that carries descriptors, so an image belongs to the line that holds the last byte of the
+// receive that brought it (docs/spec/native-surfaces.md#image-frames-on-linux). The reader keeps the bytes after a line for the
+// next line, so no byte and no image of the connection is lost between the hello answer and the messages.
+type receivedLines struct {
+	conn    net.Conn
+	receive func(conn net.Conn, buffer []byte) (int, *os.File, error)
+	// pending are the bytes received and not yet given as a line.
+	pending []byte
+	images  []receivedImage
+}
+
+// newReceivedLines reads the lines of conn through the receive of the registered platform, which is selected before a run sets
+// the platform of the host.
+func newReceivedLines(conn net.Conn) (*receivedLines, error) {
+	current, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	return &receivedLines{conn: conn, receive: current.ReceiveService}, nil
+}
+
+// readLine reads one line of at most limit bytes and a line break, and returns it without the line break and a carriage return
+// before it, as MessageLines splits the lines of a sidecar, with the transfer image that came with a complete line. An unfinished
+// line is returned with its bytes. A line that came with more than one transfer image, and a receive of no byte that brought an
+// image, fail with a platform.ErrTransportViolation; the images of such a line and of an unfinished line are closed.
+func (r *receivedLines) readLine(limit int) ([]byte, *os.File, lineEnd, error) {
+	searched := 0
+	for {
+		if index := bytes.IndexByte(r.pending[searched:], '\n'); index >= 0 {
+			end := searched + index
+			if end > limit {
+				return nil, nil, lineTooLong, nil
+			}
+			line := bytes.TrimSuffix(append([]byte(nil), r.pending[:end]...), []byte{'\r'})
+			r.pending = r.pending[end+1:]
+			var image *os.File
+			taken := 0
+			for _, received := range r.images {
+				if received.last > end {
+					break
+				}
+				taken++
+				if image != nil {
+					image.Close()
+					received.file.Close()
+					r.images = r.images[taken:]
+					return nil, nil, lineComplete, platform.ErrTransportViolation("a line of the service came with more than one transfer image")
+				}
+				image = received.file
+			}
+			r.images = r.images[taken:]
+			for index := range r.images {
+				r.images[index].last -= end + 1
+			}
+			return line, image, lineComplete, nil
+		}
+		if len(r.pending) > limit {
+			return nil, nil, lineTooLong, nil
+		}
+		searched = len(r.pending)
+		start := len(r.pending)
+		r.pending = append(r.pending, make([]byte, receiveSize)...)
+		read, image, err := r.receive(r.conn, r.pending[start:])
+		r.pending = r.pending[:start+read]
+		if image != nil && read > 0 {
+			r.images = append(r.images, receivedImage{last: start + read - 1, file: image})
+		} else if image != nil {
+			image.Close()
+			return nil, nil, lineEnded, platform.ErrTransportViolation("a transfer image of the service came without a byte of a line")
+		}
+		if err != nil && !errors.Is(err, io.EOF) {
+			return nil, nil, lineEnded, err
+		}
+		if read == 0 {
+			r.closeImages()
+			if start == 0 {
+				return nil, nil, lineEnded, nil
+			}
+			return r.pending, nil, lineUnfinished, nil
+		}
+	}
+}
+
+// closeImages closes the transfer images of the bytes that no complete line holds.
+func (r *receivedLines) closeImages() {
+	for _, received := range r.images {
+		received.file.Close()
+	}
+	r.images = nil
 }
 
 // logUnfinishedLine records the line that a sidecar did not finish before its output ended.

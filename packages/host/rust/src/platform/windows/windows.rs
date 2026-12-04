@@ -46,6 +46,22 @@ mod webview;
 
 pub use show_windows::keep_front_on_show;
 
+/// The token kind of the images that Windows presents: none, because Windows has no image regions (unsupported.rs). A frame
+/// therefore names a region that does not exist and is answered `notAttached` (docs/spec/sidecars.md#image-envelope).
+pub const IMAGE_TOKEN_KIND: Option<&str> = None;
+
+/// A transfer image that came with a line of a persistent connection. The persistent transport of Windows carries no descriptor, so
+/// no value exists (docs/spec/native-surfaces.md#image-frames-on-linux).
+#[derive(Debug)]
+pub enum TransferImage {}
+
+impl TransferImage {
+    /// The token identifier of the image that the platform presents.
+    pub fn token_id(&self) -> u32 {
+        match *self {}
+    }
+}
+
 /// The Windows platform implementation.
 pub struct Windows;
 
