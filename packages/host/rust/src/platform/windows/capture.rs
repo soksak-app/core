@@ -607,7 +607,7 @@ pub(super) fn in_pixels<T>(read: impl FnOnce() -> Result<T, String>) -> Result<T
 /// window first.
 pub fn window_numbers(window: &Window) -> Result<Vec<isize>, String> {
     let handle = window.native_window().map_err(|e| e.to_string())?;
-    numbers_of(handle).map_err(|e| format!("window numbers: {e}"))
+    numbers_of(handle as Handle).map_err(|e| format!("window numbers: {e}"))
 }
 
 fn numbers_of(window: Handle) -> Result<Vec<isize>, String> {
