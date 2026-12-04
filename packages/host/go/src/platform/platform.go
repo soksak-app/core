@@ -385,6 +385,18 @@ type WebviewHolder interface {
 //
 // A function that does not return an error receives only a handle that a creation function returning an error made.
 // FullscreenResult is how a full screen change ended.
+// DeepLinkStart is how ReceiveDeepLinks ended.
+type DeepLinkStart int
+
+const (
+	// DeepLinksReceived: this process receives the deep links of later starts.
+	DeepLinksReceived DeepLinkStart = iota
+	// DeepLinksElsewhere: another process of the application identifier receives them, and this start carries no address.
+	DeepLinksElsewhere
+	// DeepLinkDelivered: another process of the application identifier received the address of this start, which ends.
+	DeepLinkDelivered
+)
+
 type FullscreenResult int
 
 const (
@@ -543,6 +555,10 @@ type Platform interface {
 	PostNotification(identifier, title, body string) error
 	// RemoveNotification removes the notification of identifier. Call it on the UI thread.
 	RemoveNotification(identifier string) error
+	// ReceiveDeepLinks makes this process receive through opened the deep links of the application identifier that later starts
+	// deliver, and registers the program for scheme where the system starts a program for each address. address is the deep link
+	// of this start, or "". Call it on the UI thread before the configuration directory is opened (docs/spec/native-host.md#deep-links).
+	ReceiveDeepLinks(identifier, scheme, address string, opened func(url string)) (DeepLinkStart, error)
 	// SetApplicationIdentifier names the process to the operating system by the application identifier before a window opens: on
 	// Windows the identifier is the AppUserModelID of the process, under which its windows, its jump list and its toasts appear.
 	// Call it once before the framework creates a window.

@@ -80,8 +80,12 @@ func Run(assets fs.FS, options host.Options) error {
 		host.RecordAppEvent("deactivated")
 	})
 	// A deep link that opens the application arrives as the framework event of the URL (docs/spec/native-host.md#deep-links).
+	// The host delivers the deep link of the start argument itself, and Wails emits the same address on Windows from the arguments
+	// of the process, so that address is delivered once.
 	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(event *application.ApplicationEvent) {
-		session.OpenDeepLink(event.Context().URL())
+		if url := event.Context().URL(); url != options.DeepLink {
+			session.OpenDeepLink(url)
+		}
 	})
 	if err := session.Open(); err != nil {
 		return err

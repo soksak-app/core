@@ -147,6 +147,20 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 	if err := system.SetApplicationIdentifier(identifier); err != nil {
 		return nil, fmt.Errorf("application identifier: %w", err)
 	}
+	// Where the system starts a new process for each address of the deep link scheme, a later start delivers its address to the
+	// running process of the identifier before it opens the configuration directory, whose lock that process holds
+	// (docs/spec/native-host.md#deep-links).
+	deepLinks, err := system.ReceiveDeepLinks(identifier, deepLinkScheme, options.DeepLink, session.OpenDeepLink)
+	if err != nil {
+		return nil, fmt.Errorf("deep links: %w", err)
+	}
+	switch deepLinks {
+	case platform.DeepLinkDelivered:
+		LogInfo("deep link", "the running process of "+identifier+" received the deep link of this start")
+		os.Exit(0)
+	case platform.DeepLinksElsewhere:
+		LogInfo("deep link", "another process of "+identifier+" receives the deep links")
+	}
 	configDirectory := options.ConfigDir
 	if configDirectory == "" {
 		config, err := os.UserConfigDir()
@@ -194,6 +208,10 @@ func Prepare(adapter Framework, assets fs.FS, options Options) (_ *Session, fail
 		return nil, fmt.Errorf("local endpoint: %w", err)
 	}
 	session.host = host
+	// The deep link of this start runs when the first window is ready, as a link that arrives later does.
+	if options.DeepLink != "" && deepLinks == platform.DeepLinksReceived {
+		session.OpenDeepLink(options.DeepLink)
+	}
 	host.endpoint = NewEndpoint(hostBackend{host})
 	host.buttons = NewButtons(func(value map[string]any) { host.endpoint.NotifyWatchers("host.buttons", value) })
 	host.dialogs = NewDialogs(func(window string, value map[string]any) {
