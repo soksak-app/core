@@ -502,6 +502,7 @@
 - F1798-90-2-17: Go와 Rust host는 Windows에서 application의 light 또는 dark mode를 사용자 personalization 설정에서 읽고 감시하며, Rust host는 그것을 main web view에 적용한다.
 - F1798-90-2-16: Go와 Rust host는 Windows에서 system의 low와 high memory resource notification으로 memory pressure를 보고하고, 검사의 injection이 그곳에서 수준을 전달한다.
 - F1798-90-2-14: Go와 Rust host는 Windows에서 선호 언어를 사용자의 첫 선호 UI 언어에서 읽는다.
+- F1798-90-3-3-1: Windows에서 Go host 가 창의 native view 로 pointer 를 받지 않는 숨은 child 창을 주고, 거기서 어떤 transaction 도 부르지 않는 layout observer 를 등록한다.
 - F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.
 - F1798-90-3-1: Tauri application이 Linux처럼 Windows에서 스스로 활성화하지 않고 launch한다. 다른 application을 무시하는 활성화는 Windows를 이름하는 오류로 거부한다.
 - F1798-90-1-3: Windows에서 GPUI adapter는 web view를 GPUI 창의 WebView2 child로 만들고, 이 child는 GPUI 그림 위에 놓인다. 각 web view는 host의 scheme을 갖고, child web view는 main web view의 environment를 가지며, native handle은 core, controller, controller의 container window이고, 창 크기를 따르는 web view는 매 resize 뒤 client 영역 위에 놓인다.

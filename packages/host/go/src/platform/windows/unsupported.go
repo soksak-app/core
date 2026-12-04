@@ -367,11 +367,6 @@ func (implementation) CloseWebview(unsafe.Pointer) {
 	unreachable("native webview close")
 }
 
-func (implementation) NativeView(platform.Window) unsafe.Pointer {
-	unreachable("native view")
-	return nil
-}
-
 func (implementation) RetainView(unsafe.Pointer) {
 	unreachable("view retention")
 }
@@ -504,15 +499,6 @@ func (implementation) AfterRefresh(platform.Window, func(float64, error)) error 
 
 func (implementation) FunctionPresentation(func(func(error)) error) (unsafe.Pointer, error) {
 	return nil, unsupported("native presentation")
-}
-
-func (implementation) ObserveLayout(_, _ func(platform.Window)) error {
-	return unsupported("native presentation")
-}
-
-// WatchLayoutEnds has nothing to watch: the platform has no layout transaction.
-func (implementation) WatchLayoutEnds(func(platform.Window)) error {
-	return nil
 }
 
 func (implementation) InjectSettledFailure(platform.Window) error {
