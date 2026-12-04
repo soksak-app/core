@@ -686,6 +686,8 @@ fn invalid_json_closes_connection() {
 | `platform.windows.window.resize-animation-needs-no-process-setting` | Windows에서 창의 즉시 크기 변경은 성공하고 process에 대해 아무것도 바꾸지 않는다. Windows는 창에 새 크기를 바로 보내고, desktop window manager의 maximize·minimize transition은 각 창에 속한다. | all |
 | `platform.windows.events.native-ring-is-empty` | Windows에서 native ring의 pull은 0 byte를 돌려주고 빈 buffer를 거부하며, 각 channel의 손실은 0 event, 0 byte이고, 1~64자의 영문자·숫자·`-`·`_`로 된 boot 식별자만 받고, 각 level이 -1~4인 policy만 받는다. | all |
 | `platform.windows.preferred-language.main-tag` | Windows에서 선호 언어는 `GetUserPreferredUILanguages`가 이름하는 사용자의 첫 선호 UI 언어의 primary subtag를 소문자로 쓴 것(`ko-KR`의 `ko`)이고, 언어가 없는 목록은 오류다. | all |
+| `platform.windows.memory-pressure.notifications-become-levels` | Windows에서 signal된 low memory resource notification은 수준 `critical`, signal된 high notification은 `normal`, 둘 다 아니면 `warn`이다. 감시는 자기 수준에서 signal되지 않은 notification을 기다린다. `normal`에서는 low, `critical`에서는 high, `warn`에서는 둘 다다. | all |
+| `platform.windows.memory-pressure.reports-changes-with-seq` | Windows에서 source는 현재 수준의 변화만 다음 `seq`와 함께 보고한다. injection은 `normal`, `warn`, `critical`을 같은 보고로 전달하고, 다른 수준과 시작 전 injection은 `the memory pressure source did not accept the level <level>`로 거절한다. 두 번째 시작은 `the memory pressure source is already started`로 실패한다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

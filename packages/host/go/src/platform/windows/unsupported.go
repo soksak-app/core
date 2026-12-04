@@ -204,14 +204,6 @@ func (implementation) AnswerQuitRequests() {}
 // CancelQuitRequests has nothing to cancel because no termination request was received.
 func (implementation) CancelQuitRequests() {}
 
-func (implementation) OnMemoryPressure(func(string, uint64)) error {
-	return unsupported("memory pressure reports")
-}
-
-func (implementation) InjectMemoryPressure(string) error {
-	return unsupported("memory pressure reports")
-}
-
 // SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
 func (implementation) SelectDisplayBackend() error { return nil }
 
