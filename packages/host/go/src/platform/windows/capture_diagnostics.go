@@ -3,7 +3,6 @@
 package windows
 
 import (
-	"encoding/json"
 	"fmt"
 	"unsafe"
 
@@ -68,14 +67,6 @@ func (implementation) CaptureWaitNewWindow(token uint64) (int, error) {
 
 // CaptureReleaseNewWindow ends the hold of a new window at once, from any thread: a held window goes on the screen.
 func (implementation) CaptureReleaseNewWindow() { captureReleaseNewWindow() }
-
-// InputReference answers the reference of an input as not implemented, through done as the other platforms answer it.
-func (implementation) InputReference(_ platform.Window, _ string, _ *string, done func(json.RawMessage, error)) {
-	done(nil, unsupported("input reference"))
-}
-
-// EndInputReferenceWait has no wait to end: InputReference answers at once on this platform.
-func (implementation) EndInputReferenceWait(platform.Window, string) {}
 
 // CountPageObjects answers the page object counts as not implemented, through done as the other platforms answer a failure.
 func (implementation) CountPageObjects(_ unsafe.Pointer, _ bool, done func(elements, documents int64, err error)) {

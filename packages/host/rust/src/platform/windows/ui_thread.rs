@@ -227,24 +227,6 @@ fn main_thread_name(name: Option<&str>) -> Result<(), String> {
     }
 }
 
-/// Starts the task window when the main thread of the process queues the first task. The framework runs its message loop on
-/// the main thread, and the host queues tasks there during its setup before it creates the first web view, so the task window
-/// of the main thread is the window that the loop runs. A first task from another thread finds no task window and is refused.
-fn start_on_main_thread() -> Result<(), String> {
-    if STARTED.get().is_some() || main_thread_name(std::thread::current().name()).is_err() {
-        return Ok(());
-    }
-    start_task_window()
-}
-
-/// Whether name is the name that the standard library gives the main thread of the process.
-fn main_thread_name(name: Option<&str>) -> Result<(), String> {
-    match name {
-        Some("main") => Ok(()),
-        other => Err(format!("the thread {other:?} is not the main thread")),
-    }
-}
-
 /// Runs a task as a later step of the UI thread, from any thread. A task that it refuses never runs.
 pub(super) fn post(task: Task) -> Result<(), String> {
     start_on_main_thread()?;

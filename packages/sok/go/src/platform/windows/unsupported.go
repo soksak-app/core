@@ -4,6 +4,7 @@ package windows
 
 import (
 	"errors"
+	"fmt"
 )
 
 func (windows) ExtractBundle(string, string) error {
