@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"testing"
 	"unsafe"
+
+	sys "golang.org/x/sys/windows"
 )
 
 // quitRecord records the calls of a quit request state.
@@ -112,5 +114,40 @@ func TestTheQuitRequestWindowReceivesTheQueryOfTheSessionEnd(t *testing.T) {
 	}
 	if err := (implementation{}).OnQuitRequest(func(int, string) {}); err == nil || err.Error() != "the quit request handler is already registered" {
 		t.Fatalf("second registration: %v", err)
+	}
+}
+
+// contract: platform.windows.signals.async-guard-requires-the-main-thread
+func TestTheAsyncSignalGuardRefusesAnotherThread(t *testing.T) {
+	// A test goroutine may run on the main thread of the process, which no goroutine locks in a test. While one goroutine holds the
+	// main thread locked, another locked goroutine runs on another thread.
+	var call func() error
+	call = func() error {
+		done := make(chan error, 1)
+		go func() {
+			runtime.LockOSThread()
+			defer runtime.UnlockOSThread()
+			if sys.GetCurrentThreadId() == mainThread {
+				done <- call()
+				return
+			}
+			done <- implementation{}.BlockAsyncSignals()
+		}()
+		return <-done
+	}
+	err := call()
+	want := "block asynchronous signals: the calling thread is not the main thread"
+	if err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
+// contract: platform.windows.signals.async-guard-requires-the-main-thread
+func TestTheAsyncSignalGuardAcceptsTheMainThread(t *testing.T) {
+	if err := asyncSignalGuard(7, 7); err != nil {
+		t.Fatalf("the guard on the main thread failed: %v", err)
+	}
+	if err := asyncSignalGuard(9, 7); err == nil {
+		t.Fatal("the guard on thread 9 passed, and the main thread is 7")
 	}
 }

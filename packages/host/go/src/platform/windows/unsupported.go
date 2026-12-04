@@ -170,10 +170,6 @@ func (implementation) Screens() (string, error) {
 	return "", unsupported("display list")
 }
 
-func (implementation) BlockAsyncSignals() error {
-	return unsupported("the asynchronous signal mask")
-}
-
 // SelectDisplayBackend selects nothing: Windows has one window system, so there is no display backend to select.
 func (implementation) SelectDisplayBackend() error { return nil }
 
