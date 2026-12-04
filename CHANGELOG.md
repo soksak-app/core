@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-185: The document regions of Linux ignore the page focus.
 - F1798-197: `make check-unsupported-items` runs the unimplemented operation audit.
 - F1798-204: The unimplemented operation audit states that it reads the test support.
 - F1798-181: The Linux active application counts the focused GPUI window.

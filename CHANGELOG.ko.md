@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-185: Linux document region은 page focus를 무시한다.
 - F1798-197: `make check-unsupported-items`가 미구현 operation audit를 돌린다.
 - F1798-204: 미구현 operation audit는 test support를 읽는다고 명시한다.
 - F1798-181: Linux active application은 focus를 가진 GPUI window를 센다.
