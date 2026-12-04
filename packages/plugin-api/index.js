@@ -9,6 +9,7 @@
  * Workbench files are placed in the document root. Other modules are placed under `modules/<package.json name>/`
  * with their path inside the package. Runtime modules are placed in `runtime/`.
  */
+import { isAbsolutePath } from "./absolute-path.js";
 import { createBinder, roleOf } from "./binder.js";
 import pluginCategoryCases from "./contract/plugin-categories.json" with { type: "json" };
 import { causeCids } from "./calls.js";
@@ -19,6 +20,7 @@ export { focusedExposedElement, focusedExposure } from "./focus.js";
 export { DOCUMENT_ACTIONS, DOCUMENT_NAME, observeRegionInsets, regionInsets } from "./document-region.js";
 export { IMAGE_NAME } from "./image-region.js";
 export { createPluginRuntime, LOG_LEVELS } from "./plugin-runtime.js";
+export { isAbsolutePath } from "./absolute-path.js";
 export { createSurfaceContext, isLocalAbsolutePath, mountSurfaceModule, originFault, releaseSurfaceReady } from "./surface.js";
 export { createSurfaceCompositionController } from "./surface-composition.js";
 export { orderedSidecar } from "./sidecar-port.js";
@@ -462,9 +464,12 @@ export function isSettingAddress(value) {
   return value === "" || (typeof value === "string" && value.length <= ADDRESS_MAX && /^https?:\/\/[^/]/i.test(value));
 }
 
-/** Folder setting value: an absolute path or a path that starts with ~/, of at most 2048 characters (docs/spec/settings.md#controls). */
+/**
+ * Folder setting value: an absolute path of a POSIX system or of Windows (docs/spec/hosts.md#absolute-paths) or a path that starts
+ * with ~/, of at most 2048 characters (docs/spec/settings.md#controls).
+ */
 export function isSettingFolder(value) {
-  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (value.startsWith("/") || value.startsWith("~/"));
+  return typeof value === "string" && value.length >= 1 && value.length <= ADDRESS_MAX && (isAbsolutePath(value) || value.startsWith("~/"));
 }
 
 const SETTING_COMPONENTS = Object.freeze(["Toggle", "Segmented", "Select", "Text", "Number", "Slider", "Search", "Badge", "Chip",
@@ -2090,7 +2095,8 @@ function checkInstalledPlugin(plugin) {
     throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} package must be a package.json name`);
   }
   if (!isText(plugin.version)) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} version is required`);
-  if (!isText(plugin.folder) || !plugin.folder.startsWith("/")) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} folder must be an absolute path`);
+  // The host writes the folder with the path interface of its system (docs/spec/hosts.md#absolute-paths).
+  if (!isAbsolutePath(plugin.folder)) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} folder must be an absolute path`);
   if (plugin.manifest === undefined) throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} manifest is required`);
   if (!isObject(plugin.manifest) || plugin.manifest.id !== plugin.id) {
     throw new Error(`${INSTALLED_PLUGINS}: plugin ${plugin.id} has a plugin.json with id ${plugin.manifest?.id}`);

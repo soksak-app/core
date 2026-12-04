@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
@@ -334,7 +334,8 @@ function workbenchWithout(t, file) {
   const copy = mkdtempSync(join(tmpdir(), "soksak-workbench-"));
   t.after(() => rmSync(copy, { recursive: true, force: true }));
   const source = fileURLToPath(new URL("../", import.meta.url));
-  cpSync(source, copy, { recursive: true, filter: (path) => !/\/(node_modules|test)(\/|$)/.test(path.slice(source.length - 1)) });
+  // The copy leaves out each node_modules and test folder; the path is split at the separator of the system.
+  cpSync(source, copy, { recursive: true, filter: (path) => !relative(source, path).split(sep).some((name) => name === "node_modules" || name === "test") });
   symlinkSync(join(source, "node_modules"), join(copy, "node_modules"));
   const manifest = JSON.parse(readFileSync(join(copy, "package.json"), "utf8"));
   const manifestFile = join(copy, "package.json");
