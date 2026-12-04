@@ -161,6 +161,9 @@ typedef void (*sp_document_store_closed)(void *context, const char *error);
 // with the reason that it is not: a directory without a store, as given, or an open document of the directory.
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context);
 
+// Whether a data store of directory is open: a document of the directory created it and no sp_document_store_close ended it.
+bool sp_document_store_is_open(const char *directory);
+
 // A message of a plugin document: the JSON object {"message": <value>} for each message that the document posts to its own
 // window, or {"error": <reason>} when its data is not JSON or a post of the host fails. json is released when the call returns.
 typedef void (*sp_document_message)(void *context, const char *json);

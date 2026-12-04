@@ -792,6 +792,13 @@ void sp_document_add_user_script(void *document, const char *source) {
     webkit_user_script_unref(script);
 }
 
+bool sp_document_store_is_open(const char *directory) {
+    char *key = canonicalDirectory(directory);
+    bool open = key && stores && g_hash_table_contains(stores, key);
+    g_free(key);
+    return open;
+}
+
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context) {
     char *key = canonicalDirectory(directory);
     WebKitWebContext *web = key && stores ? g_hash_table_lookup(stores, key) : NULL;

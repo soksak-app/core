@@ -1,4 +1,4 @@
-//go:build !darwin
+//go:build !darwin && !linux
 
 package platform
 
@@ -11,7 +11,7 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// The native test windows of the tests of a package. The native library of this operating system has no native test interface yet, so
+// The native test windows of the tests of a package. The native library of this operating system has no native test interface, so
 // each function fails the test with that reason.
 
 func Window(t testing.TB, _ func(func()), _, _ float64) platform.Window {

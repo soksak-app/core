@@ -8,8 +8,10 @@
 #include "host_callbacks.h"
 #include "main_thread_linux.h"
 #include "surface_layout_linux.h"
+#include "view_presentation_fault.h"
 #include "window_facts.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 // The arguments of one host callback, which the worker task reads while the main thread waits for it.
@@ -152,10 +154,60 @@ bool nativeWindowAfterPresentation(uintptr_t window, uintptr_t callback) {
     return call.result;
 }
 
+// The fault point SOKSAK_FAULT_VIEW_PRESENTATION=hold (view_presentation_fault.h). The count of the releases and the held waits are
+// read and changed on the main thread only.
+static GPtrArray *heldPresentations;
+static unsigned long presentationReleases;
+
+// A presentation wait under the fault point: the callback of the host and the count of the releases when the wait began.
+typedef struct {
+    uintptr_t callback;
+    unsigned long releasesAtStart;
+} heldPresentation;
+
+static bool presentationHeld(void) {
+    const char *fault = getenv("SOKSAK_FAULT_VIEW_PRESENTATION");
+    if (fault == NULL || fault[0] == '\0') return false;
+    if (strcmp(fault, "hold") != 0) {
+        sp_log_error("view presentation fault", "SOKSAK_FAULT_VIEW_PRESENTATION names no fault");
+        return false;
+    }
+    if (!heldPresentations) heldPresentations = g_ptr_array_new();
+    return true;
+}
+
+static void deliverHeld(heldPresentation *held) {
+    presentationDone(NULL, (void *)held->callback);
+    g_free(held);
+}
+
+// The presentation came: the callback goes when a release came after the wait began, and waits for the next release otherwise.
+static void heldPresentationDone(const char *failure, void *context) {
+    heldPresentation *held = context;
+    if (failure) sp_log_error("surface presentation", failure);
+    if (presentationReleases == held->releasesAtStart) g_ptr_array_add(heldPresentations, held);
+    else deliverHeld(held);
+}
+
+void sp_view_presentation_fault_release(void) {
+    presentationReleases++;
+    if (!heldPresentations) return;
+    GPtrArray *released = heldPresentations;
+    heldPresentations = g_ptr_array_new();
+    for (guint index = 0; index < released->len; index++) deliverHeld(g_ptr_array_index(released, index));
+    g_ptr_array_free(released, TRUE);
+}
+
 static void webviewAfterPresentationOnMain(void *context) {
     layoutCall *call = context;
     if (!WEBKIT_IS_WEB_VIEW(call->view)) return;
-    sp_surface_layout_after_presentation(call->view, presentationDone, (void *)call->callback);
+    if (presentationHeld()) {
+        heldPresentation *held = g_new(heldPresentation, 1);
+        *held = (heldPresentation){call->callback, presentationReleases};
+        sp_surface_layout_after_presentation(call->view, heldPresentationDone, held);
+    } else {
+        sp_surface_layout_after_presentation(call->view, presentationDone, (void *)call->callback);
+    }
     call->result = true;
 }
 

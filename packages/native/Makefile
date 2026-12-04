@@ -618,7 +618,8 @@ clean:
 	@rm -rf $(BUILD)
 
 # Test support owns its native state and depends only on system frameworks.
-# Dynamic output stays outside the static -l search directory.
+# Dynamic output stays outside the static -l search directory. The Linux test support is built by the Linux rules below.
+ifneq ($(SYSTEM),Linux)
 HOST_TEST_BUILD := $(BUILD)/host-tests
 HOST_TEST_LIBRARY := $(HOST_TEST_BUILD)/libhost_test.a
 HOST_TEST_DYNAMIC := $(HOST_TEST_BUILD)/dynamic/libhost_test.dylib
@@ -661,6 +662,7 @@ $(BUILD)/host_test_api_test: tests/platform/darwin/host_test_api_test.m $(HOST_T
 
 test-host-test: build-host-test $(BUILD)/host_test_api_test
 	@$(BUILD)/host_test_api_test
+endif
 
 # The Linux implementation (docs/spec/hosts.md#linux-state). It builds a shared object, because the mygo adapter loads it through
 # purego; the Rust and Go host libraries link it through pkg-config. pkg-config provides the flags of GTK 3, WebKitGTK 4.1,
@@ -791,13 +793,29 @@ NATIVE_LINUX_TESTS = main_thread_test \
   document_binary_test \
   document_capture_test \
   document_session_test \
-  view_channel_test
+  view_channel_test \
+  host_test_api_test
 
 $(LINUX_BUILD)/host_api_symbols_test: tests/platform/linux/host_api_symbols_test.c $(LINUX_LIBRARY) $(LINUX_HOST_API_NAMES)
 	@$(CC) $(LINUX_CFLAGS) -DLINUX_LIBRARY='"$(LINUX_LIBRARY)"' -DHOST_API_NAMES='"$(LINUX_HOST_API_NAMES)"' $< -ldl -o $@
 
-# The support of the checks: the waits, the window of a framework and the window of a check of input.
-LINUX_TEST_SUPPORT := $(wildcard tests/platform/linux/support/*.c)
+# The support of the checks: the waits, the window of a framework and the window of a check of input. The native test interface of
+# the host tests is a library of its own (build-host-test below).
+LINUX_TEST_SUPPORT := $(filter-out tests/platform/linux/support/host_test_api.c,$(wildcard tests/platform/linux/support/*.c))
+
+# The native test interface of the host tests (tests/platform/linux/support/host_test_api.h): a shared object beside the shared
+# object of the library, which the window facade of the Go host library loads by its soname through the same run path and which
+# links libsoksak-linux.so, so it calls the functions of the library that the process loaded.
+LINUX_HOST_TEST_LIBRARY := $(BUILD)/libsoksak-linux-host-test.so
+
+.PHONY: build-host-test
+build-host-test: $(LINUX_HOST_TEST_LIBRARY)
+
+$(LINUX_HOST_TEST_LIBRARY): tests/platform/linux/support/host_test_api.c tests/platform/linux/support/host_test_api.h tests/platform/linux/fixtures/main-page.html $(LINUX_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h) Makefile
+	@$(CC) $(LINUX_CFLAGS) -DSP_HOST_TEST_FIXTURES='"$(CURDIR)/tests/platform/linux/fixtures"' -I$(CURDIR)/tests/platform/linux -shared -Wl,-z,defs -Wl,-soname,libsoksak-linux-host-test.so $< -L$(BUILD) -lsoksak-linux $(LINUX_LIBS) -o $@
+
+$(LINUX_BUILD)/host_test_api_test: tests/platform/linux/host_test_api_test.c $(LINUX_TEST_SUPPORT) $(LINUX_HOST_TEST_LIBRARY) $(wildcard include/*.h src/platform/linux/*.h tests/platform/linux/support/*.h)
+	@$(CC) $(LINUX_CFLAGS) -I$(CURDIR)/tests/platform/linux $< $(LINUX_TEST_SUPPORT) -L$(BUILD) -Wl,-rpath,$(BUILD) -lsoksak-linux-host-test -lsoksak-linux $(LINUX_LIBS) -o $@
 
 # A check of the input of a person makes that input in the X server through XTEST, as a person's mouse makes it there; the
 # library makes its own input in the process and links no XTEST.
