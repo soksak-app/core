@@ -195,7 +195,7 @@ lane("push range", "js-ts", ["scripts/push-range.mjs"], ["scripts/test/push-rang
   lane("Tauri runtime", "js-ts", ["apps/tauriv2/runtime/**/*.js"], ["apps/tauriv2/test/**/*.mjs"], { sharedTests: true }),
   lane("GPUI runtime", "js-ts", ["apps/gpuikit/runtime/**/*.js"], ["apps/gpuikit/test/**/*.mjs"], { sharedTests: true }),
   lane("GPUI framework adapter", "rust", ["packages/host/gpuikit/src/**/*.rs", "packages/host/gpuikit/build.rs"], ["packages/host/gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
-  lane("gpuikit workbench layout", "rust", ["packages/workbench-gpuikit/src/**/*.rs"], ["packages/workbench-gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
+  lane("gpuikit workbench layout", "rust", ["packages/workbench-gpuikit/src/**/*.rs", "packages/workbench-gpuikit/build.rs"], ["packages/workbench-gpuikit/tests/**/*.rs"], { testExtensions: new Set([".rs"]) }),
   lane("GPUI application bootstrap", "rust", ["apps/gpuikit/src/main.rs", "apps/gpuikit/build.rs"], ["e2e/**/*.mjs"], { testLanguage: "js-ts", testExtensions: FIXTURE_TEST_EXTENSIONS, sharedTests: true }),
   lane("GPUI environment declaration", "declaration", ["apps/gpuikit/environment.json"], ["apps/gpuikit/test/environment.test.mjs"], { testLanguage: "js-ts", sharedTests: true }),
   lane("Wails runtime", "js-ts", ["apps/wailsv3/runtime/**/*.js"], ["apps/wailsv3/test/**/*.mjs"], { sharedTests: true }),

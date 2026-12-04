@@ -8537,7 +8537,11 @@ version = "0.0.67"
 dependencies = [
  "gpui-kit",
  "libtest-mimic",
+ "pkg-config",
+ "serde",
  "serde_json",
+ "soksak-host",
+ "soksak-host-test-support",
 ]
 
 [[package]]

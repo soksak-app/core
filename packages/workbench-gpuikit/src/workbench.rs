@@ -26,6 +26,7 @@ pub mod components_tabs;
 pub mod components_work;
 pub mod declarations;
 pub mod home_page;
+pub mod host_calls;
 pub mod layout;
 pub mod registry;
 pub mod screens;
