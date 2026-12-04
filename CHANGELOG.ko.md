@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-125: Go host는 native event ring의 wake pipe 읽기 끝을 process가 끝날 때까지 열어 두므로, 두 번째 event log가 더 이상 broken pipe로 process를 끝내지 않는다.
 - F1798-122: 두 host의 endpoint test는 socket path 한도와 다른 사용자의 directory를 자기 system의 test support에서 가져오므로, Linux와 root에서도 두 검사를 판정한다.
 - F1798-120: Linux의 Rust test는 endpoint의 Unix socket에 연결한다.
 - F1798-88: Linux의 Rust test는 pidfd로 process의 종료를 기다리고, 공유 library의 native event ring으로 기록하고 깨운다.
