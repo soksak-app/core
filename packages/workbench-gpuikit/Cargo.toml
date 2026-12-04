@@ -8,10 +8,15 @@ description = "The workbench of the gpuikit host, drawn with GPUI elements"
 path = "src/workbench.rs"
 
 [dependencies]
+# The default features of gpui-kit also build gpui-component and gpui-kit-assets, which no source uses, and web-threads, which only a
+# WebAssembly target reads (docs/spec/hosts.md#gpuikit-component-set).
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11"] }
 # The layout model keeps the member order of the stored card data, as a stored layout holds it.
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies]
+# test-support gives the test platform of GPUI, whose windows draw frames without a display.
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "x11", "test-support"] }
 # Each case of a shared case file runs as one named test, which the built-in harness cannot generate from data.
 libtest-mimic = "0.8"
 
