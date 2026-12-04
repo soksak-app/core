@@ -221,13 +221,10 @@ fn store_event(
 /// in place of a writer.
 #[cfg(test)]
 pub(crate) fn buffered_fields(name: &str) -> Vec<serde_json::Value> {
-    records()
-        .buffer
-        .iter()
-        .filter(|record| record.event == name)
-        .map(|record| {
-            serde_json::from_str(record.fields.text.get()).expect("a buffered record is JSON")
-        })
+    buffered_events()
+        .into_iter()
+        .filter(|(event, _)| event == name)
+        .map(|(_, fields)| fields)
         .collect()
 }
 
