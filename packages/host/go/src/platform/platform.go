@@ -375,6 +375,18 @@ type CoreRootHost interface {
 	SetViewImportMap(text string) error
 }
 
+// WebviewHolder takes the web view of each window from the framework that made it: the platform of Windows, whose input, still
+// capture and page process failures act on the WebView2 of a window. A framework adapter uses it by checking the value of Current()
+// against this interface.
+type WebviewHolder interface {
+	// SetWebview makes the WebView2 of window, its ICoreWebView2 core and its ICoreWebView2Controller controller, the web view of
+	// the window, in place of an earlier one, and holds a reference to both until EndWebview or the next SetWebview of the window.
+	// ended runs on the UI thread when the page of the web view ended with the process that ran it. Call it on the UI thread.
+	SetWebview(window Window, core, controller unsafe.Pointer, ended func()) error
+	// EndWebview releases the web view of window. Call it on the UI thread.
+	EndWebview(window Window)
+}
+
 // Platform is the behavior that differs for each operating system.
 //
 // A function that does not return an error receives only a handle that a creation function returning an error made.

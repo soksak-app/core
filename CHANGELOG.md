@@ -326,6 +326,7 @@
 - F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
 
 ## 2026-12-04
+- F1798-90-3-2-1: On Windows the Wails adapter gives the WebView2 of each window to the platform and shows its windows through the host, with the Wails fork release `v3.1.0-soksak.2`.
 - F1798-90-2-20: On Windows the guard of the main thread against asynchronous signals of the Go host succeeds on the main thread without a mask and fails on another thread, because Windows delivers no asynchronous signal to a thread.
 - F1798-90-2-8: On Windows the Go and Rust hosts record the activity of the application and of its windows (activation, key window, minimize, display and keyboard layout changes) with the events and the registration records of the native activity observers of the other systems.
 - F1798-90-2-9: The sok libraries of both languages run on Windows: the release key, the monotonic clock, the file locks, the private event-log and lock files, the process checks and waits, the interrupts, the configuration folder, the file identity and the read-only flag of a volume.
