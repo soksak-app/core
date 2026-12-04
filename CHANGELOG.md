@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-11-11: `@soksak/window-check` depends on the release `v2.6.0-soksak.3` of the fork of `@parcel/watcher`, which holds the addon for Windows x64 as well and answers a Windows subscription once its watch reads changes, so the window checks load the watcher on Windows. Validation: the 20-round check of the fork, which writes a file right after each subscription, missed the create in four of five runs of 2.6.0 on Windows and passed five of five runs of the fixed release.
 - F1798-90-4-1: On Windows the still of the Go and Rust hosts draws a window that another window owns, such as a dialog, through PrintWindow with PW_RENDERFULLCONTENT, because Windows.Graphics.Capture takes only the windows that the task switcher lists and refuses an owned window with E_INVALIDARG; the window without an owner stays captured through Windows.Graphics.Capture.
 - F1798-90-5-1-4: On Windows the Go and Rust hosts open the diagnostic input reference as an edit control of the system above the views of the window, whose document holds the IMM32 composition at the caret and whose waits end by the messages of the control.
 - F1798-90-5-1-3: On Windows the Go and Rust hosts read and select the keyboard input sources of `diagnostics.input.source` through the input profiles of TSF: the US keyboard layout, the Microsoft IME of Korean and the Microsoft IME of Japanese, opened in their native mode.
