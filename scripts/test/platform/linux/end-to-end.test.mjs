@@ -2,7 +2,7 @@
 // and the files of the display session. The programs that the operations run are injected, so the owners run on any system;
 // `make test-app-start-linux` runs them against Xvfb, dbus-daemon and flock on Linux.
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -37,19 +37,32 @@ test('waitForLockRelease reports a released lock, a lock still held at its limit
     /^Error: cannot open \/c\/process.lock: EACCES: permission denied$/);
 });
 
-test('verifyApplicationArtifact accepts an executable file and names the executable and the reason otherwise', { timeout: 10000 }, async (t) => {
-  const folder = await mkdtemp(join(tmpdir(), 'soksak-linux-artifact-'));
-  t.after(() => rm(folder, { recursive: true, force: true }));
-  const executable = join(folder, 'sok-tauriv2');
-  await writeFile(executable, '#!/bin/sh\n');
-  await chmod(executable, 0o755);
-  await verifyApplicationArtifact(executable);
-  const plain = join(folder, 'sok-mygo');
-  await writeFile(plain, '');
-  await chmod(plain, 0o644);
-  await assert.rejects(() => verifyApplicationArtifact(plain), new RegExp(`^Error: the executable ${plain} does not verify: EACCES`));
-  await assert.rejects(() => verifyApplicationArtifact(folder), new RegExp(`^Error: the executable ${folder} does not verify: it is not a regular file$`));
-  await assert.rejects(() => verifyApplicationArtifact(join(folder, 'sok-wailsv3')), /does not verify: ENOENT/);
+test('verifyApplicationArtifact accepts a complete application folder and names the folder and the reason otherwise', { timeout: 10000 }, async (t) => {
+  const parent = await mkdtemp(join(tmpdir(), 'soksak-linux-artifact-'));
+  t.after(() => rm(parent, { recursive: true, force: true }));
+  const folder = join(parent, 'soksak');
+  await mkdir(folder);
+  const executable = async (name, mode = 0o755) => { await writeFile(join(folder, name), '#!/bin/sh\n'); await chmod(join(folder, name), mode); };
+  await writeFile(join(folder, 'version'), '0.0.68\n');
+  await executable('sok-tauriv2');
+  await executable('sok');
+  await writeFile(join(folder, 'libsoksak-linux.so'), '');
+  await verifyApplicationArtifact(folder);
+  const fails = (pattern) => assert.rejects(() => verifyApplicationArtifact(folder), new RegExp(`^Error: the application folder ${folder} does not verify: ${pattern}$`));
+  await writeFile(join(folder, 'version'), '0.0.68');
+  await fails(`${join(folder, 'version')}: the version file must hold the version and one newline, found "0.0.68"`);
+  await writeFile(join(folder, 'version'), '0.0.68\n');
+  await executable('sok-mygo');
+  await fails('the application folder holds 2 executables sok-<host>, not one');
+  await rm(join(folder, 'sok-mygo'));
+  await chmod(join(folder, 'sok'), 0o644);
+  await fails(`EACCES: permission denied, access '${join(folder, 'sok')}'`);
+  await chmod(join(folder, 'sok'), 0o755);
+  await rm(join(folder, 'libsoksak-linux.so'));
+  await fails(`ENOENT: no such file or directory, stat '${join(folder, 'libsoksak-linux.so')}'`);
+  await mkdir(join(folder, 'libsoksak-linux.so'));
+  await fails(`${join(folder, 'libsoksak-linux.so')} is not a regular file`);
+  await assert.rejects(() => verifyApplicationArtifact(join(parent, 'missing')), /^Error: the application folder .*missing does not verify: ENOENT/);
 });
 
 test('the display session selects the gtk portal backend, listens on a socket of its own and admits the clients of its authority file', { timeout: 10000 }, () => {

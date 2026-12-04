@@ -69,8 +69,19 @@ test('release builds audited candidate packages and publication consumes their i
     assert.ok(build >= 0, `${host}: no offline build step`);
     assert.match(list[build].text, /npm_config_offline: 'true'/);
   }
+  // The Linux jobs build the application folder of each host and publish its gzip tar (docs/spec/installation.md#application-forms).
+  for (const [host, label] of [['wailsv3', 'Wails'], ['tauriv2', 'Tauri'], ['mygo', 'mygo']]) {
+    const list = steps(job(`release-linux-${host}`));
+    const libraries = list.findIndex((step) => step.name === 'Install the system libraries of the Linux build');
+    const build = list.findIndex((step) => step.name === `Build the ${label} release folder offline`);
+    const packaging = list.findIndex((step) => step.name === `Package the ${label} release folder`);
+    assert.ok(libraries >= 0 && build > libraries && packaging > build, `release-linux-${host}: the steps are ${list.map((step) => step.name)}`);
+    assert.match(list[build].text, new RegExp(`run: make build-${host}-release$`, 'm'));
+    assert.match(list[build].text, /npm_config_offline: 'true'/);
+    assert.match(list[packaging].text, new RegExp(`tar -C target/release/${host} -czf "dist/soksak-\\$version-linux-arm64-${host}\\.tar\\.gz" soksak`));
+  }
   const publish = job('publish');
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo\]/, 'publication waits for every check and build of its run');
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/, 'publication waits for every check and build of its run');
   assert.match(publish, /if: needs\.gate\.outputs\.release == 'true'/);
   assert.match(publish, /pattern: release-\*\n\s+merge-multiple: true/, 'publication downloads the release files of its own run');
   assert.match(publish, /run: node scripts\/candidate-acceptance\.mjs files "\$RUNNER_TEMP\/release-files"/);
@@ -365,11 +376,11 @@ test('release bundles build beside checks and publication waits for every check 
   const release = read('.github/workflows/release.yml');
   // The gate and the bundle builds do not wait for the checks; publication waits for the checks and every build.
   assert.match(release, /^ {2}gate:\n {4}runs-on: /m, 'gate waits for no job');
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`^ {2}${job}:\\n {4}needs: gate\\n`, 'm'), `${job} waits for a job other than gate`);
   }
   const publish = release.slice(release.indexOf('  publish:'));
-  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo\]/);
+  assert.match(publish, /needs: \[checks, gate, release-wailsv3, release-tauriv2, release-mygo, release-linux-wailsv3, release-linux-tauriv2, release-linux-mygo\]/);
   assert.doesNotMatch(publish, /make .*build|check-release-(wailsv3|tauriv2|mygo)/, 'publication must reuse the built files');
 });
 
@@ -380,7 +391,7 @@ test('a push builds the release files and its run publishes exactly those files'
   assert.doesNotMatch(release, /tags: \['v\*'\]/, 'release.yml does not start on a tag push');
   assert.match(release, /^concurrency:\n {2}group: release\n {2}cancel-in-progress: false$/m);
   assert.match(release, /run: pnpm exec sok-check release packages\/plugin-api\/package\.json docs\/features\.md/);
-  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo']) {
+  for (const job of ['release-wailsv3', 'release-tauriv2', 'release-mygo', 'release-linux-wailsv3', 'release-linux-tauriv2', 'release-linux-mygo']) {
     assert.match(release, new RegExp(`  ${job}:\\n {4}needs: gate\\n {4}if: needs\\.gate\\.outputs\\.release == 'true'\\n`), `${job} runs only on a release`);
   }
   assert.match(release, /git ls-remote origin refs\/heads\/main/, 'publication requires the commit to be the head of main');

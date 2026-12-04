@@ -569,6 +569,10 @@ check-cargo:
 # Cgo-free native profiles pass GO_INTERNAL_LINK to the Go internal linker. Clang reads
 # MACOSX_DEPLOYMENT_TARGET for a compile or a link without a version flag. Rust and cc read MACOSX_DEPLOYMENT_TARGET.
 MACOS_MINIMUM = 14.4
+# The comma of a feature list inside a call of a function of make, which would otherwise separate the arguments of the call.
+comma := ,
+# The system that runs make; a build target writes the application of this system (docs/spec/installation.md#application-forms).
+SYSTEM := $(shell uname -s)
 export PKG_CONFIG_PATH := $(CURDIR)/packages/native/build
 # go build puts CGO_CFLAGS into the cache key but not the contents of the static libraries that cgo links.
 # Putting the library hash into CGO_CFLAGS recompiles and relinks the cgo packages when a library changes.
@@ -581,6 +585,7 @@ GO_LINK      = -extldflags=-mmacosx-version-min=$(MACOS_MINIMUM)
 GO_INTERNAL_LINK = -macos=$(MACOS_MINIMUM)
 CARGO_ENV    = MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM)
 
+ifneq ($(SYSTEM),Linux)
 # The notification center of macOS delivers only to processes started from a bundle, so applications run from the bundle
 # (docs/spec/hosts.md). Sidecars are also placed in Contents/MacOS of the bundle.
 TAURI_DEBUG_BUNDLE   = target/debug/sok-tauriv2.app
@@ -631,6 +636,47 @@ sok-wailsv3 = $(call go-env) go build -C packages/sok/go $(if $(filter release,$
 sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_INTERNAL_LINK)" $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
 sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit,$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
+
+else
+# Linux runs each application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
+# which holds sok-<host>, sok, the shared object of packages/native, the pages of gpuikit and the file version.
+TAURI_DEBUG_BUNDLE   = target/debug/tauriv2/soksak
+TAURI_RELEASE_BUNDLE = target/release/tauriv2/soksak
+WAILS_DEBUG_BUNDLE   = target/debug/wailsv3/soksak
+WAILS_RELEASE_BUNDLE = target/release/wailsv3/soksak
+MYGO_DEBUG_BUNDLE    = target/debug/mygo/soksak
+MYGO_RELEASE_BUNDLE  = target/release/mygo/soksak
+GPUKIT_DEBUG_BUNDLE  = target/debug/gpuikit/soksak
+GPUKIT_RELEASE_BUNDLE = target/release/gpuikit/soksak
+TAURI_DEBUG   = $(TAURI_DEBUG_BUNDLE)/sok-tauriv2
+TAURI_RELEASE = $(TAURI_RELEASE_BUNDLE)/sok-tauriv2
+WAILS_DEBUG   = $(WAILS_DEBUG_BUNDLE)/sok-wailsv3
+WAILS_RELEASE = $(WAILS_RELEASE_BUNDLE)/sok-wailsv3
+MYGO_DEBUG    = $(MYGO_DEBUG_BUNDLE)/sok-mygo
+MYGO_RELEASE  = $(MYGO_RELEASE_BUNDLE)/sok-mygo
+GPUKIT_DEBUG  = $(GPUKIT_DEBUG_BUNDLE)/sok-gpuikit
+GPUKIT_RELEASE = $(GPUKIT_RELEASE_BUNDLE)/sok-gpuikit
+# A build writes the staging folder <parent>/.staging/soksak of a folder <parent>/soksak and installs it after a check, so a start
+# never finds a partial folder (scripts/platform/linux/prepare-app-folder.mjs). The argument is the folder.
+staging = $(dir $(1)).staging/$(notdir $(1))
+# Creates the staging folder of the folder anew with the file version and the shared object of packages/native, which the pkg-config
+# package soksak-linux names. The first argument is the folder and the second is the application.
+folder-prepare = node scripts/platform/linux/prepare-app-folder.mjs --folder "$(1)" --app "$(2)" --library "$$(pkg-config --variable=shared_library soksak-linux)"
+# Verifies the staging folder of the folder and installs it at the folder, unless a process executes from the folder.
+folder-install = node scripts/platform/linux/prepare-app-folder.mjs --install --folder "$(1)"
+# The executables of the folder find the shared object through the run path $ORIGIN, the folder of the executable: the Rust
+# applications give it in their build scripts, and the Go applications, which build without cgo and load the shared object through
+# purego, give it with the linker flag -r. The backslash keeps the shell from expanding $ORIGIN.
+GO_ORIGIN = -r \$$ORIGIN
+
+# Builds the command line sok (docs/spec/cli.md) and places it beside the executable of the folder. The first argument is the folder
+# and the second is the profile. sok loads no shared object of packages/native.
+sok-wailsv3 = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/sok ./src/cmd/sok
+sok-mygo = CGO_ENABLED=0 go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath -ldflags "-s -w") $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/sok ./src/cmd/sok
+sok-tauriv2 = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/sok
+sok-gpuikit = $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) --features gpuikit$(if $(filter debug,$(2)),$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)) && cp target/$(2)/sok $(1)/sok
+
+endif
 
 # The native library build reads only the native sources. The Go bindings that the checks of the callback and host API declarations
 # hold are compiled by the Go hosts, so those checks run with the builds and tests of the Go hosts, which install Go; the Rust host and
@@ -727,6 +773,7 @@ copy-frontend-mygo: build
 copy-frontend-gpuikit: build
 	@$(call copy-gpuikit,--diagnostics)
 
+ifneq ($(SYSTEM),Linux)
 # generate_context! includes the frontend, so this rebuilds the crate.
 build-tauriv2: check-cargo build-native copy-frontend-tauriv2
 	@$(call bundle-info,$(TAURI_DEBUG_BUNDLE),tauriv2)
@@ -804,6 +851,73 @@ build-mygo-release: build-native-mygo build
 	@$(call sok-mygo,$(call staging,$(MYGO_RELEASE_BUNDLE)),release)
 	@$(call bundle-sign,$(MYGO_RELEASE_BUNDLE))
 	@$(call bundle-install,$(MYGO_RELEASE_BUNDLE))
+
+else
+# generate_context! includes the frontend, so this rebuilds the crate.
+build-tauriv2: check-cargo build-native copy-frontend-tauriv2
+	@$(call folder-prepare,$(TAURI_DEBUG_BUNDLE),tauriv2)
+	@touch apps/tauriv2/src/main.rs
+	@$(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
+	@cp target/debug/sok-tauriv2 $(call staging,$(TAURI_DEBUG_BUNDLE))/sok-tauriv2
+	@$(call sok-tauriv2,$(call staging,$(TAURI_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(TAURI_DEBUG_BUNDLE))
+
+build-tauriv2-release: check-cargo build-native build
+	@$(call folder-prepare,$(TAURI_RELEASE_BUNDLE),tauriv2)
+	@$(call copy-tauriv2,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@touch apps/tauriv2/src/main.rs
+	@$(CARGO) build --locked --release -p sok-tauriv2 $(if $(DIAGNOSTIC_RELEASE),--features diagnostics)
+	@cp target/release/sok-tauriv2 $(call staging,$(TAURI_RELEASE_BUNDLE))/sok-tauriv2
+	@$(call sok-tauriv2,$(call staging,$(TAURI_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(TAURI_RELEASE_BUNDLE))
+
+# Wails builds with the gtk3 build tag, against GTK 3 and WebKitGTK 4.1 as the other hosts do (docs/spec/hosts.md#linux-state).
+build-wailsv3: build-native copy-frontend-wailsv3
+	@$(call folder-prepare,$(WAILS_DEBUG_BUNDLE),wailsv3)
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -tags "purego gtk3 $(WAILS_DEBUG_TAGS)" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_DEBUG_BUNDLE))/sok-wailsv3 ./src
+	@$(call sok-wailsv3,$(call staging,$(WAILS_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(WAILS_DEBUG_BUNDLE))
+
+build-wailsv3-release: build-native build
+	@$(call folder-prepare,$(WAILS_RELEASE_BUNDLE),wailsv3)
+	@$(call copy-wailsv3,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@CGO_ENABLED=0 go build -C apps/wailsv3 -trimpath -tags "purego gtk3$(if $(DIAGNOSTIC_RELEASE), diagnostics)" -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(WAILS_RELEASE_BUNDLE))/sok-wailsv3 ./src
+	@$(call sok-wailsv3,$(call staging,$(WAILS_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(WAILS_RELEASE_BUNDLE))
+
+# The Linux mygo application loads the shared object of the Linux build of packages/native, which the other applications load too.
+build-mygo: build-native copy-frontend-mygo
+	@$(call folder-prepare,$(MYGO_DEBUG_BUNDLE),mygo)
+	@CGO_ENABLED=0 go build -C apps/mygo -tags "diagnostics dev" -ldflags "$(GO_ORIGIN)" -o ../../$(call staging,$(MYGO_DEBUG_BUNDLE))/sok-mygo ./src
+	@$(call sok-mygo,$(call staging,$(MYGO_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(MYGO_DEBUG_BUNDLE))
+
+build-mygo-release: build-native build
+	@$(call folder-prepare,$(MYGO_RELEASE_BUNDLE),mygo)
+	@$(call copy-mygo,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@CGO_ENABLED=0 go build -C apps/mygo -trimpath $(if $(DIAGNOSTIC_RELEASE),-tags diagnostics) -ldflags "-s -w $(GO_ORIGIN)" -o ../../$(call staging,$(MYGO_RELEASE_BUNDLE))/sok-mygo ./src
+	@$(call sok-mygo,$(call staging,$(MYGO_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(MYGO_RELEASE_BUNDLE))
+
+# The gpuikit application reads its pages from the folder frontend beside its executable.
+build-gpuikit: check-cargo build-native copy-frontend-gpuikit
+	@$(call folder-prepare,$(GPUKIT_DEBUG_BUNDLE),gpuikit)
+	@$(CARGO) build --locked -p sok-gpuikit --features gpuikit,$(TAURI_DEBUG_FEATURES)
+	@cp target/debug/sok-gpuikit $(call staging,$(GPUKIT_DEBUG_BUNDLE))/sok-gpuikit
+	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_DEBUG_BUNDLE))/frontend
+	@$(call sok-gpuikit,$(call staging,$(GPUKIT_DEBUG_BUNDLE)),debug)
+	@$(call folder-install,$(GPUKIT_DEBUG_BUNDLE))
+
+build-gpuikit-release: check-cargo build-native build
+	@$(call folder-prepare,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
+	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
+	@$(CARGO) build --locked --release -p sok-gpuikit --features gpuikit$(if $(DIAGNOSTIC_RELEASE),$(comma)diagnostics)
+	@cp target/release/sok-gpuikit $(call staging,$(GPUKIT_RELEASE_BUNDLE))/sok-gpuikit
+	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/frontend
+	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
+	@$(call folder-install,$(GPUKIT_RELEASE_BUNDLE))
+
+endif
 
 run-tauriv2: build-tauriv2
 	@./$(TAURI_DEBUG)
@@ -919,13 +1033,11 @@ test-app-capture-input-close: check-docs check-app-tests check-exposure $(E2E_BU
 
 # The start check on Linux: builds the Tauri application, and scripts/test-app.mjs starts it on an Xvfb display and a session bus of
 # its own without plugins, checks that its main window becomes ready (e2e/window-ready.test.mjs), quits it and fails on a process
-# that remains (docs/operations/examples.md#end-to-end-run). The Linux executable is the one that cargo writes, so the target builds
-# no bundle. The check of the start needs no plugin, and the fixture registry does not build on Linux, because the fixture sidecar
-# agentprobe links the process identity library, which is built for macOS only. The other applications join the target once they
-# start on Linux.
-test-app-start-linux: check-cargo build-native copy-frontend-tauriv2
+# that remains (docs/operations/examples.md#end-to-end-run). It starts the application folder that build-tauriv2 writes on Linux. The
+# check of the start needs no plugin, and the fixture registry does not build on Linux, because the fixture sidecar agentprobe links
+# the process identity library, which is built for macOS only. The other applications join the target once they start on Linux.
+test-app-start-linux: build-tauriv2
 	@test "$$(uname -s)" = Linux || { echo "test-app-start-linux starts the Linux applications on a Linux host, not on $$(uname -s)" >&2; exit 1; }
-	@$(CARGO_ENV) $(CARGO) build --locked -p sok-tauriv2 --features $(TAURI_DEBUG_FEATURES)
 	@node scripts/test-app.mjs --script test-app:start --application tauriv2 --without-plugins
 
 test-app-activation: $(E2E_BUILD)

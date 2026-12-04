@@ -84,11 +84,11 @@ test('the macOS application artifact gives neutral executables and its release k
   assert.deepEqual(await crashReports('mygo', 0, { platform: 'darwin', folder: '/nonexistent/soksak-crash-reports' }), []);
 });
 
-test('the Linux application artifact is the executable of the build output, with sok beside it', { timeout: 10000 }, async () => {
+test('the Linux application artifact is the application folder of the build output, which holds the application and sok', { timeout: 10000 }, async () => {
   const artifact = await applicationArtifact('/work/target/debug', 'tauriv2', { platform: 'linux' });
-  assert.equal(artifact, '/work/target/debug/sok-tauriv2');
+  assert.equal(artifact, '/work/target/debug/tauriv2/soksak');
   assert.deepEqual(await applicationExecutables(artifact, 'tauriv2', { platform: 'linux' }),
-    { application: '/work/target/debug/sok-tauriv2', sok: '/work/target/debug/sok' });
+    { application: '/work/target/debug/tauriv2/soksak/sok-tauriv2', sok: '/work/target/debug/tauriv2/soksak/sok' });
   assert.equal(releaseKey('tauriv2', { platform: 'linux', arch: 'x64' }), 'linux-x64-tauriv2');
 });
 
