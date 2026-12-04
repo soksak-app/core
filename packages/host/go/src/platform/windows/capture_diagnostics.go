@@ -3,6 +3,9 @@
 package windows
 
 import (
+	"encoding/json"
+	"unsafe"
+
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
@@ -29,6 +32,46 @@ func (implementation) CaptureStop(float64, uint64) (int, error) {
 
 // CaptureEndWait has no wait to end: this platform records no window, and its still capture ends by its own limit.
 func (implementation) CaptureEndWait(uint64, string) {}
+
+func (implementation) CaptureHoldNewWindow() error {
+	return unsupported("the recording of a new window")
+}
+
+func (implementation) CaptureWaitNewWindow(uint64) (int, error) {
+	return 0, unsupported("the recording of a new window")
+}
+
+// CaptureReleaseNewWindow has no hold to end: CaptureHoldNewWindow sets none on this platform.
+func (implementation) CaptureReleaseNewWindow() {}
+
+// InputReference answers the reference of an input as not implemented, through done as the other platforms answer it.
+func (implementation) InputReference(_ platform.Window, _ string, _ *string, done func(json.RawMessage, error)) {
+	done(nil, unsupported("input reference"))
+}
+
+// EndInputReferenceWait has no wait to end: InputReference answers at once on this platform.
+func (implementation) EndInputReferenceWait(platform.Window, string) {}
+
+// InputSource, SelectInputSource and RestoreInputSource answer the keyboard input sources as not implemented, the selections
+// through adopted at once, so their ends have no wait to end.
+func (implementation) InputSource() (string, string, error) {
+	return "", "", unsupported("keyboard input sources")
+}
+
+func (implementation) SelectInputSource(_ string, adopted func(error)) func(string) {
+	adopted(unsupported("keyboard input sources"))
+	return func(string) {}
+}
+
+func (implementation) RestoreInputSource(_ string, adopted func(error)) func(string) {
+	adopted(unsupported("keyboard input sources"))
+	return func(string) {}
+}
+
+// CountPageObjects answers the page object counts as not implemented, through done as the other platforms answer a failure.
+func (implementation) CountPageObjects(_ unsafe.Pointer, _ bool, done func(elements, documents int64, err error)) {
+	done(0, 0, unsupported("page object counts"))
+}
 
 func (implementation) CaptureMissed() int { return 0 }
 

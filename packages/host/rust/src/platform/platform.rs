@@ -1217,15 +1217,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Holds the next show of a window that is not on screen, for the recording of a new window from its first frame
     /// (docs/spec/endpoint.md, diagnostics.capture.start newWindow); the start of the recording of that window puts it on
     /// screen. It fails while a recording runs or a hold is set. Call it on the main thread.
-    fn capture_hold_new_window(&self) -> Result<(), String> {
-        Err("the recording of a new window is not implemented on this platform".into())
-    }
+    fn capture_hold_new_window(&self) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Waits until a show was held and returns the window server number of that window. The end of the wait of token
     /// (`capture_end_wait`) ends the hold, shows a held window and fails with `no new window was shown before <reason>`.
-    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
-        Err("the recording of a new window is not implemented on this platform".into())
-    }
+    fn capture_wait_new_window(&self, token: u64) -> Result<isize, String>;
     #[cfg(feature = "diagnostics")]
     /// Ends the hold of a new window at once, from any thread: a held window goes on screen.
     fn capture_release_new_window(&self) {}

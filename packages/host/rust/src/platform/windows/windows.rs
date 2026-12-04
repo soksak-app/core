@@ -219,10 +219,10 @@ impl Platform for Windows {
         unsupported::move_window(window, x, y)
     }
     fn raise_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.raise is not implemented on this platform".into())
+        Err("host.window.raise is not implemented on windows".into())
     }
     fn lower_window(&self, _window: Handle) -> Result<(), String> {
-        Err("host.window.lower is not implemented on this platform".into())
+        Err("host.window.lower is not implemented on windows".into())
     }
     fn screens(&self) -> Result<Value, String> {
         unsupported::screens()
@@ -661,7 +661,7 @@ impl Platform for Windows {
         input::key(window, key)
     }
     fn input_text(&self, _window: Handle, _text: &TextInput) -> Result<Delivery, String> {
-        Err("input.text is not implemented on this platform".into())
+        Err("input.text is not implemented on windows".into())
     }
     fn virtual_key_end(&self, _reason: &str) -> Result<(), String> {
         Err("the virtual key window is not implemented on windows".into())
@@ -685,6 +685,14 @@ impl Platform for Windows {
     #[cfg(feature = "diagnostics")]
     fn capture_stop(&self, after: f64, _token: u64) -> Result<i32, String> {
         unsupported::capture_stop(after)
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_hold_new_window(&self) -> Result<(), String> {
+        unsupported::capture_hold_new_window()
+    }
+    #[cfg(feature = "diagnostics")]
+    fn capture_wait_new_window(&self, _token: u64) -> Result<isize, String> {
+        unsupported::capture_wait_new_window()
     }
     #[cfg(feature = "diagnostics")]
     // This platform records no window, and its still capture ends by its own limit, so no capture wait waits for an end.
