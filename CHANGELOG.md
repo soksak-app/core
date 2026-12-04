@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-154: A Linux document stores an upload to the binary path.
 - F1798-213: A Rust test checks the close order of a sync of surfaces.
 - F1798-209: A failed read of a held lock writes the same text in Rust and Go.
 - F1798-210: The Makefile copies executables from the cargo target folder.

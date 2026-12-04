@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-154: Linux 문서는 binary path로 온 upload를 저장한다.
 - F1798-213: Rust test가 surface sync의 close 순서를 검사한다.
 - F1798-209: 잡힌 lock의 읽기 실패는 Rust와 Go에서 같은 text를 쓴다.
 - F1798-210: Makefile은 cargo target folder에서 실행 파일을 복사한다.
