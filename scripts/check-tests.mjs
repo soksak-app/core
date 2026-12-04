@@ -20798,6 +20798,19 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1820",
+    implementation: [
+      { file: "packages/workbench/exposure.js", symbol: "return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/exposure.test.mjs", id: "runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewRunsNoCommandOnASectionThatTheWindowLeftOut" },
+    ],
+    expected: "A command or a status of a dependency, or of the plugin that a category setting names, is served by no section that a drawing or a place left out, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1818",
     implementation: [
       { file: "packages/plugin-api/view-answer.js", symbol: "if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);" },
