@@ -33,6 +33,8 @@ mod application_appearance;
 mod capture;
 #[path = "dock.rs"]
 mod dock;
+#[path = "document.rs"]
+mod document;
 #[path = "endpoint.rs"]
 mod endpoint;
 #[path = "events.rs"]
@@ -93,11 +95,11 @@ pub fn end_on_exception<T>(body: impl FnOnce() -> T) -> T {
 
 impl CoreRootHost for Windows {
     fn set_core_root(&self, resolve: CoreRootResolver) -> Result<(), String> {
-        unsupported::set_core_root(resolve)
+        document::set_core_root(resolve)
     }
 
     fn set_view_import_map(&self, map: &str) -> Result<(), String> {
-        unsupported::set_view_import_map(map)
+        document::set_view_import_map(map)
     }
 }
 

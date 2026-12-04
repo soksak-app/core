@@ -7,6 +7,7 @@
 - F1798-90-2-12: Windows에서 Go와 Rust host는 어떤 내용의 끝보다도 뒤인 한 byte에 `LockFileEx`로 파일을 잠그므로, 두 번째 시작이 잡힌 `process.lock`의 내용을 읽고 소유자를 밝힌다. Rust process lock은 새 platform 연산 `try_lock_file`로 lock을 잡는다.
 - F1798-90-2-6: Windows에서 Go와 Rust host는 private 파일과 폴더를 현재 사용자만 허용하는 보호된 access list로 만들고, 기존 것의 접근 권한을 유지하며, 다른 소유자이거나 다른 사용자의 entry가 있는 확인 대상 비공개 폴더를 거부한다.
 - F1798-90-2-4: Windows에서 Go와 Rust host가 각 창의 첫 show 전에 desktop window manager의 maximize·minimize transition을 끈다.
+- F1798-90-2-13: Go와 Rust host는 Windows에서 core root resolver와 view import map을 저장하므로 시작이 두 연산을 통과한다.
 - F1798-151: `sok-test-app`의 window check는 gzip tar release의 Linux application을 실행하고, Linux process의 footprint, 그 peak, runnable 시간을 procfs에서 읽는다.
 - F1798-135: Linux에서 두 host는 sidecar의 memfd를 붙들어 lease된 image frame을 표시하고, 붙들기를 끝내는 각 frame을 알린다.
 - F1798-134: application update는 두 언어에서 gzip tar로 release되는 Linux application folder를 staging하고, 확인하고, 적용한다.
