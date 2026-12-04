@@ -801,11 +801,18 @@ static sp_input_send sendForReceipt(void *data) {
     return page == send->target ? SP_INPUT_SEND_DELIVERED : SP_INPUT_SEND_ELSEWHERE;
 }
 
+// A press or a release that its document did not receive answers SP_INPUT_UNRECEIVED and writes the end of its wait to the
+// application log, as the scroll wait writes its reasons.
 static void receiptDone(void *data, bool received, const char *end) {
     receiptSend *send = data;
     sp_input_result result = send->result == SP_INPUT_DELIVERED && received ? SP_INPUT_DELIVERED
         : send->result == SP_INPUT_DELIVERED ? SP_INPUT_UNRECEIVED : send->result;
-    (void)end;
+    if (result == SP_INPUT_UNRECEIVED) {
+        char *why = g_strdup_printf("the document did not receive the %s at the point (%g, %g): %s",
+            send->phase == 3 ? "release" : "press", send->x, send->y, end);
+        sp_log_error("input", why);
+        g_free(why);
+    }
     heldDone(send->done, send->context, result, &send->held, result == SP_INPUT_DELIVERED ? send->target : NULL);
     g_object_unref(send->target);
     g_object_unref(send->window);

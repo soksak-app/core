@@ -1,6 +1,7 @@
 // Pointer input that the library makes in the process reaches the page of a WebKitGTK web view as trusted events at the named
 // points, without the X server: a move, a press and a release, a drag, a double click and a scroll
-// (docs/spec/hosts.md#x11-display). In a GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view
+// (docs/spec/hosts.md#x11-display). A press or a release whose document does not receive it answers SP_INPUT_UNRECEIVED and
+// writes its reason to the application log. In a GtkWindow around a foreign GdkWindow, as wry makes the container of a child web view
 // of the gpuikit host, the points are window coordinates of the top-level window (docs/spec/hosts.md#linux-state).
 #include "host_api_input.h"
 #include "host_api_webview.h"
@@ -8,6 +9,7 @@
 #include "support/foreign_window.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
+#include "support/records.h"
 #include "webview_input.h"
 #include <X11/Xlib.h>
 #include <stdio.h>
@@ -64,9 +66,56 @@ static bool wheelOrUnhandled(void *context) {
     return inputPageCount(wait->page, "wheel") >= wait->wheels || unhandledScrolls > 0;
 }
 
+// Whether the application log holds an error record of the input whose text holds what and why.
+static bool unreceivedLogged(const char *what, const char *why) {
+    testRecordsDrain();
+    for (guint index = 0; index < testRecords->len; index++) {
+        const test_record *record = g_ptr_array_index(testRecords, index);
+        const char *where = testRecordString(record, "where");
+        const char *text = testRecordString(record, "text");
+        if (strcmp(record->name, "native.record.error") == 0 && where && strcmp(where, "input") == 0 && text && strstr(text, what)
+            && strstr(text, why)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A press and a release that the grab of another widget of the window group takes, as an open menu takes them, reach no document
+// of the web view and answer SP_INPUT_UNRECEIVED with a record of the reason. what names the web view in the names of the checks.
+static void checkGrabbed(inputPage *page, const char *what) {
+    GtkWidget *menu = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    GtkWidget *item = gtk_button_new_with_label("item");
+    gtk_container_add(GTK_CONTAINER(menu), item);
+    gtk_window_move(GTK_WINDOW(menu), 500, 400);
+    gtk_widget_show_all(menu);
+    gtk_grab_add(item);
+    char *name = g_strdup_printf("a press that the grab of a menu takes in %s answers that its document did not receive it", what);
+    check(inject(page, 50, 30, 1, 0, 0, 1) == SP_INPUT_UNRECEIVED, name, NULL);
+    g_free(name);
+    name = g_strdup_printf("the press that the grab of a menu takes in %s writes its reason to the application log", what);
+    check(unreceivedLogged("did not receive the press at the point (50, 30)", "the event reached another widget than the web view"),
+          name, NULL);
+    g_free(name);
+    name = g_strdup_printf("a release that the grab of a menu takes in %s answers that its document did not receive it", what);
+    check(inject(page, 50, 30, 3, 0, 0, 1) == SP_INPUT_UNRECEIVED, name, NULL);
+    g_free(name);
+    name = g_strdup_printf("the release that the grab of a menu takes in %s writes its reason to the application log", what);
+    check(unreceivedLogged("did not receive the release at the point (50, 30)", "the event reached another widget than the web view"),
+          name, NULL);
+    g_free(name);
+    gtk_grab_remove(item);
+    gtk_widget_destroy(menu);
+    testRecordsClear();
+}
+
 int main(int argc, char **argv) {
     inputPageStart(&argc, &argv);
     inputCallbacksInstall(delivered, NULL, NULL);
+    if (!sp_event_set_boot("inject-test")) {
+        fprintf(stderr, "FAIL: the boot identifier is refused\n");
+        return 1;
+    }
     inputPage *page = inputPageOpen(0, 0);
     char *failure = nativeWindowSetMainWebview((uintptr_t)page->window);
     check(failure == NULL && webviewInputRegistered(page->view), "the main web view takes the input registration when it is set",
@@ -136,7 +185,22 @@ int main(int argc, char **argv) {
     check(strcmp(scrolled, "20") == 0, "a scroll of 100 pixels up in a web view 700 pixels high moves the page by 100 pixels", scrolled);
     g_free(scrolled);
 
+    checkGrabbed(page, "a registered web view");
+    // A press whose web process ends before its document received it answers with the end.
+    int expected = answers + 1;
+    injectPointer((uintptr_t)page->window, strdup("main"), 50, 30, 1, 0, 0, 0, 1, 7);
+    webkit_web_view_terminate_web_process(page->view);
+    eventWait("the answer of the press whose web process ended", answered, &expected);
+    check(lastResult == SP_INPUT_UNRECEIVED, "a press whose web process ends before the receipt answers that its document did not "
+          "receive it", NULL);
+    check(unreceivedLogged("did not receive the press at the point (50, 30)", "the web process of the web view was terminated by "
+          "the API"), "the press whose web process ended writes the end to the application log", NULL);
     inputPageClose(page);
+
+    // A web view without the input registration has no receipt, and a press that another widget takes does not reach it.
+    inputPage *unregistered = inputPageOpen(0, 0);
+    checkGrabbed(unregistered, "a web view without the input registration");
+    inputPageClose(unregistered);
 
     // The top-level window of the framework, which a client of its own creates, as GPUI does, holds the container of the web view
     // at (40, 30), and a bar of 24 points lies above the web view in the container, so the page lies at (40, 54) of the top-level

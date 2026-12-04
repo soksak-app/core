@@ -220,7 +220,10 @@ void webviewInputSendThen(WebKitWebView *view, const char *type, sp_webview_inpu
     viewInput *state = stateOf(view);
     if (!state->manager) {
         sp_input_send sent = send(context);
-        done(context, sent == SP_INPUT_SEND_DELIVERED, sent == SP_INPUT_SEND_DELIVERED ? NULL : "the event was not sent to the web view");
+        done(context, sent == SP_INPUT_SEND_DELIVERED,
+            sent == SP_INPUT_SEND_DELIVERED ? NULL
+            : sent == SP_INPUT_SEND_REFUSED ? "the event was not sent"
+                                            : "the event reached another widget than the web view");
         return;
     }
     receiptWait *wait = g_new0(receiptWait, 1);
