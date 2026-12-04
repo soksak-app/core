@@ -3372,7 +3372,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/shell_project.go", symbol: "func (s *Shell) browse() error {" },
     ],
     tests: [
-      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
       { file: "packages/workbench-mygo/tests/project_opening_test.go", id: "TestTheHomeNamesNoProjectInTheAddress" },
     ],
     expected: "The library names no project in the window address, so a new start of the workbench after a plugin change starts at the library.",
@@ -16948,7 +16948,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/page-layout.js", symbol: "async empty(show)" },
     ],
     tests: [
-      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
     ],
     expected: "The switch to the library shows the library screen in the prepared draw that empties the plane, before the observation round.",
     levels: ["unit", "application"],
@@ -20916,6 +20916,18 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
     ],
     expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1838",
+    implementation: [
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestBrowsingTheHomeKeepsTheProjectOfTheService" },
+      { file: "packages/workbench/test/projects-switch.test.mjs", id: "browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window" },
+    ],
+    expected: "Browsing the project home keeps the project of the window and of its service, which restarts only when the window shows another project or holds none.",
     levels: ["unit"],
   },
   {

@@ -306,6 +306,26 @@ func TestTheServiceRestartsWithTheProjectOfTheWindow(t *testing.T) {
 	}
 }
 
+// Browsing the project home keeps the project of the window, as the main page keeps it, so the service keeps its start values and does not
+// restart; a window that holds no project gives it the project null (docs/spec/plugins.md#services).
+// contract: service.follows-the-project
+func TestBrowsingTheHomeKeepsTheProjectOfTheService(t *testing.T) {
+	w := newServiceWindow(t, &surfaceHost{})
+	w.f.run("core.settings.set", map[string]any{"patch": map[string]any{"projectOpening": "tabs"}, "scope": "common"})
+	w.f.run("core.home.open-path", map[string]string{"path": "/work/beta"})
+	w.f.settle()
+	before := len(w.reloaded())
+	w.f.run("core.home.show", map[string]any{})
+	w.f.settle()
+	if got := w.reloaded()[before:]; slices.Contains(got, boxService) {
+		t.Fatalf("browsing the home reloaded %v, want no restart of the service", got)
+	}
+	placed := w.stored.lastSurfaces(t)[boxService]
+	if project, _ := placed["start"].(map[string]any)["project"].(map[string]any); project == nil || project["root"] != "/work/beta" {
+		t.Fatalf("browsing the home placed the service with %v, want the project /work/beta", placed["start"])
+	}
+}
+
 // contract: service.ends-with-the-plugin
 func TestTheServiceEndsWithThePlugin(t *testing.T) {
 	// A change of the plugins starts the workbench of the window again, which reads the installed plugins that the change left: the

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1838: service 규칙은 두 workbench가 하는 대로 project home을 둘러봐도 창과 그 service의 project가 유지된다고 말한다. service는 창이 다른 project를 보이거나 더는 project를 갖지 않을 때 다시 시작한다.
 - F1833: service의 owned session은 복원된 tab의 session처럼 page 다시 읽기와 application 재시작을 넘어 남는다. Go와 Rust host는 retain 목록과 별도로 열린 창의 service session을 유지하고, 두 workbench는 자기 창의 service session을 채택한다.
 - F1837: 두 workbench에서 dialog surface는 `dialog/<window>/<plugin>/<name>`이므로, 같은 dialog를 보이는 두 창은 host가 두 번째 창에 거부하는 id 하나 대신 surface 둘을 가진다.
 - F1836: view가 service뿐인 plugin이 `diagnostics.json`을 둔다. validator는 view가 없는 plugin의 선언을 `diagnostics require a surface, sections or a service`로 거부한다.

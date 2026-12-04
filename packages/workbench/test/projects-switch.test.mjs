@@ -682,7 +682,7 @@ test("a start at a project home address of a project that no window holds open h
   await wire.finish();
 });
 
-test("browsing shows the project home in the draw that empties the plane, not where a later host reply resolves", { timeout: 5000 }, async () => {
+test("browsing shows the project home in the draw that empties the plane, not where a later host reply resolves, and keeps the project of the window", { timeout: 5000 }, async () => {
   await start("projects-switch-browse-draw");
   await projects.activate(PROJECT.id);
   let screen = "workspace";
@@ -708,6 +708,9 @@ test("browsing shows the project home in the draw that empties the plane, not wh
     // of the window as the one to return to, not as the one to show (F1149, F1149-1).
     assert.equal(globalThis.location.search, `?library=${PROJECT.id}`, "the address does not name the project to return to");
     assert.equal(projects.returnable().id, PROJECT.id);
+    // Browsing keeps the project of the window, so a service keeps the project of its start values and does not restart
+    // (docs/spec/plugins.md#services).
+    assert.equal(projects.active()?.id, PROJECT.id, "browsing the home left the project of the window");
   } finally {
     projects.onChange(() => {});
   }

@@ -43,7 +43,7 @@ func (s *Shell) isService(surface string) bool {
 }
 
 // holdServices holds the service of each loaded plugin that declares one, with the start values of the project that the window shows.
-// When the window shows another project or the home, the service is placed with the new start values and then restarted with
+// When the window shows another project or holds none any longer, the service is placed with the new start values and then restarted with
 // viewReload: a view reads its start values when it is created, and the surface stays, so its owned sessions stay with it.
 func (s *Shell) holdServices() {
 	if !s.serving {

@@ -52,7 +52,7 @@ test("a loaded plugin with a service has one hidden service surface in the windo
   const start = viewStartValues(surface, { id: "prj-aaaaaa", root: "/work/a", title: "a" });
   assert.deepEqual([start.params, start.origin, start.section, start.dialog, start.project],
     [null, { directory: null }, null, null, { id: "prj-aaaaaa", root: "/work/a" }]);
-  assert.equal(viewStartValues(surface, null).project, null, "at the home the service has no project");
+  assert.equal(viewStartValues(surface, null).project, null, "a window without a project gives the service no project");
 });
 
 // contract: service.follows-the-project
@@ -62,7 +62,7 @@ test("a placement that gives a service another project restarts it, and a placem
   assert.deepEqual(follow([{ id, project: "prj-aaaaaa" }]), [], "the first placement starts the service");
   assert.deepEqual(follow([{ id, project: "prj-aaaaaa" }]), [], "the same project keeps it");
   assert.deepEqual(follow([{ id, project: "prj-bbbbbb" }]), [id], "another project restarts it");
-  assert.deepEqual(follow([{ id, project: null }]), [id], "the home restarts it");
+  assert.deepEqual(follow([{ id, project: null }]), [id], "a window that no longer holds a project restarts it");
 });
 
 test("the reload of a plugin without a service in the window is refused", () => {

@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1838: The services rule states that browsing the project home keeps the project of the window and of its service, as both workbenches do; the service restarts when the window shows another project or no longer holds one.
 - F1833: The owned sessions of a service stay across a page reload and an application restart as the sessions of a restored tab do: the Go and Rust hosts keep, beside the retain list, the sessions of the services of the open windows, and both workbenches adopt the sessions of the services of their window.
 - F1837: The dialog surface is `dialog/<window>/<plugin>/<name>` in both workbenches, so two windows that show the same dialog hold two surfaces instead of one id that the host refuses for the second window.
 - F1836: A plugin whose only view is its service keeps a `diagnostics.json`; the validator refuses the declaration of a plugin without a view with `diagnostics require a surface, sections or a service`.
