@@ -38,6 +38,18 @@ fn callback_retirement(kind: &str) {
             EVENTS.with(|all| all.borrow_mut().insert(DOCUMENT, receiver));
             event(receiver as usize, text.as_ptr().cast_mut());
         }
+        "ended" => {
+            let callback: Box<dyn Fn() + Send> = Box::new(run);
+            let receiver = Box::into_raw(Box::new(EndedReceiver(callback.into())));
+            VIEW_ENDS.with(|all| all.borrow_mut().insert(DOCUMENT, receiver));
+            ended(receiver as usize);
+        }
+        "responsiveness" => {
+            let callback: Box<dyn Fn(bool) + Send> = Box::new(move |_| run());
+            let receiver = Box::into_raw(Box::new(ResponsivenessReceiver(callback.into())));
+            VIEW_RESPONSIVENESS.with(|all| all.borrow_mut().insert(DOCUMENT, receiver));
+            responsiveness(receiver as usize, false);
+        }
         _ => panic!("unknown callback kind {kind}"),
     }
     assert_eq!(
@@ -62,6 +74,18 @@ fn callback_lifetime_changed_survives_document_retirement() {
 #[test]
 fn callback_lifetime_event_survives_document_retirement() {
     callback_retirement("event");
+}
+
+// contract: document-callback.retirement-keeps-active-callback-alive
+#[test]
+fn callback_lifetime_ended_survives_document_retirement() {
+    callback_retirement("ended");
+}
+
+// contract: document-callback.retirement-keeps-active-callback-alive
+#[test]
+fn callback_lifetime_responsiveness_survives_document_retirement() {
+    callback_retirement("responsiveness");
 }
 
 // The one reply of a query reaches its receiver, which the callback releases.

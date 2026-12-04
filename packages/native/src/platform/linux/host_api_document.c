@@ -187,6 +187,26 @@ static void documentStream(void *context, const char *json) { deliver(sp_host_ca
 static void documentEvent(void *context, const char *json) { deliver(sp_host_callback_document_event, context, json); }
 static void documentQueried(void *context, const char *json) { deliver(sp_host_callback_document_queried, context, json); }
 static void documentBoxed(void *context, const char *json) { deliver(sp_host_callback_document_boxed, context, json); }
+static void viewMessage(void *context, const char *json) { deliver(sp_host_callback_view_message, context, json); }
+
+static void viewEndedOnWorker(void *context) { sp_host_callback_view_ended((uintptr_t)context); }
+
+static void viewEnded(void *context) { hostRunOnWorker(viewEndedOnWorker, context); }
+
+typedef struct {
+    void *context;
+    bool responsive;
+} responsivenessCall;
+
+static void viewResponsivenessOnWorker(void *context) {
+    responsivenessCall *call = context;
+    sp_host_callback_view_responsiveness((uintptr_t)call->context, call->responsive);
+}
+
+static void viewResponsiveness(void *context, bool responsive) {
+    responsivenessCall call = {context, responsive};
+    hostRunOnWorker(viewResponsivenessOnWorker, &call);
+}
 
 typedef struct {
     void *document;
@@ -222,6 +242,47 @@ static void setEventOnMain(void *context) {
 void documentSetEvent(void *document, uintptr_t context) {
     receiverCall call = {document, context, NULL, NULL};
     hostRunOnMain(setEventOnMain, &call);
+}
+
+static void setViewMessageOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_view_message(call->document, viewMessage, (void *)call->context);
+}
+
+void documentSetViewMessage(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setViewMessageOnMain, &call);
+}
+
+static void setViewEndedOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_view_ended(call->document, viewEnded, (void *)call->context);
+}
+
+void documentSetViewEnded(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setViewEndedOnMain, &call);
+}
+
+static void setViewResponsivenessOnMain(void *context) {
+    receiverCall *call = context;
+    sp_document_set_view_responsiveness(call->document, viewResponsiveness, (void *)call->context);
+}
+
+void documentSetViewResponsiveness(void *document, uintptr_t context) {
+    receiverCall call = {document, context, NULL, NULL};
+    hostRunOnMain(setViewResponsivenessOnMain, &call);
+}
+
+// sp_document_add_user_script copies the source before it returns.
+static void addScriptOnMain(void *context) {
+    documentCall *call = context;
+    sp_document_add_user_script(call->document, call->text);
+}
+
+void documentAddScript(void *document, const char *source) {
+    documentCall call = {.document = document, .text = source};
+    hostRunOnMain(addScriptOnMain, &call);
 }
 
 static void queryOnMain(void *context) {

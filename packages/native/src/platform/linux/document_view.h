@@ -21,6 +21,12 @@ void *sp_core_root_buffer_create(size_t length);
 // to the application log. Any thread may call it.
 void sp_core_root_buffer_release(void *buffer, size_t length);
 
+// Releases the whole pages of a core root buffer of length bytes from the offset released, which a previous call returned or 0, up
+// to the page that holds the offset sent, or to the end of the buffer when sent is length, so the pages of the part that the scheme
+// has sent leave the process while it sends the rest. Returns the offset up to which the buffer is released. A failure is written to
+// the application log.
+size_t sp_core_root_buffer_release_sent(void *buffer, size_t length, size_t released, size_t sent);
+
 // Sets the core root resolver of the application. NULL serves no core file. The caller keeps context while the application runs.
 // Called on the thread of the default GLib main context.
 void sp_core_root_set_resolver(sp_core_root_resolver resolver, void *context);
@@ -55,9 +61,17 @@ typedef void (*sp_document_changed)(void *context, const char *state);
 // absolute path of the folder in which the website data manager of the region keeps its site data; the folder is created when it
 // is missing, and the documents of one directory share one web context and its data manager. folder and plugin name the installed
 // folder and the id of the plugin whose surface owns the region: soksak://<plugin>/<path> serves <path> from that folder, and a
-// NULL folder serves nothing. channel is NULL for a document region; a view (a channel that is not NULL) is not created on Linux
-// and fails with its cause. label is the display label of the WebContent process, which WebKitGTK gives no public interface to
-// set (docs/spec/hosts.md#linux-state). Returns NULL and keeps the cause for sp_document_last_error when the region is not created.
+// NULL folder serves nothing. channel is NULL for a document region, which receives no core root grant
+// (docs/spec/plugin-processes.md, rule 4). A channel that is not NULL is the text of the view channel script of a view
+// (docs/spec/native-surfaces.md#view-surfaces): the script runs at document start in the page world of the main frame, the sok-view
+// handler is registered in the page world, the view may request soksak://core/<path> from the core root resolver, the page that the
+// view loads receives the view import map, and the view keeps its first document. A view needs folder and plugin and is placed in
+// its surface host below the native plane (sp_surface_place_view). A view with sharesProcess is related to an open view of the same
+// plugin and directory, one created with sharesProcess first, so WebKit gives it the WebContent process of that view, and starts a
+// process when the plugin has no open view; a view without it starts its own process (docs/spec/plugin-processes.md#view-processes).
+// A document region does not share a process, so sharesProcess with a NULL channel fails. label is the display label of the
+// WebContent process, which WebKitGTK gives no public interface to set (docs/spec/hosts.md#linux-state). Returns NULL and keeps the
+// cause for sp_document_last_error when the region is not created.
 void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
     const char *channel, bool sharesProcess, sp_document_changed changed, void *context);
 
@@ -67,7 +81,43 @@ const char *sp_document_last_error(void);
 // Makes the next creation fail with cause, as a failed creation of the native layer does. Only the owning tests call it.
 void sp_document_fail_creation_for_test(const char *cause);
 
-// Opens an http, https, file or soksak address. Refuses another address and returns false.
+// A message of a view page through the sok-view handler (docs/spec/native-surfaces.md#view-surfaces): the JSON object
+// {"message": <value>} for each message that the page posts, or {"error": <reason>} when the value is not JSON. A script message of
+// WebKitGTK names no frame, so every message counts as a message of the main frame (docs/spec/hosts.md#linux-state). json is
+// released when the call returns.
+typedef void (*sp_view_message)(void *context, const char *json);
+
+// Sets the receiver of the messages of the sok-view handler of a view. NULL reports none. The caller keeps context while the view
+// lives.
+void sp_document_set_view_message(void *document, sp_view_message message, void *context);
+
+// Called when the WebContent process of a view ends ("web-process-terminated"), before the host closes the view
+// (docs/spec/plugin-processes.md, rule 5). It is not called for a closed view.
+typedef void (*sp_view_ended)(void *context);
+
+// Sets the receiver of the end of the WebContent process of a view. NULL reports none. A document region has no receiver, so its
+// process end is handled only by its own state. The caller keeps context while the document lives.
+void sp_document_set_view_ended(void *document, sp_view_ended ended, void *context);
+
+// Called when the property is-web-process-responsive of the web view of a view changes: false when the WebContent process stops
+// answering, true when it answers again (docs/spec/plugin-processes.md, rule 6). The notice ends neither the view nor its calls.
+typedef void (*sp_view_responsiveness)(void *context, bool responsive);
+
+// Sets the receiver of the responsiveness notices of a view. NULL reports none. A document region has no receiver. The caller keeps
+// context while the document lives.
+void sp_document_set_view_responsiveness(void *document, sp_view_responsiveness receiver, void *context);
+
+// Adds a user script that runs at document start in the page world of the main frame, before any page script, for each load of the
+// document from now on (docs/spec/native-surfaces.md#view-surfaces). The host adds the theme script of a view before it loads the
+// page. The source is copied; a NULL source or one that is not UTF-8 is refused with an error record.
+void sp_document_add_user_script(void *document, const char *source);
+
+// The SHA-256 of the view import map of the application as lowercase hexadecimal text that the caller releases with g_free, or NULL
+// when no map is set. The scheme of the views writes it beside each served view page.
+char *sp_view_import_map_digest(void);
+
+// Opens an http, https, file or soksak address. Refuses another address and returns false. The path of a load of a view names the
+// page that receives the view import map.
 bool sp_document_load(void *document, const char *url);
 
 // action: 0 back, 1 forward, 2 reload, 3 stop, 4 the session history entry offset entries away from the current entry. offset is

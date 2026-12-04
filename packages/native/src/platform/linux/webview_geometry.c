@@ -665,6 +665,23 @@ void sp_surface_region_removing(GtkWidget *surface, GtkWidget *region) {
     sp_surface_give_keyboard(surface, false);
 }
 
+// The GdkWindow of the native plane stands above that of the view of its host: GDK puts a window on top of its siblings when it
+// makes the window, at the realize of the view, and when it shows the window, at each map of the view, so the plane is raised
+// again after each of them. GDK gives the pointer to the windows in their order and passes it through the plane where no region
+// of the plane takes it, so the view takes the pointer there.
+static void raisePlane(GtkWidget *view, gpointer plane) {
+    (void)view;
+    if (gtk_widget_get_realized(plane)) gdk_window_raise(gtk_widget_get_window(plane));
+}
+
+void sp_surface_place_view(void *surface, GtkWidget *view) {
+    surfaceHost *host = hostOf(surface, "the view placement");
+    if (!host) return;
+    g_signal_connect_object(view, "realize", G_CALLBACK(raisePlane), host->plane, G_CONNECT_AFTER);
+    g_signal_connect_object(view, "map", G_CALLBACK(raisePlane), host->plane, G_CONNECT_AFTER);
+    gtk_fixed_put(GTK_FIXED(surface), view, 0, 0);
+}
+
 GtkWidget *sp_surface_native_plane(void *surface) {
     surfaceHost *host = hostOf(surface, "the native plane");
     return host ? host->plane : NULL;

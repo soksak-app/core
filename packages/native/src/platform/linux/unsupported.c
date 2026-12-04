@@ -23,11 +23,7 @@ char *main_sp_dock_items(void) { unsupported("main_sp_dock_items"); }
 bool main_sp_dock_select(const char *title) { unsupported("main_sp_dock_select"); }
 
 // host_api_document.h
-void documentAddScript(void *document, const char *source) { unsupported("documentAddScript"); }
 void documentCapture(void *document, const char *options, const char *path, uintptr_t context) { unsupported("documentCapture"); }
-void documentSetViewEnded(void *document, uintptr_t context) { unsupported("documentSetViewEnded"); }
-void documentSetViewMessage(void *document, uintptr_t context) { unsupported("documentSetViewMessage"); }
-void documentSetViewResponsiveness(void *document, uintptr_t context) { unsupported("documentSetViewResponsiveness"); }
 
 // host_api_document_draw_covered.h
 bool main_sp_document_draw_covered(uintptr_t window, bool draw) { unsupported("main_sp_document_draw_covered"); }

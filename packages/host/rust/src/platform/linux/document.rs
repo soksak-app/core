@@ -1,7 +1,7 @@
-//! The document regions of the surfaces, the core root and the view import map of the native view handler (host_api_document.h).
-//! The library runs each operation on the main thread and answers through the callbacks of callback_handlers.rs with the context
-//! of the call. A view, the capture of a region, the covered drawing and the viewport marker are not implemented on Linux
-//! (unsupported.rs).
+//! The document regions and the views of the surfaces, the core root and the view import map of the native view handler
+//! (host_api_document.h). The library runs each operation on the main thread and answers through the callbacks of
+//! callback_handlers.rs with the context of the call. The capture of a region, the covered drawing and the viewport marker are not
+//! implemented on Linux (unsupported.rs).
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -30,6 +30,10 @@ unsafe extern "C" {
     fn documentSetMessage(document: *mut c_void, context: usize);
     fn documentSetStream(document: *mut c_void, context: usize);
     fn documentSetEvent(document: *mut c_void, context: usize);
+    fn documentSetViewMessage(document: *mut c_void, context: usize);
+    fn documentSetViewEnded(document: *mut c_void, context: usize);
+    fn documentSetViewResponsiveness(document: *mut c_void, context: usize);
+    fn documentAddScript(document: *mut c_void, source: *const c_char);
     fn documentQuery(document: *mut c_void, context: usize);
     fn documentBoxes(
         document: *mut c_void,
@@ -73,18 +77,24 @@ unsafe extern "C" {
     fn free(pointer: *mut c_void);
 }
 
-/// The state receiver of each document handle, and the receivers of its messages, streams and events. The tables belong to the
-/// thread that creates and closes the regions, and the library calls each receiver through the pointer that the call passed on
-/// the main thread (native.rs). Each invocation retains its callback, so a close during the call does not release the executing
-/// closure.
+/// The state receiver of each document handle, the receivers of its messages, streams and events, and the receivers of the view
+/// messages, the end and the responsiveness of a view. The tables belong to the thread that creates and closes the regions, and the
+/// library calls each receiver through the pointer that the call passed on the main thread (native.rs). Each invocation retains its
+/// callback, so a close during the call does not release the executing closure.
 struct Receiver(Rc<dyn Fn(String)>);
 struct EventReceiver(Rc<dyn Fn(String) + Send>);
+struct EndedReceiver(Rc<dyn Fn() + Send>);
+struct ResponsivenessReceiver(Rc<dyn Fn(bool) + Send>);
 
 thread_local! {
     static RECEIVERS: RefCell<HashMap<Handle, *mut Receiver>> = RefCell::new(HashMap::new());
     static EVENTS: RefCell<HashMap<Handle, *mut EventReceiver>> = RefCell::new(HashMap::new());
     static MESSAGES: RefCell<HashMap<Handle, *mut EventReceiver>> = RefCell::new(HashMap::new());
     static STREAMS: RefCell<HashMap<Handle, *mut EventReceiver>> = RefCell::new(HashMap::new());
+    static VIEW_MESSAGES: RefCell<HashMap<Handle, *mut EventReceiver>> = RefCell::new(HashMap::new());
+    static VIEW_ENDS: RefCell<HashMap<Handle, *mut EndedReceiver>> = RefCell::new(HashMap::new());
+    static VIEW_RESPONSIVENESS: RefCell<HashMap<Handle, *mut ResponsivenessReceiver>> =
+        RefCell::new(HashMap::new());
 }
 
 /// The text of a callback, which the library holds during the call.
@@ -103,12 +113,29 @@ pub extern "C" fn changed(context: usize, state: *mut c_char) {
     callback(text_of(state));
 }
 
-/// The callback document_message, document_stream and document_event: delivers a message of a region to its receiver.
+/// The callback document_message, document_stream, document_event and view_message: delivers a message of a region or a view to its
+/// receiver.
 pub extern "C" fn event(context: usize, value: *mut c_char) {
     // SAFETY: the context is a receiver that close has not released, because the library calls no callback after close.
     let receiver = unsafe { &*(context as *const EventReceiver) };
     let callback = receiver.0.clone();
     callback(text_of(value));
+}
+
+/// The callback view_ended: tells the receiver of a view that the WebContent process of the view ended.
+pub extern "C" fn ended(context: usize) {
+    // SAFETY: the context is a receiver that close has not released, because the library calls no callback after close.
+    let receiver = unsafe { &*(context as *const EndedReceiver) };
+    let callback = receiver.0.clone();
+    callback();
+}
+
+/// The callback view_responsiveness: delivers a responsiveness notice of a view to its receiver.
+pub extern "C" fn responsiveness(context: usize, responsive: bool) {
+    // SAFETY: the context is a receiver that close has not released, because the library calls no callback after close.
+    let receiver = unsafe { &*(context as *const ResponsivenessReceiver) };
+    let callback = receiver.0.clone();
+    callback(responsive);
 }
 
 /// The receiver of one reply of a query or a box query. The library answers each call once.
@@ -121,7 +148,7 @@ pub extern "C" fn replied(context: usize, value: *mut c_char) {
     (receiver.0)(text_of(value));
 }
 
-/// Creates a hidden document region in the surface. The library creates no view on Linux and states that cause.
+/// Creates a hidden document region in the surface, or a view when the options carry a view channel.
 pub fn create(
     surface: Handle,
     options: DocumentOptions<'_>,
@@ -278,11 +305,54 @@ pub fn set_stream(document: Handle, receive: Box<dyn Fn(String) + Send>) -> Resu
     Ok(())
 }
 
-/// Records the receiver of a document and releases the receiver that it replaces, which the library no longer calls.
-fn replace(
-    table: &'static std::thread::LocalKey<RefCell<HashMap<Handle, *mut EventReceiver>>>,
+/// Receives the messages of the sok-view handler of a view as {"message": value} or {"error": reason}.
+pub fn set_view_message(
     document: Handle,
-    receiver: *mut EventReceiver,
+    receive: Box<dyn Fn(String) + Send>,
+) -> Result<(), String> {
+    let receiver = Box::into_raw(Box::new(EventReceiver(receive.into())));
+    // SAFETY: the library keeps the receiver until close.
+    unsafe { documentSetViewMessage(document as *mut c_void, receiver as usize) };
+    replace(&VIEW_MESSAGES, document, receiver);
+    Ok(())
+}
+
+/// Receives the end of the WebContent process of a view.
+pub fn set_view_ended(document: Handle, receive: Box<dyn Fn() + Send>) -> Result<(), String> {
+    let receiver = Box::into_raw(Box::new(EndedReceiver(receive.into())));
+    // SAFETY: the library keeps the receiver until close.
+    unsafe { documentSetViewEnded(document as *mut c_void, receiver as usize) };
+    replace(&VIEW_ENDS, document, receiver);
+    Ok(())
+}
+
+/// Receives the responsiveness notices of the WebContent process of a view.
+pub fn set_view_responsiveness(
+    document: Handle,
+    receive: Box<dyn Fn(bool) + Send>,
+) -> Result<(), String> {
+    let receiver = Box::into_raw(Box::new(ResponsivenessReceiver(receive.into())));
+    // SAFETY: the library keeps the receiver until close.
+    unsafe { documentSetViewResponsiveness(document as *mut c_void, receiver as usize) };
+    replace(&VIEW_RESPONSIVENESS, document, receiver);
+    Ok(())
+}
+
+/// Adds a script that runs at document start in the page world of the main frame of the document, for each load from now on. The
+/// library copies the source.
+pub fn add_document_script(document: Handle, source: &str) -> Result<(), String> {
+    let source = CString::new(source)
+        .map_err(|error| format!("the document script contains a NUL byte: {error}"))?;
+    // SAFETY: the text lives during the call, which copies it.
+    unsafe { documentAddScript(document as *mut c_void, source.as_ptr()) };
+    Ok(())
+}
+
+/// Records the receiver of a document and releases the receiver that it replaces, which the library no longer calls.
+fn replace<T>(
+    table: &'static std::thread::LocalKey<RefCell<HashMap<Handle, *mut T>>>,
+    document: Handle,
+    receiver: *mut T,
 ) {
     if let Some(earlier) = table.with(|all| all.borrow_mut().insert(document, receiver)) {
         // SAFETY: the earlier receiver came from Box::into_raw, and the library replaced it with receiver.
@@ -355,11 +425,19 @@ fn release_receivers(document: Handle) {
         // SAFETY: the receiver came from Box::into_raw, and the library calls no callback after close.
         drop(unsafe { Box::from_raw(receiver) });
     }
-    for table in [&EVENTS, &MESSAGES, &STREAMS] {
+    for table in [&EVENTS, &MESSAGES, &STREAMS, &VIEW_MESSAGES] {
         if let Some(receiver) = table.with(|all| all.borrow_mut().remove(&document)) {
             // SAFETY: as above.
             drop(unsafe { Box::from_raw(receiver) });
         }
+    }
+    if let Some(receiver) = VIEW_ENDS.with(|all| all.borrow_mut().remove(&document)) {
+        // SAFETY: as above.
+        drop(unsafe { Box::from_raw(receiver) });
+    }
+    if let Some(receiver) = VIEW_RESPONSIVENESS.with(|all| all.borrow_mut().remove(&document)) {
+        // SAFETY: as above.
+        drop(unsafe { Box::from_raw(receiver) });
     }
 }
 

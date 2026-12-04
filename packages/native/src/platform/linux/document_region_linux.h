@@ -21,13 +21,31 @@ typedef struct {
     WebKitWebView *view;
     WebKitUserContentManager *manager;
     GtkWidget *surface;
+    // The native plane of the surface host, whose size the region follows, and the widget that holds the web view: the plane for a
+    // region, the surface host for a view (sp_surface_place_view).
     GtkWidget *plane;
+    GtkWidget *parent;
     sp_document_changed changed;
     void *context;
     // The id and the installed folder of the plugin whose surface owns the region, or NULL for none.
     char *plugin;
     char *folder;
     bool closed;
+    // Whether the document is a view (docs/spec/native-surfaces.md#view-surfaces), whether it shares the WebContent process of the
+    // views of its plugin, and whether its first document committed, which it keeps.
+    bool isView, sharesProcess, viewCommitted;
+    // The path of the page that the view loaded last, which receives the view import map, or NULL.
+    char *viewPage;
+    // The outcome of each request of the current view page and of the files that it requested, by address, or NULL before the first
+    // request. A request of the view page starts the table again (document_scheme.c).
+    GHashTable *outcomes;
+    // The receivers of the sok-view handler, of the end of the WebContent process and of its responsiveness of a view.
+    sp_view_message viewMessage;
+    void *viewMessageContext;
+    sp_view_ended viewEnded;
+    void *viewEndedContext;
+    sp_view_responsiveness viewResponsiveness;
+    void *viewResponsivenessContext;
     // The insets of the last placement and whether the page shows the region.
     bool placed, wanted;
     double left, top, right, bottom;
@@ -104,8 +122,17 @@ void sp_document_committed(sp_document_region *region);
 // Releases the parts of the page channel of a region when its record is released (document_page.c).
 void sp_document_page_free(sp_document_region *region);
 
-// Sets the content type and the length of a response of the scheme, as its fields and as its headers (document_scheme.c).
-void sp_document_response_headers(WebKitURISchemeResponse *response, const char *type, goffset length);
+// Sets the content type and the length of a response of the scheme, as its fields and as its headers, and the header
+// Access-Control-Allow-Origin when origin is not NULL (document_scheme.c).
+void sp_document_response_headers(WebKitURISchemeResponse *response, const char *type, goffset length, const char *origin);
+
+// Records the outcome of the request of address of a view, which the report of a file of the page that failed to load names
+// (document_scheme.c). A region records nothing.
+void sp_document_note(sp_document_region *region, const char *address, const char *outcome);
+
+// The outcomes of the requests of the current page of a view as "<address> <outcome>" in the order of the addresses, joined by
+// ", ", or "none", in a text that the caller releases with g_free (document_scheme.c).
+char *sp_document_describe_outcomes(sp_document_region *region);
 
 // Whether the path of a soksak address is a path of the binary store, which the scheme answers before it looks up a file
 // (document_binary.c).

@@ -435,17 +435,17 @@ impl Platform for Linux {
         document: Handle,
         message: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_view_message(document, message)
+        document::set_view_message(document, message)
     }
     fn set_view_ended(&self, document: Handle, ended: Box<dyn Fn() + Send>) -> Result<(), String> {
-        unsupported::set_view_ended(document, ended)
+        document::set_view_ended(document, ended)
     }
     fn set_view_responsiveness(
         &self,
         document: Handle,
         responsiveness: Box<dyn Fn(bool) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_view_responsiveness(document, responsiveness)
+        document::set_view_responsiveness(document, responsiveness)
     }
     fn take_document_binary(&self, document: Handle, id: &str) -> Result<Vec<u8>, String> {
         document::take_document_binary(document, id)
@@ -459,7 +459,7 @@ impl Platform for Linux {
         document::put_document_binary(document, bytes, content_type)
     }
     fn add_document_script(&self, document: Handle, source: &str) -> Result<(), String> {
-        unsupported::add_document_script(document, source)
+        document::add_document_script(document, source)
     }
     fn set_document_message(
         &self,

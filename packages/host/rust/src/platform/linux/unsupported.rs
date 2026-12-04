@@ -43,28 +43,6 @@ pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String
     missing("webview corners")
 }
 
-pub fn set_view_message(
-    _document: Handle,
-    _message: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("view channel")
-}
-
-pub fn set_view_ended(_document: Handle, _ended: Box<dyn Fn() + Send>) -> Result<(), String> {
-    missing("view channel")
-}
-
-pub fn add_document_script(_document: Handle, _source: &str) -> Result<(), String> {
-    missing("view channel")
-}
-
-pub fn set_view_responsiveness(
-    _document: Handle,
-    _responsiveness: Box<dyn Fn(bool) + Send>,
-) -> Result<(), String> {
-    missing("view channel")
-}
-
 pub fn capture_document(
     _document: Handle,
     _options: &str,

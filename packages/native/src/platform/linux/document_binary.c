@@ -75,7 +75,7 @@ static void respond(WebKitURISchemeRequest *request, guint status, const char *t
     WebKitURISchemeResponse *response = webkit_uri_scheme_response_new(stream, (gint64)g_bytes_get_size(bytes));
     g_object_unref(stream);
     webkit_uri_scheme_response_set_status(response, status, NULL);
-    sp_document_response_headers(response, type, (goffset)g_bytes_get_size(bytes));
+    sp_document_response_headers(response, type, (goffset)g_bytes_get_size(bytes), NULL);
     webkit_uri_scheme_request_finish_with_response(request, response);
     g_object_unref(response);
 }

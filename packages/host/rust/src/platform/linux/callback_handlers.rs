@@ -57,9 +57,6 @@ mod unbound {
         image_released(usize, u64, u64, c_int);
         native_settled_present(usize, *mut c_void);
         native_settled_present_ended(usize);
-        view_message(usize, *mut c_char);
-        view_ended(usize);
-        view_responsiveness(usize, bool);
         document_captured(usize, *mut c_char);
         dock_new_window();
     }
@@ -103,9 +100,9 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     input_activated: fn(usize, c_int, *mut c_char) = super::input::activated;
     document_changed: fn(usize, *mut c_char) = super::document::changed;
     document_message: fn(usize, *mut c_char) = super::document::event;
-    view_message: fn(usize, *mut c_char) = unbound::view_message;
-    view_ended: fn(usize) = unbound::view_ended;
-    view_responsiveness: fn(usize, bool) = unbound::view_responsiveness;
+    view_message: fn(usize, *mut c_char) = super::document::event;
+    view_ended: fn(usize) = super::document::ended;
+    view_responsiveness: fn(usize, bool) = super::document::responsiveness;
     document_stream: fn(usize, *mut c_char) = super::document::event;
     core_root_serve: fn(usize, *mut c_char, *mut c_char, *mut *mut c_void, *mut usize, *mut *mut c_char) -> bool = super::document::core_root_serve;
     document_queried: fn(usize, *mut c_char) = super::document::replied;

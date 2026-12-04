@@ -2,10 +2,10 @@
 
 package linux
 
-// The document regions of the surfaces, the core root and the view import map of the native view handler (host_api_document.h).
-// The library runs each operation on the main thread and answers through the callbacks of callback_handlers.go with the handle
-// that the call took. A view, the capture of a region, the covered drawing and the viewport marker are not implemented on Linux
-// (unsupported.go).
+// The document regions and the views of the surfaces, the core root and the view import map of the native view handler
+// (host_api_document.h). The library runs each operation on the main thread and answers through the callbacks of
+// callback_handlers.go with the handle that the call took. The capture of a region, the covered drawing and the viewport marker are
+// not implemented on Linux (unsupported.go).
 
 import (
 	"encoding/json"
@@ -28,6 +28,10 @@ var (
 	documentSetMessage             func(document unsafe.Pointer, context uintptr)
 	documentSetStream              func(document unsafe.Pointer, context uintptr)
 	documentSetEvent               func(document unsafe.Pointer, context uintptr)
+	documentSetViewMessage         func(document unsafe.Pointer, context uintptr)
+	documentSetViewEnded           func(document unsafe.Pointer, context uintptr)
+	documentSetViewResponsiveness  func(document unsafe.Pointer, context uintptr)
+	documentAddScript              func(document unsafe.Pointer, source string)
 	documentQuery                  func(document unsafe.Pointer, context uintptr)
 	documentBoxes                  func(document unsafe.Pointer, selector, properties string, context uintptr)
 	documentBinaryTake             func(document unsafe.Pointer, id string, bytes *unsafe.Pointer, length *uintptr) *byte
@@ -55,6 +59,10 @@ func init() {
 	bind("documentSetMessage", &documentSetMessage)
 	bind("documentSetStream", &documentSetStream)
 	bind("documentSetEvent", &documentSetEvent)
+	bind("documentSetViewMessage", &documentSetViewMessage)
+	bind("documentSetViewEnded", &documentSetViewEnded)
+	bind("documentSetViewResponsiveness", &documentSetViewResponsiveness)
+	bind("documentAddScript", &documentAddScript)
 	bind("documentQuery", &documentQuery)
 	bind("documentBoxes", &documentBoxes)
 	bind("documentBinaryTake", &documentBinaryTake)
@@ -73,12 +81,16 @@ func init() {
 	bind("main_sp_document_restore", &mainSpDocumentRestore)
 }
 
-// The kinds of the receivers of a region: the state receiver of CreateDocument and the message, stream and event receivers.
+// The kinds of the receivers of a region: the state receiver of CreateDocument, the message, stream and event receivers, and the
+// view message, view end and view responsiveness receivers of a view.
 const (
 	receiverChanged = iota
 	receiverMessage
 	receiverStream
 	receiverEvent
+	receiverViewMessage
+	receiverViewEnded
+	receiverViewResponsiveness
 	receiverKinds
 )
 
@@ -122,11 +134,24 @@ func releaseReceivers(document unsafe.Pointer) {
 	delete(documentReceivers.kept, document)
 }
 
-// documentDelivered is the callback document_changed, document_message, document_stream and document_event: it gives the text
-// of a region to the receiver of the handle. The library holds the text during the call.
+// documentDelivered is the callback document_changed, document_message, document_stream, document_event and view_message: it
+// gives the text of a region or a view to the receiver of the handle. The library holds the text during the call.
 func documentDelivered(context uintptr, text *byte) {
 	receive := handles.Handle(context).Value().(func(string))
 	receive(goString(text))
+}
+
+// viewEnded is the callback view_ended: it tells the receiver of the handle that the WebContent process of its view ended.
+func viewEnded(context uintptr) {
+	ended := handles.Handle(context).Value().(func())
+	ended()
+}
+
+// viewResponsiveness is the callback view_responsiveness: it gives the responsiveness notice of a view to the receiver of the
+// handle.
+func viewResponsiveness(context uintptr, responsive bool) {
+	receive := handles.Handle(context).Value().(func(bool))
+	receive(responsive)
 }
 
 // documentReplied is the callback document_queried and document_boxed: it gives the one reply of a call to its receiver and
@@ -141,7 +166,7 @@ func documentReplied(context uintptr, text *byte) {
 // missingNativeCause is the cause that an error states when the native layer failed a creation without a cause.
 const missingNativeCause = "the native layer stated no cause"
 
-// CreateDocument creates a hidden document region in the surface. The library creates no view on Linux and states that cause.
+// CreateDocument creates a hidden document region in the surface, or a view when the options carry a view channel.
 func (implementation) CreateDocument(surface unsafe.Pointer, options platform.DocumentOptions, changed func(state string)) (unsafe.Pointer, error) {
 	for _, text := range []struct{ what, value string }{
 		{"the data store directory", options.Directory},
@@ -236,6 +261,40 @@ func (implementation) PutDocumentBinary(document unsafe.Pointer, bytes []byte, c
 		return "", errors.New(ownedText(refusal))
 	}
 	return goString(&id[0]), nil
+}
+
+// SetViewMessage receives the messages of the sok-view handler of a view as {"message": value} or {"error": reason}.
+func (implementation) SetViewMessage(document unsafe.Pointer, message func(value string)) error {
+	receiver := handles.NewHandle(message)
+	documentSetViewMessage(document, uintptr(receiver))
+	keepReceiver(document, receiverViewMessage, receiver)
+	return nil
+}
+
+// SetViewEnded receives the end of the WebContent process of a view.
+func (implementation) SetViewEnded(document unsafe.Pointer, ended func()) error {
+	receiver := handles.NewHandle(ended)
+	documentSetViewEnded(document, uintptr(receiver))
+	keepReceiver(document, receiverViewEnded, receiver)
+	return nil
+}
+
+// SetViewResponsiveness receives the responsiveness notices of the WebContent process of a view.
+func (implementation) SetViewResponsiveness(document unsafe.Pointer, responsiveness func(responsive bool)) error {
+	receiver := handles.NewHandle(responsiveness)
+	documentSetViewResponsiveness(document, uintptr(receiver))
+	keepReceiver(document, receiverViewResponsiveness, receiver)
+	return nil
+}
+
+// AddDocumentScript adds a script that runs at document start in the page world of the main frame of the document, for each load
+// from now on. The library copies the source.
+func (implementation) AddDocumentScript(document unsafe.Pointer, source string) error {
+	if err := withoutNul("the document script", source); err != nil {
+		return err
+	}
+	documentAddScript(document, source)
+	return nil
 }
 
 // SetDocumentEvent receives the native events of the region.

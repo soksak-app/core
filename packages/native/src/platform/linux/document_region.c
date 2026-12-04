@@ -2,7 +2,10 @@
 // WebKitWebView in the native plane of a surface host. The web views of one store directory share a WebKitWebContext whose
 // WebKitWebsiteDataManager keeps its site data in that directory, and the context serves the soksak scheme of the plugin files
 // (document_scheme.c). The state is read from the properties and the load signals of the web view and from the messages of the
-// scripts of the region, which run in the script world of the host, so the scripts of the page do not reach their handlers.
+// scripts of the region, which run in the script world of the host, so the scripts of the page do not reach their handlers. A view
+// (docs/spec/native-surfaces.md#view-surfaces) is a web view of the same kind in the surface host below the native plane, whose
+// channel script and sok-view handler belong to the page world; a view that shares its process is created with the related view
+// of an open view of its plugin.
 #include "document_region_linux.h"
 
 #include <errno.h>
@@ -244,6 +247,23 @@ static void loadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer dat
     sp_document_region *region = data;
     switch (event) {
     case WEBKIT_LOAD_STARTED:
+        // A view keeps its first document: the main page holds the registrations of that document under the source generation of
+        // the view, and a replacement document would register them again under the same generation
+        // (docs/spec/native-surfaces.md#view-surfaces). WebKitGTK names no frame in a navigation decision, so the view refuses at
+        // the start of the provisional load of its main frame, which the load-changed signal reports alone; a navigation to a
+        // fragment of the document starts no load. The stop cancels the provisional load before it commits, because the web process
+        // asks this process for the document of the soksak scheme only after it reported the start.
+        if (region->isView && region->viewCommitted) {
+            const char *target = webkit_web_view_get_uri(region->view);
+            g_free(region->failure);
+            region->failure =
+                g_strdup_printf("a view keeps its first document: navigation to %s refused", target ? target : "(no address)");
+            sp_log_error("document view", region->failure);
+            region->requested = false;
+            region->requestCounted = false;
+            webkit_web_view_stop_loading(region->view);
+            break;
+        }
         if (!region->requestCounted) region->navigations++;
         region->requestCounted = false;
         g_clear_pointer(&region->failure, g_free);
@@ -251,6 +271,7 @@ static void loadChanged(WebKitWebView *view, WebKitLoadEvent event, gpointer dat
     case WEBKIT_LOAD_COMMITTED:
         g_free(region->committed);
         region->committed = g_strdup(webkit_web_view_get_uri(region->view));
+        if (region->isView) region->viewCommitted = true;
         sp_document_committed(region);
         break;
     case WEBKIT_LOAD_FINISHED:
@@ -347,7 +368,8 @@ static void scrolled(WebKitUserContentManager *manager, WebKitJavascriptResult *
     g_object_unref(y);
 }
 
-// Places the region at its insets in the native plane: the left and top insets are rounded to the logical pixels of GTK, which
+// Places the region at its insets in the native plane, and a view at its insets in its surface host, whose size is that of the
+// plane: the left and top insets are rounded to the logical pixels of GTK, which
 // places a widget only at a whole logical pixel, and the region takes the whole pixels inside its insets. A region of no pixel, or
 // one that the page hides, is hidden, so WebKit makes its document hidden. The page of a surface is the main page, whose CSS pixel is
 // a logical pixel of the composition (webview_geometry.h).
@@ -357,7 +379,7 @@ static void applyInsets(sp_document_region *region) {
     gtk_widget_get_size_request(region->plane, &width, &height);
     double regionWidth = floor(width - region->left - region->right), regionHeight = floor(height - region->top - region->bottom);
     int x = (int)lround(region->left), y = (int)lround(region->top);
-    gtk_fixed_move(GTK_FIXED(region->plane), GTK_WIDGET(region->view), x, y);
+    gtk_fixed_move(GTK_FIXED(region->parent), GTK_WIDGET(region->view), x, y);
     gtk_widget_set_size_request(GTK_WIDGET(region->view), (int)fmax(regionWidth, 1), (int)fmax(regionHeight, 1));
     gtk_widget_set_visible(GTK_WIDGET(region->view), region->wanted && regionWidth >= 1 && regionHeight >= 1);
 }
@@ -371,6 +393,91 @@ static void planeResized(GObject *plane, GParamSpec *property, gpointer data) {
 static void *creationFails(char *cause) {
     setCreationFailure(cause);
     return NULL;
+}
+
+// The script message handler of the view channel (docs/spec/native-surfaces.md#view-surfaces). It belongs to the page world, where
+// the channel script runs, so the page posts to it.
+static const char viewMessageName[] = "sok-view";
+
+// A message of the sok-view handler of a view: the receiver takes {"message": <value>}, or {"error": <reason>} for a value that is not
+// JSON. A script message of WebKitGTK names no frame, so the view takes each message as a message of its main frame
+// (docs/spec/hosts.md#linux-state). A page names no cause for a file that failed to load, so a view.error report of such a file also
+// writes the outcome of each request of the page.
+static void viewMessaged(WebKitUserContentManager *manager, WebKitJavascriptResult *result, gpointer data) {
+    (void)manager;
+    sp_document_region *region = data;
+    JSCValue *value = webkit_javascript_result_get_js_value(result);
+    if (jsc_value_is_object(value)) {
+        JSCValue *event = jsc_value_object_get_property(value, "event");
+        JSCValue *reason = jsc_value_object_get_property(value, "reason");
+        char *eventText = jsc_value_is_string(event) ? jsc_value_to_string(event) : NULL;
+        char *reasonText = jsc_value_is_string(reason) ? jsc_value_to_string(reason) : NULL;
+        if (g_strcmp0(eventText, "view.error") == 0 && reasonText && g_str_has_suffix(reasonText, " failed to load")) {
+            char *requests = sp_document_describe_outcomes(region);
+            char *text = g_strdup_printf("%s: requests of the page: %s", reasonText, requests);
+            sp_log_error("document view", text);
+            g_free(text);
+            g_free(requests);
+        }
+        g_free(eventText);
+        g_free(reasonText);
+        g_object_unref(event);
+        g_object_unref(reason);
+    }
+    char *json = jsc_value_to_json(value, 0);
+    JSCContext *context = jsc_value_get_context(value);
+    if (jsc_context_get_exception(context)) jsc_context_clear_exception(context);
+    char *text = json ? g_strdup_printf("{\"message\":%s}", json) : g_strdup("{\"error\":\"the view channel message is not JSON\"}");
+    g_free(json);
+    if (region->viewMessage) region->viewMessage(region->viewMessageContext, text);
+    else sp_log_error("document view", "view channel message without a receiver");
+    g_free(text);
+}
+
+// The WebContent process of the document ended. The web view stays without a document, and the state reports the failure to the
+// page that owns the region; a view then calls its ended receiver, before the host closes it (docs/spec/plugin-processes.md, rule 5).
+static void processTerminated(WebKitWebView *view, WebKitWebProcessTerminationReason reason, gpointer data) {
+    (void)reason;
+    sp_document_region *region = data;
+    const char *address = webkit_web_view_get_uri(view);
+    char *text = g_strdup_printf("web content process terminated: %s", address ? address : "(no address)");
+    sp_log_error("document view", text);
+    g_free(text);
+    g_clear_pointer(&region->committed, g_free);
+    g_free(region->failure);
+    region->failure = g_strdup("the web content process ended");
+    region->requested = false;
+    region->requestCounted = false;
+    sp_document_report(region);
+    if (region->viewEnded) region->viewEnded(region->viewEndedContext);
+}
+
+// WebKit reports that the WebContent process of the document stopped answering its responsiveness check, or answers again. The
+// notice ends neither the view nor its calls; the host records it (docs/spec/plugin-processes.md, rule 6).
+static void responsivenessChanged(GObject *object, GParamSpec *property, gpointer data) {
+    (void)property;
+    sp_document_region *region = data;
+    if (region->viewResponsiveness)
+        region->viewResponsiveness(region->viewResponsivenessContext,
+            webkit_web_view_get_is_web_process_responsive(WEBKIT_WEB_VIEW(object)));
+}
+
+// The open view of plugin in the web context web whose WebContent process a new sharing view uses: a view that shares its process when
+// there is one, otherwise any open view of the plugin, so a view opened after the setting changed joins the views already open; NULL
+// when the plugin has no open view (docs/spec/plugin-processes.md#view-processes).
+static WebKitWebView *sharingView(const char *plugin, WebKitWebContext *web) {
+    if (!openRegions) return NULL;
+    WebKitWebView *found = NULL;
+    GHashTableIter iterator;
+    gpointer key;
+    g_hash_table_iter_init(&iterator, openRegions);
+    while (g_hash_table_iter_next(&iterator, &key, NULL)) {
+        sp_document_region *open = sp_document_region_of_view(key);
+        if (!open || !open->isView || strcmp(open->plugin, plugin) != 0 || webkit_web_view_get_context(key) != web) continue;
+        if (open->sharesProcess) return key;
+        if (!found) found = key;
+    }
+    return found;
 }
 
 void *sp_document_create(void *surface, const char *directory, const char *folder, const char *plugin, const char *label,
@@ -387,8 +494,11 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     if (!surface) return creationFails(g_strdup("the surface is missing"));
     if (!directory) return creationFails(g_strdup("the data store directory is missing"));
     if (!changed) return creationFails(g_strdup("the change callback is missing"));
-    if (channel) return creationFails(g_strdup("a view is not implemented on linux"));
-    if (sharesProcess) return creationFails(g_strdup("a document region does not share a process"));
+    bool isView = channel != NULL;
+    if (isView && !folder) return creationFails(g_strdup("the view has no folder"));
+    if (isView && !plugin) return creationFails(g_strdup("the view has no plugin"));
+    if (!isView && sharesProcess) return creationFails(g_strdup("a document region does not share a process"));
+    if (isView && !g_utf8_validate(channel, -1, NULL)) return creationFails(g_strdup("the channel of the view is not UTF-8"));
     if ((folder == NULL) != (plugin == NULL)) return creationFails(g_strdup("the folder and the plugin are given together"));
     if (!GTK_IS_WIDGET(surface) || !GTK_IS_WINDOW(gtk_widget_get_toplevel(surface)))
         return creationFails(g_strdup("the surface is not in a window"));
@@ -398,13 +508,22 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     if (!web) return NULL;
 
     WebKitUserContentManager *manager = webkit_user_content_manager_new();
-    WebKitWebView *view = g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", web, "user-content-manager", manager, NULL);
+    // WebKit gives a new page the WebContent process of its related page (WebProcessPool::createWebPage), and the related view also
+    // gives the new view its web context; the first load of soksak://<plugin> stays in that process as a navigation within the same
+    // scheme and host. The property related-view is public.
+    WebKitWebView *related = isView && sharesProcess ? sharingView(plugin, web) : NULL;
+    WebKitWebView *view = related
+        ? g_object_new(WEBKIT_TYPE_WEB_VIEW, "related-view", related, "user-content-manager", manager, NULL)
+        : g_object_new(WEBKIT_TYPE_WEB_VIEW, "web-context", web, "user-content-manager", manager, NULL);
     g_object_unref(manager);
     sp_document_region *region = g_new0(sp_document_region, 1);
     region->view = view;
     region->manager = manager;
     region->surface = surface;
     region->plane = plane;
+    region->parent = isView ? surface : plane;
+    region->isView = isView;
+    region->sharesProcess = sharesProcess;
     region->changed = changed;
     region->context = context;
     region->plugin = g_strdup(plugin);
@@ -419,8 +538,20 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     webkit_user_content_manager_add_script(manager, script);
     webkit_user_script_unref(script);
     sp_document_scripts_add(region);
+    if (isView) {
+        // The channel script and its handler run in the page world, so the page reads the host messages through window.sokView
+        // (docs/spec/native-surfaces.md#view-surfaces).
+        webkit_user_content_manager_register_script_message_handler(manager, viewMessageName);
+        g_signal_connect(manager, "script-message-received::sok-view", G_CALLBACK(viewMessaged), region);
+        WebKitUserScript *channelScript = webkit_user_script_new(channel, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME,
+            WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
+        webkit_user_content_manager_add_script(manager, channelScript);
+        webkit_user_script_unref(channelScript);
+    }
 
     g_signal_connect(view, "load-changed", G_CALLBACK(loadChanged), region);
+    g_signal_connect(view, "web-process-terminated", G_CALLBACK(processTerminated), region);
+    g_signal_connect(view, "notify::is-web-process-responsive", G_CALLBACK(responsivenessChanged), region);
     g_signal_connect(view, "load-failed", G_CALLBACK(loadFailed), region);
     g_signal_connect(view, "decide-policy", G_CALLBACK(decidePolicy), region);
     static const char *const observed[] = {"notify::uri", "notify::title", "notify::is-loading", "notify::estimated-load-progress"};
@@ -431,9 +562,11 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
     region->planeHeight = g_signal_connect(plane, "notify::height-request", G_CALLBACK(planeResized), region);
     sp_document_blur_install(region);
 
-    // The region is hidden until the page places it as shown.
+    // The region is hidden until the page places it as shown. A view draws the declared overlays of its composition in its own
+    // document, so it stands in its surface host below the native plane, which the overlay mask cuts.
     gtk_widget_set_no_show_all(GTK_WIDGET(view), TRUE);
-    gtk_fixed_put(GTK_FIXED(plane), GTK_WIDGET(view), 0, 0);
+    if (isView) sp_surface_place_view(surface, GTK_WIDGET(view));
+    else gtk_fixed_put(GTK_FIXED(plane), GTK_WIDGET(view), 0, 0);
     if (!openRegions) openRegions = g_hash_table_new(NULL, NULL);
     g_hash_table_add(openRegions, view);
     return view;
@@ -442,6 +575,13 @@ void *sp_document_create(void *surface, const char *directory, const char *folde
 bool sp_document_load(void *document, const char *url) {
     sp_document_region *region = sp_document_region_of(document, "the load");
     if (!region || !sp_document_web_address(url)) return false;
+    // A view loads its page from its plugin: the path of the load is the page that receives the view import map.
+    if (region->isView) {
+        GUri *uri = g_uri_parse(url, G_URI_FLAGS_NONE, NULL);
+        g_free(region->viewPage);
+        region->viewPage = uri ? g_strdup(g_uri_get_path(uri)) : NULL;
+        if (uri) g_uri_unref(uri);
+    }
     webkit_web_view_load_uri(region->view, url);
     request(region);
     return true;
@@ -578,7 +718,8 @@ void sp_document_close(void *document) {
     g_signal_handlers_disconnect_by_data(region->view, region);
     webkit_web_view_stop_loading(region->view);
     sp_document_binary_release(region);
-    // The plane holds the only reference to the web view, so its removal releases the view and its record.
+    // The plane, or the surface host of a view, holds the only reference to the web view, so its removal releases the view and its
+    // record.
     gtk_widget_destroy(GTK_WIDGET(region->view));
 }
 
@@ -589,9 +730,46 @@ void sp_document_region_free(gpointer data) {
     g_free(region->failure);
     g_free(region->committed);
     g_free(region->link);
+    g_free(region->viewPage);
+    if (region->outcomes) g_hash_table_unref(region->outcomes);
     sp_document_page_free(region);
     sp_document_binary_release(region);
     g_free(region);
+}
+
+void sp_document_set_view_message(void *document, sp_view_message message, void *context) {
+    sp_document_region *region = sp_document_region_of(document, "the view message receiver");
+    if (!region) return;
+    region->viewMessage = message;
+    region->viewMessageContext = context;
+}
+
+void sp_document_set_view_ended(void *document, sp_view_ended ended, void *context) {
+    sp_document_region *region = sp_document_region_of(document, "the view end receiver");
+    if (!region) return;
+    region->viewEnded = ended;
+    region->viewEndedContext = context;
+}
+
+void sp_document_set_view_responsiveness(void *document, sp_view_responsiveness receiver, void *context) {
+    sp_document_region *region = sp_document_region_of(document, "the view responsiveness receiver");
+    if (!region) return;
+    region->viewResponsiveness = receiver;
+    region->viewResponsivenessContext = context;
+}
+
+void sp_document_add_user_script(void *document, const char *source) {
+    sp_document_region *region = sp_document_region_of(document, "the user script");
+    if (!region) return;
+    if (!source || !g_utf8_validate(source, -1, NULL)) {
+        sp_log_error("document view", "the user script is missing or is not UTF-8");
+        return;
+    }
+    // The page world, where the view channel script runs, so the first script of the page reads the value.
+    WebKitUserScript *script =
+        webkit_user_script_new(source, WEBKIT_USER_CONTENT_INJECT_TOP_FRAME, WEBKIT_USER_SCRIPT_INJECT_AT_DOCUMENT_START, NULL, NULL);
+    webkit_user_content_manager_add_script(region->manager, script);
+    webkit_user_script_unref(script);
 }
 
 void sp_document_store_close(const char *directory, sp_document_store_closed closed, void *context) {

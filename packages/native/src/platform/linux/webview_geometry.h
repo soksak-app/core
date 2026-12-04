@@ -90,6 +90,11 @@ void sp_surface_region_removing(GtkWidget *surface, GtkWidget *region);
 // window or a window inside it only in that region. sp_window_input_holds reads it back.
 void sp_widget_set_input(GtkWidget *widget, GdkWindow *window, cairo_region_t *input);
 
+// Places the web view of a view (document_view.h) in the surface host surface below its native plane, so the overlay mask of the
+// plane does not cut the view and the regions of the view stand above it. Writes the reason to the application log and places
+// nothing when surface is no surface host.
+void sp_surface_place_view(void *surface, GtkWidget *view);
+
 // The native plane of the surface host, or NULL for a handle that is no surface host.
 GtkWidget *sp_surface_native_plane(void *surface);
 

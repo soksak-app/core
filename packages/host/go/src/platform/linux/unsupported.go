@@ -30,22 +30,6 @@ func (implementation) DockSelect(string) error {
 	return unsupported("Dock menu")
 }
 
-func (implementation) SetViewMessage(unsafe.Pointer, func(string)) error {
-	return unsupported("view channel")
-}
-
-func (implementation) SetViewEnded(unsafe.Pointer, func()) error {
-	return unsupported("view channel")
-}
-
-func (implementation) SetViewResponsiveness(unsafe.Pointer, func(bool)) error {
-	return unsupported("view channel")
-}
-
-func (implementation) AddDocumentScript(unsafe.Pointer, string) error {
-	return unsupported("view channel")
-}
-
 func (implementation) CaptureDocument(unsafe.Pointer, string, string, func(string)) error {
 	return unsupported("document capture")
 }

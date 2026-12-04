@@ -53,6 +53,23 @@ void sp_core_root_buffer_release(void *buffer, size_t length) {
     }
 }
 
+size_t sp_core_root_buffer_release_sent(void *buffer, size_t length, size_t released, size_t sent) {
+    size_t page = (size_t)sysconf(_SC_PAGESIZE);
+    size_t end = sent >= length ? coreBufferSize(length) : sent / page * page;
+    if (end <= released) return released;
+    if (munmap((char *)buffer + released, end - released) != 0) {
+        char *text = g_strdup_printf("core root buffer pages at %zu of %zu bytes are not released: %s", released, end - released,
+            g_strerror(errno));
+        sp_log_error("document view", text);
+        g_free(text);
+    }
+    return end;
+}
+
+char *sp_view_import_map_digest(void) {
+    return viewImportMap ? g_compute_checksum_for_string(G_CHECKSUM_SHA256, viewImportMap, -1) : NULL;
+}
+
 void sp_view_import_map_set(const char *map) {
     free(viewImportMap);
     viewImportMap = map ? strdup(map) : NULL;
