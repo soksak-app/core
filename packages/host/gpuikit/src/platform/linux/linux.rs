@@ -2,8 +2,8 @@
 //! backend of GDK, the GLib main context inside the event loop of GPUI, the window operations on the X window of a GPUI window
 //! and the wry web views that a child X window of the GPUI window holds (docs/spec/hosts.md#linux-state). A window of this
 //! implementation is the X window id of a GPUI window, and the window that the host library reads is the GtkWindow that holds
-//! the main web view. The deep links arrive through the session bus. The application menu and the panels have no Linux
-//! implementation yet and return `<operation> is not implemented on linux`.
+//! the main web view. The application menu is a menu bar of that GtkWindow, the deep links arrive through the session bus, and
+//! the folder panel and the save panel are file choosers of GTK that are transient for the GPUI window.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -29,6 +29,8 @@ pub mod deep_links;
 mod main_context;
 #[path = "menu.rs"]
 pub mod menu;
+#[path = "panels.rs"]
+mod panels;
 #[path = "x11.rs"]
 mod x11;
 
@@ -38,11 +40,6 @@ pub(crate) struct Linux;
 /// Returns the Linux implementation.
 pub(crate) fn current() -> &'static dyn Platform {
     &Linux
-}
-
-/// The error of an operation that Linux does not implement.
-fn missing<T>(operation: &str) -> Result<T, String> {
-    Err(format!("{operation} is not implemented on linux"))
 }
 
 /// The X window id of a window of this implementation.
@@ -57,6 +54,13 @@ fn xid(window: *mut c_void) -> u32 {
 /// container window of the web view as a child of that id. An X window id names the same window on every connection to the
 /// display, so the id of the Xcb handle is the window of an Xlib handle, and no change of wry is needed.
 pub struct ParentWindow(u32);
+
+impl ParentWindow {
+    /// The X window id of the GPUI window.
+    pub fn id(&self) -> u32 {
+        self.0
+    }
+}
 
 impl HasWindowHandle for ParentWindow {
     fn window_handle(
@@ -158,6 +162,22 @@ pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
 thread_local! {
     /// The application of the deep links, which holds the registration on the session bus for the life of the process.
     static DEEP_LINKS: std::cell::OnceCell<gtk::gio::Application> = const { std::cell::OnceCell::new() };
+}
+
+// The panels.
+
+/// Shows the folder panel with title for window and returns the chosen folder, or `None` when the person cancels.
+pub fn choose_folder(window: &ParentWindow, title: &str) -> Result<Option<PathBuf>, String> {
+    panels::choose_folder(window.0, title)
+}
+
+/// Shows the save panel for window with name in directory and returns the chosen path, or `None` when the person cancels.
+pub fn save_file(
+    window: &ParentWindow,
+    name: &str,
+    directory: Option<PathBuf>,
+) -> Result<Option<PathBuf>, String> {
+    panels::save_file(window.0, name, directory)
 }
 
 // The web views.
@@ -457,16 +477,16 @@ impl Platform for Linux {
             .map_err(|_| "the deep links are registered twice".to_string())
     }
 
-    fn choose_folder(&self, _window: *mut c_void, _title: &str) -> Result<Option<PathBuf>, String> {
-        missing("folder panel")
+    fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {
+        choose_folder(&ParentWindow(xid(window)), title)
     }
 
     fn save_file(
         &self,
-        _window: *mut c_void,
-        _name: &str,
-        _directory: Option<PathBuf>,
+        window: *mut c_void,
+        name: &str,
+        directory: Option<PathBuf>,
     ) -> Result<Option<PathBuf>, String> {
-        missing("save panel")
+        save_file(&ParentWindow(xid(window)), name, directory)
     }
 }

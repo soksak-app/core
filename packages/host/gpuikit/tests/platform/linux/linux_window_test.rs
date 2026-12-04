@@ -161,10 +161,12 @@ fn a_child_web_view_of_the_gpui_window_loads_its_page_and_answers() -> Result<()
     }
 }
 
-/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
+/// Runs work with the parent window of a GPUI window on the main thread of a GPUI application whose GLib main context runs, and
+/// returns its answer.
 #[cfg(target_os = "linux")]
-fn with_child_web_view(
-    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
+fn with_window(
+    work: impl FnOnce(&soksak_host_gpuikit::platform::linux::ParentWindow) -> Result<(), String>
+    + 'static,
 ) -> Result<(), String> {
     use soksak_host_gpuikit::platform::linux;
     use std::cell::RefCell;
@@ -180,17 +182,7 @@ fn with_child_web_view(
                 .open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
                 .map_err(|error| format!("open window: {error}"))?;
             window
-                .update(cx, |_, window, _| {
-                    let parent = linux::parent_window(window)?;
-                    let bounds = wry::Rect {
-                        position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
-                        size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
-                    };
-                    let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
-                    let view = linux::build_child(builder, &parent, bounds)
-                        .map_err(|error| format!("child web view: {error}"))?;
-                    work(&view)
-                })
+                .update(cx, |_, window, _| work(&linux::parent_window(window)?))
                 .map_err(|error| format!("window update: {error}"))?
         })();
         *shared.borrow_mut() = Some(answered);
@@ -202,6 +194,217 @@ fn with_child_web_view(
         .borrow_mut()
         .take()
         .unwrap_or_else(|| Err("the application ended before it started".to_string()))
+}
+
+/// Runs work with a child web view of a GPUI window on the main thread of a GPUI application and returns its answer.
+#[cfg(target_os = "linux")]
+fn with_child_web_view(
+    work: impl FnOnce(&wry::WebView) -> Result<(), String> + 'static,
+) -> Result<(), String> {
+    with_window(|parent| {
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+        };
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+        let view = soksak_host_gpuikit::platform::linux::build_child(builder, parent, bounds)
+            .map_err(|error| format!("child web view: {error}"))?;
+        work(&view)
+    })
+}
+
+/// What the answer of a panel found: the title of the dialog, the window that its X window names as WM_TRANSIENT_FOR, and the
+/// failure of the answer.
+#[cfg(target_os = "linux")]
+#[derive(Default)]
+struct PanelReport {
+    title: Option<String>,
+    transient_for: Option<u32>,
+    error: Option<String>,
+}
+
+/// Answers the file chooser dialog that the next panel shows, from an idle callback of the GLib main context, which the modal
+/// loop of the panel runs after it showed the dialog: the dialog opens folder, and then receives response. The report holds
+/// the title of the dialog and its WM_TRANSIENT_FOR window.
+#[cfg(target_os = "linux")]
+fn answer_panel(
+    folder: std::path::PathBuf,
+    response: gtk::ResponseType,
+) -> std::rc::Rc<std::cell::RefCell<PanelReport>> {
+    use gtk::prelude::*;
+    use std::rc::Rc;
+
+    let report = Rc::new(std::cell::RefCell::new(PanelReport::default()));
+    let sink = Rc::clone(&report);
+    gtk::glib::idle_add_local_once(move || {
+        let answered = (|| {
+            let dialogs: Vec<gtk::FileChooserDialog> = gtk::Window::list_toplevels()
+                .into_iter()
+                .filter_map(|window| window.downcast::<gtk::FileChooserDialog>().ok())
+                .filter(|dialog| dialog.is_visible())
+                .collect();
+            let [dialog] = dialogs.as_slice() else {
+                return Err(format!(
+                    "{} file chooser dialogs show, expected one",
+                    dialogs.len()
+                ));
+            };
+            sink.borrow_mut().title = dialog.title().map(|title| title.to_string());
+            sink.borrow_mut().transient_for = Some(transient_for(dialog)?);
+            let respond = {
+                let dialog = dialog.clone();
+                let folder = folder.clone();
+                move || {
+                    let current = dialog.current_folder();
+                    if current.as_deref() == Some(folder.as_path()) {
+                        dialog.response(response);
+                        true
+                    } else {
+                        false
+                    }
+                }
+            };
+            // The file chooser loads a folder before it makes it the current folder, so the answer waits for the change of the
+            // current folder when the folder is not the current folder yet.
+            if !respond() {
+                let pending = std::cell::Cell::new(Some(respond));
+                dialog.connect_current_folder_changed(move |_| {
+                    if let Some(respond) = pending.take()
+                        && !respond()
+                    {
+                        pending.set(Some(respond));
+                    }
+                });
+                if !dialog.set_current_folder(&folder) {
+                    return Err(format!(
+                        "the dialog did not take the folder {}",
+                        folder.display()
+                    ));
+                }
+            }
+            Ok(())
+        })();
+        if let Err(error) = answered {
+            sink.borrow_mut().error = Some(error);
+            // The panel ends with a cancel when the test cannot answer it, so the modal loop returns.
+            for window in gtk::Window::list_toplevels() {
+                if let Ok(dialog) = window.downcast::<gtk::FileChooserDialog>() {
+                    dialog.response(gtk::ResponseType::Cancel);
+                }
+            }
+        }
+    });
+    report
+}
+
+/// The window that the X window of dialog names as WM_TRANSIENT_FOR, read from the X server.
+#[cfg(target_os = "linux")]
+fn transient_for(dialog: &gtk::FileChooserDialog) -> Result<u32, String> {
+    use gtk::prelude::*;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+
+    let window = dialog
+        .window()
+        .ok_or("the dialog has no GdkWindow")?
+        .downcast::<gdkx11::X11Window>()
+        .map_err(|_| "the GdkWindow of the dialog is not an X11 window".to_string())?;
+    let xid = u32::try_from(window.xid()).map_err(|error| format!("dialog window id: {error}"))?;
+    let (connection, _) =
+        x11rb::connect(None).map_err(|error| format!("the X display does not answer: {error}"))?;
+    let property = connection
+        .get_property(
+            false,
+            xid,
+            xproto::AtomEnum::WM_TRANSIENT_FOR,
+            xproto::AtomEnum::WINDOW,
+            0,
+            1,
+        )
+        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?
+        .reply()
+        .map_err(|error| format!("WM_TRANSIENT_FOR: {error}"))?;
+    property
+        .value32()
+        .and_then(|mut values| values.next())
+        .ok_or_else(|| "the dialog window has no WM_TRANSIENT_FOR".to_string())
+}
+
+/// Shows a panel through show twice, answered with the chosen place and with a cancel, and checks the dialog of each: its title
+/// is title when one is given, it is transient for the GPUI window of parent, and the panel answers expected and then `None`.
+#[cfg(target_os = "linux")]
+fn check_panel(
+    parent: &soksak_host_gpuikit::platform::linux::ParentWindow,
+    folder: &std::path::Path,
+    title: Option<&str>,
+    expected: &std::path::Path,
+    show: impl Fn() -> Result<Option<std::path::PathBuf>, String>,
+) -> Result<(), String> {
+    for (response, answer) in [
+        (gtk::ResponseType::Accept, Some(expected)),
+        (gtk::ResponseType::Cancel, None),
+    ] {
+        let report = answer_panel(folder.to_path_buf(), response);
+        let chosen = show()?;
+        let report = report.borrow();
+        if let Some(error) = &report.error {
+            return Err(error.clone());
+        }
+        if title.is_some() && report.title.as_deref() != title {
+            return Err(format!(
+                "the panel has the title {:?}, expected {title:?}",
+                report.title
+            ));
+        }
+        if report.transient_for != Some(parent.id()) {
+            return Err(format!(
+                "the panel is transient for {:?}, not for the GPUI window {}",
+                report.transient_for,
+                parent.id()
+            ));
+        }
+        if chosen.as_deref() != answer {
+            return Err(format!(
+                "the panel answered {chosen:?} to {response:?}, expected {answer:?}"
+            ));
+        }
+    }
+    Ok(())
+}
+
+// Under Xvfb no file chooser portal runs, so GtkFileChooserNative shows the file chooser dialog of GTK, which the test answers
+// through the GTK API, as a person answers it.
+// contract: gpuikit.platform.linux-folder-panel-answers-the-chosen-folder
+#[cfg(target_os = "linux")]
+fn the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+
+    with_window(|parent| {
+        let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+        let folder = held
+            .path()
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        check_panel(parent, &folder, Some("Open Project"), &folder, || {
+            linux::choose_folder(parent, "Open Project")
+        })
+    })
+}
+
+// contract: gpuikit.platform.linux-save-panel-answers-the-chosen-path
+#[cfg(target_os = "linux")]
+fn the_save_panel_answers_the_chosen_path_and_none_for_a_cancel() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+
+    with_window(|parent| {
+        let held = tempfile::tempdir().map_err(|error| format!("temporary folder: {error}"))?;
+        let folder = held
+            .path()
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        check_panel(parent, &folder, None, &folder.join("new-project"), || {
+            linux::save_file(parent, "new-project", Some(folder.clone()))
+        })
+    })
 }
 
 // The shared native library finds the main web view in the widget tree of the window that it receives, so the window that the
@@ -471,6 +674,14 @@ fn main() {
         (
             "a_deep_link_arrives_through_the_open_call_of_the_session_bus",
             a_deep_link_arrives_through_the_open_call_of_the_session_bus,
+        ),
+        (
+            "the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel",
+            the_folder_panel_answers_the_chosen_folder_and_none_for_a_cancel,
+        ),
+        (
+            "the_save_panel_answers_the_chosen_path_and_none_for_a_cancel",
+            the_save_panel_answers_the_chosen_path_and_none_for_a_cancel,
         ),
     ]);
 }
