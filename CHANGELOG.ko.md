@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1820: 의존 plugin의 view call 규칙이 drawing이나 place가 빼 놓은 section은 command와 status를 제공하지 않는다고 적는다. native workbench의 테스트가 그런 section이 call을 받지 않음을 확인한다.
 - F1819: core 0.0.69를 릴리즈했다. v0.0.69는 application zip 세 개와 package 다섯 개를 나열한다.
 - F1819-1: 버전 0.0.69를 선언한다.
 - F1818: view는 `runtime.command.run`과 `runtime.status.watch`에 의존 plugin이나 category 설정이 가리키는 plugin의 surface를 적어, 그 surface에서 선언된 command를 실행하고 선언된 status를 따른다.

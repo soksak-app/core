@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1820: The view calls of a dependency state that a section that a drawing or a place left out serves no command and no status; a test of the native workbench holds that such a section receives no call.
 - F1819: Core 0.0.69 is released; v0.0.69 lists the three application zips and the five packages.
 - F1819-1: Declare version 0.0.69.
 - F1818: A view names a surface of a dependency, or of the plugin that a category setting names, in `runtime.command.run` and `runtime.status.watch`, so a declared command runs and a declared status is followed on that surface.

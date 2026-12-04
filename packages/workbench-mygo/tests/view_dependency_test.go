@@ -3,6 +3,7 @@
 package workbench_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -110,5 +111,56 @@ func TestAViewNamesASurfaceOfThePluginThatACategorySettingNames(t *testing.T) {
 	}
 	if reply := viewCall(t, r.f, r.stored, surface, "runtime.status.watch", map[string]any{"name": "boxprobe.page", "surface": box}); reply["error"] != nil {
 		t.Fatalf("the watch of boxprobe.page on %s is %v", box, reply)
+	}
+}
+
+// sectionServedDocument is installedWithSidebarPlugin in which textprobe lists fieldprobe in its dependencies and fieldprobe declares
+// the command fieldprobe.open, which only its sections serve, as fieldprobe has no tab surface.
+func sectionServedDocument(t *testing.T) string {
+	t.Helper()
+	document := strings.Replace(installedWithSidebarPlugin, `"dependencies": {"@scope/sidecar-probe": "^1.0.0"}`, `"dependencies": {"@scope/sidecar-probe": "^1.0.0", "f": "^1.0.0"}`, 1)
+	served := strings.Replace(document, `"description": "fieldprobe", "sections"`, `"description": "fieldprobe", "exposes": {"commands": [{"name": "fieldprobe.open", "description": "opens", "params": {"type": "object", "properties": {}}, "result": {"type": "null"}}]}, "sections"`, 1)
+	if served == document {
+		t.Fatal("the document has no fieldprobe entry to declare the command in")
+	}
+	return served
+}
+
+// A view runs a command of a dependency that only a section of the dependency registered on that section, and once the window shows
+// another space, which leaves the section out while its registration stands until the host ends its view, the call is refused: a
+// section that a drawing or a place left out is no surface of the dependency (docs/spec/exposure.md#choosing-a-surface,
+// docs/spec/plugins.md#sections).
+func TestAViewRunsNoCommandOnASectionThatTheWindowLeftOut(t *testing.T) {
+	r := newViewRelayWith(t, &surfaceHost{}, sectionServedDocument(t))
+	caller := r.surface()
+	section := r.f.sectionOf("left", "fieldprobe.tree").SurfaceID
+	r.f.shell.Event("view-call", []any{map[string]any{"surface": section, "plugin": "fieldprobe", "generation": 1, "id": 4, "command": "runtime.command.register", "params": map[string]any{"name": "fieldprobe.open"}}})
+	r.f.settle()
+	if reply := r.stored.replies[len(r.stored.replies)-1]; reply["surface"] != section || reply["error"] != nil {
+		t.Fatalf("the registration of the section is answered %v", reply)
+	}
+	r.f.shell.Event("view-call", []any{map[string]any{"surface": caller, "plugin": "textprobe", "generation": 1, "id": 5, "command": "fieldprobe.open", "params": map[string]any{}}})
+	request := r.request(0)
+	if request["surface"] != section || request["command"] != "fieldprobe.open" {
+		t.Fatalf("the section received %v", request)
+	}
+	r.emit("view-reply", map[string]any{"surface": section, "plugin": "fieldprobe", "id": request["id"], "result": nil})
+	r.f.settle()
+	if reply := viewReply(t, r.stored, caller, "fieldprobe.open"); reply["error"] != nil {
+		t.Fatalf("the call served by the section is %v", reply)
+	}
+	r.f.run("core.space.add", nil)
+	if _, held := r.stored.lastSurfaces(t)[section]; held {
+		t.Fatalf("the window shows another space and the host still holds the section %s", section)
+	}
+	if entries := r.f.shell.Registry().EntriesOf(section); !slices.Equal(entries, []string{"command fieldprobe.open"}) {
+		t.Fatalf("the registrations of the section that the window left out are %v before the host ends its view", entries)
+	}
+	reply := viewCall(t, r.f, r.stored, caller, "fieldprobe.open", map[string]any{})
+	if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != "owner fieldprobe has not registered command fieldprobe.open" {
+		t.Fatalf("the call after the section was left out is %v; want the refusal of exposure", reply)
+	}
+	if n := len(r.requests); n != 1 {
+		t.Fatalf("the section that the window left out received %d requests", n)
 	}
 }

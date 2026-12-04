@@ -15,7 +15,9 @@ import (
 
 // SurfaceLinks are what the registry asks the window about its surfaces. They run on the main thread.
 type SurfaceLinks struct {
-	// Plugin returns the id of the plugin of a surface, and an empty string for a surface that the window does not hold.
+	// Plugin returns the id of the plugin of a surface, and an empty string for a surface that the window does not hold. A section
+	// surface that a frame left out is not held from that frame on, while its registrations stand until the host ends its view, so
+	// the choices that compare the plugin of a surface skip it (docs/spec/plugins.md#sections).
 	Plugin func(surface string) string
 	// Preferred returns the order in which the surfaces answer a request that names none (docs/spec/exposure.md#choosing-a-surface).
 	Preferred func() []string
@@ -112,7 +114,8 @@ func sectionSurface(surface string) bool { return strings.Contains(surface, "/")
 
 // sectionOf returns the section surface of the plugin owner that registered the entry first among owners, the surfaces that hold its
 // registration in registration order, or "" when none did: a view of another plugin reaches it while no tab surface of owner registered
-// the entry. A hidden section counts, as it keeps running while hidden (docs/spec/exposure.md#choosing-a-surface).
+// the entry. A hidden section counts, as it keeps running while hidden; a section that a drawing or a place left out does not, and
+// the plugin link gives it no plugin, as the frame that leaves it out no longer holds it (docs/spec/exposure.md#choosing-a-surface).
 func (r *Registry) sectionOf(owners []string, owner string) string {
 	for _, candidate := range owners {
 		if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
