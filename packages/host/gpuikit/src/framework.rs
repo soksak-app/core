@@ -268,7 +268,25 @@ fn open_window(
         .update(cx, |_shell, window, cx| {
             window.on_window_should_close(cx, {
                 let record = Arc::clone(&record);
-                move |_, _| !record.closing_kept()
+                move |_, _| {
+                    if record.closing_kept() {
+                        return false;
+                    }
+                    let views = {
+                        let record = Arc::clone(&record);
+                        Box::new(move || record.take_webviews())
+                    };
+                    let remove = Box::new(move || {
+                        let removed = service::post(Box::new(move |cx: &mut App| {
+                            // default: a window that already ended needs no removal.
+                            let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        }));
+                        if let Err(error) = removed {
+                            soksak_host::application_log::log_error("window close", error);
+                        }
+                    });
+                    crate::platform::current().end_window(record.window_handle(), views, remove)
+                }
             });
         })
         .map_err(|_| port::Error::from("the window ended before it opened"))?;

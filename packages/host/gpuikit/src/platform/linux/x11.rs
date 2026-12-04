@@ -371,6 +371,17 @@ pub(super) fn observe(
         .clone()
 }
 
+/// Reports the destruction of the window to its listeners before its X window is destroyed and ends its observation, so the
+/// DestroyNotify that the destruction gives later reports nothing to them.
+pub(super) fn report_destroyed(window: u32) {
+    let observed =
+        crate::frontend::locked(OBSERVED.get_or_init(Default::default), "observed windows")
+            .remove(&window);
+    for listener in observed.iter().flat_map(|entry| &entry.listeners) {
+        listener(&WindowEvent::Destroyed);
+    }
+}
+
 /// Reads the events of the connection until it closes and runs the listeners of each event on the main thread.
 fn read_events(display: &'static Display, changed: fn(u32, &WindowEvent)) {
     loop {

@@ -58,6 +58,29 @@ pub fn add_window(window: &gtk::Window) -> Result<(), String> {
     })
 }
 
+/// Removes window, the GtkWindow of a main web view that closes, from the windows of the menu and removes the menu bar from
+/// it. wry keeps the GtkWindow of a closed child web view without destroying it, so the window leaves the list here and
+/// not by its end.
+pub fn remove_window(window: &gtk::Window) -> Result<(), String> {
+    let listed = WINDOWS.with(|windows| {
+        let mut windows = windows.borrow_mut();
+        let listed = windows
+            .iter()
+            .any(|held| held.upgrade().as_ref() == Some(window));
+        windows.retain(|held| held.upgrade().is_some_and(|held| held != *window));
+        listed
+    });
+    if !listed {
+        return Ok(());
+    }
+    MENU.with(|installed| match installed.borrow().as_ref() {
+        Some(menu) => menu
+            .remove_for_gtk_window(window)
+            .map_err(|error| format!("the menu stays in a closed window: {error}")),
+        None => Ok(()),
+    })
+}
+
 /// The live windows of the host; a closed window leaves the list.
 fn windows() -> Vec<gtk::Window> {
     WINDOWS.with(|windows| {

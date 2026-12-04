@@ -652,6 +652,167 @@ fn a_deep_link_arrives_through_the_open_call_of_the_session_bus() -> Result<(), 
     ran
 }
 
+/// The warnings and critical messages of GDK and GTK that the process logged.
+#[cfg(target_os = "linux")]
+static TOOLKIT_MESSAGES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Records each warning and critical message of GDK and GTK in TOOLKIT_MESSAGES and writes every message as GLib writes it.
+#[cfg(target_os = "linux")]
+fn record_toolkit_messages() {
+    use gtk::glib;
+    glib::log_set_writer_func(|level, fields| {
+        let field = |key: &str| {
+            fields
+                .iter()
+                .find(|field| field.key() == key)
+                .and_then(|field| field.value_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+        let domain = field("GLIB_DOMAIN");
+        if matches!(level, glib::LogLevel::Warning | glib::LogLevel::Critical)
+            && matches!(domain.as_str(), "Gdk" | "Gtk")
+        {
+            TOOLKIT_MESSAGES
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(format!("{domain}: {}", field("MESSAGE")));
+        }
+        glib::log_writer_default(level, fields)
+    });
+}
+
+// GPUI destroys its X window when it removes a window, and the X server destroys the containers of the web views with it,
+// behind GDK. The adapter closes the web views first, through GTK, so GDK destroys the windows of their widgets itself, and the
+// close of the GPUI window that follows ends no process with an X error and makes GDK and GTK warn nothing.
+// contract: gpuikit.platform.linux-window-close-ends-the-web-views-first
+#[cfg(target_os = "linux")]
+fn the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::linux;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{self, ConnectionExt as _};
+
+    record_toolkit_messages();
+    let answer: Rc<RefCell<Option<Result<(), String>>>> = Rc::new(RefCell::new(None));
+    let application = linux::application()?;
+    let shared = Rc::clone(&answer);
+    application.run(move |cx: &mut gpui::App| {
+        let answer = shared;
+        let fail = |answer: &Rc<RefCell<Option<Result<(), String>>>>, cx: &mut gpui::App, error: String| {
+            *answer.borrow_mut() = Some(Err(error));
+            cx.quit();
+        };
+        if let Err(error) = linux::start_main_context(cx) {
+            return fail(&answer, cx, error);
+        }
+        let open = |cx: &mut gpui::App| {
+            cx.open_window(gpui::WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+                .map_err(|error| format!("open window: {error}"))
+        };
+        // The second window keeps the application running after the first closes.
+        let (closing, staying) = match (open(cx), open(cx)) {
+            (Ok(closing), Ok(staying)) => (closing, staying),
+            (Err(error), _) | (_, Err(error)) => return fail(&answer, cx, error),
+        };
+        let built = closing.update(cx, |_, window, _| {
+            let parent = linux::parent_window(window)?;
+            let bounds = wry::Rect {
+                position: wry::dpi::LogicalPosition::new(0.0, 0.0).into(),
+                size: wry::dpi::LogicalSize::new(VIEW.0, VIEW.1).into(),
+            };
+            let builder = wry::WebViewBuilder::new().with_html("<!doctype html>");
+            let view = linux::build_child(builder, &parent, bounds)
+                .map_err(|error| format!("child web view: {error}"))?;
+            linux::register_main(&view)?;
+            let id = match raw_window_handle::HasWindowHandle::window_handle(window)
+                .map_err(|error| error.to_string())?
+                .as_raw()
+            {
+                raw_window_handle::RawWindowHandle::Xcb(handle) => handle.window.get(),
+                _ => return Err("the GPUI window is not an X11 window".to_string()),
+            };
+            Ok::<_, String>((id, Box::into_raw(Box::new(view)) as usize))
+        });
+        let (id, view) = match built {
+            Ok(Ok(built)) => built,
+            Ok(Err(error)) => return fail(&answer, cx, error),
+            Err(error) => return fail(&answer, cx, format!("window update: {error}")),
+        };
+        // A connection of the test hears the DestroyNotify of the X window of GPUI, after which the X server has destroyed the
+        // containers too.
+        let watched = (|| {
+            let (connection, _) = x11rb::connect(None).map_err(|error| error.to_string())?;
+            connection
+                .change_window_attributes(
+                    id,
+                    &xproto::ChangeWindowAttributesAux::new()
+                        .event_mask(xproto::EventMask::STRUCTURE_NOTIFY),
+                )
+                .map_err(|error| error.to_string())?
+                .check()
+                .map_err(|error| error.to_string())?;
+            Ok::<_, String>(connection)
+        })();
+        let connection = match watched {
+            Ok(connection) => connection,
+            Err(error) => return fail(&answer, cx, format!("X connection of the test: {error}")),
+        };
+        let (removed, mut removals) = futures::channel::mpsc::unbounded::<()>();
+        let remove = Box::new(move || {
+            // default: a receiver that ended keeps no removal, because the test already ended.
+            let _ = removed.unbounded_send(());
+        });
+        let gpui_closes = linux::end_window(id, Box::new(move || vec![view as *mut wry::WebView]), remove);
+        cx.spawn(async move |cx| {
+            let ended = async {
+                if !gpui_closes {
+                    futures::StreamExt::next(&mut removals)
+                        .await
+                        .ok_or("the adapter ended without removing the window")?;
+                }
+                closing
+                    .update(cx, |_, window, _| window.remove_window())
+                    .map_err(|error| format!("remove window: {error}"))?;
+                loop {
+                    let event = connection.wait_for_event().map_err(|error| error.to_string())?;
+                    if matches!(event, x11rb::protocol::Event::DestroyNotify(event) if event.window == id) {
+                        break;
+                    }
+                }
+                // GDK reads the events that the X server sent before the answer of its sync, so the main context then holds
+                // the DestroyNotify of every window of GDK that the destruction ended.
+                gtk::gdk::Display::default()
+                    .ok_or("GDK has no display")?
+                    .sync();
+                let context = gtk::glib::MainContext::default();
+                while context.pending() {
+                    context.iteration(false);
+                }
+                let messages = TOOLKIT_MESSAGES
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
+                if !messages.is_empty() {
+                    return Err(format!("GDK and GTK warned at the close: {messages:?}"));
+                }
+                Ok(())
+            };
+            let result: Result<(), String> = ended.await;
+            *answer.borrow_mut() = Some(result);
+            // default: the last window ends the application, and a window that already ended needs no removal.
+            let _ = staying.update(cx, |_, window, _| window.remove_window());
+        })
+        .detach();
+    });
+    // default: an application that ended before its start callback ran gave no answer, which is the failure of the test.
+    answer
+        .borrow_mut()
+        .take()
+        .unwrap_or_else(|| Err("the application ended before it answered".to_string()))
+}
+
 fn main() {
     #[cfg(target_os = "linux")]
     main_thread::run(&[
@@ -670,6 +831,10 @@ fn main() {
         (
             "the_menu_bar_of_the_window_runs_the_items_of_the_host",
             the_menu_bar_of_the_window_runs_the_items_of_the_host,
+        ),
+        (
+            "the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing",
+            the_close_of_a_gpui_window_closes_its_web_views_first_and_warns_nothing,
         ),
         (
             "a_deep_link_arrives_through_the_open_call_of_the_session_bus",

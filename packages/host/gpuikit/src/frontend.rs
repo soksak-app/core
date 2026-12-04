@@ -147,6 +147,14 @@ impl Record {
         locked(&self.webviews, "webviews").insert(label, Webview(view));
     }
 
+    /// Takes every web view of the record, whose window ends.
+    pub(crate) fn take_webviews(&self) -> Vec<*mut WebView> {
+        locked(&self.webviews, "webviews")
+            .drain()
+            .map(|(_, view)| view.0)
+            .collect()
+    }
+
     /// Removes the web view with label from the record.
     pub(crate) fn remove_webview(&self, label: &str) {
         locked(&self.webviews, "webviews").remove(label);

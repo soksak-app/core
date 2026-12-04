@@ -97,6 +97,7 @@ Still은 녹화 창과 그 child window를 window server가 합성한 그대로 
 | GPUI host가 system의 GPUI application을 시작할 수 없다: Linux에서 DISPLAY가 X11 display를 가리키지 않거나 GTK가 그 display에서 시작하지 않는다 | `error host application: <error>`, 그리고 process는 status 1로 끝난다 |
 | Linux에서 GPUI host가 자기 X connection의 event를 읽거나 그 listener를 main thread에서 실행할 수 없다 | `error host window events: <error>` |
 | Linux에서 GPUI host가 window가 바뀐 뒤 그 크기를 따르는 web view를 배치할 수 없다 | `error host web view resize: <error>` |
+| Linux에서 GPUI host가 닫히는 web view의 window를 읽을 수 없거나, 그 window에서 menu bar를 뺄 수 없다 | `error host web view close: <error>` |
 | native library가 host가 끝내지 않은 window facts 읽기를 놓을 수 없다 | `error host window facts release: <error>` |
 | Linux에서 GLib main context의 기다림이 실패하거나 끝나서 GTK가 더 이상 callback을 실행하지 않는다 | `error host glib main context: <error>` |
 | GPUI host가 page에 전달하는 script를 evaluate할 수 없다 | `error host page delivery: <error>` |

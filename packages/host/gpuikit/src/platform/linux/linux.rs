@@ -13,7 +13,7 @@ use std::sync::{Mutex, OnceLock};
 
 use gpui_kit as gpui;
 use gtk::glib::object::ObjectType as _;
-use gtk::prelude::{Cast as _, ObjectExt as _, WidgetExt as _};
+use gtk::prelude::{BinExt as _, Cast as _, ObjectExt as _, WidgetExt as _, WidgetExtManual as _};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, XlibWindowHandle};
 use soksak_host::framework::{
     AppHandle, Color, LogicalPosition, LogicalSize, PlatformWebview, WindowEvent,
@@ -274,6 +274,93 @@ fn window_changed(window: u32, event: &WindowEvent) {
     }
 }
 
+/// Closes a web view of the host and frees it.
+///
+/// wry destroys the container X window of a child web view through Xlib when it drops the web view (`X11Data` in
+/// `src/webkitgtk/mod.rs`), and GDK then reads the DestroyNotify of each `GdkWindow` of the widgets in the container as a
+/// destruction that it did not make and warns `GdkWindow <id> unexpectedly destroyed`. The adapter therefore destroys the
+/// widgets of the `GtkWindow` of the container through GTK first, which destroys their `GdkWindow`s itself, so the X window
+/// that wry destroys holds no `GdkWindow` of GDK. The `GtkWindow` itself stays undestroyed: its destruction would destroy its
+/// foreign `GdkWindow`, and wry unregisters the `GtkWindow` from that `GdkWindow` at the drop, which GTK refuses with an
+/// assertion that ends the process once the `GdkWindow` is destroyed.
+fn close_webview(view: *mut WebView) {
+    placements().remove(&(view as usize));
+    // SAFETY: view is a web view that build_webview boxed, and its caller gives it up here.
+    let view = unsafe { Box::from_raw(view) };
+    match gtk_window(&view) {
+        Ok(window) => {
+            if let Err(error) = menu::remove_window(&window) {
+                soksak_host::application_log::log_error("web view close", error);
+            }
+            if let Some(content) = window.child() {
+                // SAFETY: the content of the window belongs to the web view that closes, and no other part holds it.
+                unsafe { content.destroy() };
+            }
+        }
+        Err(error) => soksak_host::application_log::log_error("web view close", error),
+    }
+    drop(view);
+}
+
+/// The X windows of the GPUI windows that end_window ends, until their GPUI window is removed.
+static ENDING: OnceLock<Mutex<std::collections::HashSet<u32>>> = OnceLock::new();
+
+/// Ends the GPUI window whose X window is window after its closing hook allowed its close, while GPUI still holds the
+/// window, and returns false, so GPUI keeps the window until remove removes it.
+///
+/// GPUI destroys its X window when it removes the window, and the X server destroys the containers of the web views, child
+/// windows of that X window, with it. GDK did not destroy them, so it warns about each `GdkWindow` in them, and a later
+/// destruction of a container or of a widget in it through Xlib or GDK names a window that no longer exists and ends the
+/// process with the X error `BadWindow`. The adapter therefore reports the destruction to the listeners of the window first,
+/// while its web views exist, as AppKit reports the close of a window before it closes it. The host library queues the end
+/// of the natives of the window on the main-thread queue of the shared native library, which runs its work in order, so
+/// the adapter queues after it the close of the web views that views gives and then remove. GDK and GPUI send their
+/// requests on connections of their own, and Xlib holds the requests of GDK in its buffer, so the X server could run the
+/// destruction of GPUI before the requests of the close; the close therefore ends with a round trip of GDK
+/// (`gdk_display_sync`), after which the X server has run every request of the close.
+pub fn end_window(
+    window: u32,
+    views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+    remove: Box<dyn FnOnce() + Send>,
+) -> bool {
+    let first = crate::frontend::locked(ENDING.get_or_init(Default::default), "ending windows")
+        .insert(window);
+    if !first {
+        // A second close request of a window that ends keeps it for the removal that the first request queued.
+        return false;
+    }
+    x11::report_destroyed(window);
+    let views: Vec<usize> = views().into_iter().map(|view| view as usize).collect();
+    let end = move || {
+        for view in views {
+            close_webview(view as *mut WebView);
+        }
+        match gtk::gdk::Display::default() {
+            Some(display) => display.sync(),
+            None => soksak_host::application_log::log_error("window close", "GDK has no display"),
+        }
+        crate::frontend::locked(ENDING.get_or_init(Default::default), "ending windows")
+            .remove(&window);
+        remove();
+    };
+    match soksak_host::platform::current() {
+        Ok(platform) => {
+            if let Err(error) = platform.enqueue_ui(Box::new(end)) {
+                soksak_host::application_log::log_error(
+                    "window close",
+                    format!("the close of the web views is not queued: {error}"),
+                );
+            }
+        }
+        // Without the shared native library no end of natives was queued, so the web views close at once.
+        Err(error) => {
+            soksak_host::application_log::log_error("window close", error);
+            end();
+        }
+    }
+    false
+}
+
 fn window_of(view: *mut WebView) -> Result<u32, String> {
     placements()
         .get(&(view as usize))
@@ -316,6 +403,15 @@ impl Platform for Linux {
 
     fn close_window(&self, window: *mut c_void) -> Result<(), String> {
         x11::display()?.close(xid(window))
+    }
+
+    fn end_window(
+        &self,
+        window: *mut c_void,
+        views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        remove: Box<dyn FnOnce() + Send>,
+    ) -> bool {
+        end_window(xid(window), views, remove)
     }
 
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
@@ -412,8 +508,7 @@ impl Platform for Linux {
     }
 
     fn close_webview(&self, view: *mut WebView) {
-        placements().remove(&(view as usize));
-        drop(unsafe { Box::from_raw(view) });
+        close_webview(view);
     }
 
     /// The WebKitWebView, its WebKitUserContentManager and the GtkWindow that holds the web view, the window that the host

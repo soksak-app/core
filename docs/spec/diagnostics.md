@@ -97,6 +97,7 @@ A row shows a record without its time, as `<level> <layer> <where>: <text>`.
 | the GPUI host cannot start the GPUI application of the system: on Linux DISPLAY names no X11 display or GTK does not start on it | `error host application: <error>`, and the process ends with the status 1 |
 | on Linux the GPUI host cannot read the events of its X connection or run their listeners on the main thread | `error host window events: <error>` |
 | on Linux the GPUI host cannot place a web view that follows the size of its window after the window changed | `error host web view resize: <error>` |
+| on Linux the GPUI host cannot read the window of a web view that closes, or cannot remove the menu bar from it | `error host web view close: <error>` |
 | the native library cannot release a read of the window facts that the host did not finish | `error host window facts release: <error>` |
 | on Linux the wait of the GLib main context fails or ends, so GTK runs no further callbacks | `error host glib main context: <error>` |
 | the GPUI host cannot evaluate a script that it delivers to a page | `error host page delivery: <error>` |

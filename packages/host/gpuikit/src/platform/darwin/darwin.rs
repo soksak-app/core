@@ -482,6 +482,17 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    /// AppKit reports the close of the window (`NSWindowWillCloseNotification`) before it closes the window, and the web
+    /// views close with their window, so GPUI closes the window now.
+    fn end_window(
+        &self,
+        _window: *mut c_void,
+        _views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        _remove: Box<dyn FnOnce() + Send>,
+    ) -> bool {
+        true
+    }
+
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String> {
         Ok(ns_window(window).backingScaleFactor())
     }

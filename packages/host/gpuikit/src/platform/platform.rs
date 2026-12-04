@@ -33,6 +33,15 @@ pub(crate) trait Platform: Send + Sync {
     fn focus_window(&self, window: *mut c_void) -> Result<(), String>;
     fn is_focused(&self, window: *mut c_void) -> Result<bool, String>;
     fn close_window(&self, window: *mut c_void) -> Result<(), String>;
+    /// Ends a GPUI window whose closing hook allowed its close, while GPUI still holds the window. Returns true when GPUI
+    /// closes the window now; on false the platform reports the close to the listeners of the window, closes the web views
+    /// that `views` takes from the window and then runs `remove`, which removes the GPUI window.
+    fn end_window(
+        &self,
+        window: *mut c_void,
+        views: Box<dyn FnOnce() -> Vec<*mut WebView>>,
+        remove: Box<dyn FnOnce() + Send>,
+    ) -> bool;
     fn scale_factor(&self, window: *mut c_void) -> Result<f64, String>;
     /// The size of the content of the window in logical pixels.
     fn size(&self, window: *mut c_void) -> Result<LogicalSize, String>;
