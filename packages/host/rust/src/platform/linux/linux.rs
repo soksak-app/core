@@ -446,7 +446,7 @@ impl Platform for Linux {
         webview::raise(view)
     }
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String> {
-        unsupported::round_corners(view, radius)
+        webview::round_corners(view, radius)
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
         webview::focus(view)

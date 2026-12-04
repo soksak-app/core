@@ -235,6 +235,15 @@ int main(int argc, char **argv) {
     check(hitView(window.window, 60, 70) == (gint64)(uintptr_t)first, "the hit test finds the view", NULL);
     check(hitView(window.window, 20, 70) == (gint64)(uintptr_t)window.webview, "the hit test beside the view finds the main page",
           NULL);
+    // The corner radius of a modal clips its drawing, so the main page shows in its corners.
+    mainWindowWaitPixel(window.window, 60, 70, 0xff0000, "the modal shows its page");
+    unsigned long page = mainWindowPixel(window.window, 20, 70);
+    modalViewConfigure(first, "First", 20);
+    mainWindowWaitPixel(window.window, 31, 42, page, "the round corner of the modal shows the main page");
+    check(mainWindowPixel(window.window, 60, 70) == 0xff0000, "the modal draws inside its round corners", NULL);
+    modalViewConfigure(first, "First", 0);
+    mainWindowWaitPixel(window.window, 31, 42, 0xff0000, "the radius 0 draws the square corners of the modal");
+    check(true, "the modal with the radius 0 draws its square corners", NULL);
 
     nativeWebviewBackground(first, true);
     nativeWebviewEval(first, "window.webkit.messageHandlers.soksak.postMessage('background ' + window.__soksakBackground)");

@@ -1,7 +1,7 @@
 // The web views of a framework on Linux (webview_geometry.h): a web view that Tauri puts in a GtkFixed with a GdkWindow of its own
-// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view and rise above
-// the web views beside them, and a handle that is no web view, a frame that is no rectangle and a web view in another container are
-// refused with their reason.
+// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view, rise above
+// the web views beside them and draw with round corners, and a handle that is no web view, a frame that is no rectangle, a radius
+// that is no finite number of at least 0 and a web view in another container are refused with their reason.
 #include "host_api_webview.h"
 #include "webview_geometry.h"
 #include "support/event_wait.h"
@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
     check(x == 40 && y == 60 && width == 100 && height == 61,
           "the web view takes the frame on the logical pixels in the coordinates of the main page", NULL);
     mainWindowWaitPixel(window.window, 45, 65, red, "the placed web view shows at its frame");
-    check(mainWindowPixel(window.window, 38, 58) == blue, "the main page shows outside the frame of the web view", NULL);
+    mainWindowWaitPixel(window.window, 38, 58, blue, "the main page shows outside the frame of the web view");
 
     // A web view of the framework made later stands above the earlier one, until the raise of the earlier one.
     GtkWidget *later = frameworkView(window.webview, greenPage);
@@ -133,6 +133,17 @@ int main(int argc, char **argv) {
     mainWindowWaitPixel(window.window, 75, 95, red, "the raised web view stands above the later one");
     check(mainWindowPixel(window.window, 160, 120) == green, "the later web view shows outside the raised one", NULL);
 
+    // A corner radius clips the drawing of the web view to its rounded rectangle; 0 draws square corners again.
+    error = NULL;
+    check(sp_webview_round_corners(view, 20, &error), "the corner radius of the web view is set", error);
+    free(error);
+    mainWindowWaitPixel(window.window, 41, 61, blue, "the round corner shows the main page");
+    check(mainWindowPixel(window.window, 60, 80) == red, "the web view draws inside its round corners", NULL);
+    error = NULL;
+    check(sp_webview_round_corners(view, 0, &error), "the corner radius 0 is set", error);
+    free(error);
+    mainWindowWaitPixel(window.window, 41, 61, red, "the radius 0 draws square corners");
+
     error = NULL;
     bool answered = sp_webview_place(view, 0, 0, NAN, 10, &error);
     check(refusedWith(answered, error, "the frame of the web view is no rectangle"), "a frame that is no rectangle is refused", NULL);
@@ -143,6 +154,14 @@ int main(int argc, char **argv) {
     error = NULL;
     answered = sp_webview_raise(label, &error);
     check(refusedWith(answered, error, "the raise names no web view"), "a raise of a handle that is no web view is refused", NULL);
+    error = NULL;
+    answered = sp_webview_round_corners(label, 4, &error);
+    check(refusedWith(answered, error, "the corner radius names no web view"), "a radius of a handle that is no web view is refused",
+          NULL);
+    error = NULL;
+    answered = sp_webview_round_corners(view, -1, &error);
+    check(refusedWith(answered, error, "the corner radius is not a finite number of at least 0"), "a negative radius is refused",
+          NULL);
     g_object_unref(label);
 
     // A web view in another container, here the box of a window, is refused.

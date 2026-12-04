@@ -362,3 +362,37 @@ pub fn the_host_raises_a_web_view_of_the_framework() -> Result<(), String> {
         other => Err(format!("a web view in no container answered {other:?} for the raise")),
     }
 }
+
+/// The host rounds the corners of a web view of the framework and refuses a radius that is no finite number of at least 0.
+pub fn the_host_rounds_the_corners_of_a_web_view() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web view is destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web view, and the window destroys it with itself.
+    let view = unsafe {
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(gtk_bin_get_child(handle), view);
+        gtk_widget_show(view);
+        view
+    };
+    let webview = platform_webview(view, handle);
+    let rounded = platform.round_corners(&webview, 12.0);
+    let square = platform.round_corners(&webview, 0.0);
+    let negative = platform.round_corners(&webview, -1.0);
+    let infinite = platform.round_corners(&webview, f64::INFINITY);
+    drop(window);
+    // SAFETY: context holds the reference of the test, and no web view of the context is left after the destroy.
+    unsafe { g_object_unref(context) };
+    wait_for_child_processes()?;
+    rounded?;
+    square?;
+    for (radius, answer) in [("-1", negative), ("infinity", infinite)] {
+        match answer {
+            Err(reason) if reason == "the corner radius is not a finite number of at least 0" => {}
+            other => return Err(format!("the radius {radius} answered {other:?}")),
+        }
+    }
+    Ok(())
+}

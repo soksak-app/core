@@ -23,10 +23,6 @@ pub fn collect_garbage(_view: &PlatformWebview) -> Result<(), String> {
     missing("JavaScript garbage collection")
 }
 
-pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String> {
-    missing("webview corners")
-}
-
 pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {
     missing("webview focus isolation")
 }

@@ -836,22 +836,63 @@ static void viewDestroyed(GtkWidget *view, gpointer data) {
     g_hash_table_remove(views, view);
 }
 
-// A native web view with a corner radius draws inside the rounded rectangle of its allocation. GTK saves the cairo context around
-// the emission of draw, so the clip of this handler, which runs before the handler of the class, ends with the drawing of the view.
+// A web view with a corner radius draws inside the rounded rectangle of its allocation. GTK 3 saves and restores the cairo context
+// around each handler of draw (gtk_widget_draw_marshaller), so a clip that one handler sets does not apply to the handler of the
+// class; this handler sets the clip, draws the view through the handler of its class and ends the emission, as the blur of a
+// document region does. WebKitGTK draws an accelerated page with gdk_cairo_draw_from_gl, which in a window that GDK paints with GL
+// keeps only a clip that cairo lists as rectangles (gdk_cairo_region_from_clip) and draws the whole texture for any other clip, so
+// the clip is one rectangle for each row of logical pixels, as wide as the rounded rectangle at the center of the row.
 static gboolean viewDraw(GtkWidget *view, cairo_t *cr, gpointer data) {
     (void)data;
     double radius = *(double *)g_object_get_data(G_OBJECT(view), viewRadiusKey);
-    double width = gtk_widget_get_allocated_width(view), height = gtk_widget_get_allocated_height(view);
-    radius = fmin(radius, fmin(width, height) / 2);
+    int width = gtk_widget_get_allocated_width(view), height = gtk_widget_get_allocated_height(view);
+    radius = fmin(radius, fmin(width, height) / 2.0);
     if (radius <= 0) return FALSE;
-    cairo_new_sub_path(cr);
-    cairo_arc(cr, width - radius, radius, radius, -G_PI / 2, 0);
-    cairo_arc(cr, width - radius, height - radius, radius, 0, G_PI / 2);
-    cairo_arc(cr, radius, height - radius, radius, G_PI / 2, G_PI);
-    cairo_arc(cr, radius, radius, radius, G_PI, 3 * G_PI / 2);
-    cairo_close_path(cr);
+    int rows = (int)ceil(radius);
+    for (int row = 0; row < rows; row++) {
+        double above = radius - (row + 0.5);
+        int inset = above > 0 ? (int)lround(radius - sqrt(radius * radius - above * above)) : 0;
+        cairo_rectangle(cr, inset, row, width - 2 * inset, 1);
+        cairo_rectangle(cr, inset, height - 1 - row, width - 2 * inset, 1);
+    }
+    if (height > 2 * rows) cairo_rectangle(cr, 0, rows, width, height - 2 * rows);
     cairo_clip(cr);
-    return FALSE;
+    GTK_WIDGET_GET_CLASS(view)->draw(view, cr);
+    return TRUE;
+}
+
+// Gives the GdkWindow of the web view view, and each GdkWindow between it and the GdkWindow of the parent widget of view, such as
+// the child window of an overlay child of a GtkOverlay, a transparent background. GDK leaves out of the clip of a window the
+// siblings above it that have an opaque background, so the views below a view with round corners draw under its corners only
+// when the windows of the view have an alpha background. GTK 3 deprecates gdk_window_set_background_rgba and names no other
+// interface that marks a window as transparent.
+static void viewRealized(GtkWidget *view, gpointer data) {
+    (void)data;
+    GtkWidget *parent = gtk_widget_get_parent(view);
+    if (!parent) return;
+    GdkWindow *stop = gtk_widget_get_window(parent);
+    static const GdkRGBA transparent = {0, 0, 0, 0};
+    G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+    for (GdkWindow *window = gtk_widget_get_window(view); window && window != stop; window = gdk_window_get_parent(window))
+        gdk_window_set_background_rgba(window, &transparent);
+    G_GNUC_END_IGNORE_DEPRECATIONS
+}
+
+// Sets the corner radius of the web view view, which the first call gives the clip of viewDraw and the transparent windows of
+// viewRealized.
+static void setRadius(GtkWidget *view, double radius) {
+    double *held = g_object_get_data(G_OBJECT(view), viewRadiusKey);
+    if (!held) {
+        held = g_new0(double, 1);
+        g_object_set_data_full(G_OBJECT(view), viewRadiusKey, held, g_free);
+        g_signal_connect(view, "draw", G_CALLBACK(viewDraw), NULL);
+        g_signal_connect_after(view, "realize", G_CALLBACK(viewRealized), NULL);
+        if (gtk_widget_get_realized(view)) viewRealized(view, NULL);
+    }
+    *held = radius;
+    // The views below draw again under the corners that the radius uncovers or covers.
+    GtkWidget *parent = gtk_widget_get_parent(view);
+    gtk_widget_queue_draw(parent ? parent : view);
 }
 
 bool sp_composition_add_view(GtkWidget *view, WebKitWebView *webview, const char **failure) {
@@ -862,10 +903,8 @@ bool sp_composition_add_view(GtkWidget *view, WebKitWebView *webview, const char
     if (!views) views = g_hash_table_new(NULL, NULL);
     GtkWidget *widget = GTK_WIDGET(webview);
     g_object_set_data_full(G_OBJECT(widget), viewFrameKey, g_new0(GdkRectangle, 1), g_free);
-    g_object_set_data_full(G_OBJECT(widget), viewRadiusKey, g_new0(double, 1), g_free);
     g_signal_connect_after(widget, "map", G_CALLBACK(viewShown), NULL);
     g_signal_connect(widget, "destroy", G_CALLBACK(viewDestroyed), NULL);
-    g_signal_connect(widget, "draw", G_CALLBACK(viewDraw), NULL);
     gtk_overlay_add_overlay(GTK_OVERLAY(view), widget);
     // The container of the surface hosts and the layer of shapes are the first two overlay children, so a new view stands above
     // them and below the native web views that the composition holds already.
@@ -910,8 +949,7 @@ void sp_composition_view_radius(void *view, double radius) {
         sp_log_error("native webview", "the corner radius of a native web view is not a finite number of at least 0");
         return;
     }
-    *(double *)g_object_get_data(G_OBJECT(view), viewRadiusKey) = radius;
-    gtk_widget_queue_draw(view);
+    setRadius(view, radius);
 }
 
 // The web views of a framework (webview_geometry.h).
@@ -967,6 +1005,13 @@ bool sp_webview_raise(void *view, char **error) {
     GtkWidget *container = containerWindow(widget);
     if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
     gdk_window_raise(gtk_widget_get_window(container));
+    return true;
+}
+
+bool sp_webview_round_corners(void *view, double radius, char **error) {
+    if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the corner radius names no web view");
+    if (!(isfinite(radius) && radius >= 0)) return refuse(error, "the corner radius is not a finite number of at least 0");
+    setRadius(view, radius);
     return true;
 }
 

@@ -25,6 +25,7 @@ unsafe extern "C" {
         error: *mut *mut c_char,
     ) -> bool;
     fn sp_webview_raise(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn sp_webview_round_corners(view: *mut c_void, radius: f64, error: *mut *mut c_char) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -167,6 +168,15 @@ pub fn raise(webview: &PlatformWebview) -> Result<(), String> {
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
     let raised = unsafe { sp_webview_raise(webview.inner(), &mut error) };
     answer(raised, error, "sp_webview_raise")
+}
+
+/// Makes a web view draw inside its frame with corners of radius, in logical pixels (sp_webview_round_corners). Call it on the main
+/// thread.
+pub fn round_corners(webview: &PlatformWebview, radius: f64) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let rounded = unsafe { sp_webview_round_corners(webview.inner(), radius, &mut error) };
+    answer(rounded, error, "sp_webview_round_corners")
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library

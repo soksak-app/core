@@ -165,6 +165,10 @@ bool sp_webview_place(void *view, double x, double y, double width, double heigh
 // realize makes on top of its siblings, as it does at each show of a window.
 bool sp_webview_raise(void *view, char **error);
 
+// view draws inside the rectangle of its allocation with corners of radius, in logical pixels, as a native web view does
+// (sp_composition_view_radius); 0 draws square corners. The radius changes no point where the view takes the pointer.
+bool sp_webview_round_corners(void *view, double radius, char **error);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 
