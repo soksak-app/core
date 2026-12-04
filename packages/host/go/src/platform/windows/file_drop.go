@@ -313,19 +313,20 @@ func descendantWindows(window uintptr) ([]uintptr, error) {
 	return owned, nil
 }
 
-// droppedPaths returns the file paths that the data object data offers, or nil when it offers none or an item without a path of the file
-// system. The shell offers the paths of the files that a person drags as CF_HDROP, whose names DragQueryFileW gives at the length that it
-// reports; File Explorer builds no CF_HDROP when a path holds 260 characters or more, and then the paths are read from the shell items of
-// the data, which have no such limit. A read of the shell items that fails is an error. A name of Windows is a sequence of UTF-16 code
-// units that need not pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a
-// code unit without its pair is therefore refused with an error that names it, and no name is changed.
+// droppedPaths returns the file paths that the data object data offers, or nil when it offers none. The paths are read from the shell
+// items of the data when it offers a shell item list, which names a path at any length, and otherwise from its CF_HDROP, which a
+// program that offers no shell item list builds. File Explorer offers no CF_HDROP when a path holds 260 characters or more, and
+// GetData of the CF_HDROP of a data object of SHCreateDataObject fails with ERROR_INSUFFICIENT_BUFFER for such a path, so the shell
+// items come first. A read that fails is an error. A name of Windows is a sequence of UTF-16 code units that need not pair its
+// surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a code unit without its pair
+// is therefore refused with an error that names it, and no name is changed.
 func droppedPaths(data uintptr) ([]string, error) {
-	names, err := hdropPaths(data)
+	names, err := shellItemPaths(data)
 	if err != nil {
 		return nil, err
 	}
 	if names == nil {
-		if names, err = shellItemPaths(data); err != nil || names == nil {
+		if names, err = hdropPaths(data); err != nil || names == nil {
 			return nil, err
 		}
 	}

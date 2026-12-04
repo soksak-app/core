@@ -228,16 +228,17 @@ unsafe extern "system" fn destroyed(
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
-/// The file paths that data offers, or None when it offers none or an item without a path of the file system. The shell offers the
-/// paths of the files that a person drags as `CF_HDROP`, whose names DragQueryFileW gives at the length that it reports; File Explorer
-/// builds no `CF_HDROP` when a path holds 260 characters or more, and then the paths are read from the shell items of the data, which
-/// have no such limit. A read of the shell items that fails is an error. A name of Windows is a sequence of UTF-16 code units that need not
-/// pair its surrogates, while a file URL of the page names text, which the hosts read back as a path; a name with a code unit without its
-/// pair is therefore refused with an error that names it, and no name is changed.
+/// The file paths that data offers, or None when it offers none. The paths are read from the shell items of the data when it offers a
+/// shell item list, which names a path at any length, and otherwise from its `CF_HDROP`, which a program that offers no shell item
+/// list builds. File Explorer offers no `CF_HDROP` when a path holds 260 characters or more, and GetData of the `CF_HDROP` of a data
+/// object of SHCreateDataObject fails with ERROR_INSUFFICIENT_BUFFER for such a path, so the shell items come first. A read that fails
+/// is an error. A name of Windows is a sequence of UTF-16 code units that need not pair its surrogates, while a file URL of the page
+/// names text, which the hosts read back as a path; a name with a code unit without its pair is therefore refused with an error that
+/// names it, and no name is changed.
 pub(super) fn dropped_paths(data: &IDataObject) -> Result<Option<Vec<PathBuf>>, String> {
-    let names = match hdrop_paths(data)? {
+    let names = match shell_item_paths(data)? {
         Some(names) => names,
-        None => match shell_item_paths(data)? {
+        None => match hdrop_paths(data)? {
             Some(names) => names,
             None => return Ok(None),
         },
