@@ -163,6 +163,10 @@ void inputPageClose(inputPage *page) {
     g_signal_connect(page->view, "destroy", G_CALLBACK(viewDestroyed), NULL);
     gtk_widget_destroy(GTK_WIDGET(page->window));
     eventWait("the destruction of the web view", isDestroyed, NULL);
+    inputPageForget(page);
+}
+
+void inputPageForget(inputPage *page) {
     g_ptr_array_free(page->records, TRUE);
     g_free(page);
 }

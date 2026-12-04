@@ -128,7 +128,21 @@ static void receiptAnswered(void *context, bool received, const char *end) {
     lastEnd = g_strdup(end);
 }
 
+// The warnings and the critical messages of GDK, which the check counts and writes as GLib writes them.
+static int gdkWarnings;
+static GLogWriterOutput gdkWarned(GLogLevelFlags level, const GLogField *fields, gsize count, gpointer data) {
+    for (gsize index = 0; index < count; index++) {
+        if (strcmp(fields[index].key, "GLIB_DOMAIN") == 0 && fields[index].length < 0 && strcmp(fields[index].value, "Gdk") == 0
+            && (level & (G_LOG_LEVEL_WARNING | G_LOG_LEVEL_CRITICAL))) {
+            gdkWarnings++;
+        }
+    }
+    return g_log_writer_default(level, fields, count, data);
+}
+
 int main(int argc, char **argv) {
+    // The writer takes every message of the process, so it is set before the first one.
+    g_log_set_writer_func(gdkWarned, NULL, NULL);
     inputPageStart(&argc, &argv);
     inputCallbacksInstall(delivered, NULL, NULL);
     if (!sp_event_set_boot("inject-test")) {
@@ -283,7 +297,7 @@ int main(int argc, char **argv) {
     check(inputPageCount(contained, "pointerdown") == 1, "the page of a foreign container receives no press outside it", NULL);
 
     foreignContainerEnd(contained->window);
-    inputPageClose(contained);
+    inputPageForget(contained);
 
     // The first input of a page that just loaded is a scroll. WebKit has the scroll tree of a document after its first rendering
     // update, and a wheel event that it receives before then neither moves the document nor reaches the page.
@@ -310,5 +324,7 @@ int main(int argc, char **argv) {
     mainWindowEnd();
     XDestroyWindow(framework, top);
     XCloseDisplay(framework);
+    // GDK writes a warning of the end of a foreign container at the event that the end sends, which arrives in a later turn.
+    check(gdkWarnings == 0, "the check writes no warning of GDK", NULL);
     return failures ? 1 : 0;
 }

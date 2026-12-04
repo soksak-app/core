@@ -13,9 +13,13 @@
 /// before the realize would be realized in the GdkWindow that GtkWindow made for itself, which no one maps.
 void foreignContainer(GtkWindow *window, Window top, int x, int y, int width, int height);
 
-/// Names window as the widget of its foreign GdkWindow. wry sets the foreign GdkWindow without naming the GtkWindow as its widget,
-/// which the unrealize of a destroyed GtkWindow asserts, so a check calls it for each container before mainWindowEnd destroys the
-/// containers. GDK sends the foreign window of a destroyed GtkWindow WM_DELETE_WINDOW, as a window manager would, and warns that it
-/// receives that event for a window that is no top-level window of its own. The top-level window outlives the containers, because
-/// a GtkWindow whose foreign window the X server destroyed ends the process with an X error at its destroy.
+/// Ends the container of window in the order of the drop of a wry web view: the web view, which the content of window holds, then
+/// the container X window, and waits until GTK destroyed window. GDK destroys the X windows of the web view itself, hears the
+/// DestroyNotify of the container through the structure events that this function selects, marks the foreign GdkWindow destroyed and
+/// sends window GDK_DESTROY, at which GTK destroys window without a request for an X window that no longer exists. wry names no
+/// widget of the foreign GdkWindow, so this function names window, to which GDK sends the event. A GtkWindow whose foreign window
+/// was destroyed without the structure events unmaps that window at its destroy and ends the process with BadWindow; a GtkWindow
+/// that is destroyed before its container sends the container WM_DELETE_WINDOW, as a window manager would, and GDK, whose
+/// connection created the container, receives that event and warns that it names no top-level window of its own. The top-level
+/// window outlives the containers, because its destroy destroys the containers in the X server.
 void foreignContainerEnd(GtkWindow *window);
