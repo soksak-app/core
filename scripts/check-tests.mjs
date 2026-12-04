@@ -21090,7 +21090,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1780",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.21, whose checklist check refuses an active item without remaining work, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -21104,7 +21104,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1015",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
@@ -21300,7 +21300,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F1352",
-    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.21/soksak-kit-0.0.21.tgz" }],
+    implementation: [{ file: "package.json", symbol: "https://github.com/soksak-app/kit/releases/download/v0.0.22/soksak-kit-0.0.22.tgz" }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist translations with the same identifiers, ordering, nesting, and states pass when their labels differ" }],
     expected: "Core pins the kit 0.0.19, and the checklist checks of core pass on the pinned kit.",
     levels: ["unit"],
