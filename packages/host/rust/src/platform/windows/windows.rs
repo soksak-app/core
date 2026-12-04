@@ -75,6 +75,12 @@ mod input_person;
 #[cfg(all(test, feature = "diagnostics"))]
 #[path = "input_person_test.rs"]
 mod input_person_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_source.rs"]
+mod input_source;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_source_test.rs"]
+mod input_source_test;
 #[path = "keyboard.rs"]
 mod keyboard;
 #[path = "layout.rs"]
@@ -874,25 +880,23 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {
-        unsupported::input_source()
+        input_source::input_source()
     }
     #[cfg(feature = "diagnostics")]
     fn select_input_source(
         &self,
-        _role: &str,
+        role: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::select_input_source(role, adopted)
     }
     #[cfg(feature = "diagnostics")]
     fn restore_input_source(
         &self,
-        _source: &str,
+        source: &str,
         adopted: Box<dyn Fn(Result<(), String>)>,
     ) -> super::InputSourceEnd {
-        adopted(unsupported::change_input_source());
-        Box::new(|_| {})
+        input_source::restore_input_source(source, adopted)
     }
 
     fn on_termination(&self, quit: Box<dyn Fn(i32, i32) + Send>) -> Result<(), String> {

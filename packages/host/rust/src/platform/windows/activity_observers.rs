@@ -2,7 +2,7 @@
 //! so the platform code records the events of the activity observers of the other systems in the host event log, with their names,
 //! classes and fields. The observers run on the UI thread, whose message loop delivers the events of the system to them.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use ::windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use ::windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
@@ -294,6 +294,45 @@ fn screen_window() -> Option<HWND> {
     ACTIVITY.with_borrow(|activity| activity.screen_window)
 }
 
+/// TF_PROFILETYPE_KEYBOARDLAYOUT, the profile type of a keyboard layout in TF_INPUTPROCESSORPROFILE.
+pub(super) const PROFILE_TYPE_KEYBOARD_LAYOUT: u32 = 2;
+
+/// Receives the identifier of each input profile that TSF activates on the UI thread (input_source.rs).
+pub(super) type ProfileActivated = fn(&str);
+
+thread_local! {
+    /// The receiver of the activated profiles, set by the first selection of an input source.
+    pub(super) static PROFILE_ACTIVATED: Cell<Option<ProfileActivated>> = const { Cell::new(None) };
+}
+
+/// The platform identifier of an input profile: `layout:<language>:<keyboard layout>` for a keyboard layout and
+/// `tip:<language>:<class>:<profile>` for an input processor, in hexadecimal digits.
+pub(super) fn profile_identifier(
+    kind: u32,
+    language: u16,
+    class: &GUID,
+    profile: &GUID,
+    layout: usize,
+) -> String {
+    if kind == PROFILE_TYPE_KEYBOARD_LAYOUT {
+        return format!("layout:{language:04X}:{:08X}", layout as u32);
+    }
+    format!(
+        "tip:{language:04X}:{}:{}",
+        guid_text(class),
+        guid_text(profile)
+    )
+}
+
+/// The GUID in hexadecimal digits without braces.
+pub(super) fn guid_text(id: &GUID) -> String {
+    let d = id.data4;
+    format!(
+        "{:08X}-{:04X}-{:04X}-{:02X}{:02X}-{:02X}{:02X}{:02X}{:02X}{:02X}{:02X}",
+        id.data1, id.data2, id.data3, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]
+    )
+}
+
 /// The sink that TSF calls on the UI thread at each activation of an input profile, a keyboard layout or an input method.
 #[::windows_core::implement(ITfInputProcessorProfileActivationSink)]
 struct ProfileSink;
@@ -301,17 +340,26 @@ struct ProfileSink;
 impl ITfInputProcessorProfileActivationSink_Impl for ProfileSink_Impl {
     fn OnActivated(
         &self,
-        _: u32,
-        _: u16,
+        kind: u32,
+        language: u16,
+        class: *const GUID,
         _: *const GUID,
-        _: *const GUID,
-        _: *const GUID,
-        _: HKL,
+        profile: *const GUID,
+        layout: HKL,
         flags: u32,
     ) -> ::windows::core::Result<()> {
         // TSF reports the profile that was deactivated and the one that was activated; the activation is the change.
         if flags & TF_IPSINK_FLAG_ACTIVE != 0 {
             emit_native(Level::Info, "native.input.source_changed", json!({}));
+            // SAFETY: TSF passes the class and the profile of the activated profile for the duration of the call.
+            // default: TSF passes no class and no profile for some profiles, which read as the null GUID
+            let read = |id: *const GUID| unsafe { id.as_ref() }.copied().unwrap_or_default();
+            let (class, profile) = (read(class), read(profile));
+            let identifier =
+                profile_identifier(kind, language, &class, &profile, layout.0 as usize);
+            if let Some(activated) = PROFILE_ACTIVATED.get() {
+                activated(&identifier);
+            }
         }
         Ok(())
     }

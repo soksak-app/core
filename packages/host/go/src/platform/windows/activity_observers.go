@@ -223,6 +223,27 @@ func observeScreen() {
 // holds its address, which the collector does not see.
 var profileSink = struct{ vtable *[4]uintptr }{&profileSinkVtable}
 
+// profileActivated receives the identifier of each input profile that TSF activates on the UI thread (input_source.go), or is nil.
+var profileActivated func(identifier string)
+
+// profileTypeKeyboardLayout is TF_PROFILETYPE_KEYBOARDLAYOUT, the profile type of a keyboard layout in TF_INPUTPROCESSORPROFILE.
+const profileTypeKeyboardLayout = 2
+
+// profileIdentifier is the platform identifier of an input profile: `layout:<language>:<keyboard layout>` for a keyboard layout and
+// `tip:<language>:<class>:<profile>` for an input processor, in hexadecimal digits.
+func profileIdentifier(kind uint32, language uint16, class, profile sys.GUID, layout uintptr) string {
+	if kind == profileTypeKeyboardLayout {
+		return fmt.Sprintf("layout:%04X:%08X", language, uint32(layout))
+	}
+	return fmt.Sprintf("tip:%04X:%s:%s", language, guidText(class), guidText(profile))
+}
+
+// guidText is the GUID in hexadecimal digits without braces.
+func guidText(id sys.GUID) string {
+	return fmt.Sprintf("%08X-%04X-%04X-%02X%02X-%02X%02X%02X%02X%02X%02X", id.Data1, id.Data2, id.Data3, id.Data4[0], id.Data4[1],
+		id.Data4[2], id.Data4[3], id.Data4[4], id.Data4[5], id.Data4[6], id.Data4[7])
+}
+
 // profileSinkRefs counts the references that TSF holds on profileSink.
 var profileSinkRefs atomic.Int32
 
@@ -246,6 +267,19 @@ var profileSinkVtable = [4]uintptr{
 		// TSF reports the profile that was deactivated and the one that was activated; the activation is the change.
 		if flags&profileSinkFlagActive != 0 {
 			platform.RecordNative("info", "native.input.source_changed", map[string]any{})
+			if profileActivated != nil {
+				// TSF passes no class and no profile for some profiles, which read as the null GUID.
+				var classID, profileID sys.GUID
+				if class != 0 {
+					// default: RtlMoveMemory returns nothing and sets no error.
+					procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&classID)), class, unsafe.Sizeof(classID))
+				}
+				if profile != 0 {
+					// default: RtlMoveMemory returns nothing and sets no error.
+					procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&profileID)), profile, unsafe.Sizeof(profileID))
+				}
+				profileActivated(profileIdentifier(uint32(profileType), uint16(language), classID, profileID, layout))
+			}
 		}
 		return 0
 	}),

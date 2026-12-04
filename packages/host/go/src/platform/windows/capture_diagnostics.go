@@ -77,22 +77,6 @@ func (implementation) InputReference(_ platform.Window, _ string, _ *string, don
 // EndInputReferenceWait has no wait to end: InputReference answers at once on this platform.
 func (implementation) EndInputReferenceWait(platform.Window, string) {}
 
-// InputSource, SelectInputSource and RestoreInputSource answer the keyboard input sources as not implemented, the selections
-// through adopted at once, so their ends have no wait to end.
-func (implementation) InputSource() (string, string, error) {
-	return "", "", unsupported("keyboard input sources")
-}
-
-func (implementation) SelectInputSource(_ string, adopted func(error)) func(string) {
-	adopted(unsupported("keyboard input sources"))
-	return func(string) {}
-}
-
-func (implementation) RestoreInputSource(_ string, adopted func(error)) func(string) {
-	adopted(unsupported("keyboard input sources"))
-	return func(string) {}
-}
-
 // CountPageObjects answers the page object counts as not implemented, through done as the other platforms answer a failure.
 func (implementation) CountPageObjects(_ unsafe.Pointer, _ bool, done func(elements, documents int64, err error)) {
 	done(0, 0, unsupported("page object counts"))

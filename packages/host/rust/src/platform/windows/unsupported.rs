@@ -364,16 +364,6 @@ pub fn settle_state() -> Result<String, String> {
     missing("surface settle state")
 }
 
-#[cfg(feature = "diagnostics")]
-pub fn input_source() -> Result<(Option<String>, String), String> {
-    missing("keyboard input sources")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn change_input_source() -> Result<(), String> {
-    missing("keyboard input sources")
-}
-
 pub fn menu_items() -> Result<Value, String> {
     missing("application menu")
 }

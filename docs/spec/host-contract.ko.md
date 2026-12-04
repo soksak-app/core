@@ -647,6 +647,8 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.queue-sends-one-call-at-a-time` | web view의 입력 queue는 DevTools 호출을 한 번에 하나씩 보낸다. 다음 호출은 앞 호출이 끝난 뒤에 시작하고, 각 호출은 끝날 때 답한다. | all |
 | `platform.windows.input.queue-emulates-focus-before-first-input-only` | queue는 첫 입력 전에 `Emulation.setFocusEmulationEnabled` `{enabled: true}`로 page의 focus emulation을 켜고, 이후 입력에는 그 호출을 보내지 않는다. | all |
 | `platform.windows.input.protocol-focus-is-the-virtual-key-window` | queue가 focus emulation을 요청한 web view가 virtual key window다. 다른 web view의 첫 protocol input은 앞 web view의 emulation을 `Emulation.setFocusEmulationEnabled` false로 끝내고, virtual key window의 끝은 그 이유로 같은 일을 하며 없으면 아무것도 하지 않는다. 그 web view가 닫히면 호출 없이 끝나고, 각 변경은 `entered`나 `ended`와 이유를 담은 `native.input.virtual`로 기록되며, 끝난 web view는 다음 input에서 emulation을 다시 요청한다. | all |
+| `platform.windows.input-source.identifier-names-its-profile` | 각 역할의 input source 식별자는 그 TSF profile로 다시 읽히며, keyboard layout은 `layout:<language>:<keyboard layout>`, input processor는 `tip:<language>:<class>:<profile>`이고, 그 역할을 이름한다. | all |
+| `platform.windows.input-source.identifier-that-is-no-profile-is-refused` | TSF profile이 아닌 식별자는 `<identifier> is no input profile of windows`로 거부되고, 역할 표 밖의 역할이나 profile에는 input source가 없다. | all |
 | `platform.windows.input.failed-call-answers-its-failure` | 실패로 끝난 호출은 그 실패를 호출자에게 답한다. | all |
 | `platform.windows.input.unanswered-failure-goes-to-next-input` | 답할 호출자가 없는 호출의 실패는 다음 입력이 돌려주고, 그다음 입력은 받는다. | all |
 | `platform.windows.input.call-that-cannot-start-answers-and-next-runs` | web view가 시작을 거절한 호출은 그 실패를 곧바로 답하고, 다음 호출은 보낸다. | all |
