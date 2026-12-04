@@ -16,8 +16,9 @@ use crate::{
     shell::{Draw, Project},
 };
 
-/// home draws the project home of width by height, with the group titles and the rows of the list: the pinned projects under 고정
-/// and the others under 최근, each group in the order of the workspace, and a group without projects left out.
+/// home draws the project home of width by height, with the group titles and the rows of the list: the pinned projects under the
+/// title Pinned and the others under the title Recent, each group in the order of the workspace, and a group without projects left
+/// out.
 pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
     let look = HomeLook::declared(&draw.look);
     let p = draw.palette();
