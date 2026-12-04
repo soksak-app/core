@@ -748,9 +748,7 @@ pub fn spawn_program(
                 &mut process,
             )
         }
-        .map_err(|error| {
-            std::io::Error::from_raw_os_error((error.code().0 & 0xFFFF) as i32).to_string()
-        })?;
+        .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF).to_string())?;
         Ok(process)
     })();
     // SAFETY: the list was initialized above and is deleted once.
