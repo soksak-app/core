@@ -3,9 +3,10 @@
 package linux
 
 // The diagnostic capture operations of the Linux module call the functions of host_api_capture.h and answer through the
-// diagnostic callbacks of the library; the tests replace the bound functions with functions that answer as the library answers.
-// The library takes the stills of a recording and shows a held window through steps of the main thread, which a Go test does not
-// run (packages/native/tests/platform/linux/capture_recording_test.c and window_show_hold_test.c check the library itself).
+// diagnostic callbacks of the library; the tests replace the bound functions with functions that answer as the library answers, so
+// they check the refusals, the error texts and the freed copies that a real window does not produce. The tests of
+// tests/platform/linux/capture_test.go record a real GTK window, list the delivered notifications and hold a new window through
+// the library.
 
 import (
 	"fmt"
@@ -35,26 +36,6 @@ func diagnosticArrival(t *testing.T, name string) any {
 	}
 	t.Fatalf("the diagnostic callback table has no entry %s", name)
 	return nil
-}
-
-func TestEachListOfTheDeliveredNotificationsReachesItsCallerInTheOrderOfTheCalls(t *testing.T) {
-	saved := listDeliveredNotifications
-	t.Cleanup(func() { listDeliveredNotifications = saved })
-	calls := 0
-	listDeliveredNotifications = func() { calls++ }
-	var answers []string
-	(implementation{}).DeliveredNotifications(func(json string) { answers = append(answers, "first "+json) })
-	(implementation{}).DeliveredNotifications(func(json string) { answers = append(answers, "second "+json) })
-	if calls != 2 {
-		t.Fatalf("the library received %d calls, want 2", calls)
-	}
-	deliver := diagnosticArrival(t, "delivered_notifications").(func(uintptr, *byte))
-	deliver(0, text(`[{"identifier":"tab-1","title":"Build","body":"Done"}]`))
-	deliver(0, text(`[]`))
-	want := []string{`first [{"identifier":"tab-1","title":"Build","body":"Done"}]`, "second []"}
-	if len(answers) != 2 || answers[0] != want[0] || answers[1] != want[1] {
-		t.Fatalf("the lists answered %q, want %q", answers, want)
-	}
 }
 
 // withCaptureTexts replaces strdup and free, because the texts of these tests are Go memory that the library did not allocate,
