@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
-use super::super::{DocumentOptions, Handle, ImagePresentation, ImageReleased, Insets, Raster};
+use super::super::{Handle, ImagePresentation, ImageReleased, Insets, Raster};
 
 /// Returns an error that contains operation in its name.
 fn missing<T>(operation: &str) -> Result<T, String> {
@@ -61,14 +61,6 @@ pub fn round_corners(_view: &PlatformWebview, _radius: f64) -> Result<(), String
     missing("webview corners")
 }
 
-pub fn create_document(
-    _surface: Handle,
-    _options: DocumentOptions<'_>,
-    _changed: Box<dyn Fn(String)>,
-) -> Result<Handle, String> {
-    missing("document view")
-}
-
 pub fn set_view_message(
     _document: Handle,
     _message: Box<dyn Fn(String) + Send>,
@@ -78,18 +70,6 @@ pub fn set_view_message(
 
 pub fn set_view_ended(_document: Handle, _ended: Box<dyn Fn() + Send>) -> Result<(), String> {
     missing("view channel")
-}
-
-pub fn take_document_binary(_document: Handle, _id: &str) -> Result<Vec<u8>, String> {
-    missing("document region")
-}
-
-pub fn put_document_binary(
-    _document: Handle,
-    _bytes: &[u8],
-    _content_type: &str,
-) -> Result<String, String> {
-    missing("document region")
 }
 
 pub fn add_document_script(_document: Handle, _source: &str) -> Result<(), String> {
@@ -103,58 +83,6 @@ pub fn set_view_responsiveness(
     missing("view channel")
 }
 
-pub fn set_document_message(
-    _document: Handle,
-    _message: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document messages")
-}
-
-pub fn set_document_stream(
-    _document: Handle,
-    _stream: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document streams")
-}
-
-pub fn set_document_stream_on(_document: Handle, _stream: &str, _on: bool) -> Result<bool, String> {
-    missing("document streams")
-}
-
-pub fn ack_document_stream(_document: Handle, _seq: u64) -> Result<bool, String> {
-    missing("document streams")
-}
-
-pub fn post_document(_document: Handle, _json: &str) -> Result<bool, String> {
-    missing("document messages")
-}
-
-pub fn set_document_event(
-    _document: Handle,
-    _event: Box<dyn Fn(String) + Send>,
-) -> Result<(), String> {
-    missing("document events")
-}
-
-pub fn load_document(_document: Handle, _url: &str) -> Result<bool, String> {
-    missing("document navigation")
-}
-
-pub fn zoom_document(_document: Handle, _zoom: f64) -> Result<bool, String> {
-    missing("document zoom")
-}
-
-pub fn go_document(_document: Handle, _action: i32, _offset: i32) -> Result<bool, String> {
-    missing("document history")
-}
-
-pub fn query_document(
-    _document: Handle,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document query")
-}
-
 pub fn capture_document(
     _document: Handle,
     _options: &str,
@@ -162,39 +90,6 @@ pub fn capture_document(
     _reply: Box<dyn FnOnce(String) + Send>,
 ) -> Result<(), String> {
     missing("document capture")
-}
-
-pub fn box_document(
-    _document: Handle,
-    _selector: &str,
-    _properties: &str,
-    _reply: Box<dyn FnOnce(String) + Send>,
-) -> Result<(), String> {
-    missing("document boxes")
-}
-
-pub fn document_interaction_state(_document: Handle) -> Result<Option<String>, String> {
-    missing("document interaction state")
-}
-
-pub fn restore_document(_document: Handle, _state: &str) -> Result<(), String> {
-    missing("document restore")
-}
-
-pub fn place_document(_document: Handle, _insets: Insets, _visible: bool) -> Result<(), String> {
-    missing("document placement")
-}
-
-pub fn set_document_background(_document: Handle, _enabled: bool) -> Result<(), String> {
-    missing("document background")
-}
-
-pub fn set_document_appearance(_document: Handle, _dark: bool) -> Result<(), String> {
-    missing("document appearance")
-}
-
-pub fn close_document(_document: Handle) -> Result<(), String> {
-    missing("document removal")
 }
 
 pub fn ignore_page_focus(_view: &PlatformWebview) -> Result<bool, String> {

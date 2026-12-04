@@ -60,16 +60,10 @@ mod unbound {
         native_settled_present_ended(usize);
         native_dialog_requested(usize, c_ulonglong, *mut c_char);
         native_dialog_answered(usize, *mut c_char);
-        document_changed(usize, *mut c_char);
-        document_message(usize, *mut c_char);
         view_message(usize, *mut c_char);
         view_ended(usize);
         view_responsiveness(usize, bool);
-        document_stream(usize, *mut c_char);
-        document_queried(usize, *mut c_char);
-        document_boxed(usize, *mut c_char);
         document_captured(usize, *mut c_char);
-        document_event(usize, *mut c_char);
         dock_new_window();
     }
 
@@ -111,17 +105,17 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     surface_point: fn(usize, c_int, f64, f64) = super::input::surface_point;
     input_delivered: fn(usize, c_int, *mut super::input::SpInputHeld, usize) = super::input::delivered;
     input_activated: fn(usize, c_int, *mut c_char) = super::input::activated;
-    document_changed: fn(usize, *mut c_char) = unbound::document_changed;
-    document_message: fn(usize, *mut c_char) = unbound::document_message;
+    document_changed: fn(usize, *mut c_char) = super::document::changed;
+    document_message: fn(usize, *mut c_char) = super::document::event;
     view_message: fn(usize, *mut c_char) = unbound::view_message;
     view_ended: fn(usize) = unbound::view_ended;
     view_responsiveness: fn(usize, bool) = unbound::view_responsiveness;
-    document_stream: fn(usize, *mut c_char) = unbound::document_stream;
+    document_stream: fn(usize, *mut c_char) = super::document::event;
     core_root_serve: fn(usize, *mut c_char, *mut c_char, *mut *mut c_void, *mut usize, *mut *mut c_char) -> bool = super::document::core_root_serve;
-    document_queried: fn(usize, *mut c_char) = unbound::document_queried;
-    document_boxed: fn(usize, *mut c_char) = unbound::document_boxed;
+    document_queried: fn(usize, *mut c_char) = super::document::replied;
+    document_boxed: fn(usize, *mut c_char) = super::document::replied;
     document_captured: fn(usize, *mut c_char) = unbound::document_captured;
-    document_event: fn(usize, *mut c_char) = unbound::document_event;
+    document_event: fn(usize, *mut c_char) = super::document::event;
     memory_pressure: fn(*mut c_char, c_ulonglong) = super::memory_pressure::reported;
     dock_new_window: fn() = unbound::dock_new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;

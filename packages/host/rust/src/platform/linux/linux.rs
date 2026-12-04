@@ -409,7 +409,7 @@ impl Platform for Linux {
         options: DocumentOptions<'_>,
         changed: Box<dyn Fn(String)>,
     ) -> Result<Handle, String> {
-        unsupported::create_document(surface, options, changed)
+        document::create(surface, options, changed)
     }
     fn set_view_message(
         &self,
@@ -429,7 +429,7 @@ impl Platform for Linux {
         unsupported::set_view_responsiveness(document, responsiveness)
     }
     fn take_document_binary(&self, document: Handle, id: &str) -> Result<Vec<u8>, String> {
-        unsupported::take_document_binary(document, id)
+        document::take_document_binary(document, id)
     }
     fn put_document_binary(
         &self,
@@ -437,7 +437,7 @@ impl Platform for Linux {
         bytes: &[u8],
         content_type: &str,
     ) -> Result<String, String> {
-        unsupported::put_document_binary(document, bytes, content_type)
+        document::put_document_binary(document, bytes, content_type)
     }
     fn add_document_script(&self, document: Handle, source: &str) -> Result<(), String> {
         unsupported::add_document_script(document, source)
@@ -447,14 +447,14 @@ impl Platform for Linux {
         document: Handle,
         message: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_message(document, message)
+        document::set_message(document, message)
     }
     fn set_document_stream(
         &self,
         document: Handle,
         stream: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_stream(document, stream)
+        document::set_stream(document, stream)
     }
     fn set_document_stream_on(
         &self,
@@ -462,36 +462,37 @@ impl Platform for Linux {
         stream: &str,
         on: bool,
     ) -> Result<bool, String> {
-        unsupported::set_document_stream_on(document, stream, on)
+        document::set_stream_on(document, stream, on)
     }
     fn ack_document_stream(&self, document: Handle, seq: u64) -> Result<bool, String> {
-        unsupported::ack_document_stream(document, seq)
+        Ok(document::ack_stream(document, seq))
     }
     fn post_document(&self, document: Handle, json: &str) -> Result<bool, String> {
-        unsupported::post_document(document, json)
+        document::post(document, json)
     }
     fn set_document_event(
         &self,
         document: Handle,
         event: Box<dyn Fn(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::set_document_event(document, event)
+        document::set_event(document, event)
     }
     fn load_document(&self, document: Handle, url: &str) -> Result<bool, String> {
-        unsupported::load_document(document, url)
+        document::load(document, url)
     }
     fn zoom_document(&self, document: Handle, zoom: f64) -> Result<bool, String> {
-        unsupported::zoom_document(document, zoom)
+        Ok(document::zoom(document, zoom))
     }
     fn go_document(&self, document: Handle, action: i32, offset: i32) -> Result<bool, String> {
-        unsupported::go_document(document, action, offset)
+        Ok(document::go(document, action, offset))
     }
     fn query_document(
         &self,
         document: Handle,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::query_document(document, reply)
+        document::query(document, reply);
+        Ok(())
     }
     fn capture_document(
         &self,
@@ -509,13 +510,13 @@ impl Platform for Linux {
         properties: &str,
         reply: Box<dyn FnOnce(String) + Send>,
     ) -> Result<(), String> {
-        unsupported::box_document(document, selector, properties, reply)
+        document::boxes(document, selector, properties, reply)
     }
     fn document_interaction_state(&self, document: Handle) -> Result<Option<String>, String> {
-        unsupported::document_interaction_state(document)
+        Ok(document::interaction_state(document))
     }
     fn restore_document(&self, document: Handle, state: &str) -> Result<(), String> {
-        unsupported::restore_document(document, state)
+        document::restore(document, state)
     }
     fn place_document(
         &self,
@@ -523,7 +524,8 @@ impl Platform for Linux {
         insets: Insets,
         visible: bool,
     ) -> Result<(), String> {
-        unsupported::place_document(document, insets, visible)
+        document::place(document, insets, visible);
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn draw_documents_covered(&self, window: Handle, draw: bool) -> Result<(), String> {
@@ -538,13 +540,16 @@ impl Platform for Linux {
         unsupported::document_viewport_marker(document, enabled)
     }
     fn set_document_background(&self, document: Handle, enabled: bool) -> Result<(), String> {
-        unsupported::set_document_background(document, enabled)
+        document::background(document, enabled);
+        Ok(())
     }
     fn set_document_appearance(&self, document: Handle, dark: bool) -> Result<(), String> {
-        unsupported::set_document_appearance(document, dark)
+        document::appearance(document, dark);
+        Ok(())
     }
     fn close_document(&self, document: Handle) -> Result<(), String> {
-        unsupported::close_document(document)
+        document::close(document);
+        Ok(())
     }
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String> {
         Ok(webview::id(view))
