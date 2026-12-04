@@ -69,9 +69,9 @@ pub(super) fn release_held_show() -> Handle {
 /// Shows window without taking the front from another application.
 pub(super) fn show_now(window: Handle) {
     let command = SHOW_WINDOW_CMD(show_command(holds_foreground()));
-    if unsafe { ShowWindow(HWND(window as *mut _), command) }.as_bool() {
-        crate::application_log::log_info("window show", "the window was already shown");
-    }
+    // default: ShowWindow answers whether the window was shown before, which is no failure and no event of the window, so the show
+    // records nothing, as in the Go host.
+    let _was_shown = unsafe { ShowWindow(HWND(window as *mut _), command) };
 }
 
 /// Shows a window whose owner reads its visibility from the system. Call it on the UI thread. The show of a window that is not shown
@@ -123,3 +123,7 @@ pub fn keep_front_on_show(window: Handle) -> Result<(), String> {
         ))
     }
 }
+
+#[cfg(test)]
+#[path = "show_windows_test.rs"]
+mod tests;

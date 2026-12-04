@@ -691,6 +691,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.ui-queue.refuses-before-its-thread` | UI thread가 시작하기 전에 queue는 task를 `the UI thread has not started`로 거절한다. | all |
 | `platform.windows.show.only-foreground-shows-with-activation` | 창은 이 application이 foreground를 가진 동안에만 활성화하며 보이고, 그 밖에는 활성화하지 않고 보인다. | all |
 | `platform.windows.show.position-change-keeps-the-front` | foreground 밖에서 창을 보이는 위치 변경에는 활성화 안 함과 z-order 유지를 더해 앞 창이 앞에 남는다. foreground 안의 show와 아무것도 보이지 않는 변경은 요청한 그대로 둔다. | tauriv2 only: tao는 host가 고쳐 쓰는 위치 변경으로 창을 보이고, Go host들은 host의 show로 창을 보인다 |
+| `platform.windows.show.show-of-a-shown-window-records-nothing` | 이미 보이는 창의 show는 실패도 창의 event도 아니며 아무것도 기록하지 않는다. | all |
 | `platform.windows.page-process.failure-kind-decides-the-page` | WebView2의 browser process나 render process가 끝나면 page가 끝나고, 다른 종류의 process 실패는 page를 유지한다. | all |
 | `platform.windows.endpoint.pipe-carries-frames-both-ways` | Windows에서 application의 endpoint는 transport `pipe`로 named pipe `\\.\pipe\soksak-<application>-<pid>`에서 listen한다. 그 pipe의 client와 host는 pipe의 buffer보다 많은 frame을 동시에 서로 보낸다. Connection을 닫으면 기다리는 read가 끝나고, client는 host가 close 전에 쓴 byte를 여전히 읽는다. Listener를 닫으면 기다리는 accept가 끝난다. | all |
 | `platform.windows.endpoint.pipe-allows-only-the-current-user` | Endpoint pipe의 DACL은 protected이고 그 항목 하나는 현재 사용자의 SID를 허용하며, 같은 pipe 이름의 두 번째 listener는 거부된다. | all |
