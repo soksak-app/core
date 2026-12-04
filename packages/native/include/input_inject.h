@@ -118,7 +118,7 @@ void sp_input_pointer_then(void *window, const char *pointer, double x, double y
 // Result of sp_input_activate. A failure identifies the stage at which activation stopped.
 typedef enum {
     SP_ACTIVATE_DONE = 0,
-    SP_ACTIVATE_REJECTED = 1, // there is no window, or the caller is not on the main thread
+    SP_ACTIVATE_REJECTED = 1, // there is no window, the caller is not on the main thread, or on Linux the content of the window that holds the point of sp_input_activate_at cannot be read, whose reason the application log holds
     SP_ACTIVATE_NOT_KEY = 3,  // the window did not become the key window or cannot become it
     SP_ACTIVATE_PENDING = 4,  // the web views of the window did not send their activity state before an event ended the step
     SP_ACTIVATE_LOST = 5,     // the application or the window lost activation before or after the web views sent their activity state

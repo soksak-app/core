@@ -605,6 +605,15 @@ static bool foreignPlace(xcb_connection_t *connection, GdkWindow *native, uint32
     return true;
 }
 
+bool sp_window_top_place(GtkWindow *window, int *x, int *y, char **failure) {
+    *x = *y = 0;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
+    if (foreignTop == 0) return true;
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    return foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), x, y, failure);
+}
+
 static void collectWebViews(GtkWidget *widget, gpointer found) {
     if (WEBKIT_IS_WEB_VIEW(widget)) g_ptr_array_add(found, widget);
     // gtk_container_forall also lists the internal children, so a web view inside a composite widget is found.
@@ -1015,15 +1024,32 @@ char *sp_screens(void) {
     return builderText(builder);
 }
 
+GdkWindow *sp_window_parent(GdkWindow *window) {
+    gpointer owner = NULL;
+    gdk_window_get_user_data(window, &owner);
+    if (owner == NULL || !GTK_IS_WIDGET(owner)) return gdk_window_get_parent(window);
+    if (gtk_widget_get_window(owner) == window) return gtk_widget_get_parent_window(owner);
+    return gtk_widget_get_window(owner);
+}
+
+GList *sp_window_children(GdkWindow *window) {
+    if (gdk_window_get_window_type(window) != GDK_WINDOW_FOREIGN) return gdk_window_get_children(window);
+    GList *children = NULL;
+    GList *roots = gdk_window_get_children(gdk_screen_get_root_window(gdk_window_get_screen(window)));
+    for (GList *item = roots; item != NULL; item = item->next) {
+        if (sp_window_parent(item->data) == window) children = g_list_prepend(children, item->data);
+    }
+    g_list_free(roots);
+    return g_list_reverse(children);
+}
+
 // Sets *x and *y to the top left of the realized widget in the coordinates of the X window of its toplevel window, as
 // gtk_widget_translate_coordinates gives them: the allocation of a widget without a window of its own lies in the window of its
-// parent, and each window lies at its position in its parent window. GDK treats a window whose parent is a foreign window as a
-// child of the root window, so gtk_widget_translate_coordinates finds no common ancestor of a widget with a window of its own in a
-// GtkWindow around a foreign GdkWindow and of that GtkWindow; the parent of a window is therefore the window that GTK created it in,
-// and the position of a child window that GDK gives is the position in that X parent. GTK creates the window of a widget in its
-// parent window (gtk_widget_get_parent_window), and the other windows of a widget, such as the window of an overlay child that
-// GtkOverlay makes, in the window of the widget. Returns false when the windows of the widget do not lead to the window of its
-// toplevel, as for a widget that is not realized.
+// parent, and each window lies at its position in the window that GTK created it in (sp_window_parent). GDK treats a window whose
+// parent is a foreign window as a child of the root window, so gtk_widget_translate_coordinates finds no common ancestor of a
+// widget with a window of its own in a GtkWindow around a foreign GdkWindow and of that GtkWindow, and the position of a child
+// window that GDK gives is the position in its X parent. Returns false when the windows of the widget do not lead to the window of
+// its toplevel, as for a widget that is not realized.
 static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y) {
     GdkWindow *top = gtk_widget_get_window(window);
     GdkWindow *current = gtk_widget_get_window(widget);
@@ -1040,11 +1066,7 @@ static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y) {
         gdk_window_get_position(current, &left, &up);
         *x += left;
         *y += up;
-        gpointer owner = NULL;
-        gdk_window_get_user_data(current, &owner);
-        if (owner == NULL || !GTK_IS_WIDGET(owner)) current = gdk_window_get_parent(current);
-        else if (gtk_widget_get_window(owner) == current) current = gtk_widget_get_parent_window(owner);
-        else current = gtk_widget_get_window(owner);
+        current = sp_window_parent(current);
     }
     return true;
 }
@@ -1101,13 +1123,9 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
     // The point and the frame are window coordinates of the top-level window, as in the facts: a window around a foreign X window
     // lies at the place of that X window in its top-level window, and the widgets of the window are found relative to its own X
     // window.
-    uint32_t foreignTop = 0;
     int placeX = 0, placeY = 0;
     char *failure = NULL;
-    GdkWindow *native = gtk_widget_get_window(window);
-    if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, &failure) ||
-        (foreignTop != 0 && !foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), &placeX,
-                                &placeY, &failure))) {
+    if (!sp_window_top_place(GTK_WINDOW(window), &placeX, &placeY, &failure)) {
         sp_log_error("window facts", failure);
         free(failure);
         return NULL;

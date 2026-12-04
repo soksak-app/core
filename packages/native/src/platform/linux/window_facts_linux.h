@@ -29,6 +29,25 @@ bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char 
 // GDK. Call it on the thread that runs the default GLib main context.
 bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure);
 
+// The place of the X window of window in its top-level window (sp_window_foreign_top), in the pixels of GDK: the window coordinates
+// of the top-level window, which the facts, the hit test and the injected pointer input take and give (window_facts.h), are the
+// coordinates of the GdkWindow of window plus this place. Sets *x and *y to 0 for a GtkWindow whose GdkWindow is a window of GDK,
+// which is its own top-level window. Returns false and sets *failure (freed with free) as sp_window_foreign_top does, or when the X
+// server answers the read of the place with an error. Call it on the thread that runs the default GLib main context.
+bool sp_window_top_place(GtkWindow *window, int *x, int *y, char **failure);
+
+// The GdkWindow that GTK created window in: the parent window of the widget whose window it is (gtk_widget_get_parent_window), the
+// window of the widget for another window of a widget, such as the window of an overlay child that GtkOverlay makes, and the parent
+// that GDK gives for a window of no widget. GDK makes a window whose parent is a foreign window a child of the root window, so
+// gdk_window_get_parent does not lead from the window of a widget in a GtkWindow around a foreign GdkWindow to that GdkWindow, while
+// GDK gives the position of such a window in its X parent, the foreign window.
+GdkWindow *sp_window_parent(GdkWindow *window);
+
+// The windows that GTK created in window (sp_window_parent), from the top one down as GDK keeps the children of a window. For a
+// foreign window these are the children of the root window whose window of creation it is. The caller frees the list with
+// g_list_free.
+GList *sp_window_children(GdkWindow *window);
+
 // The origin of the screen coordinates in the coordinates of the root window of display, in the pixels of GDK: the top left of
 // the primary monitor of GDK, which is the RandR monitor that the X server marks primary, or the first monitor when the X server
 // marks none (docs/spec/exposure.md, docs/spec/hosts.md#linux-state). A point of the screen coordinates is the point of the root

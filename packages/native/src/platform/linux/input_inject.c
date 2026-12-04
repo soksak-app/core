@@ -119,20 +119,35 @@ unsigned long sp_input_physical_buttons(void) {
 
 unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 : sp_input_physical_buttons(); }
 
-// The point of the content of window in toplevel coordinates. The content is the child of the window, which a framework fills
-// with its widgets; a decoration that GTK draws in the window lies outside it.
-static bool contentOrigin(GtkWindow *window, int *x, int *y) {
+// The top left of the content of window in the coordinates of its GdkWindow, which the toplevel coordinates of this file are. The
+// content of a window of GDK is the child of the window, which a framework fills with its widgets; a decoration that GTK draws in
+// the window lies outside it. The content of a GtkWindow around a foreign GdkWindow is its top-level window, as in the window facts
+// (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
+// Returns false and sets *failure (freed with free) when the window has no content or the place cannot be read.
+static bool contentOrigin(GtkWindow *window, int *x, int *y, char **failure) {
+    int placeX = 0, placeY = 0;
+    if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
+    if (gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(window))) == GDK_WINDOW_FOREIGN) {
+        *x = -placeX;
+        *y = -placeY;
+        return true;
+    }
     GtkWidget *child = gtk_bin_get_child(GTK_BIN(window));
-    if (!child) return false;
-    return gtk_widget_translate_coordinates(child, GTK_WIDGET(window), 0, 0, x, y);
+    if (!child || !gtk_widget_translate_coordinates(child, GTK_WIDGET(window), 0, 0, x, y)) {
+        *failure = strdup("the window has no content");
+        return false;
+    }
+    return true;
 }
 
-// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. GDK keeps the
-// children of a window from the top one down, and routes an event of a person in the same way: a child holds the point only in
-// its input region, and a child that passes the pointer through (gdk_window_set_pass_through) holds it only when a window inside
-// it does, as the container and the surface hosts of a window composition do (webview_geometry.h).
+// The deepest shown GdkWindow under window at the point x, y of window, with the point in its coordinates. The children of a
+// window are the windows that GTK created in it (sp_window_children), also in a GtkWindow around a foreign GdkWindow, whose windows
+// GDK makes children of the root window. GDK keeps the children of a window from the top one down, and routes an event of a person
+// in the same way: a child holds the point only in its input region, and a child that passes the pointer through
+// (gdk_window_set_pass_through) holds it only when a window inside it does, as the container and the surface hosts of a window
+// composition do (webview_geometry.h).
 static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *localX, double *localY) {
-    GList *children = gdk_window_get_children(window);
+    GList *children = sp_window_children(window);
     GdkWindow *found = NULL;
     for (GList *item = children; item && !found; item = item->next) {
         GdkWindow *child = item->data;
@@ -153,9 +168,10 @@ static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *local
     return window;
 }
 
-// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window.
+// The point x, y of the toplevel GdkWindow top in the coordinates of its descendant window, which lies in the windows that GTK
+// created it in (sp_window_parent).
 static void pointIn(GdkWindow *window, GdkWindow *top, double x, double y, double *localX, double *localY) {
-    for (GdkWindow *step = window; step && step != top; step = gdk_window_get_parent(step)) {
+    for (GdkWindow *step = window; step && step != top; step = sp_window_parent(step)) {
         int stepX, stepY;
         gdk_window_get_position(step, &stepX, &stepY);
         x -= stepX;
@@ -401,8 +417,10 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         return SP_INPUT_REJECTED;
     }
     int originX, originY;
-    if (!contentOrigin(window, &originX, &originY)) {
-        setWhy(held, g_strdup("the window has no content"));
+    char *failure = NULL;
+    if (!contentOrigin(window, &originX, &originY, &failure)) {
+        setWhy(held, g_strdup(failure));
+        free(failure);
         return SP_INPUT_REJECTED;
     }
     double windowX = originX + x, windowY = originY + y;
@@ -747,9 +765,12 @@ static sp_input_send sendForReceipt(void *data) {
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(send->window));
     int originX = 0, originY = 0;
     double localX, localY;
-    GdkWindow *reached = top && contentOrigin(send->window, &originX, &originY)
+    // A content that cannot be read reaches no page here, and pointerInput reports why it rejects the input.
+    char *failure = NULL;
+    GdkWindow *reached = top && contentOrigin(send->window, &originX, &originY, &failure)
         ? pointerTarget(send->pointer, top, originX + send->x, originY + send->y, send->phase, send->button, &localX, &localY)
         : NULL;
+    free(failure);
     GtkWidget *widget = reached ? widgetOf(reached) : NULL;
     WebKitWebView *page = widget ? webViewOf(widget) : NULL;
     // GTK gives a press or a release to the widget that holds the grab of the window group, such as an open menu, when the widget
@@ -791,9 +812,12 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
     int originX = 0, originY = 0;
     double localX, localY;
-    GdkWindow *target = top && contentOrigin(window, &originX, &originY)
+    // A content that cannot be read reaches no web view here, and pointerNow reports why it rejects the input.
+    char *failure = NULL;
+    GdkWindow *target = top && contentOrigin(window, &originX, &originY, &failure)
         ? pointerTarget(pointer, top, originX + x, originY + y, phase, button, &localX, &localY)
         : NULL;
+    free(failure);
     WebKitWebView *view = target ? webViewOf(widgetOf(target)) : NULL;
     if (!view) {
         pointerNow(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, done, context);
@@ -1011,9 +1035,14 @@ void sp_input_activate_at(void *window, double x, double y, sp_activate_done don
         GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
         int originX, originY;
         double localX, localY;
-        if (top && contentOrigin(GTK_WINDOW(window), &originX, &originY)) {
-            target = webViewOf(widgetOf(deepestAt(top, originX + x, originY + y, &localX, &localY)));
+        char *failure = NULL;
+        if (top && !contentOrigin(GTK_WINDOW(window), &originX, &originY, &failure)) {
+            sp_log_error("input", failure);
+            free(failure);
+            done(context, SP_ACTIVATE_REJECTED, NULL);
+            return;
         }
+        if (top) target = webViewOf(widgetOf(deepestAt(top, originX + x, originY + y, &localX, &localY)));
     }
     activateWindow(window, target, false, done, context);
 }

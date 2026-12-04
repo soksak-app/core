@@ -30,6 +30,13 @@ void inputCallbacksInstall(void (*delivered)(uintptr_t, int, sp_input_held *, ui
 // menu that would take the release.
 inputPage *inputPageOpen(int x, int y);
 
+// Creates the window of inputPageOpen without showing it, so a check can compose it first, as foreignContainer of
+// foreign_window.h does, and then waits with inputPageWaitLoaded.
+inputPage *inputPageCreate(int x, int y);
+
+// Waits until the page of page loaded.
+void inputPageWaitLoaded(inputPage *page);
+
 // Waits until the page recorded count records of type, and returns the last of them (owned by the page).
 const char *inputPageWait(inputPage *page, const char *type, int count);
 

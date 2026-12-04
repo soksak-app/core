@@ -53,7 +53,7 @@ static void recordReceived(WebKitUserContentManager *manager, WebKitJavascriptRe
     eventWake();
 }
 
-inputPage *inputPageOpen(int x, int y) {
+inputPage *inputPageCreate(int x, int y) {
     inputPage *page = g_new0(inputPage, 1);
     page->records = g_ptr_array_new_with_free_func(g_free);
     mainWindow created = mainWindowCreate(x, y, 400, 300, pageSource);
@@ -63,8 +63,15 @@ inputPage *inputPageOpen(int x, int y) {
     WebKitUserContentManager *manager = webkit_web_view_get_user_content_manager(page->view);
     webkit_user_content_manager_register_script_message_handler(manager, "record");
     g_signal_connect(manager, "script-message-received::record", G_CALLBACK(recordReceived), page);
+    return page;
+}
+
+void inputPageWaitLoaded(inputPage *page) { mainWindowWaitLoaded((mainWindow){page->window, page->view}); }
+
+inputPage *inputPageOpen(int x, int y) {
+    inputPage *page = inputPageCreate(x, y);
     gtk_widget_show(GTK_WIDGET(page->window));
-    mainWindowWaitLoaded(created);
+    inputPageWaitLoaded(page);
     return page;
 }
 
