@@ -8,10 +8,13 @@
 #include "window_facts.h"
 #include "window_observation_linux.h"
 #include "support/event_wait.h"
+#include "support/foreign_window.h"
 #include "support/input_page.h"
 #include "support/main_window.h"
 #include "support/records.h"
 
+#include <X11/Xlib.h>
+#include <gdk/gdkx.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -197,6 +200,58 @@ static void cursorCases(void) {
     check(nativeWindowObserveCursor(0, 8) == NULL, "no window is refused", NULL);
 }
 
+// The gpuikit host holds its web view in a container that wry makes in the top-level window of GPUI, which a client of its own
+// creates (support/foreign_window.h). GDK makes the GdkWindow of that web view a child of the root window, because its parent is a
+// foreign window, so the top-level GdkWindow of the web view is its own GdkWindow and not the window of the container.
+static void foreignCursorCases(void) {
+    Display *framework = XOpenDisplay(NULL);
+    if (!framework) {
+        fprintf(stderr, "FAIL: the client of the framework opens no connection to the X server\n");
+        exit(1);
+    }
+    Window top = XCreateSimpleWindow(framework, DefaultRootWindow(framework), 10, 20, 640, 480, 0, 0, 0);
+    XMapWindow(framework, top);
+    XSync(framework, False);
+    inputPage *page = inputPageCreate(40, 30);
+    foreignContainer(page->window, top, 40, 30, 400, 300);
+    inputPageWaitLoaded(page);
+    GdkWindow *surface = gtk_widget_get_window(GTK_WIDGET(page->view));
+    check(gdk_window_get_toplevel(surface) == surface,
+        "the GdkWindow of the web view of a foreign container is a top-level GdkWindow of its own", NULL);
+    void *observation = nativeWindowObserveCursor((uintptr_t)page->window, 9);
+    check(observation != NULL, "the cursor of a window in a foreign top-level window is observed", NULL);
+    // The virtual key window gives its focus change to the widget that the GdkWindow of the window names, and wry names none for
+    // its container, so the check names the GtkWindow first; the cursor observation reads no such name.
+    foreignContainerEnd(page->window);
+    if (!sp_input_virtual_enter(page->window)) {
+        fprintf(stderr, "FAIL: the window in a foreign top-level window does not become the virtual key window\n");
+        exit(1);
+    }
+    GdkCursor *crosshair = gdk_cursor_new_from_name(gdk_window_get_display(surface), "crosshair");
+    gdk_window_set_cursor(surface, crosshair);
+    check(cursorChanges[9] == 1, "a cursor of the web view of a foreign container calls the change of its window", NULL);
+    // The text field of the page lies at (50, 215) of the page, which lies at (40, 30) of the top-level window.
+    int before = cursorChanges[9];
+    check(sp_input_pointer(page->window, 90, 245, 0, 0, 0, 0) == SP_INPUT_DELIVERED,
+        "the pointer moves over the text field of the page of a foreign container", NULL);
+    if (cursorChanges[9] > 0) {
+        countWait wait = {&cursorChanges[9], before + 1};
+        eventWait("the change of the cursor of the page of a foreign container", countReached, &wait);
+        GdkCursor *text = gdk_cursor_new_from_name(gdk_window_get_display(surface), "text");
+        check(gdk_window_get_cursor(surface) == text,
+            "the cursor of the page of a foreign container under the pointer is the cursor that the change reports", NULL);
+        g_object_unref(text);
+    }
+    main_sp_input_virtual_end_cursor_observation(observation);
+    sp_input_virtual_end("the check ends the virtual key window");
+    g_object_unref(crosshair);
+    inputPageClose(page);
+    // The X server receives the requests of the destruction of the container before the top-level window that holds it ends.
+    XSync(GDK_DISPLAY_XDISPLAY(gdk_display_get_default()), False);
+    XDestroyWindow(framework, top);
+    XCloseDisplay(framework);
+}
+
 static void occlusionCases(void) {
     mainWindow shown = mainWindowCreate(0, 0, 200, 150, "<body style=\"margin:0;background:rgb(20,120,200)\"></body>");
     gtk_widget_show(GTK_WIDGET(shown.window));
@@ -278,6 +333,7 @@ int main(int argc, char **argv) {
     responderCases();
     sheetCases();
     cursorCases();
+    foreignCursorCases();
     occlusionCases();
     mainWindowEnd();
     return failures ? 1 : 0;

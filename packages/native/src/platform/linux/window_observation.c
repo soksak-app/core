@@ -101,8 +101,12 @@ static const char *const cursorWatchKey = "soksak-cursor-watch";
 static void cursorChanged(GdkWindow *surface, GParamSpec *property, gpointer data) {
     (void)property;
     (void)data;
-    GtkWidget *toplevel = NULL;
-    gdk_window_get_user_data(gdk_window_get_toplevel(surface), (gpointer *)&toplevel);
+    // The window of the change is the GtkWindow that holds the web view in the widget tree. The top-level GdkWindow of the web
+    // view is no GdkWindow of that GtkWindow when the GtkWindow lies in a foreign window, as wry makes the container of a child web
+    // view: GDK makes the GdkWindow of the web view a child of the root window, because its parent is a foreign window.
+    GtkWidget *webview = NULL;
+    gdk_window_get_user_data(surface, (gpointer *)&webview);
+    GtkWidget *toplevel = webview ? gtk_widget_get_toplevel(webview) : NULL;
     if (!GTK_IS_WINDOW(toplevel) || !sp_input_virtual_is(GTK_WINDOW(toplevel))) return;
     // A change may end an observation, so the changes of this window are collected before the first runs.
     GPtrArray *due = g_ptr_array_new();
