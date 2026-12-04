@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1830: A process of a section or service surface runs `sok role identity`: the hosts and sok in Go and Rust name the role folder by the percent-encoding of the surface identifier, so an identifier with `/` names one folder instead of being refused.
 - F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
 
 ## 2026-12-04

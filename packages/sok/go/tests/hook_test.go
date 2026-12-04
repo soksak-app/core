@@ -235,6 +235,24 @@ func TestRoleIdentityWithoutARoleFilePrintsNothing(t *testing.T) {
 	}
 }
 
+// contract: cli.role.identity-names-the-folder-of-a-surface-id
+func TestRoleIdentityOfASectionSurfaceReadsTheEncodedFolder(t *testing.T) {
+	player := playCase(t, "role-identity-section")
+	env := []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", configDirVariable + "=" + player.configDir}
+	if code, stdout, stderr := runProgram(t, builtSok(t), env, "role", "identity"); code != 0 || stdout != "" || stderr != "" {
+		t.Fatalf("without a role file: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+	player = playCase(t, "role-identity-section")
+	file := filepath.Join(player.configDir, "agents", "spc-2wcnnb%2Fright%2Ffieldprobe.tree", "role.md")
+	writeText(t, file, "role text\n")
+	env = []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", configDirVariable + "=" + player.configDir}
+	code, stdout, stderr := runProgram(t, builtSok(t), env, "role", "identity")
+	want := `{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"` + identityFor(file) + `"}}` + "\n"
+	if code != 0 || stdout != want || stderr != "" {
+		t.Fatalf("with a role file: code %d stdout %q stderr %q", code, stdout, stderr)
+	}
+}
+
 // contract: cli.role.identity-outside-a-window-prints-nothing
 func TestRoleIdentityOutsideAWindowPrintsNothing(t *testing.T) {
 	player := playCase(t, "agent-surface-refused")

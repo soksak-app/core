@@ -1189,9 +1189,9 @@ fn invalid_json_closes_connection() {
 | `roles.role-file-phrases` | identity, 변경 message, 재읽기 요청, 첫 message 접미사는 `<role file>`을 채운 `fingerprint.json`의 문구와 같고, 파일 목록 제목은 그 문구와 같고, 첫 줄은 그 문구와 같다. | all |
 | `roles.role-file-write` | role 파일은 `agents/<surface>/role.md`에 file mode 0600, folder mode 0700으로 쓰이고, 이전 file을 atomic하게 바꾸며, layout대로 읽힌다. | all |
 | `roles.role-ko-file` | 쓰기마다 `role.md` 옆에 `agents/<surface>/role.ko.md`를 mode 0600으로 쓴다. `texts_ko`의 한국어 첫 줄, 끝에 줄 바꿈이 있는 `ko` 텍스트, files 블록(`texts_ko`의 한국어 제목과 경로)과 마지막 줄의 `role.md` fingerprint를 담는다. 다음 쓰기가 이를 바꾸며, 임시 파일은 남지 않는다. | all |
-| `roles.role-path-shared-cases` | writer가 답하는 role 파일 경로는 `docs/spec/cases/agent-roles/role-path.json`의 각 case에 대해 `<config-dir>/agents/<surface>/role.md`이며, 상태 `core.tab.role`은 이 경로를 `path`로 싣는다. | all |
+| `roles.role-path-shared-cases` | writer가 답하는 role 파일 경로는 `docs/spec/cases/agent-roles/role-path.json`의 각 case에 대해 `<config-dir>/agents/<surface>/role.md`이고 folder 이름은 surface의 percent-encoding이며([role file](agent-roles.md#role-file)), 상태 `core.tab.role`은 이 경로를 `path`로 싣는다. | all |
 | `roles.role-file-removes-leftovers` | 쓰기는 먼저 자기 surface folder의 `.role-*.tmp` file을 지운다. | all |
-| `roles.role-file-refuses-surface` | 비어 있거나, `.` 또는 `..`이거나, 경로 구분자나 제어 문자를 담은 surface는 거부되고 folder를 만들지 않는다. | all |
+| `roles.role-file-refuses-surface` | 비어 있거나, `.` 또는 `..`이거나, 제어 문자를 담은 surface는 거부되고 folder를 만들지 않는다. | all |
 | `roles.role-state-handshake` | workspace kind `role`, `rolePut`, `roleConfirm`이 상태 `{role, generation, state, seq, fingerprint, path}`로 답하고 role이 없으면 member는 null이다. 배정은 role 파일을 임시 이름으로 쓰고, `projects.json`에 기록을 저장하고, rename하며, `pending`으로 답한다. 현재 fingerprint의 확인은 그것을 저장하고 `ready`로 답한다. 저장된 layout 어디에도 없는 tab은 그 kind의 거부 문구로 답한다. | all |
 | `roles.role-state-idempotency` | 같은 정의의 같은 role 재배정은 파일을 쓰지 않고 generation을 바꾸지 않고 현재 상태로 답한다. earlier role로 돌아간 변경은 그 fingerprint를 되돌리고 그 확인은 올바르다. 현재 fingerprint의 반복 확인은 `seq`를 포함해 아무것도 바꾸지 않는다. earlier fingerprint는 `stale fingerprint: read the role file again at <path>`로 거부되고 문구에 fingerprint가 없다. | all |
 | `roles.role-state-invalid-input` | `roles.json`에 없는 role은 `unknown agent role <id>`로 거부되고 tab은 earlier role을 지킨다. 다른 형태의 확인 값은 stale 규칙보다 먼저 `fingerprint <value> is not 16 lowercase hexadecimal characters`로 거부된다. role 없는 tab은 `tab <tab> has no role`, 저장된 layout에 없는 tab은 `surface "<value>" has no tab`이다. 저장된 tab의 walk는 `data`가 없는 고정 window sidebar 카드를 건너뛰고, `data` 없는 content 카드는 `<projects.json path>: a content card without a data object`로 거부한다. | all |
@@ -1378,6 +1378,7 @@ fn invalid_json_closes_connection() {
 | `cli.role.identity-outside-a-tab-prints-nothing` | `SOKSAK_CONFIG_DIR`가 없고 `sok`이 `PATH`에 없을 때 hook 명령은 0으로 끝나며 아무것도 출력하지 않는다. | all |
 | `cli.role.identity-prints-the-identity-of-the-tab` | `SOKSAK_CONFIG_DIR`와 tab의 role 파일이 있으면 `sok role identity`는 `hookEventName`이 `SessionStart`이고 `additionalContext`가 role 파일을 이름으로 적은 JSON 한 줄을 출력한다. | all |
 | `cli.role.identity-without-a-role-prints-nothing` | tab의 role 파일이 없으면 `sok role identity`는 0으로 끝나며 아무것도 출력하지 않는다. | all |
+| `cli.role.identity-names-the-folder-of-a-surface-id` | 식별자에 `/`가 있는 section surface의 process에서 `sok role identity`는 식별자를 percent-encoding한 folder의 role 파일을 읽는다. 그 파일이 없으면 0으로 끝나며 아무것도 출력하지 않고, 있으면 그 파일을 이름으로 적은 identity를 출력한다. | all |
 | `cli.role.identity-outside-a-window-prints-nothing` | `agent.surface`가 1014로 거부하면 `sok role identity`는 0으로 끝나며 아무것도 출력하지 않는다. | all |
 | `cli.setup.hook-files-match-the-shared-cases` | `setup install hook`과 `setup remove hook`은 `docs/spec/cases/setup/hook-files.json`의 각 case에 대해 정해진 바이트를 쓴다. | all |
 | `cli.setup.hook-escapes-the-command-as-encoding-json-does` | `sok` 경로가 `<`, `>`, `&`를 담으면 install이 쓰는 명령은 이들을 `\u003c`, `\u003e`, `\u0026`로 escape하며, 읽으면 명령 문자열과 같다. | all |

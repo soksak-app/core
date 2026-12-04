@@ -444,10 +444,10 @@ func runRoleIdentity(stdout io.Writer, options Options, values map[string]string
 	if err != nil || refused != nil {
 		return err
 	}
-	if strings.ContainsAny(surface, `/\`) || surface == ".." || hasControlCharacter(surface) {
+	if surface == "" || surface == "." || surface == ".." || hasControlCharacter(surface) {
 		return fmt.Errorf("surface %q holds a path part or a control character", surface)
 	}
-	file := filepath.Join(configDir, "agents", surface, "role.md")
+	file := filepath.Join(configDir, "agents", RoleFolderName(surface), "role.md")
 	if _, err := os.Stat(file); errors.Is(err, fs.ErrNotExist) {
 		return nil
 	} else if err != nil {
@@ -482,4 +482,25 @@ func hasControlCharacter(text string) bool {
 		}
 	}
 	return false
+}
+
+// RoleFolderName is the name of the role folder of surface under agents/ of the configuration directory: the RFC 3986
+// percent-encoding of the surface identifier that keeps the unreserved characters (letters, digits, "-", ".", "_" and "~"), so a
+// section or service surface identifier, which holds "/", names one folder and a tab identifier names itself
+// (docs/spec/agent-roles.md#role-file). The standard library has no RFC 3986 encoder: url.PathEscape keeps ":" and url.QueryEscape
+// writes a space as "+".
+func RoleFolderName(surface string) string {
+	const hex = "0123456789ABCDEF"
+	var out strings.Builder
+	for i := 0; i < len(surface); i++ {
+		c := surface[i]
+		if 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9' || c == '-' || c == '.' || c == '_' || c == '~' {
+			out.WriteByte(c)
+			continue
+		}
+		out.WriteByte('%')
+		out.WriteByte(hex[c>>4])
+		out.WriteByte(hex[c&15])
+	}
+	return out.String()
 }

@@ -20798,6 +20798,22 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1830",
+    implementation: [
+      { file: "packages/sok/go/src/hook.go", symbol: "func RoleFolderName(surface string) string {" },
+      { file: "packages/sok/rust/src/hook.rs", symbol: "pub fn role_folder_name(surface: &str) -> String {" },
+      { file: "packages/host/go/src/role_file.go", symbol: "func roleFolder(configDirectory, surface string) string {" },
+      { file: "packages/host/rust/src/role_file.rs", symbol: "pub fn role_folder(config: &Path, surface: &str) -> PathBuf {" },
+    ],
+    tests: [
+      { file: "packages/sok/go/tests/hook_test.go", id: "TestRoleIdentityOfASectionSurfaceReadsTheEncodedFolder" },
+      { file: "packages/sok/rust/tests/hook_test.rs", id: "role_identity_of_a_section_surface_reads_the_encoded_folder" },
+      { file: "packages/host/go/tests/role_file_test.go", id: "TestRolePathMatchesSharedCases" },
+    ],
+    expected: "The role folder of a surface is the percent-encoding of its identifier in the hosts and in sok, so a process of a section or service surface runs sok role identity without a refusal.",
+    levels: ["unit"],
+  },
+  {
     id: "F1821",
     implementation: [
       { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "choices := slices.DeleteFunc(slices.Clone(owners), func(surface string) bool { return sectionSurface(surface) || !held(surface) })" },

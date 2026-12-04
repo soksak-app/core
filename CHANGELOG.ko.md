@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1830: section이나 service surface의 process가 `sok role identity`를 실행한다. host와 Go·Rust sok은 role folder를 surface 식별자의 percent-encoding으로 이름 지으므로, `/`가 있는 식별자는 거부되지 않고 folder 하나를 가리킨다.
 - F1826: core 0.0.71을 릴리즈했다. v0.0.71은 application zip 세 개와 package 다섯 개를 나열한다.
 
 ## 2026-12-04

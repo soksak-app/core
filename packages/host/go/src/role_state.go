@@ -30,7 +30,7 @@ type roleAnswer struct {
 
 // rolePath returns the path of the role file of a tab.
 func (w *Workspace) rolePath(tab string) string {
-	return filepath.Join(w.directory, "agents", tab, roleFileName)
+	return filepath.Join(roleFolder(w.directory, tab), roleFileName)
 }
 
 // roleGet answers the status of the role of a tab: the record of the tab in projects.json decides every member, and a tab
@@ -174,8 +174,8 @@ func (w *Workspace) roleClear(tab string) (*roleAnswer, error) {
 	if _, err := w.storeTabRole(at, nil); err != nil {
 		return nil, err
 	}
-	if err := os.RemoveAll(filepath.Join(w.directory, "agents", tab)); err != nil {
-		return nil, writeFailed(filepath.Join(w.directory, "agents", tab), err)
+	if err := os.RemoveAll(roleFolder(w.directory, tab)); err != nil {
+		return nil, writeFailed(roleFolder(w.directory, tab), err)
 	}
 	w.roleSeq[tab]++
 	return w.answerOf(tab, nil), nil
@@ -222,8 +222,8 @@ func (w *Workspace) roleConfirm(tab, fingerprint string) (*roleAnswer, error) {
 func (w *Workspace) roleRemove(tab string) error {
 	w.roleRemoved[tab] = true
 	delete(w.roleSeq, tab)
-	if err := os.RemoveAll(filepath.Join(w.directory, "agents", tab)); err != nil {
-		return writeFailed(filepath.Join(w.directory, "agents", tab), err)
+	if err := os.RemoveAll(roleFolder(w.directory, tab)); err != nil {
+		return writeFailed(roleFolder(w.directory, tab), err)
 	}
 	return nil
 }

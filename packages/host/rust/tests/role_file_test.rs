@@ -256,10 +256,10 @@ fn write_role_file_removes_leftover_temporary_files() {
 
 // contract: roles.role-file-refuses-surface
 #[test]
-fn write_role_file_refuses_surface_with_path_parts() {
+fn write_role_file_refuses_a_surface_with_a_relative_part_or_a_control_character() {
     let temp = temp_config();
     let config = temp.path();
-    for surface in ["", "..", "a/b", "../x", "a\u{1}b", "a\tb"] {
+    for surface in ["", ".", "..", "a\u{1}b", "a\tb"] {
         assert!(
             write_role_file(
                 config,

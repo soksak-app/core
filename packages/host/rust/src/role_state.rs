@@ -33,7 +33,7 @@ fn fingerprint_holds(fingerprint: &str) -> bool {
 
 /// Returns the path of the role file of a tab.
 fn role_path(directory: &Path, tab: &str) -> PathBuf {
-    directory.join("agents").join(tab).join("role.md")
+    crate::role_file::role_folder(directory, tab).join("role.md")
 }
 
 /// States the refusal of a failed write step: `role file <path>: write failed: <os error>`.
@@ -452,7 +452,7 @@ fn role_clear(directory: &Path, state: &mut RoleState, tab: &str) -> Result<Valu
     };
     checked_tab_role(&registry, found.root, found.space, tab, found.entry)?;
     store_tab_role(&registry, tab, None)?;
-    let folder = directory.join("agents").join(tab);
+    let folder = crate::role_file::role_folder(directory, tab);
     std::fs::remove_dir_all(&folder).map_err(|e| write_failed(&folder, &e.to_string()))?;
     *state.seq.entry(tab.to_string()).or_insert(0) += 1;
     Ok(answer_of(directory, state, tab, None))
@@ -515,7 +515,7 @@ pub fn role_confirm(
 pub fn role_remove(directory: &Path, state: &mut RoleState, tab: &str) -> Result<(), String> {
     state.removed.insert(tab.to_string());
     state.seq.remove(tab);
-    let folder = directory.join("agents").join(tab);
+    let folder = crate::role_file::role_folder(directory, tab);
     std::fs::remove_dir_all(&folder).map_err(|e| write_failed(&folder, &e.to_string()))?;
     Ok(())
 }
