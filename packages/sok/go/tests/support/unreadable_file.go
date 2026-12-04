@@ -1,10 +1,13 @@
 package support
 
-// A file that the reader of a test cannot read, for the tests of a read that fails. The mode 000 stops a user that the permissions of
-// a file bind. A user that overrides them, such as uid 0 with CAP_DAC_OVERRIDE or CAP_DAC_READ_SEARCH, reads any file, so for that
-// user the reader runs through `setpriv --bounding-set -dac_override,-dac_read_search`, which starts the reader without those
-// capabilities, and the mode stops it as the owner of the file. A user that overrides the permissions and has no setpriv fails with
-// that requirement.
+// A file that the reader of a test cannot read, for the tests of a read that fails. The operating system of the tests
+// (support/platform) makes the file unreadable: the mode 000 on macOS and Linux, and on Windows an access list that denies the
+// user of the process the read of the data and gives no other user any access. The mode 000 stops a user that the
+// permissions of a file bind. A user that overrides them, such as uid 0 with CAP_DAC_OVERRIDE or CAP_DAC_READ_SEARCH, reads any
+// file, so for that user the reader runs through `setpriv --bounding-set -dac_override,-dac_read_search`, which starts the reader
+// without those capabilities, and the mode stops it as the owner of the file. A user that overrides the permissions and has no
+// setpriv fails with that requirement. The entry that denies the read on Windows binds the user of the process, so a reader
+// there is always the program itself.
 
 import (
 	"errors"
@@ -12,17 +15,29 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+	// The support registers the implementation of the operating system that runs the tests.
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/windows"
 )
 
-// LockFile gives file the mode 000 and returns the command that starts program as a reader whom the mode stops: program itself when
-// the mode stops this process, which a read of the file tells, and otherwise program through setpriv.
+// LockFile makes file unreadable and returns the command that starts program as a reader whom the file refuses: program itself
+// when the file refuses this process, which a read of the file tells, and otherwise program through setpriv.
 func LockFile(file, program string) (*exec.Cmd, error) {
-	if err := os.Chmod(file, 0o000); err != nil {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	if err := system.MakeUnreadable(file); err != nil {
 		return nil, err
 	}
 	opened, err := os.Open(file)
 	if errors.Is(err, fs.ErrPermission) {
-		// The permissions of the file bind this user, so the mode stops every reader that this process starts.
+		// The permissions of the file bind this user, so they stop every reader that this process starts.
 		return exec.Command(program), nil
 	}
 	if err != nil {
@@ -39,7 +54,24 @@ func LockFile(file, program string) (*exec.Cmd, error) {
 	return exec.Command(setpriv, "--bounding-set", "-dac_override,-dac_read_search", program), nil
 }
 
-// UnlockFile gives file the mode 0600 again, so the folder of the test can be removed.
+// UnlockFile gives file the private access of its user again, so the folder of the test can be removed.
 func UnlockFile(file string) error {
-	return os.Chmod(file, 0o600)
+	system, err := platform.Current()
+	if err != nil {
+		return err
+	}
+	return system.MakeReadable(file)
+}
+
+// DeniedReadReason is the reason that the sok gives for a read that the file refuses: the text of the error of the system with
+// a lowercase first letter, as a file error of the sok writes its reason (contract
+// cli.file.errors-name-the-path-and-the-reason).
+func DeniedReadReason() (string, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return "", err
+	}
+	text := system.DeniedRead().Error()
+	first, size := utf8.DecodeRuneInString(text)
+	return string(unicode.ToLower(first)) + text[size:], nil
 }

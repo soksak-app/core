@@ -279,7 +279,12 @@ fn unreadable_file_is_refused_with_its_reason() {
         (
             1,
             "",
-            format!("sok: {}: permission denied\n", file.display()).as_str()
+            format!(
+                "sok: {}: {}\n",
+                file.display(),
+                unreadable_file::denied_read_reason()
+            )
+            .as_str()
         )
     );
 }

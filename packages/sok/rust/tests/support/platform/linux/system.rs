@@ -14,6 +14,21 @@ pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
 }
 
+/// Makes the file at path unreadable for each user that its permissions bind, this user included: the mode 000.
+pub fn make_unreadable(path: &Path) -> std::io::Result<()> {
+    set_mode(path, 0o000)
+}
+
+/// Gives the file at path the private access of its user again, the mode 0600, so the folder of the test can be removed.
+pub fn make_readable(path: &Path) -> std::io::Result<()> {
+    set_mode(path, 0o600)
+}
+
+/// The error of the system for a read that the permissions of a file refuse: EACCES.
+pub fn denied_read() -> std::io::Error {
+    std::io::Error::from_raw_os_error(libc::EACCES)
+}
+
 /// The effective user id of this process.
 pub fn effective_user() -> u32 {
     // SAFETY: geteuid reads the effective uid and takes no arguments or memory.

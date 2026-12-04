@@ -231,8 +231,12 @@ func TestUnreadableFileIsRefusedWithItsReason(t *testing.T) {
 	if err := support.UnlockFile(file); err != nil {
 		t.Fatal(err)
 	}
+	reason, err := support.DeniedReadReason()
+	if err != nil {
+		t.Fatal(err)
+	}
 	var exit *exec.ExitError
-	if !errors.As(runErr, &exit) || exit.ExitCode() != 1 || stdout.String() != "" || stderr.String() != "sok: "+file+": permission denied\n" {
+	if !errors.As(runErr, &exit) || exit.ExitCode() != 1 || stdout.String() != "" || stderr.String() != "sok: "+file+": "+reason+"\n" {
 		t.Fatalf("run %v stdout %q stderr %q", runErr, stdout.String(), stderr.String())
 	}
 }

@@ -1,0 +1,53 @@
+//go:build windows
+
+package windows
+
+import (
+	"fmt"
+
+	sys "golang.org/x/sys/windows"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+)
+
+type windows struct{}
+
+func init() { platform.Register(windows{}) }
+
+// MakeUnreadable gives the file at path a protected access list whose first entry denies the user of this process
+// FILE_READ_DATA and whose second gives that user full access, so the owner can still change the list. It is the meaning of
+// the mode 000 that the tests of an unreadable file use on the other systems.
+func (windows) MakeUnreadable(path string) error {
+	return setAccessList(path, "D:P(D;;0x1;;;%[1]s)(A;;FA;;;%[1]s)")
+}
+
+// MakeReadable gives the file at path a protected access list that gives the user of this process alone full access, the
+// meaning of the mode 0600.
+func (windows) MakeReadable(path string) error {
+	return setAccessList(path, "D:P(A;;FA;;;%[1]s)")
+}
+
+// DeniedRead is ERROR_ACCESS_DENIED.
+func (windows) DeniedRead() error { return sys.ERROR_ACCESS_DENIED }
+
+// setAccessList sets on the file at path the protected access list of the security descriptor text, in which %[1]s names the
+// user of this process.
+func setAccessList(path, text string) error {
+	user, err := sys.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		return fmt.Errorf("the user of this process: %w", err)
+	}
+	descriptor, err := sys.SecurityDescriptorFromString(fmt.Sprintf(text, user.User.Sid.String()))
+	if err != nil {
+		return fmt.Errorf("the security descriptor %s: %w", text, err)
+	}
+	dacl, _, err := descriptor.DACL()
+	if err != nil {
+		return fmt.Errorf("the access list of %s: %w", text, err)
+	}
+	information := sys.SECURITY_INFORMATION(sys.DACL_SECURITY_INFORMATION | sys.PROTECTED_DACL_SECURITY_INFORMATION)
+	if err := sys.SetNamedSecurityInfo(path, sys.SE_FILE_OBJECT, information, nil, nil, dacl, nil); err != nil {
+		return fmt.Errorf("set the access list of %s: %w", path, err)
+	}
+	return nil
+}

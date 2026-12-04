@@ -1,6 +1,6 @@
 //! The operations of the operating system that the sok tests use. Windows has symbolic links, the end of a process by its
-//! handle and no signals; it keeps no Unix mode, names no file with bytes that are not UTF-16 text, and has no Unix socket,
-//! so the tests that need one of those end with the reason.
+//! handle and the access list of an unreadable file, and no signals; it keeps no Unix mode, names no file with bytes that are
+//! not UTF-16 text, and has no Unix socket, so the tests that need one of those end with the reason.
 
 #![allow(dead_code)]
 
@@ -8,12 +8,148 @@ use std::io::{Read, Write};
 use std::net::Shutdown;
 use std::path::Path;
 
-use windows::Win32::Foundation::{CloseHandle, ERROR_INVALID_PARAMETER};
-use windows::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
+use std::os::windows::ffi::OsStrExt;
+
+use windows::Win32::Foundation::{
+    CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, HANDLE,
+    HLOCAL, LocalFree,
+};
+use windows::Win32::Security::Authorization::{
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+    SE_FILE_OBJECT, SetNamedSecurityInfoW,
+};
+use windows::Win32::Security::{
+    ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, GetTokenInformation,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER, TokenUser,
+};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_TERMINATE, TerminateProcess,
+};
+use windows::core::{PCWSTR, PWSTR};
 
 /// Sets the Unix mode of the file or directory at path.
 pub fn set_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
     panic!("the Unix mode of a file is not implemented on windows")
+}
+
+/// Makes the file at path unreadable for each user, this user included: a protected access list whose first entry denies the user of
+/// this process FILE_READ_DATA and whose second gives that user full access, so the owner can still change the list. It is the
+/// meaning of the mode 000 that the tests of an unreadable file use on the other systems.
+pub fn make_unreadable(path: &Path) -> std::io::Result<()> {
+    let user = user_sid()?;
+    set_access_list(path, &format!("D:P(D;;0x1;;;{user})(A;;FA;;;{user})"))
+}
+
+/// Gives the file at path the private access of its user again, a protected access list that gives the user of this process alone
+/// full access, the meaning of the mode 0600, so the folder of the test can be removed.
+pub fn make_readable(path: &Path) -> std::io::Result<()> {
+    set_access_list(path, &format!("D:P(A;;FA;;;{})", user_sid()?))
+}
+
+/// The error of the system for a read that the access list of a file refuses: ERROR_ACCESS_DENIED.
+pub fn denied_read() -> std::io::Error {
+    std::io::Error::from_raw_os_error(ERROR_ACCESS_DENIED.0 as i32)
+}
+
+/// The SID of the user of this process as text (`S-1-5-…`).
+fn user_sid() -> std::io::Result<String> {
+    let mut token = HANDLE::default();
+    // SAFETY: GetCurrentProcess returns the pseudo handle of this process, and token receives the handle of its token.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }
+        .map_err(std::io::Error::other)?;
+    let user = token_user(token);
+    // SAFETY: the token was opened above and is closed once.
+    let closed = unsafe { CloseHandle(token) };
+    let user = user?;
+    closed.map_err(std::io::Error::other)?;
+    let mut text = PWSTR::null();
+    // SAFETY: the buffer starts with the TOKEN_USER structure that GetTokenInformation wrote, and text receives a string that
+    // LocalFree releases.
+    unsafe { ConvertSidToStringSidW((*user.as_ptr().cast::<TOKEN_USER>()).User.Sid, &mut text) }
+        .map_err(std::io::Error::other)?;
+    // SAFETY: the function wrote a NUL-terminated string.
+    let sid = unsafe { text.to_string() };
+    // SAFETY: the string was allocated by LocalAlloc and is released once.
+    unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
+    sid.map_err(std::io::Error::other)
+}
+
+/// The TOKEN_USER structure of the token, in a buffer of u64 that aligns it.
+fn token_user(token: HANDLE) -> std::io::Result<Vec<u64>> {
+    let mut length = 0u32;
+    // SAFETY: the first call asks only for the length; it fails with ERROR_INSUFFICIENT_BUFFER, which the length answers.
+    match unsafe { GetTokenInformation(token, TokenUser, None, 0, &mut length) } {
+        Err(error) if error.code() == ERROR_INSUFFICIENT_BUFFER.to_hresult() => {}
+        Ok(()) => {
+            return Err(std::io::Error::other(
+                "the user of the process token: no length was asked for",
+            ));
+        }
+        Err(error) => return Err(std::io::Error::other(error)),
+    }
+    let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+    // SAFETY: the buffer holds length bytes.
+    unsafe {
+        GetTokenInformation(
+            token,
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            length,
+            &mut length,
+        )
+    }
+    .map_err(std::io::Error::other)?;
+    Ok(buffer)
+}
+
+/// Sets the protected access list of the security descriptor text on the file at path.
+fn set_access_list(path: &Path, text: &str) -> std::io::Result<()> {
+    let text: Vec<u16> = text.encode_utf16().chain(Some(0)).collect();
+    let mut descriptor = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: text is a NUL-terminated string, and descriptor receives a descriptor that LocalFree releases.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            PCWSTR(text.as_ptr()),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            None,
+        )
+    }
+    .map_err(std::io::Error::other)?;
+    let result = set_descriptor_access_list(path, descriptor);
+    // SAFETY: the descriptor was allocated by LocalAlloc and is released once.
+    unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
+    result
+}
+
+/// Sets the access list of the descriptor on the file at path, protected from the entries of its folder.
+fn set_descriptor_access_list(
+    path: &Path,
+    descriptor: PSECURITY_DESCRIPTOR,
+) -> std::io::Result<()> {
+    let mut present = windows::core::BOOL::default();
+    let mut defaulted = windows::core::BOOL::default();
+    let mut dacl: *mut ACL = std::ptr::null_mut();
+    // SAFETY: the descriptor is valid, and the three places receive its parts.
+    unsafe { GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted) }
+        .map_err(std::io::Error::other)?;
+    let name: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: name is a NUL-terminated path, and the access list lives in the live descriptor.
+    let result = unsafe {
+        SetNamedSecurityInfoW(
+            PCWSTR(name.as_ptr()),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            Some(dacl),
+            None,
+        )
+    };
+    if result.is_err() {
+        return Err(std::io::Error::from_raw_os_error(result.0 as i32));
+    }
+    Ok(())
 }
 
 /// The effective user id of this process, which Windows does not have.
