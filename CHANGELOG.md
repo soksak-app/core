@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-10-2-2: Host modules of shared, Linux and fault code have their tests.
+- F1798-223: The Rust host tests that use the host test library build on Linux.
+- F1798-1-4: The Rust layout model of gpuikit passes the grid, invariant and window sidebar cases.
 - F1798-41: The raster probe sidecar builds and runs on Linux.
 - F1798-225: The Rust host of macOS creates shapes through the native library.
 - F1798-23: The push range test reads no global git configuration.
