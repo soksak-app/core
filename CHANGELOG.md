@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-169: A display run removes its own folder and keeps the logs of a failed run.
+- F1798-175: The Go tests read the title bar of the test platform.
+- F1798-177: The Go tests take refusals from the test platform.
+- F1798-178: The full-screen test uses a window that is not shown.
 - F1798-141: The Linux hosts sample the threads of a stalled process.
 - F1798-173: A Linux data store ends after its network process.
 - F1798-176: The Linux window facts report the blur of document views.

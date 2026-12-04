@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-169: display run은 자기 폴더를 지우고 실패한 run의 log를 남긴다.
+- F1798-175: Go test는 test platform의 title bar를 읽는다.
+- F1798-177: Go test는 test platform에서 거부를 가져온다.
+- F1798-178: full-screen test는 보이지 않는 window를 쓴다.
 - F1798-141: Linux host는 멈춘 process의 thread를 sample한다.
 - F1798-173: Linux data store는 network process 뒤에 끝난다.
 - F1798-176: Linux window fact는 document view의 blur를 보고한다.
