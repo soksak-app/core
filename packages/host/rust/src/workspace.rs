@@ -579,8 +579,8 @@ fn valid_identifier(text: &str) -> bool {
 }
 
 /// Whether id is a section surface id `<space>/<sidebar>/<section>` (docs/spec/plugins.md#sections): the space is `spc-`
-/// followed by six characters of a-z and 2-7, the sidebar is left, right, or `<card>:<side>` with a card id of the tab form,
-/// and the section is `<plugin>.<name>`.
+/// followed by six characters of a-z and 2-7, the sidebar is a window side (left, right, top or bottom) or `<card>:<side>` with
+/// a card id of the tab form and one of the same four sides, and the section is `<plugin>.<name>`.
 fn valid_section_surface(id: &str) -> bool {
     let Some((space, rest)) = id.split_once('/') else {
         return false;
@@ -595,7 +595,7 @@ fn valid_section_surface(id: &str) -> bool {
         return false;
     };
     let sidebar_ok = match sidebar.split_once(':') {
-        None => matches!(sidebar, "left" | "right"),
+        None => matches!(sidebar, "top" | "bottom" | "left" | "right"),
         Some((card, side)) => {
             valid_tab(card) && matches!(side, "top" | "bottom" | "left" | "right")
         }

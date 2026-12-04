@@ -630,9 +630,10 @@ func checkTabStateEntry(tab string, entry Record) error {
 const tabSessionFormat = 1
 
 // sectionSurfaceID is the form of a section surface id <space>/<sidebar>/<section> (docs/spec/plugins.md#sections): the space
-// is spc- followed by six characters of a-z and 2-7, the sidebar is left, right, or <card>:<side> with a card id of the tab
-// form, and the section is <plugin>.<name>, each an identifier that starts with a lowercase letter.
-var sectionSurfaceID = regexp.MustCompile(`^spc-[a-z2-7]{6}/(?:left|right|[a-z0-9-]+:(?:top|bottom|left|right))/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
+// is spc- followed by six characters of a-z and 2-7, the sidebar is a window side (left, right, top or bottom) or <card>:<side>
+// with a card id of the tab form and one of the same four sides, and the section is <plugin>.<name>, each an identifier that
+// starts with a lowercase letter.
+var sectionSurfaceID = regexp.MustCompile(`^spc-[a-z2-7]{6}/(?:top|bottom|left|right|[a-z0-9-]+:(?:top|bottom|left|right))/[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$`)
 
 // validTabSession reports whether tab is a session id: a tab id or a section surface id.
 func validTabSession(tab string) bool {

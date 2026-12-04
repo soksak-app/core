@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1835: The Go and Rust hosts accept the section surface id of a window sidebar on the top or the bottom, such as `spc-aaaaaa/top/probe.tree`, for the session history of its document regions.
 - F1832-1: Declare version 0.0.72.
 - F1831: A plugin declares `service` {page} in plugin.json: a view without presentation that each window that loads the plugin runs as `service/<window>/<plugin>`, which answers the commands and statuses of the plugin without a place in the layout, before its tabs and sections; `core.service.reload` restarts it, and `serviceStart` of `@soksak/plugin-api/testing` mounts it in a plugin test.
 - F1830: A process of a section or service surface runs `sok role identity`: the hosts and sok in Go and Rust name the role folder by the percent-encoding of the surface identifier, so an identifier with `/` names one folder instead of being refused.

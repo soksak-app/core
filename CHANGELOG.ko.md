@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1835: Go와 Rust host는 `spc-aaaaaa/top/probe.tree`처럼 위쪽이나 아래쪽 window sidebar의 section surface id를 그 document region의 session history에 받는다.
 - F1832-1: 버전 0.0.72를 선언한다.
 - F1831: plugin은 plugin.json에 `service` {page}를 선언한다. 이는 plugin을 불러오는 각 창이 `service/<window>/<plugin>`으로 실행하는, 표시가 없는 view이고 layout 안의 자리 없이 plugin의 command와 status에 tab과 section보다 먼저 답한다. `core.service.reload`가 다시 시작하고, `@soksak/plugin-api/testing`의 `serviceStart`가 plugin test에서 mount한다.
 - F1830: section이나 service surface의 process가 `sok role identity`를 실행한다. host와 Go·Rust sok은 role folder를 surface 식별자의 percent-encoding으로 이름 지으므로, `/`가 있는 식별자는 거부되지 않고 folder 하나를 가리킨다.
