@@ -164,6 +164,7 @@ webview2-com = "0.39"
 # The watch of a file uses the ReadDirectoryChangesW watcher of notify, the library of the Linux watch.
 notify = "9.0"
 windows = { version = "0.62", features = [
+  "Wdk_System_SystemInformation",
   "Win32_Foundation",
   "Win32_Globalization",
   "Win32_Graphics_Dwm",
@@ -174,7 +175,6 @@ windows = { version = "0.62", features = [
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Console",
-  "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_IO",
   "Win32_System_LibraryLoader",
   "Win32_System_Pipes",

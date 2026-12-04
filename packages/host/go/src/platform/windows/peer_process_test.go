@@ -257,6 +257,17 @@ func TestProcessEntryReadsTheParentOfAProcess(t *testing.T) {
 	}
 }
 
+// systemProcess is the process number of the System process of Windows, which runs as the account SYSTEM on every Windows.
+const systemProcess = 4
+
+// contract: sidecars.process-identity.reads-the-parent-and-the-start-time
+func TestProcessEntryReadsAProcessOfAnotherUser(t *testing.T) {
+	entry, found, err := implementation{}.ProcessEntry(systemProcess)
+	if err != nil || !found || entry.Parent != 0 || entry.Started <= 0 || entry.Started > time.Now().UnixMilli() {
+		t.Fatalf("ProcessEntry(%d) = %+v, %v, %v; want the System process, without a parent, started before now", systemProcess, entry, found, err)
+	}
+}
+
 // contract: platform.windows.pipe.read-available-takes-what-the-pipe-holds
 func TestReadAvailableTakesWhatThePipeHolds(t *testing.T) {
 	reader, writer, err := os.Pipe()
