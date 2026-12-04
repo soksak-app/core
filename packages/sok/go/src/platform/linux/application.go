@@ -178,9 +178,11 @@ func (linux) OpenApplication(bundle string, arguments []string, activate bool) e
 	}
 	command := exec.Command(executable, arguments...)
 	if !activate {
+		// An entry of the environment without "=" defines no variable, so it is no activation variable and is passed unchanged.
 		command.Env = slices.DeleteFunc(os.Environ(), func(variable string) bool {
-			name, _, _ := strings.Cut(variable, "=")
-			return slices.Contains(activationVariables, name)
+			return slices.ContainsFunc(activationVariables, func(name string) bool {
+				return strings.HasPrefix(variable, name+"=")
+			})
 		})
 	}
 	command.Stderr = os.Stderr
