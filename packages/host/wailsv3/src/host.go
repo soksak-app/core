@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"sync/atomic"
@@ -62,6 +63,7 @@ func Run(assets fs.FS, options host.Options) error {
 		LogLevel:   FrameworkLogLevel,
 		ShouldQuit: session.ShouldQuit,
 		Mac:        LaunchMacOptions(),
+		Windows:    LaunchWindowsOptions(),
 		// The default signal handler of Wails does not receive SIGHUP and only holds the signals after the first one, so
 		// it does not end the process with the default action. The handler that Prepare registered
 		// keeps the termination signal contract of the host specification (docs/spec/hosts.md).
@@ -106,4 +108,60 @@ func LaunchMacOptions() application.MacOptions {
 		ActivationPolicy: application.ActivationPolicyRegular, DisableActivationOnLaunch: true,
 		WindowShow: func(window unsafe.Pointer) { host.ShowWindow(platform.Window(uintptr(window))) },
 	}
+}
+
+// LaunchWindowsOptions returns the Windows options of the application. Wails shows a window with SW_SHOW, which activates it, so a
+// window shows through the show of the host, which keeps the front (docs/spec/hosts.md#launch-activation). The platform takes the
+// WebView2 of each window, on which its input, its capture and the end of its page act, from its set up to its close.
+func LaunchWindowsOptions() application.WindowsOptions {
+	return application.WindowsOptions{
+		WindowShow:    func(window uintptr) { host.ShowWindow(platform.Window(window)) },
+		WebviewReady:  setWebview,
+		WebviewClosed: endWebview,
+	}
+}
+
+// setWebview gives the platform the WebView2 of window, with the end of its page as the window event WindowWorkbenchEnded.
+func setWebview(window uintptr, core, controller unsafe.Pointer) {
+	holder, err := webviewHolder()
+	if err == nil {
+		err = holder.SetWebview(platform.Window(window), core, controller, func() { endPage(window) })
+	}
+	if err != nil {
+		host.LogError("window web view", err)
+	}
+}
+
+// endWebview releases the WebView2 of window that setWebview gave.
+func endWebview(window uintptr) {
+	holder, err := webviewHolder()
+	if err != nil {
+		host.LogError("window web view", err)
+		return
+	}
+	holder.EndWebview(platform.Window(window))
+}
+
+func webviewHolder() (platform.WebviewHolder, error) {
+	system, err := platform.Current()
+	if err != nil {
+		return nil, err
+	}
+	holder, ok := system.(platform.WebviewHolder)
+	if !ok {
+		return nil, errors.New("the platform takes no web view of a window")
+	}
+	return holder, nil
+}
+
+// endPage delivers the window event WindowWorkbenchEnded to the window whose handle is window: Wails reports no end of a page on
+// Windows, so the end that the platform reads is the source of the event there.
+func endPage(window uintptr) {
+	for _, each := range application.Get().Window.GetAll() {
+		if webview, ok := each.(*application.WebviewWindow); ok && uintptr(webview.NativeWindow()) == window {
+			webview.HandleWindowEvent(uint(WailsWindowEvent(host.WindowWorkbenchEnded)))
+			return
+		}
+	}
+	host.LogError("window web view", fmt.Errorf("the page of the window %#x ended, and no open window has that handle", window))
 }

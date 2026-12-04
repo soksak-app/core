@@ -32,7 +32,10 @@ require (
 // error is recorded once. On Windows it passes a handle as the integer
 // that it is, copies memory of the system without a Go pointer to it,
 // frees the branding string and sends single instance data with its
-// exact byte count. The tests of the fork build and leave no
-// application behind. The replacement is removed when a Wails release
+// exact byte count, lets the application decide the show of a window, and
+// gives the WebView2 of each window to the application when the window sets
+// it up and before it closes it, which the host needs to show a window
+// without taking the front and to own its web view. The tests of the fork
+// build and leave no application behind. The replacement is removed when a Wails release
 // carries these changes.
-replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.1
+replace github.com/wailsapp/wails/v3 => github.com/min-0-max/wails/v3 v3.1.0-soksak.2

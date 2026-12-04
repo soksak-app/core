@@ -39,10 +39,12 @@ var (
 	webviews   = map[uintptr]*nativeWebview{}
 )
 
+var _ platform.WebviewHolder = implementation{}
+
 // SetWebview makes a WebView2 the one that takes the input and the capture of the window, whose handle is the HWND. core is its
 // ICoreWebView2 and controller its ICoreWebView2Controller, which this package holds until EndWebview. ended runs on the UI thread when the
 // process of its page ended (processFailureOf). Call it on the UI thread.
-func SetWebview(window platform.Window, core, controller unsafe.Pointer, ended func()) error {
+func (implementation) SetWebview(window platform.Window, core, controller unsafe.Pointer, ended func()) error {
 	if window == 0 || core == nil || controller == nil || ended == nil {
 		return errors.New("a web view needs its window, its ICoreWebView2, its controller and the function of the end of its page")
 	}
@@ -74,7 +76,7 @@ func SetWebview(window platform.Window, core, controller unsafe.Pointer, ended f
 }
 
 // EndWebview ends the WebView2 of the window. Call it on the UI thread.
-func EndWebview(window platform.Window) {
+func (implementation) EndWebview(window platform.Window) {
 	webviewsMu.Lock()
 	view := webviews[uintptr(window)]
 	delete(webviews, uintptr(window))

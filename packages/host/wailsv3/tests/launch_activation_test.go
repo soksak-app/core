@@ -26,4 +26,15 @@ func TestAWindowShowsThroughTheShowOfTheHost(t *testing.T) {
 	if adapter.LaunchMacOptions().WindowShow == nil {
 		t.Fatal("a shown window comes to the front while another application is active")
 	}
+	if adapter.LaunchWindowsOptions().WindowShow == nil {
+		t.Fatal("a shown window comes to the front on Windows while another application is active")
+	}
+}
+
+// The platform takes the WebView2 of each window from its set up to its close.
+func TestTheWebViewOfEachWindowGoesToThePlatform(t *testing.T) {
+	options := adapter.LaunchWindowsOptions()
+	if options.WebviewReady == nil || options.WebviewClosed == nil {
+		t.Fatal("the platform does not take the WebView2 of a window")
+	}
 }
