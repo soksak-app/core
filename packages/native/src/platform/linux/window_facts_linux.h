@@ -29,6 +29,14 @@ bool sp_window_register_main(GtkWindow *window, WebKitWebView *main, const char 
 // GDK. Call it on the thread that runs the default GLib main context.
 bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure);
 
+// The window number of window: the X window that names it to the capture tool (windowNumbers, the still and the recording) and in
+// the settle state of the layout transactions, the top-level window (sp_window_foreign_top) of a GtkWindow around a foreign
+// GdkWindow and the X window of the GdkWindow of any other GtkWindow, so the number of a window of the gpuikit host is the X
+// window of the GPUI window. Sets *number to 0 for a window that is not realized, which has no X window. Returns false and sets
+// *failure (freed with free) when the X server answers the read of the window tree with an error. Call it on the thread that runs
+// the default GLib main context.
+bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure);
+
 // The place of the X window of window in its top-level window (sp_window_foreign_top), in the pixels of GDK: the window coordinates
 // of the top-level window, which the facts, the hit test and the injected pointer input take and give (window_facts.h), are the
 // coordinates of the GdkWindow of window plus this place. Sets *x and *y to 0 for a GtkWindow whose GdkWindow is a window of GDK,

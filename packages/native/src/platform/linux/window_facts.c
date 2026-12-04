@@ -223,10 +223,11 @@ static uint32_t clientWindow(xcb_connection_t *connection, uint32_t window, xcb_
     return client != 0 ? client : window;
 }
 
-static xcb_atom_t stateAtom(xcb_connection_t *connection, char **failure) {
+// The atom name, or XCB_NONE when no client of the X server named it, so no window holds a property or a value of that name.
+static xcb_atom_t existingAtom(xcb_connection_t *connection, const char *name, char **failure) {
     xcb_generic_error_t *error = NULL;
     xcb_intern_atom_reply_t *reply =
-        xcb_intern_atom_reply(connection, xcb_intern_atom(connection, 1, strlen("WM_STATE"), "WM_STATE"), &error);
+        xcb_intern_atom_reply(connection, xcb_intern_atom(connection, 1, strlen(name), name), &error);
     if (reply == NULL) {
         *failure = error ? xError("InternAtom", error) : failureText("the connection to the X server ended");
         return XCB_NONE;
@@ -300,7 +301,7 @@ bool sp_window_rows(xcb_connection_t *connection, uint32_t root, bool processes,
     free(geometries);
     free(tree);
     if (*failure == NULL && processes) {
-        xcb_atom_t state = stateAtom(connection, failure);
+        xcb_atom_t state = existingAtom(connection, "WM_STATE", failure);
         for (size_t index = 0; index < shown && *failure == NULL; index++) {
             uint32_t client = clientWindow(connection, found[index].window, state, failure);
             if (*failure == NULL) found[index].pid = windowProcess(connection, client, failure);
@@ -374,7 +375,7 @@ bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure) {
     }
     if (gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) return true;
     xcb_connection_t *connection = gdkConnection(native);
-    xcb_atom_t state = stateAtom(connection, failure);
+    xcb_atom_t state = existingAtom(connection, "WM_STATE", failure);
     if (*failure != NULL) return false;
     uint32_t current = (uint32_t)gdk_x11_window_get_xid(native);
     for (;;) {
@@ -407,6 +408,111 @@ bool sp_window_foreign_top(GtkWindow *window, uint32_t *top, char **failure) {
         }
         current = parent;
     }
+}
+
+// Sets *holds to whether the X window inner is window or lies inside it, read along the window tree from inner toward the root
+// window. Returns false and sets *failure (freed with free) when the X server answers a read of the tree with an error.
+static bool windowHolds(xcb_connection_t *connection, uint32_t window, uint32_t inner, bool *holds, char **failure) {
+    *holds = false;
+    for (uint32_t current = inner; current != XCB_NONE;) {
+        if (current == window) {
+            *holds = true;
+            return true;
+        }
+        xcb_generic_error_t *error = NULL;
+        xcb_query_tree_reply_t *tree = xcb_query_tree_reply(connection, xcb_query_tree(connection, current), &error);
+        if (tree == NULL) {
+            *failure = error ? xError("QueryTree", error) : failureText("the connection to the X server ended");
+            return false;
+        }
+        current = tree->parent;
+        free(tree);
+    }
+    return true;
+}
+
+// Sets *focus to the window that holds the input focus of the X server, or XCB_NONE when the focus is None or PointerRoot, which
+// name no window. Returns false and sets *failure (freed with free) when the X server answers with an error.
+static bool inputFocus(xcb_connection_t *connection, uint32_t *focus, char **failure) {
+    xcb_generic_error_t *error = NULL;
+    xcb_get_input_focus_reply_t *reply = xcb_get_input_focus_reply(connection, xcb_get_input_focus(connection), &error);
+    if (reply == NULL) {
+        *failure = error ? xError("GetInputFocus", error) : failureText("the connection to the X server ended");
+        return false;
+    }
+    *focus = reply->focus == XCB_INPUT_FOCUS_POINTER_ROOT ? XCB_NONE : reply->focus;
+    free(reply);
+    return true;
+}
+
+// Sets *maximized to whether _NET_WM_STATE of the client window top holds both _NET_WM_STATE_MAXIMIZED_VERT and
+// _NET_WM_STATE_MAXIMIZED_HORZ, which a window manager of the Extended Window Manager Hints sets on a maximized client window and
+// from which GDK reads the maximized state of a window of its own. Returns false and sets *failure (freed with free) when the X
+// server answers with an error.
+static bool foreignMaximized(xcb_connection_t *connection, uint32_t top, bool *maximized, char **failure) {
+    *maximized = false;
+    xcb_atom_t state = existingAtom(connection, "_NET_WM_STATE", failure);
+    if (*failure != NULL) return false;
+    xcb_atom_t vertical = existingAtom(connection, "_NET_WM_STATE_MAXIMIZED_VERT", failure);
+    if (*failure != NULL) return false;
+    xcb_atom_t horizontal = existingAtom(connection, "_NET_WM_STATE_MAXIMIZED_HORZ", failure);
+    if (*failure != NULL) return false;
+    if (state == XCB_NONE || vertical == XCB_NONE || horizontal == XCB_NONE) return true;
+    xcb_generic_error_t *error = NULL;
+    xcb_get_property_reply_t *reply = xcb_get_property_reply(connection,
+        xcb_get_property(connection, 0, top, state, XCB_ATOM_ATOM, 0, UINT32_MAX / 4), &error);
+    if (reply == NULL) {
+        *failure = error ? xError("GetProperty", error) : failureText("the connection to the X server ended");
+        return false;
+    }
+    bool hasVertical = false, hasHorizontal = false;
+    if (reply->type == XCB_ATOM_ATOM && reply->format == 32) {
+        const xcb_atom_t *atoms = xcb_get_property_value(reply);
+        int count = xcb_get_property_value_length(reply) / (int)sizeof(xcb_atom_t);
+        for (int at = 0; at < count; at++) {
+            hasVertical = hasVertical || atoms[at] == vertical;
+            hasHorizontal = hasHorizontal || atoms[at] == horizontal;
+        }
+    }
+    free(reply);
+    *maximized = hasVertical && hasHorizontal;
+    return true;
+}
+
+// Sets *active to whether a window of the application holds the focus: a toplevel that GTK made active, really or as the virtual
+// key window (input_virtual.h), or the foreign top-level window of a GtkWindow around a foreign GdkWindow while the input focus of
+// the X server lies in it, which no GtkWindow of the application is. Returns false and sets *failure (freed with free) when the X
+// server answers a read with an error.
+static bool applicationActive(xcb_connection_t *connection, bool *active, char **failure) {
+    *active = false;
+    GList *toplevels = gtk_window_list_toplevels();
+    bool focusRead = false;
+    uint32_t focus = XCB_NONE;
+    for (GList *item = toplevels; item != NULL && !*active && *failure == NULL; item = item->next) {
+        if (gtk_window_is_active(item->data)) {
+            *active = true;
+            break;
+        }
+        GdkWindow *native = gtk_widget_get_window(item->data);
+        if (native == NULL || gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) continue;
+        uint32_t top = 0;
+        if (!focusRead && !inputFocus(connection, &focus, failure)) break;
+        focusRead = true;
+        if (focus != XCB_NONE && sp_window_foreign_top(item->data, &top, failure)) windowHolds(connection, top, focus, active, failure);
+    }
+    g_list_free(toplevels);
+    return *failure == NULL;
+}
+
+bool sp_window_number(GtkWindow *window, uint32_t *number, char **failure) {
+    *number = 0;
+    *failure = NULL;
+    GdkWindow *native = GTK_IS_WINDOW(window) ? gtk_widget_get_window(GTK_WIDGET(window)) : NULL;
+    if (native == NULL || !GDK_IS_X11_WINDOW(native)) return true;
+    uint32_t foreignTop = 0;
+    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
+    *number = foreignTop != 0 ? foreignTop : (uint32_t)gdk_x11_window_get_xid(native);
+    return true;
 }
 
 // Reads the frame of the foreign top-level window top, the child of the root window that holds it (the frame of a window manager,
@@ -675,6 +781,19 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
                    error)) {
         return NULL;
     }
+    // The window state of a GtkWindow around a foreign GdkWindow is the state of its top-level window: the maximized state of
+    // the client window and the input focus of the X server in it, besides the active state that GTK gives the container itself.
+    bool zoomed = gtk_window_is_maximized(GTK_WINDOW(window)), key = gtk_window_is_active(GTK_WINDOW(window)), active = false;
+    if (foreignTop != 0) {
+        uint32_t focus = XCB_NONE;
+        bool focused = false;
+        if (!foreignMaximized(gdkConnection(native), foreignTop, &zoomed, error) ||
+            !inputFocus(gdkConnection(native), &focus, error) ||
+            !windowHolds(gdkConnection(native), foreignTop, focus, &focused, error))
+            return NULL;
+        key = key || focused;
+    }
+    if (!applicationActive(gdkConnection(native), &active, error)) return NULL;
     // The frame and the pointer are screen coordinates, the coordinates of the root window minus the origin.
     int originX = 0, originY = 0;
     if (!sp_screen_origin(display, &originX, &originY, error)) return NULL;
@@ -744,14 +863,12 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     if (millihertz <= 0) json_builder_add_null_value(builder);
     else json_builder_add_int_value(builder, (millihertz + 500) / 1000);
     addMember(builder, "zoomed");
-    json_builder_add_boolean_value(builder, gtk_window_is_maximized(GTK_WINDOW(window)));
+    json_builder_add_boolean_value(builder, zoomed);
     addMember(builder, "key");
-    json_builder_add_boolean_value(builder, gtk_window_is_active(GTK_WINDOW(window)));
-    bool active = false;
+    json_builder_add_boolean_value(builder, key);
     GList *toplevels = gtk_window_list_toplevels();
     int children = 0;
     for (GList *item = toplevels; item != NULL; item = item->next) {
-        if (gtk_window_is_active(item->data)) active = true;
         if (gtk_window_get_transient_for(item->data) == GTK_WINDOW(window)) children++;
     }
     g_list_free(toplevels);

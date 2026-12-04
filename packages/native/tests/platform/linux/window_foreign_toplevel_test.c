@@ -167,6 +167,30 @@ static bool counted(void *context) {
     return sp_observe_count(wait->source) >= wait->count;
 }
 
+// The boolean fact name of the facts of window, whose surfaces view holds; ends the check when the facts are no JSON object.
+static bool factOf(GtkWindow *window, GtkWidget *view, const char *name) {
+    char *text = sp_window_facts(window, view);
+    JsonParser *parser = json_parser_new();
+    if (text == NULL || !json_parser_load_from_data(parser, text, -1, NULL)) {
+        fprintf(stderr, "FAIL: the window facts are no JSON object: %s\n", text ? text : "(null)");
+        exit(1);
+    }
+    sp_facts_free(text);
+    JsonObject *facts = json_node_get_object(json_parser_get_root(parser));
+    bool fact = json_object_get_boolean_member(facts, name);
+    g_object_unref(parser);
+    return fact;
+}
+
+// Sets _NET_WM_STATE of window to the states named in states, as a window manager sets it on a client window that it manages.
+static void setWindowStates(Display *client, Window window, const char *const *states, int count) {
+    Atom atoms[4];
+    for (int at = 0; at < count; at++) atoms[at] = XInternAtom(client, states[at], False);
+    XChangeProperty(client, window, XInternAtom(client, "_NET_WM_STATE", False), XA_ATOM, 32, PropModeReplace,
+                    (unsigned char *)atoms, count);
+    XSync(client, False);
+}
+
 // A still of window number, which the library takes off the main thread.
 typedef struct {
     long number;
@@ -184,9 +208,12 @@ static gpointer takeStill(gpointer data) {
 }
 static bool stillDone(void *data) { return ((stillCall *)data)->done; }
 
-// The pixel of the PNG image at path at (x, y) as 0xRRGGBB, or -1 when the image cannot be read or is smaller.
-static long imagePixel(const char *path, int x, int y) {
+// The pixel of the PNG image at path at (x, y) as 0xRRGGBB, or -1 when the image cannot be read or is smaller; *width and *height
+// are the size of the image.
+static long imagePixel(const char *path, int x, int y, int *width, int *height) {
     cairo_surface_t *image = cairo_image_surface_create_from_png(path);
+    *width = cairo_image_surface_get_width(image);
+    *height = cairo_image_surface_get_height(image);
     long pixel = -1;
     if (cairo_surface_status(image) == CAIRO_STATUS_SUCCESS && x < cairo_image_surface_get_width(image) &&
         y < cairo_image_surface_get_height(image)) {
@@ -276,6 +303,17 @@ int main(int argc, char **argv) {
 
     // The top-level window, which no GtkWindow of the application is, holds the input focus, so GTK reports no active window.
     eventWait("the GTK windows lose the input focus to the top-level window", noneActive, NULL);
+    // The window state is the state of the top-level window: it is the key window of an active application while it holds the
+    // input focus.
+    check(factOf(main.window, box, "key"), "a window whose top-level window holds the input focus is the key window");
+    check(factOf(main.window, box, "active"), "the application whose top-level window holds the input focus is active");
+    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window has no maximized state is not zoomed");
+    const char *const maximized[] = {"_NET_WM_STATE_MAXIMIZED_VERT", "_NET_WM_STATE_MAXIMIZED_HORZ"};
+    setWindowStates(framework, top, maximized, 2);
+    check(factOf(main.window, box, "zoomed"), "a window whose top-level window has the maximized state is zoomed");
+    setWindowStates(framework, top, maximized, 1);
+    check(!factOf(main.window, box, "zoomed"), "a window whose top-level window is maximized only vertically is not zoomed");
+    setWindowStates(framework, top, NULL, 0);
 
     // Another application takes the input focus, and the other window of the application lies in front of the top-level window.
     gtk_window_present(other.window);
@@ -348,7 +386,8 @@ int main(int argc, char **argv) {
     char *folder = g_dir_make_tmp("window-foreign-toplevel-XXXXXX", NULL);
     char *path = g_build_filename(folder, "still.png", NULL);
     long numbers[2] = {0};
-    check(windowNumbers((uintptr_t)main.window, numbers, 2) == 1, "a window in a foreign top-level window has one window number");
+    check(windowNumbers((uintptr_t)main.window, numbers, 2) == 1 && numbers[0] == (long)top,
+          "the window number of a window in a foreign top-level window is the top-level window");
     stillCall still = {numbers[0], path, false, NULL, false};
     GThread *stillThread = g_thread_new("still", takeStill, &still);
     eventWait("the still of a window in a foreign top-level window", stillDone, &still);
@@ -356,7 +395,12 @@ int main(int argc, char **argv) {
     check(still.written, "the still of a window in a foreign top-level window is written");
     if (!still.written) fprintf(stderr, "still error: %s\n", still.error ? still.error : "(none)");
     free(still.error);
-    check(imagePixel(path, MAIN_X + 100, MAIN_Y + 100) == 0x00ff00, "the still of a window in a foreign top-level window shows its page");
+    int width = 0, height = 0;
+    check(imagePixel(path, MAIN_X + 100, MAIN_Y + 100, &width, &height) == 0x00ff00,
+          "the still of a window in a foreign top-level window shows its page");
+    check(width == TOP_WIDTH && height == TOP_HEIGHT, "the still of a window in a foreign top-level window is the top-level window");
+    check(imagePixel(path, SIDE_X + 100, MAIN_Y + 100, &width, &height) == 0x0000ff,
+          "the still of a window in a foreign top-level window shows the other container of the top-level window");
     g_remove(path);
     g_rmdir(folder);
     g_free(path);

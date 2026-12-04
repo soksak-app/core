@@ -1125,9 +1125,14 @@ void sp_surface_layout_after_settled(GtkWindow *window, sp_surface_presentation 
     settle(request);
 }
 
+// The window number of window (sp_window_number), which the capture tool reads too, or 0 for a window that is not realized. A read
+// of the window tree that the X server answers with an error gives 0, and the application log records it.
 static gint64 windowNumber(GtkWindow *window) {
-    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
-    return native && GDK_IS_X11_WINDOW(native) ? (gint64)gdk_x11_window_get_xid(native) : 0;
+    uint32_t number = 0;
+    char *failure = NULL;
+    if (!sp_window_number(window, &number, &failure)) sp_log_error("surface settle state", failure);
+    free(failure);
+    return number;
 }
 
 char *surfaceLayoutSettleState(void) {

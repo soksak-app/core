@@ -123,28 +123,59 @@ static void runOnMain(stillRequest *request, mainStep step) {
     g_mutex_unlock(&request->lock);
 }
 
-static uint32_t windowNumberOf(GtkWidget *window) {
-    GdkWindow *native = gtk_widget_get_window(window);
-    return native != NULL && GDK_IS_X11_WINDOW(native) ? (uint32_t)gdk_x11_window_get_xid(native) : 0;
+// The window number of window (sp_window_number), 0 for a window that is not realized. A read of the window tree that the X server
+// answers with an error gives 0 and sets *failure (freed with free) unless it is set.
+static uint32_t windowNumberOf(GtkWidget *window, char **failure) {
+    uint32_t number = 0;
+    char *read = NULL;
+    if (!sp_window_number(GTK_WINDOW(window), &number, &read)) captureFailure(failure, "%s", read);
+    free(read);
+    return number;
 }
 
-// Adds the window and, recursively, the transient windows of it that GTK shows.
-static void collectWindows(stillRequest *request, GtkWidget *window, GList *toplevels) {
-    uint32_t number = windowNumberOf(window);
-    if (!gtk_widget_get_mapped(window) || number == 0) return;
-    g_ptr_array_add(request->windows, g_object_ref(window));
+// The window number of window for a record of the application log, which records a failed read of the number.
+static uint32_t loggedWindowNumber(GtkWidget *window) {
+    char *failure = NULL;
+    uint32_t number = windowNumberOf(window, &failure);
+    if (failure != NULL) sp_log_error("still window number", failure);
+    free(failure);
+    return number;
+}
+
+static bool numberTaken(stillRequest *request, uint32_t number) {
+    for (guint at = 0; at < request->numbers->len; at++) {
+        if (g_array_index(request->numbers, uint32_t, at) == number) return true;
+    }
+    return false;
+}
+
+// Adds the windows of GTK that GTK shows with the window number number, and, recursively, the transient windows of them. The
+// containers of the child web views of a foreign top-level window share its number, so the number names each of them, and the
+// still reads the number once.
+static void collectWindows(stillRequest *request, uint32_t number, GList *toplevels) {
+    if (number == 0 || numberTaken(request, number)) return;
     g_array_append_val(request->numbers, number);
-    for (GList *item = toplevels; item != NULL; item = item->next) {
-        if (gtk_window_get_transient_for(item->data) == GTK_WINDOW(window)) collectWindows(request, item->data, toplevels);
+    guint first = request->windows->len;
+    for (GList *item = toplevels; item != NULL && request->failure == NULL; item = item->next) {
+        if (gtk_widget_get_mapped(item->data) && windowNumberOf(item->data, &request->failure) == number)
+            g_ptr_array_add(request->windows, g_object_ref(item->data));
+    }
+    guint last = request->windows->len;
+    for (GList *item = toplevels; item != NULL && request->failure == NULL; item = item->next) {
+        GtkWindow *owner = gtk_window_get_transient_for(item->data);
+        for (guint at = first; at < last; at++) {
+            if (owner != NULL && GTK_WIDGET(owner) == g_ptr_array_index(request->windows, at) && gtk_widget_get_mapped(item->data))
+                collectWindows(request, windowNumberOf(item->data, &request->failure), toplevels);
+        }
     }
 }
 
-// The window of GTK of windowNumber that GTK shows, or NULL.
-static GtkWidget *shownWindow(long windowNumber) {
+// A window of GTK that GTK shows with the window number windowNumber, or NULL. A failed read of a number sets *failure.
+static GtkWidget *shownWindow(long windowNumber, char **failure) {
     GtkWidget *found = NULL;
     GList *toplevels = gtk_window_list_toplevels();
-    for (GList *item = toplevels; item != NULL && found == NULL; item = item->next) {
-        if (windowNumber > 0 && windowNumberOf(item->data) == (uint32_t)windowNumber && gtk_widget_get_mapped(item->data))
+    for (GList *item = toplevels; item != NULL && found == NULL && *failure == NULL; item = item->next) {
+        if (windowNumber > 0 && gtk_widget_get_mapped(item->data) && windowNumberOf(item->data, failure) == (uint32_t)windowNumber)
             found = item->data;
     }
     g_list_free(toplevels);
@@ -166,14 +197,15 @@ static void collectDisplay(stillRequest *request, GtkWidget *window) {
     int factor = gdk_monitor_get_scale_factor(monitor);
     request->area = (GdkRectangle){ area.x * factor, area.y * factor, area.width * factor, area.height * factor };
     GList *toplevels = gtk_window_list_toplevels();
-    for (GList *item = toplevels; item != NULL; item = item->next) {
-        uint32_t number = windowNumberOf(item->data);
-        if (!gtk_widget_get_mapped(item->data) || number == 0) continue;
+    for (GList *item = toplevels; item != NULL && request->failure == NULL; item = item->next) {
+        if (!gtk_widget_get_mapped(item->data)) continue;
+        uint32_t number = windowNumberOf(item->data, &request->failure);
+        if (number == 0) continue;
         GdkRectangle frame;
         gdk_window_get_frame_extents(gtk_widget_get_window(item->data), &frame);
         if (!gdk_rectangle_intersect(&frame, &area, NULL)) continue;
         g_ptr_array_add(request->windows, g_object_ref(item->data));
-        g_array_append_val(request->numbers, number);
+        if (!numberTaken(request, number)) g_array_append_val(request->numbers, number);
     }
     g_list_free(toplevels);
 }
@@ -181,7 +213,7 @@ static void collectDisplay(stillRequest *request, GtkWidget *window) {
 // Reads on the main thread the windows that a still of request takes: the window and its transient windows that GTK shows, or
 // with display the windows of the application on its monitor.
 static void readShownWindows(stillRequest *request) {
-    GtkWidget *window = shownWindow(request->windowNumber);
+    GtkWidget *window = shownWindow(request->windowNumber, &request->failure);
     if (window == NULL) {
         captureFailure(&request->failure, "window %ld is not on screen", request->windowNumber);
         return;
@@ -192,7 +224,7 @@ static void readShownWindows(stillRequest *request) {
         return;
     }
     GList *toplevels = gtk_window_list_toplevels();
-    collectWindows(request, window, toplevels);
+    collectWindows(request, (uint32_t)request->windowNumber, toplevels);
     g_list_free(toplevels);
 }
 
@@ -228,7 +260,7 @@ static void painted(GdkFrameClock *clock, gpointer data) {
 static void unmapped(GtkWidget *window, gpointer data) {
     stillRequest *request = data;
     if (request->failure != NULL || request->pendingPaints == 0) return;
-    captureFailure(&request->failure, "window %u was hidden before its still was drawn", windowNumberOf(window));
+    captureFailure(&request->failure, "window %u was hidden before its still was drawn", loggedWindowNumber(window));
     finishStep(request);
 }
 
@@ -242,7 +274,7 @@ static void drawStep(stillRequest *request) {
         g_array_append_val(request->unmapHandlers, unmap);
         GList *drawn = gtk_widget_get_mapped(window) ? sp_window_painted(GTK_WINDOW(window)) : NULL;
         if (drawn == NULL) {
-            captureFailure(&request->failure, "window %u is not on screen", g_array_index(request->numbers, uint32_t, at));
+            captureFailure(&request->failure, "window %u is not on screen", loggedWindowNumber(window));
             finishStep(request);
             return;
         }
@@ -1313,7 +1345,10 @@ static void attachStep(recording *r) {
         sp_observe_emission_hook("capture.windows", SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "map", windowShownOrHidden, NULL);
         sp_observe_emission_hook("capture.windows", SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "unmap", windowShownOrHidden, NULL);
     }
-    GtkWidget *window = shownWindow(r->windowNumber);
+    char *failure = NULL;
+    GtkWidget *window = shownWindow(r->windowNumber, &failure);
+    if (failure != NULL) sp_log_error("recording window", failure);
+    free(failure);
     if (window == NULL) return;
     r->window = g_object_ref(window);
     r->closeHandler = sp_observe_signal("capture.window_close", SP_OBSERVE_COUNT, window, "destroy",
@@ -1510,7 +1545,7 @@ static long heldNumber = -1;
 static void windowHeld(void *context, GtkWindow *window) {
     (void)context;
     gtk_widget_realize(GTK_WIDGET(window));
-    long number = windowNumberOf(GTK_WIDGET(window));
+    long number = loggedWindowNumber(GTK_WIDGET(window));
     g_mutex_lock(&recordingLock);
     heldNumber = number;
     heldShown = true;

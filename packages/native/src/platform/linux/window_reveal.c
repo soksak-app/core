@@ -58,15 +58,12 @@ static void reportFailure(const char *where, char *failure) {
 // X window and cannot be foreign, because a GtkWindow takes a foreign GdkWindow only at its realize. Returns false and sets
 // *failure (freed with free) when the X server answers the read of the window tree with an error.
 static bool topLevelOf(GtkWindow *window, Window *top, bool *foreign, char **failure) {
-    *top = None;
-    *foreign = false;
-    *failure = NULL;
-    if (!gtk_widget_get_realized(GTK_WIDGET(window))) return true;
-    uint32_t foreignTop = 0;
-    if (!sp_window_foreign_top(window, &foreignTop, failure)) return false;
-    *foreign = foreignTop != 0;
-    *top = *foreign ? foreignTop : GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window)));
-    return true;
+    uint32_t number = 0;
+    bool read = sp_window_number(window, &number, failure);
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    *top = number;
+    *foreign = native != NULL && gdk_window_get_window_type(native) == GDK_WINDOW_FOREIGN;
+    return read;
 }
 
 // The child of the root window that holds window, the stacking order of the X server being the order of the children of the root
