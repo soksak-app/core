@@ -291,3 +291,7 @@ pub(crate) fn run_command(
         .map_err(|error| error.to_string())?;
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "command_test.rs"]
+mod tests;
