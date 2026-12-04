@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::LazyLock;
 use std::time::Duration;
 
@@ -311,6 +311,93 @@ pub(crate) fn focus_emulation() -> Call {
     )
 }
 
+/// Makes a page count as active only while its window is.
+pub(crate) fn focus_end() -> Call {
+    Call::new(
+        "Emulation.setFocusEmulationEnabled",
+        json!({"enabled": false}),
+    )
+}
+
+// The virtual key window of Windows is the window whose web view the DevTools protocol makes count as active: the first protocol
+// input of a web view enables `Emulation.setFocusEmulationEnabled`, so its page answers as focused while the window is behind
+// others, as the virtual key window of macOS answers as the key window. A process has at most one: the protocol input of another web
+// view moves it there, the close of its web view ends it, and `virtual_key_end` ends it with the reason of its ender. Each change is
+// recorded as `native.input.virtual`, and an ended web view enables the emulation again at its next protocol input
+// (docs/spec/exposure.md).
+
+thread_local! {
+    /// The input queue of the web view whose page counts as focused through the protocol. Only the UI thread reads and changes it.
+    static VIRTUAL_KEY: RefCell<Option<WeakQueue>> = const { RefCell::new(None) };
+}
+
+/// Stores the change of the virtual key window.
+fn record_virtual(phase: &str, reason: &str) {
+    crate::event_record::emit_native(
+        crate::event_log::Level::Info,
+        "native.input.virtual",
+        json!({"phase": phase, "reason": reason}),
+    );
+}
+
+/// Queues a protocol call on queue; the call that enables the focus emulation of its page makes its web view the virtual key window.
+pub(crate) fn push_input(
+    queue: &InputQueue,
+    call: Call,
+    wait: Duration,
+    answer: Option<Answer>,
+) -> Result<(), String> {
+    let entering = !queue.emulates_focus();
+    queue.push(call, wait, answer)?;
+    if entering {
+        let current = VIRTUAL_KEY.with_borrow(Clone::clone);
+        if current.is_some_and(|key| key.upgrade().is_none_or(|key| !key.same(queue))) {
+            end_virtual_key("another window became the virtual key window", wait)?;
+        }
+        VIRTUAL_KEY.with_borrow_mut(|key| *key = Some(queue.downgrade()));
+        record_virtual(
+            "entered",
+            "the DevTools protocol emulates the focus of the page",
+        );
+    }
+    Ok(())
+}
+
+/// Ends the virtual key window that the web view of queue is, without a call, because that web view closed.
+pub(crate) fn forget_virtual_key(queue: &InputQueue) {
+    let closed = VIRTUAL_KEY.with_borrow_mut(|key| {
+        let held = key
+            .as_ref()
+            .and_then(WeakQueue::upgrade)
+            .is_some_and(|key| key.same(queue));
+        if held {
+            *key = None;
+        }
+        held
+    });
+    if closed {
+        record_virtual("ended", "the virtual key window closed");
+    }
+}
+
+/// Ends the virtual key window with reason: its web view stops the focus emulation, so its page answers as focused only while its
+/// window is the foreground window. Without a virtual key window it does nothing, and one whose web view closed is recorded as closed.
+pub(crate) fn end_virtual_key(reason: &str, wait: Duration) -> Result<(), String> {
+    let Some(key) = VIRTUAL_KEY.with_borrow_mut(Option::take) else {
+        return Ok(());
+    };
+    match key.upgrade() {
+        Some(queue) => {
+            record_virtual("ended", reason);
+            queue.end_focus(wait)
+        }
+        None => {
+            record_virtual("ended", "the virtual key window closed");
+            Ok(())
+        }
+    }
+}
+
 /// How a call of a queue ended without success.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum InputFailure {
@@ -367,6 +454,17 @@ struct QueueInner {
     state: RefCell<QueueState>,
 }
 
+/// An [`InputQueue`] that does not keep its web view alive; it ends with the web view.
+#[derive(Clone)]
+pub(crate) struct WeakQueue(Weak<QueueInner>);
+
+impl WeakQueue {
+    /// The queue while its web view lives.
+    pub(crate) fn upgrade(&self) -> Option<InputQueue> {
+        self.0.upgrade().map(InputQueue)
+    }
+}
+
 /// Sends the calls of one web view. The protocol may process calls out of order, so a call starts when the one before it completed. Use it
 /// on the UI thread: a completion and a wait end there.
 #[derive(Clone)]
@@ -379,6 +477,29 @@ impl InputQueue {
             after,
             state: RefCell::default(),
         }))
+    }
+
+    /// The queue without keeping it, and so its web view, alive.
+    pub(crate) fn downgrade(&self) -> WeakQueue {
+        WeakQueue(Rc::downgrade(&self.0))
+    }
+
+    /// Whether other is this queue.
+    pub(crate) fn same(&self, other: &InputQueue) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+
+    /// Whether the queue asked for the focus emulation of its page.
+    pub(crate) fn emulates_focus(&self) -> bool {
+        self.0.state.borrow().focused
+    }
+
+    /// Queues the end of the focus emulation, so the page counts as active only while its window is, and the next input asks for the
+    /// emulation again. The call is queued while the queue counts the emulation as asked for, so no call that asks for it comes first.
+    pub(crate) fn end_focus(&self, wait: Duration) -> Result<(), String> {
+        let queued = self.push(focus_end(), wait, None);
+        self.0.state.borrow_mut().focused = false;
+        queued
     }
 
     /// Queues a call, and answer receives its end. The error is why the input was not queued: the failure of an earlier call with no answer,

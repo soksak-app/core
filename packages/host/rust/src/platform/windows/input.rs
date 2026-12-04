@@ -12,7 +12,7 @@ use super::system_keys::{KeyRoute, foreground_key_route, send_keys, system_keys}
 use super::ui_thread::{after_on_ui_thread, error};
 use super::webview::{View, view_of};
 use crate::platform::devtools_input::{
-    Answer, Call, PHASE_PRESS, key_call, pointer_delivery, text_calls,
+    Answer, Call, PHASE_PRESS, end_virtual_key, key_call, pointer_delivery, push_input, text_calls,
 };
 use crate::platform::{Delivery, Handle, Key, Pointer, TextInput};
 
@@ -56,7 +56,7 @@ pub fn pointer(
         // The web view of a Windows window holds the whole page; no native web view of a surface receives a press.
         done(pointer_delivery(&result), None);
     });
-    view.queue.push(call, receive, Some(answer))
+    push_input(&view.queue, call, receive, Some(answer))
 }
 
 /// Delivers a key input. In the foreground window it gives the system the keys of a person (system_keys.rs), while another window of
@@ -99,13 +99,15 @@ pub fn key(window: Handle, key: &Key) -> Result<Delivery, String> {
         super::keyboard::wait_key(window, Box::new(move || deliver_waited_key(window, call)));
         return Ok(Delivery::Delivered);
     }
-    view.queue.push(call, KEY_WAIT, None)?;
+    push_input(&view.queue, call, KEY_WAIT, None)?;
     Ok(Delivery::Delivered)
 }
 
 /// Queues a key that waited to the web view that the window has when the wait ends; a key that cannot go is reported.
 fn deliver_waited_key(window: Handle, call: Call) {
-    if let Err(failure) = view_of(window).and_then(|view| view.queue.push(call, KEY_WAIT, None)) {
+    if let Err(failure) =
+        view_of(window).and_then(|view| push_input(&view.queue, call, KEY_WAIT, None))
+    {
         crate::application_log::log_error("input.key", failure);
     }
 }
@@ -120,10 +122,16 @@ pub fn text(window: Handle, input: &TextInput) -> Result<Delivery, String> {
         Err(delivery) => return Ok(delivery),
     };
     for call in calls {
-        view.queue.push(call, KEY_WAIT, None)?;
+        push_input(&view.queue, call, KEY_WAIT, None)?;
     }
     *view.marked.borrow_mut() = marked;
     Ok(Delivery::Delivered)
+}
+
+/// Ends the virtual key window, the web view whose page the DevTools protocol makes count as active, with the reason of its ender;
+/// without one it does nothing (end_virtual_key). Call it on the UI thread.
+pub fn virtual_key_end(reason: &str) -> Result<(), String> {
+    end_virtual_key(reason, KEY_WAIT)
 }
 
 /// Asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks asks for it. The

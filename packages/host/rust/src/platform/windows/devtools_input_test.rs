@@ -375,6 +375,80 @@ fn queue() -> (InputQueue, Rc<Fake>) {
     )
 }
 
+/// A transport whose calls complete at once.
+struct CompletingTransport(Rc<Fake>);
+
+impl Transport for CompletingTransport {
+    fn send(&self, call: &Call, complete: Complete) -> Result<(), String> {
+        self.0.methods.borrow_mut().push(call.method);
+        self.0.params.borrow_mut().push(call.params.clone());
+        complete(Ok(()));
+        Ok(())
+    }
+}
+
+fn completing_queue() -> (InputQueue, Rc<Fake>) {
+    let fake = Rc::new(Fake::default());
+    let after = fake.after();
+    (
+        InputQueue::new(Box::new(CompletingTransport(fake.clone())), after),
+        fake,
+    )
+}
+
+/// The phase and the reason of each `native.input.virtual` record after the first from records.
+fn virtual_records(from: usize) -> Vec<(String, String)> {
+    crate::event_record::buffered_events()
+        .into_iter()
+        .skip(from)
+        .filter(|(name, _)| name == "native.input.virtual")
+        .map(|(_, fields)| {
+            (
+                fields["phase"].as_str().unwrap().to_string(),
+                fields["reason"].as_str().unwrap().to_string(),
+            )
+        })
+        .collect()
+}
+
+// contract: platform.windows.input.protocol-focus-is-the-virtual-key-window
+#[test]
+fn the_focus_emulation_of_one_web_view_is_the_virtual_key_window() {
+    let from = crate::event_record::buffered_events().len();
+    let (first, first_calls) = completing_queue();
+    let (second, second_calls) = completing_queue();
+    push_input(&first, call("a"), WAIT, None).unwrap();
+    push_input(&first, call("b"), WAIT, None).unwrap();
+    push_input(&second, call("c"), WAIT, None).unwrap();
+    assert!(!first.emulates_focus() && second.emulates_focus());
+    assert_eq!(*first_calls.methods.borrow(), vec![FOCUS, "a", "b", FOCUS]);
+    assert_eq!(first_calls.params.borrow()[3], focus_end().params);
+    end_virtual_key("the check ended", WAIT).unwrap();
+    end_virtual_key("the check ended again", WAIT).unwrap();
+    assert_eq!(*second_calls.methods.borrow(), vec![FOCUS, "c", FOCUS]);
+    push_input(&first, call("d"), WAIT, None).unwrap();
+    assert_eq!(
+        *first_calls.methods.borrow(),
+        vec![FOCUS, "a", "b", FOCUS, FOCUS, "d"]
+    );
+    forget_virtual_key(&second);
+    forget_virtual_key(&first);
+    end_virtual_key("nothing is left", WAIT).unwrap();
+    let entered = "the DevTools protocol emulates the focus of the page";
+    let want: Vec<(String, String)> = [
+        ("entered", entered),
+        ("ended", "another window became the virtual key window"),
+        ("entered", entered),
+        ("ended", "the check ended"),
+        ("entered", entered),
+        ("ended", "the virtual key window closed"),
+    ]
+    .into_iter()
+    .map(|(phase, reason)| (phase.to_string(), reason.to_string()))
+    .collect();
+    assert_eq!(virtual_records(from), want);
+}
+
 /// A queue whose focus emulation already completed, so that the next call is the first one of the fake after its index 0.
 fn focused_queue() -> (InputQueue, Rc<Fake>) {
     let (queue, fake) = queue();

@@ -298,6 +298,83 @@ func TestAQueueSendsOneCallAtATime(t *testing.T) {
 	}
 }
 
+// completingQueue is a queue whose calls a fake protocol completes at once.
+func completingQueue() (*inputQueue, *fakeProtocol) {
+	q, f := newFakeQueue()
+	q.send = func(call devToolsCall, complete func(error)) error {
+		if err := f.send(call, complete); err != nil {
+			return err
+		}
+		complete(nil)
+		return nil
+	}
+	return q, f
+}
+
+// contract: platform.windows.input.protocol-focus-is-the-virtual-key-window
+func TestTheFocusEmulationOfOneWebViewIsTheVirtualKeyWindow(t *testing.T) {
+	saved := platform.RecordNative
+	var records [][2]string
+	platform.RecordNative = func(_, event string, fields map[string]any) {
+		if event == "native.input.virtual" {
+			records = append(records, [2]string{fields["phase"].(string), fields["reason"].(string)})
+		}
+	}
+	t.Cleanup(func() { platform.RecordNative, virtualKey = saved, nil })
+	first, firstCalls := completingQueue()
+	second, secondCalls := completingQueue()
+	for _, step := range []struct {
+		q      *inputQueue
+		method string
+	}{{first, "a"}, {first, "b"}, {second, "c"}} {
+		if err := pushInput(step.q, devToolsCall{method: step.method}, time.Second, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if virtualKey != second {
+		t.Fatal("the protocol input of the second web view did not make it the virtual key window")
+	}
+	emulate, end := focusEmulation.method, focusEnd.method
+	if want := []string{emulate, "a", "b", end}; !reflect.DeepEqual(firstCalls.methods(), want) || first.focused {
+		t.Fatalf("the first web view received %v and is focused %v, want %v", firstCalls.methods(), first.focused, want)
+	}
+	if !reflect.DeepEqual(firstCalls.calls[3], focusEnd) {
+		t.Fatalf("the first web view ended with %v", firstCalls.calls[3])
+	}
+	if err := endVirtualKey("the check ended", time.Second); err != nil {
+		t.Fatal(err)
+	}
+	if err := endVirtualKey("the check ended again", time.Second); err != nil || virtualKey != nil {
+		t.Fatalf("a second end answered %v with the virtual key window %v", err, virtualKey)
+	}
+	if want := []string{emulate, "c", end}; !reflect.DeepEqual(secondCalls.methods(), want) {
+		t.Fatalf("the second web view received %v, want %v", secondCalls.methods(), want)
+	}
+	if err := pushInput(first, devToolsCall{method: "d"}, time.Second, nil); err != nil || virtualKey != first {
+		t.Fatalf("the next input of the ended web view answered %v with the virtual key window %v", err, virtualKey)
+	}
+	if want := []string{emulate, "a", "b", end, emulate, "d"}; !reflect.DeepEqual(firstCalls.methods(), want) {
+		t.Fatalf("the first web view received %v, want %v", firstCalls.methods(), want)
+	}
+	forgetVirtualKey(second)
+	if virtualKey != first {
+		t.Fatal("the close of a web view that is not the virtual key window ended it")
+	}
+	forgetVirtualKey(first)
+	entered, ended := "the DevTools protocol emulates the focus of the page", "ended"
+	want := [][2]string{
+		{"entered", entered},
+		{ended, "another window became the virtual key window"},
+		{"entered", entered},
+		{ended, "the check ended"},
+		{"entered", entered},
+		{ended, "the virtual key window closed"},
+	}
+	if virtualKey != nil || !reflect.DeepEqual(records, want) {
+		t.Fatalf("the virtual key window %v and the records %v, want the records %v", virtualKey, records, want)
+	}
+}
+
 // A page shows :focus only while it counts as active, and a window behind others does not.
 // contract: platform.windows.input.queue-emulates-focus-before-first-input-only
 func TestAQueueEmulatesTheFocusBeforeItsFirstInputOnly(t *testing.T) {

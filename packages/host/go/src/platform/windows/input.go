@@ -3,7 +3,6 @@
 package windows
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"time"
@@ -45,7 +44,7 @@ func (implementation) InjectPointer(window platform.Window, pointer string, x, y
 	if phase == phasePress {
 		keysPressed(uintptr(window))
 	}
-	return view.queue.push(call, receiveWait, func(err error) {
+	return pushInput(&view.queue, call, receiveWait, func(err error) {
 		if err == nil {
 			view.presses.delivered(pointer, phase, button)
 		} else {
@@ -70,7 +69,7 @@ func (implementation) InjectText(window platform.Window, phase int, text string,
 		return result, nil
 	}
 	for _, call := range calls {
-		if err := view.queue.push(call, keyWait, nil); err != nil {
+		if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
 			return platform.PointerRejected, err
 		}
 	}
@@ -119,7 +118,7 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 		waitKey(uintptr(window), func() { deliverWaitedKey(uintptr(window), call) })
 		return platform.PointerDelivered, "", nil
 	}
-	if err := view.queue.push(call, keyWait, nil); err != nil {
+	if err := pushInput(&view.queue, call, keyWait, nil); err != nil {
 		return platform.PointerRejected, "", err
 	}
 	return platform.PointerDelivered, "", nil
@@ -129,11 +128,17 @@ func (implementation) InjectKey(window platform.Window, key, text string, modifi
 func deliverWaitedKey(window uintptr, call devToolsCall) {
 	view, err := webviewOf(window)
 	if err == nil {
-		err = view.queue.push(call, keyWait, nil)
+		err = pushInput(&view.queue, call, keyWait, nil)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "input.key: %v\n", err)
 	}
+}
+
+// VirtualKeyEnd ends the virtual key window, the web view whose page the DevTools protocol makes count as active, with the reason of its
+// ender; without one it does nothing (endVirtualKey). Call it on the UI thread.
+func (implementation) VirtualKeyEnd(reason string) error {
+	return endVirtualKey(reason, keyWait)
 }
 
 // ActivateWindow asks the system for the foreground and gives the web view the focus. Input does not need it: a run that a person checks
@@ -164,9 +169,4 @@ func (implementation) ActivateWindow(window platform.Window, _, _ float64, done 
 	}
 	check()
 	return nil
-}
-
-// VirtualKeyEnd is not implemented on Windows: the virtual key window is a concept of macOS.
-func (implementation) VirtualKeyEnd(string) error {
-	return errors.New("the virtual key window is not implemented on windows")
 }

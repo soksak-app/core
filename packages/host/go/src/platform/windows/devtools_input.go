@@ -317,6 +317,71 @@ func (q *inputQueue) push(call devToolsCall, wait time.Duration, answer func(err
 	return nil
 }
 
+// endFocus queues the end of the focus emulation, so the page counts as active only while its window is, and the next input asks for
+// the emulation again. The call is queued while the queue counts the emulation as asked for, so no call that asks for it comes first.
+func (q *inputQueue) endFocus(wait time.Duration) error {
+	err := q.push(focusEnd, wait, nil)
+	q.focused = false
+	return err
+}
+
+// focusEnd makes a page count as active only while its window is.
+var focusEnd = newCall("Emulation.setFocusEmulationEnabled", map[string]any{"enabled": false})
+
+// The virtual key window of Windows is the window whose web view the DevTools protocol makes count as active: the first protocol input
+// of a web view enables Emulation.setFocusEmulationEnabled, so its page answers as focused while the window is behind others, as the
+// virtual key window of macOS answers as the key window. A process has at most one: the protocol input of another web view moves it
+// there, the close of its web view ends it, and VirtualKeyEnd ends it with the reason of its ender. Each change is recorded as
+// native.input.virtual, and an ended web view enables the emulation again at its next protocol input (docs/spec/exposure.md).
+
+// virtualKey is the input queue of the web view whose page counts as focused through the protocol, or nil. Only the UI thread reads
+// and changes it.
+var virtualKey *inputQueue
+
+// recordVirtual stores the change of the virtual key window.
+func recordVirtual(phase, reason string) {
+	platform.RecordNative("info", "native.input.virtual", map[string]any{"phase": phase, "reason": reason})
+}
+
+// pushInput queues a protocol call on q; the call that enables the focus emulation of its page makes its web view the virtual key
+// window.
+func pushInput(q *inputQueue, call devToolsCall, wait time.Duration, answer func(error)) error {
+	entering := !q.focused
+	if err := q.push(call, wait, answer); err != nil {
+		return err
+	}
+	if entering {
+		if virtualKey != nil && virtualKey != q {
+			if err := endVirtualKey("another window became the virtual key window", wait); err != nil {
+				return err
+			}
+		}
+		virtualKey = q
+		recordVirtual("entered", "the DevTools protocol emulates the focus of the page")
+	}
+	return nil
+}
+
+// endVirtualKey ends the virtual key window with reason: its web view stops the focus emulation, so its page answers as focused only
+// while its window is the foreground window. Without a virtual key window it does nothing.
+func endVirtualKey(reason string, wait time.Duration) error {
+	q := virtualKey
+	if q == nil {
+		return nil
+	}
+	virtualKey = nil
+	recordVirtual("ended", reason)
+	return q.endFocus(wait)
+}
+
+// forgetVirtualKey ends the virtual key window that the web view of q is, without a call, because that web view closed.
+func forgetVirtualKey(q *inputQueue) {
+	if q != nil && q == virtualKey {
+		virtualKey = nil
+		recordVirtual("ended", "the virtual key window closed")
+	}
+}
+
 // next starts the first waiting call, unless a call has not completed.
 func (q *inputQueue) next() {
 	for q.current == nil && len(q.waiting) > 0 {

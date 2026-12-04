@@ -18,7 +18,9 @@ use super::ui_thread::{after_on_ui_thread, error};
 use crate::application_log::log_error;
 use crate::framework::PlatformWebview;
 use crate::platform::Handle;
-use crate::platform::devtools_input::{After, Call, Complete, InputQueue, PressState, Transport};
+use crate::platform::devtools_input::{
+    After, Call, Complete, InputQueue, PressState, Transport, forget_virtual_key,
+};
 
 /// The WebView2 of a window that takes the input of the window.
 pub(super) struct View {
@@ -178,7 +180,13 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
 
 /// The web views of the windows that exist. A window that closed left its entry, and the system may give its handle to a new window.
 fn live_views(views: &mut HashMap<Handle, Rc<View>>) -> &mut HashMap<Handle, Rc<View>> {
-    views.retain(|_, known| unsafe { IsWindow(Some(known.window)) }.as_bool());
+    views.retain(|_, known| {
+        let live = unsafe { IsWindow(Some(known.window)) }.as_bool();
+        if !live {
+            forget_virtual_key(&known.queue);
+        }
+        live
+    });
     views
 }
 

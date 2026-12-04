@@ -748,8 +748,8 @@ impl Platform for Windows {
     fn input_text(&self, window: Handle, text: &TextInput) -> Result<Delivery, String> {
         input::text(window, text)
     }
-    fn virtual_key_end(&self, _reason: &str) -> Result<(), String> {
-        Err("the virtual key window is not implemented on windows".into())
+    fn virtual_key_end(&self, reason: &str) -> Result<(), String> {
+        input::virtual_key_end(reason)
     }
 
     #[cfg(feature = "diagnostics")]

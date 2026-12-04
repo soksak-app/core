@@ -85,6 +85,7 @@ func (implementation) SetWebview(window platform.Window, core, controller unsafe
 	webviews[view.window] = view
 	webviewsMu.Unlock()
 	if previous != nil {
+		forgetVirtualKey(&previous.queue)
 		previous.release()
 	}
 	return nil
@@ -97,6 +98,7 @@ func (implementation) EndWebview(window platform.Window) {
 	delete(webviews, uintptr(window))
 	webviewsMu.Unlock()
 	if view != nil {
+		forgetVirtualKey(&view.queue)
 		view.release()
 	}
 }
