@@ -11,7 +11,8 @@
 //
 //   <output>/                        files of the workbench package
 //   <output>/modules/<package.json name>/   the files of soksak and plugin-api (view root)
-//   <output>/runtime/                 runtime directory of environment.json
+//   <output>/runtime/                 runtime directory of environment.json without its platform folder, and the files of
+//                                     platform/<system>/ of that folder for the system that stages (platform/platform.js)
 //   <output>/environment.json         environment.json of the application (view root)
 //   <output>/core-root.json           the core targets of the view import map, computed from the staged files by viewCoreTargets (view root)
 //   <output>/view-imports.json        the JSON text of VIEW_IMPORTS, which each host passes to the native view handler (view root)
@@ -29,11 +30,12 @@
 //   <output>/shared/<id>.<point>/      the shared modules of extension points
 
 import { parseArgs } from "node:util";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STAGED, missingPageReferences } from "./staged.js";
+import { system } from "./platform/platform.js";
 import {
   CORE_ROOT_FILE, ENVIRONMENT, INSTALLED_PLUGINS, PAGE_IMPORTS, RUNTIME, VIEW_IMPORTS_FILE,
   modulePath, pageImports, pageImportsForBuild, validateEnvironment, validateInstalledPlugins, viewCoreTargets, viewImports,
@@ -79,6 +81,26 @@ function copyPackage(dir, dest) {
   const { name, files } = readJson(join(dir, "package.json"));
   if (!Array.isArray(files)) throw new Error(`${name}: package.json requires files`);
   for (const file of files) cpSync(join(dir, file), join(dest, file), { recursive: true });
+}
+
+/**
+ * Copies the runtime directory source of the application to dest without its platform folder, and then the files of
+ * platform/<system>/ of that folder into dest: the modules of one operating system, such as the start module, live only under
+ * platform/<os>/ (docs/spec/plugins.md#staged-layout). A platform folder without the folder of the system fails, and so does a
+ * file of the system folder whose path the runtime directory also holds, because one staged path has one source.
+ */
+function copyRuntime(source, dest) {
+  const platform = join(source, "platform");
+  cpSync(source, dest, { recursive: true, filter: (path) => path !== platform });
+  if (!existsSync(platform)) return;
+  const own = join(platform, system);
+  if (!existsSync(own)) throw new Error(`${platform} has no folder for ${system}`);
+  for (const path of readdirSync(own, { recursive: true })) {
+    if (statSync(join(own, path)).isFile() && existsSync(join(dest, path))) {
+      throw new Error(`${join(own, path)} and ${join(source, path)} are both staged at ${join(RUNTIME, path)}`);
+    }
+  }
+  cpSync(own, dest, { recursive: true });
 }
 
 /**
@@ -143,7 +165,7 @@ for (const { package: name, file } of STAGED.viewDiagnostics) {
   if (!diagnostics) rmSync(path, { force: true });
 }
 if (!noMainPage) {
-  cpSync(join(app, environment.runtime), join(target, RUNTIME), { recursive: true });
+  copyRuntime(join(app, environment.runtime), join(target, RUNTIME));
   copyFileSync(join(workbench, diagnostics ? "observe.js" : "release-diagnostics.js"), join(target, "diagnostics.js"));
   if (diagnostics) {
     for (const file of STAGED.diagnostics) copyFileSync(join(workbench, file), join(target, file));

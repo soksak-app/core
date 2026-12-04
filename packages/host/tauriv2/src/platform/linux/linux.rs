@@ -108,6 +108,16 @@ impl Platform for Linux {
         soksak_host::platform::check_display()
     }
 
+    /// WebKitGTK loads the main page at its custom scheme, so the page has the origin of `tauri://localhost`.
+    fn page_origin(&self) -> &'static str {
+        "tauri://localhost"
+    }
+
+    /// WebKitGTK gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     /// Linux has no activation of an application: the window manager decides which window takes the focus. The launch without
     /// activation needs no step, and an activation that ignores other applications has no counterpart.
     fn launch_activation(

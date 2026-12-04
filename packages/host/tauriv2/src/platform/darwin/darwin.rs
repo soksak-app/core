@@ -78,6 +78,16 @@ impl Platform for Darwin {
         Ok(())
     }
 
+    /// WebKit loads the main page at its custom scheme, so the page has the origin of `tauri://localhost`.
+    fn page_origin(&self) -> &'static str {
+        "tauri://localhost"
+    }
+
+    /// WebKit gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     fn launch_activation(
         &self,
         builder: tauri::Builder<tauri::Wry>,

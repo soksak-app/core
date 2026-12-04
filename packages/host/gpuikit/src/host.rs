@@ -26,8 +26,9 @@ pub(crate) fn app() -> AppHandle {
     framework::application()
 }
 
-/// The origin that serves the page files of the host, as tauriv2 serves its pages from tauri://localhost. The
-/// start documents of the soksak scheme answer their CORS header with it.
+/// The address that serves the page files of the host, as tauriv2 serves its pages from tauri://localhost. The start documents
+/// of the soksak scheme answer their CORS header with the origin that the web view of the system gives it (`page_origin` of the
+/// platform).
 pub(crate) const PAGE_APP_ORIGIN: &str = "app://localhost";
 
 /// The page assets of the host, which run holds and the app scheme serves.
@@ -129,19 +130,19 @@ fn logged_response(
     }
 }
 
-/// Answers a request of the soksak scheme for address from the web view webview on a thread of its own: start builds the
-/// start document of the web view, and respond receives the response.
+/// Answers a request of the soksak scheme for the document path of owner from the web view webview on a thread of its own, with
+/// the page origin of the system: start builds the start document of the web view, and respond receives the response.
 pub(crate) fn answer_start(
-    address: &http::Uri,
+    owner: String,
+    path: String,
     webview: String,
     start: impl FnOnce(&str) -> Result<Vec<u8>, String> + Send + 'static,
     respond: impl FnOnce(http::Response<Vec<u8>>) + Send + 'static,
 ) {
     soksak_host::start::serve_async(
-        PAGE_APP_ORIGIN,
-        // default: a request without a host names no owner, so serve answers it not found.
-        address.host().unwrap_or_default().to_string(),
-        address.path().to_string(),
+        platform::current().page_origin(),
+        owner,
+        path,
         webview,
         start,
         respond,

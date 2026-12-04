@@ -95,6 +95,22 @@ impl Platform for Windows {
         Ok(())
     }
 
+    /// WebView2 has no custom scheme here: wry serves each custom protocol `<scheme>://<host>` at `http://<scheme>.<host>`, as
+    /// Tauri documents for `register_asynchronous_uri_scheme_protocol` on Windows, because Tauri leaves its https form off. The
+    /// main page `tauri://localhost` therefore has the origin `http://tauri.localhost`.
+    fn page_origin(&self) -> &'static str {
+        "http://tauri.localhost"
+    }
+
+    /// WebView2 refuses a cross-origin request of a scheme that is not http or https (`CorsDisabledScheme`), so the page requests a
+    /// document `soksak://<owner>/<path>` at `http://soksak.<owner>.localhost/<path>`: wry serves a custom protocol
+    /// `<scheme>://<rest>` at `http://<scheme>.<rest>`, which Tauri documents as `http://<scheme>.localhost/<path>`, and the owner
+    /// under `localhost` keeps one origin for each owner on a loopback name. wry gives the handler that request as
+    /// `soksak://<owner>.localhost/<path>`.
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_local_host(address)
+    }
+
     /// Windows activates no application at launch: the foreground lock of the system lets a process take the front only while the
     /// user works in it, and the show of each window keeps the front as it is. The launch without activation needs no step, and an
     /// activation that ignores other applications has no counterpart.
@@ -280,3 +296,7 @@ fn watch_process_failures(
             .add_ProcessFailed(&handler, &mut token)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/windows/scheme_test.rs"]
+mod scheme_test;

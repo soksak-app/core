@@ -449,6 +449,16 @@ impl Platform for Darwin {
     /// The run loop of AppKit wakes for each source that any thread adds.
     fn wake_main_context(&self) {}
 
+    /// WebKit loads the page files at the app scheme, so the page has the origin of `app://localhost`.
+    fn page_origin(&self) -> &'static str {
+        crate::PAGE_APP_ORIGIN
+    }
+
+    /// WebKit gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         ns_window_of(window)
     }

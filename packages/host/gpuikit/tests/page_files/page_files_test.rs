@@ -77,11 +77,9 @@ fn the_installed_plugin_list_is_served_at_its_page_path() {
 #[test]
 fn a_start_document_request_is_answered_with_the_document_of_its_web_view() {
     let (sender, receiver) = mpsc::channel();
-    let address: http::Uri = "soksak://core/start.json"
-        .parse()
-        .expect("the start address parses");
     super::answer_start(
-        &address,
+        soksak_host::start::CORE.to_string(),
+        soksak_host::start::START_DOCUMENT_PATH.to_string(),
         "main".to_string(),
         |webview| Ok(format!("{{\"window\":\"{webview}\"}}").into_bytes()),
         move |response| {
@@ -100,4 +98,9 @@ fn a_start_document_request_is_answered_with_the_document_of_its_web_view() {
         String::from_utf8_lossy(response.body())
     );
     assert_eq!(response.body(), b"{\"window\":\"main\"}");
+    assert_eq!(
+        response.headers()["Access-Control-Allow-Origin"],
+        crate::platform::current().page_origin(),
+        "the start document allows the origin that the web view of the system gives the page files"
+    );
 }

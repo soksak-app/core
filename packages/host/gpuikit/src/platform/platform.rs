@@ -26,6 +26,12 @@ pub(crate) trait Platform: Send + Sync {
     fn start_main_context(&self, cx: &mut gpui::App) -> Result<(), String>;
     /// Tells the main loop of the toolkit that the main thread ran host work outside it, which may have added sources to it.
     fn wake_main_context(&self);
+    /// The origin that the web view of the system gives the page files `app://localhost`, which the start documents of the soksak
+    /// scheme allow with CORS (docs/spec/native-host.md#page-start).
+    fn page_origin(&self) -> &'static str;
+    /// The owner and the path of a request of the soksak scheme in the form that the web view of the system gives the handler
+    /// (docs/spec/native-host.md#application-addresses).
+    fn scheme_document(&self, address: &http::Uri) -> (String, String);
     /// The native window of a GPUI window, whose content view holds the web views of the host.
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String>;
     fn title(&self, window: *mut c_void) -> Result<String, String>;

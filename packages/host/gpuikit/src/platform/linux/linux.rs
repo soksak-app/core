@@ -393,6 +393,16 @@ impl Platform for Linux {
         main_context::wake();
     }
 
+    /// WebKitGTK loads the page files at the app scheme, so the page has the origin of `app://localhost`.
+    fn page_origin(&self) -> &'static str {
+        crate::PAGE_APP_ORIGIN
+    }
+
+    /// WebKitGTK gives the handler the address that the page requests, `soksak://<owner>/<path>`.
+    fn scheme_document(&self, address: &http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_host(address)
+    }
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.0 as usize as *mut c_void)
     }

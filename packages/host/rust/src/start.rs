@@ -18,6 +18,34 @@ pub const CORE: &str = "core";
 /// The path through which the main page fetches the start document.
 pub const START_DOCUMENT_PATH: &str = "/start.json";
 
+/// The end of the host of a request whose host names the owner under `localhost`, `soksak://<owner>.localhost/<path>`.
+pub const LOCAL_HOST_SUFFIX: &str = ".localhost";
+
+/// The owner and the path of a request whose address names the owner as its host, `soksak://<owner>/<path>`
+/// (docs/spec/native-host.md#application-addresses). A request without a host names no owner, so serve answers it not found.
+pub fn owner_in_host(address: &http::Uri) -> (String, String) {
+    let owner = match address.host() {
+        Some(host) => host.to_string(),
+        None => String::new(),
+    };
+    (owner, address.path().to_string())
+}
+
+/// The owner and the path of a request whose host names the owner under `localhost`, `soksak://<owner>.localhost/<path>`: the
+/// form of the requests of a web view that reaches the scheme at `http://soksak.<owner>.localhost/<path>`
+/// (docs/spec/native-host.md#application-addresses). A request whose host does not end with `.localhost` names no owner, so serve
+/// answers it not found.
+pub fn owner_in_local_host(address: &http::Uri) -> (String, String) {
+    let owner = match address
+        .host()
+        .and_then(|host| host.strip_suffix(LOCAL_HOST_SUFFIX))
+    {
+        Some(owner) => owner.to_string(),
+        None => String::new(),
+    };
+    (owner, address.path().to_string())
+}
+
 /// The error when the requesting webview is not the main webview of any window.
 pub const NO_WINDOW: &str = "the start document request names no window";
 

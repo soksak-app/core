@@ -29,8 +29,10 @@ pub fn prepare_window<'a>(
     platform::current().prepare_window(builder)
 }
 
-/// The origin of the main page, which the start document answers with CORS.
-pub const PAGE_ORIGIN: &str = "tauri://localhost";
+/// The origin of the main page in the web view of the system, which the start document answers with CORS.
+pub fn page_origin() -> &'static str {
+    platform::current().page_origin()
+}
 
 /// The frontend of the context while run replaces it: no page file.
 struct NoAssets;
@@ -252,11 +254,11 @@ pub fn run(mut context: tauri::Context<tauri::Wry>, _background: &'static str) {
             soksak_host::start::SCHEME,
             move |context, request, responder| {
                 let app = scheme_app.clone();
+                let (owner, path) = platform::current().scheme_document(request.uri());
                 soksak_host::start::serve_async(
-                    PAGE_ORIGIN,
-                    // default: a request without a host names no owner, so serve answers it not found.
-                    request.uri().host().unwrap_or_default().to_string(),
-                    request.uri().path().to_string(),
+                    page_origin(),
+                    owner,
+                    path,
                     context.webview_label().to_string(),
                     move |webview| soksak_host::start::start_page(&app, webview),
                     move |response| responder.respond(response),

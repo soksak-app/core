@@ -97,3 +97,65 @@ fn start_document_is_served_at_the_core_owner_of_soksak() {
     assert_eq!(response.body(), b"soksak://probe/start.json not found\n");
     assert!(started.is_empty());
 }
+
+/// The owner and the path of an address that names the owner as its host, `soksak://<owner>/<path>`
+/// (docs/spec/native-host.md#application-addresses).
+#[test]
+fn an_address_with_the_owner_as_its_host_names_that_owner_and_path() {
+    let address = |text: &str| text.parse::<http::Uri>().expect("the address parses");
+    assert_eq!(
+        start::owner_in_host(&address("soksak://core/start.json")),
+        ("core".to_string(), "/start.json".to_string())
+    );
+    assert_eq!(
+        start::owner_in_host(&address("soksak://probe/ui/page.html")),
+        ("probe".to_string(), "/ui/page.html".to_string())
+    );
+}
+
+/// A web view that reaches the scheme at `http://soksak.<owner>.localhost/<path>` asks for `soksak://<owner>.localhost/<path>`,
+/// whose host names the owner under `localhost`; a host that does not end with `.localhost` names no owner
+/// (docs/spec/native-host.md#application-addresses).
+#[test]
+fn an_address_under_localhost_names_the_owner_in_its_host() {
+    let address = |text: &str| text.parse::<http::Uri>().expect("the address parses");
+    assert_eq!(
+        start::owner_in_local_host(&address("soksak://core.localhost/start.json")),
+        ("core".to_string(), "/start.json".to_string())
+    );
+    assert_eq!(
+        start::owner_in_local_host(&address("soksak://probe.localhost/ui/page.html")),
+        ("probe".to_string(), "/ui/page.html".to_string())
+    );
+    assert_eq!(
+        start::owner_in_local_host(&address("soksak://core/start.json")),
+        (String::new(), "/start.json".to_string())
+    );
+    assert_eq!(
+        start::owner_in_local_host(&address("soksak://localhost/core/start.json")),
+        (String::new(), "/core/start.json".to_string())
+    );
+}
+
+/// The start document request in the form under localhost starts the page and answers the document, as the request that names
+/// the owner as its host does (docs/spec/native-host.md#page-start).
+#[test]
+fn a_start_document_request_under_localhost_starts_the_requesting_webview() {
+    let (owner, path) = start::owner_in_local_host(
+        &"soksak://core.localhost/start.json"
+            .parse::<http::Uri>()
+            .expect("the address parses"),
+    );
+    let mut started = vec![];
+    let mut start = |webview: &str| {
+        started.push(webview.to_string());
+        Ok(b"{}".to_vec())
+    };
+    let response = start::serve(PAGE_ORIGIN, &owner, &path, "main", &mut start);
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["Access-Control-Allow-Origin"],
+        PAGE_ORIGIN
+    );
+    assert_eq!(started, vec!["main".to_string()]);
+}

@@ -249,8 +249,10 @@ pub(crate) fn with_schemes(builder: WebViewBuilder<'_>, app: AppHandle) -> WebVi
     builder
         .with_asynchronous_custom_protocol("soksak".into(), move |id, request, responder| {
             let app = app.clone();
+            let (owner, path) = crate::platform::current().scheme_document(request.uri());
             crate::answer_start(
-                request.uri(),
+                owner,
+                path,
                 id.to_string(),
                 move |webview| soksak_host::start::start_page(&app, webview),
                 move |response| {

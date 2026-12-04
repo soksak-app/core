@@ -291,6 +291,21 @@ impl Platform for Windows {
     /// The message loop of GPUI dispatches the messages of WebView2, so host work outside it leaves nothing to wake.
     fn wake_main_context(&self) {}
 
+    /// WebView2 has no custom scheme here: wry serves each custom protocol `<scheme>://<host>` at `http://<scheme>.<host>`, because
+    /// the adapter leaves its https form off, so the page files `app://localhost` have the origin `http://app.localhost`.
+    fn page_origin(&self) -> &'static str {
+        "http://app.localhost"
+    }
+
+    /// WebView2 refuses a cross-origin request of a scheme that is not http or https (`CorsDisabledScheme`), so the page requests a
+    /// document `soksak://<owner>/<path>` at `http://soksak.<owner>.localhost/<path>`: wry serves a custom protocol
+    /// `<scheme>://<rest>` at `http://<scheme>.<rest>`, which Tauri documents as `http://<scheme>.localhost/<path>`, and the owner
+    /// under `localhost` keeps one origin for each owner on a loopback name. wry gives the handler that request as
+    /// `soksak://<owner>.localhost/<path>`.
+    fn scheme_document(&self, address: &http::Uri) -> (String, String) {
+        soksak_host::start::owner_in_local_host(address)
+    }
+
     fn native_window(&self, window: &gpui::Window) -> Result<*mut c_void, String> {
         parent_window(window).map(|parent| parent.window())
     }
@@ -476,3 +491,7 @@ impl Platform for Windows {
         panels::save_file(window, name, directory)
     }
 }
+
+#[cfg(test)]
+#[path = "../../../tests/platform/windows/scheme_test.rs"]
+mod scheme_test;

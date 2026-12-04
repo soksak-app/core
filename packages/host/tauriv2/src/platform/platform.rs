@@ -38,6 +38,12 @@ pub(crate) trait Platform: Send + Sync {
     fn select_display_backend(&self) -> Result<(), String>;
     /// Checks the display that the framework opened, after it initialized the toolkit (docs/spec/hosts.md#x11-display).
     fn check_display(&self) -> Result<(), String>;
+    /// The origin that the web view of the system gives the main page `tauri://localhost`, which the start document allows with
+    /// CORS (docs/spec/native-host.md#page-start).
+    fn page_origin(&self) -> &'static str;
+    /// The owner and the path of a request of the soksak scheme in the form that the web view of the system gives the handler
+    /// (docs/spec/native-host.md#application-addresses).
+    fn scheme_document(&self, address: &tauri::http::Uri) -> (String, String);
     /// Activates the application at launch, ignoring other applications when ignore_other_apps is true.
     fn launch_activation(
         &self,

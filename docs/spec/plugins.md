@@ -455,7 +455,7 @@ A section, a sidebar link or a tab whose plugin is not loaded cannot be drawn. T
 | --- | --- |
 | `/` | `files` of `@soksak/workbench` |
 | `/modules/<package>/` | `files` of `soksak` and `@soksak/plugin-api` |
-| `/runtime/` | The application's `runtime` directory |
+| `/runtime/` | The application's `runtime` directory without its `platform` folder, and the files of `platform/<os>/` of that folder for the system that stages, which is the system that builds and runs the application; a `platform` folder without the folder of that system, and a file of that folder whose path the `runtime` directory also holds, fail the staging |
 | `/environment.json` | The application's `environment.json` |
 | `/core-root.json` | The core targets of the view import map, computed by `viewCoreTargets` of `@soksak/plugin-api` from the staged files of `soksak` and `@soksak/plugin-api`; the hosts read it as the list of core targets ([core root](plugin-processes.md)) |
 | `/view-imports.json` | The view import map: the JSON text of `VIEW_IMPORTS` of `@soksak/plugin-api`. Each host reads it at start and sets it on the native view handler, which inserts it into each view page ([plugin processes](plugin-processes.md), rule 4) |
@@ -472,7 +472,7 @@ The `@soksak/plugin-api` package also publishes the view test host. `openView` o
 
 The debug staging targets `copy-frontend-wailsv3`, `copy-frontend-tauriv2` and `copy-frontend-mygo` add `--diagnostics`; release builds contain no page diagnostic code, and a release build does not read the [diagnostic declarations](#diagnostic-declarations) that a plugin release holds. `make check-release` fails when a staged release frontend contains `/transcript.js` or a page diagnostic module.
 
-Staging fails when `index.html` or `overlay.html` references a script, a style or a module import that the staged frontend does not hold, and it names each reference. Two kinds of reference are outside this check: a document of `STAGED.served`, which a host creates for each request, and an import of a module in the runtime directory, which staging copies whole and whose modules import what their framework or host serves.
+Staging fails when `index.html` or `overlay.html` references a script, a style or a module import that the staged frontend does not hold, and it names each reference. Two kinds of reference are outside this check: a document of `STAGED.served`, which a host creates for each request, and an import of a module in the runtime directory, which staging copies with the modules of its system and whose modules import what their framework or host serves.
 
 Every workbench page declares one import map equal to `PAGE_IMPORTS`: `soksak`, `@soksak/plugin-api`, `@soksak/plugin-api/page`, `@soksak/plugin-api/screen-hash` (the [screen hash](replay.md#screen-hash) of a screen message), `@soksak/runtime`, `@soksak/shared/` and `@soksak/workbench/`. A view page holds no import map of its own; the host inserts `VIEW_IMPORTS` into it ([plugin processes](plugin-processes.md), rule 4).
 

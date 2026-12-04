@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { PAGE_IMPORTS, VIEW_IMPORTS, VIEW_IMPORTS_FILE, importSpecifiers, pageImports, viewImports } from "@soksak/plugin-api";
 import { STAGED, missingPageReferences, pageReferences } from "../staged.js";
+import { system } from "../platform/platform.js";
 
 const STAGE = fileURLToPath(new URL("../copy-frontend.mjs", import.meta.url));
 const OBSERVE = fileURLToPath(new URL("../observe.js", import.meta.url));
@@ -290,6 +291,42 @@ test("staging leaves the imports of the application runtime to its host", (t) =>
   const app = fixtureApp(t);
   cpSync(fileURLToPath(new URL("fixtures/stage-app-wails-runtime/", import.meta.url)), app, { recursive: true });
   assert.match(stage(app), /staged the workbench/);
+});
+
+/** An application fixture whose runtime holds its start module only under platform/<os>/, one module for each system. */
+function platformRuntimeApp(t) {
+  const app = fixtureApp(t);
+  rmSync(join(app, "runtime/start.js"));
+  for (const name of ["darwin", "linux", "windows"]) {
+    mkdirSync(join(app, "runtime/platform", name), { recursive: true });
+    writeFileSync(join(app, "runtime/platform", name, "start.js"), `export default { window: "${name}" };\n`);
+  }
+  return app;
+}
+
+test("staging takes the modules of the staging system from the platform folder of the runtime", (t) => {
+  const app = platformRuntimeApp(t);
+  stage(app);
+  assert.equal(readFileSync(join(app, "out/runtime/start.js"), "utf8"),
+    readFileSync(join(app, "runtime/platform", system, "start.js"), "utf8"));
+  assert.equal(existsSync(join(app, "out/runtime/index.js")), true, "the files outside the platform folder are staged");
+  assert.equal(existsSync(join(app, "out/runtime/platform")), false, "the platform folder is not staged");
+});
+
+test("staging refuses a runtime whose platform folder has no folder of the staging system", (t) => {
+  const app = platformRuntimeApp(t);
+  rmSync(join(app, "runtime/platform", system), { recursive: true });
+  const run = spawnSync(process.execPath, [STAGE, "out"], { cwd: app, encoding: "utf8" });
+  assert.notEqual(run.status, 0, "staging succeeded without the folder of the system");
+  assert.match(run.stderr, new RegExp(`has no folder for ${system}`));
+});
+
+test("staging refuses a module of the system folder whose path the runtime also holds", (t) => {
+  const app = platformRuntimeApp(t);
+  writeFileSync(join(app, "runtime/start.js"), "export default {};\n");
+  const run = spawnSync(process.execPath, [STAGE, "out"], { cwd: app, encoding: "utf8" });
+  assert.notEqual(run.status, 0, "staging succeeded with two sources of runtime/start.js");
+  assert.match(run.stderr, /are both staged at runtime[\\/]start\.js/);
 });
 
 /** A copy of the workbench package whose files leave out one file that a page reaches. */
