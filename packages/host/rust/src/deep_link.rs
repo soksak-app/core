@@ -11,7 +11,7 @@ use crate::endpoint::{self, Service};
 use crate::exposure::Host;
 
 /// The URL scheme of deep links.
-const SCHEME: &str = "soksak";
+pub const SCHEME: &str = "soksak";
 
 /// The maximum number of characters of a deep link URL.
 const MAX_LENGTH: usize = 8192;

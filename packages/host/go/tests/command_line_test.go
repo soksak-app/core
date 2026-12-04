@@ -51,3 +51,34 @@ func TestApplicationArgumentsAreDeclaredOnly(t *testing.T) {
 		}
 	}
 }
+
+// contract: host.arguments.deep-link-address
+func TestAnAddressOfTheDeepLinkSchemeIsTheDeepLinkOfTheStart(t *testing.T) {
+	for _, c := range []struct {
+		args []string
+		link string
+	}{
+		{[]string{"soksak://core/open?path=a"}, "soksak://core/open?path=a"},
+		{[]string{"--config-dir", "/tmp/a", "SokSak://core/open"}, "SokSak://core/open"},
+	} {
+		options, err := host.ParseArguments(c.args)
+		if err != nil || options.DeepLink != c.link {
+			t.Fatalf("%v: %+v %v", c.args, options, err)
+		}
+	}
+	if options, err := host.ParseArguments(nil); err != nil || options.DeepLink != "" {
+		t.Fatalf("no arguments: %+v %v", options, err)
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"soksak://core/a", "soksak://core/b"}, "the deep link is given twice"},
+		{[]string{"soksak"}, "unknown argument soksak"},
+		{[]string{"https://core/a"}, "unknown argument https://core/a"},
+	} {
+		if _, err := host.ParseArguments(c.args); err == nil || err.Error() != c.want {
+			t.Fatalf("%v: %v, want %q", c.args, err, c.want)
+		}
+	}
+}

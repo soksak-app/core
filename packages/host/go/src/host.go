@@ -33,6 +33,8 @@ type Options struct {
 	// ConfigDir is the configuration directory. When empty, it uses the identifier directory of this build under the user configuration directory
 	// (docs/spec/projects.md#persistence).
 	ConfigDir string
+	// DeepLink is the address of the deep link scheme with which Windows starts the program that is registered for the scheme.
+	DeepLink string
 	// RegistryCA is --registry-ca of a diagnostic build. It is the PEM file of the certificate authority that the registry download trusts.
 	RegistryCA string
 	// SystemNotifications is --system-notifications of a diagnostic build. Its one value, off, turns the system notifications off.

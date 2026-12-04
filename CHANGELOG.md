@@ -9,6 +9,7 @@
 - F1798-90-2-4: On Windows the Go and Rust hosts turn the maximize and minimize transitions of the desktop window manager off for each window before its first show.
 - F1798-90-2-13: The Go and Rust hosts store the core root resolver and the view import map on Windows, so their start passes both operations.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.
+- F1798-90-1-7: The application arguments of the Go and Rust hosts accept one address of the deep link scheme, which Windows gives when it starts the program of the scheme. On Windows the GPUI adapter registers the scheme for the current user, delivers the address of its start to the host, and a later start delivers its address to the running process through a message-only window and ends.
 - F1798-151: The window check of `sok-test-app` runs the Linux application from its gzip tar release and reads the footprint, its peak and the runnable time of a Linux process from procfs.
 - F1798-135: On Linux both hosts present a leased image frame by holding the memfd of the sidecar and report each frame they stop holding.
 - F1798-134: The application update stages, checks and applies a Linux application folder, released as a gzip tar, in both languages.

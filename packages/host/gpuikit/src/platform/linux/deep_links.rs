@@ -1,8 +1,8 @@
 //! The deep links of the Linux implementation. A desktop opens an address of a URL scheme with the application that the
 //! desktop entry of the scheme names. With `DBusActivatable=true` in that entry, the desktop calls the method `Open` of the
 //! interface `org.freedesktop.Application` on the session bus under the application identifier, which starts the
-//! application through its D-Bus service file when it does not run (Desktop Entry Specification, D-Bus Activation). The
-//! application arguments accept no address (docs/spec/hosts.md#application-arguments), so the host receives every link through
+//! application through its D-Bus service file when it does not run (Desktop Entry Specification, D-Bus Activation), and passes
+//! no address as an argument, so the host receives every link through
 //! the D-Bus call, the link that starts the application and every link that arrives while it runs.
 //!
 //! `GApplication` of GIO implements `org.freedesktop.Application`: with `G_APPLICATION_HANDLES_OPEN` it answers `Open` with
