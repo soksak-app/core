@@ -6861,7 +6861,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F894",
-    implementation: [{ file: "packages/soksak/src/soksak.ts", symbol: "  arrange(mode: 'even'): boolean {" }],
+    implementation: [{ file: "packages/soksak/src/soksak.ts", symbol: "  arrange(mode: 'even', init: { id?: string } = {}): boolean {" }],
     tests: [
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement gives every cell the same drawn size" },
       { file: "packages/soksak/test/even.test.mjs", id: "the even arrangement places the cards in their current order, row by row" },

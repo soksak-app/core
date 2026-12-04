@@ -1258,7 +1258,9 @@ func (t *GroupTree) Move(id string, target Target, side string) error {
 // adds (docs/spec/groups.md#card-commands-on-a-group-card).
 func (t *GroupTree) balance(arrange bool) error {
 	if len(t.roots) == 0 && arrange {
-		arranged, err := t.grid.Arrange("even")
+		// The empty card takes the card id after the stored lastCard, so an ended id is not issued again.
+		next := "card-" + strconv.Itoa(t.last+1)
+		arranged, err := t.grid.Arrange("even", ArrangeInit{ID: &next})
 		if err != nil {
 			return err
 		}

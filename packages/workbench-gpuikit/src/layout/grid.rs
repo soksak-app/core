@@ -1458,11 +1458,18 @@ impl Grid {
     }
 
     /// Replaces the arrangement with an equal grid of the cards in reading order
-    /// ([even arrangement](../../../../packages/soksak/docs/layout.md#even-arrangement)). Returns false and changes
-    /// nothing when no grid keeps every cell at least the minimum.
-    pub fn arrange(&mut self, mode: &Value) -> Result<bool, String> {
+    /// ([even arrangement](../../../../packages/soksak/docs/layout.md#even-arrangement)). The empty card that it adds
+    /// takes the `id` of `init`, which no card of the layout holds, or an id that the grid issues. Returns false and
+    /// changes nothing when no grid keeps every cell at least the minimum.
+    pub fn arrange(&mut self, mode: &Value, init: &Value) -> Result<bool, String> {
         if mode.as_str() != Some("even") {
             return Err(format!("unknown arrangement \"{}\"", plain_text(mode)));
+        }
+        let wanted = init.get("id").and_then(Value::as_str);
+        if let Some(wanted) = wanted
+            && self.taken(wanted)
+        {
+            return Err(format!("card {wanted} is a member of the layout"));
         }
         let n = self.list.len();
         if n == 0 {
@@ -1522,7 +1529,10 @@ impl Grid {
             })
             .collect();
         for _ in 0..empty {
-            let id = self.next_id();
+            let id = match wanted {
+                Some(wanted) => wanted.to_string(),
+                None => self.next_id(),
+            };
             cards.push(Node::Card(Card {
                 id,
                 data: None,

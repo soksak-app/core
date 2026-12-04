@@ -339,10 +339,13 @@ export declare class Soksak {
      * The grid has `rows * columns` equal to the card count `n` or `n + 1`; one
      * empty card is added when `n + 1` is chosen. Among the grids whose cells are at
      * least the minimum on both axes, the one whose cell is closest to square is taken,
-     * and a tie goes to the grid without an empty card. Returns false, and changes
-     * nothing, when no grid keeps every cell at least the minimum.
+     * and a tie goes to the grid without an empty card. The empty card takes `init.id`,
+     * which no card of the layout holds, or an id that the plane issues. Returns false,
+     * and changes nothing, when no grid keeps every cell at least the minimum.
      */
-    arrange(mode: 'even'): boolean;
+    arrange(mode: 'even', init?: {
+        id?: string;
+    }): boolean;
     /**
      * ADD (packages/soksak/docs/layout.md#add-and-remove): adds `node`, a new card
      * `{card, data?}` or what `withdraw` returned, beside `target` toward `side`

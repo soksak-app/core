@@ -434,6 +434,11 @@
   {"call":"arrange","args":["even"],"returns":true},
   {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b","fixed":false}},{"share":0.5,"node":{"card":"card-1","fixed":false}}]}}]}}}
  ]},
+ {"name":"arrange even names the empty card that it adds with the id of its init, and refuses the id of a card of the layout","options":{"width":1000,"height":600,"gap":10,"minWidth":40,"minHeight":40},"state":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"card":"a"}},{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b"}},{"share":0.5,"node":{"card":"c"}}]}}]}},"steps":[
+  {"call":"arrange","args":["even",{"id":"b"}],"throws":"card b is a member of the layout"},
+  {"call":"arrange","args":["even",{"id":"card-8"}],"returns":true},
+  {"call":"toJSON","returns":{"root":{"cut":"x","kids":[{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"a","fixed":false}},{"share":0.5,"node":{"card":"c","fixed":false}}]}},{"share":0.5,"node":{"cut":"y","kids":[{"share":0.5,"node":{"card":"b","fixed":false}},{"share":0.5,"node":{"card":"card-8","fixed":false}}]}}]}}}
+ ]},
  {"name":"arrange even gives every cell the same drawn size with the border insets in the line spacing","options":{"width":1500,"height":400,"gap":10,"minWidth":40,"minHeight":40},"state":{"root":{"cut":"x","kids":[{"share":0.2,"node":{"card":"a"}},{"share":0.2,"node":{"card":"b"}},{"share":0.19999999999999996,"node":{"card":"c"}},{"share":0.20000000000000007,"node":{"card":"d"}},{"share":0.19999999999999996,"node":{"card":"e"}}]}},"steps":[
   {"call":"arrange","args":["even"],"returns":true},
   {"call":"lines","args":["x"],"returns":[0,0.198,0.3993333333333333,0.6006666666666667,0.802,1]},

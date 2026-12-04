@@ -373,8 +373,10 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		return left, true, err
 	case "arrange":
 		var mode string
+		var init layout.ArrangeInit
 		arg(t, s, 0, &mode)
-		arranged, err := g.Arrange(mode)
+		arg(t, s, 1, &init)
+		arranged, err := g.Arrange(mode, init)
 		return arranged, true, err
 	case "canSplit":
 		arg(t, s, 0, &id)

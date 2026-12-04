@@ -929,7 +929,9 @@ impl GroupTree {
         let grouped = self.cards().iter().any(|id| self.is_group(id));
         self.attempt(|tree| {
             if arrange && !grouped {
-                if !tree.grid.arrange(&json!("even"))? {
+                // The empty card takes the card id after the stored lastCard, so an ended id is not issued again.
+                let next = format!("card-{}", tree.last + 1);
+                if !tree.grid.arrange(&json!("even"), &json!({"id": next}))? {
                     return Err(
                         "the layout cannot balance: no equal grid keeps every card at its minimum size".into(),
                     );
