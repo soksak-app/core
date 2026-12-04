@@ -1,6 +1,9 @@
 //! The frame of a component test: a window of the GPUI test platform whose root element draws the elements that a test builds,
 //! and the element tree that the binder holds after that frame ([gpuikit decisions](../../../../docs/spec/hosts.md#gpuikit-decisions)).
 
+// Each test binary that includes the frame uses a part of it.
+#![allow(dead_code)]
+
 use std::rc::Rc;
 
 use gpui_kit::{
