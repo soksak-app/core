@@ -1805,3 +1805,372 @@ fn an_account_list_draws_its_accounts_and_the_form_of_a_new_account() {
         ]
     );
 }
+
+use gpui_kit::Pixels as Points;
+use soksak_workbench_gpuikit::components_controls::{
+    Button, Chip, Choice, Segmented, Select, Toggle,
+};
+
+/// SheetDrawn is the sheet page of the components of this test: the element tree and the texts of the frame.
+struct SheetDrawn {
+    tree: Vec<Recorded>,
+    texts: Vec<test_support::TextSnapshot>,
+}
+
+impl SheetDrawn {
+    /// nth is the bounds of the element index of the elements of the name name, in the order of the tree.
+    fn nth(&self, name: &str, index: usize) -> Bounds<Points> {
+        self.tree
+            .iter()
+            .filter(|element| element.name == name)
+            .nth(index)
+            .and_then(|element| element.bounds)
+            .unwrap_or_else(|| panic!("no element {index} of {name} in the layout"))
+    }
+
+    /// text is the bounds of the text text.
+    fn text(&self, text: &str) -> Bounds<Points> {
+        self::text(&self.texts, text).bounds()
+    }
+}
+
+/// sheet_drawn draws the components of the sheet that this crate draws without the state of a window: the Buttons of both sizes and
+/// their icon forms, the Toggle, the Segmented, the Select, a Chip, an Order and a Status with its action, one under another at the
+/// window of the sheet condition.
+fn sheet_drawn() -> SheetDrawn {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let button =
+            |label: &str| Button::new(binder, "core.settings-tab.button", label.to_string(), look);
+        let choice = |value: &str| Choice {
+            value: value.to_string().into(),
+            text: value.to_string().into(),
+            icon: None,
+        };
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .w(px(600.))
+            .child(button("버튼"))
+            .child(button("작은 버튼").small())
+            .child(button("추가").icon("settings-plus").icon_only())
+            .child(
+                button("작은 추가")
+                    .small()
+                    .icon("settings-plus")
+                    .icon_only(),
+            )
+            .child(Toggle::new(
+                binder,
+                "core.settings-tab.set",
+                "토글",
+                true,
+                look,
+            ))
+            .child(Segmented::new(
+                binder,
+                "core.settings-tab.segmented",
+                "core.settings-tab.layout",
+                vec![choice("turn"), choice("parallel")],
+                "turn",
+                look,
+            ))
+            .child(Select::new(
+                binder,
+                "core.settings-tab.choice",
+                vec![SelectOption {
+                    value: "open".into(),
+                    text: "열기".into(),
+                    hint: None,
+                }],
+                "open",
+                look,
+            ))
+            .child(Chip::new(
+                binder,
+                "core.settings-tab.value-chip",
+                "DOM",
+                look,
+            ))
+            .child(
+                div()
+                    .w(px(600.))
+                    .child(order(binder, &look, "order", sides(&log))),
+            )
+            .child(div().w(px(600.)).child(status(
+                binder,
+                &look,
+                vec![StatusLine {
+                    state: "설치됨".into(),
+                    tone: Tone::Ok,
+                    label: "스킬".into(),
+                    path: "~/.claude/skills/soksak/SKILL.md".into(),
+                    action: Some(("고치기".into(), counter(&log, "fix"))),
+                }],
+            )))
+            .into_any_element()
+    });
+    SheetDrawn { tree, texts }
+}
+
+/// SheetReader reads one measure of the sheet from the drawn page.
+type SheetReader = fn(&SheetDrawn) -> f32;
+
+/// sheet_readers are the readers of the measures that the bounds of the drawn sheet hold, by component and measure name. A border of
+/// a box sits between its edge and its padding.
+fn sheet_readers() -> Vec<(&'static str, SheetReader)> {
+    fn border() -> f32 {
+        look().palette.bw.into()
+    }
+    vec![
+        ("Button height", |d| {
+            d.nth("core.settings-tab.button", 0).size.height.into()
+        }),
+        ("Button height.sm", |d| {
+            d.nth("core.settings-tab.button", 1).size.height.into()
+        }),
+        ("Button icon-width", |d| {
+            d.nth("core.settings-tab.button", 2).size.width.into()
+        }),
+        ("Button icon-width.sm", |d| {
+            d.nth("core.settings-tab.button", 3).size.width.into()
+        }),
+        ("Toggle width", |d| {
+            d.nth("core.settings-tab.set", 0).size.width.into()
+        }),
+        ("Toggle height", |d| {
+            d.nth("core.settings-tab.set", 0).size.height.into()
+        }),
+        ("Segmented height", |d| {
+            d.nth("core.settings-tab.segmented", 0).size.height.into()
+        }),
+        ("Segmented padding", |d| {
+            let (box_, first) = (
+                d.nth("core.settings-tab.segmented", 0),
+                d.nth("core.settings-tab.layout", 0),
+            );
+            f32::from(first.origin.x - box_.origin.x) - border()
+        }),
+        ("Segmented gap", |d| {
+            let (first, second) = (
+                d.nth("core.settings-tab.layout", 0),
+                d.nth("core.settings-tab.layout", 1),
+            );
+            (second.origin.x - first.origin.x - first.size.width).into()
+        }),
+        ("Select height", |d| {
+            d.nth("core.settings-tab.choice", 0).size.height.into()
+        }),
+        ("Chip height", |d| {
+            d.nth("core.settings-tab.value-chip", 0).size.height.into()
+        }),
+        ("Badge height", |d| {
+            d.nth("core.settings-tab.badge", 0).size.height.into()
+        }),
+        ("Order row-height", |d| {
+            let (first, second) = (
+                d.nth("core.settings-tab.order", 1),
+                d.nth("core.settings-tab.order", 3),
+            );
+            (second.origin.y - first.origin.y).into()
+        }),
+        ("Order row-padding-left", |d| {
+            f32::from(d.text("1").origin.x) - border()
+        }),
+        ("Order row-padding-right", |d| {
+            let down = d.nth("core.settings-tab.order", 1);
+            600. - f32::from(down.origin.x + down.size.width) - border()
+        }),
+        ("Order row-gap", |d| {
+            let (number, label) = (d.text("1"), d.text("왼쪽"));
+            (label.origin.x - number.origin.x - number.size.width).into()
+        }),
+        ("Order number-width", |d| d.text("1").size.width.into()),
+        ("Status padding-x", |d| {
+            let (row, badge) = (
+                d.nth("core.settings-tab.status-row", 0),
+                d.nth("core.settings-tab.badge", 0),
+            );
+            (badge.origin.x - row.origin.x).into()
+        }),
+        ("Status padding-y", |d| {
+            let row = d.nth("core.settings-tab.status-row", 0);
+            (d.text("스킬").origin.y - row.origin.y).into()
+        }),
+        ("Status gap", |d| {
+            let (label, action) = (d.text("스킬"), d.nth("core.settings-tab.button", 4));
+            (action.origin.x - label.origin.x - label.size.width).into()
+        }),
+        ("Status column-1", |d| {
+            let (label, action, badge) = (
+                d.text("스킬"),
+                d.nth("core.settings-tab.button", 4),
+                d.nth("core.settings-tab.badge", 0),
+            );
+            let gap = action.origin.x - label.origin.x - label.size.width;
+            (label.origin.x - gap - badge.origin.x).into()
+        }),
+    ]
+}
+
+/// The reasons for which the bounds of the drawn sheet do not hold a measure.
+const UNREAD_FONT: &str =
+    "the element tree holds no font size; the text sizes of the component are its declared tokens";
+const UNREAD_RADIUS: &str = "the element tree holds no corner radius";
+const UNREAD_BORDER: &str = "the element tree holds no border width";
+const UNREAD_OPACITY: &str =
+    "the element tree holds no opacity, and the sheet page shows no disabled or missing state";
+const UNREAD_PAINTER: &str =
+    "the component draws the part inside its element without an element of its own";
+const UNREAD_INPUT: &str = "the control needs an input state of a window, which this sheet page draws without; components_controls_test draws it";
+const UNREAD_DEMO: &str = "no part of a component: the wrapper width of a demonstration row, or the Gecko range thumb, which no host draws";
+const UNREAD_THEME: &str = "no component of the gpuikit component set draws the theme picker yet";
+const UNREAD_STATE: &str = "a part that the sheet page does not show";
+
+/// sheet_unread are the measures that the bounds of the drawn sheet do not hold, with the reason.
+fn sheet_unread() -> Vec<(String, &'static str)> {
+    let mut unread: Vec<(String, &'static str)> = [
+        ("Button padding-x", UNREAD_PAINTER),
+        ("Button padding-x.sm", UNREAD_PAINTER),
+        ("Button font-size", UNREAD_FONT),
+        ("Button font-size.sm", UNREAD_FONT),
+        ("Button radius", UNREAD_RADIUS),
+        ("Button border-width", UNREAD_BORDER),
+        ("Button disabled-opacity", UNREAD_OPACITY),
+        ("Toggle radius", UNREAD_RADIUS),
+        ("Toggle knob-size", UNREAD_PAINTER),
+        ("Toggle knob-inset", UNREAD_PAINTER),
+        ("Toggle knob-travel", UNREAD_PAINTER),
+        ("Toggle disabled-opacity", UNREAD_OPACITY),
+        ("Segmented radius", UNREAD_RADIUS),
+        ("Segmented border-width", UNREAD_BORDER),
+        ("Segmented option-padding-x", UNREAD_PAINTER),
+        ("Segmented option-radius", UNREAD_RADIUS),
+        ("Segmented option-font-size", UNREAD_FONT),
+        ("Segmented disabled-opacity", UNREAD_OPACITY),
+        ("Select padding-left", UNREAD_PAINTER),
+        ("Select padding-right", UNREAD_PAINTER),
+        ("Select gap", UNREAD_PAINTER),
+        ("Select radius", UNREAD_RADIUS),
+        ("Select border-width", UNREAD_BORDER),
+        ("Select font-size", UNREAD_FONT),
+        ("Select disabled-opacity", UNREAD_OPACITY),
+        ("Select design-width", UNREAD_DEMO),
+        ("Select design-width.disabled", UNREAD_DEMO),
+        ("Slider thumb-size.moz", UNREAD_DEMO),
+        ("Badge padding-x", UNREAD_PAINTER),
+        ("Badge gap", UNREAD_STATE),
+        ("Badge radius", UNREAD_RADIUS),
+        ("Badge font-size", UNREAD_FONT),
+        ("Chip padding-x", UNREAD_PAINTER),
+        ("Chip padding-right.removable", UNREAD_STATE),
+        ("Chip gap", UNREAD_STATE),
+        ("Chip radius", UNREAD_RADIUS),
+        ("Chip border-width", UNREAD_BORDER),
+        ("Chip font-size", UNREAD_FONT),
+        ("Chip badge-height", UNREAD_STATE),
+        ("Chip badge-font-size", UNREAD_STATE),
+        ("Chip remove-button", UNREAD_STATE),
+        ("Chip miss-opacity", UNREAD_OPACITY),
+        ("Order row-font-size", UNREAD_FONT),
+        ("Order list-radius", UNREAD_RADIUS),
+        ("Order list-border-width", UNREAD_BORDER),
+        ("Order design-width", UNREAD_DEMO),
+        ("Status list-radius", UNREAD_RADIUS),
+        ("Status label-font-size", UNREAD_FONT),
+        ("Status path-font-size", UNREAD_FONT),
+    ]
+    .into_iter()
+    .map(|(name, reason)| (name.to_string(), reason))
+    .collect();
+    let sheet = read("docs/spec/cases/form-components-sheet.json");
+    for component in sheet["components"].as_array().expect("components") {
+        let name = component["name"].as_str().expect("a name");
+        let reason = match name {
+            "Text" | "Number" | "Search" => UNREAD_INPUT,
+            "Slider" => UNREAD_INPUT,
+            "Theme" => UNREAD_THEME,
+            _ => continue,
+        };
+        for measure in component["measures"].as_array().expect("measures") {
+            let measure = measure["name"].as_str().expect("a measure name");
+            let full = format!("{name} {measure}");
+            if !unread.iter().any(|(named, _)| *named == full) {
+                unread.push((full, reason));
+            }
+        }
+    }
+    unread
+}
+
+/// sheet_measures are the name, the value and the source of each measure of the design sheet.
+fn sheet_measures() -> Vec<(String, f32, String)> {
+    let sheet = read("docs/spec/cases/form-components-sheet.json");
+    let mut measures = Vec::new();
+    for component in sheet["components"].as_array().expect("components") {
+        let name = component["name"].as_str().expect("a name");
+        for measure in component["measures"].as_array().expect("measures") {
+            measures.push((
+                format!(
+                    "{name} {}",
+                    measure["name"].as_str().expect("a measure name")
+                ),
+                measure["value"].as_f64().expect("a value") as f32,
+                measure["source"].as_str().expect("a source").to_string(),
+            ));
+        }
+    }
+    measures
+}
+
+/// Every measure of the design sheet that the bounds of the drawn components hold is the value that the gpuikit workbench draws,
+/// within half a point (docs/spec/cases/form-components-sheet.json).
+#[test]
+fn every_measure_of_the_design_sheet_that_the_bounds_hold_is_the_value_that_gpuikit_draws() {
+    let drawn = sheet_drawn();
+    let readers = sheet_readers();
+    let mut findings = Vec::new();
+    for (name, value, source) in sheet_measures() {
+        let Some((_, reader)) = readers.iter().find(|(read, _)| *read == name) else {
+            continue;
+        };
+        let got = reader(&drawn);
+        if (got - value).abs() > 0.5 {
+            findings.push(format!("{name}: {got}, the design {value} ({source})"));
+        }
+    }
+    findings.sort();
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
+
+/// Every measure of the design sheet is either read from the drawn components or named with the reason that their bounds do not hold
+/// it, so a measure added to the sheet fails until it is read or named, and a reader or a reason without a measure fails too.
+#[test]
+fn every_measure_of_the_design_sheet_is_read_from_the_gpuikit_sheet_or_named_with_its_reason() {
+    let readers = sheet_readers();
+    let unread = sheet_unread();
+    let measures = sheet_measures();
+    let mut findings = Vec::new();
+    for (name, _, _) in &measures {
+        let read = readers.iter().filter(|(each, _)| each == name).count();
+        let named = unread.iter().filter(|(each, _)| each == name).count();
+        if read + named != 1 {
+            findings.push(format!(
+                "{name}: read {read} and named {named}; it must be exactly one"
+            ));
+        }
+    }
+    for name in readers
+        .iter()
+        .map(|(name, _)| name.to_string())
+        .chain(unread.iter().map(|(name, _)| name.clone()))
+    {
+        if !measures.iter().any(|(measure, _, _)| *measure == name) {
+            findings.push(format!("{name}: the sheet has no such measure"));
+        }
+    }
+    findings.sort();
+    assert!(findings.is_empty(), "{}", findings.join("\n"));
+}
