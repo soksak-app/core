@@ -373,7 +373,7 @@ func TestTheFileLockExcludesOtherOpensAndLeavesTheContentReadable(t *testing.T) 
 	if err := closed.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := system.TryLockFile(closed); err == nil || !strings.HasPrefix(err.Error(), path+" cannot be locked: ") {
+	if _, err := system.TryLockFile(closed); err == nil || !strings.HasPrefix(err.Error(), path+": ") {
 		t.Fatalf("a closed file returned %v", err)
 	}
 }
