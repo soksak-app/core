@@ -412,6 +412,14 @@ int main(int argc, char **argv) {
     refusal = sp_document_binary_put(heldView, "a", 1, "text/plain", NULL);
     check(refusal && strcmp(refusal, "the document region is closed") == 0, "the end of a surface host closes its view", refusal);
     free(refusal);
+    // A close of a document after the end of its surface host names a closed region, so the library refuses it with an error
+    // record (docs/spec/host-contract.md#contract-cases).
+    testRecordsClear();
+    main_sp_document_close(held);
+    const test_record *closeRefusal = testRecordFind("native.record.error", "text", "the close names no open document region");
+    const char *closeWhere = closeRefusal ? testRecordString(closeRefusal, "where") : NULL;
+    check(closeWhere && strcmp(closeWhere, "document view") == 0,
+          "a close of a document after the end of its surface host is refused with an error record", NULL);
     g_object_unref(held);
     g_object_unref(heldView);
     check(finalized == 2, "the end of a surface host releases the web views of its documents", NULL);
