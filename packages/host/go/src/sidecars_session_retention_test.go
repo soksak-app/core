@@ -258,19 +258,19 @@ func TestRetainNotifiesOutdatedSessionCounts(t *testing.T) {
 	var snapshots []SidecarStatus
 	c.ClosingChanged = func(value SidecarStatus) { snapshots = append(snapshots, value) }
 	c.mu.Lock()
-	c.retainLayoutOwners(map[string]string{"tab-fixture": "probe"})
+	c.retainLayoutOwners(map[string]string{"tab-fixture": "probe"}, nil)
 	c.mu.Unlock()
 	if len(snapshots) != 0 {
 		t.Fatal("retaining all owners announced unchanged status")
 	}
 	c.mu.Lock()
-	c.retainLayoutOwners(map[string]string{})
+	c.retainLayoutOwners(map[string]string{}, nil)
 	c.mu.Unlock()
 	if len(snapshots) != 1 || len(snapshots[0].Outdated) != 1 || snapshots[0].Outdated[0].Sessions != 0 {
 		t.Fatalf("retained session-count notifications = %+v, want one zero-session status", snapshots)
 	}
 	c.mu.Lock()
-	c.retainLayoutOwners(map[string]string{})
+	c.retainLayoutOwners(map[string]string{}, nil)
 	c.mu.Unlock()
 	if len(snapshots) != 1 {
 		t.Fatal("repeated retention announced unchanged status")
@@ -282,7 +282,7 @@ func TestReusedRetainedSurfaceNotifiesOutdatedSessionCount(t *testing.T) {
 	c, _, _ := outdatedSidecarsFixture(t, "0.0.6", "0.0.7")
 	owner := c.owners["tab-fixture"]
 	c.mu.Lock()
-	c.retainLayoutOwners(map[string]string{})
+	c.retainLayoutOwners(map[string]string{}, nil)
 	c.mu.Unlock()
 	var snapshots []SidecarStatus
 	c.ClosingChanged = func(value SidecarStatus) { snapshots = append(snapshots, value) }

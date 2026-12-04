@@ -19,7 +19,7 @@ use soksak_host_test_support::sidecar_recorder;
 use serde_json::value::RawValue;
 use sidecar_recorder::{SendAsRecorder, SidecarRecorder, failing_owner, owner};
 use soksak_host::sidecars::{
-    Message, OutdatedSidecar, RetainedSurface, SidecarDeclaration, Sidecars,
+    Message, OutdatedSidecar, RetainedSurface, SidecarDeclaration, SidecarSessionsRequest, Sidecars,
 };
 
 fn raw(text: &str) -> Box<RawValue> {
@@ -1054,6 +1054,130 @@ fn persistent_retain_sends_only_layout_surfaces() {
     );
     let error = sidecars.retain_sessions(&[]).unwrap_err();
     assert!(error.contains("retain failed in the service"), "{error}");
+    sidecars.stop();
+    service.join().unwrap();
+}
+
+// A service is in no layout: a retain keeps the sessions of the services of the open windows, under the root of their requests
+// and under each root that a sessions answer listed for them, and keeps none of a window that is not open
+// (docs/spec/plugins.md#services).
+// contract: sidecars.retain.keeps-the-services-of-open-windows
+#[test]
+fn persistent_retain_keeps_the_services_of_open_windows() {
+    let executable_directory = folder::Folder::new();
+    let config_directory = folder::Folder::new();
+    let service_directory = config_directory.path().join("services/echo");
+    std::fs::create_dir_all(&service_directory).unwrap();
+    let socket_path = service_directory.join("retain.sock");
+    let listener = UnixListener::bind(&socket_path).unwrap();
+    let endpoint = serde_json::json!({
+        "protocol": 1,
+        "pid": std::process::id(),
+        "socket": socket_path,
+        "token": "retain-token"
+    });
+    std::fs::write(
+        service_directory.join("endpoint.json"),
+        serde_json::to_vec(&endpoint).unwrap(),
+    )
+    .unwrap();
+    let entry = |session: &str, surface: &str, root: &str| {
+        serde_json::json!({"session": session, "surface": surface, "root": root, "creation": format!("c-{session}"),
+            "plugin": "probe", "size": {"width": 640, "height": 384, "scale": 2}, "program": null, "params": null,
+            "deferred": false, "started": true})
+    };
+    // The service holds a session of the service of main under the root of an earlier project, a session of the service of a
+    // window that is not open and a session of a tab.
+    let listed = serde_json::json!([
+        entry("ses-main", "service/main/probe", "/earlier"),
+        entry("ses-gone", "service/gone/probe", "/gone"),
+        entry("ses-tab", "tab-a", "/project")
+    ]);
+
+    let (requests, received) = channel::<serde_json::Value>();
+    let service = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        loop {
+            let mut line = String::new();
+            if reader.read_line(&mut line).unwrap_or(0) == 0 {
+                return;
+            }
+            let request: serde_json::Value = serde_json::from_str(&line).unwrap();
+            let reply = match request["operation"].as_str() {
+                Some("hello") => {
+                    serde_json::json!({"operation": "hello", "protocol": 1, "ok": true, "version": "0.0.1"})
+                }
+                Some("sessions") => {
+                    serde_json::json!({"operation": "sessions", "request": request["request"], "ok": true, "sessions": listed})
+                }
+                Some("retain") => {
+                    requests.send(request.clone()).unwrap();
+                    serde_json::json!({"operation": "retained", "request": request["request"], "ok": true, "closed": 0})
+                }
+                Some("close-owner") => {
+                    serde_json::json!({"operation": "closed-owner", "request": request["request"], "ok": true})
+                }
+                Some("shutdown") => {
+                    let reply = serde_json::json!({"operation": "shutdown", "request": request["request"], "ok": true});
+                    writeln!(stream, "{}", reply).unwrap();
+                    return;
+                }
+                _ => continue,
+            };
+            writeln!(stream, "{}", reply).unwrap();
+        }
+    });
+
+    let fixture = files(
+        r#"{"executable":"echo","displayName":"soksak://sidecar/probe","protocol":1,"transport":"persistent"}"#,
+    );
+    let sidecars = Sidecars::new(
+        &declare(&fixture, executable_directory.path()),
+        config_directory.path().to_path_buf(),
+    )
+    .unwrap();
+    let open = Arc::new(Mutex::new(true));
+    let main_open = Arc::clone(&open);
+    sidecars.on_window_open(move |name| name == "main" && *main_open.lock().unwrap());
+    // The page reads the sessions at its start, and the service of main then sends under the project that the window shows.
+    sidecars
+        .sessions_of(SidecarSessionsRequest {
+            sidecar: ECHO.to_string(),
+        })
+        .unwrap();
+    let (owner, _events) = owner("retain", "/live");
+    sidecars
+        .send_as(
+            &owner,
+            ECHO,
+            "service/main/probe",
+            &raw(r#"{"operation":"open"}"#),
+        )
+        .unwrap();
+    let layout = [RetainedSurface {
+        surface: "tab-a".to_string(),
+        root: "/project".to_string(),
+        plugin: "probe".to_string(),
+    }];
+    sidecars.retain_sessions(&layout).unwrap();
+    assert_eq!(
+        received.recv().unwrap()["surfaces"],
+        serde_json::json!([
+            {"surface": "tab-a", "root": "/project"},
+            {"surface": "service/main/probe", "root": "/live"},
+            {"surface": "service/main/probe", "root": "/earlier"}
+        ]),
+        "the layout and both roots of the service of the open window"
+    );
+    // A retain after the window closed keeps no session of its service.
+    *open.lock().unwrap() = false;
+    sidecars.retain_sessions(&layout).unwrap();
+    assert_eq!(
+        received.recv().unwrap()["surfaces"],
+        serde_json::json!([{"surface": "tab-a", "root": "/project"}]),
+        "no session of the service of a closed window"
+    );
     sidecars.stop();
     service.join().unwrap();
 }

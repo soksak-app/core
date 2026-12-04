@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-05
+- F1833: service의 owned session은 복원된 tab의 session처럼 page 다시 읽기와 application 재시작을 넘어 남는다. Go와 Rust host는 retain 목록과 별도로 열린 창의 service session을 유지하고, 두 workbench는 자기 창의 service session을 채택한다.
 - F1837: 두 workbench에서 dialog surface는 `dialog/<window>/<plugin>/<name>`이므로, 같은 dialog를 보이는 두 창은 host가 두 번째 창에 거부하는 id 하나 대신 surface 둘을 가진다.
 - F1836: view가 service뿐인 plugin이 `diagnostics.json`을 둔다. validator는 view가 없는 plugin의 선언을 `diagnostics require a surface, sections or a service`로 거부한다.
 - F1835: Go와 Rust host는 `spc-aaaaaa/top/probe.tree`처럼 위쪽이나 아래쪽 window sidebar의 section surface id를 그 document region의 session history에 받는다.

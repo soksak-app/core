@@ -244,3 +244,37 @@ func TestARestartWithATabWhoseSessionEndedRecordsItAndShowsNoView(t *testing.T) 
 	}
 	equal(t, f.status("core.sessions"), `[]`)
 }
+
+// servicePlugins is sessionPlugins in which term also declares a service.
+var servicePlugins = strings.Replace(sessionPlugins, `"sessions": true}`, `"sessions": true, "service": {"page": "ui/service.html"}}`, 1)
+
+// The service of a plugin restarts with the window as a restored tab does: at the start the session that the service of the plugin in
+// this window owns is adopted, the session of the service of another window is left to the retain of the host, and the retain that
+// follows the adoption does not end it (docs/spec/persistent-services.md#owned-sessions).
+// contract: service.keeps-its-sessions
+func TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow(t *testing.T) {
+	if servicePlugins == sessionPlugins {
+		t.Fatal("the plugin term declares no service")
+	}
+	entry := func(session, surface string) map[string]any {
+		return map[string]any{"session": session, "deferred": false, "started": true, "surface": surface, "root": "/work", "creation": "c-" + session,
+			"size": map[string]any{"width": 640, "height": 384, "scale": 2}, "plugin": "term", "program": nil, "params": nil}
+	}
+	owned := &ownedHost{sessions: []map[string]any{
+		entry("s-service", "service/"+windowName+"/term"),
+		entry("s-elsewhere", "service/project-window-2/term"),
+		entry("s-gone", "tab-gone"),
+	}}
+	calls := owned.table()
+	// The service of the window restarts when the window shows the project of its start.
+	calls["viewReload"] = func(context.Context, json.RawMessage) (any, error) { return nil, nil }
+	f := newTabShell(t, &storedHost{installed: servicePlugins, extra: calls,
+		projects: []map[string]any{gridProject(oneCard(tab("tab-owner", "term")))}})
+	f.open(t)
+	f.settle()
+	equal(t, f.status("core.sessions"), `[{"owner":"service/`+windowName+`/term","params":null,"plugin":"term","program":null,"session":"s-service","shownBy":null}]`)
+	sent := owned.sent()
+	if len(sent) != 1 || sent[0].surface != "tab-gone" || sent[0].body["session"] != "s-gone" {
+		t.Fatalf("the start sent %+v, want the end of s-gone alone", sent)
+	}
+}

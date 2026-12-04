@@ -277,8 +277,15 @@ type Sidecars struct {
 	layout map[string]string
 	// roots are the project directories at the time a surface first sent. A sidecar finds a session by root and surface,
 	// so even after the project of the window changed, the requests and closes of an already open surface are sent with this root.
-	roots   map[string]string
-	stopped bool
+	roots map[string]string
+	// serviceRoots holds, for each persistent sidecar, the roots under which its sessions answer listed a session of each service
+	// surface of an open window, so a retain keeps a session that a service opened before this process, whose root this process did
+	// not send (docs/spec/persistent-services.md#owned-sessions).
+	serviceRoots map[string]map[string]map[string]bool
+	// WindowOpen tells whether a window of the given name is open; the host sets it. A retain keeps the sessions of the services of the
+	// open windows (docs/spec/plugins.md#services). nil holds no window open.
+	WindowOpen func(name string) bool
+	stopped    bool
 	// quitStop is the stop that the quit runs before the application exits, nil before it begins.
 	quitStop *quitStop
 	// unannouncedLoss is a persistent sidecar whose connection was lost and whose owning surfaces have not been told yet (V5-106).
@@ -495,6 +502,7 @@ func NewSidecars(declarations []SidecarDeclaration, configDirectory string) (*Si
 		closing:             map[string]map[string]int{},
 		owners:              map[string]SidecarOwner{},
 		roots:               map[string]string{},
+		serviceRoots:        map[string]map[string]map[string]bool{},
 		unannouncedLoss:     map[string]bool{},
 		restarts:            map[string]*restartRecord{},
 		replacing:           map[string]replacement{},
@@ -1310,6 +1318,10 @@ func (c *Sidecars) sessionSurfacesLocked(process *sidecar) []string {
 			counted[surface] = true
 		}
 	}
+	// A service surface whose sessions the service listed holds sessions that this process may not have sent to.
+	for surface := range c.serviceRoots[process.name] {
+		counted[surface] = true
+	}
 	surfaces := make([]string, 0, len(counted))
 	for surface := range counted {
 		surfaces = append(surfaces, surface)
@@ -1898,13 +1910,69 @@ type retainKept struct {
 	Root    string `json:"root"`
 }
 
+// serviceWindow returns the window that the id of a service surface, service/<window>/<plugin>, names, and false for any other surface
+// (docs/spec/plugins.md#services).
+func serviceWindow(surface string) (string, bool) {
+	parts := strings.Split(surface, "/")
+	if len(parts) != 3 || parts[0] != "service" || parts[1] == "" || parts[2] == "" {
+		return "", false
+	}
+	return parts[1], true
+}
+
+// openWindows returns the test of the service surfaces whose window is open. It reads WindowOpen before the caller takes c.mu, because
+// the host answers it under its own lock.
+func (c *Sidecars) openWindows() func(surface string) bool {
+	open := map[string]bool{}
+	return func(surface string) bool {
+		window, service := serviceWindow(surface)
+		if !service || c.WindowOpen == nil {
+			return false
+		}
+		known, read := open[window]
+		if !read {
+			known = c.WindowOpen(window)
+			open[window] = known
+		}
+		return known
+	}
+}
+
+// liveServices returns the open service surfaces of the records, read before c.mu is taken: the surfaces that sent and the surfaces
+// that a sessions answer listed, each kept when its window is open.
+func (c *Sidecars) liveServices() map[string]bool {
+	c.mu.Lock()
+	candidates := map[string]bool{}
+	for surface := range c.roots {
+		candidates[surface] = true
+	}
+	for surface := range c.owners {
+		candidates[surface] = true
+	}
+	for _, surfaces := range c.serviceRoots {
+		for surface := range surfaces {
+			candidates[surface] = true
+		}
+	}
+	c.mu.Unlock()
+	open := c.openWindows()
+	live := map[string]bool{}
+	for surface := range candidates {
+		if open(surface) {
+			live[surface] = true
+		}
+	}
+	return live
+}
+
 // retainLayoutOwners records an authoritative snapshot of the layouts, with the plugin of each surface, and removes the layout owners
-// that it omits. The caller holds c.mu.
-func (c *Sidecars) retainLayoutOwners(listed map[string]string) bool {
+// that it omits. A service surface of an open window is in no layout and keeps its records, and the recorded roots of a service
+// surface whose window is not open are removed (docs/spec/plugins.md#services). The caller holds c.mu.
+func (c *Sidecars) retainLayoutOwners(listed map[string]string, services map[string]bool) bool {
 	before := c.statusLocked()
 	c.layout = listed
 	for surface := range c.roots {
-		if _, held := listed[surface]; held {
+		if _, held := listed[surface]; held || services[surface] {
 			continue
 		}
 		delete(c.roots, surface)
@@ -1912,8 +1980,18 @@ func (c *Sidecars) retainLayoutOwners(listed map[string]string) bool {
 		delete(c.persistentSurfaces, surface)
 	}
 	for surface := range c.owners {
-		if _, held := listed[surface]; !held {
+		if _, held := listed[surface]; !held && !services[surface] {
 			delete(c.owners, surface)
+		}
+	}
+	for name, surfaces := range c.serviceRoots {
+		for surface := range surfaces {
+			if !services[surface] {
+				delete(surfaces, surface)
+			}
+		}
+		if len(surfaces) == 0 {
+			delete(c.serviceRoots, name)
 		}
 	}
 	changed := !reflect.DeepEqual(before, c.statusLocked())
@@ -1937,10 +2015,11 @@ func (c *Sidecars) Retain(surfaces []RetainedSurface) (int, error) {
 		}
 		listed[item.Surface] = item.Plugin
 	}
-	// The supplied list is the complete set of layout surface sessions. Retire stale owners before building each service's keep list;
-	//
+	// The supplied list is the complete set of layout surface sessions, and the services of the open windows are kept beside it. Retire
+	// stale owners before building each service's keep list.
+	services := c.liveServices()
 	c.mu.Lock()
-	changed := c.retainLayoutOwners(listed)
+	changed := c.retainLayoutOwners(listed, services)
 	c.mu.Unlock()
 	if changed {
 		c.closingInvalidated()
@@ -2009,6 +2088,16 @@ func (c *Sidecars) Retain(surfaces []RetainedSurface) (int, error) {
 				continue
 			}
 			keep = append(keep, retainKept{Surface: surface, Root: root})
+		}
+		// A session that a service of an open window opened under another root, before this process or before a project change of a
+		// page that started again, is kept under the root that the sessions answer of the service listed.
+		for _, surface := range slices.Sorted(maps.Keys(c.serviceRoots[name])) {
+			for _, root := range slices.Sorted(maps.Keys(c.serviceRoots[name][surface])) {
+				if !services[surface] || c.roots[surface] == root {
+					continue
+				}
+				keep = append(keep, retainKept{Surface: surface, Root: root})
+			}
 		}
 		for _, item := range keep {
 			if item.Surface == "" || item.Root == "" {
@@ -3898,7 +3987,50 @@ func (c *Sidecars) OwnedSessions(name string) (json.RawMessage, error) {
 	sessions, answered := process.listed[request]
 	delete(process.listed, request)
 	c.mu.Unlock()
-	return validateSessions(sessions, answered)
+	checked, err := validateSessions(sessions, answered)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.recordServiceRoots(name, checked); err != nil {
+		return nil, err
+	}
+	return checked, nil
+}
+
+// recordServiceRoots records the root of each session that the checked sessions answer of the sidecar name lists for a service surface of
+// an open window, so the retains keep that session under its root (docs/spec/persistent-services.md#owned-sessions).
+func (c *Sidecars) recordServiceRoots(name string, sessions json.RawMessage) error {
+	var entries []struct {
+		Surface string `json:"surface"`
+		Root    string `json:"root"`
+	}
+	if err := json.Unmarshal(sessions, &entries); err != nil {
+		return fmt.Errorf("invalid message: sessions: %w", err)
+	}
+	open := c.openWindows()
+	held := map[string][]string{}
+	for _, entry := range entries {
+		if open(entry.Surface) {
+			held[entry.Surface] = append(held[entry.Surface], entry.Root)
+		}
+	}
+	if len(held) == 0 {
+		return nil
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.serviceRoots[name] == nil {
+		c.serviceRoots[name] = map[string]map[string]bool{}
+	}
+	for surface, roots := range held {
+		if c.serviceRoots[name][surface] == nil {
+			c.serviceRoots[name][surface] = map[string]bool{}
+		}
+		for _, root := range roots {
+			c.serviceRoots[name][surface][root] = true
+		}
+	}
+	return nil
 }
 
 // validateSessions checks the entries of an answer to sessions and returns the array (docs/spec/persistent-services.md#owned-sessions).

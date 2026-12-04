@@ -157,7 +157,7 @@ func (s *Shell) retainSessions() {
 			s.fail(err)
 		} else {
 			// The retain closed the owned sessions whose owner no layout holds; they end with owner-closed (docs/spec/plugins.md#owned-sessions).
-			s.owned.Retire(liveSurfaces(surfaces))
+			s.owned.Retire(s.liveOwners(surfaces))
 		}
 		s.retaining--
 		if s.retaining > 0 {

@@ -57,6 +57,9 @@ type OwnedPorts struct {
 	Listen func(name, surface string, listener func(body json.RawMessage), answer func(stop func(), err error))
 	// Fail shows an error of place with its text through the error display of the window.
 	Fail func(place, text string)
+	// Elsewhere tells whether surface is the service of another window, which owns its sessions while that window is open; the retain of
+	// the host ends them once it closed. nil holds no such surface (docs/spec/persistent-services.md#owned-sessions).
+	Elsewhere func(surface string) bool
 }
 
 // Size is the size of a session: the width and height of its card in points and the backing scale of the window. The sidecar converts
@@ -534,8 +537,8 @@ func (o *OwnedSessions) Retire(live func(surface string) bool) {
 	o.ports.Changed()
 }
 
-// Adopt takes the sessions that the persistent services hold after a restart: a session whose owner surface is live is adopted, and each
-// other session is ended with the reason owner-absent. It answers when every service answered (docs/spec/persistent-services.md#owned-sessions).
+// Adopt takes the sessions that the persistent services hold after a restart: a session whose owner surface is live is adopted, a session
+// of the service of another window is left to that window, and each other session is ended with the reason owner-absent. It answers when every service answered (docs/spec/persistent-services.md#owned-sessions).
 func (o *OwnedSessions) Adopt(live func(surface string) bool, answer func(error)) {
 	names := o.ports.Sidecars()
 	var next func(index int)
@@ -651,7 +654,8 @@ func checkRestoredFlags(listed []ownedEntry) error {
 
 // endAbsent adopts or ends listed[index:] of the sidecar name in order and answers when all of them are done. An entry whose opening plugin
 // is not loaded or declares no sessions of the sidecar ends with reason plugin-absent, an entry whose owner surface is not live ends with
-// reason owner-absent, and every other entry is adopted as a session of its opening plugin.
+// reason owner-absent, and every other entry is adopted as a session of its opening plugin. An entry whose owner is the service of another
+// window is neither adopted nor ended.
 func (o *OwnedSessions) endAbsent(name string, port OwnedSidecar, listed []ownedEntry, index int, answer func(error), live func(surface string) bool) {
 	if index == len(listed) {
 		o.ports.Changed()
@@ -659,6 +663,10 @@ func (o *OwnedSessions) endAbsent(name string, port OwnedSidecar, listed []owned
 		return
 	}
 	item := listed[index]
+	if o.ports.Elsewhere != nil && o.ports.Elsewhere(item.Surface) {
+		o.endAbsent(name, port, listed, index+1, answer, live)
+		return
+	}
 	sidecar, declared := o.ports.Sidecar(item.Plugin)
 	reason := "owner-absent"
 	if !declared || sidecar != name {

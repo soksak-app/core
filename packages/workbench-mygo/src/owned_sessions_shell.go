@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/workbench-mygo/src/layout"
@@ -135,6 +136,9 @@ func (s *Shell) ownedPorts() OwnedPorts {
 			if err := s.registry.Changed(); err != nil {
 				s.fail(err)
 			}
+		},
+		Elsewhere: func(surface string) bool {
+			return serviceSurface(surface) && !strings.HasPrefix(surface, servicePrefix+s.options.Name+"/")
 		},
 	}
 }
@@ -333,7 +337,7 @@ func (s *Shell) adoptSessions(then func()) {
 		then()
 		return
 	}
-	s.owned.Adopt(liveSurfaces(surfaces), func(err error) {
+	s.owned.Adopt(s.liveOwners(surfaces), func(err error) {
 		if err != nil {
 			s.fail(err)
 		}
@@ -341,11 +345,17 @@ func (s *Shell) adoptSessions(then func()) {
 	})
 }
 
-// liveSurfaces returns the test of the surfaces that the list holds.
-func liveSurfaces(surfaces []retainedSurface) func(string) bool {
+// liveOwners returns the test of the owners whose sessions stay: the surfaces that the list holds and the service of each loaded plugin
+// in this window, which restarts with the window as a restored tab does (docs/spec/persistent-services.md#owned-sessions).
+func (s *Shell) liveOwners(surfaces []retainedSurface) func(string) bool {
 	live := map[string]bool{}
 	for _, item := range surfaces {
 		live[item.Surface] = true
+	}
+	for id, unit := range s.units {
+		if unit.Service != nil {
+			live[s.serviceID(id)] = true
+		}
 	}
 	return func(surface string) bool { return live[surface] }
 }

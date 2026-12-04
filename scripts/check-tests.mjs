@@ -4088,7 +4088,7 @@ const FEATURE_LINKS = [
     id: "F1141",
     implementation: [
       { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) sessionsLocked(process *sidecar) int {" },
-      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn sessions_of<O>(state: &State<O>, process: &Process) -> usize {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn sessions_of<O>(state: &State<O>, name: &str, process: &Process) -> usize {" },
     ],
     tests: [
       { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestTheRemovalOfThePluginOfAServiceKeepsTheSessionsOfItsLayoutSurfaces" },
@@ -4449,7 +4449,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/go/src/sidecars_sessions_test.go", id: "TestSessionsRefusesAnEntryWithAnInvalidProgram" },
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_with_an_invalid_program" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionKeepsTheProgramStateOfItsEntry" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session keeps the program state of its sessions entry, and the hosts refuse an entry whose program is invalid.",
     levels: ["unit"],
@@ -4519,7 +4519,7 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/src/sidecars_sessions_test.rs", id: "service_sessions_refuses_an_entry_without_plugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAnAdoptedSessionOfAnOwnerWithoutSidecarIsReadThroughItsOpeningPlugin" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestAdoptionEndsASessionWhoseOpeningPluginDeclaresNoSessions" },
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
     ],
     expected: "An adopted session is served by the plugin that opened it, and the hosts refuse a sessions entry without plugin.",
     levels: ["unit"],
@@ -4575,7 +4575,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) showRestored(live func(surface string) bool) {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestRestoredTabShowsItsOpenSessionAfterAdoption" },
     ],
     expected: "A restored tab whose session did not return shows restored tab <tab>: session <id> is not open on the page and on mygo.",
@@ -6194,7 +6194,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/src/owned_sessions.go", symbol: "func (o *OwnedSessions) Status() []map[string]any {" },
     ],
     tests: [
-      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout, ends the session whose owner is absent and states the session that did not return" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
       { file: "packages/workbench-mygo/tests/owned_sessions_test.go", id: "TestOpenWithoutParamsSendsNullAndRecordsNull" },
     ],
     expected: "core.sessions lists the params of each owned session at its open and after a restart.",
@@ -20916,6 +20916,23 @@ const FEATURE_LINKS = [
       { file: "packages/workbench-mygo/tests/tab_actions_test.go", id: "TestATabActionOpensOneTabOfTheDeclaringPlugin" },
     ],
     expected: "A plugin declares tabActions, which both workbenches draw on the matching tabs and run from the declaration without a page of the plugin.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1833",
+    implementation: [
+      { file: "packages/host/go/src/sidecars.go", symbol: "func (c *Sidecars) liveServices() map[string]bool {" },
+      { file: "packages/host/rust/src/sidecars.rs", symbol: "fn live_services(&self) -> HashSet<String> {" },
+      { file: "packages/workbench/owned-sessions.js", symbol: "export async function reconcileOwnedSessions() {" },
+      { file: "packages/workbench-mygo/src/owned_sessions_shell.go", symbol: "func (s *Shell) liveOwners(surfaces []retainedSurface) func(string) bool {" },
+    ],
+    tests: [
+      { file: "packages/host/go/tests/sidecars_transport_test.go", id: "TestPersistentRetainKeepsTheServicesOfOpenWindows" },
+      { file: "packages/host/rust/tests/sidecars_transport_test.rs", id: "persistent_retain_keeps_the_services_of_open_windows" },
+      { file: "packages/workbench/test/owned-sessions-restart.test.mjs", id: "the restart adopts the session whose owner is in the restored layout or is the service of this window, ends the session whose owner is absent, leaves the session of the service of another window and states the session that did not return" },
+      { file: "packages/workbench-mygo/tests/layout_apply_sessions_test.go", id: "TestTheStartAdoptsTheSessionsOfTheServiceOfTheWindow" },
+    ],
+    expected: "The owned sessions of the service of a window stay across a page reload and an application restart: the hosts keep them while the window is open, and both workbenches adopt them.",
     levels: ["unit"],
   },
   {

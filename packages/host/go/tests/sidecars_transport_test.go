@@ -755,6 +755,98 @@ func TestPersistentRetainSendsOnlyLayoutSurfaces(t *testing.T) {
 	}
 }
 
+// A service is in no layout: a retain keeps the sessions of the services of the open windows, under the root of their requests and
+// under each root that a sessions answer listed for them, and keeps none of a window that is not open (docs/spec/plugins.md#services).
+// contract: sidecars.retain.keeps-the-services-of-open-windows
+func TestPersistentRetainKeepsTheServicesOfOpenWindows(t *testing.T) {
+	root := t.TempDir()
+	socketDirectory := support.SocketParent(t)
+	socket := filepath.Join(socketDirectory, "s.sock")
+	listener, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	writeHarnessEndpoint(t, root, socket)
+	entry := func(session, surface, root string) map[string]any {
+		return map[string]any{"session": session, "surface": surface, "root": root, "creation": "c-" + session, "plugin": "probe",
+			"size": map[string]any{"width": 640, "height": 384, "scale": 2}, "program": nil, "params": nil, "deferred": false, "started": true}
+	}
+	requests := make(chan map[string]any, 3)
+	go func() {
+		connection, err := listener.Accept()
+		if err != nil {
+			return
+		}
+		defer connection.Close()
+		reader := bufio.NewReader(connection)
+		for {
+			line, err := reader.ReadBytes('\n')
+			if err != nil {
+				return
+			}
+			var request map[string]any
+			if json.Unmarshal(line, &request) != nil {
+				return
+			}
+			var reply map[string]any
+			switch request["operation"] {
+			case "hello":
+				reply = map[string]any{"operation": "hello", "protocol": 1, "ok": true, "version": "0.0.1"}
+			case "sessions":
+				// The service holds a session of the service of main under the root of an earlier project, a session of the service of a
+				// window that is not open and a session of a tab.
+				reply = map[string]any{"operation": "sessions", "request": request["request"], "ok": true, "sessions": []any{
+					entry("ses-main", "service/main/probe", "/earlier"), entry("ses-gone", "service/gone/probe", "/gone"), entry("ses-tab", "tab-a", "/project")}}
+			case "retain":
+				requests <- request
+				reply = map[string]any{"operation": "retained", "request": request["request"], "ok": true, "closed": 0}
+			}
+			if reply != nil {
+				encoded, _ := json.Marshal(reply)
+				if _, err := connection.Write(append(encoded, '\n')); err != nil {
+					return
+				}
+			}
+		}
+	}()
+
+	declarations := support.HarnessDeclarations(t.TempDir())
+	declarations[0].Version = "0.0.1"
+	sidecars, err := NewSidecars(declarations, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sidecars.Stop()
+	open := map[string]bool{"main": true}
+	sidecars.WindowOpen = func(name string) bool { return open[name] }
+	// The page reads the sessions at its start, and the service of main then sends under the project that the window shows.
+	if _, err := sidecars.OwnedSessions("fixture-service"); err != nil {
+		t.Fatal(err)
+	}
+	owner := support.NewSidecarRecorder(t, "/live")
+	if err := owner.Send(sidecars, "fixture-service", "service/main/probe", json.RawMessage(`{"operation":"open"}`)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sidecars.Retain([]host.RetainedSurface{{Surface: "tab-a", Plugin: "probe", Root: "/project"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := json.Marshal((<-requests)["surfaces"])
+	want := `[{"root":"/project","surface":"tab-a"},{"root":"/live","surface":"service/main/probe"},{"root":"/earlier","surface":"service/main/probe"}]`
+	if string(got) != want {
+		t.Fatalf("retained surfaces = %s, want %s: the layout and both roots of the service of the open window", got, want)
+	}
+	// A retain after the window closed keeps no session of its service.
+	open["main"] = false
+	if _, err := sidecars.Retain([]host.RetainedSurface{{Surface: "tab-a", Plugin: "probe", Root: "/project"}}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = json.Marshal((<-requests)["surfaces"])
+	if want := `[{"root":"/project","surface":"tab-a"}]`; string(got) != want {
+		t.Fatalf("retained surfaces after the window closed = %s, want %s", got, want)
+	}
+}
+
 // TestPersistentRetainInterruptedByStopSendsNothing verifies that, when Stop ends after Retain prepared the service and before it sent, retain is
 // not sent and it fails with the stop. The retain of a window and Stop can overlap when the application ends.
 // contract: sidecars.retain.rejects-after-stop

@@ -8,7 +8,7 @@
 //! Starts a declared sidecar at its first use and relays one-line JSON messages between surface pages and the sidecar.
 //! The message body is not interpreted. The format is defined in docs/spec/sidecars.md.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -212,6 +212,8 @@ pub struct ClosingSurface {
 
 /// A notification that is called outside the lock after closing changed.
 type ClosingChanged = Arc<dyn Fn() + Send + Sync>;
+/// Tells whether a window of the name is open.
+type WindowOpen = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 type StatusChanged<O> = Arc<dyn Fn(&State<O>) + Send + Sync>;
 
@@ -253,7 +255,7 @@ fn status_locked<O>(core: &Core<O>, state: &State<O>) -> SidecarStatus {
             if installed.is_some() && connection.version == installed {
                 return None;
             }
-            let surfaces = session_surfaces_of(state, process);
+            let surfaces = session_surfaces_of(state, name, process);
             Some(OutdatedSidecar {
                 sidecar: name.clone(),
                 running: connection.version.clone(),
@@ -271,7 +273,7 @@ fn status_locked<O>(core: &Core<O>, state: &State<O>) -> SidecarStatus {
 /// surface of the layouts of a plugin that listed it while the process ran, which may hold a session that an earlier application
 /// left.
 /// The surfaces that the sessions of the service of process count, each once, sorted (docs/spec/persistent-services.md#updates).
-fn session_surfaces_of<O>(state: &State<O>, process: &Process) -> BTreeSet<String> {
+fn session_surfaces_of<O>(state: &State<O>, name: &str, process: &Process) -> BTreeSet<String> {
     let mut surfaces: BTreeSet<String> = process
         .surfaces
         .iter()
@@ -289,11 +291,15 @@ fn session_surfaces_of<O>(state: &State<O>, process: &Process) -> BTreeSet<Strin
             })
             .map(|(surface, _)| surface.clone()),
     );
+    // A service surface whose sessions the service listed holds sessions that this process may not have sent to.
+    if let Some(roots) = state.service_roots.get(name) {
+        surfaces.extend(roots.keys().cloned());
+    }
     surfaces
 }
 
-fn sessions_of<O>(state: &State<O>, process: &Process) -> usize {
-    session_surfaces_of(state, process).len()
+fn sessions_of<O>(state: &State<O>, name: &str, process: &Process) -> usize {
+    session_surfaces_of(state, name, process).len()
 }
 
 /// Handles line of the process `pid` when it is an answer to closed. It returns Ok(false) when it is not an answer,
@@ -1466,6 +1472,13 @@ struct State<O> {
     // after the project of the window changed, requests and closes of an already opened surface are sent with this
     // root.
     roots: HashMap<String, String>,
+    /// For each persistent sidecar, the roots under which its sessions answer listed a session of each service surface of an
+    /// open window, so a retain keeps a session that a service opened before this process, whose root this process did not
+    /// send (docs/spec/persistent-services.md#owned-sessions).
+    service_roots: HashMap<String, BTreeMap<String, BTreeSet<String>>>,
+    /// Tells whether a window of a name is open; the host sets it. A retain keeps the sessions of the services of the open
+    /// windows (docs/spec/plugins.md#services). None holds no window open.
+    window_open: Option<WindowOpen>,
     /// The persistent sidecars that each layout surface sent to, including while the native view is absent or a
     /// service is disconnected; a connection notice reaches only those surfaces.
     persistent_surfaces: HashMap<String, HashSet<String>>,
@@ -2108,6 +2121,8 @@ impl<O: Owner> Sidecars<O> {
                     grant_owners: HashMap::new(),
                     layout: None,
                     roots: HashMap::new(),
+                    service_roots: HashMap::new(),
+                    window_open: None,
                     persistent_surfaces: HashMap::new(),
                     stopped: false,
                     quit_stop: None,
@@ -2546,6 +2561,7 @@ impl<O: Owner> Sidecars<O> {
     ) -> Result<serde_json::Value, String> {
         let request = request.check()?;
         let sessions = self.service_sessions(&request.sidecar)?;
+        self.record_service_roots(&request.sidecar, &sessions);
         Ok(serde_json::json!({ "sessions": sessions }))
     }
 
@@ -3299,7 +3315,7 @@ impl<O: Owner> Sidecars<O> {
                     service.running = connection.version.clone();
                     holds |= service.running.as_ref() != Some(&sidecar.planned);
                     if state.layout.is_some() {
-                        service.sessions = Some(sessions_of(&state, process));
+                        service.sessions = Some(sessions_of(&state, &sidecar.sidecar, process));
                     }
                 }
                 service
@@ -3539,6 +3555,92 @@ impl<O: Owner> Sidecars<O> {
             .collect()
     }
 
+    /// Sets the test of whether a window of a name is open, which a retain reads outside the lock to keep the sessions of the
+    /// services of the open windows (docs/spec/plugins.md#services).
+    pub fn on_window_open(&self, open: impl Fn(&str) -> bool + Send + Sync + 'static) {
+        self.core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the sidecar state, which the call amends;
+            // the panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .window_open = Some(Arc::new(open));
+    }
+
+    /// The open test of the service surfaces: true for a surface `service/<window>/<plugin>` whose window is open. It reads
+    /// the window test of the host outside the lock and asks it once per window.
+    fn open_services(&self) -> impl FnMut(&str) -> bool + use<O> {
+        let open = self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the window test, which is only read; the panic
+            // hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+            .window_open
+            .clone();
+        let mut known: HashMap<String, bool> = HashMap::new();
+        move |surface: &str| {
+            let (Some(window), Some(open)) = (service_window(surface), open.as_ref()) else {
+                return false;
+            };
+            *known
+                .entry(window.to_string())
+                .or_insert_with(|| open(window))
+        }
+    }
+
+    /// The service surfaces of open windows among the surfaces that sent, the owners and the surfaces that a sessions answer
+    /// listed.
+    fn live_services(&self) -> HashSet<String> {
+        let candidates: BTreeSet<String> = {
+            let state = self
+                .core
+                .state
+                .lock()
+                // default: a lock that a panicking thread poisoned still holds the records, which are only read; the panic
+                // hook records the panic.
+                .unwrap_or_else(PoisonError::into_inner);
+            state
+                .roots
+                .keys()
+                .chain(state.owners.keys())
+                .chain(state.service_roots.values().flat_map(BTreeMap::keys))
+                .cloned()
+                .collect()
+        };
+        let mut open = self.open_services();
+        candidates
+            .into_iter()
+            .filter(|surface| open(surface))
+            .collect()
+    }
+
+    /// Records the root of each session that the sessions answer of sidecar lists for a service surface of an open window,
+    /// so the retains keep that session under its root (docs/spec/persistent-services.md#owned-sessions).
+    fn record_service_roots(&self, sidecar: &str, sessions: &[OwnedSession]) {
+        let mut open = self.open_services();
+        let held: Vec<(String, String)> = sessions
+            .iter()
+            .filter(|session| open(&session.surface))
+            .map(|session| (session.surface.clone(), session.root.clone()))
+            .collect();
+        if held.is_empty() {
+            return;
+        }
+        let mut state = self
+            .core
+            .state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the records, which the call amends; the panic hook
+            // records the panic.
+            .unwrap_or_else(PoisonError::into_inner);
+        let roots = state.service_roots.entry(sidecar.to_string()).or_default();
+        for (surface, root) in held {
+            roots.entry(surface).or_default().insert(root);
+        }
+    }
+
     /// Sets the notification to call outside the lock when closing changes.
     pub fn on_closing_changed(&self, changed: impl Fn() + Send + Sync + 'static) {
         self.core
@@ -3568,6 +3670,8 @@ impl<O: Owner> Sidecars<O> {
             .iter()
             .map(|item| (item.surface.as_str(), item.plugin.as_str()))
             .collect();
+        // The services of the open windows are in no layout and are kept beside it (docs/spec/plugins.md#services).
+        let services = self.live_services();
         let changed = {
             let mut state = self
                 .core
@@ -3576,7 +3680,7 @@ impl<O: Owner> Sidecars<O> {
                 // default: this reconciliation removes stale entries from the ownership maps; repeating each removal is
                 // safe, and the panic hook records the poison cause.
                 .unwrap_or_else(PoisonError::into_inner);
-            retain_layout_owners(&self.core, &mut state, &listed)
+            retain_layout_owners(&self.core, &mut state, &listed, &services)
         };
         if let Some(changed) = changed {
             changed();
@@ -3669,6 +3773,18 @@ impl<O: Owner> Sidecars<O> {
                             |(surface, root)| serde_json::json!({"surface": surface, "root": root}),
                         ),
                 );
+                // A session that a service of an open window opened under another root, before this process or before a
+                // project change of a page that started again, is kept under the root that the sessions answer listed.
+                if let Some(roots) = state.service_roots.get(&name) {
+                    for (surface, held) in roots {
+                        for root in held {
+                            if services.contains(surface) && state.roots.get(surface) != Some(root)
+                            {
+                                keep.push(serde_json::json!({"surface": surface, "root": root}));
+                            }
+                        }
+                    }
+                }
                 let process = state
                     .running
                     .get(&name)
@@ -5552,11 +5668,28 @@ fn revive_persistent<O: Owner>(core: &Arc<Core<O>>, name: &str, loss: &str) {
     notify_connection(core, name, outcome.map(|_| ()));
 }
 
-/// Removes the layout owners that the layout does not list.
+/// The window that the id of a service surface, `service/<window>/<plugin>`, names, and None for any other surface
+/// (docs/spec/plugins.md#services).
+fn service_window(surface: &str) -> Option<&str> {
+    let mut parts = surface.split('/');
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        (Some("service"), Some(window), Some(plugin), None)
+            if !window.is_empty() && !plugin.is_empty() =>
+        {
+            Some(window)
+        }
+        _ => None,
+    }
+}
+
+/// Removes the layout owners that the layout does not list. A service surface of an open window is in no layout and keeps
+/// its records, and the recorded roots of a service surface whose window is not open are removed
+/// (docs/spec/plugins.md#services).
 fn retain_layout_owners<O>(
     core: &Core<O>,
     state: &mut State<O>,
     listed: &HashMap<&str, &str>,
+    services: &HashSet<String>,
 ) -> Option<ClosingChanged> {
     let before = status_locked(core, state);
     state.layout = Some(
@@ -5568,7 +5701,7 @@ fn retain_layout_owners<O>(
     let stale: Vec<String> = state
         .roots
         .keys()
-        .filter(|surface| !listed.contains_key(surface.as_str()))
+        .filter(|surface| !listed.contains_key(surface.as_str()) && !services.contains(*surface))
         .cloned()
         .collect();
     for surface in stale {
@@ -5578,7 +5711,11 @@ fn retain_layout_owners<O>(
     }
     state
         .owners
-        .retain(|surface, _| listed.contains_key(surface.as_str()));
+        .retain(|surface, _| listed.contains_key(surface.as_str()) || services.contains(surface));
+    for roots in state.service_roots.values_mut() {
+        roots.retain(|surface, _| services.contains(surface));
+    }
+    state.service_roots.retain(|_, roots| !roots.is_empty());
     closing_notification(state, before != status_locked(core, state))
 }
 

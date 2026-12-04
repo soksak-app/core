@@ -888,6 +888,7 @@ fn invalid_json_closes_connection() {
 | `sidecars.window-close.keeps-persistent-sessions` | window close는 session을 가진 surface에 대해 persistent service에 close를 보내지 않으므로 session은 복원된 owner를 위해 남고, standard input and output sidecar의 그 surface session은 닫는다. | all |
 | `sidecars.native-view-removal.retains-persistent-layout-session` | Logical surface가 project layout에 남아 있을 때 native view를 제거해도 persistent service에는 `closed` 메시지를 보내지 않는다. | all |
 | `sidecars.retain.sends-authoritative-layout` | retain은 실행 중이거나 엔드포인트가 게시된 영속 서비스마다 authoritative layout 표면과 request preparation 중 허용된 session을 담은 요청을 보낸다. 이전에 알려진 일반 surface 중 layout에 없는 항목은 제외하며 남은 항목이 없으면 빈 keep 목록을 보낸다. 서비스가 닫은 수를 반환한다. | all |
+| `sidecars.retain.keeps-the-services-of-open-windows` | retain은 layout 표면 외에 창이 열려 있는 서비스 표면 `service/<window>/<plugin>`의 session을 첫 요청의 root와 `sessions` 응답이 그 표면에 나열한 각 root로 남긴다. 열려 있지 않은 창의 서비스 session은 남기지 않는다. | all |
 | `sidecars.retain.reports-service-failure` | `ok: false`인 `retained` 응답은 서비스의 사유를 담은 오류로 반환한다. | all |
 | `sidecars.retain.skips-service-without-endpoint` | 실행 중인 서비스와 그 엔드포인트 파일이 없으면 retain은 서비스를 시작하지 않고 아무것도 닫지 않는다. | all |
 | `sidecars.retain.ends-by-its-answer-or-its-connection` | 서비스가 읽고 답하지 않은 retain은 어떤 시간 limit도 넘어 기다리고 그 연결이 끝날 때 `retain: the service connection ended before the answer`로 실패하며 waiter를 남기지 않는다. | all |
@@ -1838,6 +1839,7 @@ Wails와 Tauri 호스트의 메인 페이지와 mygo 호스트의 workbench는 �
 | `service.refuses-presentation` | service의 element 등록은 `view call registered element <name> is not served to a service`로 실패하고, `tab.title`, `surface.menu`, `runtime.dialog.open`은 `view call <command> is not served to a service`로 실패한다. command와 status 등록은 그대로 남는다. |
 | `service.reload` | `core.service.reload {plugin}`은 plugin의 service에 대해 `viewReload {surface}`를 보내고 `{surface}`를 답한다. 창에 service가 없는 plugin은 `plugin <plugin> has no service in this window`로 실패한다. |
 | `service.follows-the-project` | 창이 다른 project를 보이면 service는 그 project의 start value로 놓이고 `viewReload {surface}`로 다시 시작한다. surface id는 그대로다. |
+| `service.keeps-its-sessions` | page start에서 owner가 이 창에 load된 plugin의 service인 owned session은 그 항목이 이름 붙인 plugin의 session으로 채택되고, owner가 다른 창의 service인 session은 채택하지도 끝내지도 않으며, 뒤따르는 retain은 창의 service session을 끝내지 않는다. |
 | `service.ends-with-the-plugin` | plugin을 끄면 service surface가 placement와 `core.surfaces`에서 빠지고, 다시 켜면 놓인다. |
 | `layout.open.refusal-changes-nothing` | 알 수 없는 카드, active가 아닌 space의 카드, 알 수 없는 plugin, `surface.params`에 맞지 않는 `params`, `plugin`과 `path`를 둘 다 주거나 둘 다 주지 않은 것, 네 쪽 중 하나가 아닌 side, `side` 쪽으로 나눌 수 없는 카드는 각각 그 오류로 실패하고 `layout`을 그대로 둔다. |
 | `layout.current.resolves-at-each-application` | `card: "current"`는 적용마다 focus된 카드를, `tab: "current"`는 focus된 카드의 active 탭을 지정한다. 그래서 두 번 적용한 `core.layout.open {card: "current", side, plugin}`은 focus된 카드를 나누고, 그다음 첫 적용이 focus를 준 새 카드를 나눈다. |
