@@ -501,6 +501,62 @@ func TestAViewRunsTheCommandsOfItsPlugin(t *testing.T) {
 	}
 }
 
+// A view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that
+// registered it first, hidden or shown, and on a tab surface of the owner once one registers it; a view of the owner itself keeps the
+// choice of the tab surfaces (docs/spec/exposure.md#choosing-a-surface).
+func TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner(t *testing.T) {
+	f := newSurfaceRequests(t)
+	f.plugins["space/right/listprobe"] = "textprobe"
+	f.register("space/right/listprobe", "command", "textprobe.input")
+	f.register("space/left/fieldprobe", "command", "textprobe.input")
+	run := func(caller string) (any, error) {
+		t.Helper()
+		var surfaceOf any
+		var failure error
+		f.registry.RunOwned("textprobe.input", json.RawMessage(`{}`), json.RawMessage(`[]`), "textprobe", "", caller, func(_ any, err error) {
+			failure = err
+			if err == nil {
+				surfaceOf = f.last()["surface"]
+			}
+		})
+		return surfaceOf, failure
+	}
+	if got, err := run("tab-c"); err != nil || got != "space/right/listprobe" {
+		t.Fatalf("a view of another plugin gave %v %v", got, err)
+	}
+	if _, err := run("tab-a"); err == nil || err.Error() != "owner textprobe has not registered command textprobe.input" {
+		t.Fatalf("a view of the owner that did not register the command gave %v", err)
+	}
+	f.register("tab-b", "command", "textprobe.input")
+	if got, err := run("tab-c"); err != nil || got != "tab-b" {
+		t.Fatalf("a view of another plugin with a tab of the owner gave %v %v", got, err)
+	}
+}
+
+// An observer of a view of another plugin follows the section surface of the owner while no tab surface registered the status, and
+// moves to a tab surface of the owner that registers it; an observer without the owner follows no section.
+func TestAnObserverOfAnotherPluginFollowsASectionOfTheOwner(t *testing.T) {
+	f := newSurfaceRequests(t)
+	f.reply = func(map[string]any) (any, error) { return map[string]any{}, nil }
+	f.register("space/left/fieldprobe", "status", "textprobe.screen")
+	var plain []any
+	stopPlain := f.registry.Observe("textprobe.screen", nil, false, func(value any) { plain = append(plain, value) })
+	if len(f.forwards) != 0 || len(plain) != 1 || plain[0] != nil {
+		t.Fatalf("an observer without the owner followed a section: %v %v", f.forwards, plain)
+	}
+	stopPlain()
+	stop := f.registry.ObserveOther("textprobe.screen", "textprobe", func(any) {})
+	if last := f.last(); last["method"] != "status.watch" || last["surface"] != "space/left/fieldprobe" {
+		t.Fatalf("the forward is %v", last)
+	}
+	f.register("tab-a", "status", "textprobe.screen")
+	if n := len(f.forwards); n != 3 || f.forwards[1]["method"] != "status.unwatch" || f.forwards[1]["surface"] != "space/left/fieldprobe" ||
+		f.forwards[2]["method"] != "status.watch" || f.forwards[2]["surface"] != "tab-a" {
+		t.Fatalf("the watch did not move to the tab: %v", f.forwards)
+	}
+	stop()
+}
+
 func TestAnObserverFollowsTheSurfaceThatHoldsTheStatus(t *testing.T) {
 	f := newSurfaceRequests(t)
 	f.reply = func(map[string]any) (any, error) { return map[string]any{}, nil }

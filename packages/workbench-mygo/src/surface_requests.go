@@ -63,13 +63,16 @@ type surfaceWatch struct {
 // surfaceObserver follows a status inside this window. It moves with the registrations: wanted is the surface that it wants, exact
 // tells that it follows no other, and surface is the surface that it follows, or nil.
 type surfaceObserver struct {
-	name    string
-	wanted  *string
-	exact   bool
-	fn      func(value any)
-	placed  bool
-	surface *string
-	watch   *surfaceWatch
+	name   string
+	wanted *string
+	exact  bool
+	// sections is the plugin whose section surface the observer follows while no tab surface registered its status, for a view of
+	// another plugin (docs/spec/exposure.md#choosing-a-surface); empty for every other observer.
+	sections string
+	fn       func(value any)
+	placed   bool
+	surface  *string
+	watch    *surfaceWatch
 }
 
 // surfaceTable holds what the registry knows of the plugins and the surfaces of its window.
@@ -106,6 +109,18 @@ func registeredBySurface(name string) bool { return ownerOf(name) != "core" || s
 
 // sectionSurface tells whether a surface id names a section, `<space id>/<sidebar id>/<section id>`. A tab id has no "/".
 func sectionSurface(surface string) bool { return strings.Contains(surface, "/") }
+
+// sectionOf returns the section surface of the plugin owner that registered the entry first among owners, the surfaces that hold its
+// registration in registration order, or "" when none did: a view of another plugin reaches it while no tab surface of owner registered
+// the entry. A hidden section counts, as it keeps running while hidden (docs/spec/exposure.md#choosing-a-surface).
+func (r *Registry) sectionOf(owners []string, owner string) string {
+	for _, candidate := range owners {
+		if sectionSurface(candidate) && r.surfaces.links.Plugin(candidate) == owner {
+			return candidate
+		}
+	}
+	return ""
+}
 
 // Link gives the registry the surfaces of its window.
 func (r *Registry) Link(links SurfaceLinks) { r.surfaces.links = links }
@@ -458,6 +473,14 @@ func (r *Registry) Observe(name string, wanted *string, exact bool, fn func(valu
 	return r.observe(name, wanted, exact, fn).stop
 }
 
+// ObserveOther follows the status name without a surface for a view of another plugin than owner, the owner of the name: it follows
+// the surface that Observe chooses, and a section surface of owner while no tab surface registered the status
+// (docs/spec/exposure.md#choosing-a-surface).
+func (r *Registry) ObserveOther(name, owner string, fn func(value any)) (stop func()) {
+	observer := &surfaceObserver{name: name, sections: owner, fn: fn}
+	return r.start(observer).stop
+}
+
 // ObserveSurface follows the status name of surface alone, as Observe does with exact. stop ends the observation and releases the
 // watch of the surface when no other observer or request holds it. leave ends the observation and keeps that watch, which the close of
 // the surface ends (Registered): an observer of a tab that the layouts dropped leaves, because the surface of that tab closes and a
@@ -471,7 +494,11 @@ func (r *Registry) ObserveSurface(name, surface string, fn func(value any)) (sto
 type observationEnds struct{ stop, leave func() }
 
 func (r *Registry) observe(name string, wanted *string, exact bool, fn func(value any)) observationEnds {
-	observer := &surfaceObserver{name: name, wanted: wanted, exact: exact, fn: fn}
+	return r.start(&surfaceObserver{name: name, wanted: wanted, exact: exact, fn: fn})
+}
+
+// start adds the observer, places it and returns its two ends.
+func (r *Registry) start(observer *surfaceObserver) observationEnds {
 	r.mu.Lock()
 	r.surfaces.observers = append(r.surfaces.observers, observer)
 	r.mu.Unlock()
@@ -496,8 +523,11 @@ func (r *Registry) target(observer *surfaceObserver) *string {
 	if observer.exact {
 		return nil
 	}
-	choices := slices.DeleteFunc(owners, sectionSurface)
+	choices := slices.DeleteFunc(slices.Clone(owners), sectionSurface)
 	if len(choices) == 0 {
+		if section := r.sectionOf(owners, observer.sections); observer.sections != "" && section != "" {
+			return &section
+		}
 		return nil
 	}
 	for _, surface := range r.surfaces.links.Preferred() {
@@ -664,6 +694,11 @@ func (r *Registry) RunOwned(name string, params, cids json.RawMessage, owner, su
 		}
 		if chosen == "" && len(choices) > 0 {
 			chosen = choices[len(choices)-1]
+		}
+		// A view of another plugin, a dependent or a plugin whose category setting names owner, reaches a section surface of owner when
+		// no tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
+		if chosen == "" && caller != "" && links.Plugin(caller) != owner {
+			chosen = r.sectionOf(owners, owner)
 		}
 		if chosen == "" {
 			answer(nil, Refuse(Unregistered, "owner %s has not registered command %s", owner, name))

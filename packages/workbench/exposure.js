@@ -469,8 +469,22 @@ export function createRegistry({ call = null, report = null } = {}) {
     return out;
   }
 
-  /** The surface that a request of this document uses among the surfaces that registered the name: wanted when it registered, otherwise null. */
-  function target(kind, name, wanted, exact = false) {
+  /**
+   * The section surface of plugin owner that registered the name first, among the section surfaces of owner that hold its registration:
+   * a view of another plugin reaches it when no tab surface of owner registered the name (docs/spec/exposure.md#choosing-a-surface). A
+   * hidden section counts, as it keeps running while hidden; a surface that a drawing or a place left out does not. undefined when none.
+   */
+  function sectionOf(owners, owner) {
+    // default: a name that no surface registered has no owners, so it has no section surface.
+    return [...(owners?.keys() ?? [])].find((surface) => isSectionSurface(surface) && options.surfacePlugin(surface) === owner && !options.leftOut(surface));
+  }
+
+  /**
+   * The surface that a request of this document uses among the surfaces that registered the name: wanted when it registered, otherwise
+   * the preferred tab surface, otherwise, when sections names the plugin owner of the name for a view of another plugin, the section
+   * surface of sectionOf, otherwise null.
+   */
+  function target(kind, name, wanted, exact = false, sections = null) {
     if (pageOf(kind, name)) return null;
     const owners = surfaces.get(declarationKey(kind, name));
     if (!owners?.size) return null;
@@ -480,7 +494,11 @@ export function createRegistry({ call = null, report = null } = {}) {
     if (exact) return null;
     const choices = tabSurfacesOf(owners).filter((surface) => !options.leftOut(surface));
     // default: when the preferred surface has not registered, the surface registered last answers.
-    return options.preferred().find((surface) => choices.includes(surface)) ?? choices.at(-1) ?? null;
+    const tab = options.preferred().find((surface) => choices.includes(surface)) ?? choices.at(-1);
+    if (tab !== undefined) return tab;
+    if (sections === null) return null;
+    // default: a name that no section surface of the owner registered has no surface.
+    return sectionOf(owners, sections) ?? null;
   }
 
   /** Reports the failure of an observation with the name and the surface attached. */
@@ -527,7 +545,7 @@ export function createRegistry({ call = null, report = null } = {}) {
       }, observeFailed(observer.name, "state")));
       return;
     }
-    const surface = target("status", observer.name, observer.wanted, observer.exact);
+    const surface = target("status", observer.name, observer.wanted, observer.exact, observer.sections);
     const live = observer.watch && following.get(watchKey(observer.name, surface)) === observer.watch;
     if (observer.surface === surface && (surface === null || live)) return;
     detach(observer);
@@ -647,7 +665,11 @@ export function createRegistry({ call = null, report = null } = {}) {
       }
       const choices = tabSurfacesOf(owners).filter((candidate) => options.surfacePlugin(candidate) === owner);
       // default: when the preferred surface has not registered, the surface registered last answers.
-      const chosen = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);
+      const tab = options.preferred().find((candidate) => choices.includes(candidate)) ?? choices.at(-1);
+      // A view of another plugin, a dependent or a plugin whose category setting names owner, reaches a section surface of owner when
+      // no tab surface of owner registered the command (docs/spec/exposure.md#choosing-a-surface).
+      const other = caller !== undefined && options.surfacePlugin(caller) !== owner;
+      const chosen = tab === undefined && other ? sectionOf(owners, owner) : tab;
       // default: the error sentence writes a missing owner (null) as none.
       if (chosen === undefined) return Promise.reject(new ExposureError(EXPOSURE_ERRORS.unregistered, `owner ${owner ?? "none"} has not registered command ${name}`));
       return answer("command.run", commandRequest(name, params, chosen, cids));
@@ -689,11 +711,11 @@ export function createRegistry({ call = null, report = null } = {}) {
      * status that the core table of this document registers is followed there, because no surface registers it, and a wanted
      * surface is the surface of its read, as for core.tab.role; from is then "core".
      */
-    observe(name, surface, fn, { exact = false } = {}) {
+    observe(name, surface, fn, { exact = false, sections = null } = {}) {
       // default: an observation that names no surface reads the core status without one.
       if (core.registered("status", name)) return core.follow(name, (value) => fn(value, "core"), surface ?? undefined);
       // default: an observation that names no surface has null as the wanted surface.
-      const observer = { name, wanted: surface ?? null, exact, fn, surface: undefined, watch: null, listener: null,
+      const observer = { name, wanted: surface ?? null, exact, sections, fn, surface: undefined, watch: null, listener: null,
         pageEntry: null, stopPage: null };
       observer.listener = (value, from) => fn(value, from);
       observers.add(observer);
@@ -715,7 +737,7 @@ export function createRegistry({ call = null, report = null } = {}) {
         const stop = core.follow(name, (value) => fn(value, "core"), surface);
         return { stop, leave: stop };
       }
-      const observer = { name, wanted: surface, exact: true, fn, surface: undefined, watch: null, listener: null, pageEntry: null,
+      const observer = { name, wanted: surface, exact: true, sections: null, fn, surface: undefined, watch: null, listener: null, pageEntry: null,
         stopPage: null };
       observer.listener = (value, from) => fn(value, from);
       observers.add(observer);

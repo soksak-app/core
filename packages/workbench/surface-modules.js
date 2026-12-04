@@ -13,7 +13,7 @@ import { callReporter } from "./plugin-processes.js";
 import { plugin } from "./registry.js";
 import { pageIdentity } from "./page-identity.js";
 import { pluginDiagnostics } from "./environment.js";
-import { onPluginSettingsChange, pluginSettings, value as settingValue } from "./settings.js";
+import { onPluginSettingsChange, pluginSettings, settingNamesPlugin, value as settingValue } from "./settings.js";
 import { onTextSize, surfaceTextSize } from "./text-size.js";
 import { forgetTab, reportDirectory, reportError, reportFooter, reportKeep, reportDone, reportModified, reportNotice, reportPageNotice, reportProgress, reportTitle, originHistory, tabOrigin,
   unloadTab, viewRefusal } from "./tab-reports.js";
@@ -30,6 +30,10 @@ import { forgetViewFocus, setViewFocus } from "./view-focus.js";
 import { trace, traceEnabled } from "./performance.js";
 import { onRunEnd, onRunStart, runActive } from "./run-state.js";
 import * as parts from "./components-shell.js";
+
+/** The owner of a status name, the text before its first dot; view-answer.js of @soksak/plugin-api refuses a name without one. */
+const ownerOfStatus = (name) => name.slice(0, name.indexOf("."));
+
 const mounted = new Map();
 let placementTail = Promise.resolve();
 const mounting = new Map();
@@ -506,7 +510,11 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
     })),
     // The value of a status of the view: the registry follows the status and reports each value to the listener. A status that the
     // exposure declares names no status of the view, so the declaration is checked before the observation (view-answer.js of @soksak/plugin-api).
-    status: (name, watched, listener) => registry.observe(name, watched, (value) => listener(value), { exact: watched !== undefined }),
+    // A watch without a surface of a status of another plugin, a dependency or the plugin that a category setting names, follows a section
+    // surface of that plugin when no tab surface of it registered the status (docs/spec/exposure.md#choosing-a-surface).
+    status: (name, watched, listener) => registry.observe(name, watched, (value) => listener(value), {
+      exact: watched !== undefined, sections: watched === undefined && ownerOfStatus(name) !== surface.pluginId ? ownerOfStatus(name) : null,
+    }),
     // The stored level of each class, read again at each change of the policy of the page gate.
     logLevels: {
       read: () => logGate.classes(),
@@ -585,6 +593,10 @@ function answerViewCalls(surface, scoped, page, context, closing, registrations)
       // the other plugin declares; the environment resolves each package to the id of its plugin (view-answer.js of @soksak/plugin-api,
       // docs/spec/plugins.md#pluginjson).
       dependsOn: (viewPlugin, dependency) => viewPlugin === surface.pluginId && plugin(viewPlugin).plugins.includes(dependency),
+      // Whether a category setting of the plugin of the view names the other plugin as its value now, which lets the view follow the
+      // statuses and run the commands that the other plugin declares as those of a dependency (view-answer.js of @soksak/plugin-api,
+      // docs/spec/plugins.md#plugin-categories).
+      chosen: (viewPlugin, owner) => viewPlugin === surface.pluginId && settingNamesPlugin(viewPlugin, owner),
       // Whether the exposure of the window declares the entry: a view runs only the declared commands of a dependency (view-answer.js of
       // @soksak/plugin-api, docs/spec/native-surfaces.md#view-surfaces).
       declared: (kind, name) => registry.declared(kind, name),

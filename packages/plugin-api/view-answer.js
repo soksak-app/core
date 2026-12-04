@@ -51,6 +51,9 @@ const BINARY_ID = /^[0-9a-f]{32}$/;
  *                 holdsSurface(plugin, surface): whether the surface is a surface of the plugin in the window
  *                 dependsOn(plugin, owner): whether the plugin lists the owner, a plugin, in its dependencies, which lets a view of the
  *                   plugin follow the statuses and run the commands that the owner declares (docs/spec/plugins.md#pluginjson)
+ *                 chosen(plugin, owner): whether a category setting of the plugin names the owner, a plugin, as its value, which lets
+ *                   a view of the plugin follow the statuses and run the commands that the owner declares, as of a dependency
+ *                   (docs/spec/plugins.md#plugin-categories); it gives no project data of the owner
  *                 declared(kind, name): whether the exposure of the window declares the entry, which a command of a dependency needs
  *                 menu: {declared(), frame()} of the surface: whether its plugin declares surface.menu for it, and its applied frame
  *                   {x, y} in the window or null
@@ -291,21 +294,26 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
     }
     case "runtime.status.watch":
     case "runtime.status.unwatch": {
-      const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, runtime.dependsOn);
+      const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));
+      const watch = statusWatchOf(command, params, plugin, runtime.holdsSurface, reaches);
       if (command === "runtime.status.watch") await runtime.subscribe.statusWatch(watch.name, watch.surface);
       else await runtime.subscribe.statusUnwatch(watch.name, watch.surface);
       return null;
     }
-    // A command of the plugin on a named surface of the plugin, which a section view runs on the surface that it follows
-    // (docs/spec/native-surfaces.md#view-surfaces, view calls). The surface is checked as a status watch checks it.
+    // A command on a named surface of its owner (docs/spec/native-surfaces.md#view-surfaces, view calls): a command of the plugin, which a
+    // section view runs on the surface that it follows, or a declared command of a dependency or of the plugin that a category setting
+    // names, on a surface of that plugin. The surface is checked as a status watch checks it.
     case "runtime.command.run": {
       const fields = objectOf(command, params);
       if (typeof fields.name !== "string" || fields.name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
-      if (fields.name.slice(0, fields.name.indexOf(".")) !== plugin) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
+      const owner = fields.name.slice(0, fields.name.indexOf("."));
+      const other = owner !== plugin && owner !== "" && [runtime.dependsOn, runtime.chosen].some((test) => test(plugin, owner));
+      if (owner !== plugin && !other) throw new Error(`view call ${command} ${fields.name} is not a command of ${plugin}`);
+      if (other && !runtime.declared("command", fields.name)) throw new Error(`view call ${command} ${fields.name} is not a declared command`);
       if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
-      if (!runtime.holdsSurface(plugin, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${plugin}`);
+      if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);
       // default: a command without parameters runs with null, as runtime.command sends it.
-      return runOwned(fields.name, fields.params ?? null, plugin, fields.surface);
+      return runOwned(fields.name, fields.params ?? null, owner, fields.surface);
     }
     // The project data of the plugin for the project of the start values of the view (docs/spec/plugins.md#project-data). A view of a
     // project that the window does not show reads and writes that project, so the project is not the shown one.
@@ -557,37 +565,44 @@ async function run(command, params, { plugin, surface, tab, page, shortcuts, emi
   };
   return runCommandCall(command, params, {
     call: "view call", plugin, runCore: runForwarded, runOwned,
-    dependsOn: (owner) => runtime.dependsOn(plugin, owner), declared: (name) => runtime.declared("command", name),
+    dependsOn: (owner) => runtime.dependsOn(plugin, owner), chosen: (owner) => runtime.chosen(plugin, owner),
+    declared: (name) => runtime.declared("command", name),
   });
 }
 
 /**
  * The name and the surface of a status watch (docs/spec/native-surfaces.md#view-surfaces, view calls). surface is undefined when the
- * call names none. The surface of a watch must be a surface of the plugin of the view that the window holds; any other surface is refused
- * and runs nothing. An unwatch ends only a watch of this view, whose surface was checked when it started, so its surface is not checked:
+ * call names none. The surface of a watch must be a surface that the window holds of the owner of the status when the owner is a
+ * dependency or the plugin that a category setting names, and of the plugin of the view otherwise; any other surface is refused and runs
+ * nothing. An unwatch ends only a watch of this view, whose surface was checked when it started, so its surface is not checked:
  * the surface can close before the view unwatches it.
  */
-function statusWatchOf(command, params, plugin, holdsSurface, dependsOn) {
+function statusWatchOf(command, params, plugin, holdsSurface, reaches) {
   const fields = objectOf(command, params);
-  const name = statusNameOf(command, fields.name, plugin, dependsOn);
+  const name = statusNameOf(command, fields.name, plugin, reaches);
   if (fields.surface === undefined) return { name, surface: undefined };
   if (typeof fields.surface !== "string" || fields.surface === "") throw new TypeError(`view call ${command} requires a non-empty surface`);
-  if (command === "runtime.status.watch" && !holdsSurface(plugin, fields.surface)) {
-    throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${plugin}`);
+  // A status of a dependency or of the plugin that a category setting names is followed on a surface of that plugin; every other status
+  // on a surface of the plugin of the view.
+  const owner = name.slice(0, name.indexOf("."));
+  const holder = owner !== "core" && owner !== plugin ? owner : plugin;
+  if (command === "runtime.status.watch" && !holdsSurface(holder, fields.surface)) {
+    throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${holder}`);
   }
   return { name, surface: fields.surface };
 }
 
 /**
  * The status name of a status watch (docs/spec/native-surfaces.md#view-surfaces, view calls): a core status, whose owner is core, a
- * status of the plugin of the view, or a status of a plugin that the plugin of the view lists in its dependencies (dependsOn(plugin, owner)).
- * A name without an owner or with any other owner is refused, and runs nothing.
+ * status of the plugin of the view, or a status of a plugin that the plugin of the view lists in its dependencies or that a category
+ * setting of the plugin of the view names (reaches(plugin, owner)). A name without an owner or with any other owner is refused, and runs
+ * nothing.
  */
-function statusNameOf(command, name, plugin, dependsOn) {
+function statusNameOf(command, name, plugin, reaches) {
   if (typeof name !== "string" || name === "") throw new TypeError(`view call ${command} requires a non-empty name`);
   const dot = name.indexOf(".");
   const owner = dot < 0 ? null : name.slice(0, dot);
-  if (owner !== "core" && owner !== plugin && !dependsOn(plugin, owner)) {
+  if (owner !== "core" && owner !== plugin && !reaches(plugin, owner)) {
     throw new Error(`view call ${command} ${name} is neither a core status nor a status of ${plugin} or of its dependencies`);
   }
   return name;

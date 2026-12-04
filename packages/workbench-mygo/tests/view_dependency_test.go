@@ -42,3 +42,73 @@ func TestAViewRunsACommandOfADependencyUnderItsOwner(t *testing.T) {
 		}
 	}
 }
+
+// chosenTerminalDocument is installedDocument in which textprobe has the setting terminalPlugin of the category terminal and boxprobe,
+// the one terminal plugin of the window, declares the members given, so the setting names boxprobe while no value is stored.
+func chosenTerminalDocument(exposes string) string {
+	document := strings.Replace(installedDocument, `{"component":"Text","label":"셸","key":"shell","kind":"text","default":"login","maxLength":64}`,
+		`{"component":"Text","label":"셸","key":"shell","kind":"text","default":"login","maxLength":64},{"component":"Select","label":"터미널","key":"terminalPlugin","category":"terminal"}`, 1)
+	return strings.Replace(document, `"surface": {"composition": {"kind": "view", "page": "ui/index.html"}}, "sections"`, `"categories": ["terminal"], `+exposes+`, "surface": {"composition": {"kind": "view", "page": "ui/index.html"}}, "sections"`, 1)
+}
+
+// A view follows the declared statuses and runs the declared commands of the plugin that a category setting of its plugin names, as
+// those of a dependency: a command that no surface of that plugin has registered is refused with the refusal of exposure, and a name
+// that the plugin does not declare is refused (docs/spec/native-surfaces.md#view-surfaces, docs/spec/plugins.md#plugin-categories).
+func TestAViewUsesThePluginThatACategorySettingOfItsPluginNames(t *testing.T) {
+	r := newViewRelayWith(t, &surfaceHost{}, chosenTerminalDocument(`"exposes": {"status": [{"name": "boxprobe.page", "description": "the page", "schema": {"type": "string"}}], `+
+		`"commands": [{"name": "boxprobe.open", "description": "opens", "params": {"type": "object", "properties": {}}, "result": {"type": "null"}}]}`))
+	surface := r.surface()
+	if reply := viewCall(t, r.f, r.stored, surface, "runtime.status.watch", map[string]any{"name": "boxprobe.page"}); reply["error"] != nil {
+		t.Fatalf("the watch of boxprobe.page is %v", reply)
+	}
+	for _, step := range []struct{ command, name, message string }{
+		{"runtime.status.watch", "boxprobe.other", "view call runtime.status.watch boxprobe.other is not a declared status"},
+		{"boxprobe.open", "", "owner boxprobe has not registered command boxprobe.open"},
+		{"boxprobe.other", "", "view call boxprobe.other is not a declared command"},
+		{"sidecarprobe.open", "", "command sidecarprobe.open belongs to sidecarprobe, not textprobe"},
+	} {
+		params := map[string]any{}
+		if step.name != "" {
+			params["name"] = step.name
+		}
+		reply := viewCall(t, r.f, r.stored, surface, step.command, params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != step.message {
+			t.Errorf("%s %s: the reply is %v; want the error %q", step.command, step.name, reply, step.message)
+		}
+	}
+}
+
+// A view runs a declared command of the plugin that a category setting of its plugin names on a named surface of that plugin, and
+// follows a declared status of it there; a surface of another plugin is refused (docs/spec/native-surfaces.md#view-surfaces).
+func TestAViewNamesASurfaceOfThePluginThatACategorySettingNames(t *testing.T) {
+	r := newViewRelayWith(t, &surfaceHost{}, chosenTerminalDocument(`"exposes": {"status": [{"name": "boxprobe.page", "description": "the page", "schema": {"type": "string"}}], `+
+		`"commands": [{"name": "boxprobe.open", "description": "opens", "params": {"type": "object", "properties": {}}, "result": {"type": "null"}}]}`))
+	surface := r.surface()
+	box := ""
+	for id, entry := range r.stored.lastSurfaces(t) {
+		if entry["plugin"] == "boxprobe" {
+			box = id
+		}
+	}
+	if box == "" {
+		t.Fatalf("no surface of boxprobe in %v", r.stored.lastSurfaces(t))
+	}
+	for _, step := range []struct {
+		command string
+		params  map[string]any
+		message string
+	}{
+		{"runtime.command.run", map[string]any{"name": "boxprobe.open", "params": map[string]any{}, "surface": box}, "surface " + box + " has not registered command boxprobe.open"},
+		{"runtime.command.run", map[string]any{"name": "boxprobe.open", "surface": surface}, "view call runtime.command.run surface " + surface + " is not a surface of boxprobe"},
+		{"runtime.command.run", map[string]any{"name": "boxprobe.other", "surface": box}, "view call runtime.command.run boxprobe.other is not a declared command"},
+		{"runtime.status.watch", map[string]any{"name": "boxprobe.page", "surface": surface}, "view call runtime.status.watch surface " + surface + " is not a surface of boxprobe"},
+	} {
+		reply := viewCall(t, r.f, r.stored, surface, step.command, step.params)
+		if failure, _ := reply["error"].(map[string]any); failure == nil || failure["message"] != step.message {
+			t.Errorf("%s %v: the reply is %v; want the error %q", step.command, step.params, reply, step.message)
+		}
+	}
+	if reply := viewCall(t, r.f, r.stored, surface, "runtime.status.watch", map[string]any{"name": "boxprobe.page", "surface": box}); reply["error"] != nil {
+		t.Fatalf("the watch of boxprobe.page on %s is %v", box, reply)
+	}
+}

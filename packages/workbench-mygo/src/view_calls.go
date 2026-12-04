@@ -674,13 +674,26 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if err != nil {
 			return err
 		}
-		if owner := firstPart(fields.Name, "."); owner != call.Plugin {
+		// A command of the plugin, or a declared command of a dependency or of the plugin that a category setting names, runs on a
+		// named surface of its owner (docs/spec/native-surfaces.md#view-surfaces).
+		owner := firstPart(fields.Name, ".")
+		other := owner != call.Plugin && owner != "" && s.reaches(call.Plugin, owner)
+		if owner != call.Plugin && !other {
 			return fmt.Errorf("view call %s %s is not a command of %s", call.Command, fields.Name, call.Plugin)
 		}
-		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != call.Plugin {
-			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, call.Plugin)
+		if other {
+			declared, err := s.declaresCommand(owner, fields.Name)
+			if err != nil {
+				return err
+			}
+			if !declared {
+				return fmt.Errorf("view call %s %s is not a declared command", call.Command, fields.Name)
+			}
 		}
-		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, call.Plugin, fields.Surface, "", answer)
+		if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {
+			return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, fields.Surface, owner)
+		}
+		s.registry.RunOwned(fields.Name, fields.Params, call.Cids, owner, fields.Surface, "", answer)
 	case "runtime.status.watch", "runtime.status.unwatch":
 		fields, err := viewFields[struct {
 			Name    string  `json:"name"`
@@ -692,7 +705,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 		if fields.Name == "" {
 			return fmt.Errorf("view call %s requires a non-empty name", call.Command)
 		}
-		if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.dependsOn(call.Plugin, owner) {
+		if owner := ownerOf(fields.Name); owner != "core" && owner != call.Plugin && !s.reaches(call.Plugin, owner) {
 			return fmt.Errorf("view call %s %s is neither a core status nor a status of %s or of its dependencies", call.Command, fields.Name, call.Plugin)
 		}
 		// A status that reads the surface of its request has no value without one, so the watch is refused as the page refuses it.
@@ -849,7 +862,7 @@ func (s *Shell) runViewCall(call viewCallEvent, view *viewState, answer viewAnsw
 }
 
 // runCommandCall runs the command that names a call: a core command, a command that the view registered, or a command that a plugin
-// in the dependencies of the plugin declares, under that plugin. Any other name is refused as runCommandCall of
+// in the dependencies of the plugin or the plugin that a category setting of the plugin names declares, under that plugin. Any other name is refused as runCommandCall of
 // packages/plugin-api/command-route.js refuses it.
 func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 	owner, _, dotted := strings.Cut(call.Command, ".")
@@ -864,8 +877,9 @@ func (s *Shell) runCommandCall(call viewCallEvent, answer viewAnswer) error {
 		return nil
 	case owner == "tab" || owner == "runtime":
 		return fmt.Errorf("view call %s is not served", call.Command)
-	case s.dependsOn(call.Plugin, owner):
-		// A dependency gives the views of the plugin only the commands that it declares (docs/spec/plugins.md#pluginjson).
+	case s.reaches(call.Plugin, owner):
+		// A dependency, and the plugin that a category setting of the plugin names, give the views of the plugin only the commands that
+		// they declare (docs/spec/plugins.md#pluginjson, docs/spec/plugins.md#plugin-categories).
 		declared, err := s.declaresCommand(owner, call.Command)
 		if err != nil {
 			return err
@@ -1171,20 +1185,33 @@ func (s *Shell) observeForView(call viewCallEvent, view *viewState, name string,
 		answer(nil, nil)
 		return nil
 	}
-	if surface != nil && (*surface == "" || s.surfacePlugin(*surface) != call.Plugin) {
-		return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, *surface, call.Plugin)
+	// A status of a dependency or of the plugin that a category setting names is followed on a surface of that plugin; every other
+	// status on a surface of the plugin of the view.
+	holder := call.Plugin
+	if owner := ownerOf(name); owner != "core" && owner != call.Plugin {
+		holder = owner
+	}
+	if surface != nil && (*surface == "" || s.surfacePlugin(*surface) != holder) {
+		return fmt.Errorf("view call %s surface %s is not a surface of %s", call.Command, *surface, holder)
 	}
 	if !s.registry.isDeclared("status", name) {
 		return fmt.Errorf("view call %s %s is not a declared status", call.Command, name)
 	}
 	if view.observed[key] == nil {
-		view.observed[key] = s.registry.Observe(name, surface, surface != nil, func(value any) {
+		push := func(value any) {
 			data := map[string]any{"name": name, "value": value}
 			if surface != nil {
 				data["surface"] = *surface
 			}
 			s.pushView(call.Surface, view, "status", data)
-		})
+		}
+		// A watch without a surface of a status of another plugin, a dependency or the plugin that a category setting names, follows a
+		// section surface of that plugin while no tab surface of it registered the status (docs/spec/exposure.md#choosing-a-surface).
+		if owner := ownerOf(name); surface == nil && owner != call.Plugin {
+			view.observed[key] = s.registry.ObserveOther(name, owner, push)
+		} else {
+			view.observed[key] = s.registry.Observe(name, surface, surface != nil, push)
+		}
 	}
 	answer(nil, nil)
 	return nil

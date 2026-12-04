@@ -410,6 +410,18 @@ export function setPluginSettings(manifests, applicationValues = {}, categoryPlu
   settings = structuredClone(defaults);
 }
 
+/**
+ * Whether a category setting of the plugin names the owner, a plugin, as its value now (docs/spec/plugins.md#plugin-categories): the
+ * stored value, or the one plugin of the category while none is stored. A stored value that names no loaded and enabled plugin of the
+ * category is no value, so it names no plugin.
+ */
+export function settingNamesPlugin(pluginId, owner) {
+  for (const [key, definition] of pluginDefinitions) {
+    if (definition.type === "plugin" && definition.plugin === pluginId && settings[key] === owner) return true;
+  }
+  return false;
+}
+
 export const settingDefinitions = () => Object.fromEntries(
   [...pluginDefinitions.entries()].map(([key, definition]) => [key, structuredClone(definition)]),
 );

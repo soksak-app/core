@@ -19099,7 +19099,7 @@ const FEATURE_LINKS = [
   {
     id: "F344",
     implementation: [
-      { file: "packages/plugin-api/view-answer.js", symbol: "function statusWatchOf(command, params, plugin, holdsSurface, dependsOn)" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "function statusWatchOf(command, params, plugin, holdsSurface, reaches)" },
     ],
     tests: [
       { file: "packages/workbench/test/view-calls.test.mjs", id: "a status unwatch of a surface that the window no longer holds ends the view's own watch" },
@@ -19138,7 +19138,7 @@ const FEATURE_LINKS = [
   },
   {
     id: "F341",
-    implementation: [{ file: "packages/workbench/exposure.js", symbol: "observe(name, surface, fn, { exact = false } = {})" }],
+    implementation: [{ file: "packages/workbench/exposure.js", symbol: "observe(name, surface, fn, { exact = false, sections = null } = {})" }],
     tests: [{ file: "packages/workbench/test/exposure.test.mjs", id: "without a registered surface the observer receives null" }],
     expected: "A status observation delivers null while no surface registers the status.",
     levels: ["unit"],
@@ -20798,6 +20798,53 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1818",
+    implementation: [
+      { file: "packages/plugin-api/view-answer.js", symbol: "if (!runtime.holdsSurface(owner, fields.surface)) throw new Error(`view call ${command} surface ${fields.surface} is not a surface of ${owner}`);" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "if held := s.surfaces.held[fields.Surface]; held == nil || held.tab.Plugin != owner {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view runs a declared command of the named plugin on a named surface of that plugin, and a surface of another plugin is refused" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view follows a status of the named plugin on a named surface of that plugin, and a surface of another plugin is refused" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewNamesASurfaceOfThePluginThatACategorySettingNames" },
+    ],
+    expected: "A view runs a declared command and follows a declared status of a dependency or of the plugin that a category setting names on a named surface of that plugin, and a surface of another plugin is refused, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1817",
+    implementation: [
+      { file: "packages/workbench/exposure.js", symbol: "const chosen = tab === undefined && other ? sectionOf(owners, owner) : tab;" },
+      { file: "packages/workbench-mygo/src/surface_requests.go", symbol: "func (r *Registry) sectionOf(owners []string, owner string) string {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/exposure.test.mjs", id: "runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first" },
+      { file: "packages/workbench/test/exposure.test.mjs", id: "observe with sections follows a section surface of the owner while no tab surface registered the status, and moves to a tab that registers it" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAViewOfAnotherPluginRunsACommandOnASectionOfTheOwner" },
+      { file: "packages/workbench-mygo/tests/surface_requests_test.go", id: "TestAnObserverOfAnotherPluginFollowsASectionOfTheOwner" },
+    ],
+    expected: "A view of another plugin runs a command and follows a status of the owner on the section surface that registered the name first while no tab surface of the owner registered it, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1816",
+    implementation: [
+      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner) || chosen(owner)) {" },
+      { file: "packages/plugin-api/view-answer.js", symbol: "const reaches = (viewPlugin, owner) => [runtime.dependsOn, runtime.chosen].some((reach) => reach(viewPlugin, owner));" },
+      { file: "packages/workbench/settings.js", symbol: "export function settingNamesPlugin(pluginId, owner) {" },
+      { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) chosen(plugin, owner string) bool {" },
+    ],
+    tests: [
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view runs a command that the plugin named by a category setting of its plugin declares, under that plugin" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "a view follows a status of the named plugin, and a status of a plugin that no setting names is refused" },
+      { file: "packages/plugin-api/test/view-answer-category-plugin.test.mjs", id: "the view test host reaches the plugin that a chosen fixture names while the setting holds its id" },
+      { file: "packages/workbench/test/plugin-settings-category.test.mjs", id: "a category setting names the plugin of its value to the views of its plugin: the stored value, or the one plugin of the category, and no plugin without a value" },
+      { file: "packages/workbench-mygo/tests/view_dependency_test.go", id: "TestAViewUsesThePluginThatACategorySettingOfItsPluginNames" },
+    ],
+    expected: "A view runs the declared commands and follows the declared statuses of the plugin that a category setting of its plugin names, under the refusals of a dependency, and reads no project data of it, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1814",
     implementation: [
       { file: "packages/host/rust/src/sidecars.rs", symbol: "crate::routine::spawn_named(\"sidecar-quit-starts\", finish);" },
@@ -21204,8 +21251,8 @@ const FEATURE_LINKS = [
   {
     id: "F1379",
     implementation: [
-      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner)) {" },
-      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "case s.dependsOn(call.Plugin, owner):" },
+      { file: "packages/plugin-api/command-route.js", symbol: "if (dependsOn(owner) || chosen(owner)) {" },
+      { file: "packages/workbench-mygo/src/view_calls.go", symbol: "case s.reaches(call.Plugin, owner):" },
     ],
     tests: [
       { file: "packages/plugin-api/test/view-answer-dependency-commands.test.mjs", id: "a view runs a command that a plugin in its dependencies declares, under the owner of the dependency" },

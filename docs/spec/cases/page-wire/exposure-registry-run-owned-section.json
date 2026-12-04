@@ -1,0 +1,111 @@
+{
+  "name": "exposure-registry-run-owned-section",
+  "description": "The page forwards a command of another plugin, which no tab surface of the owner registered, to the section surface of the owner that registered it first, to the next one when a drawing leaves the first out, and to a tab surface of the owner once it registers.",
+  "replay": false,
+  "reason": "A forwarded request reaches a surface document that a window of the native host runs, and the Go producer runs no window (docs/spec/cases/page-wire/README.md#producer-runs).",
+  "steps": [
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 1,
+          "surface": "spc-aaaaaa/right/probe.list",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "spc-aaaaaa/right/probe.list",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "spc-aaaaaa/right/probe.list"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 2,
+          "surface": "spc-aaaaaa/left/probe.tree",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "spc-aaaaaa/left/probe.tree",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "spc-aaaaaa/left/probe.tree"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "exposureForward",
+        "payload": {
+          "id": 3,
+          "surface": "tab-a",
+          "method": "command.run",
+          "params": {
+            "name": "probe.send",
+            "params": {},
+            "surface": "tab-a",
+            "cids": []
+          }
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": {
+          "result": "tab-a"
+        }
+      }
+    },
+    {
+      "call": {
+        "name": "log",
+        "payload": {
+          "action": "batch",
+          "events": [
+            {
+              "ts_us": "<measured>",
+              "mono_ns": "<measured>",
+              "start": "$generated-1",
+              "level": "info",
+              "event": "workbench.log.gated",
+              "fields": {
+                "class": "call",
+                "level": "debug",
+                "count": "<measured>"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reply": {
+        "result": null
+      }
+    }
+  ],
+  "variables": {
+    "generated-1": {
+      "type": "string",
+      "example": "a4539e93-9a82-48dd-a215-2848dcb543bf",
+      "source": "page"
+    }
+  }
+}

@@ -942,6 +942,57 @@ test("runOwned without surface runs a command on the calling section surface whe
   await wire.finish();
 });
 
+test("runOwned of a view of another plugin runs a command that no tab surface of the owner registered on the section surface of the owner that registered it first", async () => {
+  const host = open("exposure-registry-run-owned-section");
+  wire.declareReply("exposureForward", [
+    { result: { result: "spc-aaaaaa/right/probe.list" } },
+    { result: { result: "spc-aaaaaa/left/probe.tree" } },
+    { result: { result: "tab-a" } },
+  ]);
+  const plugins = { "tab-a": "probe", "spc-aaaaaa/left/probe.tree": "probe", "spc-aaaaaa/right/probe.list": "probe", "tab-x": "other" };
+  let left = [];
+  const made = coreRegistry(host);
+  made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => [], leftOut: (surface) => left.includes(surface) });
+  made.registered({ surface: "spc-aaaaaa/right/probe.list", kind: "command", name: "probe.send" });
+  made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "command", name: "probe.send" });
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-x"), "spc-aaaaaa/right/probe.list",
+    "the section surface that registered the command first runs it");
+  left = ["spc-aaaaaa/right/probe.list"];
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-x"), "spc-aaaaaa/left/probe.tree",
+    "a section surface that a drawing left out is not chosen");
+  made.registered({ surface: "tab-a", kind: "command", name: "probe.send" });
+  assert.equal(await made.runOwned("probe.send", {}, "probe", [], undefined, "tab-x"), "tab-a", "a tab surface of the owner comes before its sections");
+  await wire.finish();
+});
+
+test("observe with sections follows a section surface of the owner while no tab surface registered the status, and moves to a tab that registers it", async () => {
+  const host = open("exposure-registry-observe-section");
+  wire.declareReply("exposureForward", { result: { result: null } });
+  const made = coreRegistry(host);
+  const plugins = { "tab-a": "probe", "spc-aaaaaa/left/probe.tree": "probe" };
+  made.configure({ surfacePlugin: (surface) => plugins[surface] ?? null, preferred: () => [] });
+  made.registered({ surface: "spc-aaaaaa/left/probe.tree", kind: "status", name: "probe.lines" });
+  const plain = [];
+  const stopPlain = made.observe("probe.lines", undefined, (value, surface) => plain.push([surface, value]));
+  assert.deepEqual(plain, [[null, null]], "an observation without sections follows a section surface");
+  stopPlain();
+  const seen = [];
+  const stop = made.observe("probe.lines", undefined, (value, surface) => seen.push([surface, value]), { sections: "probe" });
+  made.changed({ surface: "spc-aaaaaa/left/probe.tree", name: "probe.lines", value: ["section"], version: 1 });
+  await made.idle();
+  assert.deepEqual(seen.at(-1), ["spc-aaaaaa/left/probe.tree", ["section"]], "the section surface of the owner is not followed");
+  made.registered({ surface: "tab-a", kind: "status", name: "probe.lines" });
+  made.changed({ surface: "tab-a", name: "probe.lines", value: ["tab"], version: 1 });
+  await made.idle();
+  assert.deepEqual(seen.at(-1), ["tab-a", ["tab"]], "the tab surface that registered the status is not followed");
+  stop();
+  await made.idle();
+  const forwards = calls().filter(([name]) => name === "exposureForward").map(([, arg]) => [arg.method, arg.surface]);
+  assert.deepEqual(forwards, [["status.watch", "spc-aaaaaa/left/probe.tree"], ["status.unwatch", "spc-aaaaaa/left/probe.tree"],
+    ["status.watch", "tab-a"], ["status.unwatch", "tab-a"]]);
+  await wire.finish();
+});
+
 test("observe reports a failed watch, value read, or release instead of hiding it", async () => {
   const host = open("exposure-registry-observe-failed");
   wire.declareReply("exposureForward", [

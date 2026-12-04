@@ -4,6 +4,9 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1818: view는 `runtime.command.run`과 `runtime.status.watch`에 의존 plugin이나 category 설정이 가리키는 plugin의 surface를 적어, 그 surface에서 선언된 command를 실행하고 선언된 status를 따른다.
+- F1817: 다른 plugin의 view는 의존 plugin이나 category 설정이 가리키는 plugin의 tab surface가 이름을 등록하지 않은 동안, 그 이름을 가장 먼저 등록한 그 plugin의 section surface에서 command를 실행하고 status를 따른다.
+- F1816: view는 자기 plugin의 category 설정이 가리키는 plugin을 의존 plugin과 같이 다룬다. 그 plugin의 선언된 command를 실행하고 선언된 status를 따르며, 같은 거부를 받고, 그 project data는 읽지 않는다. view 테스트 host는 fixture `chosen`을 받는다.
 - F1815: core 0.0.68을 릴리즈했다. v0.0.68은 application zip 세 개와 package 다섯 개를 나열한다.
 - F1815-1: 버전 0.0.68을 선언한다.
 - F1784: core의 workflow는 `action.yml`이 `node24`를 선언하는 checkout, setup-node, setup-go, pnpm/action-setup, upload-artifact, download-artifact, action-gh-release release를 고정한다. pnpm이 그 뒤에 설치되므로 setup-node는 package manager cache를 끈다.

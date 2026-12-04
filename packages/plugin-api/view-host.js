@@ -33,6 +33,13 @@ const dependencyFixtures = (byPackage) => Object.fromEntries(Object.entries(byPa
   return [entry.plugin, entry];
 }));
 
+// The fixtures of the plugins that the category settings of the plugin name, by setting key: a category setting names a plugin of its
+// category, and the view calls name its plugin id (docs/spec/plugins.md#plugin-categories). A fixture without a plugin id is refused.
+const chosenFixtures = (byKey) => Object.entries(byKey).map(([key, entry]) => {
+  if (typeof entry?.plugin !== "string" || entry.plugin === "") throw new TypeError(`chosen fixture ${key} requires the plugin id that the setting names`);
+  return { key, ...entry };
+});
+
 const KINDS = Object.values(EXPOSE_KINDS);
 
 /**
@@ -44,6 +51,10 @@ const KINDS = Object.values(EXPOSE_KINDS);
  *                       {package: {plugin, status: [{name}], commands: [{name}], data: {key: {schema, default}}, values: {key: value}}}, with
  *                       the plugin id that the view calls name, the statuses, the commands and the project data each declares, and the values
  *                       of its data for the start project; a command of a dependency answers through the fixture commands
+ *     chosen            the plugins that the category settings of the plugin name, by setting key:
+ *                       {key: {plugin, status: [{name}], commands: [{name}]}}, with the plugin id that the view calls name and the statuses
+ *                       and the commands it declares; the view reaches them as those of a dependency while the value of the key in the
+ *                       settings is that plugin id, and it reads no project data of them
  *     contributions     the installed plugins {id, package, version, folder, manifest}, from which the contributions of the view resolve
  *     surfaces          [{surface, plugin}]: the surfaces that the window holds
  *     sidecars          the sidecar names that the plugin declares
@@ -119,13 +130,15 @@ export function createTestHost(fixtures) {
   const coreDeclared = declarationMap({ status: core.status.map((name) => ({ name })), commands: core.commands.map((name) => ({ name })) });
   // default: a fixture without dependencies lists no plugin in dependencies, so the view follows no status of another plugin.
   const dependencies = dependencyFixtures(fixtures.dependencies ?? {});
+  // default: a fixture without chosen plugins has no category setting that names a plugin.
+  const chosen = chosenFixtures(fixtures.chosen ?? {});
   const dependencyDeclared = declarationMap({
-    // default: a dependency fixture without a status list declares no status.
-    status: Object.values(dependencies).flatMap((entry) => entry.status ?? []),
-    // default: a dependency fixture without a command list declares no command.
-    commands: Object.values(dependencies).flatMap((entry) => entry.commands ?? []),
+    // default: a dependency or chosen fixture without a status list declares no status.
+    status: [...Object.values(dependencies), ...chosen].flatMap((entry) => entry.status ?? []),
+    // default: a dependency or chosen fixture without a command list declares no command.
+    commands: [...Object.values(dependencies), ...chosen].flatMap((entry) => entry.commands ?? []),
   });
-  // default: a name is declared when the plugin, core or a dependency of the plugin declares it.
+  // default: a name is declared when the plugin, core, a dependency of the plugin or a plugin that a category setting names declares it.
   const declares = (kind, name) => pluginDeclared.has(declarationKey(kind, name)) || coreDeclared.has(declarationKey(kind, name)) || dependencyDeclared.has(declarationKey(kind, name));
   const observed = {
     tab: { title: null, footer: null, directory: null, modified: null, error: null, focus: null, notify: [], progress: [], done: [], keep: [] },
@@ -270,6 +283,8 @@ export function createTestHost(fixtures) {
   // listeners that the subscriptions registered, as the window does when its state changes.
   // default: a fixture without settings has no setting value.
   let settingValues = fixtures.settings ?? {};
+  // Whether a category setting of the plugin names the owner now: the value of its key in the settings is the plugin id of its fixture.
+  const namedBySetting = (owner) => chosen.some((entry) => entry.plugin === owner && settingValues[entry.key] === owner);
   // default: the text size of a window without a change is 1, as the host starts it.
   let textSizeValue = fixtures.textSize ?? 1;
   // default: a fixture without log levels sets no level.
@@ -404,7 +419,7 @@ export function createTestHost(fixtures) {
     },
     runOwned: (name, params, owner, cids, chosen, caller) => {
       // A command of a dependency runs when that dependency declares it, as a view runs it (docs/spec/native-surfaces.md#view-surfaces).
-      const declaredBy = owner === plugin ? pluginDeclared : Object.hasOwn(dependencies, owner) ? dependencyDeclared : null;
+      const declaredBy = owner === plugin ? pluginDeclared : Object.hasOwn(dependencies, owner) || namedBySetting(owner) ? dependencyDeclared : null;
       if (!declaredBy?.has(declarationKey("command", name))) throw new Error(`command ${name} is not declared by ${owner}`);
       // default: a command run without a chosen surface runs for the caller surface, as the host relays it.
       observed.commands.push({ name, params, cids, surface: chosen ?? caller });
@@ -418,6 +433,8 @@ export function createTestHost(fixtures) {
       holdsSurface: (owner, name) => (fixtures.surfaces ?? []).some((entry) => entry.plugin === owner && entry.surface === name),
       // default: a fixture without dependencies lists no plugin of the view in dependencies.
       dependsOn: (viewPlugin, dependency) => viewPlugin === plugin && Object.hasOwn(dependencies, dependency),
+      // default: a fixture without chosen plugins has no category setting of the view that names a plugin.
+      chosen: (viewPlugin, owner) => viewPlugin === plugin && namedBySetting(owner),
       declared: declares,
       menu: { declared: () => fixtures.menu?.declared === true, frame: () => appliedFrame },
       data: { of: dataOf },

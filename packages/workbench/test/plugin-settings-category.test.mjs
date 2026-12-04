@@ -70,3 +70,20 @@ test("a stored value of a plugin setting that is not a plugin id is refused with
       { message: "settings.json: Invalid setting cli-form.shell: plugin value must be a plugin id" });
   }
 });
+
+test("a category setting names the plugin of its value to the views of its plugin: the stored value, or the one plugin of the category, and no plugin without a value", async () => {
+  const { setPluginSettings, beginSettings, settingNamesPlugin } = await import("../settings.js?test=names");
+  setPluginSettings([{ id: "cli-names", settings: shellSetting }, { id: "cli-other" }], {}, { terminal: terminals });
+  beginSettings({ common: { "cli-names.shell": "term-two" }, projects: [] }, null);
+  assert.equal(settingNamesPlugin("cli-names", "term-two"), true, "the stored value names no plugin");
+  assert.equal(settingNamesPlugin("cli-names", "term-one"), false, "a plugin of the category that the value does not name is named");
+  assert.equal(settingNamesPlugin("cli-other", "term-two"), false, "a plugin without the setting names the plugin");
+  beginSettings({ common: { "cli-names.shell": "gone" }, projects: [] }, null);
+  assert.equal(settingNamesPlugin("cli-names", "gone"), false, "a stored value that names no plugin of the category names it");
+  beginSettings({ common: {}, projects: [] }, null);
+  assert.equal(settingNamesPlugin("cli-names", "term-one") || settingNamesPlugin("cli-names", "term-two"), false, "a setting without a value names a plugin");
+  const one = await import("../settings.js?test=names-one");
+  one.setPluginSettings([{ id: "cli-one-named", settings: shellSetting }], {}, { terminal: [terminals[0]] });
+  one.beginSettings({ common: {}, projects: [] }, null);
+  assert.equal(one.settingNamesPlugin("cli-one-named", "term-one"), true, "the one plugin of the category is not named without a stored value");
+});
