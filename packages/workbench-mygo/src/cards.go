@@ -51,7 +51,9 @@ func (s *Shell) drawWork(c *ui.Context, width, height float32) {
 	// left of it leave.
 	shiftX, shiftY := s.alignPlane(width, stage)
 	shareLeft, shareTop := s.stageShare()
-	s.plane.Resize(s.planeBox.W, s.planeBox.H)
+	if err := s.plane.Resize(s.planeBox.W, s.planeBox.H); err != nil {
+		s.fail(err)
+	}
 	held := float32(s.planeBox.W) + 2*inset
 	heldHeight := float32(s.planeBox.H) + 2*inset
 	// A column takes its width from the plane, whose size only a frame knows, so a change of the columns waits for it.

@@ -16,7 +16,7 @@
  * writes the shares that the moved lines give back into the cuts of the tree,
  * whose structure stays. `geometry.ts` computes the coordinates.
  */
-import { SIDES, SPAN, axisOf, fixedSize, isAhead, other } from './card.js';
+import { SIDES, SPAN, axisOf, fixedSize, isAhead, measure, other, valueText } from './card.js';
 import { cardInset, crossing, dividers, frameOf, linesRead, halfCorridor, heldSizes, holdsSizes, inset, linePositions, rectIn, rectOf, rules, sharePerSpan, zoneAt, } from './geometry.js';
 import { evenCuts, exchangeNodes, groupNode, insertBeside, insertNode, unwrapNode, vacatedSlotOf, vacatesNode, withdrawNode } from './cuts.js';
 import { EPS, cardsOf, checkState, cloneNode, isBox, isCard, isCut } from './tree.js';
@@ -66,14 +66,12 @@ function sizeOn(card, axis, px) {
         card[key] = px;
 }
 export class Soksak {
-    /** Gap between two cards, in px. Clamped to 0; a negative value overlaps cards. */
+    /** Gap between two cards, in px. A value that is not a finite number from 0 is refused. */
     get gap() {
         return this.g;
     }
     set gap(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.g = px;
+        this.g = measure('gap', px);
         this.splitMemo.clear();
         // The fractions stay, and the tree is laid with the new corridor.
         if (this.list.length)
@@ -85,9 +83,7 @@ export class Soksak {
     }
     /** Assigning it clears the values cached against the previous one. */
     set minWidth(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.minW = px;
+        this.minW = measure('minWidth', px);
         this.splitMemo.clear();
     }
     /** Minimum drawn height of a card, in px. */
@@ -96,9 +92,7 @@ export class Soksak {
     }
     /** Assigning it clears the values cached against the previous one. */
     set minHeight(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.minH = px;
+        this.minH = measure('minHeight', px);
         this.splitMemo.clear();
     }
     /** The minimum drawn size of a card along axis: its width on x, its height on y. */
@@ -110,18 +104,14 @@ export class Soksak {
         return this.grab;
     }
     set grabSize(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.grab = px;
+        this.grab = measure('grabSize', px);
     }
     /** How near a dragged boundary must come to a neighbour to land on it, in px. */
     get snapDistance() {
         return this.snapAt;
     }
     set snapDistance(px) {
-        if (!Number.isFinite(px) || px < 0)
-            return;
-        this.snapAt = px;
+        this.snapAt = measure('snapDistance', px);
     }
     /** What the frame of a box takes on its left, right and bottom side (R5). */
     get frames() {
@@ -140,7 +130,7 @@ export class Soksak {
     }
     set snap(mode) {
         if (mode !== 'merge' && mode !== 'off')
-            return;
+            throw new Error(`soksak: snap is ${valueText(mode)}; use "merge" or "off"`);
         this.snapMode = mode;
     }
     constructor(state, options = {}) {
@@ -184,15 +174,12 @@ export class Soksak {
         this.cardFrames = new Map();
         // default: each layout option is optional and documented with this default in SoksakOptions.
         this.gap = (_a = options.gap) !== null && _a !== void 0 ? _a : 24;
+        // Every option is checked the same way and a value that is not one is refused. A number that is not one puts NaN
+        // into every rect the plane computes, and the elements then carry a length the CSSOM discards.
         // default: documented in SoksakOptions.
-        const minW = (_b = options.minWidth) !== null && _b !== void 0 ? _b : 96;
-        this.minW = Number.isFinite(minW) && minW >= 0 ? minW : 96;
+        this.minW = measure('minWidth', (_b = options.minWidth) !== null && _b !== void 0 ? _b : 96);
         // default: a card without a minimum height keeps the minimum height of 96 points.
-        const minH = (_c = options.minHeight) !== null && _c !== void 0 ? _c : 96;
-        this.minH = Number.isFinite(minH) && minH >= 0 ? minH : 96;
-        // Every option is checked the same way. A number that is not one puts NaN
-        // into every rect the plane computes, and the elements then carry a length
-        // the CSSOM discards.
+        this.minH = measure('minHeight', (_c = options.minHeight) !== null && _c !== void 0 ? _c : 96);
         this.grab = 11;
         // default: documented in SoksakOptions.
         this.grabSize = (_d = options.grabSize) !== null && _d !== void 0 ? _d : 11;
@@ -686,9 +673,8 @@ export class Soksak {
     }
     // ---- the plane ---------------------------------------------------------
     resize(width, height) {
-        if (!Number.isFinite(width) || !Number.isFinite(height) || width < 0 || height < 0) {
-            return;
-        }
+        measure('width', width);
+        measure('height', height);
         this.w = width;
         this.h = height;
         this.splitMemo.clear(); // plane size changes the answer

@@ -29,12 +29,16 @@ func TestAResizeToTheSameSizeKeepsTheAnswersOfCanSplit(t *testing.T) {
 	if first == 0 {
 		t.Fatal("CanSplit answered without a trial split")
 	}
-	grid.Resize(grid.Width(), grid.Height())
+	if err := grid.Resize(grid.Width(), grid.Height()); err != nil {
+		t.Fatal(err)
+	}
 	ask()
 	if got := grid.Probes(); got != first {
 		t.Fatalf("after a resize to the same size CanSplit ran %d trial splits, want none", got-first)
 	}
-	grid.Resize(grid.Width()-100, grid.Height())
+	if err := grid.Resize(grid.Width()-100, grid.Height()); err != nil {
+		t.Fatal(err)
+	}
 	ask()
 	if got := grid.Probes(); got == first {
 		t.Fatal("after a resize to another size CanSplit kept its answers")
@@ -91,7 +95,9 @@ func TestTheHeaderAnswersOfAGroupTreeHoldUntilTheLayoutChanges(t *testing.T) {
 	if got := tree.Tokens(); got == tokens {
 		t.Fatal("after a split the header answers built no layout token")
 	}
-	grid.Resize(width-200, height)
+	if err := grid.Resize(width-200, height); err != nil {
+		t.Fatal(err)
+	}
 	moved := tree.Probes()
 	ask()
 	if got := tree.Probes(); got == moved {

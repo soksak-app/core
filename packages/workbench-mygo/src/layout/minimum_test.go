@@ -22,7 +22,9 @@ func minimumPlane(t *testing.T, width float64) *Grid {
 	if err := g.Replace(state); err != nil {
 		t.Fatal(err)
 	}
-	g.Resize(width, 600)
+	if err := g.Resize(width, 600); err != nil {
+		t.Fatal(err)
+	}
 	return g
 }
 

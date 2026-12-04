@@ -91,11 +91,39 @@ fn line_of(lines: &[f64], v: f64) -> usize {
     lo.saturating_sub(1)
 }
 
-/// A number of an option that is finite and not negative.
-fn measure(value: Option<&Value>) -> Option<f64> {
-    value
-        .and_then(Value::as_f64)
-        .filter(|px| px.is_finite() && *px >= 0.0)
+/// A number option: a finite number from zero; another value is refused with the name of the option.
+pub fn measure(name: &str, px: f64) -> Result<f64, String> {
+    if px.is_finite() && px >= 0.0 {
+        Ok(px)
+    } else {
+        Err(format!(
+            "soksak: {name} is {}; use a finite number from 0",
+            text(px)
+        ))
+    }
+}
+
+/// The text of a value in a refusal: a number as JavaScript writes it, another value as JSON.
+pub fn value_text(value: &Value) -> String {
+    match value.as_f64() {
+        Some(number) => text(number),
+        None => json_text(value),
+    }
+}
+
+/// The number option `name` of `options`: its default when it is absent or null, and refused when it is no finite
+/// number from zero.
+pub fn option(options: &Value, name: &str, fallback: f64) -> Result<f64, String> {
+    match options.get(name) {
+        None | Some(Value::Null) => Ok(fallback),
+        Some(value) => match value.as_f64() {
+            Some(px) => measure(name, px),
+            None => Err(format!(
+                "soksak: {name} is {}; use a finite number from 0",
+                value_text(value)
+            )),
+        },
+    }
 }
 
 /// The text of a value in a refusal, as JSON writes it.
@@ -210,9 +238,9 @@ pub struct Grid {
 
 impl Grid {
     /// A grid of `state`, or of one card `card` without one, with `options` (`gap`, `minWidth`, `minHeight`,
-    /// `grabSize`, `snapDistance`, `snap`, `frames`, `width`, `height`). An option that is no number in range keeps
-    /// its default; a frame mode that is none of `corridor` and `none` and a state that is no canonical tree are
-    /// refused.
+    /// `grabSize`, `snapDistance`, `snap`, `frames`, `width`, `height`). An absent or null option takes its default;
+    /// a number option that is no finite number from zero, a snap that is none of `merge` and `off`, a frame mode
+    /// that is none of `corridor` and `none` and a state that is no canonical tree are refused.
     pub fn new(state: Option<&Value>, options: &Value) -> Result<Grid, String> {
         let mut grid = Grid {
             arena: Arena::default(),
@@ -235,27 +263,26 @@ impl Grid {
             w: 0.0,
             h: 0.0,
             seq: 0,
-            gap: measure(options.get("gap")).unwrap_or(24.0),
-            min_w: measure(options.get("minWidth")).unwrap_or(96.0),
-            min_h: measure(options.get("minHeight")).unwrap_or(96.0),
-            grab: measure(options.get("grabSize")).unwrap_or(11.0),
-            snap_at: measure(options.get("snapDistance")).unwrap_or(7.0),
-            snap_merge: options.get("snap").and_then(Value::as_str) != Some("off"),
+            gap: option(options, "gap", 24.0)?,
+            min_w: option(options, "minWidth", 96.0)?,
+            min_h: option(options, "minHeight", 96.0)?,
+            grab: option(options, "grabSize", 11.0)?,
+            snap_at: option(options, "snapDistance", 7.0)?,
+            snap_merge: true,
             frames_none: false,
         };
+        if let Some(mode) = options.get("snap").filter(|mode| !mode.is_null()) {
+            grid.set_snap(mode)?;
+        }
         grid.frames_none = match options.get("frames") {
             None | Some(Value::Null) => false,
             Some(mode) => frame_mode(mode)?,
         };
-        let size = |name: &str| {
-            options
-                .get(name)
-                .filter(|v| !v.is_null())
-                .map_or(Some(0.0), Value::as_f64)
-        };
-        if let (Some(width), Some(height)) = (size("width"), size("height")) {
-            grid.resize(width, height);
-        }
+        let (width, height) = (
+            option(options, "width", 0.0)?,
+            option(options, "height", 0.0)?,
+        );
+        grid.resize(width, height)?;
         let root = match state {
             Some(state) => read_state(state)?,
             None => Node::Card(Card {
@@ -277,68 +304,72 @@ impl Grid {
         self.gap
     }
 
-    /// Sets the gap; a value that is no finite number from zero keeps the gap. The fractions stay.
-    pub fn set_gap(&mut self, px: f64) {
-        if !px.is_finite() || px < 0.0 {
-            return;
-        }
-        self.gap = px;
+    /// Sets the gap; a value that is no finite number from zero is refused and changes nothing. The fractions stay.
+    pub fn set_gap(&mut self, px: f64) -> Result<(), String> {
+        self.gap = measure("gap", px)?;
         if !self.list.is_empty() {
             self.derive();
         }
+        Ok(())
     }
 
     pub fn min_width(&self) -> f64 {
         self.min_w
     }
 
-    pub fn set_min_width(&mut self, px: f64) {
-        if px.is_finite() && px >= 0.0 {
-            self.min_w = px;
-        }
+    /// Sets the option; a value that is no finite number from zero is refused and changes nothing.
+    pub fn set_min_width(&mut self, px: f64) -> Result<(), String> {
+        self.min_w = measure("minWidth", px)?;
+        Ok(())
     }
 
     pub fn min_height(&self) -> f64 {
         self.min_h
     }
 
-    pub fn set_min_height(&mut self, px: f64) {
-        if px.is_finite() && px >= 0.0 {
-            self.min_h = px;
-        }
+    /// Sets the option; a value that is no finite number from zero is refused and changes nothing.
+    pub fn set_min_height(&mut self, px: f64) -> Result<(), String> {
+        self.min_h = measure("minHeight", px)?;
+        Ok(())
     }
 
     pub fn grab_size(&self) -> f64 {
         self.grab
     }
 
-    pub fn set_grab_size(&mut self, px: f64) {
-        if px.is_finite() && px >= 0.0 {
-            self.grab = px;
-        }
+    /// Sets the option; a value that is no finite number from zero is refused and changes nothing.
+    pub fn set_grab_size(&mut self, px: f64) -> Result<(), String> {
+        self.grab = measure("grabSize", px)?;
+        Ok(())
     }
 
     pub fn snap_distance(&self) -> f64 {
         self.snap_at
     }
 
-    pub fn set_snap_distance(&mut self, px: f64) {
-        if px.is_finite() && px >= 0.0 {
-            self.snap_at = px;
-        }
+    /// Sets the option; a value that is no finite number from zero is refused and changes nothing.
+    pub fn set_snap_distance(&mut self, px: f64) -> Result<(), String> {
+        self.snap_at = measure("snapDistance", px)?;
+        Ok(())
     }
 
     pub fn snap(&self) -> &'static str {
         if self.snap_merge { "merge" } else { "off" }
     }
 
-    /// Sets the snap mode; a value that is no mode keeps it.
-    pub fn set_snap(&mut self, mode: &str) {
-        match mode {
-            "merge" => self.snap_merge = true,
-            "off" => self.snap_merge = false,
-            _ => {}
+    /// Sets the snap mode; a value that is none of `merge` and `off` is refused and changes nothing.
+    pub fn set_snap(&mut self, mode: &Value) -> Result<(), String> {
+        match mode.as_str() {
+            Some("merge") => self.snap_merge = true,
+            Some("off") => self.snap_merge = false,
+            _ => {
+                return Err(format!(
+                    "soksak: snap is {}; use \"merge\" or \"off\"",
+                    json_text(mode)
+                ));
+            }
         }
+        Ok(())
     }
 
     pub fn frames(&self) -> &'static str {
@@ -961,16 +992,17 @@ impl Grid {
 
     // ---- the plane ------------------------------------------------------------------------------------------
 
-    /// Sets the size of the plane; a size that is no finite number from zero changes nothing. The fractions stay.
-    pub fn resize(&mut self, width: f64, height: f64) {
-        if !width.is_finite() || !height.is_finite() || width < 0.0 || height < 0.0 {
-            return;
-        }
+    /// Sets the size of the plane; a width or a height that is no finite number from zero is refused and changes
+    /// nothing. The fractions stay.
+    pub fn resize(&mut self, width: f64, height: f64) -> Result<(), String> {
+        measure("width", width)?;
+        measure("height", height)?;
         self.w = width;
         self.h = height;
         if !self.list.is_empty() {
             self.derive();
         }
+        Ok(())
     }
 
     pub fn width(&self) -> f64 {
@@ -1143,7 +1175,7 @@ impl Grid {
     }
 
     /// Where a drop at the point lands.
-    pub fn zone_at(&self, x: f64, y: f64, options: &Value) -> Option<Value> {
+    pub fn zone_at(&self, x: f64, y: f64, options: &Value) -> Result<Option<Value>, String> {
         geometry::zone_at(&self.plane(), x, y, options)
     }
 

@@ -240,13 +240,11 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		switch name {
 		case "gap", "minWidth", "minHeight", "grabSize", "snapDistance":
 			arg(t, s, 1, &px)
-			map[string]func(float64){"gap": g.SetGap, "minWidth": g.SetMinWidth, "minHeight": g.SetMinHeight, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
-			return nil, false, nil
+			return nil, false, map[string]func(float64) error{"gap": g.SetGap, "minWidth": g.SetMinWidth, "minHeight": g.SetMinHeight, "grabSize": g.SetGrabSize, "snapDistance": g.SetSnapDistance}[name](px)
 		case "snap":
 			var value string
 			arg(t, s, 1, &value)
-			g.SetSnap(value)
-			return nil, false, nil
+			return nil, false, g.SetSnap(value)
 		case "frames":
 			var value string
 			arg(t, s, 1, &value)
@@ -255,8 +253,7 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 	case "resize":
 		arg(t, s, 0, &x)
 		arg(t, s, 1, &y)
-		g.Resize(x, y)
-		return nil, false, nil
+		return nil, false, g.Resize(x, y)
 	case "toJSON":
 		return g.ToJSON(), true, nil
 	case "replace":
@@ -297,9 +294,9 @@ func gridCall(t *testing.T, g *layout.Grid, s step) (any, bool, error) {
 		arg(t, s, 0, &x)
 		arg(t, s, 1, &y)
 		arg(t, s, 2, &options)
-		hit := g.ZoneAt(x, y, options)
-		if hit == nil {
-			return nil, true, nil
+		hit, err := g.ZoneAt(x, y, options)
+		if err != nil || hit == nil {
+			return nil, true, err
 		}
 		return hit, true, nil
 	case "cardsCrossing":

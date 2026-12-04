@@ -58,3 +58,7 @@ export declare function fixedSize(card: Card, axis: Axis): number | null;
 export declare function other(axis: Axis): Axis;
 /** Every side a card can be split toward. */
 export declare const SIDES: readonly Side[];
+/** The text of a value in a refusal: a number as JavaScript writes it, another value as JSON. */
+export declare function valueText(value: unknown): string;
+/** A number option: a finite number from 0; another value is refused with the name of the option. */
+export declare function measure(name: string, value: unknown): number;

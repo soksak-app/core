@@ -577,12 +577,12 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
             let value = arg(1);
             let px = value.as_f64().unwrap_or(f64::NAN);
             match arg(0).as_str().unwrap_or_default() {
-                "gap" => grid.set_gap(px),
-                "minWidth" => grid.set_min_width(px),
-                "minHeight" => grid.set_min_height(px),
-                "grabSize" => grid.set_grab_size(px),
-                "snapDistance" => grid.set_snap_distance(px),
-                "snap" => grid.set_snap(value.as_str().unwrap_or_default()),
+                "gap" => grid.set_gap(px)?,
+                "minWidth" => grid.set_min_width(px)?,
+                "minHeight" => grid.set_min_height(px)?,
+                "grabSize" => grid.set_grab_size(px)?,
+                "snapDistance" => grid.set_snap_distance(px)?,
+                "snap" => grid.set_snap(&value)?,
                 "frames" => grid.set_frames(&value)?,
                 other => return Err(format!("unknown property {other}")),
             }
@@ -590,7 +590,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
         }
         "toJSON" => some(grid.to_json()),
         "resize" => {
-            grid.resize(line_of(&arg(0)), line_of(&arg(1)));
+            grid.resize(line_of(&arg(0)), line_of(&arg(1)))?;
             Ok(None)
         }
         "rects" => some(Value::Object(
@@ -683,7 +683,7 @@ fn grid_call(grid: &mut Grid, name: &str, args: &[Value]) -> Result<Option<Value
                 other => Some(other.as_f64().unwrap_or(f64::NAN)),
             }
         ))),
-        "zoneAt" => Ok(grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2))),
+        "zoneAt" => grid.zone_at(line_of(&arg(0)), line_of(&arg(1)), &arg(2)),
         "even" => grid.even().map(|_| None),
         "arrange" => grid.arrange(&arg(0), &arg(1)).map(|done| Some(json!(done))),
         "setHeads" => grid

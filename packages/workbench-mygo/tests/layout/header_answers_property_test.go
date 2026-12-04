@@ -100,7 +100,9 @@ func TestTheKeptHeaderAnswersEqualTheirTrialOperations(t *testing.T) {
 				}
 			case 9:
 				w, h := 600+random.Float64()*1000, 400+random.Float64()*700
-				grid.Resize(w, h)
+				if err := grid.Resize(w, h); err != nil {
+					t.Fatal(err)
+				}
 				operation = fmt.Sprintf("resize %.1f %.1f", w, h)
 			case 10:
 				seam = !seam
@@ -109,12 +111,16 @@ func TestTheKeptHeaderAnswersEqualTheirTrialOperations(t *testing.T) {
 			case 11:
 				// The settings give the plane its gap and the group tree its seam together, which lays the heads with the new gap.
 				px := float64(random.IntN(4) * 8)
-				grid.SetGap(px)
+				if err := grid.SetGap(px); err != nil {
+					t.Fatal(err)
+				}
 				tree.SetSeam(seam)
 				operation = fmt.Sprintf("gap %.0f", px)
 			case 12:
 				px := float64(48 + random.IntN(8)*24)
-				grid.SetMinWidth(px)
+				if err := grid.SetMinWidth(px); err != nil {
+					t.Fatal(err)
+				}
 				operation = fmt.Sprintf("minimum %.0f", px)
 			}
 			if operation == "" {

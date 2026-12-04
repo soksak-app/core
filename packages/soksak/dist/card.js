@@ -37,3 +37,14 @@ export function other(axis) {
 }
 /** Every side a card can be split toward. */
 export const SIDES = ['left', 'right', 'top', 'bottom'];
+/** The text of a value in a refusal: a number as JavaScript writes it, another value as JSON. */
+export function valueText(value) {
+    return typeof value === 'number' ? String(value) : JSON.stringify(value);
+}
+/** A number option: a finite number from 0; another value is refused with the name of the option. */
+export function measure(name, value) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+        throw new Error(`soksak: ${name} is ${valueText(value)}; use a finite number from 0`);
+    }
+    return value;
+}

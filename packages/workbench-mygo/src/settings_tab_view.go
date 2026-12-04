@@ -1464,7 +1464,9 @@ func (s *Shell) applyPalette() error {
 	s.palette = palette
 	// The plane of the shown space takes the gap of the settings at once; the settle after the change stores and draws it.
 	if s.plane != nil {
-		s.plane.SetGap(palette.PlaneGap())
+		if err := s.plane.SetGap(palette.PlaneGap()); err != nil {
+			return err
+		}
 		s.planes.SetSeam(palette.Seam())
 	}
 	s.tellTheme()

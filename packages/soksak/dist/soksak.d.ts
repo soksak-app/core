@@ -85,7 +85,7 @@ export declare class Soksak {
     /** True while canSplit runs a trial split and restores the state. */
     private probing;
     private g;
-    /** Gap between two cards, in px. Clamped to 0; a negative value overlaps cards. */
+    /** Gap between two cards, in px. A value that is not a finite number from 0 is refused. */
     get gap(): number;
     set gap(px: number);
     private minW;

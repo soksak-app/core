@@ -632,12 +632,13 @@ grid.zoneAt(x, y, { headerPx: 34, footerPx: 24, edge: 0.25, centreOnly: dragging
 `centre` 는 카드 자체를 뜻한다. 방향은 그 옆의 새 자리를 뜻한다. `headerPx` 와
 `footerPx` 는 제외되므로 크롬 위의 점은 방향이 아니라 카드를 반환한다. `edge` 는 각
 가장자리가 차지하는 몫이며 px 가 아니라 몸통의 비율이다. 기본값은 `0.25` 이고,
-`0..0.5` 안의 유한한 수가 아닌 값은 다른 곳에서 범위 밖의 옵션이 기본값을 유지하듯
-`0.25` 로 센다([옵션](#옵션)).
+`0..0.5` 안의 유한한 수가 아닌 값은 `soksak: edge is 0.9; use a finite number from 0
+to 0.5` 로 거절한다.
 
 카드는 `cards` 가운데 사각형이 가장자리를 포함해 그 점을 담는 첫 카드이고, 어느 카드
 아래에도 없는 점이나 유한하지 않은 좌표는 `null` 을 준다. 0 이상의 유한한 수가 아닌
-`headerPx` 나 `footerPx` 는 0 으로 센다. 몸통은 사각형에서 위의 header 와 아래의 footer 를
+`headerPx` 나 `footerPx` 는 숫자 옵션처럼 거절하며([옵션](#옵션)), 옵션은 점보다 먼저
+판단한다. 몸통은 사각형에서 위의 header 와 아래의 footer 를
 뺀 것이다. 몸통 밖의 점, 너비나 높이가 없는 몸통, `centreOnly` 가 가리키는 카드의 모든
 점은 `centre` 를 준다. 그 밖에는 점을 각 축에서 몸통의 비율로 잰다. 모든 변에서 `edge`
 보다 멀면 `centre` 이고, 아니면 그 비율로 가장 가까운 변이며, 두 변이 같이 가까우면 left,
@@ -691,9 +692,13 @@ share를 받지 않는다. fixed 카드를 담은 cut이나 box는 다른 kid처
 | `snapDistance` | `7` | 얼마나 가까워야 하는지, px. |
 | `width`, `height` | `0` | 판의 크기. `resize(w, h)` 가 갱신하며 뷰가 대신 해 준다. |
 
-0 이상의 유한한 수가 아닌 숫자 옵션과 `"merge"` 나 `"off"` 가 아닌 `snap` 은 받지 않는다.
-생성자는 기본값을 유지하고 setter 는 앞서 설정된 값을 유지한다. `frames` 만 frame mode 가
-아닌 값에 대해 throw 한다 (R5).
+생성자와 각 setter 는 옵션이 받을 수 없는 값을 거절하고, 거절된 setter 는 앞서 설정된
+값을 유지한다: 0 이상의 유한한 수가 아닌 숫자 옵션(`soksak: gap is -1; use a finite
+number from 0`), `"merge"` 나 `"off"` 가 아닌 `snap`(`soksak: snap is "sideways"; use
+"merge" or "off"`), frame mode 가 아닌 `frames`(`soksak: frames is "x"; use "corridor"
+or "none"`, R5). `resize(w, h)` 는 너비나 높이를 옵션 `width` 나 `height` 로서 같은 방식으로
+거절하고 아무것도 바꾸지 않는다. 거절은 옵션의 이름을 밝히고, 수는 JavaScript 가 쓰는
+대로, 다른 값은 JSON 으로 쓴다. 없거나 `undefined` 나 `null` 인 옵션은 기본값을 받는다.
 
 ## API
 

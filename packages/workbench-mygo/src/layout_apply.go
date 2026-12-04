@@ -2,6 +2,7 @@ package workbench
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -135,13 +136,13 @@ func (s *Shell) planSpace() (planSpace, error) {
 	// The plan builds on a copy of the plane without the minimum, so it reads the size of every card and judges it by the minimum.
 	space.measure = func(tree *planNode) ([]planFrame, error) {
 		var frames []planFrame
-		err := s.planes.Probe(func() error {
+		err := s.planes.Probe(func() (probed error) {
 			keptWidth, keptHeight := s.plane.MinWidth(), s.plane.MinHeight()
-			s.plane.SetMinWidth(0)
-			s.plane.SetMinHeight(0)
+			if err := errors.Join(s.plane.SetMinWidth(0), s.plane.SetMinHeight(0)); err != nil {
+				return err
+			}
 			defer func() {
-				s.plane.SetMinWidth(keptWidth)
-				s.plane.SetMinHeight(keptHeight)
+				probed = errors.Join(probed, s.plane.SetMinWidth(keptWidth), s.plane.SetMinHeight(keptHeight))
 			}()
 			return s.planes.Arrange(func(issue func() string) error {
 				leaves := planLeaves(tree)
