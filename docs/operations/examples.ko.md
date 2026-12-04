@@ -38,6 +38,17 @@ Go `sok` module은 `packages/workbench/workbench.json`과 `shortcuts.json`을 em
 
 Rust build는 `target/`을 빠르게 늘린다. Cargo는 `CARGO_INCREMENTAL=0`으로 실행한다. 각 verification checkout은 자기 `target/`, native build output과 application bundle을 보유한다. Application recipe는 checkout-relative `target/{debug,release}` 경로에서 실행 파일을 복사하므로 공유 Cargo target은 다른 checkout의 bytes를 제공하거나 복사할 입력을 해당 경로에 남기지 않을 수 있다. 이 recipe에서는 `CARGO_TARGET_DIR`를 설정하지 않고 target 폴더를 공유하거나 다른 checkout의 host crate를 정리하지 않는다. 시작 전에 계획한 build에 필요한 disk 공간을 확인한다. 현재 task가 소유하고 실행 중인 process가 사용하지 않는 verification output만 제거한다. `target/test-runs/`는 test runner의 실행을 보관하며(Test runner 참고), `node scripts/test-runs.mjs prune`이 실패 없는 실행을 제거한다.
 
+## Linux 시스템 패키지
+
+Linux test target(`make -C packages/native test`, `repeat`, `repeat-suite`, `make test-rust-linux`, `make test-go-linux`, `make test-gpuikit-linux`)은 display run `scripts/platform/linux/display-run.mjs`를 통해 test를 실행하고, display run은 그 실행의 display session을 시작한다([X11 display](../spec/hosts.md#x11-display)). test와 session은 저장소의 어떤 package manager도 설치하지 않는 system command를 시작하고 session bus service를 activate하며, `scripts/platform/linux/system-packages.json`은 그 각각을 Debian·Ubuntu package와 함께 한 번 선언한다.
+
+- command. display run은 `PATH`로 찾는다: `Xvfb`(`xvfb`), `dbus-daemon`(`dbus-daemon`), `gdbus`(`libglib2.0-bin`), `getent`(`libc-bin`), `gnome-keyring-daemon`(`gnome-keyring`), 그리고 `clipboard_store_test`의 clipboard manager인 `xfsettingsd`(`xfce4-settings`).
+- session bus service. display run은 자기 환경에서 `<standard_session_servicedirs/>`가 가리키는 폴더, 곧 `$XDG_RUNTIME_DIR`, `$XDG_DATA_HOME`, `$XDG_DATA_DIRS`의 각 폴더와 `/usr/share` 각각의 `dbus-1/services`에 있는 service file의 `Name=`으로 찾는다. native library가 시작할 때 portal을 호출하므로 bus가 activate하는 `org.freedesktop.portal.Desktop`(`xdg-desktop-portal`)과 `org.freedesktop.impl.portal.desktop.gtk`(`xdg-desktop-portal-gtk`)이다.
+
+display run은 display를 시작하기 전에 선언을 판정하고, 처음 없는 command의 시작 오류 대신 없는 command나 service마다 `display-run: the command Xvfb is on no folder of PATH: install the Debian package xvfb`와 같은 한 줄로 실패한다. 이 검사는 `PATH`를 직접 읽고 `which`를 시작하지 않는다. gpuikit target은 `mesa-vulkan-drivers`의 lavapipe Vulkan driver도 필요하며, 그 파일은 target이 직접 검사한다.
+
+Linux build는 `packages/native/Makefile`의 `LINUX_PACKAGES`에 있는 pkg-config module과, wry의 Rust crate가 읽는 WebKitGTK 4.1·libsoup 3 module을 대상으로 컴파일한다. 그 Debian development package는 `.github/workflows/ci.yml`의 job `linux-node`에서 step `Install the system libraries of the Linux build`가 설치하는 package이며, `scripts/test/workflows.test.mjs`가 그 step을 그 package에 묶는다. 없는 module은 그 module을 밝히는 pkg-config의 메시지로 build를 끝낸다.
+
 ## 테스트 동등성
 
 `make check-tests`로 구조 목록 게이트를 실행한다. 언어별 고정 루트 없이 Git에 보이는 JS/TS·Rust·Go·Objective-C·네이티브 헤더·HTML/CSS·셸 스크립트·계약 선언·빌드 매니페스트를 발견한다. 생성된 라이브러리 출력·Tauri 스키마는 명시적 제외 사유를 갖고 소스/출력 일치는 별도 빌드 검사로 유지한다. 연결 없는 구현·테스트, 빈 패턴, 중복 소유는 실패한다. 테스트 공유를 이유로 구현 중복 소유를 허용하지 않는다.

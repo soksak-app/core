@@ -1,7 +1,9 @@
 // Runs a command of a Linux test target in a display session of its own (session.mjs): an Xvfb display and a session bus that the
 // run starts, and ends after the command ended, also when the run receives SIGINT, SIGTERM or SIGHUP. xvfb-run is not used: it ends
 // its server only in its EXIT trap, which sh does not run when a signal ends it, so its Xvfb server stays as a child of the init
-// process. SIGKILL of the run cannot be handled, and the display then stays until its processes are ended.
+// process. SIGKILL of the run cannot be handled, and the display then stays until its processes are ended. Before it starts the
+// display, the run judges the system packages of the Linux test targets (system-packages.mjs) and fails with each missing command and
+// session bus service and its Debian package.
 //
 // Usage: node scripts/platform/linux/display-run.mjs <command> [<argument>...]
 import { spawn } from 'node:child_process';
@@ -13,6 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { describeEnd } from '../process.mjs';
 import { processFolderRoot } from './linux.mjs';
 import { openDisplaySession } from './session.mjs';
+import { DECLARATION, missingSystemPackages, readDeclaration } from './system-packages.mjs';
 
 /** The signals that end the command and then the session. */
 export const ENDING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
@@ -69,6 +72,16 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   if (command === undefined) {
     process.stderr.write('usage: display-run.mjs <command> [<argument>...]\n');
     process.exit(2);
+  }
+  let missing;
+  try {
+    missing = missingSystemPackages(readDeclaration(DECLARATION), process.env);
+  } catch (error) {
+    missing = [`cannot judge the system packages: ${error.message}`];
+  }
+  if (missing.length > 0) {
+    for (const line of missing) process.stderr.write(`display-run: ${line}\n`);
+    process.exit(1);
   }
   const folder = mkdtempSync(join(processFolderRoot(), 'soksak-display-'));
   let failed = false;

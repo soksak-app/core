@@ -96,6 +96,7 @@ lane("test evidence", "js-ts", ["scripts/test-evidence.mjs", "scripts/platform/p
   "scripts/test/platform/darwin/process-evidence.test.mjs", "scripts/test/platform/darwin/end-to-end.test.mjs", "scripts/test/platform/linux/end-to-end.test.mjs",
   "scripts/test/fixtures/test-evidence/**/*"], { sharedTests: true }),
 lane("Linux display run", "js-ts", ["scripts/platform/linux/display-run.mjs"], ["scripts/test/platform/linux/display-run.test.mjs"]),
+lane("Linux system packages", "js-ts", ["scripts/platform/linux/system-packages.mjs"], ["scripts/test/platform/linux/system-packages.test.mjs"]),
 // The display session: its files are judged by a script test, and its Secret Service by a native test that runs on the session bus
 // of the display run.
 lane("Linux display session", "js-ts", ["scripts/platform/linux/session.mjs"], ["scripts/test/platform/linux/end-to-end.test.mjs", "packages/native/tests/platform/linux/display_session_secret_test.c"], { testExtensions: new Set([".mjs", ".c"]), sharedTests: true }),
