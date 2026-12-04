@@ -18,17 +18,16 @@ var (
 	kernel32 = sys.NewLazySystemDLL("kernel32.dll")
 	ole32    = sys.NewLazySystemDLL("ole32.dll")
 
-	procRegisterClassExW      = user32.NewProc("RegisterClassExW")
-	procCreateWindowExW       = user32.NewProc("CreateWindowExW")
-	procDefWindowProcW        = user32.NewProc("DefWindowProcW")
-	procPostMessageW          = user32.NewProc("PostMessageW")
-	procIsIconic              = user32.NewProc("IsIconic")
-	procIsWindowVisible       = user32.NewProc("IsWindowVisible")
-	procIsWindow              = user32.NewProc("IsWindow")
-	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
-	procGetForegroundWindow   = user32.NewProc("GetForegroundWindow")
-	procGetModuleHandleW      = kernel32.NewProc("GetModuleHandleW")
-	procCreateStreamOnHGlobal = ole32.NewProc("CreateStreamOnHGlobal")
+	procRegisterClassExW    = user32.NewProc("RegisterClassExW")
+	procCreateWindowExW     = user32.NewProc("CreateWindowExW")
+	procDefWindowProcW      = user32.NewProc("DefWindowProcW")
+	procPostMessageW        = user32.NewProc("PostMessageW")
+	procIsIconic            = user32.NewProc("IsIconic")
+	procIsWindowVisible     = user32.NewProc("IsWindowVisible")
+	procIsWindow            = user32.NewProc("IsWindow")
+	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
+	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
+	procGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
 )
 
 const (
@@ -117,13 +116,6 @@ var startUIThread = sync.OnceValue(func() error {
 	uiTasks.mu.Unlock()
 	return nil
 })
-
-// onUIThread tells whether the caller runs on the UI thread.
-func onUIThread() bool {
-	uiThread.mu.Lock()
-	defer uiThread.mu.Unlock()
-	return uiThread.window != 0 && uiThread.thread == sys.GetCurrentThreadId()
-}
 
 // post runs task as a later step of the UI thread. It runs in the message loop, so it works from any thread.
 func post(task func()) error {

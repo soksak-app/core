@@ -27,10 +27,6 @@ const (
 	// ICoreWebView2Profile.
 	profilePutPreferredColorScheme = 9
 
-	// IStream.
-	streamRead = 3
-	streamSeek = 5
-
 	// ICoreWebView2Controller.
 	controllerGetIsVisible = 3
 	controllerGetBounds    = 5
@@ -41,7 +37,6 @@ const (
 	webviewRemoveNavigationCompleted  = 16
 	webviewAddProcessFailed           = 25
 	webviewRemoveProcessFailed        = 26
-	webviewCapturePreview             = 30
 	webviewCallDevToolsProtocolMethod = 36
 
 	// ICoreWebView2ProcessFailedEventArgs.

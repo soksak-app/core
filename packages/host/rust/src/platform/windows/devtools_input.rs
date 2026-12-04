@@ -444,58 +444,6 @@ impl InputQueue {
     }
 }
 
-/// Why a capture does not start. CapturePreview is reported to accept the call and never complete while the web view is hidden or its parent
-/// window is not shown, and a minimized window hides its web view, so these states are the answer at once.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn capture_refusal(minimized: bool, shown: bool, visible: bool) -> Result<(), String> {
-    if minimized {
-        Err("capture: the window is minimized, and its web view does not draw".to_string())
-    } else if !shown {
-        Err("capture: the window is not shown, and its web view does not draw".to_string())
-    } else if !visible {
-        Err("capture: the web view is hidden, and it does not draw".to_string())
-    } else {
-        Ok(())
-    }
-}
-
-/// Limits the wait for CapturePreview, whose behavior in a covered window no document states. It returns the function that receives the
-/// completion. done runs once: with the completion, or with the failure of the wait, and a later completion answers nothing.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn capture_wait(after: &After, wait: Duration, done: Complete) -> Complete {
-    let done = Rc::new(RefCell::new(Some(done)));
-    let timed = done.clone();
-    let cancel = after(
-        wait,
-        Box::new(move || {
-            if let Some(done) = timed.borrow_mut().take() {
-                done(Err(format!(
-                    "capture: CapturePreview did not complete within {wait:?}, and the web view reports that it draws; the window may be covered"
-                )));
-            }
-        }),
-    );
-    Box::new(move |result| {
-        cancel();
-        if let Some(done) = done.borrow_mut().take() {
-            done(result);
-        }
-    })
-}
-
-/// Checks that CapturePreview wrote an image.
-#[cfg(any(test, feature = "diagnostics"))]
-pub(crate) fn check_still(data: &[u8]) -> Result<(), String> {
-    if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Ok(())
-    } else {
-        Err(format!(
-            "capture: CapturePreview wrote {} bytes that are not a PNG image",
-            data.len()
-        ))
-    }
-}
-
 #[cfg(test)]
 #[path = "devtools_input_test.rs"]
 mod tests;

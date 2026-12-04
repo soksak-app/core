@@ -1,0 +1,322 @@
+use super::*;
+
+use std::collections::HashSet;
+use std::io::Cursor;
+use std::sync::OnceLock;
+use std::sync::mpsc;
+use std::time::Duration;
+
+use ::windows::Win32::Foundation::{COLORREF, POINT};
+use ::windows::Win32::Foundation::{LPARAM, LRESULT, WPARAM};
+use ::windows::Win32::Graphics::Dwm::DwmFlush;
+use ::windows::Win32::Graphics::Gdi::{
+    ClientToScreen, CreateSolidBrush, RDW_ALLCHILDREN, RDW_ERASE, RDW_INVALIDATE, RDW_UPDATENOW,
+    RedrawWindow,
+};
+use ::windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use ::windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, IsWindow, MSG,
+    RegisterClassExW, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW, WS_CHILD, WS_OVERLAPPEDWINDOW,
+    WS_POPUP, WS_VISIBLE,
+};
+
+use super::super::ui_thread::{post, start_task_window};
+
+/// The longest wait for a task of the UI thread.
+const WAIT: Duration = Duration::from_secs(5);
+
+/// The colours of the windows of the capture tests, as COLORREF (0x00BBGGRR) for their brushes.
+const TEST_RED: u32 = 0x0000_00FF;
+const TEST_BLUE: u32 = 0x00FF_0000;
+const TEST_GREEN: u32 = 0x0000_FF00;
+
+/// Runs the UI thread of the tasks on a thread of its own with a message loop, as the framework runs it.
+fn start_test_ui_thread() {
+    static STARTED: OnceLock<Result<(), String>> = OnceLock::new();
+    let started = STARTED.get_or_init(|| {
+        let (sender, receiver) = mpsc::channel();
+        crate::routine::spawn_named("test-ui-thread", move || {
+            let started = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
+                .ok()
+                .map_err(|e| format!("COM: {e}"))
+                .and_then(|()| start_task_window());
+            let failed = started.is_err();
+            sender
+                .send(started)
+                .expect("the test waits for the UI thread");
+            if failed {
+                return;
+            }
+            let mut message = MSG::default();
+            while unsafe { GetMessageW(&mut message, None, 0, 0) }.as_bool() {
+                unsafe { DispatchMessageW(&message) };
+            }
+        });
+        receiver.recv().expect("the UI thread answers")
+    });
+    started.as_ref().expect("the UI thread starts");
+}
+
+/// Runs task on the UI thread and returns its result.
+fn on_ui<T: Send + 'static>(task: impl FnOnce() -> T + Send + 'static) -> T {
+    let (sender, receiver) = mpsc::channel();
+    post(Box::new(move || {
+        sender.send(task()).expect("the test waits for the task");
+    }))
+    .expect("the UI thread takes the task");
+    receiver.recv_timeout(WAIT).expect("the UI task ran")
+}
+
+unsafe extern "system" fn colour_window_proc(
+    window: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    unsafe { DefWindowProcW(window, message, wparam, lparam) }
+}
+
+/// The name of a window class whose windows the system fills with colour, registered on first use, as UTF-16 with its end.
+fn colour_class(colour: u32) -> Vec<u16> {
+    static REGISTERED: OnceLock<Mutex<HashSet<u32>>> = OnceLock::new();
+    let name: Vec<u16> = format!("soksak-capture-{colour:06x}")
+        .encode_utf16()
+        .chain([0])
+        .collect();
+    let mut registered = lock(REGISTERED.get_or_init(Mutex::default));
+    if registered.insert(colour) {
+        let instance =
+            unsafe { GetModuleHandleW(PCWSTR::null()) }.expect("the module of the process");
+        let class = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            lpfnWndProc: Some(colour_window_proc),
+            hInstance: instance.into(),
+            hbrBackground: unsafe { CreateSolidBrush(COLORREF(colour)) },
+            lpszClassName: PCWSTR(name.as_ptr()),
+            ..Default::default()
+        };
+        assert_ne!(
+            unsafe { RegisterClassExW(&class) },
+            0,
+            "the window class {colour:06x}"
+        );
+    }
+    name
+}
+
+/// Creates a window of the UI thread filled with colour, with the style and the place (x, y, width, height) given in pixels of the
+/// screen, or in pixels of the client area of parent for a child window. The thread is aware of the DPI of each monitor while it
+/// creates the window, so the window counts in pixels of the screen, as the frames do. Call it on the UI thread.
+fn colour_window(
+    colour: u32,
+    style: WINDOW_STYLE,
+    parent: Option<Handle>,
+    (x, y, width, height): (i32, i32, i32, i32),
+) -> Handle {
+    let class = colour_class(colour);
+    in_pixels(|| {
+        unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                PCWSTR(class.as_ptr()),
+                PCWSTR::null(),
+                style,
+                x,
+                y,
+                width,
+                height,
+                parent.map(hwnd),
+                None,
+                None,
+                None,
+            )
+        }
+        .map(|window| window.0 as Handle)
+        .map_err(|e| format!("the window {colour:06x}: {e}"))
+    })
+    .expect("the test window")
+}
+
+/// The point (x, y) of the client area of window in pixels of the screen. Call it on the UI thread.
+fn client_point(window: Handle, x: i32, y: i32) -> POINT {
+    in_pixels(|| {
+        let mut point = POINT { x, y };
+        if unsafe { ClientToScreen(hwnd(window), &mut point) }.as_bool() {
+            Ok(point)
+        } else {
+            Err(format!("the point of window {window:#x}"))
+        }
+    })
+    .expect("the client point")
+}
+
+/// Destroys a test window that still exists. Call it on the UI thread.
+fn destroy(window: Handle) {
+    if unsafe { IsWindow(Some(hwnd(window))) }.as_bool() {
+        unsafe { DestroyWindow(hwnd(window)) }.expect("the test window is destroyed");
+    }
+}
+
+/// A red top-level window with a blue child window over its client area, and a green window that it owns over its client area, all
+/// on the screen and drawn. Its drop destroys them.
+struct ColourWindows {
+    window: Handle,
+    owned: Handle,
+}
+
+impl Drop for ColourWindows {
+    fn drop(&mut self) {
+        let (window, owned) = (self.window, self.owned);
+        on_ui(move || {
+            destroy(owned);
+            destroy(window);
+        });
+    }
+}
+
+/// Creates the windows of ColourWindows on the UI thread, draws them and waits until the desktop window manager composed them.
+fn show_colour_windows() -> ColourWindows {
+    start_test_ui_thread();
+    let (window, owned) = on_ui(|| {
+        let window = colour_window(
+            TEST_RED,
+            WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            None,
+            (120, 120, 480, 360),
+        );
+        colour_window(
+            TEST_BLUE,
+            WS_CHILD | WS_VISIBLE,
+            Some(window),
+            (20, 20, 120, 90),
+        );
+        let origin = client_point(window, 240, 60);
+        let owned = colour_window(
+            TEST_GREEN,
+            WS_POPUP | WS_VISIBLE,
+            Some(window),
+            (origin.x, origin.y, 140, 100),
+        );
+        for each in [window, owned] {
+            assert!(
+                unsafe {
+                    RedrawWindow(
+                        Some(hwnd(each)),
+                        None,
+                        None,
+                        RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW,
+                    )
+                }
+                .as_bool(),
+                "the window {each:#x} is drawn"
+            );
+        }
+        (window, owned)
+    });
+    let shown = ColourWindows { window, owned };
+    unsafe { DwmFlush() }.expect("the desktop window manager composes the windows");
+    shown
+}
+
+/// The RGBA samples of a PNG with their width, and the ICC profile that it names.
+fn decode(data: &[u8]) -> (Vec<u8>, usize, usize, Option<Vec<u8>>) {
+    let mut reader = png::Decoder::new(Cursor::new(data))
+        .read_info()
+        .expect("the PNG has a header");
+    let profile = reader
+        .info()
+        .icc_profile
+        .as_ref()
+        .map(|profile| profile.to_vec());
+    let mut samples = vec![0; reader.output_buffer_size().expect("the PNG has a size")];
+    let frame = reader.next_frame(&mut samples).expect("the PNG has pixels");
+    samples.truncate(frame.buffer_size());
+    // An opaque still is an RGB PNG, whose pixels are read with the alpha 255.
+    if frame.color_type == png::ColorType::Rgb {
+        samples = samples
+            .chunks_exact(3)
+            .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
+            .collect();
+    }
+    (
+        samples,
+        frame.width as usize,
+        frame.height as usize,
+        profile,
+    )
+}
+
+// A still holds the pixels of the window as the desktop window manager composed them: its client area, the child window over it and
+// the window that it owns over it, each with its colour, and the PNG names the colour space of the display by its ICC profile.
+// contract: platform.windows.capture.still-holds-the-composed-window
+#[test]
+fn a_still_holds_the_window_its_child_window_and_its_owned_window() {
+    let shown = show_colour_windows();
+    let folder = tempfile::tempdir().expect("a test folder");
+    let path = folder.path().join("window.png");
+    capture_still(shown.window as isize, &path.to_string_lossy()).expect("the still");
+    let data = std::fs::read(&path).expect("the still file");
+    let (samples, width, height, named) = decode(&data);
+    let (window, owned) = (shown.window, shown.owned);
+    let (area, points) = on_ui(move || {
+        let area = union(
+            &frame_bounds(window).expect("the window bounds"),
+            &frame_bounds(owned).expect("the owned bounds"),
+        );
+        let points = [
+            client_point(window, 60, 200),
+            client_point(window, 80, 65),
+            client_point(owned, 70, 50),
+        ];
+        (area, points)
+    });
+    assert_eq!(
+        (width, height),
+        (
+            (area.right - area.left) as usize,
+            (area.bottom - area.top) as usize
+        ),
+        "the still holds the pixels of the windows"
+    );
+    for (point, want) in points
+        .iter()
+        .zip([[255, 0, 0, 255], [0, 0, 255, 255], [0, 255, 0, 255]])
+    {
+        let at = ((point.y - area.top) as usize * width + (point.x - area.left) as usize) * 4;
+        assert_eq!(samples[at..at + 4], want, "the pixel at {point:?}");
+    }
+    let profile = display_profile(shown.window).expect("the profile of the display");
+    assert_eq!(
+        named,
+        Some(profile),
+        "the still names the profile of the display"
+    );
+}
+
+// contract: platform.windows.capture.still-holds-the-composed-window
+#[test]
+fn the_window_numbers_are_the_window_and_the_windows_that_it_owns() {
+    let shown = show_colour_windows();
+    let window = shown.window;
+    let numbers = on_ui(move || numbers_of(window)).expect("the window numbers");
+    assert_eq!(numbers, [shown.window as isize, shown.owned as isize]);
+}
+
+// contract: platform.windows.capture.still-of-a-window-off-the-screen-is-refused
+#[test]
+fn a_still_of_a_window_that_is_not_on_the_screen_is_refused() {
+    start_test_ui_thread();
+    let window = on_ui(|| colour_window(TEST_RED, WS_OVERLAPPEDWINDOW, None, (120, 120, 200, 150)));
+    let folder = tempfile::tempdir().expect("a test folder");
+    let path = folder.path().join("window.png");
+    let refused = capture_still(window as isize, &path.to_string_lossy());
+    on_ui(move || destroy(window));
+    assert_eq!(
+        refused,
+        Err(format!(
+            "still capture failed: window {window} is not on screen"
+        ))
+    );
+    assert!(!path.exists(), "the refused still left a file");
+}

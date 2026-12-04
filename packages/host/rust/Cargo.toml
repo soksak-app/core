@@ -163,15 +163,25 @@ signal-hook = "0.3"
 webview2-com = "0.39"
 # The watch of a file uses the ReadDirectoryChangesW watcher of notify, the library of the Linux watch.
 notify = "9.0"
+# A still of a window is a PNG that names the colour space of its display by an ICC profile, which png writes (capture_frame.rs).
+png = "0.18"
 windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",
   "Foundation_Collections",
+  "Graphics",
+  "Graphics_Capture",
+  "Graphics_DirectX",
+  "Graphics_DirectX_Direct3D11",
   "UI_Notifications",
   "Wdk_System_SystemInformation",
   "Win32_Foundation",
   "Win32_Globalization",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
   "Win32_Graphics_Dwm",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
   "Win32_Graphics_Gdi",
   "Win32_Security",
   "Win32_Security_Authorization",
@@ -200,7 +210,11 @@ windows = { version = "0.62", features = [
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
   "Win32_System_WindowsProgramming",
+  "Win32_System_WinRT",
+  "Win32_System_WinRT_Direct3D11",
+  "Win32_System_WinRT_Graphics_Capture",
   "Win32_UI_Accessibility",
+  "Win32_UI_ColorSystem",
   "Win32_UI_Controls",
   "Win32_UI_HiDpi",
   "Win32_UI_Input",

@@ -648,10 +648,10 @@ fn invalid_json_closes_connection() {
 | `platform.windows.input.incomplete-call-ends-wait-and-stops-queue` | 기다리는 시간 안에 끝나지 않은 호출은 시간이 다 됐다고 답하고, 그 호출이 열린 동안 다음 입력은 `did not complete`로 실패하며, 늦은 완료는 아무것도 답하지 않고, 그 뒤 queue는 다시 보낸다. | all |
 | `platform.windows.input.completed-call-ends-its-wait` | 끝난 호출은 기다림의 timer를 취소한다. | all |
 | `platform.windows.input.call-answer-becomes-pointer-result` | pointer 호출의 답이 그 결과가 된다. 끝난 호출은 delivered, 시간이 다 된 호출은 unreceived, 실패한 호출은 rejected다. | all |
-| `platform.windows.capture.view-that-does-not-draw-is-refused` | 최소화된 창, 보이지 않는 창, 숨은 view의 capture는 그 상태를 이름으로 든 실패로 거절하고, 보이는 view는 capture한다. | all |
-| `platform.windows.capture.incomplete-capture-ends-its-wait` | 기다리는 시간 안에 끝나지 않은 capture는 가려진 view를 이름으로 든 실패를 답하고, 늦은 완료는 아무것도 답하지 않는다. | all |
-| `platform.windows.capture.completed-capture-answers-once` | 끝난 capture는 한 번 답하고 기다림의 timer를 취소한다. | all |
-| `platform.windows.capture.still-must-be-an-image` | still은 bytes가 PNG signature로 시작할 때만 받는다. 빈 bytes와 다른 bytes는 실패한다. | all |
+| `platform.windows.capture.still-holds-the-composed-window` | 창의 still은 desktop window manager가 합성한 창, client 영역 위의 child window, 창이 소유해 그 위에 놓인 창의 pixel을 제자리에 담은 PNG이고, 그 iCCP chunk는 display의 ICC profile을 담는다. window number는 창과 창이 소유해 화면에 있는 창들이며 창이 먼저다. | all |
+| `platform.windows.capture.still-of-a-window-off-the-screen-is-refused` | 화면에 없는 창의 still은 `still capture failed: window <n> is not on screen`으로 거절하고 file을 쓰지 않는다. | all |
+| `platform.windows.capture.still-composes-windows-front-to-back` | still의 창들은 뒤에서 앞으로 premultiplied alpha의 over 연산으로 still의 사각형에 그려지고, 어느 창도 덮지 않는 pixel은 투명하다. | all |
+| `platform.windows.capture.still-png-names-its-profile` | still의 PNG는 색을 straight alpha로 담고 header 뒤의 iCCP chunk에 든 ICC profile로 색 공간을 밝힌다. profile이 없는 still은 PNG가 없고, profile file 이름은 `color-<SHA-256의 앞 16자리 16진수>.icc`다. | all |
 | `platform.windows.mouse.mask-follows-raw-input-buttons` | button mask는 raw mouse 입력의 각 버튼 flag를 따른다. down은 그 버튼의 bit를 켜고 up은 끄며, 한 입력에 같은 버튼의 down과 up이 함께 있으면 bit는 꺼진 채이고, move나 wheel 입력은 버튼을 이름으로 들지 않고 mask를 유지한다. | all |
 | `platform.windows.mouse.held-buttons-name-their-bits` | 시스템이 눌렸다고 보고한 버튼은 mask에서 그 버튼의 bit를 켠다. | all |
 | `platform.windows.mouse.button-watch-reports-mask-from-its-start` | button watch는 시작할 때 눌린 mask를 보고하고, 그 뒤 각 버튼 입력 뒤의 mask를 보고한다. move나 wheel 입력은 아무것도 보고하지 않는다. | all |

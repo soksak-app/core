@@ -1,7 +1,6 @@
 package windows
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -321,45 +320,4 @@ func pointerResult(err error) platform.PointerResult {
 		return platform.PointerUnreceived
 	}
 	return platform.PointerRejected
-}
-
-// captureRefusal is why a capture does not start. CapturePreview is reported to accept the call and never complete while the web view is
-// hidden or its parent window is not shown, and a minimized window hides its web view, so these states are the answer at once.
-func captureRefusal(minimized, shown, visible bool) error {
-	switch {
-	case minimized:
-		return errors.New("capture: the window is minimized, and its web view does not draw")
-	case !shown:
-		return errors.New("capture: the window is not shown, and its web view does not draw")
-	case !visible:
-		return errors.New("capture: the web view is hidden, and it does not draw")
-	}
-	return nil
-}
-
-// captureWait limits the wait for CapturePreview, whose behavior in a covered window no document states. It returns the function that
-// receives the completion. done runs once: with the completion, or with the failure of the wait, and a later completion answers nothing.
-func captureWait(after func(time.Duration, func()) func(), wait time.Duration, done func(error)) func(error) {
-	ended := false
-	cancel := after(wait, func() {
-		if !ended {
-			ended = true
-			done(fmt.Errorf("capture: CapturePreview did not complete within %s, and the web view reports that it draws; the window may be covered", wait))
-		}
-	})
-	return func(err error) {
-		cancel()
-		if !ended {
-			ended = true
-			done(err)
-		}
-	}
-}
-
-// checkStill checks that CapturePreview wrote an image.
-func checkStill(data []byte) error {
-	if !bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n")) {
-		return fmt.Errorf("capture: CapturePreview wrote %d bytes that are not a PNG image", len(data))
-	}
-	return nil
 }

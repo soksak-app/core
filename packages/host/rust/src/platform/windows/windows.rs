@@ -1,6 +1,6 @@
 //! The Windows implementation.
 //!
-//! It implements directory identification, the files and directories of the current user only, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
+//! It implements directory identification, the files and directories of the current user only, the pointer and key input of a WebView2 and, with the diagnostics feature, the still capture of a window, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
 //! "not implemented on windows" error from unsupported.
 
 use std::fs::Metadata;
@@ -35,6 +35,9 @@ mod application_identifier;
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[cfg(feature = "diagnostics")]
+#[path = "capture_frame.rs"]
+mod capture_frame;
 #[path = "child_process.rs"]
 mod child_process;
 #[path = "connection_activity.rs"]
@@ -767,7 +770,7 @@ impl Platform for Windows {
         unsupported::capture_wait_new_window()
     }
     #[cfg(feature = "diagnostics")]
-    // This platform records no window, and its still capture ends by its own limit, so no capture wait waits for an end.
+    // This platform records no window, and its still capture takes no token, so no capture wait waits for an end.
     fn capture_end_wait(&self, _token: u64, _reason: &str) {}
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
@@ -786,7 +789,7 @@ impl Platform for Windows {
         unsupported::capture_clock()
     }
     #[cfg(feature = "diagnostics")]
-    // Its still capture keeps its own limit. `window_number` is the handle that `window_numbers` gives.
+    // `window_number` is the handle that `window_numbers` gives; the wait for the frames ends by the frames or by the close of a window.
     fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
         capture::capture_still(window_number, path)
     }

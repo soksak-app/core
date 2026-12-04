@@ -9,13 +9,14 @@ import (
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
 
-// WindowNumbers returns the handle of the window. It is the number that CaptureStill takes, and a web view is no window of its own here.
+// WindowNumbers returns the handle of the window and the handles of the windows on the screen that it owns, the window first
+// (capture.go). A web view is a child window of its window, which the picture of the window holds, so it has no number of its own.
 func (implementation) WindowNumbers(window platform.Window) ([]int, error) {
-	return []int{int(uintptr(window))}, nil
+	return windowNumbers(uintptr(window))
 }
 
-// CaptureStill writes one picture of the web view of the window to path as PNG. Call it outside the UI thread. windowNumber is
-// the handle that WindowNumbers returns. Its wait keeps the limit of captureStill.
+// CaptureStill writes the still of the window with the handle windowNumber and of the windows that it owns to path as a PNG
+// (capture.go). Its wait for the frames ends by the frames or by the close of a window.
 func (implementation) CaptureStill(windowNumber int, path string) error {
 	return captureStill(uintptr(windowNumber), path)
 }
@@ -30,7 +31,7 @@ func (implementation) CaptureStop(float64, uint64) (int, error) {
 	return 0, unsupported("window recording")
 }
 
-// CaptureEndWait has no wait to end: this platform records no window, and its still capture ends by its own limit.
+// CaptureEndWait has no wait to end: this platform records no window, and its still capture takes no token.
 func (implementation) CaptureEndWait(uint64, string) {}
 
 func (implementation) CaptureHoldNewWindow() error {

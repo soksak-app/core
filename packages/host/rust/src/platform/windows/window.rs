@@ -222,7 +222,7 @@ fn native_handle(native: *mut c_void) -> Result<Handle, String> {
 }
 
 /// Whether window names a window.
-fn exists(window: HWND) -> bool {
+pub(super) fn exists(window: HWND) -> bool {
     unsafe { IsWindow(Some(window)) }.as_bool()
 }
 
@@ -243,7 +243,7 @@ fn is_cloaked(window: HWND) -> Result<bool, String> {
 
 /// Whether some part of window can show on the screen: the window is shown, not minimized, not cloaked, and on a monitor. Windows reports
 /// no cover of a window by other windows, so a window that other windows cover counts as on the screen.
-fn on_screen(window: HWND) -> Result<bool, String> {
+pub(super) fn on_screen(window: HWND) -> Result<bool, String> {
     if !exists(window) {
         return Err(format!("the window {:#x} is gone", window.0 as Handle));
     }
@@ -262,7 +262,7 @@ pub fn window_on_screen(window: Handle) -> Result<bool, String> {
 }
 
 /// The scale of window: its DPI over the 96 DPI of a scale of 1.
-fn scale(window: HWND) -> Result<f64, String> {
+pub(super) fn scale(window: HWND) -> Result<f64, String> {
     match unsafe { GetDpiForWindow(window) } {
         0 => Err(format!("the window {:#x} has no DPI", window.0 as Handle)),
         dpi => Ok(f64::from(dpi) / 96.0),
@@ -436,7 +436,7 @@ fn webview_facts(
 }
 
 /// The top-level windows, from the front to the back.
-fn top_level_windows() -> Result<Vec<HWND>, String> {
+pub(super) fn top_level_windows() -> Result<Vec<HWND>, String> {
     unsafe extern "system" fn add(window: HWND, found: LPARAM) -> BOOL {
         // SAFETY: top_level_windows passes its vector, which lives until EnumWindows returns.
         unsafe { &mut *(found.0 as *mut Vec<HWND>) }.push(window);
