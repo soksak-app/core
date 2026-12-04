@@ -639,10 +639,6 @@ pub fn menu_items() -> Result<Value, String> {
     missing("application menu")
 }
 
-pub fn preferred_language() -> Result<String, String> {
-    missing("preferred language")
-}
-
 pub fn os_version() -> Result<String, String> {
     missing("operating system version")
 }

@@ -31,6 +31,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 mod capture;
 #[path = "endpoint.rs"]
 mod endpoint;
+#[path = "dock.rs"]
+mod dock;
 #[path = "events.rs"]
 mod events;
 #[path = "identity.rs"]
@@ -884,7 +886,7 @@ impl Platform for Windows {
         unsupported::menu_items()
     }
     fn preferred_language(&self) -> Result<String, String> {
-        unsupported::preferred_language()
+        dock::preferred_language()
     }
     fn os_version(&self) -> Result<String, String> {
         unsupported::os_version()
