@@ -146,6 +146,19 @@ void sp_composition_view_raise(void *view);
 // The radius changes no point where the view takes the pointer, as the corner radius of a layer on macOS does not.
 void sp_composition_view_radius(void *view, double radius);
 
+// The web views of a framework, such as the modal web views of the Tauri and gpuikit hosts, are web views that the framework puts in
+// its window outside the window composition: Tauri puts each web view of a window in a GtkFixed with a GdkWindow of its own, and wry
+// puts a child web view of an X window in a container window, a GtkWindow whose GdkWindow is a foreign child window of that X
+// window. The host calls these functions on the main thread. A function that refuses its web view returns false and sets *error to
+// the reason, which the caller frees with free.
+
+// Places view at the frame in the coordinates of the page of the main web view of its window, with the edges rounded to the logical
+// pixels of GTK. In a GtkFixed the frame starts at the place of the window composition when the composition is a child of the same
+// GtkFixed, and at the origin of the GtkFixed otherwise; the size request of view is the size of the frame. A container window
+// takes the frame in its parent window, in which wry puts the container of the main web view at the origin; X11 gives a window a
+// size of at least 1 pixel, so an empty frame makes a container of 1 pixel.
+bool sp_webview_place(void *view, double x, double y, double width, double height, char **error);
+
 // Adds the surface hosts of window to hosts, in the order of their container.
 void sp_window_surface_hosts(GtkWindow *window, GPtrArray *hosts);
 

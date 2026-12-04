@@ -785,6 +785,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   webview_geometry_test \
   webview_paint_test \
   native_webview_test \
+  framework_webview_test \
   webview_dialogs_test \
   surface_keyboard_test \
   host_api_shapes_test \

@@ -242,6 +242,9 @@ fn webview_tests() -> Vec<MainTest> {
         ("the_host_places_surface_hosts_and_shapes", || {
             on_display(webview_test::the_host_places_surface_hosts_and_shapes)
         }),
+        ("the_host_places_a_web_view_of_the_framework", || {
+            on_display(webview_test::the_host_places_a_web_view_of_the_framework)
+        }),
         ("the_host_presents_an_image_region", || {
             on_display(image_test::the_host_presents_an_image_region)
         }),

@@ -1,0 +1,141 @@
+// The web views of a framework on Linux (webview_geometry.h): a web view that Tauri puts in a GtkFixed with a GdkWindow of its own
+// and a web view that wry puts in a container window take a frame in the coordinates of the page of the main web view, and a handle
+// that is no web view, a frame that is no rectangle and a web view in another container are refused with their reason.
+#include "host_api_webview.h"
+#include "webview_geometry.h"
+#include "support/event_wait.h"
+#include "support/foreign_window.h"
+#include "support/main_window.h"
+
+#include <X11/Xlib.h>
+#include <gdk/gdkx.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static int failures;
+static void check(bool passed, const char *name, const char *detail) {
+    if (passed) fprintf(stdout, "PASS: %s\n", name);
+    else fprintf(stderr, "FAIL: %s: %s\n", name, detail ? detail : "");
+    if (!passed) failures++;
+}
+
+static const unsigned long blue = 0x0000ff;
+static const unsigned long red = 0xff0000;
+
+static const char bluePage[] = "<!doctype html><html><body style='margin:0;background:#0000ff'></body></html>";
+static const char redPage[] = "<!doctype html><html><body style='margin:0;background:#ff0000'></body></html>";
+
+// Whether the call answered false with reason, which it frees.
+static bool refusedWith(bool answered, char *error, const char *reason) {
+    bool refused = !answered && error && strcmp(error, reason) == 0;
+    if (!refused) fprintf(stderr, "the call answered %d with %s\n", answered, error ? error : "no reason");
+    free(error);
+    return refused;
+}
+
+static bool loaded(void *view) { return !webkit_web_view_is_loading(view) && webkit_web_view_get_uri(view) != NULL; }
+
+// A web view of the web context of main that shows html, as a framework creates a modal web view in the window of main.
+static GtkWidget *frameworkView(WebKitWebView *main, const char *html) {
+    GtkWidget *view = webkit_web_view_new_with_context(webkit_web_view_get_context(main));
+    webkit_web_view_load_html(WEBKIT_WEB_VIEW(view), html, NULL);
+    return view;
+}
+
+// The window of the Tauri host: a GtkFixed with a GdkWindow of its own fills the window and holds the main web view at (10, 20).
+static GtkWidget *tauriWindow(mainWindow window) {
+    GtkWidget *box = gtk_bin_get_child(GTK_BIN(window.window));
+    GtkWidget *main = g_object_ref(GTK_WIDGET(window.webview));
+    gtk_container_remove(GTK_CONTAINER(box), main);
+    GtkWidget *fixed = gtk_fixed_new();
+    gtk_widget_set_has_window(fixed, TRUE);
+    gtk_box_pack_start(GTK_BOX(box), fixed, TRUE, TRUE, 0);
+    gtk_widget_set_size_request(main, 300, 200);
+    gtk_fixed_put(GTK_FIXED(fixed), main, 10, 20);
+    g_object_unref(main);
+    gtk_widget_show(fixed);
+    return fixed;
+}
+
+// The place and the size of the X window of the realized widget in its parent.
+static XWindowAttributes placeOf(GtkWidget *widget) {
+    GdkWindow *window = gtk_widget_get_window(widget);
+    XSync(GDK_WINDOW_XDISPLAY(window), False);
+    XWindowAttributes attributes;
+    if (!XGetWindowAttributes(GDK_WINDOW_XDISPLAY(window), GDK_WINDOW_XID(window), &attributes)) {
+        fprintf(stderr, "FAIL: the X server gives no attributes of the container window\n");
+        exit(1);
+    }
+    return attributes;
+}
+
+int main(int argc, char **argv) {
+    mainWindowStart(&argc, &argv);
+
+    mainWindow window = mainWindowCreate(0, 0, 340, 260, bluePage);
+    GtkWidget *fixed = tauriWindow(window);
+    char *failure = nativeWindowSetMainWebview((uintptr_t)window.window);
+    check(failure == NULL, "the main web view is registered", failure);
+    free(failure);
+    GtkWidget *view = frameworkView(window.webview, redPage);
+    gtk_fixed_put(GTK_FIXED(fixed), view, 0, 0);
+    gtk_widget_show(view);
+    gtk_widget_show(GTK_WIDGET(window.window));
+    mainWindowWaitLoaded(window);
+    eventWait("the page of the framework web view loads", loaded, view);
+
+    // The frame of a web view in the GtkFixed starts at the place of the page of the main web view.
+    char *error = NULL;
+    check(sp_webview_place(view, 30, 40.4, 100, 60.2, &error), "the web view in a GtkFixed is placed", error);
+    free(error);
+    int x = 0, y = 0, width = 0, height = 0;
+    gtk_container_child_get(GTK_CONTAINER(fixed), view, "x", &x, "y", &y, NULL);
+    gtk_widget_get_size_request(view, &width, &height);
+    check(x == 40 && y == 60 && width == 100 && height == 61,
+          "the web view takes the frame on the logical pixels in the coordinates of the main page", NULL);
+    mainWindowWaitPixel(window.window, 45, 65, red, "the placed web view shows at its frame");
+    check(mainWindowPixel(window.window, 38, 58) == blue, "the main page shows outside the frame of the web view", NULL);
+
+    error = NULL;
+    bool answered = sp_webview_place(view, 0, 0, NAN, 10, &error);
+    check(refusedWith(answered, error, "the frame of the web view is no rectangle"), "a frame that is no rectangle is refused", NULL);
+    error = NULL;
+    GtkWidget *label = g_object_ref_sink(gtk_label_new("view"));
+    answered = sp_webview_place(label, 0, 0, 10, 10, &error);
+    check(refusedWith(answered, error, "the placement names no web view"), "a handle that is no web view is refused", NULL);
+    g_object_unref(label);
+
+    // A web view in another container, here the box of a window, is refused.
+    mainWindow boxed = mainWindowCreate(0, 0, 200, 150, bluePage);
+    error = NULL;
+    answered = sp_webview_place(boxed.webview, 0, 0, 10, 10, &error);
+    check(refusedWith(answered, error, "the web view is neither in a GtkFixed nor in a container window"),
+          "a web view in a box is refused", NULL);
+
+    // A web view in a container window that wry made in an X window places its container in that X window.
+    Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+    Window top = XCreateSimpleWindow(display, DefaultRootWindow(display), 0, 0, 400, 300, 0, 0, 0);
+    XMapWindow(display, top);
+    mainWindow contained = mainWindowCreate(0, 0, 50, 50, redPage);
+    foreignContainer(contained.window, top, 0, 0, 50, 50);
+    error = NULL;
+    check(sp_webview_place(contained.webview, 30, 40, 100, 60, &error), "the web view in a container window is placed", error);
+    free(error);
+    XWindowAttributes place = placeOf(GTK_WIDGET(contained.window));
+    check(place.x == 30 && place.y == 40 && place.width == 100 && place.height == 60,
+          "the container window takes the frame in its parent window", NULL);
+    error = NULL;
+    check(sp_webview_place(contained.webview, 5, 6, 0, 0, &error), "an empty frame is placed", error);
+    free(error);
+    place = placeOf(GTK_WIDGET(contained.window));
+    check(place.x == 5 && place.y == 6 && place.width == 1 && place.height == 1, "an empty frame makes a container of 1 pixel",
+          NULL);
+    foreignContainerEnd(contained.window);
+
+    mainWindowEnd();
+    XDestroyWindow(display, top);
+    XSync(display, False);
+    return failures ? 1 : 0;
+}

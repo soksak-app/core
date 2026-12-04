@@ -2,7 +2,7 @@
 //! X server.
 
 use std::cell::Cell;
-use std::ffi::{c_int, c_uint, c_void};
+use std::ffi::{c_char, c_int, c_uint, c_void};
 
 use soksak_host::framework::PlatformWebview;
 
@@ -21,6 +21,8 @@ unsafe extern "C" {
     fn gtk_widget_show(widget: *mut c_void);
     fn gtk_widget_destroy(widget: *mut c_void);
     fn gtk_window_get_focus(window: *mut c_void) -> *mut c_void;
+    fn gtk_container_child_get(container: *mut c_void, child: *mut c_void, first: *const c_char, ...);
+    fn gtk_widget_get_size_request(widget: *mut c_void, width: *mut c_int, height: *mut c_int);
 }
 
 #[link(name = "gobject-2.0")]
@@ -230,5 +232,64 @@ pub fn the_host_places_surface_hosts_and_shapes() -> Result<(), String> {
         Ok(surface) => Err(format!(
             "a window without a main web view created the surface host {surface:#x}"
         )),
+    }
+}
+
+// The host places a web view of the framework in the GtkFixed of its window at a frame in the coordinates of the main page, on the
+// logical pixels of GTK, and a web view in no container of a framework is refused with the reason of the library.
+pub fn the_host_places_a_web_view_of_the_framework() -> Result<(), String> {
+    let platform = soksak_host::platform::current()?;
+    // SAFETY: GTK runs on this thread; the test holds the context until the web views are destroyed.
+    let context = unsafe { webkit_web_context_new() };
+    let window = TestWindow::shown(40, 40);
+    let handle = window.window as *mut c_void;
+    // SAFETY: the window holds the GtkFixed of TestWindow, which takes the web views, and the window destroys them with itself.
+    let (fixed, main, view) = unsafe {
+        let fixed = gtk_bin_get_child(handle);
+        let main = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, main);
+        gtk_widget_show(main);
+        let view = webkit_web_view_new_with_context(context);
+        gtk_container_add(fixed, view);
+        gtk_widget_show(view);
+        (fixed, main, view)
+    };
+    let placed = platform
+        .set_main_webview(window.window, main as usize)
+        .and_then(|()| platform.place_webview(&platform_webview(view, handle), 30.0, 40.4, 100.0, 60.2));
+    let (mut x, mut y, mut width, mut height): (c_int, c_int, c_int, c_int) = (0, 0, 0, 0);
+    // SAFETY: the web view is a child of the GtkFixed, whose child properties x and y are integers, and the list ends with NULL.
+    unsafe {
+        gtk_container_child_get(
+            fixed,
+            view,
+            c"x".as_ptr(),
+            &mut x,
+            c"y".as_ptr(),
+            &mut y,
+            std::ptr::null::<c_char>(),
+        );
+        gtk_widget_get_size_request(view, &mut width, &mut height);
+    }
+    // SAFETY: the floating reference becomes the reference of the test, which it drops after the destroy.
+    let loose = unsafe { g_object_ref_sink(webkit_web_view_new_with_context(context)) };
+    let refused = platform.place_webview(&platform_webview(loose, std::ptr::null_mut()), 0.0, 0.0, 10.0, 10.0);
+    drop(window);
+    // SAFETY: loose and context hold the references of the test, and no web view of the context is left after the destroys.
+    unsafe {
+        gtk_widget_destroy(loose);
+        g_object_unref(loose);
+        g_object_unref(context);
+    }
+    wait_for_child_processes()?;
+    placed?;
+    if (x, y, width, height) != (30, 40, 100, 61) {
+        return Err(format!(
+            "the web view took the place ({x}, {y}) and the size {width} x {height} for the frame (30, 40.4, 100, 60.2)"
+        ));
+    }
+    match refused {
+        Err(reason) if reason == "the web view is neither in a GtkFixed nor in a container window" => Ok(()),
+        other => Err(format!("a web view in no container answered {other:?} for the placement")),
     }
 }

@@ -16,6 +16,14 @@ unsafe extern "C" {
     fn main_sp_window_modal_hold_end(window: usize);
     fn sp_window_keyboard_after_modal(window: *mut c_void, closing: *mut c_void) -> bool;
     fn sp_window_focus_webview(view: *mut c_void, error: *mut *mut c_char) -> bool;
+    fn sp_webview_place(
+        view: *mut c_void,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        error: *mut *mut c_char,
+    ) -> bool;
     fn main_sp_window_main_webview(window: usize) -> *mut c_void;
     fn nativeWindowConfigureMain(window: usize, dark: bool) -> bool;
     fn main_sp_surface_create(window: usize) -> *mut c_void;
@@ -122,11 +130,17 @@ pub fn keyboard_after_modal(window: Handle) {
 pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     let mut error: *mut c_char = std::ptr::null_mut();
     // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
-    if unsafe { sp_window_focus_webview(webview.inner(), &mut error) } {
+    let focused = unsafe { sp_window_focus_webview(webview.inner(), &mut error) };
+    answer(focused, error, "sp_window_focus_webview")
+}
+
+/// The answer of a library function that returns false with a reason that malloc allocated, which this call frees.
+fn answer(done: bool, error: *mut c_char, function: &str) -> Result<(), String> {
+    if done {
         return Ok(());
     }
     if error.is_null() {
-        return Err("sp_window_focus_webview refused the web view without its reason".into());
+        return Err(format!("{function} refused the web view without its reason"));
     }
     // SAFETY: the library returns a NUL-terminated text that malloc allocated, which the caller frees.
     let text = unsafe { CStr::from_ptr(error) }
@@ -135,6 +149,15 @@ pub fn focus(webview: &PlatformWebview) -> Result<(), String> {
     // SAFETY: error came from malloc in the library and is freed once.
     unsafe { libc::free(error.cast()) };
     Err(text)
+}
+
+/// Places a web view of the framework at the frame in the coordinates of the main page of its window (sp_webview_place). Call it
+/// on the main thread.
+pub fn place(webview: &PlatformWebview, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    let mut error: *mut c_char = std::ptr::null_mut();
+    // SAFETY: the inner pointer is the WebKitWebView of the web view, which the library checks on the main thread.
+    let placed = unsafe { sp_webview_place(webview.inner(), x, y, w, h, &mut error) };
+    answer(placed, error, "sp_webview_place")
 }
 
 /// Creates a surface host in the window composition of window (docs/spec/native-surfaces.md#surface-host-container). The library

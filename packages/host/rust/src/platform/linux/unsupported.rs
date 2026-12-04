@@ -11,16 +11,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
     Err(format!("{operation} is not implemented on linux"))
 }
 
-pub fn place_webview(
-    _view: &PlatformWebview,
-    _x: f64,
-    _y: f64,
-    _w: f64,
-    _h: f64,
-) -> Result<(), String> {
-    missing("webview placement")
-}
-
 pub fn render_occluded(_view: &PlatformWebview, _render: bool) -> Result<(), String> {
     missing("webview rendering while occluded")
 }

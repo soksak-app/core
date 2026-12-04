@@ -1,8 +1,9 @@
-// The surface hosts of the windows on Linux (webview_geometry.h).
+// The surface hosts of the windows and the web views of a framework on Linux (webview_geometry.h).
 #include "webview_geometry.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "application_log.h"
 #include "event_ring.h"
@@ -911,6 +912,49 @@ void sp_composition_view_radius(void *view, double radius) {
     }
     *(double *)g_object_get_data(G_OBJECT(view), viewRadiusKey) = radius;
     gtk_widget_queue_draw(view);
+}
+
+// The web views of a framework (webview_geometry.h).
+
+static bool refuse(char **error, const char *reason) {
+    *error = strdup(reason);
+    return false;
+}
+
+// The container window that wry made for view: the toplevel GtkWindow of view when its GdkWindow is a foreign window, or NULL.
+static GtkWidget *containerWindow(GtkWidget *view) {
+    GtkWidget *top = gtk_widget_get_toplevel(view);
+    if (!GTK_IS_WINDOW(top)) return NULL;
+    GdkWindow *window = gtk_widget_get_window(top);
+    return window && gdk_window_get_window_type(window) == GDK_WINDOW_FOREIGN ? top : NULL;
+}
+
+bool sp_webview_place(void *view, double x, double y, double width, double height, char **error) {
+    if (!WEBKIT_IS_WEB_VIEW(view)) return refuse(error, "the placement names no web view");
+    if (!(isfinite(x) && isfinite(y) && isfinite(width) && isfinite(height) && width >= 0 && height >= 0))
+        return refuse(error, "the frame of the web view is no rectangle");
+    long left = lround(x), top = lround(y);
+    int frameWidth = (int)(lround(x + width) - left), frameHeight = (int)(lround(y + height) - top);
+    GtkWidget *widget = view;
+    GtkWidget *parent = gtk_widget_get_parent(widget);
+    if (GTK_IS_FIXED(parent)) {
+        GtkWidget *toplevel = gtk_widget_get_toplevel(widget);
+        GtkWidget *page = GTK_IS_WINDOW(toplevel) ? sp_window_composition(GTK_WINDOW(toplevel)) : NULL;
+        int originX = 0, originY = 0;
+        if (page && gtk_widget_get_parent(page) == parent)
+            gtk_container_child_get(GTK_CONTAINER(parent), page, "x", &originX, "y", &originY, NULL);
+        gtk_fixed_move(GTK_FIXED(parent), widget, originX + (int)left, originY + (int)top);
+        gtk_widget_set_size_request(widget, frameWidth, frameHeight);
+        return true;
+    }
+    GtkWidget *container = containerWindow(widget);
+    if (!container) return refuse(error, "the web view is neither in a GtkFixed nor in a container window");
+    gdk_window_move_resize(gtk_widget_get_window(container), (int)left, (int)top, MAX(frameWidth, 1), MAX(frameHeight, 1));
+    // GTK receives no configure event for a foreign window, so the container takes its new size through an allocation, as wry
+    // gives it in set_bounds.
+    GtkAllocation allocation = {0, 0, MAX(frameWidth, 1), MAX(frameHeight, 1)};
+    gtk_widget_size_allocate(container, &allocation);
+    return true;
 }
 
 // The script of sp_webview_count_objects: the elements of the main document with the elements of every open shadow root in it,

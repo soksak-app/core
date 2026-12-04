@@ -346,7 +346,7 @@ impl Platform for Linux {
         w: f64,
         h: f64,
     ) -> Result<(), String> {
-        unsupported::place_webview(view, x, y, w, h)
+        webview::place(view, x, y, w, h)
     }
     fn render_occluded(&self, view: &PlatformWebview, render: bool) -> Result<(), String> {
         unsupported::render_occluded(view, render)
