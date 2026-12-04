@@ -68,7 +68,10 @@ char *sp_window_color_space_facts(void *window);
 // view is the view that holds the container of the surface hosts. Returns NULL when there is no window or view is not in it.
 // On Linux the window is a realized GtkWindow, its coordinates are those of its X window, the hit view is the deepest mapped widget
 // at the point, a child drawn later before an earlier one, identifier is the name that gtk_widget_set_name gave it, empty when it
-// has the name of its type, and a point that is not finite returns NULL; each NULL writes its reason to the application log.
+// has the name of its type, and a point that is not finite returns NULL; each NULL writes its reason to the application log. For a
+// GtkWindow around a foreign GdkWindow the point and the frame are relative to the top-level window, as in sp_window_facts: the hit
+// test subtracts the place of the X window of the GtkWindow in the top-level window from the point and adds it to the frame, and a
+// read of that place that the X server refuses returns NULL.
 char *sp_window_hit(void *window, void *view, double x, double y);
 
 // Displays [{x, y, width, height, scale, visible}], screen coordinates; visible is the area {x, y, width, height} that the system

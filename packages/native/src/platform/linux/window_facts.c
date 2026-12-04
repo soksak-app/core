@@ -1015,10 +1015,11 @@ char *sp_screens(void) {
 // gtk_widget_translate_coordinates gives them: the allocation of a widget without a window of its own lies in the window of its
 // parent, and each window lies at its position in its parent window. GDK treats a window whose parent is a foreign window as a
 // child of the root window, so gtk_widget_translate_coordinates finds no common ancestor of a widget with a window of its own in a
-// GtkWindow around a foreign GdkWindow and of that GtkWindow; the parent of the window of a widget is therefore the window that GTK
-// created it in (gtk_widget_get_parent_window), and the position of a child window that GDK gives is the position in that X
-// parent. Returns false when the windows of the widget do not lead to the window of its toplevel, as for a widget that is not
-// realized.
+// GtkWindow around a foreign GdkWindow and of that GtkWindow; the parent of a window is therefore the window that GTK created it in,
+// and the position of a child window that GDK gives is the position in that X parent. GTK creates the window of a widget in its
+// parent window (gtk_widget_get_parent_window), and the other windows of a widget, such as the window of an overlay child that
+// GtkOverlay makes, in the window of the widget. Returns false when the windows of the widget do not lead to the window of its
+// toplevel, as for a widget that is not realized.
 static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y) {
     GdkWindow *top = gtk_widget_get_window(window);
     GdkWindow *current = gtk_widget_get_window(widget);
@@ -1037,8 +1038,9 @@ static bool widgetOrigin(GtkWidget *widget, GtkWidget *window, int *x, int *y) {
         *y += up;
         gpointer owner = NULL;
         gdk_window_get_user_data(current, &owner);
-        current = owner != NULL && GTK_IS_WIDGET(owner) && gtk_widget_get_window(owner) == current
-            ? gtk_widget_get_parent_window(owner) : gdk_window_get_parent(current);
+        if (owner == NULL || !GTK_IS_WIDGET(owner)) current = gdk_window_get_parent(current);
+        else if (gtk_widget_get_window(owner) == current) current = gtk_widget_get_parent_window(owner);
+        else current = gtk_widget_get_window(owner);
     }
     return true;
 }
@@ -1053,8 +1055,8 @@ static void prependChild(GtkWidget *child, gpointer list) { *(GList **)list = g_
 // child, holds the point as GDK routes the pointer of a person, as the injected input does (input_inject.c): only inside the input
 // region of that window, and, when the window passes the pointer through, only where a widget in a window inside it holds the
 // point, as the container and the surface hosts of a window composition do. Such a window has its origin at the top left of the
-// widget, because the widget fills it.
-static GtkWidget *widgetAt(GtkWidget *widget, GtkWidget *window, int x, int y) {
+// widget, because the widget fills it. Sets *foundX and *foundY to the origin of the found widget in window (widgetOrigin).
+static GtkWidget *widgetAt(GtkWidget *widget, GtkWidget *window, int x, int y, int *foundX, int *foundY) {
     int left = 0, top = 0;
     if (!gtk_widget_get_mapped(widget) || !widgetOrigin(widget, window, &left, &top)) return NULL;
     if (x < left || y < top || x >= left + gtk_widget_get_allocated_width(widget) ||
@@ -1068,13 +1070,17 @@ static GtkWidget *widgetAt(GtkWidget *widget, GtkWidget *window, int x, int y) {
     if (GTK_IS_CONTAINER(widget)) {
         GList *children = NULL;
         gtk_container_forall(GTK_CONTAINER(widget), prependChild, &children);
-        for (GList *item = children; item != NULL && found == NULL; item = item->next) found = widgetAt(item->data, window, x, y);
+        for (GList *item = children; item != NULL && found == NULL; item = item->next)
+            found = widgetAt(item->data, window, x, y, foundX, foundY);
         g_list_free(children);
     }
     if (own != NULL && gdk_window_get_pass_through(own)) {
         return found != NULL && gtk_widget_get_window(found) != own ? found : NULL;
     }
-    return found != NULL ? found : widget;
+    if (found != NULL) return found;
+    *foundX = left;
+    *foundY = top;
+    return widget;
 }
 
 char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
@@ -1088,7 +1094,22 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
         sp_log_error("window facts", "the point of a hit test is not finite");
         return NULL;
     }
-    GtkWidget *hit = widgetAt(window, window, (int)floor(x), (int)floor(y));
+    // The point and the frame are window coordinates of the top-level window, as in the facts: a window around a foreign X window
+    // lies at the place of that X window in its top-level window, and the widgets of the window are found relative to its own X
+    // window.
+    uint32_t foreignTop = 0;
+    int placeX = 0, placeY = 0;
+    char *failure = NULL;
+    GdkWindow *native = gtk_widget_get_window(window);
+    if (!sp_window_foreign_top(GTK_WINDOW(window), &foreignTop, &failure) ||
+        (foreignTop != 0 && !foreignPlace(gdkConnection(native), native, foreignTop, gdk_window_get_scale_factor(native), &placeX,
+                                &placeY, &failure))) {
+        sp_log_error("window facts", failure);
+        free(failure);
+        return NULL;
+    }
+    int left = 0, top = 0;
+    GtkWidget *hit = widgetAt(window, window, (int)floor(x) - placeX, (int)floor(y) - placeY, &left, &top);
     GtkWidget *owner = hit;
     while (owner != NULL && !WEBKIT_IS_WEB_VIEW(owner)) owner = gtk_widget_get_parent(owner);
     // The workbench is the registered main web view; a window without one draws its workbench in the widgets outside its web views
@@ -1113,9 +1134,8 @@ char *sp_window_hit(void *handle, void *surfaceView, double x, double y) {
         json_builder_begin_object(builder);
         addMember(builder, "class");
         json_builder_add_string_value(builder, G_OBJECT_TYPE_NAME(hit));
-        int left = 0, top = 0;
-        widgetOrigin(hit, window, &left, &top);
-        GdkRectangle frame = {left, top, gtk_widget_get_allocated_width(hit), gtk_widget_get_allocated_height(hit)};
+        GdkRectangle frame = {
+            left + placeX, top + placeY, gtk_widget_get_allocated_width(hit), gtk_widget_get_allocated_height(hit)};
         addMember(builder, "frame");
         addRect(builder, &frame);
         json_builder_end_object(builder);
