@@ -2,36 +2,68 @@
 //! (docs/spec/endpoint.md#transport, docs/spec/sidecars.md#process-identity), read from a real pipe and a real child process.
 
 use std::io::{Read, Write};
-use std::os::windows::fs::OpenOptionsExt;
-use std::os::windows::io::{AsRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
-use windows::Win32::Foundation::{HANDLE, HLOCAL, LocalFree};
+use soksak_sok::platform::pipe::PipeConnection;
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{GetSecurityInfo, SE_KERNEL_OBJECT};
 use windows::Win32::Security::{
     ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, EqualSid, GetAce,
-    GetSecurityDescriptorControl, PSECURITY_DESCRIPTOR, PSID, SE_DACL_PROTECTED,
+    GetSecurityDescriptorControl, GetTokenInformation, PSECURITY_DESCRIPTOR, PSID,
+    SE_DACL_PROTECTED, TOKEN_QUERY, TOKEN_USER, TokenUser,
 };
-use windows::Win32::Storage::FileSystem::FILE_FLAG_OVERLAPPED;
+use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 use super::super::super::{Connection, Listener, Platform};
 use super::super::Windows;
-use super::{PipeConnection, TokenUserBuffer};
 
 /// The type of an ACCESS_ALLOWED_ACE in its header (`ACCESS_ALLOWED_ACE_TYPE` of winnt.h).
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
 
-/// Opens the pipe address as a client, with an overlapped handle so that its reads and writes run at the same time.
+/// Opens the pipe address as a client, as the sok opens the endpoint.
 fn connect(address: &str) -> PipeConnection {
-    let file = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(FILE_FLAG_OVERLAPPED.0)
-        .open(address)
-        .unwrap();
-    PipeConnection::new(OwnedHandle::from(file)).unwrap()
+    PipeConnection::open(address).unwrap()
+}
+
+/// The TOKEN_USER of the token of this process, in a buffer of u64 that aligns it, read here so the test does not take the user
+/// from the code that it checks.
+fn token_user() -> Vec<u64> {
+    let mut token = HANDLE::default();
+    // SAFETY: GetCurrentProcess returns a pseudo handle; token receives a new handle that is owned below.
+    unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) }.unwrap();
+    // SAFETY: token is the handle that OpenProcessToken opened, and nothing else owns it.
+    let token = unsafe { OwnedHandle::from_raw_handle(token.0) };
+    let mut length = 0u32;
+    // SAFETY: a call without a buffer only writes length; it answers ERROR_INSUFFICIENT_BUFFER.
+    let first = unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            None,
+            0,
+            &mut length,
+        )
+    };
+    assert_eq!(
+        first.map_err(|error| error.code()),
+        Err(ERROR_INSUFFICIENT_BUFFER.to_hresult())
+    );
+    let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
+    // SAFETY: buffer holds length bytes, aligned for TOKEN_USER.
+    unsafe {
+        GetTokenInformation(
+            HANDLE(token.as_raw_handle()),
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            length,
+            &mut length,
+        )
+    }
+    .unwrap();
+    buffer
 }
 
 /// Opens the endpoint pipe of an application name of this test and its connection from a client of this process.
@@ -145,7 +177,7 @@ fn the_endpoint_pipe_allows_only_the_current_user() {
     // SAFETY: the client handle is open; dacl points into descriptor, which LocalFree releases below.
     let read = unsafe {
         GetSecurityInfo(
-            HANDLE(client.pipe.as_raw_handle()),
+            HANDLE(client.as_raw_handle()),
             SE_KERNEL_OBJECT,
             DACL_SECURITY_INFORMATION,
             None,
@@ -184,10 +216,12 @@ fn the_endpoint_pipe_allows_only_the_current_user() {
         )
     };
     assert_eq!(kind, ACCESS_ALLOWED_ACE_TYPE, "the entry does not allow");
-    let user = TokenUserBuffer::read().unwrap();
+    let user = token_user();
+    // SAFETY: the buffer starts with the TOKEN_USER that GetTokenInformation wrote, whose SID lies in the buffer.
+    let user_sid = unsafe { (*user.as_ptr().cast::<TOKEN_USER>()).User.Sid };
     // SAFETY: both SIDs are valid.
     assert!(
-        unsafe { EqualSid(sid, user.sid()) }.is_ok(),
+        unsafe { EqualSid(sid, user_sid) }.is_ok(),
         "the entry is for another SID than the user"
     );
     // SAFETY: descriptor was allocated by GetSecurityInfo with LocalAlloc.

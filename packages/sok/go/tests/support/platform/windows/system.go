@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Microsoft/go-winio"
 	sys "golang.org/x/sys/windows"
 
+	sokwindows "github.com/soksak-app/core/packages/sok/go/src/platform/windows"
 	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
 )
 
@@ -34,11 +34,10 @@ func (windows) MakeReadable(path string) error {
 }
 
 // ListenEndpoint listens on the named pipe whose name is path under `\\.\pipe\` with each backslash written as a slash, the one
-// character that a pipe name cannot hold, through go-winio, the library of the pipe of the host. The buffers hold the bytes that
-// an end writes before it closes.
+// character that a pipe name cannot hold, through ListenPipe of the Windows platform of the sok, the listener of the host.
 func (windows) ListenEndpoint(path string) (net.Listener, string, error) {
 	name := `\\.\pipe\` + strings.ReplaceAll(path, `\`, "/")
-	listener, err := winio.ListenPipe(name, &winio.PipeConfig{InputBufferSize: 64 * 1024, OutputBufferSize: 64 * 1024})
+	listener, err := sokwindows.ListenPipe(name)
 	return listener, name, err
 }
 

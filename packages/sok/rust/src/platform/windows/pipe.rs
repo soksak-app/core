@@ -8,7 +8,7 @@
 
 use std::io::{Read, Write};
 use std::os::windows::fs::OpenOptionsExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, FromRawHandle, IntoRawHandle, OwnedHandle, RawHandle};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -393,6 +393,13 @@ impl PipeConnection {
             return Err(io_error(error));
         }
         result.map(|()| transferred).map_err(io_error)
+    }
+}
+
+/// The handle of this end of the pipe, for the functions of the system that read it, such as its security descriptor.
+impl AsRawHandle for PipeConnection {
+    fn as_raw_handle(&self) -> RawHandle {
+        self.pipe.as_raw_handle()
     }
 }
 
