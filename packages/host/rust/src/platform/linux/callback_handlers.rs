@@ -67,7 +67,6 @@ mod unbound {
     #[cfg(feature = "diagnostics")]
     unbound! {
         native_input_source_adopted(usize, *mut c_char);
-        input_reference_reply(usize, *mut c_char, *mut c_char);
     }
 }
 
@@ -125,7 +124,7 @@ callback_table!(DiagnosticCallbacks, DIAGNOSTIC_CALLBACK_NAMES, DIAGNOSTIC_CALLB
     window_objects_counted: fn(usize, c_long, c_long, c_long, bool) = super::window_objects::counted;
     page_objects_counted: fn(usize, c_long, c_long, *mut c_char) = super::page_objects::counted;
     delivered_notifications: fn(usize, *mut c_char) = super::capture::delivered;
-    input_reference_reply: fn(usize, *mut c_char, *mut c_char) = unbound::input_reference_reply;
+    input_reference_reply: fn(usize, *mut c_char, *mut c_char) = super::input_reference::replied;
     process_exit_answered: fn(usize, bool) = super::process_exit::answered;
     capture_answered: fn(usize, c_long, *mut c_char) = super::capture::answered;
 });

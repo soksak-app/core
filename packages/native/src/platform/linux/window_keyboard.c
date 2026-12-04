@@ -205,6 +205,11 @@ void sp_window_input_watch(void) {
     gdk_event_handler_set(keyboardEvent, NULL, NULL);
 }
 
+void sp_window_dispatch_event(GdkEvent *event) {
+    if (watching) keyboardEvent(event, NULL);
+    else gtk_main_do_event(event);
+}
+
 bool sp_window_keys_take(GtkWindow *window, GdkEvent *event, bool injected, sp_window_key_deliver deliver) {
     windowKeyboard *keyboard = keyboardOf(window, false);
     // silent: a window whose keys do not wait takes no key, and the caller keeps and delivers the event.

@@ -55,6 +55,18 @@ mod file_watch;
 mod image;
 #[path = "input.rs"]
 mod input;
+#[cfg(feature = "diagnostics")]
+#[path = "input_person.rs"]
+mod input_person;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_person_test.rs"]
+mod input_person_test;
+#[cfg(feature = "diagnostics")]
+#[path = "input_reference.rs"]
+mod input_reference;
+#[cfg(all(test, feature = "diagnostics"))]
+#[path = "input_reference_test.rs"]
+mod input_reference_test;
 #[cfg(test)]
 #[path = "input_test.rs"]
 mod input_test;
@@ -872,15 +884,17 @@ impl Platform for Linux {
     #[cfg(feature = "diagnostics")]
     fn input_reference(
         &self,
-        _window: Handle,
-        _action: &str,
-        _document: Option<&str>,
+        window: Handle,
+        action: &str,
+        document: Option<&str>,
         done: Box<dyn Fn(Result<Value, String>)>,
     ) {
-        done(unsupported::input_reference());
+        input_reference::call(window, action, document, done);
     }
     #[cfg(feature = "diagnostics")]
-    fn end_input_reference_wait(&self, _window: Handle, _reason: &str) {}
+    fn end_input_reference_wait(&self, window: Handle, reason: &str) {
+        input_reference::end(window, reason);
+    }
     #[cfg(feature = "diagnostics")]
     fn dispatch_person_input(
         &self,
@@ -889,7 +903,7 @@ impl Platform for Linux {
         x: f64,
         y: f64,
     ) -> Result<(), String> {
-        unsupported::dispatch_person_input(window, action, x, y)
+        input_person::dispatch(window, action, x, y)
     }
     #[cfg(feature = "diagnostics")]
     fn input_source(&self) -> Result<(Option<String>, String), String> {

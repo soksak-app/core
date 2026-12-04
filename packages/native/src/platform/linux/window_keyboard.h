@@ -62,6 +62,11 @@ bool sp_window_keyboard_after_modal(void *window, void *closing);
 // transactions by a press or a key down (surface_layout_linux.h) share; no other code of the library installs one.
 void sp_window_input_watch(void);
 
+// Gives event, which the caller made in the process, to the event function of GDK as GDK gives an event that it read from the X
+// server: to the event function of the library once sp_window_input_watch installed it, and otherwise to gtk_main_do_event, which
+// GTK installs in gtk_init and which no framework of the hosts replaces. The caller keeps event.
+void sp_window_dispatch_event(GdkEvent *event);
+
 // Opens the wait of the keys of window for the decision of the workbench, as the release of a left press on the workbench of a
 // window that holds a surface does (docs/spec/native-surfaces.md#keyboard-of-a-surface).
 void sp_window_keys_wait_for_decision(GtkWindow *window);

@@ -6,6 +6,7 @@
 #include "window_order.h"
 #include "application_log.h"
 #include "document_region_linux.h"
+#include "input_reference.h"
 #include "input_virtual.h"
 #include "webview_geometry.h"
 
@@ -689,6 +690,9 @@ void *sp_window_facts_begin(void *handle, void *surfaceView, long *orderWindow, 
     json_builder_add_int_value(builder, (gint64)(uintptr_t)owner);
     addMember(builder, "main");
     json_builder_add_boolean_value(builder, owner != NULL && owner == sp_window_main_webview(window));
+    // The diagnostic input reference is a widget of the host outside the workbench (docs/spec/endpoint.md#diagnostic-builds).
+    addMember(builder, "reference");
+    json_builder_add_boolean_value(builder, sp_input_reference_holds(GTK_WINDOW(window), focus));
     json_builder_end_object(builder);
 
     addMember(builder, "frame");

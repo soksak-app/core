@@ -757,6 +757,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   frame_clock_presentation_test \
   input_inject_test \
   input_pointers_test \
+  input_person_test \
   input_activate_test \
   mouse_buttons_test \
   mouse_watch_test \
@@ -768,6 +769,7 @@ NATIVE_LINUX_TESTS = main_thread_test \
   image_frame_test \
   image_region_test \
   input_text_test \
+  input_reference_test \
   clipboard_test \
   clipboard_store_test \
   secret_test \

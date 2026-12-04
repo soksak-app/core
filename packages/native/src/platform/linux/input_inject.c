@@ -21,6 +21,7 @@
 
 #include "application_log.h"
 #include "image_region_linux.h"
+#include "input_inject_linux.h"
 #include "input_press_context.h"
 #include "input_virtual.h"
 #include "surface_layout_linux.h"
@@ -124,7 +125,7 @@ unsigned long sp_input_person_buttons(void) { return sp_input_virtual_any() ? 0 
 // the window lies outside it. The content of a GtkWindow around a foreign GdkWindow is its top-level window, as in the window facts
 // (window_facts.h), whose top left lies at the place of the GdkWindow in it (sp_window_top_place) subtracted from the origin.
 // Returns false and sets *failure (freed with free) when the window has no content or the place cannot be read.
-static bool contentOrigin(GtkWindow *window, int *x, int *y, char **failure) {
+bool sp_input_content_origin(GtkWindow *window, int *x, int *y, char **failure) {
     int placeX = 0, placeY = 0;
     if (!sp_window_top_place(window, &placeX, &placeY, failure)) return false;
     if (gdk_window_get_window_type(gtk_widget_get_window(GTK_WIDGET(window))) == GDK_WINDOW_FOREIGN) {
@@ -146,7 +147,7 @@ static bool contentOrigin(GtkWindow *window, int *x, int *y, char **failure) {
 // in the same way: a child holds the point only in its input region, and a child that passes the pointer through
 // (gdk_window_set_pass_through) holds it only when a window inside it does, as the container and the surface hosts of a window
 // composition do (webview_geometry.h).
-static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *localX, double *localY) {
+GdkWindow *sp_input_window_at(GdkWindow *window, double x, double y, double *localX, double *localY) {
     GList *children = sp_window_children(window);
     GdkWindow *found = NULL;
     for (GList *item = children; item && !found; item = item->next) {
@@ -158,7 +159,7 @@ static GdkWindow *deepestAt(GdkWindow *window, double x, double y, double *local
             continue;
         }
         if (!sp_window_input_holds(child, (int)floor(x - childX), (int)floor(y - childY))) continue;
-        found = deepestAt(child, x - childX, y - childY, localX, localY);
+        found = sp_input_window_at(child, x - childX, y - childY, localX, localY);
         if (found == child && gdk_window_get_pass_through(child)) found = NULL;
     }
     g_list_free(children);
@@ -230,7 +231,7 @@ static guint stateOfButtons(unsigned long buttons) {
 
 static guint xButton(int button) { return button == 1 ? 3 : 1; }
 
-static void deliverButton(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
+GdkEvent *sp_input_button_event(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(type);
     event->button.window = g_object_ref(target);
     event->button.time = eventTime();
@@ -239,11 +240,16 @@ static void deliverButton(GdkEventType type, GdkWindow *target, double x, double
     event->button.button = xButton(button);
     event->button.state = stateOfButtons(buttons);
     placeEvent(event, target, x, y, &event->button.x_root, &event->button.y_root);
+    return event;
+}
+
+static void deliverButton(GdkEventType type, GdkWindow *target, double x, double y, int button, unsigned long buttons) {
+    GdkEvent *event = sp_input_button_event(type, target, x, y, button, buttons);
     sp_input_virtual_deliver(event);
     gdk_event_free(event);
 }
 
-static void deliverMotion(GdkWindow *target, double x, double y, unsigned long buttons) {
+GdkEvent *sp_input_motion_event(GdkWindow *target, double x, double y, unsigned long buttons) {
     GdkEvent *event = gdk_event_new(GDK_MOTION_NOTIFY);
     event->motion.window = g_object_ref(target);
     event->motion.time = eventTime();
@@ -251,6 +257,11 @@ static void deliverMotion(GdkWindow *target, double x, double y, unsigned long b
     event->motion.y = y;
     event->motion.state = stateOfButtons(buttons);
     placeEvent(event, target, x, y, &event->motion.x_root, &event->motion.y_root);
+    return event;
+}
+
+static void deliverMotion(GdkWindow *target, double x, double y, unsigned long buttons) {
+    GdkEvent *event = sp_input_motion_event(target, x, y, buttons);
     sp_input_virtual_deliver(event);
     gdk_event_free(event);
 }
@@ -278,7 +289,7 @@ static double scrollUnit(int size) {
     return unit >= 1 ? unit : 1;
 }
 
-static void deliverScroll(GdkWindow *target, double x, double y, double deltaX, double deltaY) {
+GdkEvent *sp_input_scroll_event(GdkWindow *target, double x, double y, double deltaX, double deltaY) {
     GtkWidget *widget = widgetOf(target);
     GtkWidget *area = widget ? pageOf(widget) : NULL;
     int width = area ? gtk_widget_get_allocated_width(area) : gdk_window_get_width(target);
@@ -292,6 +303,11 @@ static void deliverScroll(GdkWindow *target, double x, double y, double deltaX, 
     event->scroll.delta_x = deltaX / scrollUnit(width);
     event->scroll.delta_y = deltaY / scrollUnit(height);
     placeEvent(event, target, x, y, &event->scroll.x_root, &event->scroll.y_root);
+    return event;
+}
+
+static void deliverScroll(GdkWindow *target, double x, double y, double deltaX, double deltaY) {
+    GdkEvent *event = sp_input_scroll_event(target, x, y, deltaX, deltaY);
     sp_input_virtual_deliver(event);
     gdk_event_free(event);
 }
@@ -302,7 +318,7 @@ static void deliverScroll(GdkWindow *target, double x, double y, double deltaX, 
 // the one it enters hears the enter, and the one at the point hears the move, as GDK delivers the move of a person.
 static void moveTo(GtkWindow *window, GdkWindow *top, double x, double y) {
     double localX, localY;
-    GdkWindow *target = deepestAt(top, x, y, &localX, &localY);
+    GdkWindow *target = sp_input_window_at(top, x, y, &localX, &localY);
     GdkWindow *previous = g_object_get_data(G_OBJECT(window), HOVER_KEY);
     if (previous != target) {
         if (previous && !gdk_window_is_destroyed(previous)) {
@@ -389,7 +405,7 @@ static void setWhy(heldState *held, char *why) {
     held->why = why;
 }
 
-static bool windowShown(GtkWindow *window) {
+bool sp_input_window_shown(GtkWindow *window) {
     GtkWidget *widget = GTK_WIDGET(window);
     GdkWindow *surface = gtk_widget_get_window(widget);
     return gtk_widget_get_mapped(widget) && surface && !(gdk_window_get_state(surface) & GDK_WINDOW_STATE_ICONIFIED);
@@ -405,20 +421,20 @@ static GdkWindow *pointerTarget(pointerState *pointer, GdkWindow *top, double x,
         pointIn(press->target, top, x, y, localX, localY);
         return press->target;
     }
-    return deepestAt(top, x, y, localX, localY);
+    return sp_input_window_at(top, x, y, localX, localY);
 }
 
 // Delivers an input of pointer to window at the point x, y of its content.
 static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, double x, double y, int phase, int button,
     double deltaX, double deltaY, int clicks, heldState *held) {
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
-    if (!top || (phase != 4 && !windowShown(window))) {
+    if (!top || (phase != 4 && !sp_input_window_shown(window))) {
         setWhy(held, g_strdup("the window is not shown"));
         return SP_INPUT_REJECTED;
     }
     int originX, originY;
     char *failure = NULL;
-    if (!contentOrigin(window, &originX, &originY, &failure)) {
+    if (!sp_input_content_origin(window, &originX, &originY, &failure)) {
         setWhy(held, g_strdup(failure));
         free(failure);
         return SP_INPUT_REJECTED;
@@ -436,7 +452,7 @@ static sp_input_result deliverPointer(pointerState *pointer, GtkWindow *window, 
         return SP_INPUT_DELIVERED;
     }
     if (phase == 4) {
-        GdkWindow *target = deepestAt(top, windowX, windowY, &localX, &localY);
+        GdkWindow *target = sp_input_window_at(top, windowX, windowY, &localX, &localY);
         deliverScroll(target, localX, localY, deltaX, deltaY);
         return SP_INPUT_DELIVERED;
     }
@@ -767,7 +783,7 @@ static sp_input_send sendForReceipt(void *data) {
     double localX, localY;
     // A content that cannot be read reaches no page here, and pointerInput reports why it rejects the input.
     char *failure = NULL;
-    GdkWindow *reached = top && contentOrigin(send->window, &originX, &originY, &failure)
+    GdkWindow *reached = top && sp_input_content_origin(send->window, &originX, &originY, &failure)
         ? pointerTarget(send->pointer, top, originX + send->x, originY + send->y, send->phase, send->button, &localX, &localY)
         : NULL;
     free(failure);
@@ -814,7 +830,7 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
     double localX, localY;
     // A content that cannot be read reaches no web view here, and pointerNow reports why it rejects the input.
     char *failure = NULL;
-    GdkWindow *target = top && contentOrigin(window, &originX, &originY, &failure)
+    GdkWindow *target = top && sp_input_content_origin(window, &originX, &originY, &failure)
         ? pointerTarget(pointer, top, originX + x, originY + y, phase, button, &localX, &localY)
         : NULL;
     free(failure);
@@ -987,7 +1003,7 @@ static void activateWindow(void *handle, WebKitWebView *target, bool waitForAll,
     }
     GtkWindow *window = GTK_WINDOW(handle);
     // A window that is not shown, is minimized or takes no focus is refused in its turn: GTK gives such a window no focus.
-    if (!windowShown(window) || !gtk_window_get_accept_focus(window)) {
+    if (!sp_input_window_shown(window) || !gtk_window_get_accept_focus(window)) {
         done(context, SP_ACTIVATE_NOT_KEY, NULL);
         return;
     }
@@ -1036,13 +1052,13 @@ void sp_input_activate_at(void *window, double x, double y, sp_activate_done don
         int originX, originY;
         double localX, localY;
         char *failure = NULL;
-        if (top && !contentOrigin(GTK_WINDOW(window), &originX, &originY, &failure)) {
+        if (top && !sp_input_content_origin(GTK_WINDOW(window), &originX, &originY, &failure)) {
             sp_log_error("input", failure);
             free(failure);
             done(context, SP_ACTIVATE_REJECTED, NULL);
             return;
         }
-        if (top) target = webViewOf(widgetOf(deepestAt(top, originX + x, originY + y, &localX, &localY)));
+        if (top) target = webViewOf(widgetOf(sp_input_window_at(top, originX + x, originY + y, &localX, &localY)));
     }
     activateWindow(window, target, false, done, context);
 }
@@ -1142,7 +1158,7 @@ static sp_input_result keyEvent(void *handle, const char *key, const char *text,
     }
     GtkWindow *window = GTK_WINDOW(handle);
     GdkWindow *top = gtk_widget_get_window(GTK_WIDGET(window));
-    if (!top || !windowShown(window)) {
+    if (!top || !sp_input_window_shown(window)) {
         *why = "the window is not shown";
         return SP_INPUT_REJECTED;
     }
@@ -1230,7 +1246,7 @@ static sp_input_result deliverKey(GtkWindow *window, GdkEvent *event, const char
 // key began to wait, so a refusal at the delivery is written to the application log.
 static void deliverWaitedKey(GtkWindow *window, GdkEvent *event) {
     const char *why = "";
-    if (!windowShown(window)) why = "the window is not shown";
+    if (!sp_input_window_shown(window)) why = "the window is not shown";
     else if (deliverKey(window, event, &why) == SP_INPUT_DELIVERED) return;
     char *text = g_strdup_printf("a key that waited for the keyboard of its window was not delivered: %s", why);
     sp_log_error("key wait", text);
@@ -1281,7 +1297,7 @@ static sp_input_result textInput(void *handle, sp_input_text_phase phase, const 
         return SP_INPUT_REJECTED;
     }
     GtkWindow *window = GTK_WINDOW(handle);
-    if (!gtk_widget_get_window(GTK_WIDGET(window)) || !windowShown(window)) {
+    if (!gtk_widget_get_window(GTK_WIDGET(window)) || !sp_input_window_shown(window)) {
         *why = "the window is not shown";
         return SP_INPUT_REJECTED;
     }

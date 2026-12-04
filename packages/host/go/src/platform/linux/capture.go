@@ -358,7 +358,3 @@ func (implementation) DeliveredNotifications(done func(json string)) {
 	deliveredLock.Unlock()
 	listDeliveredNotifications()
 }
-
-func (implementation) DispatchPersonInput(platform.Window, string, float64, float64) error {
-	return unsupported("the action of a person")
-}

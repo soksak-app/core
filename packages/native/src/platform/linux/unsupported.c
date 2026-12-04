@@ -39,17 +39,6 @@ bool main_sp_document_viewport_marker(void *document, bool enabled, uint8_t *rgb
 
 // host_api_input.h
 
-// host_api_input_person.h
-bool main_sp_input_person(uintptr_t window, const char *action, double x, double y, char **error) {
-    unsupported("main_sp_input_person");
-}
-
-// host_api_input_reference.h
-void endInputReferenceWait(uintptr_t window, const char *reason) { unsupported("endInputReferenceWait"); }
-void inputReference(uintptr_t window, const char *action, const char *document, uintptr_t context) {
-    unsupported("inputReference");
-}
-
 // host_api_input_source.h
 void endInputSourceSelection(uintptr_t callback, const char *reason) { unsupported("endInputSourceSelection"); }
 const char *inputSourceIdentifierRole(const char *identifier) { unsupported("inputSourceIdentifierRole"); }

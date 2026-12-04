@@ -112,11 +112,6 @@ pub fn wait_service_process_end(
 }
 
 #[cfg(feature = "diagnostics")]
-pub fn input_reference() -> Result<serde_json::Value, String> {
-    Err("input reference is not implemented on linux".into())
-}
-
-#[cfg(feature = "diagnostics")]
 pub fn draw_documents_covered(_window: Handle, _draw: bool) -> Result<(), String> {
     missing("covered document drawing")
 }
@@ -131,16 +126,6 @@ pub fn document_viewport_marker(
 
 pub fn register_input(_view: &PlatformWebview) -> Result<bool, String> {
     missing("input registration")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn dispatch_person_input(
-    _window: Handle,
-    _action: &str,
-    _x: f64,
-    _y: f64,
-) -> Result<(), String> {
-    missing("the action of a person")
 }
 
 /// The form of a directory identity that no Linux implementation gives.
