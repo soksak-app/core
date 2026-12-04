@@ -166,10 +166,6 @@ pub fn set_window_overlays(_main: Handle, _overlays: &[WindowOverlay]) -> Result
     missing("window DOM overlays")
 }
 
-pub fn file_drop(_main: Handle, _receive: Box<dyn Fn(String)>) -> Result<(), String> {
-    missing("file drop")
-}
-
 pub fn set_surface_overlays(_surface: Handle, _overlays: &[DOMOverlay]) -> Result<(), String> {
     missing("surface DOM overlays")
 }
