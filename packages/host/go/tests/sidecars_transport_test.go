@@ -18,7 +18,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"testing"
 	"time"
 
@@ -1932,25 +1931,13 @@ func serveReplaceService(t *testing.T, root, oldVersion, installedVersion string
 			t.Errorf("installed service pid file: %v", err)
 			return
 		}
-		// default: a process that already ended gives os.ErrProcessDone, and the check below reports only a process that remains.
-		if remaining, err := os.FindProcess(pid); err == nil {
-			_ = remaining.Kill()
-		}
 		// The host starts a persistent service and does not wait for it after its endpoint line, because the service lives longer
 		// than the host; the host runs in the test process, so the service is a child of that process, and the wait returns at its
 		// exit and reaps it. ECHILD answers for a service that the host reaped when it stopped the service before its endpoint
 		// line. A process that the kill does not end leaves the check to the limit of its runner; the return of the wait is the end
 		// of the service.
-		var status syscall.WaitStatus
-		for {
-			_, err := syscall.Wait4(pid, &status, 0, nil)
-			if errors.Is(err, syscall.EINTR) {
-				continue
-			}
-			if err != nil && !errors.Is(err, syscall.ECHILD) {
-				t.Errorf("wait for the installed service %d: %v", pid, err)
-			}
-			break
+		if err := testplatform.EndChildProcess(pid); err != nil {
+			t.Errorf("installed service: %v", err)
 		}
 	})
 	service := &replaceService{listener: listener, second: make(chan struct{}), process: process, folder: folder}

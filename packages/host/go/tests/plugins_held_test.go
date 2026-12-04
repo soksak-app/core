@@ -22,10 +22,10 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 	soksupport "github.com/soksak-app/core/packages/sok/go/tests/support"
@@ -164,14 +164,8 @@ func serveHeldService(t *testing.T, config, socket, pidPath string) *heldService
 			t.Error(err)
 			return
 		}
-		if err := syscall.Kill(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		if err := testplatform.EndChildProcess(pid); err != nil {
 			t.Error(err)
-		}
-		var status syscall.WaitStatus
-		for {
-			if _, err := syscall.Wait4(pid, &status, 0, nil); !errors.Is(err, syscall.EINTR) {
-				break
-			}
 		}
 	})
 	support.WriteInstalled(t, config, map[string]string{

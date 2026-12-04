@@ -15,13 +15,11 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
-
-	"golang.org/x/sys/unix"
 
 	host "github.com/soksak-app/core/packages/host/go/src"
 	"github.com/soksak-app/core/packages/host/go/src/platform"
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 	"github.com/soksak-app/core/packages/host/go/tests/support"
 	sok "github.com/soksak-app/core/packages/sok/go/src"
 )
@@ -183,27 +181,11 @@ func pidOf(t *testing.T, file string) int {
 	return pid
 }
 
-// waitExited waits for the exit of the process pid through the process exit event of kqueue; a process that already ended is
-// refused by the registration with ESRCH. A signal of the Go runtime, such as the preemption signal, interrupts the wait with
-// EINTR, and the wait starts again, because the process has not ended.
+// waitExited waits for the exit of the process pid.
 func waitExited(t *testing.T, pid int) {
 	t.Helper()
-	queue, err := unix.Kqueue()
-	if err != nil {
+	if err := testplatform.WaitProcessExit(pid); err != nil {
 		t.Fatal(err)
-	}
-	defer unix.Close(queue)
-	change := unix.Kevent_t{Ident: uint64(pid), Filter: unix.EVFILT_PROC, Flags: unix.EV_ADD | unix.EV_ONESHOT, Fflags: unix.NOTE_EXIT}
-	events := make([]unix.Kevent_t, 1)
-	for {
-		_, err := unix.Kevent(queue, []unix.Kevent_t{change}, events, nil)
-		if errors.Is(err, syscall.EINTR) {
-			continue
-		}
-		if err != nil && !errors.Is(err, syscall.ESRCH) {
-			t.Fatalf("watch the exit of %d: %v", pid, err)
-		}
-		return
 	}
 }
 
@@ -389,7 +371,7 @@ func TestSetupFailsWhenTheLoginShellGivesNoEnvironment(t *testing.T) {
 	})
 	t.Run("a shell that waits", func(t *testing.T) {
 		gate := filepath.Join(t.TempDir(), "gate")
-		if err := unix.Mkfifo(gate, 0o600); err != nil {
+		if err := testplatform.MakeFifo(gate); err != nil {
 			t.Fatal(err)
 		}
 		h := newSetupHome(t, fmt.Sprintf("echo start-file output\necho $$ > \"$HOME/shell.pid\"\nread line < %q\n", gate))
@@ -407,7 +389,7 @@ func TestSetupFailsWhenTheLoginShellGivesNoEnvironment(t *testing.T) {
 // contract: setup.host.state-and-install
 func TestSetupInstallsTheSkillAndTheRegistrationOneAtATime(t *testing.T) {
 	gate := filepath.Join(t.TempDir(), "gate")
-	if err := unix.Mkfifo(gate, 0o600); err != nil {
+	if err := testplatform.MakeFifo(gate); err != nil {
 		t.Fatal(err)
 	}
 	// The shell waits at the gate, so the first install holds the setup operation while it waits for the environment.
