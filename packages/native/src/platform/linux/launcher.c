@@ -55,7 +55,9 @@ static void newWindowActivated(GSimpleAction *action, GVariant *parameter, gpoin
 }
 
 // A launcher that opens the application while it runs calls Activate, which needs no action of the host, as the activation of a
-// running application through the Dock needs none on macOS. The record makes the call observable.
+// running application through the Dock needs none on macOS. The record makes the call observable. The handler belongs only to an
+// application that the installation created: the application of a framework answers Activate with its own handler, which records
+// the call, so one activation stores one record.
 static void activated(GApplication *activatedApplication, gpointer data) {
     (void)activatedApplication;
     (void)data;
@@ -182,7 +184,7 @@ char *sp_launcher_install(const char *identifier) {
     g_signal_connect(action, "activate", G_CALLBACK(newWindowActivated), NULL);
     g_action_map_add_action(G_ACTION_MAP(registered), G_ACTION(action));
     g_object_unref(action);
-    g_signal_connect(registered, "activate", G_CALLBACK(activated), NULL);
+    if (!shared) g_signal_connect(registered, "activate", G_CALLBACK(activated), NULL);
     GError *error = NULL;
     if (!g_application_register(registered, NULL, &error)) {
         release(registered);

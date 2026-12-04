@@ -42,25 +42,34 @@ static void newWindow(void) {
 
 static bool newWindowsReached(void *count) { return newWindows >= *(int *)count; }
 
-// Whether the records hold a record name of the place dock menu whose text is text.
-static bool recorded(const char *name, const char *text) {
+// The activate handler of the application of the framework, which records the activation itself, as the deep links of the gpuikit
+// host do.
+static int frameworkActivations;
+static void frameworkActivated(GApplication *application, gpointer data) {
+    (void)application;
+    (void)data;
+    frameworkActivations++;
+    eventWake();
+}
+static bool frameworkActivationsReached(void *count) { return frameworkActivations >= *(int *)count; }
+
+// The number of records name of the place dock menu whose text is text.
+static guint recordCount(const char *name, const char *text) {
     testRecordsDrain();
+    guint count = 0;
     for (guint index = 0; index < testRecords->len; index++) {
         const test_record *record = g_ptr_array_index(testRecords, index);
         const char *where = testRecordString(record, "where");
         const char *found = testRecordString(record, "text");
-        if (strcmp(record->name, name) == 0 && where && strcmp(where, "dock menu") == 0 && found && strcmp(found, text) == 0) return true;
+        if (strcmp(record->name, name) == 0 && where && strcmp(where, "dock menu") == 0 && found && strcmp(found, text) == 0) count++;
     }
-    fprintf(stderr, "no %s record of the place dock menu has the text %s\n", name, text);
-    return false;
+    return count;
 }
 
-static bool recordedNow(void *text) {
-    testRecordsDrain();
-    for (guint index = 0; index < testRecords->len; index++) {
-        const char *found = testRecordString(g_ptr_array_index(testRecords, index), "text");
-        if (found && strcmp(found, text) == 0) return true;
-    }
+// Whether the records hold a record name of the place dock menu whose text is text.
+static bool recorded(const char *name, const char *text) {
+    if (recordCount(name, text) > 0) return true;
+    fprintf(stderr, "no %s record of the place dock menu has the text %s\n", name, text);
     return false;
 }
 
@@ -151,6 +160,7 @@ int main(int argc, char **argv) {
     // A framework of the process registered a GApplication under the identifier for its own methods, as the gpuikit host does for
     // its deep links, so the installation adds its action to that application.
     GApplication *framework = g_application_new(identifier, G_APPLICATION_HANDLES_OPEN);
+    g_signal_connect(framework, "activate", G_CALLBACK(frameworkActivated), NULL);
     GError *frameworkError = NULL;
     check(g_application_register(framework, NULL, &frameworkError), "the application of the framework registers on the session bus");
     g_clear_error(&frameworkError);
@@ -200,9 +210,13 @@ int main(int argc, char **argv) {
         g_dbus_connection_call(launcher, identifier, "/app/soksak/launcher_test", "org.freedesktop.Application", "Activate",
             g_variant_new("(@a{sv})", g_variant_new_array(G_VARIANT_TYPE("{sv}"), NULL, 0)), NULL, G_DBUS_CALL_FLAGS_NONE, -1, NULL,
             NULL, NULL);
-        char activatedText[] = "the session bus activated the application without an action";
-        eventWait("the record of the activation", recordedNow, activatedText);
-        check(recorded("native.record.info", activatedText), "Activate is stored as an info record");
+        // The activate handlers of one emission run before the main loop goes on, so the launcher actions have answered the
+        // activation when the handler of the framework has.
+        int once = 1;
+        eventWait("the activation of the application of the framework", frameworkActivationsReached, &once);
+        check(frameworkActivations == 1, "Activate runs the activate handler of the application of the framework");
+        check(recordCount("native.record.info", "the session bus activated the application without an action") == 0,
+            "the launcher actions store no record of the activation of the application of a framework, which records it");
         g_object_unref(launcher);
     }
 
