@@ -103,13 +103,13 @@ func dockNewWindowArrived() {
 }
 
 // deepLinkOpened receives the address of a deep link of the desktop (the callback deep_link_opened), which the library delivers only
-// after the installation and lends for the call, and passes a copy to the function of the installation off the main thread.
+// after the installation and lends for the call, and passes a copy to the function of the installation on the delivering thread, so
+// the links reach it in the order of arrival. The function returns without waiting for the link to run.
 func deepLinkOpened(address *byte) {
 	if dockOpenLink == nil {
 		abortArrival("deep_link_opened")
 	}
-	value, open := goString(address), dockOpenLink
-	routine.Go("deep-link", func() { open(value) })
+	dockOpenLink(goString(address))
 }
 
 // DockItems returns the titles of the launcher actions in the order of the desktop entry.

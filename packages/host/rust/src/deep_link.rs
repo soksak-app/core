@@ -1,9 +1,9 @@
 //! Parses deep links and runs them as declared commands (docs/spec/native-host.md#deep-links).
 
 use std::collections::{BTreeMap, VecDeque};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::framework::AppHandle;
+use crate::framework::{AppHandle, Manager};
 use serde_json::{Map, Value, json};
 
 use crate::application_log::log_error;
@@ -121,8 +121,8 @@ fn hex_value(byte: u8) -> Option<u8> {
     }
 }
 
-/// Holds the deep links that arrive before the first window is ready and runs them in arrival order.
-/// A link that arrives after the first window is ready runs at once.
+/// The one ordered handoff of the deep links of an application. It holds the links that arrive before the first window is
+/// ready, and one routine of the queue runs the links one at a time in arrival order once it is ready.
 pub struct DeepLinkQueue {
     state: Mutex<QueueState>,
 }
@@ -145,55 +145,60 @@ impl DeepLinkQueue {
         }
     }
 
-    /// Runs the value with `run` at once when the first window is ready. Before that it holds the value.
-    pub fn keep(&self, value: String, run: &dyn Fn(&str)) {
-        let mut state = self
-            .state
-            .lock()
-            // default: a lock that a panicking thread poisoned still holds the deep link queue, which the call amends;
-            // the panic hook records the panic.
-            .unwrap_or_else(PoisonError::into_inner);
+    /// Adds the value to the queue in arrival order and returns without waiting for a link to run. Once the queue is ready,
+    /// the routine of the queue runs it after the links that arrived before it; `run` runs the links when this call starts
+    /// that routine.
+    pub fn keep(self: &Arc<Self>, value: String, run: impl Fn(&str) + Send + 'static) {
+        let mut state = self.lock();
+        state.pending.push_back(value);
         if state.ready {
-            drop(state);
-            run(&value);
-        } else {
-            state.pending.push_back(value);
+            self.start_drain(&mut state, run);
         }
     }
 
-    /// Runs the held links in arrival order and marks the queue ready. A link that arrives while the held links run is
-    /// held too, so it runs after them. A call after the first one does nothing.
-    pub fn ready(&self, run: &dyn Fn(&str)) {
-        {
-            let mut state = self
-                .state
-                .lock()
-                // default: a lock that a panicking thread poisoned still holds the deep link queue, which the call
-                // amends; the panic hook records the panic.
-                .unwrap_or_else(PoisonError::into_inner);
-            if state.ready || state.draining {
-                return;
-            }
-            state.draining = true;
+    /// Marks the queue ready and starts the run of the held links in arrival order with `run`. It returns without waiting for
+    /// a link to run. A call after the first one does nothing.
+    pub fn ready(self: &Arc<Self>, run: impl Fn(&str) + Send + 'static) {
+        let mut state = self.lock();
+        if state.ready {
+            return;
         }
+        state.ready = true;
+        self.start_drain(&mut state, run);
+    }
+
+    fn lock(&self) -> MutexGuard<'_, QueueState> {
+        self.state
+            .lock()
+            // default: a lock that a panicking thread poisoned still holds the deep link queue, which the call amends; the
+            // panic hook records the panic.
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Starts the routine of the queue when the queue holds a link and runs no routine.
+    fn start_drain(self: &Arc<Self>, state: &mut QueueState, run: impl Fn(&str) + Send + 'static) {
+        if state.draining || state.pending.is_empty() {
+            return;
+        }
+        state.draining = true;
+        let queue = Arc::clone(self);
+        crate::routine::spawn_named("deep-link", move || queue.drain(run));
+    }
+
+    /// Runs the held links one at a time in arrival order and ends when the queue holds no link.
+    fn drain(&self, run: impl Fn(&str)) {
         loop {
-            let next = {
-                let mut state = self
-                    .state
-                    .lock()
-                    // default: a lock that a panicking thread poisoned still holds the deep link queue, which the call
-                    // amends; the panic hook records the panic.
-                    .unwrap_or_else(PoisonError::into_inner);
+            let value = {
+                let mut state = self.lock();
                 match state.pending.pop_front() {
                     Some(value) => value,
                     None => {
-                        state.ready = true;
                         state.draining = false;
                         return;
                     }
                 }
             };
-            run(&next);
+            run(&value);
         }
     }
 }
@@ -204,23 +209,25 @@ impl Default for DeepLinkQueue {
     }
 }
 
-/// The deep links of the application: the links that arrive before its first window is ready are held here.
-static DEEP_LINKS: DeepLinkQueue = DeepLinkQueue::new();
-
-/// Runs the deep link value once the first window is ready, on a routine. A refusal is written once as the error host deep link.
-pub fn open(app: &AppHandle, value: String) {
-    let app = app.clone();
-    crate::routine::spawn_named("deep-link", move || {
-        DEEP_LINKS.keep(value, &|link| run_logged(&app, link));
-    });
+/// The deep link queue of the application, which the first call adds to the state of the application.
+fn queue(app: &AppHandle) -> Arc<DeepLinkQueue> {
+    app.manage(Arc::new(DeepLinkQueue::new()));
+    Arc::clone(&app.state::<Arc<DeepLinkQueue>>())
 }
 
-/// Runs the links that arrived before the first window was ready. The host calls it when the first window is ready.
+/// Hands the deep link value to the queue of the application, which runs it once the first window is ready. It returns without
+/// waiting for the link to run, so the framework calls it for each link in arrival order. A refusal is written once as the
+/// error host deep link.
+pub fn open(app: &AppHandle, value: String) {
+    let links = app.clone();
+    queue(app).keep(value, move |link| run_logged(&links, link));
+}
+
+/// Starts the run of the links that arrived before the first window was ready. The host calls it when the first window is
+/// ready.
 pub fn ready(app: &AppHandle) {
-    let app = app.clone();
-    crate::routine::spawn_named("deep-link-ready", move || {
-        DEEP_LINKS.ready(&|link| run_logged(&app, link));
-    });
+    let links = app.clone();
+    queue(app).ready(move |link| run_logged(&links, link));
 }
 
 fn run_logged(app: &AppHandle, value: &str) {
@@ -258,3 +265,7 @@ fn run(app: &AppHandle, value: &str) -> Result<(), String> {
 #[cfg(test)]
 #[path = "deep_link_lock_test.rs"]
 mod lock_test;
+
+#[cfg(test)]
+#[path = "deep_link_order_test.rs"]
+mod order_test;
