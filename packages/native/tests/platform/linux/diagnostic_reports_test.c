@@ -1,7 +1,8 @@
 // The folder of the crash reports on Linux (diagnostic_reports.h, diagnostic_reports_linux.h): the folder is the one that the core
-// dump pattern of the kernel names. A pipe to systemd-coredump names /var/lib/systemd/coredump, a pipe to apport /var/crash, and an
-// absolute file pattern its folder; another handler, a relative pattern and a folder with a specifier are refused with an error
-// record, and sp_diagnostic_reports_directory judges the pattern of /proc/sys/kernel/core_pattern by the same rule.
+// dump pattern of the kernel names. A pipe to systemd-coredump names /var/lib/systemd/coredump, a pipe to apport /var/crash, an
+// absolute file pattern its folder, and a relative file pattern its folder in the working folder of the process; another handler
+// and a folder with a specifier are refused with an error record, and sp_diagnostic_reports_directory judges the pattern of
+// /proc/sys/kernel/core_pattern by the same rule.
 #define _GNU_SOURCE
 #include <glib.h>
 #include <stdio.h>
@@ -51,7 +52,13 @@ int main(void) {
         "a pipe to apport names its folder");
     check(folderIs("/var/cores/core.%e.%p", "/var/cores"), "an absolute file pattern names its folder");
     check(refused("|/usr/bin/other-handler %p", "pipes the dumps to other-handler"), "another handler is refused");
-    check(refused("core", "is relative"), "a relative pattern is refused");
+    char *working = g_get_current_dir();
+    char *cores = g_build_filename(working, "cores", NULL);
+    check(folderIs("core", working), "a relative pattern names the working folder of the process");
+    check(folderIs("cores/core.%e.%p", cores), "a relative pattern with a folder names that folder in the working folder");
+    check(refused("%u/core", "names its folder with a specifier"), "a relative folder with a specifier is refused");
+    g_free(cores);
+    g_free(working);
     check(refused("/var/cores/%u/core", "names its folder with a specifier"), "a folder with a specifier is refused");
 
     // The folder of this machine follows the pattern that the kernel holds now.

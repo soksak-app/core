@@ -227,3 +227,35 @@ pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
 pub fn footprint_failure_prefix(pid: u32) -> String {
     format!("read /proc/{pid}/status: ")
 }
+
+/// Judges the answer of the platform for the folder of the crash reports against the core dump pattern of the kernel
+/// (core(5)). A pattern that starts with '|' pipes the dumps to a handler: systemd-coredump keeps them in
+/// /var/lib/systemd/coredump and apport in /var/crash, and another handler has no known folder. Another pattern names a file
+/// whose folder is absolute or relative to the working folder of the crashed process, which is the working folder of this
+/// process; a folder that a specifier names is not one folder, and the platform refuses it.
+pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
+    let pattern = std::fs::read_to_string("/proc/sys/kernel/core_pattern").unwrap();
+    let pattern = pattern.trim_end();
+    let expected = if let Some(command) = pattern.strip_prefix('|') {
+        let program = command.split([' ', '\t']).next().unwrap();
+        match Path::new(program).file_name().and_then(|name| name.to_str()) {
+            Some("systemd-coredump") => Some(std::path::PathBuf::from("/var/lib/systemd/coredump")),
+            Some("apport") => Some(std::path::PathBuf::from("/var/crash")),
+            _ => None,
+        }
+    } else {
+        let folder = Path::new(pattern).parent().unwrap();
+        if folder.to_str().unwrap().contains('%') {
+            None
+        } else {
+            Some(std::env::current_dir().unwrap().join(folder))
+        }
+    };
+    match expected {
+        Some(folder) => assert_eq!(answer, Ok(folder), "core dump pattern {pattern:?}"),
+        None => {
+            let error = answer.unwrap_err();
+            assert!(error.contains(pattern), "{error}");
+        }
+    }
+}

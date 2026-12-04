@@ -193,13 +193,8 @@ fn a_folder_of_crash_reports_that_cannot_be_read_is_an_error() {
 // contract: diagnostics.crash.folder-is-named-by-the-platform
 #[test]
 fn the_platform_names_the_folder_of_crash_reports() {
-    let directory = soksak_host::platform::current()
+    let answer = soksak_host::platform::current()
         .unwrap()
-        .diagnostic_reports_directory()
-        .unwrap();
-    assert!(directory.is_absolute());
-    assert!(
-        directory.ends_with("Library/Logs/DiagnosticReports"),
-        "{directory:?}"
-    );
+        .diagnostic_reports_directory();
+    soksak_host_test_support::test_system::judge_crash_reports_folder(answer);
 }

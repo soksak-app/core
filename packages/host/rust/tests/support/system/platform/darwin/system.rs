@@ -204,3 +204,14 @@ pub fn with_file_permissions<T>(action: impl FnOnce() -> T) -> T {
 pub fn footprint_failure_prefix(pid: u32) -> String {
     format!("task_name_for_pid for pid {pid}: kern_return ")
 }
+
+/// Judges the answer of the platform for the folder of the crash reports: Darwin writes them to the folder
+/// `Library/Logs/DiagnosticReports` of the home folder of the user.
+pub fn judge_crash_reports_folder(answer: Result<std::path::PathBuf, String>) {
+    let directory = answer.unwrap();
+    assert!(directory.is_absolute(), "{directory:?}");
+    assert!(
+        directory.ends_with("Library/Logs/DiagnosticReports"),
+        "{directory:?}"
+    );
+}
