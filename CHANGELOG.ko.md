@@ -4,6 +4,8 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-267: 쓸 수 없는 folder의 Rust `sok` test가 root에서 통과하고, 실패한 replacement write가 file을 이름한다.
+- F1798-268: 세 layout 구현이 rounding 안에서 minimum을 판단하고 거부된 dock을 기억하며 size 없는 sidebar card를 같게 정하고, `SoksakView.bleed`가 잘못된 값을 거부한다.
 - F1798-1-19: gpuikit component가 선언된 font stack을 가진 첫 family와 fallback으로 푼다.
 - F1798-1-5: gpuikit shell이 home, project space, settings를 조합하고 workbench는 `HOST_CALLS`로 host를 호출한다.
 - F1798-269: Linux activation이 X server time을 넘긴다.

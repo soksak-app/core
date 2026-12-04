@@ -4,6 +4,8 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-267: The Rust `sok` tests of unwritable folders pass as root, and a failed replacement write names the file.
+- F1798-268: The three layout implementations judge the minimum within rounding, keep a refused dock, size a sidebar card without a size alike, and `SoksakView.bleed` refuses an invalid value.
 - F1798-1-19: The gpuikit components resolve a declared font stack into the first held family and its fallbacks.
 - F1798-1-5: The gpuikit shell composes the home, the project space and the settings, and the workbench calls the host through `HOST_CALLS`.
 - F1798-269: The Linux activation passes the X server time.
