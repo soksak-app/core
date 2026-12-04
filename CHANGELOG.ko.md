@@ -10,6 +10,7 @@
 - F1798-90-2-46: Windows에서 Go와 Rust sok이 program 파일을 program 확장자 없이 부르므로, user PATH 등록이 `sok.exe`를 sok으로 알아본다.
 - F1798-90-2-45: Windows에서 Rust host가 선언된 program을 `CreateProcessW`로 시작하므로 Go host처럼 command line이 선언된 이름으로 시작하며, job 안에서 standard handle만 가진다.
 - F1798-90-2-39: Windows에서 Rust host가 GPUI adapter에 있던 장치로 나중 시작의 deep link를 받고, Tauri와 GPUI adapter는 구성 디렉터리를 열기 전에 그것을 부른다.
+- F1798-90-2-21-2: Go host와 Go sok의 `ExecutableFile`은 호출자가 돌려주는 오류를 답한다. Windows에서는 Rust host처럼 PATHEXT를 손실 없이 읽고 Unicode text가 아닌 값을 거부한다.
 - F1798-90-2-21-1: Windows에서 Rust host의 file mode는 전에 설정되지 않은 것으로 받던, Unicode text가 아닌 PATHEXT를 밝히는 오류로 실패한다.
 - F1798-90-2-44: Windows에서 Go와 Rust host의 file drop은 drop의 이름을 손실 없이 읽고, page의 파일 URL이 가리킬 수 없는 짝 없는 UTF-16 code unit을 담은 이름은 다른 파일의 경로를 전달하는 대신 거부한다.
 - F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 shell item의 경로를 shell이 어떤 길이로든 주는 parsing name으로 읽으므로, 놓인 260자 이상의 경로가 전달된다.

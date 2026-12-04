@@ -817,7 +817,12 @@ func checkProgramFiles(configDir string, state *InstalledState, ids []string) er
 				return fmt.Errorf("plugin %s: programs.%s program %s is not found", id, name, program)
 			case err != nil:
 				return fileError(file, err)
-			case !system.ExecutableFile(file, info):
+			}
+			executable, err := system.ExecutableFile(file, info)
+			switch {
+			case err != nil:
+				return fmt.Errorf("plugin %s: programs.%s program %s: %w", id, name, program, err)
+			case !executable:
 				return fmt.Errorf("plugin %s: programs.%s program %s is not a regular executable file", id, name, program)
 			}
 		}

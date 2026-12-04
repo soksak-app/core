@@ -10,6 +10,7 @@
 - F1798-90-2-46: On Windows the Go and Rust sok name a program file without its program extension, so the user PATH registration recognizes `sok.exe` as the sok.
 - F1798-90-2-45: On Windows the Rust host starts a declared program with `CreateProcessW`, so its command line begins with the declared name as in the Go host, in its job and with only its standard handles.
 - F1798-90-2-39: On Windows the Rust host receives the deep links of later starts with the mechanism that the GPUI adapter had, and the Tauri and GPUI adapters call it before they open the configuration directory.
+- F1798-90-2-21-2: `ExecutableFile` of the Go host and the Go sok answers an error, which its callers return; on Windows it reads PATHEXT without loss and refuses a value that is no Unicode text, as the Rust host does.
 - F1798-90-2-21-1: On Windows the file mode of the Rust host fails with an error that names a PATHEXT that is no Unicode text, which it took as unset before.
 - F1798-90-2-44: On Windows the file drop of the Go and Rust hosts reads the names of a drop without loss and refuses a name with a UTF-16 code unit without its pair, which no file URL of the page names, instead of delivering the path of another file.
 - F1798-90-2-43: On Windows the file drop of the Go and Rust hosts reads the path of a shell item as its parsing name, which the shell gives at any length, so a dropped path of 260 characters or more is delivered.

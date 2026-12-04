@@ -79,7 +79,8 @@ func (implementation) PrivateDirectory(path string) error {
 	return privateDirectory(path)
 }
 
-// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires.
-func (implementation) ExecutableFile(_ string, info os.FileInfo) bool {
-	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires. The
+// mode of the file holds the bit, so the answer has no error.
+func (implementation) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
 }

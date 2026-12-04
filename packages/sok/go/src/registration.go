@@ -45,7 +45,14 @@ func findOnPath(path, name string) (string, error) {
 		for _, file := range system.ProgramFileNames(name) {
 			candidate := filepath.Join(dir, file)
 			info, err := os.Stat(candidate)
-			if err != nil || !system.ExecutableFile(candidate, info) {
+			if err != nil {
+				continue
+			}
+			executable, err := system.ExecutableFile(candidate, info)
+			if err != nil {
+				return "", fileError(candidate, err)
+			}
+			if !executable {
 				continue
 			}
 			resolved, err := filepath.EvalSymlinks(candidate)

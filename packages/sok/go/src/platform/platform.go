@@ -43,8 +43,9 @@ type Platform interface {
 	// sok.exe is named sok there.
 	ProgramName(path string) string
 	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
-	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
-	ExecutableFile(path string, info os.FileInfo) bool
+	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
+	// Unicode text is an error, because no list of extensions can be read from it.
+	ExecutableFile(path string, info os.FileInfo) (bool, error)
 	// ExecutableBundle is the application that holds the executable at the path, or "" when the executable runs outside an
 	// application.
 	ExecutableBundle(executable string) (string, error)

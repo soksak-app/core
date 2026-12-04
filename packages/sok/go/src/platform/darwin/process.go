@@ -267,9 +267,10 @@ const (
 	pWExit = 0x2000
 )
 
-// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires.
-func (darwin) ExecutableFile(_ string, info os.FileInfo) bool {
-	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0
+// ExecutableFile reports whether the file is a regular file with an execute bit, as the process execution of the system requires. The
+// mode of the file holds the bit, so the answer has no error.
+func (darwin) ExecutableFile(_ string, info os.FileInfo) (bool, error) {
+	return info.Mode().IsRegular() && info.Mode().Perm()&0o111 != 0, nil
 }
 
 // ProgramName is the base name of the path: a program file of Unix has no extension of its kind.

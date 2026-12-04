@@ -144,7 +144,14 @@ func resolveProgram(program, directory, pluginFolder string, environment []strin
 		}
 		candidate := filepath.Join(folder, program)
 		info, err := os.Stat(candidate)
-		if err == nil && system.ExecutableFile(candidate, info) {
+		if err != nil {
+			continue
+		}
+		executable, err := system.ExecutableFile(candidate, info)
+		if err != nil {
+			return "", fmt.Errorf("program %s: %w", program, err)
+		}
+		if executable {
 			return candidate, nil
 		}
 	}
@@ -170,7 +177,12 @@ func resolvePluginProgram(program, path, folder string) (string, error) {
 		return "", fmt.Errorf("program not found: %s", program)
 	case err != nil:
 		return "", fmt.Errorf("program %s: %w", program, err)
-	case !system.ExecutableFile(file, info):
+	}
+	executable, err := system.ExecutableFile(file, info)
+	switch {
+	case err != nil:
+		return "", fmt.Errorf("program %s: %w", program, err)
+	case !executable:
 		return "", fmt.Errorf("program %s is not a regular executable file", program)
 	}
 	return file, nil

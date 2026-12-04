@@ -1000,8 +1000,9 @@ type Platform interface {
 	DockSelect(title string) error
 
 	// ExecutableFile reports whether the file at path, which info describes, is a regular file that the system runs as a program:
-	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows.
-	ExecutableFile(path string, info os.FileInfo) bool
+	// one with an execute bit on Unix, and one whose extension is a program extension of PATHEXT on Windows. A PATHEXT that is no
+	// Unicode text is an error, because no list of extensions can be read from it.
+	ExecutableFile(path string, info os.FileInfo) (bool, error)
 
 	// DirectoryIdentity returns the string that identifies a directory.
 	DirectoryIdentity(path string, info os.FileInfo) (string, error)
