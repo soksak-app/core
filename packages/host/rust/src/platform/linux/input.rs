@@ -60,8 +60,9 @@ pub extern "C" fn surface_pressed(owner: usize, view: *mut c_void) {
 pub extern "C" fn surface_point(owner: usize, phase: c_int, x: f64, y: f64) {
     // SAFETY: as in surface_pressed.
     let watch = unsafe { &*(owner as *const Watch) };
-    let phase = u8::try_from(phase)
-        .unwrap_or_else(|_| panic!("surface_point reported the unknown phase {phase}"));
+    let Ok(phase) = u8::try_from(phase) else {
+        panic!("surface_point reported the unknown phase {phase}");
+    };
     (watch.pointed)(phase, x, y);
 }
 
