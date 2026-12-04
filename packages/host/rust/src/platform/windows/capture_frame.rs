@@ -84,9 +84,10 @@ pub(super) fn still_png(still: &StillImage, profile: &[u8]) -> Result<Vec<u8>, S
     if profile.is_empty() {
         return Err("the PNG of the still has no colour profile".to_string());
     }
-    let opaque = still.pixels.chunks_exact(4).all(|pixel| pixel[3] == 255);
+    let (pixels, _) = still.pixels.as_chunks::<4>();
+    let opaque = pixels.iter().all(|pixel| pixel[3] == 255);
     let mut samples = Vec::with_capacity(still.width * still.height * if opaque { 3 } else { 4 });
-    for pixel in still.pixels.chunks_exact(4) {
+    for pixel in pixels {
         let (blue, green, red, alpha) = (pixel[0], pixel[1], pixel[2], pixel[3]);
         if opaque {
             samples.extend_from_slice(&[red, green, blue]);

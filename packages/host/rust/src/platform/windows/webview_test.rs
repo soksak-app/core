@@ -86,6 +86,7 @@ pub(in crate::platform) fn register_with_queue(
         loaded: Cell::default(),
         reveal_pending: Cell::default(),
         notices: Default::default(),
+        marked: RefCell::default(),
     });
     VIEWS.with(|views| views.borrow_mut().insert(window.handle(), view));
 }

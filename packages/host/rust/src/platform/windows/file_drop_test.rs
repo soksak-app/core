@@ -354,7 +354,9 @@ fn a_path_with_an_unpaired_surrogate_is_refused_and_not_changed() {
     let path = PathBuf::from(OsString::from_wide(&name));
     let data = files_data(&[&path]);
     // The names are read without loss: the code unit is the one that the data holds.
-    let read = hdrop_paths(&data).expect("no names");
+    let read = hdrop_paths(&data)
+        .expect("the read of the names")
+        .expect("no names");
     assert_eq!(read[0].encode_wide().collect::<Vec<_>>(), name);
     let refused = dropped_paths(&data).expect_err("a path with an unpaired surrogate was taken");
     assert!(refused.contains("without its pair"), "{refused}");

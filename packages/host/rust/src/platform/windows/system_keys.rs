@@ -23,9 +23,6 @@ pub const KEY_UNICODE: u32 = 0x0004;
 /// KEYEVENTF_SCANCODE.
 pub const KEY_SCAN_CODE: u32 = 0x0008;
 
-/// The reason of a key to a window while another window of the application is the foreground window.
-pub const NOT_KEY_WINDOW_REASON: &str = "another window is the key window";
-
 /// One keyboard input: the scan code of a physical key with its flags, or one UTF-16 unit of a text with KEYEVENTF_UNICODE.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KeyEvent {
