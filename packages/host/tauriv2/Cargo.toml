@@ -36,7 +36,7 @@ webkit2gtk = { version = "3", features = ["v2_20"] }
 [target.'cfg(windows)'.dependencies]
 # The controller that tauri gives is passed to soksak-host as a raw COM pointer, and the process failures of a web view are read from it.
 webview2-com = "0.39"
-windows = { version = "0.62", features = ["Win32_Foundation"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # The check ends a fixture that outlived its limit with kill(2); the standard library kills only a Child that it holds.

@@ -402,18 +402,18 @@ fn the_main_web_view_registers_with_the_gpui_window() -> Result<(), String> {
     })
 }
 
-// The application menu of the adapter is the menu bar of the GPUI window; an item of the host runs its call when it is chosen,
-// which sends the WM_COMMAND of the item to the window, and when the loop takes the key message of the item from the queue of
-// the window.
-// contract: gpuikit.platform.windows-menu-bar-runs-the-host-items
+// The application menu of the adapter is installed in the GPUI window with its menu bar hidden, which has no place under the
+// page title bar; an item of the host runs its call when it is chosen, which sends the WM_COMMAND of the item to the window,
+// and when the loop takes the key message of the item from the queue of the window.
+// contract: gpuikit.platform.windows-hidden-menu-runs-the-host-items
 #[cfg(windows)]
-fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
+fn the_hidden_menu_of_the_window_runs_the_items_of_the_host() -> Result<(), String> {
     use ::windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
     use ::windows::Win32::UI::Input::KeyboardAndMouse::{
         GetKeyboardState, SetKeyboardState, VK_CONTROL, VK_OEM_COMMA,
     };
     use ::windows::Win32::UI::WindowsAndMessaging::{
-        GetMenu, GetMenuItemCount, GetMenuItemID, GetSubMenu, MSG, PM_REMOVE, PeekMessageW,
+        GetMenu, GetMenuItemCount, GetMenuItemID, GetSubMenu, HMENU, MSG, PM_REMOVE, PeekMessageW,
         PostMessageW, SendMessageW, WM_COMMAND, WM_KEYDOWN, WM_NULL,
     };
     use soksak_host::menu::{Menu, MenuItem};
@@ -443,21 +443,20 @@ fn the_menu_bar_of_the_window_runs_the_items_of_the_host() -> Result<(), String>
                     .push(id.to_string())
             },
         )?;
-        // SAFETY: the handle names the window of the test, a window of this thread, and the menus belong to it.
+        let popup = menu::popup_menu().ok_or("set_menu installed no menu")?;
+        // SAFETY: the handle names the window of the test, a window of this thread, and the menus belong to the installed menu.
         let item = unsafe {
-            let bar = GetMenu(window);
-            if bar.is_invalid() {
-                return Err("the window has no menu bar after set_menu".to_string());
+            if !GetMenu(window).is_invalid() {
+                return Err("the window shows a menu bar after set_menu".to_string());
             }
-            let menus = GetMenuItemCount(Some(bar));
+            let popup = HMENU(popup as *mut std::ffi::c_void);
+            let menus = GetMenuItemCount(Some(popup));
             if menus != 1 {
-                return Err(format!(
-                    "the menu bar holds {menus} menus, not the File menu"
-                ));
+                return Err(format!("the menu holds {menus} menus, not the File menu"));
             }
-            let file = GetSubMenu(bar, 0);
+            let file = GetSubMenu(popup, 0);
             if file.is_invalid() {
-                return Err("the first menu of the bar opens no submenu".to_string());
+                return Err("the first menu opens no submenu".to_string());
             }
             GetMenuItemID(file, 0)
         };
@@ -736,8 +735,8 @@ fn main() {
             the_panels_of_the_window_return_the_chosen_path_or_none,
         ),
         (
-            "the_menu_bar_of_the_window_runs_the_items_of_the_host",
-            the_menu_bar_of_the_window_runs_the_items_of_the_host,
+            "the_hidden_menu_of_the_window_runs_the_items_of_the_host",
+            the_hidden_menu_of_the_window_runs_the_items_of_the_host,
         ),
         (
             "the_main_web_view_registers_with_the_gpui_window",

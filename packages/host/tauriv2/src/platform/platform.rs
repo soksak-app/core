@@ -44,6 +44,9 @@ pub(crate) trait Platform: Send + Sync {
         builder: tauri::Builder<tauri::Wry>,
         ignore_other_apps: bool,
     ) -> Result<tauri::Builder<tauri::Wry>, String>;
+    /// Places the application menu of the framework in a window after Tauri installed it there, at the creation of the window
+    /// and at each `set_menu` (docs/spec/hosts.md#menu-titles).
+    fn place_application_menu(&self, window: &tauri::Window) -> Result<(), String>;
 }
 
 #[cfg(target_os = "macos")]

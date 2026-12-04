@@ -83,4 +83,9 @@ impl Platform for Darwin {
     ) -> Result<tauri::Builder<tauri::Wry>, String> {
         Ok(builder.activate_ignoring_other_apps(ignore_other_apps))
     }
+
+    /// The menu bar of the screen shows the application menu, so a window places nothing.
+    fn place_application_menu(&self, _window: &tauri::Window) -> Result<(), String> {
+        Ok(())
+    }
 }

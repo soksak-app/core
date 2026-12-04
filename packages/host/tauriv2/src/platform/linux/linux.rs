@@ -124,6 +124,11 @@ impl Platform for Linux {
         }
         Ok(builder)
     }
+
+    /// The window shows the menu bar of the application above its web view, so a window places nothing.
+    fn place_application_menu(&self, _window: &tauri::Window) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// The plugin that watches the end of the page process of every web view through the observation of the host library

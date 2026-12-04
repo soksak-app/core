@@ -1,6 +1,10 @@
-//! The application menu of Windows: the menus of the language host library as the menu bar of the GPUI window of each main web
+//! The application menu of Windows: the menus of the language host library as the menu of the GPUI window of each main web
 //! view, built by muda, the menu library of tao and Tauri (`menu_bar.rs`), which installs it with SetMenu and receives the
-//! WM_COMMAND of a chosen item in a subclass of the window, as the Tauri framework adapter installs its menu on Windows. GPUI
+//! WM_COMMAND of a chosen item in a subclass of the window, as the Tauri framework adapter installs its menu on Windows. The
+//! page title bar makes the whole window the client area, and Windows places a menu bar in the non-client area under the
+//! caption, so the bar has no place there and each window hides it after the install, with muda, as the Tauri framework
+//! adapter hides it; the window keeps the subclass and the items, and the page shows the titles of the menu
+//! (docs/spec/hosts.md#menu-titles). GPUI
 //! keeps the menus of `set_menus` on Windows without showing them (`WindowsPlatform::set_menus` of gpui-pre-windows 0.3.15
 //! only stores them), so the menu interface of GPUI gives Windows neither a menu bar nor its keys. The keys of the items are
 //! the accelerator table of the menu, which a message loop translates with TranslateAcceleratorW before it dispatches a key
@@ -72,11 +76,25 @@ pub fn add_window(window: *mut c_void) -> Result<(), String> {
     })
 }
 
-/// Puts the menu bar of menu in window.
+/// Installs menu in window and hides its menu bar, which has no place under the page title bar.
 fn show(menu: &muda::Menu, window: usize) -> Result<(), String> {
     // SAFETY: the window is a live window of this thread, which leaves the list of the windows when it is destroyed.
     unsafe { menu.init_for_hwnd(window as isize) }
-        .map_err(|error| format!("the menu is not shown in the window: {error}"))
+        .map_err(|error| format!("the menu is not installed in the window: {error}"))?;
+    // SAFETY: as above; muda installed the menu in the window just before.
+    unsafe { menu.hide_for_hwnd(window as isize) }
+        .map_err(|error| format!("the menu bar of the window is not hidden: {error}"))
+}
+
+/// The popup menu of the installed menu, which holds the submenus of the menu with the same items and the same command ids, or
+/// None before the first `set_menu`.
+pub fn popup_menu() -> Option<isize> {
+    MENU.with(|installed| {
+        installed
+            .borrow()
+            .as_ref()
+            .map(muda::ContextMenu::hpopupmenu)
+    })
 }
 
 /// Installs the key hook on the main thread once.

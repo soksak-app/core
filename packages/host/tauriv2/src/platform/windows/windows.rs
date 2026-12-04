@@ -10,6 +10,7 @@ use soksak_host::platform::process_failure::{ProcessFailure, process_failure};
 use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
 use webview2_com::ProcessFailedEventHandler;
 use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::WindowsAndMessaging::GetMenu;
 use windows::core::Interface;
 
 use super::{PageProcessEnd, Platform};
@@ -109,6 +110,39 @@ impl Platform for Windows {
             );
         }
         Ok(builder)
+    }
+
+    /// Hides the menu bar of the window, which has no place under the page title bar: the title bar makes the whole window the
+    /// client area, and Windows places a menu bar in the non-client area under the caption. The window keeps the menu, its
+    /// subclass and its keys. `hide_menu` of Tauri drops the error of muda, so the window is read again after it, and a menu bar
+    /// that stays is an error.
+    fn place_application_menu(&self, window: &tauri::Window) -> Result<(), String> {
+        let held = window.clone();
+        let (sender, answer) = std::sync::mpsc::channel();
+        window
+            .run_on_main_thread(move || {
+                let hidden = held.hide_menu().map_err(|e| e.to_string()).and_then(|()| {
+                    let hwnd = held.hwnd().map_err(|e| e.to_string())?;
+                    // SAFETY: GetMenu accepts any window handle and answers no menu for a window without one.
+                    if unsafe { GetMenu(hwnd) }.is_invalid() {
+                        Ok(())
+                    } else {
+                        Err(format!(
+                            "window {}: the menu bar stays after it was hidden",
+                            held.label()
+                        ))
+                    }
+                });
+                // default: a receiver that ended keeps no answer, because its caller already ended.
+                let _ = sender.send(hidden);
+            })
+            .map_err(|e| e.to_string())?;
+        answer.recv().map_err(|_| {
+            format!(
+                "window {}: the main thread ended before it hid the menu bar",
+                window.label()
+            )
+        })?
     }
 }
 
