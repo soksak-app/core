@@ -4,6 +4,9 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-1-5: The gpuikit workbench draws the special components of settings and the progress bar of debug.
+- F1798-251: The Linux responder case moves the keyboard to the region with the library move.
+- F1798-260: The Node tests pass on Linux.
 - F1798-1-5: The gpuikit workbench records its element tree and holds the first component parts.
 - F1798-1-12: The Linux library observes the raw presses of the workbench.
 - F1798-1-13: The Linux refresh wait reads the rate of the monitor.
