@@ -2,12 +2,6 @@
 
 use std::path::{Path, PathBuf};
 
-use super::super::Connection;
-
-pub fn connect(_address: &str) -> Result<Box<dyn Connection>, String> {
-    Err("endpoint connection is not implemented on windows".into())
-}
-
 pub fn user_path() -> Result<(), String> {
     Err("user PATH registration is not implemented on windows".into())
 }

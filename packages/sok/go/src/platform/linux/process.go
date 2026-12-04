@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -25,6 +26,12 @@ type linux struct{}
 func init() { platform.Register(linux{}) }
 
 // ProcessRunning checks with signal 0 whether the process exists. A process of another user (EPERM) is also running.
+// EndpointTransport is the Unix socket.
+func (linux) EndpointTransport() (string, string) { return "unix", "unix sockets" }
+
+// DialEndpoint connects to the Unix socket at address.
+func (linux) DialEndpoint(address string) (net.Conn, error) { return net.Dial("unix", address) }
+
 func (linux) ProcessRunning(pid int) error {
 	if err := syscall.Kill(pid, 0); err != nil && !errors.Is(err, syscall.EPERM) {
 		return fmt.Errorf("process %d is not running: %w", pid, err)

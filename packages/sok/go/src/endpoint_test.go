@@ -10,7 +10,24 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	supportplatform "github.com/soksak-app/core/packages/sok/go/tests/support/platform"
+	// The test support registers the implementation of the operating system that runs the tests.
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/darwin"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/linux"
+	_ "github.com/soksak-app/core/packages/sok/go/tests/support/platform/windows"
 )
+
+// endpointTransport is the transport of endpoint.json that this system connects to, and the name of its connections.
+func endpointTransport(t *testing.T) (string, string) {
+	t.Helper()
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return current.EndpointTransport()
+}
 
 func writeEndpointFile(t *testing.T, dir, text string) string {
 	t.Helper()
@@ -31,15 +48,17 @@ func TestTheEndpointFileNamesARunningApplicationOrIsRefused(t *testing.T) {
 		t.Fatalf("ReadEndpoint without endpoint.json = %v", err)
 	}
 	pid := os.Getpid()
-	writeEndpointFile(t, dir, `{"transport":"unix","address":"/tmp/app.sock","pid":`+strconv.Itoa(pid)+`}`)
+	// The transport of this system: unix on Unix, pipe on Windows.
+	transport, connections := endpointTransport(t)
+	writeEndpointFile(t, dir, `{"transport":"`+transport+`","address":"/tmp/app.sock","pid":`+strconv.Itoa(pid)+`}`)
 	endpoint, err := ReadEndpoint(dir)
 	if err != nil || endpoint.Address != "/tmp/app.sock" || endpoint.PID != pid {
 		t.Fatalf("ReadEndpoint = %+v, %v", endpoint, err)
 	}
 	for _, c := range []struct{ text, want string }{
-		{`{"transport":"unix","pid":12}`, file + " has no address or pid"},
-		{`{"transport":"unix","address":"/tmp/app.sock","pid":0}`, file + " has no address or pid"},
-		{`{"transport":"tcp","address":"127.0.0.1:1","pid":12}`, file + " has transport tcp; this command line connects to unix sockets"},
+		{`{"transport":"` + transport + `","pid":12}`, file + " has no address or pid"},
+		{`{"transport":"` + transport + `","address":"/tmp/app.sock","pid":0}`, file + " has no address or pid"},
+		{`{"transport":"tcp","address":"127.0.0.1:1","pid":12}`, file + " has transport tcp; this command line connects to " + connections},
 		{`{"transport":`, file + " is not valid JSON: unexpected end of JSON input"},
 	} {
 		writeEndpointFile(t, dir, c.text)
@@ -62,8 +81,11 @@ func frameServer(t *testing.T, answer func(request map[string]any, write func(st
 			t.Error(err)
 		}
 	})
-	address := filepath.Join(dir, "e.sock")
-	listener, err := net.Listen("unix", address)
+	system, err := supportplatform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	listener, address, err := system.ListenEndpoint(filepath.Join(dir, "e.sock"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +161,8 @@ func TestARequestReceivesItsAnswerAndTheNotificationsBeforeIt(t *testing.T) {
 		}
 		return false
 	})
-	client, err := Dial(Endpoint{Transport: "unix", Address: address, PID: os.Getpid()})
+	transport, _ := endpointTransport(t)
+	client, err := Dial(Endpoint{Transport: transport, Address: address, PID: os.Getpid()})
 	if err != nil {
 		t.Fatal(err)
 	}

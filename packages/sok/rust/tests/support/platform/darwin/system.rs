@@ -9,6 +9,14 @@ use std::path::Path;
 /// The listener and the stream of a local socket: a Unix socket.
 pub use std::os::unix::net::{UnixListener as LocalListener, UnixStream as LocalStream};
 
+/// The transport of the endpoint that a test writes in endpoint.json: the Unix socket.
+pub const ENDPOINT_TRANSPORT: &str = "unix";
+
+/// The address of the endpoint that a test listens on at path: the path of its socket.
+pub fn endpoint_address(path: &Path) -> String {
+    path.display().to_string()
+}
+
 /// Sets the Unix mode of the file or directory at path.
 pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))

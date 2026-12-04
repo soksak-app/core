@@ -3,6 +3,7 @@
 package darwin
 
 import (
+	"net"
 	"os"
 	"syscall"
 
@@ -21,6 +22,12 @@ func (darwin) MakeReadable(path string) error { return os.Chmod(path, 0o600) }
 
 // DeniedRead is EACCES.
 func (darwin) DeniedRead() error { return syscall.EACCES }
+
+// ListenEndpoint listens on the Unix socket at path.
+func (darwin) ListenEndpoint(path string) (net.Listener, string, error) {
+	listener, err := net.Listen("unix", path)
+	return listener, path, err
+}
 
 // SokEnvironment is HOME, under which the sok finds its configuration directory and the folders of the agents.
 func (darwin) SokEnvironment(home string) ([]string, error) { return []string{"HOME=" + home}, nil }

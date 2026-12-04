@@ -18,6 +18,10 @@ impl Platform for Linux {
         Err(format!("process {pid} is not running: {error}"))
     }
 
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        ("unix", "unix sockets")
+    }
+
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
         Linux::connect(address)
     }

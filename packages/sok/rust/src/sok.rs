@@ -1079,6 +1079,10 @@ fn context(a: &Arguments, stdout: &mut dyn Write, options: &Options) -> Result<(
 #[path = "process_wait_test.rs"]
 mod process_wait_tests;
 
+/// The crate under its name, so the platform files of the test support name it as the tests in `tests/` do.
+#[cfg(test)]
+extern crate self as soksak_sok;
+
 /// The operations of the operating system that the tests of the sok use, the ones that the tests in `tests/` use.
 #[cfg(test)]
 #[path = "../tests/support/platform/system.rs"]

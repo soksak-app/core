@@ -4,7 +4,10 @@
 // system is registered.
 package platform
 
-import "errors"
+import (
+	"errors"
+	"net"
+)
 
 // System is the operating system specific behavior of the test support.
 type System interface {
@@ -17,6 +20,9 @@ type System interface {
 	// SokEnvironment is the whole environment of a sok that a test starts with the home folder home: the variables through which
 	// the sok finds its folders on this system, each in home, and those that the system needs to start a program.
 	SokEnvironment(home string) ([]string, error)
+	// ListenEndpoint listens on the endpoint of a test whose socket would lie at path, and returns the listener and the address that
+	// endpoint.json names: the socket path on Unix, a named pipe on Windows.
+	ListenEndpoint(path string) (net.Listener, string, error)
 }
 
 var current System

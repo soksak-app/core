@@ -260,3 +260,70 @@ fn the_program_file_names_follow_pathext() {
         Ok(vec!["sok.exe".to_string()])
     );
 }
+
+/// A pipe name of this test process that no other test takes.
+fn test_pipe_name(test: &str) -> String {
+    format!(r"\\.\pipe\soksak-sok-test-{test}-{}", std::process::id())
+}
+
+// The sok connects to the named pipe of the endpoint: endpoint.json of Windows has the transport pipe, the connection carries
+// the bytes of both ends, and the closer of a clone ends a read that waits on another thread.
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_endpoint_connection_is_the_named_pipe() {
+    use std::io::Read;
+    let platform = platform::current().expect("select platform");
+    assert_eq!(platform.endpoint_transport(), ("pipe", "named pipes"));
+    let name = test_pipe_name("connection");
+    let listener = platform::pipe::PipeListener::create(&name).expect("create the pipe");
+    let server = std::thread::spawn(move || {
+        let mut connection = listener.accept().expect("accept");
+        let mut request = [0u8; 4];
+        connection
+            .read_exact(&mut request)
+            .expect("read the request");
+        connection.write_all(b"pong").expect("write the answer");
+        request
+    });
+    let mut client = platform.connect(&name).expect("connect to the pipe");
+    client.write_all(b"ping").expect("write the request");
+    let mut answer = [0u8; 4];
+    client.read_exact(&mut answer).expect("read the answer");
+    assert_eq!(&answer, b"pong");
+    assert_eq!(&server.join().expect("the server"), b"ping");
+    // The server end is gone, so the client reads the end of the stream.
+    assert_eq!(client.read(&mut answer).expect("read the end"), 0);
+    client.close().expect("close the connection");
+}
+
+// The closer of the connection ends a read that waits on another thread with the end of the stream.
+// contract: platform.private.answers-by-its-implementation
+#[test]
+fn the_closer_ends_a_waiting_read_of_the_endpoint_connection() {
+    use std::io::Read;
+    let platform = platform::current().expect("select platform");
+    let name = test_pipe_name("closer");
+    let listener = platform::pipe::PipeListener::create(&name).expect("create the pipe");
+    let (held, hold) = std::sync::mpsc::channel::<()>();
+    let server = std::thread::spawn(move || {
+        let connection = listener.accept().expect("accept");
+        // The server keeps its end open and writes nothing until the test ends.
+        hold.recv().expect("the end of the test");
+        drop(connection);
+    });
+    let client = platform.connect(&name).expect("connect to the pipe");
+    let mut reader = client.try_clone().expect("clone the connection");
+    let reading = std::thread::spawn(move || {
+        let mut buffer = [0u8; 1];
+        reader.read(&mut buffer)
+    });
+    // A read that starts after the close also reads the end of the stream, so the order of the two threads does not matter.
+    client.closer().expect("the closer")().expect("close");
+    assert_eq!(
+        reading.join().expect("the reader").expect("the read"),
+        0,
+        "the closed connection reads the end of the stream"
+    );
+    held.send(()).expect("end the server");
+    server.join().expect("the server");
+}

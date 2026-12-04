@@ -543,6 +543,9 @@ impl Platform for WaitedPlatform {
     ) -> Result<bool, String> {
         self.system.service_process_exists(pid, published)
     }
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        self.system.endpoint_transport()
+    }
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
         self.system.connect(address)
     }

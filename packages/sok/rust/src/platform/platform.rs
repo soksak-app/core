@@ -28,6 +28,9 @@ pub trait Platform {
         pid: u32,
         published: std::time::SystemTime,
     ) -> Result<bool, String>;
+    /// The transport of endpoint.json that this system connects to, and the name of its connections in a refusal of another
+    /// transport: `unix` and unix sockets on Unix, `pipe` and named pipes on Windows (docs/spec/endpoint.md#transport).
+    fn endpoint_transport(&self) -> (&'static str, &'static str);
     /// Connects to the address of endpoint.json.
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String>;
     /// Calls interrupted with the name of the first interrupt signal (`SIGINT`, `SIGTERM`) when it arrives.
@@ -172,6 +175,10 @@ use linux::native;
 
 #[cfg(windows)]
 use windows::native;
+
+/// The named pipe of the local endpoint, which the host listens on and the sok connects to on Windows.
+#[cfg(windows)]
+pub use windows::pipe;
 
 /// The implementation that `register` set in place of the one of the operating system; a test of an operation registers one
 /// that records the calls of the operation, as the Go library does with platform.Register.

@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,6 +21,7 @@ import (
 	"time"
 
 	"github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
 	"github.com/soksak-app/core/packages/sok/go/tests/support"
@@ -388,7 +388,12 @@ func TestCasePlayerPlaysTheFramesThatTheClientWroteBeforeItClosedTheConnection(t
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := net.Dial("unix", p.listener.Addr().String())
+	current, err := platform.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The endpoint of the player is the socket or the named pipe of this system.
+	conn, err := current.DialEndpoint(p.listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}

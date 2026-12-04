@@ -5,9 +5,12 @@ package windows
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/Microsoft/go-winio"
 	sys "golang.org/x/sys/windows"
 
 	"github.com/soksak-app/core/packages/sok/go/tests/support/platform"
@@ -28,6 +31,15 @@ func (windows) MakeUnreadable(path string) error {
 // meaning of the mode 0600.
 func (windows) MakeReadable(path string) error {
 	return setAccessList(path, "D:P(A;;FA;;;%[1]s)")
+}
+
+// ListenEndpoint listens on the named pipe whose name is path under `\\.\pipe\` with each backslash written as a slash, the one
+// character that a pipe name cannot hold, through go-winio, the library of the pipe of the host. The buffers hold the bytes that
+// an end writes before it closes.
+func (windows) ListenEndpoint(path string) (net.Listener, string, error) {
+	name := `\\.\pipe\` + strings.ReplaceAll(path, `\`, "/")
+	listener, err := winio.ListenPipe(name, &winio.PipeConfig{InputBufferSize: 64 * 1024, OutputBufferSize: 64 * 1024})
+	return listener, name, err
 }
 
 // DeniedRead is ERROR_ACCESS_DENIED.

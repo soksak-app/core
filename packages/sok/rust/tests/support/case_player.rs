@@ -594,7 +594,8 @@ pub struct CasePlayer {
     config_folder: Option<Folder>,
     config_dir: PathBuf,
     socket_dir: Folder,
-    address: PathBuf,
+    /// The address of the endpoint, which endpoint.json names: the socket path on Unix, the pipe name on Windows.
+    address: String,
     /// The listener stays open while the player lives, so the connection that wakes the accept loop at the close always connects, also
     /// when the loop already returned after a connection that it accepted once the player was closing.
     _listener: LocalListener,
@@ -687,14 +688,15 @@ fn open_case_with(
     // A Unix socket path is limited to 104 bytes. The test runner gives the process a short TMPDIR under /tmp, so the socket folder
     // lies there.
     let socket_dir = Folder::new("socket");
-    let address = socket_dir.path().join("e.sock");
-    let listener = LocalListener::bind(&address)
-        .map_err(|error| format!("{name}: cannot listen on {}: {error}", address.display()))?;
+    let socket = socket_dir.path().join("e.sock");
+    let address = system::endpoint_address(&socket);
+    let listener = LocalListener::bind(&socket)
+        .map_err(|error| format!("{name}: cannot listen on {address}: {error}"))?;
     let executable = std::env::current_exe()
         .map_err(|error| format!("{name}: cannot find the test executable: {error}"))?;
     let endpoint = json!({
-        "transport": "unix",
-        "address": address.display().to_string(),
+        "transport": system::ENDPOINT_TRANSPORT,
+        "address": &address,
         "pid": std::process::id(),
         "application": "wailsv3",
         "version": "0.0.40",
@@ -718,12 +720,9 @@ fn open_case_with(
         }),
     });
     let accepting = Arc::clone(&shared);
-    let accepted = listener.try_clone().map_err(|error| {
-        format!(
-            "{name}: cannot keep the listener on {}: {error}",
-            address.display()
-        )
-    })?;
+    let accepted = listener
+        .try_clone()
+        .map_err(|error| format!("{name}: cannot keep the listener on {address}: {error}"))?;
     let accept = std::thread::spawn(move || accept_loop(accepting, accepted));
     Ok(CasePlayer {
         shared,

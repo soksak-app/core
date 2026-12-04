@@ -161,7 +161,7 @@ fn owned_by_user(process: &OwnedHandle) -> Result<bool, String> {
 }
 
 /// The SID of the user of this process as text (`S-1-5-…`).
-fn user_sid() -> Result<String, String> {
+pub(super) fn user_sid() -> Result<String, String> {
     // SAFETY: GetCurrentProcess returns the pseudo handle of this process, which needs no close.
     let user = token_user(unsafe { GetCurrentProcess() })?
         .ok_or_else(|| "the user of this process: the token cannot be opened".to_string())?;
@@ -347,8 +347,15 @@ impl Platform for Windows {
         Ok(())
     }
 
+    fn endpoint_transport(&self) -> (&'static str, &'static str) {
+        ("pipe", "named pipes")
+    }
+
+    /// Opens the named pipe of the endpoint (docs/spec/endpoint.md#transport).
     fn connect(&self, address: &str) -> Result<Box<dyn Connection>, String> {
-        unsupported::connect(address)
+        let connection = super::pipe::PipeConnection::open(address)
+            .map_err(|error| format!("cannot connect to {error}"))?;
+        Ok(Box::new(connection))
     }
 
     fn on_interrupt(

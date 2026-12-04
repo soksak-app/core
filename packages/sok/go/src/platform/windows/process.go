@@ -3,10 +3,12 @@
 package windows
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -17,6 +19,7 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
+	"github.com/Microsoft/go-winio"
 	sys "golang.org/x/sys/windows"
 
 	"github.com/soksak-app/core/packages/sok/go/src/platform"
@@ -63,6 +66,16 @@ func ended(handle sys.Handle) (bool, error) {
 // ProcessRunning opens the process and reads whether its process object is signaled, which Windows sets at the end of the process.
 // A process that the user may not open (ERROR_ACCESS_DENIED), such as one of another user, exists and is running, as EPERM of
 // signal 0 is on the other systems.
+// EndpointTransport is the named pipe.
+func (windows) EndpointTransport() (string, string) { return "pipe", "named pipes" }
+
+// DialEndpoint opens the named pipe at address (docs/spec/endpoint.md#transport). The standard library has no named pipe client,
+// so the connection is the one of go-winio, the library of the pipe of the host. The open waits while every instance of the pipe
+// serves another client and fails at once when the pipe does not exist.
+func (windows) DialEndpoint(address string) (net.Conn, error) {
+	return winio.DialPipeContext(context.Background(), address)
+}
+
 func (windows) ProcessRunning(pid int) error {
 	handle, present, err := openProcess(pid, processAccess)
 	if errors.Is(err, sys.ERROR_ACCESS_DENIED) {

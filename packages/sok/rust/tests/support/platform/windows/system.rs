@@ -1,6 +1,6 @@
 //! The operations of the operating system that the sok tests use. Windows has symbolic links, the end of a process by its
-//! handle and the access list of an unreadable file, and no signals; it keeps no Unix mode, names no file with bytes that are
-//! not UTF-16 text, and has no Unix socket, so the tests that need one of those end with the reason.
+//! handle, the access list of an unreadable file and the named pipe of the endpoint, and no signals; it keeps no Unix mode and
+//! names no file with bytes that are not UTF-16 text, so the tests that need one of those end with the reason.
 
 #![allow(dead_code)]
 
@@ -9,6 +9,8 @@ use std::net::Shutdown;
 use std::path::Path;
 
 use std::os::windows::ffi::OsStrExt;
+
+use soksak_sok::platform::pipe::{PipeConnection, PipeListener};
 
 use windows::Win32::Foundation::{
     CloseHandle, ERROR_ACCESS_DENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, HANDLE,
@@ -256,47 +258,76 @@ pub fn request_termination(_pid: u32) -> std::io::Result<()> {
     panic!("the termination signal of a process is not implemented on windows")
 }
 
-/// The listener of a local socket, which the case player binds.
-pub struct LocalListener;
+/// The transport of the endpoint that a test writes in endpoint.json: the named pipe (docs/spec/endpoint.md#transport).
+pub const ENDPOINT_TRANSPORT: &str = "pipe";
+
+/// The address of the endpoint that a test listens on at path: a pipe name is no path of the file system, so the name is the
+/// path under `\\.\pipe\` with each backslash written as a slash, the one character that a pipe name cannot hold.
+pub fn endpoint_address(path: &Path) -> String {
+    format!(
+        r"\\.\pipe\{}",
+        path.display().to_string().replace('\\', "/")
+    )
+}
+
+/// The listener of the endpoint of a test, the named pipe of `endpoint_address` of its path, which the clones share.
+pub struct LocalListener(std::sync::Arc<PipeListener>);
 
 impl LocalListener {
-    pub fn bind(_path: impl AsRef<Path>) -> std::io::Result<Self> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+    pub fn bind(path: impl AsRef<Path>) -> std::io::Result<Self> {
+        PipeListener::create(&endpoint_address(path.as_ref()))
+            .map(|listener| Self(std::sync::Arc::new(listener)))
+            .map_err(std::io::Error::other)
     }
     pub fn accept(&self) -> std::io::Result<(LocalStream, ())> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+        let connection = self.0.accept().map_err(std::io::Error::other)?;
+        Ok((LocalStream(connection), ()))
     }
     pub fn try_clone(&self) -> std::io::Result<Self> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+        Ok(Self(std::sync::Arc::clone(&self.0)))
     }
 }
 
-/// The stream of a local socket.
-pub struct LocalStream;
+/// A connection to the endpoint of a test, one end of its named pipe.
+pub struct LocalStream(PipeConnection);
 
 impl LocalStream {
-    pub fn connect(_path: impl AsRef<Path>) -> std::io::Result<Self> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+    /// Connects to the endpoint at address, the name of its pipe.
+    pub fn connect(address: impl AsRef<Path>) -> std::io::Result<Self> {
+        let address = address.as_ref();
+        let name = address.to_str().ok_or_else(|| {
+            std::io::Error::other(format!("{} is no pipe name", address.display()))
+        })?;
+        PipeConnection::open(name)
+            .map(Self)
+            .map_err(std::io::Error::other)
     }
     pub fn try_clone(&self) -> std::io::Result<Self> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+        self.0.duplicate().map(Self).map_err(std::io::Error::other)
     }
-    pub fn shutdown(&self, _how: Shutdown) -> std::io::Result<()> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+    /// Ends the reads and the writes of every clone of the connection; a pipe has no half of a connection to end.
+    pub fn shutdown(&self, how: Shutdown) -> std::io::Result<()> {
+        if how != Shutdown::Both {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Unsupported,
+                "a named pipe ends both directions at once",
+            ));
+        }
+        self.0.end().map_err(std::io::Error::other)
     }
 }
 
 impl Read for LocalStream {
-    fn read(&mut self, _buffer: &mut [u8]) -> std::io::Result<usize> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        self.0.read(buffer)
     }
 }
 
 impl Write for LocalStream {
-    fn write(&mut self, _buffer: &[u8]) -> std::io::Result<usize> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+    fn write(&mut self, buffer: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buffer)
     }
     fn flush(&mut self) -> std::io::Result<()> {
-        panic!("the Unix socket of the case player is not implemented on windows")
+        self.0.flush()
     }
 }

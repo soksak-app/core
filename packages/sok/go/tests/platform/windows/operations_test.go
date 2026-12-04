@@ -3,11 +3,15 @@
 package windows
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
+
+	"github.com/Microsoft/go-winio"
 )
 
 // contract: platform.private.answers-by-its-implementation
@@ -107,5 +111,56 @@ func TestTheTemporaryFolderIsOnAWritableVolume(t *testing.T) {
 	readOnly, err := selectedPlatform(t).ReadOnlyVolume(t.TempDir())
 	if err != nil || readOnly {
 		t.Fatalf("the temporary folder: read-only %v, error %v", readOnly, err)
+	}
+}
+
+// The sok connects to the named pipe of the endpoint: endpoint.json of Windows has the transport pipe, and the connection carries
+// the bytes of both ends.
+// contract: platform.private.answers-by-its-implementation
+func TestTheEndpointConnectionIsTheNamedPipe(t *testing.T) {
+	current := selectedPlatform(t)
+	if transport, connections := current.EndpointTransport(); transport != "pipe" || connections != "named pipes" {
+		t.Fatalf("EndpointTransport() = %s, %s; want pipe, named pipes", transport, connections)
+	}
+	name := fmt.Sprintf(`\\.\pipe\soksak-sok-test-connection-%d`, os.Getpid())
+	listener, err := winio.ListenPipe(name, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	served := make(chan error, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			served <- err
+			return
+		}
+		defer conn.Close()
+		request := make([]byte, 4)
+		if _, err := io.ReadFull(conn, request); err != nil {
+			served <- err
+			return
+		}
+		if string(request) != "ping" {
+			served <- fmt.Errorf("the server read %q, want ping", request)
+			return
+		}
+		_, err = conn.Write([]byte("pong"))
+		served <- err
+	}()
+	t.Cleanup(func() { listener.Close() })
+	conn, err := current.DialEndpoint(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err := conn.Write([]byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	answer := make([]byte, 4)
+	if _, err := io.ReadFull(conn, answer); err != nil || string(answer) != "pong" {
+		t.Fatalf("the client read %q, %v; want pong", answer, err)
+	}
+	if err := <-served; err != nil {
+		t.Fatal(err)
 	}
 }

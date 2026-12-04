@@ -24,6 +24,9 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/soksak-app/core/packages/sok/go/src/platform"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // casePlayerLimit bounds the wait for a client to close its connection, and the wait for a connection that precedes a new one.
@@ -489,12 +492,19 @@ func startCasePlayer(configDir, directory, name string, settings caseSettings) (
 	if err != nil {
 		return nil, err
 	}
-	address := filepath.Join(socketDir, "e.sock")
-	listener, err := net.Listen("unix", address)
+	listener, address, err := support.ListenEndpoint(filepath.Join(socketDir, "e.sock"))
 	if err != nil {
 		os.RemoveAll(socketDir)
 		return nil, err
 	}
+	current, err := platform.Current()
+	if err != nil {
+		listener.Close()
+		os.RemoveAll(socketDir)
+		return nil, err
+	}
+	// The transport of this system: unix on Unix, pipe on Windows.
+	transport, _ := current.EndpointTransport()
 	executable, err := os.Executable()
 	if err != nil {
 		listener.Close()
@@ -502,7 +512,7 @@ func startCasePlayer(configDir, directory, name string, settings caseSettings) (
 		return nil, err
 	}
 	endpoint, err := json.Marshal(map[string]any{
-		"transport":   "unix",
+		"transport":   transport,
 		"address":     address,
 		"pid":         os.Getpid(),
 		"application": "wailsv3",

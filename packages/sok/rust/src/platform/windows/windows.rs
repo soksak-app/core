@@ -10,6 +10,8 @@ use windows::Win32::System::Console::{
 };
 use windows::core::BOOL;
 
+#[path = "pipe.rs"]
+pub mod pipe;
 #[path = "process.rs"]
 mod process;
 #[path = "unsupported.rs"]

@@ -6,6 +6,7 @@ package platform
 
 import (
 	"errors"
+	"net"
 	"os"
 	"time"
 )
@@ -14,6 +15,12 @@ import (
 type Platform interface {
 	// ProcessRunning returns nil when the process pid is running.
 	ProcessRunning(pid int) error
+	// EndpointTransport is the transport of endpoint.json that this system connects to, and the name of its connections in a
+	// refusal of another transport: unix and unix sockets on Unix, pipe and named pipes on Windows
+	// (docs/spec/endpoint.md#transport).
+	EndpointTransport() (transport, connections string)
+	// DialEndpoint connects to the address of endpoint.json.
+	DialEndpoint(address string) (net.Conn, error)
 	// ServiceProcessExists checks whether pid is the live sidecar service process that published the endpoint whose modification
 	// time is published: a process that started later received the pid after the publisher ended
 	// (docs/spec/persistent-services.md#endpoint-publisher). The hosts read it before they reuse an endpoint, and the installer
