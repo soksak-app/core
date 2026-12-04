@@ -96,10 +96,10 @@ pub(super) fn running_group_processes(group: i32) -> std::io::Result<Vec<i32>> {
     let mut running = Vec::new();
     for entry in std::fs::read_dir("/proc")? {
         let entry = entry?;
-        // A name that is no number names no process: /proc also holds the files of the system.
         let Some(pid) = entry
             .file_name()
             .to_str()
+            // silent: a name that is no number names no process, because /proc also holds the files of the system.
             .and_then(|name| name.parse::<i32>().ok())
         else {
             continue;
