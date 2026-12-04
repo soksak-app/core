@@ -20,12 +20,6 @@ fn missing<T>(operation: &str) -> Result<T, String> {
 pub fn window_color_space(_window: Handle) -> Result<Value, String> {
     missing("window color space")
 }
-pub fn place_new_window(_window: Handle) -> Result<(), String> {
-    missing("new window placement")
-}
-pub fn reveal_after_load(_window: Handle) -> Result<(), String> {
-    missing("window reveal")
-}
 pub fn fullscreen(
     _window: Handle,
     _on: bool,

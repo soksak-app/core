@@ -26,6 +26,12 @@ type nativeWebview struct {
 	// failed is the handler of ProcessFailed, and failedToken its subscription.
 	failed      uintptr
 	failedToken int64
+	// loads is the handler of NavigationCompleted, and loadsToken its subscription. loaded tells whether the first navigation of the
+	// web view completed, and revealPending whether RevealAfterLoad cloaked the window until then; webviewsMu guards both.
+	loads         uintptr
+	loadsToken    int64
+	loaded        bool
+	revealPending bool
 }
 
 var (
@@ -51,6 +57,12 @@ func SetWebview(window platform.Window, core, controller unsafe.Pointer, ended f
 		view.release()
 		return err
 	}
+	// The framework sets the web view in the step that creates it, so the subscription precedes the first completion, which WebView2
+	// raises in a later turn of the message loop.
+	if err := view.watchLoads(); err != nil {
+		view.release()
+		return err
+	}
 	webviewsMu.Lock()
 	previous := webviews[view.window]
 	webviews[view.window] = view
@@ -73,6 +85,10 @@ func EndWebview(window platform.Window) {
 }
 
 func (v *nativeWebview) release() {
+	if v.loads != 0 {
+		comCall(v.core, webviewRemoveNavigationCompleted, uintptr(v.loadsToken))
+		comCall(v.loads, slotRelease)
+	}
 	if v.failed != 0 {
 		comCall(v.core, webviewRemoveProcessFailed, uintptr(v.failedToken))
 		comCall(v.failed, slotRelease)
@@ -103,6 +119,54 @@ func (v *nativeWebview) watchProcessFailures(ended func()) error {
 		return resultError("add_ProcessFailed", result)
 	}
 	v.failed, v.failedToken = handler, token
+	return nil
+}
+
+// watchLoads subscribes to the completed navigations of the web view, which WebView2 raises on the UI thread after a load ended, also
+// after a load that failed.
+func (v *nativeWebview) watchLoads() error {
+	handler := newHandler(handlerVtables().valued, func(_, _ uintptr) { v.loadEnded() })
+	var token int64
+	if result := comCall(v.core, webviewAddNavigationCompleted, handler, uintptr(unsafe.Pointer(&token))); failedResult(result) {
+		comCall(handler, slotRelease)
+		return resultError("add_NavigationCompleted", result)
+	}
+	v.loads, v.loadsToken = handler, token
+	return nil
+}
+
+// loadEnded records the end of a load of the web view and ends the cloak of a reveal that waits for the first one.
+func (v *nativeWebview) loadEnded() {
+	webviewsMu.Lock()
+	v.loaded = true
+	pending := v.revealPending
+	v.revealPending = false
+	webviewsMu.Unlock()
+	if !pending {
+		return
+	}
+	if err := setCloaked(v.window, false); err != nil {
+		fmt.Fprintf(os.Stderr, "window reveal: window %#x: %v\n", v.window, err)
+	}
+}
+
+// RevealAfterLoad cloaks the window until the first navigation of its main web view completed, and ends the cloak then; the window
+// shows its page while the WebView2 drew it. The caller shows the window after this call, which counts as shown while cloaked. A load
+// that ended before the call reveals the window at once, and a call while a reveal waits changes nothing. Call it on the UI thread.
+func (implementation) RevealAfterLoad(window platform.Window) error {
+	view, err := mainWebviewOf(window)
+	if err != nil {
+		return fmt.Errorf("window reveal: %w", err)
+	}
+	webviewsMu.Lock()
+	defer webviewsMu.Unlock()
+	if view.loaded || view.revealPending {
+		return nil
+	}
+	if err := setCloaked(view.window, true); err != nil {
+		return fmt.Errorf("window reveal: %w", err)
+	}
+	view.revealPending = true
 	return nil
 }
 

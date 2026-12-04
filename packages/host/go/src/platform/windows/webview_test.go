@@ -60,6 +60,62 @@ func TestAWindowWithoutAWebViewHasNoMainWebView(t *testing.T) {
 	}
 }
 
+// mainTestWebview registers a web view of window as its main web view and returns it.
+func mainTestWebview(t *testing.T, window uintptr) *nativeWebview {
+	t.Helper()
+	var controller byte
+	registerTestWebview(t, window, unsafe.Pointer(&controller))
+	if err := (implementation{}).SetMainWebview(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	view, err := mainWebviewOf(platform.Window(window))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return view
+}
+
+// contract: platform.windows.window.reveal-waits-for-the-first-load
+func TestTheRevealWaitsForTheFirstLoadOfTheMainWebView(t *testing.T) {
+	window := testWindow(t)
+	view := mainTestWebview(t, window)
+	if err := (implementation{}).RevealAfterLoad(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowAttribute(t, window, dwmwaCloaked); got != dwmCloakedApp {
+		t.Fatalf("cloaked %d before the load, want %d", got, dwmCloakedApp)
+	}
+	// A second reveal while the first one waits changes nothing.
+	if err := (implementation{}).RevealAfterLoad(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	view.loadEnded()
+	if got := windowAttribute(t, window, dwmwaCloaked); got != 0 {
+		t.Fatalf("cloaked %d after the load, want 0", got)
+	}
+}
+
+// contract: platform.windows.window.reveal-waits-for-the-first-load
+func TestARevealAfterTheFirstLoadHidesNothing(t *testing.T) {
+	window := testWindow(t)
+	view := mainTestWebview(t, window)
+	view.loadEnded()
+	if err := (implementation{}).RevealAfterLoad(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowAttribute(t, window, dwmwaCloaked); got != 0 {
+		t.Fatalf("cloaked %d, want 0", got)
+	}
+}
+
+// contract: platform.windows.window.reveal-waits-for-the-first-load
+func TestARevealNeedsAMainWebView(t *testing.T) {
+	want := "window reveal: the window has no registered main web view"
+	if err := (implementation{}).RevealAfterLoad(platform.Window(0x7004)); err == nil || err.Error() != want {
+		t.Fatalf("error %v, want %q", err, want)
+	}
+}
+
 // contract: platform.windows.webview.main-web-view-takes-its-window
 func TestAWebViewIsNoMainWebViewBeforeItsRegistration(t *testing.T) {
 	var controller byte

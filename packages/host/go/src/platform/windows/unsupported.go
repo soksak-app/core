@@ -113,12 +113,6 @@ func (implementation) SecretGet(string, string) ([]byte, bool, error) {
 func (implementation) SecretDelete(string, string) error {
 	return unsupported("secret store")
 }
-func (implementation) RevealAfterLoad(platform.Window) error {
-	return unsupported("window reveal")
-}
-func (implementation) PlaceNewWindow(platform.Window) error {
-	return unsupported("new window placement")
-}
 func (implementation) FileDrop(unsafe.Pointer, func(string)) error {
 	return unsupported("file drop")
 }

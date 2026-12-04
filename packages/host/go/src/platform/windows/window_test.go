@@ -124,3 +124,82 @@ func TestTheCaptionOfAGoneWindowIsAnError(t *testing.T) {
 		t.Fatal("the caption of a destroyed window was set")
 	}
 }
+
+// contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
+func TestANewWindowIsCenteredInTheWorkArea(t *testing.T) {
+	x, y := centeredOrigin(rect{left: 100, top: 40, right: 2020, bottom: 1080}, 1200, 760)
+	if x != 460 || y != 180 {
+		t.Fatalf("origin %d, %d, want 460, 180", x, y)
+	}
+	// A window higher than the work area keeps its top edge in the work area, so its caption stays in reach.
+	x, y = centeredOrigin(rect{left: 0, top: 0, right: 800, bottom: 600}, 1000, 900)
+	if x != -100 || y != 0 {
+		t.Fatalf("origin %d, %d, want -100, 0", x, y)
+	}
+}
+
+// contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
+func TestANewWindowTakesTheWorkAreaOfTheFrontWindow(t *testing.T) {
+	front := testWindow(t)
+	// The front window is cloaked, so the test puts nothing on the screen while the window counts as shown.
+	if err := setCloaked(front, true); err != nil {
+		t.Fatal(err)
+	}
+	procShowWindow.Call(front, swShowNoActivate)
+	window := testWindow(t)
+	if err := (implementation{}).PlaceNewWindow(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(window); visible != 0 {
+		t.Fatal("the placement showed the window")
+	}
+	work, err := workArea(placementMonitor(front))
+	if err != nil {
+		t.Fatal(err)
+	}
+	frame, err := windowRect(window)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x, y := centeredOrigin(work, frame.right-frame.left, frame.bottom-frame.top)
+	if frame.left != x || frame.top != y {
+		t.Fatalf("window at %d, %d, want %d, %d in the work area %+v", frame.left, frame.top, x, y, work)
+	}
+}
+
+// contract: platform.windows.window.new-window-centers-on-the-front-window-monitor
+func TestTheFrontWindowIsAShownWindowOfThisProcess(t *testing.T) {
+	front := testWindow(t)
+	if err := setCloaked(front, true); err != nil {
+		t.Fatal(err)
+	}
+	procShowWindow.Call(front, swShowNoActivate)
+	hidden := testWindow(t)
+	found, err := frontWindow(hidden)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found == 0 || found == hidden {
+		t.Fatalf("front window %#x, want a shown window other than %#x", found, hidden)
+	}
+	if visible, _, _ := procIsWindowVisible.Call(found); visible == 0 {
+		t.Fatalf("front window %#x is not shown", found)
+	}
+}
+
+// contract: platform.windows.window.reveal-waits-for-the-first-load
+func TestACloakedWindowIsCloakedByTheApplication(t *testing.T) {
+	window := testWindow(t)
+	if err := setCloaked(window, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowAttribute(t, window, dwmwaCloaked); got != dwmCloakedApp {
+		t.Fatalf("cloaked %d, want %d", got, dwmCloakedApp)
+	}
+	if err := setCloaked(window, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := windowAttribute(t, window, dwmwaCloaked); got != 0 {
+		t.Fatalf("cloaked %d, want 0", got)
+	}
+}
