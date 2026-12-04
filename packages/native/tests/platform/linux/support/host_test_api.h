@@ -56,3 +56,11 @@ const char *sp_host_test_document_store_close(const char *directory, char *refus
 // Whether the shared object holds a data store of directory, read on the main thread from a thread that is not the main thread. A
 // call on the main thread and a missing directory report false.
 bool sp_host_test_document_store_is_open(const char *directory);
+
+// Ends what the interface started: it releases the web context of the main web views, which WebKit finalizes with its web and
+// network processes, and returns when each child process of this process has exited, so the test leaves no process behind. A test
+// calls it once at its end, after it closed its windows and ended its data stores, and may create windows afterward, whose main
+// web views get a new context. It runs on the main thread and dispatches the default main context while it waits; it refuses
+// another thread and a window of the interface that is not closed with an error message, and returns the error of a process table
+// that it cannot read.
+const char *sp_host_test_end(void);

@@ -5,6 +5,7 @@ package platform
 import (
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"unsafe"
 
@@ -27,6 +28,8 @@ const testLibrary = "libsoksak-linux-host-test.so"
 var nativeTest struct {
 	once sync.Once
 	err  error
+	// loaded records that the test library was loaded, so that the end of the interface does not load it.
+	loaded atomic.Bool
 
 	windowCreate            func(width, height float64, window *unsafe.Pointer) *byte
 	windowCreateTitled      func(width, height float64, window *unsafe.Pointer) *byte
@@ -39,6 +42,7 @@ var nativeTest struct {
 	regionPresentLease      func(region unsafe.Pointer, generation, raster uint64, sequence int32) *byte
 	documentStoreClose      func(directory, refusal *byte, size uint64) *byte
 	documentStoreIsOpen     func(directory *byte) bool
+	end                     func() *byte
 }
 
 // nativeTestFunctions loads the test library once and binds its functions; a failure of the load is the answer of every later call.
@@ -75,6 +79,7 @@ func nativeTestFunctions() error {
 			{"sp_host_test_region_present_lease", &nativeTest.regionPresentLease},
 			{"sp_host_test_document_store_close", &nativeTest.documentStoreClose},
 			{"sp_host_test_document_store_is_open", &nativeTest.documentStoreIsOpen},
+			{"sp_host_test_end", &nativeTest.end},
 		} {
 			address, err := purego.Dlsym(library, each.symbol)
 			if err != nil {
@@ -83,6 +88,7 @@ func nativeTestFunctions() error {
 			}
 			purego.RegisterFunc(each.function, address)
 		}
+		nativeTest.loaded.Store(true)
 	})
 	return nativeTest.err
 }
@@ -210,6 +216,18 @@ func PresentLeaseFrame(t testing.TB, onMain func(func()), region unsafe.Pointer,
 	if err := nativeTestError(failure); err != nil {
 		t.Fatalf("the frame was not presented into the region: %v", err)
 	}
+}
+
+// EndNativeTest releases the web context of the main web views of the interface and returns when each child process of the test, a web
+// or network process of WebKit among them, has exited. A test process that never loaded the test library started no window of it, so
+// the end loads nothing then.
+func EndNativeTest(onMain func(func())) error {
+	if !nativeTest.loaded.Load() {
+		return nil
+	}
+	var failure *byte
+	onMain(func() { failure = nativeTest.end() })
+	return nativeTestError(failure)
 }
 
 func EndDocumentStore(directory string) error {

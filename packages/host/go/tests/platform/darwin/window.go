@@ -171,6 +171,12 @@ func EndDocumentStore(directory string) error {
 	return testlibrary.Error(functions.SpHostTestDocumentStoreClose(&path[0], &refusal[0], uint64(len(refusal))))
 }
 
+// EndNativeTest ends what the native test interface started, so the test process leaves no process behind when it exits: it runs
+// once after the tests, when every window of the interface is closed and every data store ended, and onMain runs the end on the main
+// thread. WebKit on macOS runs its web and network processes as XPC services, which launchd starts and which are not processes of
+// the test, so the darwin interface has no process to end.
+func EndNativeTest(onMain func(func())) error { return nil }
+
 // DocumentStoreIsOpen reports whether the native library holds a persistent data store for directory, the directory of the documents
 // of a view folder as the store key names it. A directory without a store, such as an origin folder, reports false. The query runs on the
 // main thread, so DocumentStoreIsOpen runs on a goroutine of the test and never on the main thread.

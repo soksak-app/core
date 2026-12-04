@@ -53,6 +53,8 @@ func PresentLeaseFrame(t testing.TB, onMain func(func()), region unsafe.Pointer,
 	darwin.PresentLeaseFrame(t, onMain, region, generation, raster, sequence)
 }
 
+func EndNativeTest(onMain func(func())) error { return darwin.EndNativeTest(onMain) }
+
 func EndDocumentStore(directory string) error { return darwin.EndDocumentStore(directory) }
 
 func DocumentStoreIsOpen(directory string) (bool, error) {

@@ -62,6 +62,9 @@ func PresentLeaseFrame(t testing.TB, _ func(func()), _ unsafe.Pointer, _, _ uint
 
 func EndDocumentStore(string) error { return windowsNotImplemented() }
 
+// EndNativeTest has nothing to end: no function of the facade starts a window or a process on this system.
+func EndNativeTest(func(func())) error { return nil }
+
 func DocumentStoreIsOpen(string) (bool, error) { return false, windowsNotImplemented() }
 
 func windowsNotImplemented() error {

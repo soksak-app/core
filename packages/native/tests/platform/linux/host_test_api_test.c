@@ -2,7 +2,8 @@
 // shown where it is not on screen, its creation and its close refuse another thread, a size that is not positive and finite and a
 // missing result, the titled window has the decorations of the window manager, the main web view fills the box of the window and
 // loads a page of the fixture folder and refuses another name, its wait runs on a thread that is not the main thread, and the reads
-// of the library refuse another thread and a missing window.
+// of the library refuse another thread and a missing window, and the end of the interface refuses an open window and leaves no child
+// process of the test.
 #define _GNU_SOURCE
 #include "support/event_wait.h"
 #include "support/host_test_api.h"
@@ -47,6 +48,12 @@ static gpointer regionsOffMain(gpointer data) {
     offMainCall *call = data;
     uint64_t count = 0;
     call->message = sp_host_test_window_image_regions((uintptr_t)call->window, &count);
+    return NULL;
+}
+
+static gpointer endOffMain(gpointer data) {
+    offMainCall *call = data;
+    call->message = sp_host_test_end();
     return NULL;
 }
 
@@ -120,10 +127,17 @@ int main(int argc, char **argv) {
         NULL);
     check(!sp_host_test_document_store_is_open("/"), "the query of a data store on the main thread reports false", NULL);
 
+    check(sp_host_test_end() != NULL, "the end refuses a window that is not closed", NULL);
     check(sp_host_test_window_close(titled) == NULL, "the titled window closes", NULL);
     check(sp_host_test_window_close(window) == NULL, "the window closes", NULL);
     check(sp_host_test_window_close(NULL) != NULL, "a close of a missing window is refused", NULL);
-    // The main web views of the interface use the default web context, as a framework does, and its web and network processes end
-    // when their connection to this process closes at its exit.
+    offMainCall end = {0};
+    runOffMain(endOffMain, &end);
+    check(end.message != NULL, "the end refuses a thread that is not the main thread", NULL);
+    // The end releases the web context of the main web views and waits until the web and network processes of WebKit exited; the
+    // test runner fails the test for each process that remains after its exit.
+    message = sp_host_test_end();
+    check(message == NULL, "the end of the interface ends the processes of the test", message);
+    mainWindowEnd();
     return failures ? 1 : 0;
 }

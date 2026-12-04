@@ -91,6 +91,14 @@ func TestMain(m *testing.M) {
 		if !removeViewStore() && code == 0 {
 			code = 1
 		}
+		// The end of the native test interface waits until the web and network processes of WebKit that the windows of the tests
+		// started have exited, so the test process leaves no process behind.
+		if err := testplatform.EndNativeTest(runOnMainThread); err != nil {
+			fmt.Fprintf(os.Stderr, "the native test interface did not end: %v\n", err)
+			if code == 0 {
+				code = 1
+			}
+		}
 		// The stop is a step, so it ends a loop that runs, and a step that waits for the loop to run is not lost.
 		runOnMainThread(mainThread.loop.Stop)
 		finished <- code
