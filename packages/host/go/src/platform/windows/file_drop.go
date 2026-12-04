@@ -281,8 +281,19 @@ func descendantWindows(window uintptr) []uintptr {
 	return childWindows.found
 }
 
-// droppedPaths returns the file paths that the data object data offers as CF_HDROP, or nil when it offers none.
+// droppedPaths returns the file paths that the data object data offers, or nil when it offers none or an item without a path of the file
+// system. The shell offers the paths of the files that a person drags as CF_HDROP, whose names DragQueryFileW gives at the length that it
+// reports; File Explorer builds no CF_HDROP when a path holds 260 characters or more, and then the paths are read from the shell items of
+// the data, which have no such limit.
 func droppedPaths(data uintptr) []string {
+	if paths := hdropPaths(data); paths != nil {
+		return paths
+	}
+	return shellItemPaths(data)
+}
+
+// hdropPaths returns the paths of the CF_HDROP of data, or nil when data offers none.
+func hdropPaths(data uintptr) []string {
 	format := formatEtc{format: cfHdrop, aspect: dvaspectContent, index: -1, tymed: tymedHGlobal}
 	var medium stgMedium
 	if result := comCall(data, dataObjectGetData, uintptr(unsafe.Pointer(&format)), uintptr(unsafe.Pointer(&medium))); failedResult(result) {
@@ -305,6 +316,69 @@ func droppedPaths(data uintptr) []string {
 		return nil
 	}
 	return paths
+}
+
+// The values of the shell items of a drop (shobjidl.h).
+const (
+	shellItemArrayGetCount  = 7
+	shellItemArrayGetItemAt = 8
+	shellItemGetDisplayName = 5
+	sigdnFileSysPath        = 0x80058000
+)
+
+var (
+	iidShellItemArray                        = sys.GUID{Data1: 0xb63ea76d, Data2: 0x1f85, Data3: 0x456f, Data4: [8]byte{0xa1, 0x9c, 0x48, 0x15, 0x9e, 0xfa, 0x85, 0x8b}}
+	procSHCreateShellItemArrayFromDataObject = shell32.NewProc("SHCreateShellItemArrayFromDataObject")
+	procCoTaskMemFree                        = ole32.NewProc("CoTaskMemFree")
+)
+
+// shellItemPaths returns the paths of the file system of the shell items of data, or nil when data offers no item or an item without
+// such a path, as a virtual item of the shell, which no file URL names.
+func shellItemPaths(data uintptr) []string {
+	var items uintptr
+	// default: SHCreateShellItemArrayFromDataObject reports its failure in the HRESULT, and data without shell items offers no path.
+	if result, _, _ := procSHCreateShellItemArrayFromDataObject.Call(data, uintptr(unsafe.Pointer(&iidShellItemArray)), uintptr(unsafe.Pointer(&items))); failedResult(result) {
+		return nil
+	}
+	defer comCall(items, slotRelease)
+	var count uint32
+	if result := comCall(items, shellItemArrayGetCount, uintptr(unsafe.Pointer(&count))); failedResult(result) {
+		return nil
+	}
+	paths := make([]string, 0, count)
+	for index := uint32(0); index < count; index++ {
+		var item uintptr
+		if result := comCall(items, shellItemArrayGetItemAt, uintptr(index), uintptr(unsafe.Pointer(&item))); failedResult(result) {
+			return nil
+		}
+		var name uintptr
+		result := comCall(item, shellItemGetDisplayName, sigdnFileSysPath, uintptr(unsafe.Pointer(&name)))
+		comCall(item, slotRelease)
+		if failedResult(result) {
+			return nil
+		}
+		paths = append(paths, sys.UTF16ToString(wideAt(name)))
+		// default: CoTaskMemFree returns nothing and sets no error.
+		procCoTaskMemFree.Call(name)
+	}
+	if len(paths) == 0 {
+		return nil
+	}
+	return paths
+}
+
+// wideAt copies the NUL-terminated wide text at address, which is memory of COM and not of Go, without its NUL.
+func wideAt(address uintptr) []uint16 {
+	var text []uint16
+	for at := address; ; at += 2 {
+		var unit uint16
+		// default: RtlMoveMemory returns nothing and sets no error.
+		procRtlMoveMemory.Call(uintptr(unsafe.Pointer(&unit)), at, 2)
+		if unit == 0 {
+			return text
+		}
+		text = append(text, unit)
+	}
 }
 
 // fileURL is the file URL of path: a directory ends with a slash, as the drop of the other systems writes it, and a path of a share

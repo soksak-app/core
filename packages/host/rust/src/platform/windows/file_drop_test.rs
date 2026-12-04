@@ -298,3 +298,27 @@ fn the_file_drop_starts_ole_in_a_process_with_only_com() {
         String::from_utf8_lossy(&output.stderr)
     );
 }
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+#[test]
+fn a_drop_of_a_path_of_260_characters_or_more_delivers_the_path() {
+    use ::windows::Win32::UI::Shell::Common::ITEMIDLIST;
+    use ::windows::Win32::UI::Shell::{ILFree, SHParseDisplayName};
+    use ::windows::core::HSTRING;
+    start_ole();
+    let dropped = Dropped::new("long");
+    // A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
+    let long = dropped.root.join("d".repeat(200)).join("e".repeat(200));
+    std::fs::create_dir_all(&long).expect("the long test folder was not made");
+    assert!(long.as_os_str().len() > 260);
+    let name = HSTRING::from(long.as_os_str());
+    let mut item: *mut ITEMIDLIST = std::ptr::null_mut();
+    unsafe { SHParseDisplayName(&name, None, &mut item, 0, None) }
+        .expect("the shell did not parse the long path");
+    let data: IDataObject = unsafe { SHCreateDataObject(None, Some(&[item.cast_const()]), None) }
+        .expect("the test data object was not made");
+    unsafe { ILFree(Some(item.cast_const())) };
+    // The shell items of the data hold the path whatever its length.
+    assert_eq!(shell_item_paths(&data), Some(vec![long.clone()]));
+    assert_eq!(dropped_paths(&data), Some(vec![long]));
+}

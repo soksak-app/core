@@ -10,6 +10,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
+use std::ffi::c_void;
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 
@@ -17,7 +18,9 @@ use ::windows::Win32::Foundation::{
     DRAGDROP_E_NOTREGISTERED, HWND, LPARAM, LRESULT, POINT, POINTL, RECT, WPARAM,
 };
 use ::windows::Win32::Graphics::Gdi::ScreenToClient;
-use ::windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
+use ::windows::Win32::System::Com::{
+    CoTaskMemFree, DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL,
+};
 use ::windows::Win32::System::Ole::{
     CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl,
     OleInitialize, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
@@ -25,7 +28,8 @@ use ::windows::Win32::System::Ole::{
 use ::windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use ::windows::Win32::UI::HiDpi::GetDpiForWindow;
 use ::windows::Win32::UI::Shell::{
-    DefSubclassProc, DragQueryFileW, HDROP, RemoveWindowSubclass, SetWindowSubclass,
+    DefSubclassProc, DragQueryFileW, HDROP, IShellItemArray, RemoveWindowSubclass,
+    SHCreateShellItemArrayFromDataObject, SIGDN_FILESYSPATH, SetWindowSubclass,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{EnumChildWindows, WM_DESTROY};
 use ::windows::core::{BOOL, Interface, Ref, implement};
@@ -191,8 +195,16 @@ unsafe extern "system" fn destroyed(
     unsafe { DefSubclassProc(window, message, wparam, lparam) }
 }
 
-/// The file paths that data offers as `CF_HDROP`, or None when it offers none.
+/// The file paths that data offers, or None when it offers none or an item without a path of the file system. The shell offers the
+/// paths of the files that a person drags as `CF_HDROP`, whose names DragQueryFileW gives at the length that it reports; File Explorer
+/// builds no `CF_HDROP` when a path holds 260 characters or more, and then the paths are read from the shell items of the data, which
+/// have no such limit.
 pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
+    hdrop_paths(data).or_else(|| shell_item_paths(data))
+}
+
+/// The paths of the `CF_HDROP` of data, or None when data offers none.
+fn hdrop_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
     let format = FORMATETC {
         cfFormat: CF_HDROP.0,
         ptd: std::ptr::null_mut(),
@@ -211,6 +223,22 @@ pub(super) fn dropped_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
         paths.push(PathBuf::from(String::from_utf16_lossy(&name[..copied])));
     }
     unsafe { ReleaseStgMedium(&mut medium) };
+    (!paths.is_empty()).then_some(paths)
+}
+
+/// The paths of the file system of the shell items of data, or None when data offers no item or an item without such a path, as a
+/// virtual item of the shell, which no file URL names.
+fn shell_item_paths(data: &IDataObject) -> Option<Vec<PathBuf>> {
+    let items: IShellItemArray = unsafe { SHCreateShellItemArrayFromDataObject(data) }.ok()?;
+    let count = unsafe { items.GetCount() }.ok()?;
+    let mut paths = Vec::with_capacity(count as usize);
+    for index in 0..count {
+        let item = unsafe { items.GetItemAt(index) }.ok()?;
+        let name = unsafe { item.GetDisplayName(SIGDN_FILESYSPATH) }.ok()?;
+        let path = unsafe { name.to_string() };
+        unsafe { CoTaskMemFree(Some(name.0 as *const c_void)) };
+        paths.push(PathBuf::from(path.ok()?));
+    }
     (!paths.is_empty()).then_some(paths)
 }
 

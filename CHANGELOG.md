@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-90-2-43: On Windows the file drop of the Go and Rust hosts reads the paths from the shell items of a drag that offers no `CF_HDROP`, as File Explorer offers a path of 260 characters or more, so such a path is delivered.
 - F1798-90-2-39: On Windows the Go host registers the deep link scheme at each start, and a later start of the Wails or mygo application delivers its address to the running process before it opens the configuration directory and ends.
 - F1798-90-2-28: On Windows the Go and Rust hosts let the first row of the page cover the title bar at the height that the page sets, keep the caption buttons of the system that the desktop window manager draws, answer the hit test of the caption and the sizing border, and report the area of the buttons.
 - F1798-90-2-40: On Windows the Go and Rust hosts read the environment of the user for the sidecars from the block that a new logon of the user gets (`CreateEnvironmentBlock`) and start `sok setup environment` with it, because `cmd.exe` has no login form that prints the environment.

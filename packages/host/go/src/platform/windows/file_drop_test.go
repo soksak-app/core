@@ -265,3 +265,41 @@ func fileDropWithOnlyCOM(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+var (
+	procSHParseDisplayName = shell32.NewProc("SHParseDisplayName")
+	procILFree             = shell32.NewProc("ILFree")
+)
+
+// contract: platform.windows.file-drop.drop-delivers-file-urls
+func TestADropOfAPathOf260CharactersOrMoreDeliversThePath(t *testing.T) {
+	_ = testWindow(t)
+	startOLE(t)
+	// A folder of a name of 200 characters in a folder of another 200 holds a path longer than 260 characters.
+	long := filepath.Join(t.TempDir(), strings.Repeat("d", 200), strings.Repeat("e", 200))
+	if err := os.MkdirAll(long, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	name, err := sys.UTF16PtrFromString(long)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var item uintptr
+	if result, _, _ := procSHParseDisplayName.Call(uintptr(unsafe.Pointer(name)), 0, uintptr(unsafe.Pointer(&item)), 0, 0); failedResult(result) {
+		t.Fatal(resultError("SHParseDisplayName", result))
+	}
+	defer procILFree.Call(item)
+	var data uintptr
+	items := [1]uintptr{item}
+	if result, _, _ := procSHCreateDataObject.Call(0, 1, uintptr(unsafe.Pointer(&items[0])), 0, uintptr(unsafe.Pointer(&iidDataObject)), uintptr(unsafe.Pointer(&data))); failedResult(result) {
+		t.Fatal(resultError("SHCreateDataObject", result))
+	}
+	defer comCall(data, slotRelease)
+	// The shell items of the data hold the path whatever its length.
+	if got := shellItemPaths(data); !slices.Equal(got, []string{long}) {
+		t.Fatalf("shell item paths %q, want %q", got, long)
+	}
+	if got := droppedPaths(data); !slices.Equal(got, []string{long}) {
+		t.Fatalf("dropped paths %q, want %q", got, long)
+	}
+}

@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-43: Windows에서 Go와 Rust host의 file drop은 File Explorer가 260자 이상의 경로에 그러듯 `CF_HDROP`을 주지 않는 drag의 경로를 shell item에서 읽으므로, 그런 경로도 전달된다.
 - F1798-90-2-39: Windows에서 Go host가 시작마다 deep link scheme을 등록하고, Wails나 mygo application의 나중 시작은 구성 디렉터리를 열기 전에 주소를 실행 중인 process에 전달하고 끝난다.
 - F1798-90-2-28: Windows에서 Go와 Rust host는 page가 설정한 높이로 page의 첫 줄이 title bar를 덮게 하고, desktop window manager가 그리는 system caption button을 유지하며, caption과 sizing border의 hit test에 답하고, button의 영역을 알린다.
 - F1798-90-2-40: Windows에서 Go와 Rust host는 sidecar를 위한 사용자 환경을 사용자의 새 logon이 받는 block(`CreateEnvironmentBlock`)에서 읽고 그것으로 `sok setup environment`를 시작한다. `cmd.exe`에는 환경을 출력하는 login 형태가 없기 때문이다.
