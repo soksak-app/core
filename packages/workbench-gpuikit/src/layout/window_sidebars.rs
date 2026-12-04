@@ -43,14 +43,27 @@ fn spans(grid: &Grid) -> Vec<(String, [usize; 4])> {
     spans
 }
 
+/// One text that changes when the plane changes: the count of the cards, the lines of both axes and the size of the
+/// plane.
+fn plane_token(grid: &Grid) -> String {
+    format!(
+        "{}|{:?}|{:?}|{}x{}",
+        grid.cards().len(),
+        grid.lines(Axis::X),
+        grid.lines(Axis::Y),
+        grid.width(),
+        grid.height()
+    )
+}
+
 /// Arranges the window sidebars of `grid` by `order`: the sides in `sides` (those with a choice) whose switch is in
 /// `shown` hold a sidebar, inserted in the reverse of the order at the border line of the side, fixed, at its size in
 /// `records` or else at `initial`. A plane that does not hold a size takes the largest whole px size below it and from
 /// `least` up that an insertion at the border line holds, found in steps of 1 px. When the sides or the places of the
 /// sidebars differ from what the order gives, every window sidebar is withdrawn and the sidebars are arranged again.
-/// A `least` that is no positive number is refused. `records` keeps the size of every
-/// sidebar that stood or stands. Returns whether the plane changed; a side that no size holds is skipped and named in
-/// the refusal, after the other sides stand.
+/// A `least` that is no positive number is refused. `records` keeps the size of every sidebar that stood or stands.
+/// Returns whether the plane changed; a side that no size holds is skipped and named in the refusal, after the other
+/// sides stand, and an arrangement of the same sides on the plane state that such a refusal left changes nothing.
 pub fn arrange_window_sidebars(
     grid: &mut Grid,
     order: &[String],
@@ -85,11 +98,16 @@ pub fn arrange_window_sidebars(
             records.insert(card.id.clone(), json!({ member_of(&card.id): size }));
         }
     }
-    let wanted: Vec<&str> = order
+    let wanted: Vec<String> = order
         .iter()
-        .map(String::as_str)
-        .filter(|side| sides.iter().any(|s| s == side) && shown.iter().any(|s| s == side))
+        .filter(|side| sides.contains(side) && shown.contains(side))
+        .cloned()
         .collect();
+    // A dock that this plane state already refused is not attempted again, so a plane that holds no size for a
+    // sidebar keeps answering.
+    if grid.dock_refused.as_ref() == Some(&(plane_token(grid), wanted.clone())) {
+        return Ok(false);
+    }
     let mut trial = grid.clone();
     withdraw_all(&mut trial)?;
     let mut kept = records.clone();
@@ -99,6 +117,7 @@ pub fn arrange_window_sidebars(
     }
     *grid = trial;
     *records = kept;
+    grid.dock_refused = (!skipped.is_empty()).then(|| (plane_token(grid), wanted));
     if skipped.is_empty() {
         Ok(true)
     } else {
@@ -148,7 +167,7 @@ fn withdraw_all(grid: &mut Grid) -> Result<(), String> {
 /// Inserts the sidebars of `wanted` in the reverse of its order and returns the sides that no size holds.
 fn insert_all(
     grid: &mut Grid,
-    wanted: &[&str],
+    wanted: &[String],
     records: &mut Map<String, Value>,
     initial: f64,
     least: f64,

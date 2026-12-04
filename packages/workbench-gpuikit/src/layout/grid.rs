@@ -234,6 +234,9 @@ pub struct Grid {
     snap_at: f64,
     snap_merge: bool,
     frames_none: bool,
+    /// The plane state that a dock of the window sidebars left and the sides it arranged, when it refused a side, so
+    /// an arrangement of the same sides on the same plane state is not attempted again.
+    pub(super) dock_refused: Option<(String, Vec<String>)>,
 }
 
 impl Grid {
@@ -270,6 +273,7 @@ impl Grid {
             snap_at: option(options, "snapDistance", 7.0)?,
             snap_merge: true,
             frames_none: false,
+            dock_refused: None,
         };
         if let Some(mode) = options.get("snap").filter(|mode| !mode.is_null()) {
             grid.set_snap(mode)?;

@@ -61,10 +61,12 @@ for (const kase of arranges.cases) {
     const grid = new Soksak(structuredClone(kase.state), arranges.options);
     const records = structuredClone(kase.records);
     const minimum = kase.minimum ?? arranges.minimum;
-    check(() => windowSidebars.arrangeWindowSidebars(grid, kase.order, kase.sides, records, kase.initial, minimum,
-      (side) => kase.shown.includes(side)), kase, "arrange");
+    const arrange = () => windowSidebars.arrangeWindowSidebars(grid, kase.order, kase.sides, records, kase.initial, minimum,
+      (side) => kase.shown.includes(side));
+    check(arrange, kase, "arrange");
     // A refusal that leaves other sides standing gives the plane and the records after it.
     if (Object.hasOwn(kase, "throws") && !Object.hasOwn(kase, "cards")) return;
+    if (Object.hasOwn(kase, "again")) assert.equal(arrange(), kase.again, "the second arrangement");
     const cards = grid.cards.map(({ id, c0, c1, r0, r1, fixed }) => ({ id, c0, c1, r0, r1, fixed })).sort((a, b) => (a.id < b.id ? -1 : 1));
     assert.deepEqual(cards, kase.cards, "cards");
     assert.deepEqual(records, kase.keeps, "records");

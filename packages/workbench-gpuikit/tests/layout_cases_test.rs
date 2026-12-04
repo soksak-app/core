@@ -151,7 +151,7 @@ const FILES: &[(&str, &[List], &[&str], Runner)] = &[
             name: "cases",
             fields: &[
                 "state", "order", "sides", "shown", "records", "initial", "minimum", "returns",
-                "cards", "keeps", "throws",
+                "cards", "keeps", "throws", "again",
             ],
         }],
         &["options", "minimum"],
@@ -783,24 +783,33 @@ fn run_window_sidebars(file: &CaseFile, case: &Case) -> Result<(), String> {
         .get("initial")
         .and_then(Value::as_f64)
         .unwrap_or(f64::NAN);
-    let result = window_sidebars::arrange_window_sidebars(
-        &mut grid,
-        &names(fields.get("order")),
-        &names(fields.get("sides")),
-        &names(fields.get("shown")),
-        &mut records,
-        initial,
-        fields
-            .get("minimum")
-            .or_else(|| file.shared.get("minimum"))
-            .and_then(Value::as_f64)
-            .ok_or("the case has no number minimum")?,
-    );
-    let changed = result.map(|changed| Some(json!(changed)));
+    let minimum = fields
+        .get("minimum")
+        .or_else(|| file.shared.get("minimum"))
+        .and_then(Value::as_f64)
+        .ok_or("the case has no number minimum")?;
+    let arrange = |grid: &mut Grid, records: &mut Map<String, Value>| {
+        window_sidebars::arrange_window_sidebars(
+            grid,
+            &names(fields.get("order")),
+            &names(fields.get("sides")),
+            &names(fields.get("shown")),
+            records,
+            initial,
+            minimum,
+        )
+    };
+    let changed = arrange(&mut grid, &mut records).map(|changed| Some(json!(changed)));
     expect("the arrangement", fields, changed)?;
     // A refusal that leaves the other sides standing gives the plane and the records after it.
     if fields.contains_key("throws") && !fields.contains_key("cards") {
         return Ok(());
+    }
+    if let Some(again) = fields.get("again") {
+        let mut want = Map::new();
+        want.insert("returns".into(), again.clone());
+        let changed = arrange(&mut grid, &mut records).map(|changed| Some(json!(changed)));
+        expect("the second arrangement", &want, changed)?;
     }
     let mut cards: Vec<Value> = grid
         .cards()
