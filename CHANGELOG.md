@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-165: The Linux hosts collect the JavaScript garbage of a web view.
+- F1798-166: The Linux document regions draw the viewport marker and the covered drawing.
+- F1798-192: The Linux library writes the key records of the injected keys.
+- F1798-193: The specification states the answer of a press that was not sent.
 - F1798-169: A display run removes its own folder and keeps the logs of a failed run.
 - F1798-175: The Go tests read the title bar of the test platform.
 - F1798-177: The Go tests take refusals from the test platform.

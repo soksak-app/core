@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-165: Linux host는 web view의 JavaScript garbage를 수집한다.
+- F1798-166: Linux document region은 viewport marker와 covered drawing을 그린다.
+- F1798-192: Linux library는 주입된 key의 key record를 쓴다.
+- F1798-193: specification은 보내지 않은 press의 답을 명시한다.
 - F1798-169: display run은 자기 폴더를 지우고 실패한 run의 log를 남긴다.
 - F1798-175: Go test는 test platform의 title bar를 읽는다.
 - F1798-177: Go test는 test platform에서 거부를 가져온다.
