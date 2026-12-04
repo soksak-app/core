@@ -98,7 +98,7 @@ impl Platform for Windows {
         ui_thread::enqueue_ui(work)
     }
     fn window_handle(&self, window: &Window) -> Result<Handle, String> {
-        unsupported::window_handle(window)
+        window::handle(window)
     }
     #[cfg(feature = "diagnostics")]
     fn window_color_space(&self, window: Handle) -> Result<Value, String> {
@@ -476,7 +476,7 @@ impl Platform for Windows {
         unsupported::close_document(document)
     }
     fn view_id(&self, view: &PlatformWebview) -> Result<Handle, String> {
-        unsupported::view_id(view)
+        webview::id(view)
     }
 
     fn create_image(

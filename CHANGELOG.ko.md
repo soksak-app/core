@@ -24,6 +24,7 @@
 - F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
 - F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
 - F1798-90-6-1: Windows에서 Go와 Rust host가 현재 사용자만 열 수 있는 named pipe `\\.\pipe\soksak-<application>-<pid>`에서 listen하고, client의 process와 process의 parent와 시작 시각을 읽는다. Go host는 pipe가 가진 것을 기다리지 않고 읽기도 한다.
+- F1798-90-2-24: Windows에서 Rust host가 창의 handle을 framework가 주는 HWND로, web view의 identity를 그 WebView2 controller로 읽는다.
 - F1798-90-2-31: Windows에서 main thread가 넣는 첫 UI task가 Rust host의 task window를 시작하므로, endpoint 시작이 첫 web view 전에 넣는 task가 실행된다.
 - F1798-90-3-1: Tauri application이 Linux처럼 Windows에서 스스로 활성화하지 않고 launch한다. 다른 application을 무시하는 활성화는 Windows를 이름하는 오류로 거부한다.
 - F1798-90-1-3: Windows에서 GPUI adapter는 web view를 GPUI 창의 WebView2 child로 만들고, 이 child는 GPUI 그림 위에 놓인다. 각 web view는 host의 scheme을 갖고, child web view는 main web view의 environment를 가지며, native handle은 core, controller, controller의 container window이고, 창 크기를 따르는 web view는 매 resize 뒤 client 영역 위에 놓인다.
