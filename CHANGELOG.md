@@ -4,6 +4,10 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-197: `make check-unsupported-items` runs the unimplemented operation audit.
+- F1798-204: The unimplemented operation audit states that it reads the test support.
+- F1798-181: The Linux active application counts the focused GPUI window.
+- F1798-191: One activation of the gpuikit host on Linux writes one record.
 - F1798-198: The window observation test keeps its foreign window open until the end of its case.
 - F1798-199: The Rust thread sample tests sample one at a time.
 - F1798-168: The Go process lock failure names the path and the reason on every system.

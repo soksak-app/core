@@ -4,6 +4,10 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-197: `make check-unsupported-items`가 미구현 operation audit를 돌린다.
+- F1798-204: 미구현 operation audit는 test support를 읽는다고 명시한다.
+- F1798-181: Linux active application은 focus를 가진 GPUI window를 센다.
+- F1798-191: Linux gpuikit host의 activation 하나는 record 하나를 쓴다.
 - F1798-198: window observation test는 case 끝까지 foreign window를 연다.
 - F1798-199: Rust thread sample test는 한 번에 하나씩 sample한다.
 - F1798-168: Go process lock 실패는 모든 system에서 path와 reason을 밝힌다.
