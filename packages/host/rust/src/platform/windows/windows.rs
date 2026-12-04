@@ -627,16 +627,18 @@ impl Platform for Windows {
         ticket: u64,
         ready: Box<dyn Fn(bool)>,
     ) -> Result<(), String> {
-        unsupported::begin_layout(window, ticket, ready)
+        layout::begin_layout(window, ticket, ready)
     }
     fn commit_layout(&self, window: Handle, ticket: u64) -> Result<bool, String> {
-        unsupported::commit_layout(window, ticket)
+        Ok(layout::commit_layout(window, ticket))
     }
     fn cancel_layout(&self, window: Handle) -> Result<(), String> {
-        unsupported::cancel_layout(window)
+        layout::cancel_layout(window);
+        Ok(())
     }
     fn cancel_layout_ticket(&self, window: Handle, ticket: u64) -> Result<(), String> {
-        unsupported::cancel_layout_ticket(window, ticket)
+        layout::cancel_layout_ticket(window, ticket);
+        Ok(())
     }
     fn join_view(
         &self,
@@ -646,17 +648,18 @@ impl Platform for Windows {
         presented: Box<dyn FnOnce() + Send>,
         ended: Box<dyn FnOnce(&str) + Send>,
     ) -> Result<Option<crate::platform::ViewAbandon>, String> {
-        unsupported::join_view(window, ticket, view, presented, ended)
+        layout::join_view(window, ticket, view, presented, ended)
     }
     fn observe_layout(
         &self,
-        _started: Box<dyn Fn(Handle) + Send + Sync>,
-        _ended: Box<dyn Fn(Handle) + Send + Sync>,
+        started: Box<dyn Fn(Handle) + Send + Sync>,
+        ended: Box<dyn Fn(Handle) + Send + Sync>,
     ) -> Result<(), String> {
-        unsupported::observe_layout()
+        layout::observe_layout(started, ended);
+        Ok(())
     }
-    fn watch_layout_ends(&self, _ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
-        layout::watch_layout_ends()
+    fn watch_layout_ends(&self, ended: Box<dyn Fn(Handle) + Send + Sync>) -> Result<(), String> {
+        layout::watch_layout_ends(ended)
     }
     fn start_page_titlebar(
         &self,
@@ -860,15 +863,16 @@ impl Platform for Windows {
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_start(&self) -> Result<(), String> {
-        unsupported::layout_trace_start()
+        layout::layout_trace_start();
+        Ok(())
     }
     #[cfg(feature = "diagnostics")]
     fn layout_trace_stop(&self) -> Result<Vec<crate::platform::LayoutRecord>, String> {
-        unsupported::layout_trace_stop()
+        Ok(layout::layout_trace_stop())
     }
     #[cfg(feature = "diagnostics")]
     fn settle_state(&self) -> Result<String, String> {
-        unsupported::settle_state()
+        Ok(layout::settle_state())
     }
     #[cfg(feature = "diagnostics")]
     fn input_reference(

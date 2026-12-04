@@ -72,8 +72,10 @@ pub(super) fn watch(window: HWND, core: &ICoreWebView2) -> Result<(), String> {
     Ok(())
 }
 
-/// Records the drawing notice of ticket of the main page of window and starts the presentation waits of the ticket that wait for it.
+/// Records the drawing notice of ticket of the main page of window, marks the open layout transaction of ticket (layout.rs) and
+/// starts the presentation waits of the ticket that wait for it.
 pub(super) fn notice_drawn(window: Handle, ticket: u64) {
+    super::layout::drawn_noticed(window, ticket);
     let Ok(view) = super::webview::view_of(window) else {
         return crate::application_log::log_error(
             "drawing presentation",
@@ -91,6 +93,12 @@ pub(super) fn notice_drawn(window: Handle, ticket: u64) {
             view.notices.drawn.borrow_mut().insert(ticket);
         }
     }
+}
+
+/// Whether the drawing notice of ticket of the page of window arrived before a wait asked for it; false for a window without a web
+/// view, which receives no notice.
+pub(super) fn noticed(window: Handle, ticket: u64) -> bool {
+    super::webview::view_of(window).is_ok_and(|view| view.notices.drawn.borrow().contains(&ticket))
 }
 
 /// Calls done after the presentation that follows the drawing notice of ticket of the main page of window, at once when the notice

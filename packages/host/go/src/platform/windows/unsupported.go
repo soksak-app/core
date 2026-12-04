@@ -337,27 +337,6 @@ func (implementation) AlignRect(platform.Window, platform.Rect) (platform.Rect, 
 	return platform.Rect{}, 0, unsupported("pixel alignment")
 }
 
-func (implementation) BeginLayout(platform.Window, uint64, func(bool)) error {
-	return unsupported("surface layout")
-}
-
-func (implementation) CommitLayout(platform.Window, uint64) bool {
-	unreachable("surface layout commit")
-	return false
-}
-
-func (implementation) CancelLayout(platform.Window) error {
-	return unsupported("surface layout cancel")
-}
-
-func (implementation) CancelLayoutTicket(platform.Window, uint64) error {
-	return unsupported("surface layout ticket cancel")
-}
-
-func (implementation) JoinView(platform.Window, uint64, unsafe.Pointer, func(), func(string)) (func() error, bool, error) {
-	return nil, false, unsupported("view presentation wait")
-}
-
 func (implementation) AfterViewPresentation(unsafe.Pointer, func()) bool {
 	return false
 }

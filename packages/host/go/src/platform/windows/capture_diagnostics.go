@@ -3,6 +3,7 @@
 package windows
 
 import (
+	"encoding/json"
 	"fmt"
 	"unsafe"
 
@@ -99,16 +100,59 @@ func (implementation) CaptureLongestGap() float64 {
 // MonotonicNanos.
 func (implementation) CaptureClock() float64 { return float64(captureNow()) / 1e6 }
 
-func (implementation) LayoutTraceStart() {}
-
-func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
-	return nil, unsupported("layout trace")
+// LayoutTraceStart starts to record the times of the layout transactions (layout.go), in place of a running record.
+func (implementation) LayoutTraceStart() {
+	layouts.Lock()
+	layouts.trace, layouts.tracing = nil, true
+	layouts.Unlock()
 }
 
-func (implementation) LayoutTraceRequested() func() { return func() {} }
+// LayoutTraceStop stops the record and returns the record of each transaction; a stop without a running trace has recorded no
+// transaction, as on the other systems.
+func (implementation) LayoutTraceStop() ([]platform.LayoutRecord, error) {
+	layouts.Lock()
+	defer layouts.Unlock()
+	records := layouts.trace
+	layouts.trace, layouts.tracing = nil, false
+	return records, nil
+}
 
-// SettleState answers the refusal as its text: Windows keeps no layout transactions here.
-func (implementation) SettleState() string { return "not implemented on windows" }
+// LayoutTraceRequested records the request of the presentation of the preparation that started last and returns the function that
+// records its presentation.
+func (implementation) LayoutTraceRequested() func() {
+	ticket := traceLayoutRequested()
+	return func() { traceLayoutPresented(ticket) }
+}
+
+// SettleState is the settle state of the layout transactions as JSON (docs/spec/endpoint.md): Windows holds no change of the screen
+// for all windows, each open transaction with its window, its preparation and its waiting preparations, and no settled wait, because
+// the platform has none yet (F1798-90-8-10).
+func (implementation) SettleState() string {
+	type openLayout struct {
+		Window     uintptr `json:"window"`
+		Ticket     uint64  `json:"ticket"`
+		Committing bool    `json:"committing"`
+		Joins      int     `json:"joins"`
+		Unresolved int     `json:"unresolved"`
+		Waiting    int     `json:"waiting"`
+	}
+	state := struct {
+		HoldOpen bool         `json:"holdOpen"`
+		Layouts  []openLayout `json:"layouts"`
+		Waits    []struct{}   `json:"waits"`
+	}{Layouts: []openLayout{}, Waits: []struct{}{}}
+	layouts.Lock()
+	for window, layout := range layouts.open {
+		state.Layouts = append(state.Layouts, openLayout{Window: window, Ticket: layout.preparation, Waiting: len(layout.waiting)})
+	}
+	layouts.Unlock()
+	text, err := json.Marshal(state)
+	if err != nil {
+		// The state holds only numbers and booleans, which always encode.
+		panic(fmt.Errorf("surface settle state: %w", err))
+	}
+	return string(text)
+}
 
 // DeliveredNotifications gives done the notifications that the notification center still shows, on the UI thread after this call
 // (notifications.go). A failure is answered as its text, which is no list, so the request fails and names it.

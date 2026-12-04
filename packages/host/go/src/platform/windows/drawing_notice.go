@@ -61,8 +61,10 @@ func (v *nativeWebview) watchMessages() error {
 	return nil
 }
 
-// noticeDrawn records the drawing notice of ticket and starts the presentation waits of the ticket that wait for it.
+// noticeDrawn records the drawing notice of ticket, marks the open layout transaction of ticket (layout.go) and starts the presentation
+// waits of the ticket that wait for it.
 func (v *nativeWebview) noticeDrawn(ticket uint64) {
+	layoutDrawnNoticed(v.window, ticket)
 	webviewsMu.Lock()
 	waiting := v.drawnWaits[ticket]
 	delete(v.drawnWaits, ticket)

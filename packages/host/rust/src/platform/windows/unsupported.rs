@@ -259,41 +259,6 @@ pub fn close_document(_document: Handle) -> Result<(), String> {
     missing("document removal")
 }
 
-pub fn begin_layout(
-    _window: Handle,
-    _ticket: u64,
-    _ready: Box<dyn Fn(bool)>,
-) -> Result<(), String> {
-    missing("surface layout")
-}
-
-pub fn commit_layout(_window: Handle, _ticket: u64) -> Result<bool, String> {
-    missing("surface layout commit")
-}
-
-pub fn cancel_layout(_window: Handle) -> Result<(), String> {
-    missing("surface layout cancel")
-}
-
-pub fn cancel_layout_ticket(_window: Handle, _ticket: u64) -> Result<(), String> {
-    missing("surface layout ticket cancel")
-}
-
-pub fn join_view(
-    _window: Handle,
-    _ticket: u64,
-    _view: Handle,
-    _presented: Box<dyn FnOnce() + Send>,
-    _ended: Box<dyn FnOnce(&str) + Send>,
-) -> Result<Option<crate::platform::ViewAbandon>, String> {
-    missing("view presentation wait")
-}
-
-pub fn observe_layout() -> Result<(), String> {
-    missing("layout observer")
-}
-
-/// A platform without layout transactions has no end of one to tell.
 pub fn after_refresh(
     _window: Handle,
     _done: Box<dyn Fn(Result<f64, String>)>,
@@ -351,21 +316,6 @@ pub fn window_objects_when(
     _done: Box<dyn FnOnce(super::super::WindowObjects, bool) + Send>,
 ) -> Result<super::super::WaitEnd, String> {
     missing("window object counts")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn layout_trace_start() -> Result<(), String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn layout_trace_stop() -> Result<Vec<crate::platform::LayoutRecord>, String> {
-    missing("surface layout trace")
-}
-
-#[cfg(feature = "diagnostics")]
-pub fn settle_state() -> Result<String, String> {
-    missing("surface settle state")
 }
 
 pub fn os_version() -> Result<String, String> {

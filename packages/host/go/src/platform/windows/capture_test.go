@@ -6,14 +6,18 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
 	"image/png"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -372,5 +376,76 @@ func TestAStillOfAWindowThatLeftTheScreenAnswersTheEndOfItsRequest(t *testing.T)
 	}
 	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("the ended still left a file: %v", err)
+	}
+}
+
+// contract: platform.windows.layout.settle-state-lists-the-open-transactions
+func TestTheSettleStateListsTheOpenTransactions(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	answers := &layoutAnswers{}
+	beginLayout(t, window, 4, answers)
+	layoutDrawnNoticed(window, 4)
+	beginLayout(t, window, 5, answers)
+	var state struct {
+		HoldOpen bool             `json:"holdOpen"`
+		Layouts  []map[string]any `json:"layouts"`
+		Waits    []any            `json:"waits"`
+	}
+	if err := json.Unmarshal([]byte((implementation{}).SettleState()), &state); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"window": float64(window), "ticket": float64(4), "committing": false, "joins": float64(0),
+		"unresolved": float64(0), "waiting": float64(1)}
+	var found bool
+	for _, layout := range state.Layouts {
+		if layout["window"] == float64(window) {
+			found = reflect.DeepEqual(layout, want)
+			if !found {
+				t.Fatalf("the transaction of the window is %v, want %v", layout, want)
+			}
+		}
+	}
+	if state.HoldOpen || state.Waits == nil || len(state.Waits) != 0 || !found {
+		t.Fatalf("settle state %+v, want no hold, no settled wait and the transaction of the window", state)
+	}
+	if err := (implementation{}).CancelLayout(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains((implementation{}).SettleState(), fmt.Sprintf(`"window":%d,`, window)) {
+		t.Fatal("the settle state keeps a cancelled transaction")
+	}
+}
+
+// contract: platform.windows.layout.trace-records-begin-and-commit
+func TestTheTraceRecordsTheBeginAndTheEndOfEachTransaction(t *testing.T) {
+	holdDesktop(t)
+	window := testWindow(t)
+	answers := &layoutAnswers{}
+	(implementation{}).LayoutTraceStart()
+	beginLayout(t, window, 1, answers)
+	if !commitLayout(window, 1) {
+		t.Fatal("the open preparation did not commit")
+	}
+	beginLayout(t, window, 2, answers)
+	if err := (implementation{}).CancelLayout(platform.Window(window)); err != nil {
+		t.Fatal(err)
+	}
+	records, err := (implementation{}).LayoutTraceStop()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 2 || records[0].Ticket != 1 || records[0].CommitPath != "present" || records[1].Ticket != 2 ||
+		records[1].CommitPath != "cancel" {
+		t.Fatalf("records %+v, want ticket 1 presented and ticket 2 cancelled", records)
+	}
+	for _, record := range records {
+		if !(record.Begun <= record.Committed) || record.OpenAtCommit != 0 || !math.IsNaN(record.Flushed) ||
+			!math.IsNaN(record.Displayed) || !math.IsNaN(record.Refreshed) {
+			t.Fatalf("record %+v, want a begin before the commit, nothing open and no paint", record)
+		}
+	}
+	if again, err := (implementation{}).LayoutTraceStop(); err != nil || len(again) != 0 {
+		t.Fatalf("a stopped trace answered %v %v", again, err)
 	}
 }

@@ -142,11 +142,3 @@ func TestTheCursorAndTheSheetObservationsNeverChange(t *testing.T) {
 		t.Fatalf("error %v, want that the window is gone", err)
 	}
 }
-
-// contract: platform.windows.layout.observer-without-transactions
-func TestTheLayoutEndsAreWatchedWithoutTransactions(t *testing.T) {
-	holdDesktop(t)
-	if err := (implementation{}).WatchLayoutEnds(func(platform.Window) { t.Error("a layout transaction ended on Windows") }); err != nil {
-		t.Fatal(err)
-	}
-}

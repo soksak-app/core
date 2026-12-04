@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-8-2-1: Windows에서 Go와 Rust host는 다른 system의 규칙대로 각 창의 layout transaction을 유지한다. preparation은 그것을 열거나 늘리고, 열린 preparation의 drawing notice 뒤에는 기다렸다가 끝 다음에 창의 message queue의 다음 turn에 시작한다. commit, 창이나 ticket의 cancel, 창의 파괴가 그것을 끝내고, 끝은 watch하는 쪽에 전달되며, trace와 settle state가 그것을 알린다. 그래서 page 시작의 cancel이 성공하고, Tauri application의 start document는 더 이상 500으로 답해지지 않는다. Windows에는 아직 document view가 없으므로 열린 transaction에 대한 view join은 계속 거절된다.
 - F1798-90-2-54: Rust host와 Go host의 grant test가 설정의 폴더를 JSON string으로 `settings.json`에 적으므로 Windows 경로도 유효한 JSON이 된다.
 - F1798-90-2-53: Rust host와 Go host가 parent가 없는 것으로 파일 시스템의 root를 판정해 그 sidecar grant를 거부한다. 그래서 Windows에서 문자로 이름한 각 volume(`D:\`), UNC share(`\\server\share\`), GUID로 이름한 volume의 root가 macOS와 Linux의 `/`처럼 거부된다.
 - F1798-90-9-17: 창을 보이거나, foreground나 focus를 옮기거나, input을 보내거나, 창을 capture하는 Go와 Rust host의 Windows platform test는 desktop lock 하나(session mutex `Local\soksak-windows-desktop-tests`)를 잡아 한 process 안에서도 두 host의 test process 사이에서도 하나씩 돈다. key의 경로가 다른 window test가 옮긴 foreground window를 따르기 때문이다. 녹화와 activity test의 mutex는 이 lock으로 바뀐다.
