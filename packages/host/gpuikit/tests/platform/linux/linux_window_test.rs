@@ -232,7 +232,9 @@ fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(
         let window: gtk::Window = unsafe {
             gtk::glib::translate::from_glib_none(host_window as *mut gtk::ffi::GtkWindow)
         };
-        let gdk_window = window.window().ok_or("the GtkWindow of the container has no GdkWindow")?;
+        let gdk_window = window
+            .window()
+            .ok_or("the GtkWindow of the container has no GdkWindow")?;
         let gdk_pointer: *mut gtk::gdk::ffi::GdkWindow = gdk_window.to_glib_none().0;
         let mut owner: gtk::glib::ffi::gpointer = std::ptr::null_mut();
         // SAFETY: gdk_window_get_user_data writes one pointer into owner for a live GdkWindow.
@@ -254,7 +256,9 @@ fn the_gtk_window_of_the_container_takes_the_focus_of_its_x_window() -> Result<(
             gtk::gdk::ffi::gdk_event_free(event);
         }
         if !window.is_active() {
-            return Err("the focus change of the X window did not make its GtkWindow active".to_string());
+            return Err(
+                "the focus change of the X window did not make its GtkWindow active".to_string(),
+            );
         }
         Ok(())
     })
