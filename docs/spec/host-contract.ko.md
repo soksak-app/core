@@ -675,6 +675,7 @@ fn invalid_json_closes_connection() {
 | `platform.windows.show.only-foreground-shows-with-activation` | 창은 이 application이 foreground를 가진 동안에만 활성화하며 보이고, 그 밖에는 활성화하지 않고 보인다. | all |
 | `platform.windows.show.position-change-keeps-the-front` | foreground 밖에서 창을 보이는 위치 변경에는 활성화 안 함과 z-order 유지를 더해 앞 창이 앞에 남는다. foreground 안의 show와 아무것도 보이지 않는 변경은 요청한 그대로 둔다. | tauriv2 only: tao는 host가 고쳐 쓰는 위치 변경으로 창을 보이고, Go host들은 host의 show로 창을 보인다 |
 | `platform.windows.page-process.failure-kind-decides-the-page` | WebView2의 browser process나 render process가 끝나면 page가 끝나고, 다른 종류의 process 실패는 page를 유지한다. | all |
+| `platform.windows.clock.monotonic-reads-unbiased-interrupt-time` | Windows에서 기록의 monotonic 시계는 `QueryUnbiasedInterruptTimePrecise`를 나노초로 읽는다. 0이 아니고, 뒤로 가지 않으며, 20ms sleep에 15ms 이상 1초 미만으로 늘어난다. | all |
 | `log.application.start-replaces-standard-error` | 애플리케이션 로그를 시작하면 실행의 첫 줄을 쓰고 그 파일을 프로세스와 그 프로세스가 시작하는 자식의 표준 오류로 만든다. | all |
 | `logging.clone-events` | clone은 `host.clone.start` event, 출력 줄마다 `host.clone.line` event, 상태와 target을 적은 `host.clone.end` event를 기록하며, 어떤 event도 주소를 저장하지 않는다. | all |
 | `logging.clone-events-default-policy` | diagnostic build의 기본 정책은 clone의 start, line, end event를 저장하며, event class table은 이것들을 lifecycle로 선언한다. | all |

@@ -23,6 +23,7 @@
 - F1798-84: Linux에서 surface host의 끝은 그것이 가진 view와 document region을 닫으므로, 열린 document의 기록이 끝난 web view를 가리키지 않는다.
 - F1798-83: Linux에서 keyboard를 가진 view나 document region의 close는 keyboard를 그 surface에 준다.
 - F1798-86: Linux에서 web view에 도착하지 않은 press나 release는 그 이유를 application log에 쓴다.
+- F1798-90-2-1: Go와 Rust host는 Windows에서 기록의 monotonic 시계를 `QueryUnbiasedInterruptTimePrecise`에서 읽는다.
 - F1798-11-9: check script, 그 test, 창 검사는 module 옆의 경로를 `fileURLToPath`로 얻으므로 Windows에서 저장소를 찾는다. 창 검사 source 감사는 그곳에서 파일을 forward slash로 이름한다.
 - F1798-111: gpuikit container window의 Linux focus test가 Rust format 검사를 통과한다.
 - F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
