@@ -779,8 +779,8 @@ fn wait_and_collect(
             None => (
                 None,
                 current()
-                    .ok()
-                    .and_then(|platform| platform.exit_signal(status))
+                    .map_err(|error| format!("program {}: {error}", declaration.program))?
+                    .exit_signal(status)
                     .map(signal_name),
             ),
         },

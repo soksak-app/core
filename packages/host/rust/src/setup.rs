@@ -650,9 +650,11 @@ fn exit_reason(status: &std::io::Result<ExitStatus>) -> String {
     match status {
         Ok(status) => match (
             status.code(),
-            crate::platform::current()
-                .ok()
-                .and_then(|platform| platform.exit_signal(*status)),
+            match crate::platform::current() {
+                Ok(platform) => platform.exit_signal(*status),
+                // The reason names the platform error when no platform reads the signal.
+                Err(error) => return error,
+            },
         ) {
             (_, Some(signal)) => format!("signal {signal}"),
             (Some(code), None) => format!("exit status {code}"),
