@@ -11,6 +11,7 @@ require (
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
+	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
@@ -40,8 +41,10 @@ require (
 // a frame that an open transaction of the application keeps from a drawable
 // to draw it after the commit, declares the cursor of its content as a
 // cursor rect so that a cursor that a page sets later yields to it, and
-// gives each element of its element tree its text content.
-replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.32
+// gives each element of its element tree its text content; on Windows it lets
+// the application decide the show of a window and holds the native view of a
+// window, which the host needs to show and to place its views.
+replace github.com/egoist/mygo => github.com/min-0-max/mygo v0.7.4-244-g4abb83d-soksak.33
 
 replace github.com/soksak-app/core/packages/host/go => ../../packages/host/go
 
