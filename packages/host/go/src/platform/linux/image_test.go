@@ -8,29 +8,43 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
 )
 
-// Linux has no lease mode, so a region with a receiver of released frames is refused before the library, and a region that the
-// library refuses is an error of the host and not a nil handle.
-func TestARegionInTheLeaseModeAndARefusedRegionAreErrors(t *testing.T) {
-	saved := imageCreate
-	t.Cleanup(func() { imageCreate = saved })
-	called := false
-	imageCreate = func(unsafe.Pointer, string, uintptr, uintptr) unsafe.Pointer {
-		called = true
-		return nil
+// A region in the lease mode gives the library the receiver of its released frames, which receives each frame that the library
+// releases until the region closes, and a region that the library refuses is an error of the host and not a nil handle.
+func TestARegionInTheLeaseModeReceivesItsReleasedFramesAndARefusedRegionIsAnError(t *testing.T) {
+	savedCreate, savedClose := imageCreate, mainSpRegionClose
+	t.Cleanup(func() { imageCreate, mainSpRegionClose = savedCreate, savedClose })
+	region := unsafe.Pointer(new(byte))
+	var lease uintptr
+	imageCreate = func(_ unsafe.Pointer, _ string, _, given uintptr) unsafe.Pointer {
+		lease = given
+		return region
 	}
-	surface := unsafe.Pointer(new(byte))
-	_, err := (implementation{}).CreateImage(surface, "leased", func(string) {}, func(uint64, uint64, int) {})
-	if err == nil || !strings.Contains(err.Error(), "lease") || called {
-		t.Fatalf("a region in the lease mode answered %v and reached the library %t, want the lease refusal before it", err, called)
+	var released [][3]uint64
+	image, err := (implementation{}).CreateImage(unsafe.Pointer(new(byte)), "leased", func(string) {},
+		func(generation, raster uint64, sequence int) {
+			released = append(released, [3]uint64{generation, raster, uint64(sequence)})
+		})
+	if err != nil || lease == 0 {
+		t.Fatalf("a region in the lease mode answered %v and gave the library the lease %d, want a region with a lease", err, lease)
 	}
-	if image, err := (implementation{}).CreateImage(surface, "screen", func(string) {}, nil); err == nil {
+	// The library releases the presented frame in the close, before the close returns.
+	mainSpRegionClose = func(unsafe.Pointer) { imageReleased(lease, 4, 5, 6) }
+	imageReleased(lease, 4, 5, 3)
+	(implementation{}).CloseImage(image)
+	if len(released) != 2 || released[0] != [3]uint64{4, 5, 3} || released[1] != [3]uint64{4, 5, 6} {
+		t.Fatalf("the receiver of the lease got %v, want the frames 3 and 6 of the generation 4 and the raster 5", released)
+	}
+	if _, open := leases[image]; open {
+		t.Fatal("the closed region keeps the receiver of its lease")
+	}
+	imageCreate = func(unsafe.Pointer, string, uintptr, uintptr) unsafe.Pointer { return nil }
+	if image, err := (implementation{}).CreateImage(unsafe.Pointer(new(byte)), "screen", func(string) {}, nil); err == nil {
 		t.Fatalf("a refused region answered %p without an error", image)
 	}
 }

@@ -4,11 +4,12 @@ package linux
 
 // The image regions of the surface hosts through the image functions of the native library (host_api_image.h). Each function
 // runs its native call on the main thread through hostRunOnMain, and the library gives the events of a region to the host
-// callback image_changed with the context that imageCreate took (callback_handlers.go).
+// callback image_changed with the context that imageCreate took, and each frame that a region in the lease mode stops holding to
+// the host callback image_released with the lease that imageCreate took (callback_handlers.go).
 //
 // The token of a frame on Linux is the descriptor of a sealed memfd, which the token id of a presentation holds and the caller
-// keeps; a memfd token has no nonce (docs/spec/native-surfaces.md#image-frames-on-linux). Linux has no lease mode, so a region
-// with a receiver of released frames is refused.
+// keeps; a memfd token has no nonce. A region in the lease mode holds the file of its presented frame itself
+// (docs/spec/native-surfaces.md#image-frames-on-linux).
 
 import (
 	"errors"
@@ -52,8 +53,10 @@ func init() {
 // ImageTokenKind is the token kind of the images of Linux: a sealed memfd whose descriptor comes with the line of the envelope.
 func (implementation) ImageTokenKind() string { return "memfd" }
 
-// images are the event receiver handles of each open region. They are read and changed only in main-thread steps.
+// images are the event receiver handles of each open region, and leases the receivers of the released frames of each region in
+// the lease mode. They are read and changed only in main-thread steps.
 var images = map[unsafe.Pointer]handles.Handle{}
+var leases = map[unsafe.Pointer]handles.Handle{}
 
 // imageChanged is the callback image_changed: it gives the event of a region to its receiver.
 func imageChanged(context uintptr, json *byte) {
@@ -61,22 +64,37 @@ func imageChanged(context uintptr, json *byte) {
 	changed(goString(json))
 }
 
-// CreateImage creates a hidden region named name in the surface host surface.
+// imageReleased is the callback image_released: it gives a frame that a region in the lease mode stops holding to the receiver of
+// its lease.
+func imageReleased(context uintptr, generation, raster uint64, sequence int32) {
+	released := handles.Handle(context).Value().(func(uint64, uint64, int))
+	released(generation, raster, int(sequence))
+}
+
+// CreateImage creates a hidden region named name in the surface host surface; a receiver of released frames puts it in the lease
+// mode.
 func (implementation) CreateImage(surface unsafe.Pointer, name string, changed func(event string),
 	released func(generation, raster uint64, sequence int)) (unsafe.Pointer, error) {
-	if released != nil {
-		return nil, errors.New("image lease mode is not implemented on linux")
-	}
 	if err := withoutNul("image region: the name", name); err != nil {
 		return nil, err
 	}
 	receiver := handles.NewHandle(changed)
-	image := imageCreate(surface, name, uintptr(receiver), 0)
+	var lease handles.Handle
+	if released != nil {
+		lease = handles.NewHandle(released)
+	}
+	image := imageCreate(surface, name, uintptr(receiver), uintptr(lease))
 	if image == nil {
 		receiver.Delete()
+		if lease != 0 {
+			lease.Delete()
+		}
 		return nil, errors.New("cannot create an image region in this surface")
 	}
 	images[image] = receiver
+	if lease != 0 {
+		leases[image] = lease
+	}
 	return image, nil
 }
 
@@ -94,8 +112,8 @@ func (implementation) SurfacePlacedImage(image unsafe.Pointer) bool {
 	return mainSpRegionSurfacePlaced(image)
 }
 
-// PresentImage presents the sealed memfd tokenID; a memfd token has no nonce, so none is passed. The error is the reason of a
-// refusal.
+// PresentImage presents the sealed memfd tokenID: a copy, or in the lease mode the held file. A memfd token has no nonce, so none
+// is passed. The error is the reason of a refusal.
 func (implementation) PresentImage(image unsafe.Pointer, tokenID uint32, _ [16]byte, width, height, scale float64,
 	generation, raster uint64, sequence int) error {
 	if mainSpRegionPresent(image, tokenID, nil, width, height, scale, generation, raster, int32(sequence)) {
@@ -133,12 +151,17 @@ func (implementation) FactsImage(image unsafe.Pointer) (string, error) {
 	return ownedText(json), nil
 }
 
-// CloseImage removes the region; its receiver is released after the library calls no more event of it.
+// CloseImage removes the region; its receivers are deleted after the library calls no more event of it. Closing releases the held
+// frame of a region in the lease mode through its receiver before it returns.
 func (implementation) CloseImage(image unsafe.Pointer) {
 	mainSpRegionClose(image)
 	if receiver, ok := images[image]; ok {
 		receiver.Delete()
 		delete(images, image)
+	}
+	if lease, ok := leases[image]; ok {
+		lease.Delete()
+		delete(leases, image)
 	}
 }
 

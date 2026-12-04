@@ -3,7 +3,7 @@
 // memfd of its raster and keeps the earlier frame at a refusal, whose reason it reports as an error event and in its facts; the
 // pointer passes through it to the page; it takes the keys that its surface kept while it waited for it when it shows, reports
 // its focus and its keys as input transactions, reports one frame of its window at a request, blurs its frame while a dialog is
-// open and reports nothing after its close.
+// open and reports nothing after its close. A region in the lease mode reports each held frame that it stops holding.
 #define _GNU_SOURCE
 #include "host_api_image.h"
 #include "host_api_input.h"
@@ -42,6 +42,15 @@ static void imageChanged(uintptr_t context, char *json) {
     g_ptr_array_add(events, g_strdup_printf("%lu %s", (unsigned long)context, json));
     eventWake();
 }
+
+// The released frames of the regions in the lease mode in their order, each as its context, generation, raster and sequence.
+static GPtrArray *releases;
+static void imageReleased(uintptr_t context, uint64_t generation, uint64_t raster, int sequence) {
+    g_ptr_array_add(releases, g_strdup_printf("%lu %llu %llu %d", (unsigned long)context, (unsigned long long)generation,
+                                  (unsigned long long)raster, sequence));
+}
+
+static const char *releaseAt(guint index) { return index < releases->len ? g_ptr_array_index(releases, index) : "(none)"; }
 
 static int answers;
 static uintptr_t answeredView;
@@ -146,10 +155,12 @@ static bool hasText(const char *text, const char *part) { return text && strstr(
 int main(int argc, char **argv) {
     inputPageStart(&argc, &argv);
     events = g_ptr_array_new_with_free_func(g_free);
+    releases = g_ptr_array_new_with_free_func(g_free);
 #define FIELD(mode, result, name, parameters, arguments) .name = unused_##name,
     sp_host_callbacks table = {SP_HOST_CALLBACKS(FIELD)};
 #undef FIELD
     table.image_changed = imageChanged;
+    table.image_released = imageReleased;
     table.input_delivered = delivered;
     const char *installFailure = sp_host_callbacks_install(&table);
     if (installFailure) {
@@ -167,9 +178,8 @@ int main(int argc, char **argv) {
     check(!failure, "the window registers its main web view", failure);
     free(failure);
 
-    // A region stands in a surface host, and Linux has no lease mode.
+    // A region stands in a surface host.
     void *surface = shownSurface(window, 150, 20, 200, 100);
-    check(imageCreate(surface, "leased", 99, 1) == NULL, "a region in the lease mode is refused on linux", NULL);
     check(imageCreate(page->view, "screen", 1, 0) == NULL, "a region of a handle that is no surface host is refused", NULL);
     void *region = imageCreate(surface, "screen", 1, 0);
     check(region != NULL, "a region is created in a surface host", NULL);
@@ -337,7 +347,42 @@ int main(int argc, char **argv) {
     check(main_sp_region_facts(region) == NULL, "a closed region has no facts", NULL);
     check(testRecordFind("native.record.error", NULL, NULL) != NULL, "a call with a closed region is written to the log", NULL);
 
+    // A region in the lease mode presents the file of a frame and holds it until a frame of another file replaces it or the region
+    // closes, and reports each frame whose file it stops holding with the identity of that frame.
+    void *leased = imageCreate(surface, "leased", 99, 7);
+    check(leased != NULL, "a region in the lease mode is created", NULL);
+    main_sp_region_place(leased, 10, 20, 30, 40, true);
+    int heldFirst = transferImage(160, 40, SEALS, 0x30d0d0, 0xe0e020);
+    check(main_sp_region_present(leased, (unsigned)heldFirst, NULL, 160, 40, 1, 4, 5, 1), "a region in the lease mode presents a frame",
+        NULL);
+    close(heldFirst);
+    mainWindowWaitPixel(page->window, 165, 45, 0x30d0d0, "the window shows the held frame after the caller closed its descriptor");
+    check(releases->len == 0, "the first held frame releases nothing", releaseAt(0));
+    int narrowLease = transferImage(150, 40, SEALS, 0, 0);
+    check(!main_sp_region_present(leased, (unsigned)narrowLease, NULL, 150, 40, 1, 4, 5, 2) && releases->len == 0,
+        "a refused frame of a region in the lease mode releases nothing", releaseAt(0));
+    close(narrowLease);
+    int heldSecond = transferImage(160, 40, SEALS, 0x602080, 0x10a050);
+    check(main_sp_region_present(leased, (unsigned)heldSecond, NULL, 160, 40, 1, 4, 5, 3), "a frame of another file is presented", NULL);
+    check(releases->len == 1 && strcmp(releaseAt(0), "7 4 5 1") == 0,
+        "a frame of another file releases the replaced frame with its identity to the receiver of the lease", releaseAt(0));
+    check(main_sp_region_present(leased, (unsigned)heldSecond, NULL, 160, 40, 1, 4, 5, 4) && releases->len == 1,
+        "the held file sent again releases nothing", releaseAt(1));
+    close(heldSecond);
+    mainWindowWaitPixel(page->window, 165, 45, 0x602080, "the window shows the frame of the other file");
+    main_sp_region_close(leased);
+    check(releases->len == 2 && strcmp(releaseAt(1), "7 4 5 4") == 0, "the close releases the held frame before it returns",
+        releaseAt(1));
+    void *closedWithSurface = imageCreate(surface, "leased-with-surface", 98, 8);
+    main_sp_region_place(closedWithSurface, 10, 20, 30, 40, true);
+    int heldThird = transferImage(160, 40, SEALS, 0x30d0d0, 0xe0e020);
+    check(main_sp_region_present(closedWithSurface, (unsigned)heldThird, NULL, 160, 40, 1, 6, 7, 1), "a later leased frame is presented",
+        NULL);
+    close(heldThird);
+
     main_sp_surface_close(surface);
+    check(releases->len == 3 && strcmp(releaseAt(2), "8 6 7 1") == 0,
+        "the close of the surface releases the held frame of its region in the lease mode", releaseAt(2));
     mainWindowEnd();
     return failures ? 1 : 0;
 }

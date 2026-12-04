@@ -1,7 +1,8 @@
 // The view of the frames of an image region takes each frame from the descriptor of a sealed memfd, checks it, copies it into
 // storage of its own and paints it at the next paint of its window (docs/spec/native-surfaces.md#linux). A refused frame names
 // its reason and leaves the earlier frame on the screen, and a write of the supplier into its memfd after the frame was accepted
-// changes nothing on the screen.
+// changes nothing on the screen. In the lease mode the view holds the file of the frame instead, until a frame of another file
+// replaces it or the view drops it.
 #define _GNU_SOURCE
 #include "image_frame_linux.h"
 #include "support/event_wait.h"
@@ -204,6 +205,45 @@ int main(int argc, char **argv) {
     close(second);
     mainWindowWaitPixel(window, 8, 8, 0x30d0d0, "the window shows the later frame");
     check(sameColors(0x30d0d0, 0xe0e020, 0x602080), "the later frame replaces every pixel of the earlier one", NULL);
+
+    // In the lease mode the view presents the file itself and holds it after the caller closed its descriptor, so a write into
+    // the held file shows at the next paint.
+    check(!sp_image_frame_drop(view), "the drop of a copy reports no held file", NULL);
+    int leased = sealedImage(0xc04020, 0x2080e0, 0x10a050);
+    bool ended = true;
+    detail = NULL;
+    answer = sp_image_frame_hold(view, leased, WIDTH, HEIGHT, 1, &ended, &detail);
+    check(answer == NULL && !ended, "a sealed memfd is held, and the first held frame ends no hold", detail);
+    g_free(detail);
+    mainWindowWaitPixel(window, 8, 8, 0xc04020, "the window shows the held frame");
+    overwrite(leased, 0x204060);
+    close(leased);
+    waitPaint();
+    mainWindowWaitPixel(window, 8, 8, 0x204060, "a write into the held file after the caller closed it shows at a paint");
+
+    // A refusal keeps the held file, and the held file sent again ends no hold.
+    int other = sealedImage(0x30d0d0, 0xe0e020, 0x602080);
+    ended = true;
+    detail = NULL;
+    answer = sp_image_frame_hold(view, other, WIDTH, HEIGHT, 2, &ended, &detail);
+    check(answer != NULL && strcmp(answer, "scale") == 0 && !ended, "a refused held frame ends no hold", detail);
+    g_free(detail);
+    waitPaint();
+    check(sameColors(0x204060, 0x204060, 0x204060), "a refused held frame leaves the held frame on the screen", NULL);
+    ended = true;
+    detail = NULL;
+    answer = sp_image_frame_hold(view, other, WIDTH, HEIGHT, 1, &ended, &detail);
+    check(answer == NULL && ended, "a frame of another file ends the hold of the earlier file", detail);
+    g_free(detail);
+    ended = true;
+    detail = NULL;
+    answer = sp_image_frame_hold(view, other, WIDTH, HEIGHT, 1, &ended, &detail);
+    check(answer == NULL && !ended, "the held file sent again ends no hold", detail);
+    g_free(detail);
+    mainWindowWaitPixel(window, 8, 8, 0x30d0d0, "the window shows the frame of the other file");
+    close(other);
+    check(sp_image_frame_drop(view) && !sp_image_frame_presented(view, shown), "the drop ends the hold and the view shows no frame",
+        NULL);
 
     mainWindowEnd();
     return failures ? 1 : 0;

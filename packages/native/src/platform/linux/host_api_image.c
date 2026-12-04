@@ -9,7 +9,6 @@
 #include <limits.h>
 #include <stdlib.h>
 
-#include "application_log.h"
 #include "host_callbacks.h"
 #include "image_region_linux.h"
 #include "main_thread_linux.h"
@@ -30,25 +29,39 @@ static void imageChanged(void *context, const char *json) {
 }
 
 typedef struct {
+    uintptr_t context;
+    uint64_t generation, raster;
+    int sequence;
+} releasedCall;
+
+static void releasedOnWorker(void *data) {
+    releasedCall *call = data;
+    sp_host_callback_image_released(call->context, call->generation, call->raster, call->sequence);
+}
+
+static void imageReleased(void *context, uint64_t generation, uint64_t raster, int sequence) {
+    releasedCall call = {(uintptr_t)context, generation, raster, sequence};
+    hostRunOnWorker(releasedOnWorker, &call);
+}
+
+typedef struct {
     void *surface;
     const char *name;
     uintptr_t context;
+    uintptr_t lease;
     void *region;
 } createCall;
 
 static void createOnMain(void *data) {
     createCall *call = data;
     call->region = sp_region_create(call->surface, call->name, imageChanged, (void *)call->context);
+    if (call->region && call->lease) sp_region_lease(call->region, imageReleased, (void *)call->lease);
 }
 
-// Linux has no lease mode: a memfd is copied before its answer, and no answer of Linux hands the presented memory back to its
-// supplier (docs/spec/native-surfaces.md#image-frames-on-linux), so a nonzero lease is refused.
+// A nonzero lease puts the region in the lease mode with that receiver of its released frames
+// (docs/spec/native-surfaces.md#image-frames-on-linux).
 void *imageCreate(void *surface, const char *name, uintptr_t context, uintptr_t lease) {
-    if (lease) {
-        sp_log_error("image region", "the lease mode of an image region is not implemented on linux");
-        return NULL;
-    }
-    createCall call = {surface, name, context, NULL};
+    createCall call = {surface, name, context, lease, NULL};
     hostRunOnMain(createOnMain, &call);
     return call.region;
 }

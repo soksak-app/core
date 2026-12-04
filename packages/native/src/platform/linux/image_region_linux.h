@@ -18,6 +18,9 @@
 // Receives an event of a region as a JSON object, which the region frees when the call returns.
 typedef void (*sp_region_event)(void *context, const char *json);
 
+// Receives the identity of a frame whose file a region in the lease mode stops holding.
+typedef void (*sp_region_released)(void *context, uint64_t generation, uint64_t raster, int sequence);
+
 // Creates a hidden region named name in the native plane of the surface host surface. Returns NULL and writes the reason to the
 // application log when surface is no surface host in a window or name or event is missing.
 GtkWidget *sp_region_create(void *surface, const char *name, sp_region_event event, void *context);
@@ -34,9 +37,15 @@ bool sp_region_raster(void *region, double *out);
 // Whether the surface host of the region has a frame of at least one pixel on each side.
 bool sp_region_surface_placed(void *region);
 
-// Presents the frame that descriptor holds (image_frame_linux.h) with the identity generation, raster and sequence. nonce must be
-// NULL: a memfd token has no nonce. Returns false at a refusal, which keeps the frame that the region shows, sets the last error
-// and reports `{type: "error", reason}`. The caller keeps the descriptor.
+// Puts the region in the lease mode (docs/spec/native-surfaces.md#image-frames-on-linux): the region presents the file of each
+// accepted frame itself instead of a copy, and released reports each held file that the region stops holding: when a later
+// accepted frame of another file replaced it, and at the destroy of the region, by its close or by the close of its surface host,
+// before the destroy ends.
+void sp_region_lease(void *region, sp_region_released released, void *context);
+
+// Presents the frame that descriptor holds (image_frame_linux.h) with the identity generation, raster and sequence: a copy, or in
+// the lease mode the held file. nonce must be NULL: a memfd token has no nonce. Returns false at a refusal, which keeps the frame
+// that the region shows, sets the last error and reports `{type: "error", reason}`. The caller keeps the descriptor.
 bool sp_region_present(void *region, int descriptor, const unsigned char *nonce, double width, double height, double scale,
     uint64_t generation, uint64_t raster, int sequence);
 

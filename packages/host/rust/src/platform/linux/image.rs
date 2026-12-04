@@ -1,12 +1,13 @@
 //! The image regions of the surface hosts through the image functions of the native library (host_api_image.h). Each function
 //! runs its native call on the main thread through hostRunOnMain, and the library gives the events of a region to the host
-//! callback image_changed with the context that imageCreate took (callback_handlers.rs).
+//! callback image_changed with the context that imageCreate took, and each frame that a region in the lease mode stops holding to
+//! the host callback image_released with the lease that imageCreate took (callback_handlers.rs).
 //!
 //! The token of a frame on Linux is the descriptor of a sealed memfd, which `ImagePresentation::token_id` holds and the caller
-//! keeps; a memfd token has no nonce (docs/spec/native-surfaces.md#image-frames-on-linux). Linux has no lease mode, so a region
-//! with a receiver of released frames is refused.
+//! keeps; a memfd token has no nonce. A region in the lease mode holds the file of its presented frame itself
+//! (docs/spec/native-surfaces.md#image-frames-on-linux).
 
-use std::ffi::{CStr, CString, c_char, c_void};
+use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 use super::super::{Handle, ImagePresentation, ImageReleased, Insets, Raster};
 
@@ -50,13 +51,24 @@ unsafe extern "C" {
     fn free(pointer: *mut c_void);
 }
 
-/// The receiver of the events of one region. It stays alive until the region closes.
+/// The receiver of the events of one region, and the receiver of the released frames of a region in the lease mode. They stay
+/// alive until the region closes.
 struct Receiver(Box<dyn Fn(String)>);
+struct Released(Box<dyn Fn(u64, u64, i32)>);
 
 thread_local! {
-    /// The receiver of each open region, used only on the thread that creates and closes the regions.
+    /// The receivers of each open region, used only on the thread that creates and closes the regions.
     static RECEIVERS: std::cell::RefCell<std::collections::HashMap<Handle, *mut Receiver>> =
         std::cell::RefCell::new(std::collections::HashMap::new());
+    static LEASES: std::cell::RefCell<std::collections::HashMap<Handle, *mut Released>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// The callback image_released: gives a frame that a region in the lease mode stops holding to the receiver of its lease.
+pub extern "C" fn released(context: usize, generation: u64, raster: u64, sequence: c_int) {
+    // SAFETY: context is the lease receiver of an open region; the library releases no frame of a region after its close.
+    let released = unsafe { &*(context as *const Released) };
+    (released.0)(generation, raster, sequence);
 }
 
 /// The callback image_changed: gives the event of a region to its receiver.
@@ -82,28 +94,39 @@ fn take_text(pointer: *mut c_char) -> Result<String, String> {
     text
 }
 
-/// Creates a hidden region named name in the surface host surface.
+/// Creates a hidden region named name in the surface host surface; a receiver of released frames puts it in the lease mode.
 pub fn create(
     surface: Handle,
     name: &str,
     receive: Box<dyn Fn(String)>,
     released: ImageReleased,
 ) -> Result<Handle, String> {
-    if released.is_some() {
-        return Err("image lease mode is not implemented on linux".into());
-    }
     let name = CString::new(name).map_err(|error| error.to_string())?;
     let receiver = Box::into_raw(Box::new(Receiver(receive)));
-    // SAFETY: surface is a handle of the library, which checks it; the receiver lives until the region closes.
-    let region =
-        unsafe { imageCreate(surface as *mut c_void, name.as_ptr(), receiver as usize, 0) };
+    let lease = released.map(|released| Box::into_raw(Box::new(Released(released))));
+    // SAFETY: surface is a handle of the library, which checks it; the receivers live until the region closes.
+    let region = unsafe {
+        imageCreate(
+            surface as *mut c_void,
+            name.as_ptr(),
+            receiver as usize,
+            lease.map_or(0, |lease| lease as usize),
+        )
+    };
     if region.is_null() {
-        // SAFETY: the library refused the context, so it holds no reference to it.
+        // SAFETY: the library refused the region, so it holds no reference to its receivers.
         drop(unsafe { Box::from_raw(receiver) });
+        if let Some(lease) = lease {
+            // SAFETY: as for the receiver of the events.
+            drop(unsafe { Box::from_raw(lease) });
+        }
         return Err("cannot create an image region in this surface".into());
     }
     let handle = region as Handle;
     RECEIVERS.with(|all| all.borrow_mut().insert(handle, receiver));
+    if let Some(lease) = lease {
+        LEASES.with(|all| all.borrow_mut().insert(handle, lease));
+    }
     Ok(handle)
 }
 
@@ -161,7 +184,8 @@ pub fn facts(image: Handle) -> Result<String, String> {
     take_text(pointer as *mut c_char)
 }
 
-/// Presents the sealed memfd presentation.token_id. Returns true for a presented frame and the reason of a refusal as the error.
+/// Presents the sealed memfd presentation.token_id: a copy, or in the lease mode the held file. Returns true for a presented frame
+/// and the reason of a refusal as the error.
 pub fn present(image: Handle, presentation: ImagePresentation) -> Result<bool, String> {
     // SAFETY: as in place; a memfd token has no nonce, so none is passed.
     let accepted = unsafe {
@@ -205,12 +229,17 @@ pub fn text(image: Handle, utf8: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Removes the region; its receiver is released after the library calls no more event of it.
+/// Removes the region; its receivers are dropped after the library calls no more event of it. Closing releases the held frame
+/// of a region in the lease mode through its receiver before it returns.
 pub fn close(image: Handle) {
     // SAFETY: as in place.
     unsafe { main_sp_region_close(image as *mut c_void) };
     if let Some(receiver) = RECEIVERS.with(|all| all.borrow_mut().remove(&image)) {
         // SAFETY: the closed region calls no event, so nothing refers to the receiver.
         drop(unsafe { Box::from_raw(receiver) });
+    }
+    if let Some(released) = LEASES.with(|all| all.borrow_mut().remove(&image)) {
+        // SAFETY: the closed region releases no frame, so nothing refers to the receiver.
+        drop(unsafe { Box::from_raw(released) });
     }
 }

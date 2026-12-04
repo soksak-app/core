@@ -1,7 +1,9 @@
 // The frames of an image region on Linux (docs/spec/native-surfaces.md#linux). A supplier hands each frame over as the descriptor
-// of a memfd sealed against shrinking and growing; the view checks the descriptor, maps it read-only, copies its rows into a cairo
-// image surface that the library owns and asks its window for a paint. The paint runs in the paint phase of the frame clock of the
-// window, so the frames of a region follow the frames of its window and no timer paces them.
+// of a memfd sealed against shrinking and growing; the view checks the descriptor and asks its window for a paint. In the copy mode
+// the view maps the file read-only, copies its rows into a cairo image surface that the library owns and unmaps it; in the lease
+// mode it keeps a duplicate of the descriptor and a read-only mapping of the file, and paints a cairo image surface over that
+// mapping until a later frame replaces it. The paint runs in the paint phase of the frame clock of the window, so the frames of a
+// region follow the frames of its window and no timer paces them.
 //
 // GTK paints the view on the main thread, the thread of every function of this file, and a paint reads the storage only while it
 // runs, so a frame of the size of the shown frame is copied into the storage that the view shows, and the view keeps no second
@@ -31,8 +33,29 @@ _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the bgra8 frames of a
 // The largest width and height of a cairo image surface.
 #define FRAME_SIDE_LIMIT 32767
 
+// The file of a frame that the view presents in the lease mode: a duplicate of the descriptor of the supplier and the read-only
+// mapping of the file, which the cairo image surface of the frame paints. The surface owns it and ends it when cairo destroys the
+// surface.
+typedef struct {
+    int descriptor;
+    void *pixels;
+    size_t bytes;
+    dev_t device;
+    ino_t inode;
+} heldFile;
+
+static const cairo_user_data_key_t HELD_FILE;
+
+static void endHeldFile(void *data) {
+    heldFile *held = data;
+    munmap(held->pixels, held->bytes);
+    close(held->descriptor);
+    g_free(held);
+}
+
 typedef struct {
     cairo_surface_t *image; // NULL before the first accepted frame
+    heldFile *held;         // the file that image paints in the lease mode, NULL for a copy
     int width, height;
     double scale;
     double blur;               // the standard deviation of the blur in logical pixels, 0 without a blur
@@ -46,10 +69,17 @@ static void dropBlurred(frameView *frames) {
     frames->blurred = NULL;
 }
 
+// Replaces the image that the view shows; destroying the earlier image ends the hold of its file in the lease mode.
+static void showImage(frameView *frames, cairo_surface_t *image, heldFile *held) {
+    if (image != frames->image && frames->image) cairo_surface_destroy(frames->image);
+    frames->image = image;
+    frames->held = held;
+    dropBlurred(frames);
+}
+
 static void frameViewFree(gpointer data) {
     frameView *frames = data;
-    if (frames->image) cairo_surface_destroy(frames->image);
-    dropBlurred(frames);
+    showImage(frames, NULL, NULL);
     g_free(frames);
 }
 
@@ -139,11 +169,11 @@ static const char *refuse(char **detail, const char *reason, const char *format,
     return reason;
 }
 
-const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, int height, double scale, char **detail) {
-    *detail = NULL;
-    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
-    struct stat file;
-    if (fstat(descriptor, &file) != 0) {
+// Checks the frame that descriptor holds in the order of the specification and answers NULL with the size of the file in *bytes
+// and its identity in *file, or the reason of the refusal with its detail.
+static const char *checkFrame(GtkWidget *view, int descriptor, int width, int height, double scale, off_t *bytes, struct stat *file,
+    char **detail) {
+    if (fstat(descriptor, file) != 0) {
         return refuse(detail, "notFound", "descriptor %d: %s", descriptor, strerror(errno));
     }
     // Only a memfd created with MFD_ALLOW_SEALING takes F_SEAL_SHRINK and F_SEAL_GROW, so the seals also show that the descriptor
@@ -160,10 +190,10 @@ const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, i
         return refuse(detail, "size", "a frame of %d × %d pixels is outside 1 to %d pixels on each side", width, height,
             FRAME_SIDE_LIMIT);
     }
-    off_t bytes = (off_t)width * 4 * height;
-    if (file.st_size != bytes) {
-        return refuse(detail, "size", "the memfd holds %lld bytes and a frame of %d × %d pixels %lld", (long long)file.st_size, width,
-            height, (long long)bytes);
+    *bytes = (off_t)width * 4 * height;
+    if (file->st_size != *bytes) {
+        return refuse(detail, "size", "the memfd holds %lld bytes and a frame of %d × %d pixels %lld", (long long)file->st_size,
+            width, height, (long long)*bytes);
     }
     GtkAllocation allocation;
     gtk_widget_get_allocation(view, &allocation);
@@ -175,18 +205,39 @@ const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, i
     if (scale != factor) {
         return refuse(detail, "scale", "a frame of scale %g for the window scale %d", scale, factor);
     }
+    return NULL;
+}
+
+// Shows image, the accepted frame of width × height pixels at scale, and asks the window for its paint.
+static void accept(GtkWidget *view, frameView *frames, cairo_surface_t *image, heldFile *held, int width, int height,
+    double scale) {
+    showImage(frames, image, held);
+    frames->width = width;
+    frames->height = height;
+    frames->scale = scale;
+    gtk_widget_queue_draw(view);
+}
+
+const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, int height, double scale, char **detail) {
+    *detail = NULL;
+    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
+    off_t bytes;
+    struct stat file;
+    const char *reason = checkFrame(view, descriptor, width, height, scale, &bytes, &file, detail);
+    if (reason) return reason;
     const uint8_t *pixels = mmap(NULL, (size_t)bytes, PROT_READ, MAP_SHARED, descriptor, 0);
     if (pixels == MAP_FAILED) {
         return refuse(detail, "presentFailed", "the memfd of %lld bytes is not mapped: %s", (long long)bytes, strerror(errno));
     }
+    // The storage of a copy is reused for a frame of its size; the read-only mapping of a held file is never written.
     cairo_surface_t *image = frames->image;
-    if (!image || frames->width != width || frames->height != height) {
+    if (!image || frames->held || frames->width != width || frames->height != height) {
         image = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
         if (cairo_surface_status(image) != CAIRO_STATUS_SUCCESS) {
-            const char *reason = cairo_status_to_string(cairo_surface_status(image));
+            const char *failure = cairo_status_to_string(cairo_surface_status(image));
             cairo_surface_destroy(image);
             munmap((void *)pixels, (size_t)bytes);
-            return refuse(detail, "presentFailed", "cairo creates no image of %d × %d pixels: %s", width, height, reason);
+            return refuse(detail, "presentFailed", "cairo creates no image of %d × %d pixels: %s", width, height, failure);
         }
     }
     cairo_surface_flush(image);
@@ -196,16 +247,61 @@ const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, i
     cairo_surface_mark_dirty(image);
     cairo_surface_set_device_scale(image, scale, scale);
     munmap((void *)pixels, (size_t)bytes);
-    if (image != frames->image) {
-        if (frames->image) cairo_surface_destroy(frames->image);
-        frames->image = image;
-    }
-    frames->width = width;
-    frames->height = height;
-    frames->scale = scale;
-    dropBlurred(frames);
-    gtk_widget_queue_draw(view);
+    accept(view, frames, image, NULL, width, height, scale);
     return NULL;
+}
+
+const char *sp_image_frame_hold(GtkWidget *view, int descriptor, int width, int height, double scale, bool *ended,
+    char **detail) {
+    *detail = NULL;
+    *ended = false;
+    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
+    off_t bytes;
+    struct stat file;
+    const char *reason = checkFrame(view, descriptor, width, height, scale, &bytes, &file, detail);
+    if (reason) return reason;
+    // The rows of a frame have no padding, so cairo paints them in place only when its stride for the width is width × 4 bytes.
+    int stride = cairo_format_stride_for_width(CAIRO_FORMAT_ARGB32, width);
+    if (stride != width * 4) {
+        return refuse(detail, "presentFailed", "cairo paints rows of %d pixels with the stride %d and not %d bytes", width, stride,
+            width * 4);
+    }
+    // The duplicate keeps the file open after the caller closes its descriptor.
+    int duplicate = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
+    if (duplicate < 0) {
+        return refuse(detail, "presentFailed", "descriptor %d is not duplicated: %s", descriptor, strerror(errno));
+    }
+    void *pixels = mmap(NULL, (size_t)bytes, PROT_READ, MAP_SHARED, duplicate, 0);
+    if (pixels == MAP_FAILED) {
+        int error = errno;
+        close(duplicate);
+        return refuse(detail, "presentFailed", "the memfd of %lld bytes is not mapped: %s", (long long)bytes, strerror(error));
+    }
+    heldFile *held = g_new0(heldFile, 1);
+    *held = (heldFile){duplicate, pixels, (size_t)bytes, file.st_dev, file.st_ino};
+    // cairo reads the pixels of a source surface and does not write them, so the read-only mapping serves as its data.
+    cairo_surface_t *image = cairo_image_surface_create_for_data(pixels, CAIRO_FORMAT_ARGB32, width, height, stride);
+    cairo_status_t status = cairo_surface_status(image);
+    if (status == CAIRO_STATUS_SUCCESS) status = cairo_surface_set_user_data(image, &HELD_FILE, held, endHeldFile);
+    if (status != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(image);
+        endHeldFile(held);
+        return refuse(detail, "presentFailed", "cairo creates no image of %d × %d pixels over the memfd: %s", width, height,
+            cairo_status_to_string(status));
+    }
+    cairo_surface_set_device_scale(image, scale, scale);
+    // The hold of the earlier file ends when the new image replaces it, unless the supplier sent the held file again.
+    *ended = frames->held && (frames->held->device != file.st_dev || frames->held->inode != file.st_ino);
+    accept(view, frames, image, held, width, height, scale);
+    return NULL;
+}
+
+bool sp_image_frame_drop(GtkWidget *view) {
+    frameView *frames = g_object_get_data(G_OBJECT(view), FRAME_VIEW);
+    bool held = frames->held != NULL;
+    if (frames->image) gtk_widget_queue_draw(view);
+    showImage(frames, NULL, NULL);
+    return held;
 }
 
 void sp_image_frame_set_blur(GtkWidget *view, double sigma) {

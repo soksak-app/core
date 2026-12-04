@@ -1,5 +1,6 @@
 //! The image regions of the Linux module (src/platform/linux/image.rs) against the shared native library: a region in a surface
-//! host of a real main web view on the X server, its raster, the presentation of a sealed memfd, its keyboard and its close.
+//! host of a real main web view on the X server, its raster, the presentation of a sealed memfd, a region in the lease mode, its
+//! keyboard and its close.
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -70,6 +71,65 @@ fn presentation(token_id: u32, width: f64, height: f64) -> ImagePresentation {
     }
 }
 
+/// A region in the lease mode holds the file of its presented frame and gives each frame whose file it stops holding to the
+/// receiver of its lease: the frame that a frame of another file replaced, and at its close the frame that it presents.
+fn presents_a_region_in_the_lease_mode(
+    platform: &'static dyn soksak_host::platform::Platform,
+    surface: soksak_host::platform::Handle,
+) -> Result<(), String> {
+    use std::os::fd::AsRawFd;
+    let released = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(u64, u64, i32)>::new()));
+    let receiver = std::sync::Arc::clone(&released);
+    let leased = platform.create_image(
+        surface,
+        "leased",
+        Box::new(|_| {}),
+        Some(Box::new(move |generation, raster, sequence| {
+            receiver
+                .lock()
+                .expect("the receiver of the lease records the released frames")
+                .push((generation, raster, sequence))
+        })),
+    )?;
+    let insets = Insets {
+        left: 10.0,
+        top: 20.0,
+        right: 30.0,
+        bottom: 40.0,
+    };
+    platform.place_image(leased, insets, true)?;
+    let first = transfer_image(160, 40)?;
+    if !platform.present_image(leased, presentation(first.as_raw_fd() as u32, 160.0, 40.0))? {
+        return Err(
+            "the region in the lease mode did not present the sealed memfd of its raster".into(),
+        );
+    }
+    drop(first);
+    let second = transfer_image(160, 40)?;
+    let later = ImagePresentation {
+        sequence: 4,
+        ..presentation(second.as_raw_fd() as u32, 160.0, 40.0)
+    };
+    if !platform.present_image(leased, later)? {
+        return Err("the region in the lease mode did not present a frame of another file".into());
+    }
+    drop(second);
+    let after_replace = released.lock().map_err(|error| error.to_string())?.clone();
+    if after_replace != [(1, 2, 3)] {
+        return Err(format!(
+            "a frame of another file released {after_replace:?}, not the replaced frame (1, 2, 3)"
+        ));
+    }
+    platform.close_image(leased)?;
+    let after_close = released.lock().map_err(|error| error.to_string())?.clone();
+    if after_close != [(1, 2, 3), (1, 2, 4)] {
+        return Err(format!(
+            "the close released {after_close:?}, not the presented frame (1, 2, 4) after the replaced one"
+        ));
+    }
+    Ok(())
+}
+
 pub fn the_host_presents_an_image_region() -> Result<(), String> {
     use std::os::fd::AsRawFd;
     let platform = soksak_host::platform::current()?;
@@ -91,20 +151,7 @@ pub fn the_host_presents_an_image_region() -> Result<(), String> {
         let surface = platform.create_surface(window.window)?;
         platform.place_surface(surface, 20.0, 30.0, 200.0, 100.0)?;
         platform.set_surface_hidden_handle(surface, false)?;
-        match platform.create_image(
-            surface,
-            "leased",
-            Box::new(|_| {}),
-            Some(Box::new(|_, _, _| {})),
-        ) {
-            Err(error) if error.contains("lease") => {}
-            other => {
-                return Err(format!(
-                    "a region in the lease mode was not refused: {:?}",
-                    other.map(|_| ())
-                ));
-            }
-        }
+        presents_a_region_in_the_lease_mode(platform, surface)?;
         let received = Rc::clone(&events);
         let image = platform.create_image(
             surface,

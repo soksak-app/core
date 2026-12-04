@@ -1,6 +1,6 @@
 // The frames of an image region on Linux (docs/spec/native-surfaces.md#linux): a view that takes each frame from the descriptor of
-// a sealed memfd, copies it into storage that the library owns and paints that storage at the next paint of its window. Every
-// function runs on the main thread.
+// a sealed memfd, copies it into storage that the library owns or, in the lease mode, holds the file, and paints the frame at the
+// next paint of its window. Every function runs on the main thread.
 #pragma once
 
 #include <gtk/gtk.h>
@@ -17,6 +17,17 @@ GtkWidget *sp_image_frame_view_new(void);
 // caller keeps the descriptor: the view does not close it and holds no reference to the file after the call. detail receives a
 // text that the caller frees with g_free(): what the view found for a refusal, NULL for an accepted frame.
 const char *sp_image_frame_present(GtkWidget *view, int descriptor, int width, int height, double scale, char **detail);
+
+// Takes the frame that descriptor holds in the lease mode: the checks, refusals and detail of sp_image_frame_present, but the view
+// presents the file itself instead of a copy. It keeps a duplicate of the descriptor and a read-only mapping of the file, and
+// paints the mapping, until a later frame replaces it, sp_image_frame_drop ends it or the view is destroyed; the caller still
+// closes its own descriptor. *ended receives true when the accepted frame replaced a held file other than its own file, whose
+// hold therefore ended, and false for the first held frame, for the held file sent again and for a refusal.
+const char *sp_image_frame_hold(GtkWidget *view, int descriptor, int width, int height, double scale, bool *ended,
+    char **detail);
+
+// Ends what the view shows, a copy or a held file, so the view paints nothing. Returns whether the view held a file.
+bool sp_image_frame_drop(GtkWidget *view);
 
 // Blurs the frame that the view shows with a Gaussian blur of the standard deviation sigma in logical pixels, or shows it sharp
 // again when sigma is 0. The view keeps the blurred copy of the frame while the blur is set and makes it again at the first paint

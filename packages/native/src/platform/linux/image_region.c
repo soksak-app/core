@@ -32,6 +32,8 @@ typedef struct {
     char *name;
     sp_region_event event;
     void *context;
+    sp_region_released released; // set in the lease mode; reports each held frame that the region stops holding
+    void *releasedContext;
     double left, top, right, bottom; // the insets of the place in logical pixels
     int x, y, width, height;         // the rectangle in the native plane that the insets give, in logical pixels
     bool wanted, placed, closed;
@@ -576,6 +578,11 @@ static void regionDestroyed(GtkWidget *widget, gpointer data) {
     region->closed = true;
     region->event = NULL;
     endFrameRequest(region);
+    // The destroy ends the hold of the presented file in the lease mode before the region leaves its surface.
+    if (region->released && sp_image_frame_drop(widget)) {
+        region->released(region->releasedContext, region->generation, region->raster, region->sequence);
+    }
+    region->released = NULL;
     sp_surface_region_removing(region->surface, widget);
     g_hash_table_remove(regions, widget);
 }
@@ -730,19 +737,33 @@ bool sp_region_present(void *handle, int descriptor, const unsigned char *nonce,
         return false;
     }
     char *detail = NULL;
-    const char *reason = sp_image_frame_present(region->widget, descriptor, (int)width, (int)height, scale, &detail);
+    bool ended = false;
+    const char *reason = region->released
+        ? sp_image_frame_hold(region->widget, descriptor, (int)width, (int)height, scale, &ended, &detail)
+        : sp_image_frame_present(region->widget, descriptor, (int)width, (int)height, scale, &detail);
     if (reason) {
         reject(region, reason, detail);
         g_free(detail);
         return false;
     }
+    uint64_t endedGeneration = region->generation, endedRaster = region->raster;
+    int endedSequence = region->sequence;
     region->presented = true;
     region->generation = generation;
     region->raster = raster;
     region->sequence = sequence;
     g_free(region->error);
     region->error = NULL;
+    // The hold of the replaced file ends once the view shows the new frame; a file sent again while held is not released.
+    if (ended) region->released(region->releasedContext, endedGeneration, endedRaster, endedSequence);
     return true;
+}
+
+void sp_region_lease(void *handle, sp_region_released released, void *context) {
+    imageRegion *region = regionOf(handle, "the lease");
+    if (!region) return;
+    region->released = released;
+    region->releasedContext = context;
 }
 
 char *sp_region_last_error(void *handle) {

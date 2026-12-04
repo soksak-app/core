@@ -287,7 +287,7 @@ grant 요청도 모든 sidecar 요청과 같이 표면이 다른 창에 속하�
 | 그림 배율이 창의 백킹 배율과 다름 | `{"image": {"error": "scale", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 그림은 창의 현재 백킹 배율로 그려져야 함 |
 | 세대, 래스터 리비전, 시퀀스 또는 예상 크기가 오래됨 | `{"image": {"error": "stale", "name": "...", "generation": ..., "raster": ..., "sequence": ...}}` | 프레임이 현재 래스터를 교체할 수 없음 |
 | 성공, `copy` 방식 | `{"image": {"consumed": {"name": "...", "generation": ..., "raster": ..., "sequence": ...}}}` | 호스트가 전송 픽셀을 호스트 소유 불변 표시 저장소로 복사함 |
-| 성공, `lease` 방식 | `{"image": {"leased": {"name": "...", "generation": ..., "raster": ..., "sequence": ...}}}` | 호스트가 전송 IOSurface를 쥐고 그림 레이어가 그것을 보임 |
+| 성공, `lease` 방식 | `{"image": {"leased": {"name": "...", "generation": ..., "raster": ..., "sequence": ...}}}` | 호스트가 전송 그림, 곧 macOS에서는 IOSurface를, Linux에서는 memfd를 쥐고 그것을 보임 |
 
 논스는 IOSurface에 붙은 16바이트 값이고, 호스트는 전역 식별자로 표면을 찾을 때 이를 이용해 표면의 정체성을 검증한다. Linux에서 토큰은 식별자와 논스가 없는 `{"kind":"memfd"}`다. 그림은 공급자가 자기 persistent 연결에서 봉투의 줄과 함께 `SCM_RIGHTS` ancillary data로 보내는 sealed memfd의 descriptor다([Linux의 image frame](native-surfaces.ko.md#linux의-image-frame)). 세대는 페이지 부착 하나를, 래스터 리비전은 정확한 네이티브 크기·배율 하나를 식별하고, 순서 번호는 그 쌍 안에서 증가한다. 호스트는 응답에 셋을 모두 포함한다.
 
