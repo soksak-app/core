@@ -1,6 +1,6 @@
 //! The Windows implementation.
 //!
-//! It implements directory identification, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, and the watches of the mouse buttons and of window input. The other functions, including the local endpoint (named pipe), return a
+//! It implements directory identification, the pointer and key input of a WebView2 and, with the diagnostics feature, its still capture, the watches of the mouse buttons and of window input, and the named pipe of the local endpoint with the process entries. The other functions return a
 //! "not implemented on windows" error from unsupported.
 
 use std::fs::Metadata;
@@ -29,6 +29,8 @@ const ACTIVATE_WAIT: Duration = Duration::from_secs(5);
 #[cfg(feature = "diagnostics")]
 #[path = "capture.rs"]
 mod capture;
+#[path = "endpoint.rs"]
+mod endpoint;
 #[path = "events.rs"]
 mod events;
 #[path = "identity.rs"]
@@ -971,7 +973,7 @@ impl Platform for Windows {
     }
 
     fn endpoint_listen(&self, directory: &Path, name: &str) -> Result<Box<dyn Listener>, String> {
-        unsupported::endpoint_listen(directory, name)
+        endpoint::listen(directory, name)
     }
     fn connect_service(&self, address: &str) -> Result<Box<dyn PersistentStream>, String> {
         unsupported::connect_service(address)
@@ -980,7 +982,7 @@ impl Platform for Windows {
         unsupported::secure_service_directory(path)
     }
     fn process_entry(&self, pid: u32) -> Result<Option<super::ProcessEntry>, String> {
-        unsupported::process_entry(pid)
+        endpoint::process_entry(pid)
     }
     fn wait_service_process_end(&self, pid: u32, stop: &super::StopSignal) -> Result<bool, String> {
         unsupported::wait_service_process_end(pid, stop)

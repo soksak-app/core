@@ -2,7 +2,7 @@
 
 [한국어](endpoint.ko.md)
 
-The macOS hosts implement this specification; [feature status](../features.md) records its validation. Windows and Linux transports are not implemented.
+The macOS hosts implement this specification, and the Windows hosts implement its transport; [feature status](../features.md) records its validation. The Linux transport is not implemented.
 
 The native host serves the [exposure](exposure.md) methods to local clients over a JSON-RPC 2.0 endpoint. Every build includes the endpoint because exposure is a product feature.
 
@@ -12,9 +12,11 @@ The native host serves the [exposure](exposure.md) methods to local clients over
 | --- | --- | --- |
 | macOS | Unix domain socket | Socket `<application>-<pid>.sock` in `soksak/` under the per-user temporary directory (`$TMPDIR`, as returned by Go `os.TempDir` and Rust `std::env::temp_dir`). The host creates the directory with mode 0700 and refuses to listen when the path is not a directory, belongs to another user, or has another mode. The socket has mode 0600 |
 | Linux | Unix domain socket | Socket in `$XDG_RUNTIME_DIR/soksak`. The host creates the directory with mode 0700 |
-| Windows | Named pipe | `\\.\pipe\soksak-<id>`. The security descriptor allows only the current user |
+| Windows | Named pipe | `\\.\pipe\soksak-<application>-<pid>`. The security descriptor has a protected DACL whose one entry grants `GENERIC_ALL` to the SID of the current user, the pipe refuses clients of other computers (`PIPE_REJECT_REMOTE_CLIENTS`), and the host creates the first instance with `FILE_FLAG_FIRST_PIPE_INSTANCE`, so the creation fails when another process holds the name first |
 
 The socket is not placed in the configuration directory because socket paths are limited to 104 bytes on macOS and 108 bytes on Linux.
+
+On Windows `<id>` of the pipe name is `<application>-<pid>`, the parts of the socket name `<application>-<pid>.sock` of the other systems. `transport` of `endpoint.json` is `pipe` and `address` is the pipe name, so a client finds the pipe only through `endpoint.json`, as on the other systems. The sockets directory that the host passes to the listen is not part of the address on Windows, because a pipe name is not a path of the file system. A named pipe ends with the last handle of its server process, so an ended host leaves nothing that a next host removes. The host keeps one instance of the pipe waiting for the next client: the Rust host creates the next instance when a client connects, and the Go host, through the listener of `go-winio`, creates an instance while an accept waits. A client that finds no free instance waits for one (`WaitNamedPipe`). The handles of a connection are overlapped, so a read that waits for the client does not hold a write of the host. Closing a connection cancels its waiting reads and writes and closes its handles without `DisconnectNamedPipe`, which discards the bytes that the client has not read yet; the client reads the bytes that the host wrote, such as the response of `host.quit`, and then the end of the stream.
 
 Implementation: `src/platform/<os>/endpoint.*` in each [native host](hosts.md).
 
@@ -48,7 +50,7 @@ The host opens `<config-dir>/process.lock` (creating it when it is missing) befo
 | `executable` | Absolute path of the host executable with symbolic links resolved |
 | `started` | Start time in ISO 8601 |
 
-The host removes the file and its socket on exit, including an exit that a termination signal (SIGTERM, SIGINT, SIGHUP) starts, which runs the same quit as `host.quit`. A process that ends without that exit, such as one killed with SIGKILL, leaves its socket; the next host of the same application removes sockets named `<application>-<pid>.sock` whose process is no longer running before it listens. A client reads the file to connect. When the process with `pid` is not running, the client reports an error and does not connect.
+The host removes the file and its socket on exit (on Windows the pipe ends with the process), including an exit that a termination signal (SIGTERM, SIGINT, SIGHUP) starts, which runs the same quit as `host.quit`. A process that ends without that exit, such as one killed with SIGKILL, leaves its socket; the next host of the same application removes sockets named `<application>-<pid>.sock` whose process is no longer running before it listens. A client reads the file to connect. When the process with `pid` is not running, the client reports an error and does not connect.
 
 ## Framing
 

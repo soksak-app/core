@@ -112,7 +112,8 @@ packages/host/go/                          packages/host/rust/
         ui_queue.go    the tasks of the UI thread       ui_queue.rs
         mouse_watch.go  mouse buttons and window input  mouse_watch.rs
         mouse_watch_windows.go  raw mouse input         mouse_watch_windows.rs
-        unsupported.go "not implemented" operations, including the named-pipe endpoint  unsupported.rs
+        endpoint.go    named pipe, process entries      endpoint.rs
+        unsupported.go "not implemented" operations    unsupported.rs
       linux/                                     linux/
         identity.go  filesystem UUID and file handle  identity.rs
         system.go    system facts, os-release         system.rs
@@ -221,7 +222,7 @@ The shell sidecar repository uses the same Go mechanism in its `src/platform/` (
 | Identity | Directory identity |
 | Private files | Files and directories that only the current user can access: creating the missing directories of a path (mode 0700 on macOS), opening a file for appending and creating a missing one (mode 0600), creating a new file that must not exist (mode 0600), replacing the contents of a file and creating a missing one (mode 0600), restricting a persistent service directory, and in the diagnostics build a checked private directory. Shared host code creates such a file or directory only through these operations and sets no permission mode itself; an existing file or directory keeps its mode. Not implemented on Windows |
 | Secret store | Generic passwords of the macOS keychain: a write sets the value of an account under a service, a read returns no value when no item exists, and a delete of a missing item succeeds. The macOS native library calls Security.framework, and the Go host and the mygo adapter call it through their bindings, because a cgo library would break the `CGO_ENABLED=0` build of the mygo application. The store runs without a subprocess. On Linux the item is an item of the Secret Service of the session bus, which the shared native library stores through libsecret and both Linux modules bind ([Linux state](#linux-state)). Not implemented on Windows ([secret settings](settings.md#secret-settings)) |
-| Endpoint | [Local endpoint](endpoint.md) transport: Unix socket on macOS; not implemented on Windows |
+| Endpoint | [Local endpoint](endpoint.md) transport: Unix socket on macOS; named pipe on Windows |
 
 A recording start succeeds only after still 0 is written. A failed still 0, a timer of the still requests that could not be made, or an end of the wait for still 0 fails the start with its error and ends the recording.
 

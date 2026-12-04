@@ -609,10 +609,6 @@ func (implementation) DestroyShape(unsafe.Pointer) {
 	unreachable("native shape destroy")
 }
 
-func (implementation) Listen(string, string) (net.Listener, platform.Endpoint, error) {
-	return nil, platform.Endpoint{}, unsupported("local endpoint")
-}
-
 func (implementation) WaitServiceProcessEnd(int, <-chan struct{}) (bool, error) {
 	return false, unsupported("service process wait")
 }
@@ -623,14 +619,6 @@ func (implementation) NewSession(*exec.Cmd) error {
 
 func (implementation) NewProcessGroup(*exec.Cmd) error {
 	return unsupported("new process group")
-}
-
-func (implementation) PeerProcess(net.Conn) (int, error) {
-	return 0, unsupported("peer process")
-}
-
-func (implementation) ProcessEntry(int) (platform.ProcessEntry, bool, error) {
-	return platform.ProcessEntry{}, false, unsupported("process entry")
 }
 
 func (implementation) EndProcessGroup(int) error {
@@ -647,10 +635,6 @@ func (implementation) ExitedByTermination(*os.ProcessState) bool {
 
 func (implementation) WaitProcessExit(int) error {
 	return unsupported("process exit wait")
-}
-
-func (implementation) ReadAvailable(*os.File, []byte) (int, error) {
-	return 0, unsupported("available pipe read")
 }
 
 func (implementation) ExitStatus(*os.ProcessState) (string, error) {
