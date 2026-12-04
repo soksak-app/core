@@ -243,11 +243,11 @@ test('the linux-node job runs the headless owner tests on Linux after the locked
   assert.match(gate, /LINUX_NODE: \$\{\{ needs\.linux-node\.result \}\}/);
 });
 
-test('make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system', { timeout: 1000 }, () => {
+test('make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system and platform/windows/system', { timeout: 1000 }, () => {
   const recipe = /^test-headless-owners:[^\n]*\n((?:\t[^\n]*\n)+)/m.exec(read('Makefile'));
   assert.ok(recipe, 'the Makefile has no test-headless-owners target');
   assert.deepEqual(recipe[1].trim().split('\n').map((line) => line.trim()),
-    ['@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system'],
+    ['@node scripts/node-tests.mjs --only scripts/test/ --only e2e/test/ --only packages/window-check/test/ --exclude-folder platform/darwin/system --exclude-folder platform/windows/system'],
     'test-headless-owners runs another selection or excludes another folder of the owners');
 });
 
@@ -267,7 +267,7 @@ test('every system owner under platform/darwin/system runs in a macOS job of CI 
     .map(({ name }) => name);
   assert.deepEqual(system.filter((name) => !macos.includes(name)), [], 'a system owner runs in no macOS job');
   const linux = selectNodeTests(tests, { only: ['scripts/test/', 'e2e/test/', 'packages/window-check/test/'],
-    excludeFolder: ['platform/darwin/system'] }).map(({ name }) => name);
+    excludeFolder: ['platform/darwin/system', 'platform/windows/system'] }).map(({ name }) => name);
   assert.deepEqual(system.filter((name) => linux.includes(name)), [], 'a system owner runs in the Linux job');
   assert.deepEqual(linux.filter((name) => /\bspawnSync\(["']codesign["'],/.test(read(name))), [],
     'a test that calls the macOS signing tool is selected by the Linux job');

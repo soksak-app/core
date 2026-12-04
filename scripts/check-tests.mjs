@@ -7437,14 +7437,14 @@ const FEATURE_LINKS = [
     tests: [
       { file: "scripts/test/node-tests.test.mjs", id: "a repeated only selects the files that contain any of its values" },
       { file: "scripts/test/workflows.test.mjs", id: "the linux-node job runs the headless owner tests on Linux after the locked install and the required gate waits for it" },
-      { file: "scripts/test/workflows.test.mjs", id: "make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system" },
+      { file: "scripts/test/workflows.test.mjs", id: "make test-headless-owners runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system and platform/windows/system" },
       { file: "scripts/test/workflows.test.mjs", id: "every system owner under platform/darwin/system runs in a macOS job of CI and in no Linux job" },
       { file: "scripts/test/node-tests.test.mjs", id: "an excluded folder removes its files under every folder of the workspace and nothing else" },
       { file: "packages/process-identity/tests/package.test.mjs", id: "the prepare of the package builds nothing on a system other than Darwin and states the declared os" },
       { file: "scripts/test/workflows.test.mjs", id: "make check-windows-rust checks the Rust host library for x86_64-pc-windows-msvc with and without diagnostics without installing the target" },
       { file: "scripts/test/workflows.test.mjs", id: "ci keeps language host checks independent and gates release on every required job" },
     ],
-    expected: "A Linux job of CI installs the locked Node dependencies of the workspace, where the prepare of a project whose os field excludes Linux builds nothing, and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
+    expected: "A Linux job of CI installs the locked Node dependencies of the workspace, where the prepare of a project whose os field excludes Linux builds nothing, and runs the Node tests of scripts/test, e2e/test and packages/window-check/test outside platform/darwin/system and platform/windows/system through make test-headless-owners; every system owner placed in platform/darwin/system runs in a macOS job, a system owner placed in platform/windows/system runs on Windows, and the required gate fails unless it succeeds. make check-windows-rust compiles the Rust host library for x86_64-pc-windows-msvc in the default and the diagnostic build on a host that has the target and the MSVC tools, and fails by name when the target is not installed.",
     levels: ["unit"],
   },
   {

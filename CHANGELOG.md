@@ -394,6 +394,7 @@
 - F1826: Core 0.0.71 is released; v0.0.71 lists the three application zips and the five packages.
 
 ## 2026-12-04
+- F1798-90-2-64: The workflow tests expect `make test-headless-owners` to exclude `platform/windows/system` as well as `platform/darwin/system`, as the Makefile does, because a Windows system owner calls kernel32 and runs only on Windows; before, the test expected only the macOS folder and failed on every system.
 - F1798-90-8-5-3: On Windows the Go and Rust hosts create, place, read and close the view of an image region: a layered child window beside its surface host, which the host carries through its moves, shows, hides, raises, DOM overlays, clip and destruction. Before, these operations returned `not implemented on windows`.
 - F1798-90-8-1-4: On Windows the Go and Rust hosts give a surface host its opacity as the constant alpha of a layered child window below 1 and drop the layered style at 1; a document WebView2 in the host follows that opacity, as a measurement on Windows showed. Before, the operation returned `not implemented on windows`.
 - F1798-90-8-1-8: On Windows the window region of a surface host holds a child window that was shown while the host or an ancestor of it was hidden, in the Go and Rust hosts; before, such a show left the region empty, because it sends no `WM_WINDOWPOSCHANGED`.
