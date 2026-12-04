@@ -2,6 +2,8 @@ package sok
 
 import (
 	"bytes"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -50,14 +52,20 @@ func TestAReplacementWritesTheWholeFileAndLeavesNoTemporaryFile(t *testing.T) {
 	}
 }
 
-// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing. The reason is the text of the
+// error of the system for a missing folder, which a creation of the file in that folder gives on the same system.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 func TestAReplacementInAMissingFolderIsRefused(t *testing.T) {
 	folder := t.TempDir()
 	path := filepath.Join(folder, "missing", "state.json")
+	_, createErr := os.Create(path)
+	if !errors.Is(createErr, fs.ErrNotExist) {
+		t.Fatalf("create %s in a missing folder = %v; want a missing path", path, createErr)
+	}
+	want := fileError(path, createErr).Error()
 	err := replaceFile(path, []byte("{}"))
-	if err == nil || err.Error() != path+": no such file or directory" {
-		t.Fatalf("replaceFile in a missing folder = %v; want %s: no such file or directory", err, path)
+	if !errors.Is(err, fs.ErrNotExist) || err.Error() != want {
+		t.Fatalf("replaceFile in a missing folder = %v; want %s", err, want)
 	}
 	if _, err := os.Stat(filepath.Join(folder, "missing")); !os.IsNotExist(err) {
 		t.Fatalf("replaceFile created the missing folder: %v", err)

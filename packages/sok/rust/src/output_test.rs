@@ -37,17 +37,17 @@ fn a_replacement_writes_the_whole_file_and_leaves_no_temporary_file() {
     assert_eq!(names, vec![std::ffi::OsString::from("state.json")]);
 }
 
-// A replacement in a folder that does not exist fails with the path of the file and leaves nothing.
+// A replacement in a folder that does not exist fails with the path of the file and leaves nothing. The reason is the text of the
+// error of the system for a missing folder, which a creation of the file in that folder gives on the same system.
 // contract: cli.output.replacement-in-a-missing-folder-is-refused
 #[test]
 fn a_replacement_in_a_missing_folder_is_refused() {
     let folder = tempfile::tempdir().expect("temporary folder");
     let path = folder.path().join("missing").join("state.json");
+    let missing = std::fs::File::create(&path).expect_err("the folder is missing");
+    assert_eq!(missing.kind(), std::io::ErrorKind::NotFound);
     let error = replace_file(&path, b"{}").expect_err("the folder is missing");
-    assert_eq!(
-        error,
-        format!("{}: no such file or directory", path.display())
-    );
+    assert_eq!(error, crate::files::file_error(path.display(), &missing));
     assert!(!folder.path().join("missing").exists());
 }
 
