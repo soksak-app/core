@@ -1,8 +1,6 @@
 //! The platform functions that are not implemented on Windows. Every function returns a "not implemented on windows"
 //! error.
 
-use std::path::Path;
-
 use crate::framework::PlatformWebview;
 use serde_json::Value;
 
