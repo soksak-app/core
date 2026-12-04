@@ -33,8 +33,8 @@ void sp_surface_layout_ended(GtkWindow *window) {
 // The sources of the deliveries that this file receives (observe.h): the paint of a window that ends a presentation wait, the
 // paint that ends the frame of a settled wait, the frame of a refresh wait, the drawing notice of a page, the turn that starts the
 // waiting preparations of a window, the destroy of a window that has a transaction or a main page, the transaction that a press
-// or a key down ended, the destroy of a joined view, the paint that shows a traced commit and the modal web views and the
-// reveals that a settled wait waited for.
+// or a key down ended, the destroy of a joined view, the paint that shows a traced commit, the end of a frame clock before that
+// paint, and the modal web views and the reveals that a settled wait waited for.
 static void registerSources(void) {
     static bool registered;
     if (registered) return;
@@ -48,6 +48,8 @@ static void registerSources(void) {
     sp_observe_counter("surface_layout.input_end", SP_OBSERVE_RECORD, "the transactions that a press or a key down ended");
     sp_observe_counter("surface_layout.view_destroy", SP_OBSERVE_RECORD, "the destroys of joined views");
     sp_observe_counter("surface_layout.trace_paint", SP_OBSERVE_COUNT, "the paints that show the commit of a traced transaction");
+    sp_observe_counter("surface_layout.trace_clock_end", SP_OBSERVE_RECORD,
+        "the frame clocks that ended before the paint that shows the commit of a traced transaction");
     sp_observe_counter("surface_layout.settled_modal", SP_OBSERVE_COUNT, "the modal web views that a settled wait waited for");
     sp_observe_counter("surface_layout.settled_reveal", SP_OBSERVE_COUNT, "the reveals that a settled wait waited for");
 }
@@ -90,17 +92,21 @@ static void traceValue(uint64_t ticket, unsigned stage, double value) {
 static void traceMark(uint64_t ticket, unsigned stage) { traceValue(ticket, stage, nowMs()); }
 
 // The paint that shows a traced commit: the end of the next paint of the window after the commit, and the frame time of its frame.
+// The record belongs to the after-paint handler of the frame clock of the window and holds no reference to the frame clock, so
+// GObject releases it when the handler is disconnected at the paint or destroyed with the frame clock, whichever comes first.
 typedef struct {
     GArray *tickets;
     unsigned generation;
-    GdkFrameClock *clock;
     gulong handler;
+    bool painted;
 } tracePaint;
+// The trace paints that wait for their paint (sp_surface_layout_trace_paints).
+static size_t tracePaints;
 
 static void tracePainted(GdkFrameClock *clock, gpointer data) {
     sp_observe_delivered("surface_layout.trace_paint");
     tracePaint *paint = data;
-    g_signal_handler_disconnect(clock, paint->handler);
+    paint->painted = true;
     if (trace && traceGeneration == paint->generation) {
         double displayed = nowMs(), refreshed = (double)gdk_frame_clock_get_frame_time(clock) / 1000.0;
         for (guint at = 0; at < paint->tickets->len; at++) {
@@ -109,9 +115,20 @@ static void tracePainted(GdkFrameClock *clock, gpointer data) {
             traceValue(ticket, 9, refreshed);
         }
     }
-    g_object_unref(paint->clock);
+    // The disconnect releases the record (traceReleased), so the record is not read after it.
+    g_signal_handler_disconnect(clock, paint->handler);
+}
+
+// Releases the record of a trace paint when its handler ends. A handler that ends without its paint ended with its frame clock, such
+// as at the destroy of the window: the commit was shown by no paint, so its record keeps displayed and refreshed NaN, and the
+// counter states the end.
+static void traceReleased(gpointer data, GClosure *closure) {
+    (void)closure;
+    tracePaint *paint = data;
+    if (!paint->painted) sp_observe_delivered("surface_layout.trace_clock_end");
     g_array_unref(paint->tickets);
     g_free(paint);
+    tracePaints--;
 }
 
 // Records the commit of the transaction of owner through path for each of its tickets, and asks the paint of the window that shows
@@ -130,10 +147,10 @@ static void traceCommit(void *owner, GArray *tickets, int path) {
     // silent: a window that is not mapped shows no commit, and its record keeps no displayed time.
     if (!clock) return;
     tracePaint *paint = g_new0(tracePaint, 1);
+    tracePaints++;
     paint->tickets = g_array_ref(tickets);
     paint->generation = traceGeneration;
-    paint->clock = g_object_ref(clock);
-    paint->handler = g_signal_connect(clock, "after-paint", G_CALLBACK(tracePainted), paint);
+    paint->handler = g_signal_connect_data(clock, "after-paint", G_CALLBACK(tracePainted), paint, traceReleased, 0);
     gdk_frame_clock_request_phase(clock, GDK_FRAME_CLOCK_PHASE_PAINT);
 }
 
@@ -154,6 +171,8 @@ size_t surfaceLayoutTraceStop(double *out, size_t capacity) {
     traceGeneration++;
     return total;
 }
+
+size_t sp_surface_layout_trace_paints(void) { return tracePaints; }
 
 uint64_t surfaceLayoutTraceRequested(void) {
     traceMark(lastPreparation, 4);

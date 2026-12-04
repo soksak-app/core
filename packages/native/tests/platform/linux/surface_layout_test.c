@@ -526,6 +526,13 @@ int main(int argc, char **argv) {
     check(answers[40].calls == 1 && answers[40].text && strstr(answers[40].text, "on no screen"),
           "the refresh wait of a window that is not mapped fails at once");
 
+    // A traced commit waits for the paint that shows it, and the destroy of its window ends the frame clock first: the trace
+    // releases what it held for that paint and states the end, and the record keeps no displayed and no refreshed time.
+    main_surfaceLayoutTraceStart();
+    nativeWindowLayoutBegin(window, 53, 45);
+    check(answers[45].calls == 1 && answers[45].allowed && main_surfaceLayoutCommit(window, 53),
+          "the traced transaction before the destroy commits");
+
     // The destroy of a window cancels its transaction and its waiting preparations and fails its drawing waits.
     nativeWindowLayoutBegin(window, 50, 41);
     check(nativeWindowAfterDrawn(window, 50, 42), "the destroy fixture waits for a drawing");
@@ -533,12 +540,21 @@ int main(int argc, char **argv) {
           "the destroy fixture defers its commit");
     nativeWindowLayoutBegin(window, 51, 44);
     ended = endedCount;
+    size_t waitingPaints = sp_surface_layout_trace_paints();
+    unsigned long long clockEnds = sp_observe_count("surface_layout.trace_clock_end");
+    check(waitingPaints == 1, "the traced commit waits for the paint of its window");
     gtk_widget_destroy(GTK_WIDGET(main.window));
     check(endedCount == ended + 1 && endedWindow == main.window, "the destroy of a window ends its transaction");
     check(answers[44].calls == 1 && !answers[44].allowed, "the destroy of a window refuses its waiting preparation");
     check(answers[42].calls == 1 && answers[42].text && strcmp(answers[42].text, "the window closed before the drawing presented") == 0,
           "the destroy of a window fails its drawing wait");
     check(answers[43].calls == 0, "the destroy of a window ends its joins without a call");
+    check(sp_surface_layout_trace_paints() == 0, "the destroy of a window releases each trace paint that waited for its frame clock");
+    check(sp_observe_count("surface_layout.trace_clock_end") >= clockEnds + waitingPaints,
+          "the trace states each traced commit whose frame clock ended before its paint");
+    traced = main_surfaceLayoutTraceStop(records, 2);
+    check(traced >= 1 && records[0] == 53 && records[5] == SURFACE_LAYOUT_COMMIT_PRESENT && isnan(records[8]) && isnan(records[9]),
+          "a traced commit whose frame clock ended before its paint keeps no displayed and no refreshed time");
 
     mainWindowEnd();
     for (int at = 0; at < ANSWERS; at++) free(answers[at].text);

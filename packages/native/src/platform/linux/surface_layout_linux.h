@@ -109,5 +109,9 @@ void sp_surface_layout_after_settled(GtkWindow *window, sp_surface_presentation 
 // assumes no refresh rate. A window that is not mapped has no frame: done(0, failure) runs at once.
 void sp_surface_layout_after_refresh(GtkWindow *window, sp_surface_layout_timed done, void *context);
 
+// The number of traced commits whose paint the layout trace waits for: each is released at the paint that shows it, or when the
+// frame clock of its window ends first.
+size_t sp_surface_layout_trace_paints(void);
+
 // Makes the next settled wait fail once with an injected failure.
 void surfaceLayoutInjectSettledFailure(void);
