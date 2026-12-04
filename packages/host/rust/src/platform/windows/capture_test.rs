@@ -234,8 +234,9 @@ fn decode(data: &[u8]) -> (Vec<u8>, usize, usize, Option<Vec<u8>>) {
     samples.truncate(frame.buffer_size());
     // An opaque still is an RGB PNG, whose pixels are read with the alpha 255.
     if frame.color_type == png::ColorType::Rgb {
-        samples = samples
-            .chunks_exact(3)
+        let (pixels, _) = samples.as_chunks::<3>();
+        samples = pixels
+            .iter()
             .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
             .collect();
     }

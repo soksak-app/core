@@ -14,7 +14,8 @@ fn a_later_start_delivers_its_address_and_one_without_an_address_runs_on() {
     let scheme = "soksak-test-deeplinks-rust";
     let received = Rc::new(RefCell::new(Vec::<String>::new()));
     let sink = Rc::clone(&received);
-    let result = (|| {
+    // The registry key of the scheme is removed also when a check fails, and the failure goes on after it.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         assert!(
             running_window(&id)
                 .expect("the deep link window search failed")
@@ -51,7 +52,7 @@ fn a_later_start_delivers_its_address_and_one_without_an_address_runs_on() {
             Ok(DeepLinkStart::Delivered),
             "a later start with an address delivers it and ends"
         );
-    })();
+    }));
     // SAFETY: the key path lives during the call.
     let deleted = unsafe {
         RegDeleteTreeW(
@@ -59,7 +60,9 @@ fn a_later_start_delivers_its_address_and_one_without_an_address_runs_on() {
             &HSTRING::from(format!("Software\\Classes\\{scheme}")),
         )
     };
-    let () = result;
+    if let Err(panic) = result {
+        std::panic::resume_unwind(panic);
+    }
     deleted.ok().expect("remove the test scheme");
     assert_eq!(*received.borrow(), ["soksak://core/open?path=%E6%B8%AC"]);
 }

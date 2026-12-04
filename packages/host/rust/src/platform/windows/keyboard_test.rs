@@ -276,10 +276,13 @@ fn keys_wait_while_the_decision_or_the_modal_waits() {
     assert_eq!(keys.calls.methods(), vec![FOCUS, KEY]);
 }
 
+/// One end of a decision: its name and the call that makes it.
+type DecisionEnd = (&'static str, fn(Handle));
+
 // contract: platform.windows.keyboard.decision-ends-by-decided-page-end-or-press
 #[test]
 fn the_decision_ends_by_the_decided_call_the_end_of_the_page_or_a_press() {
-    let ends: [(&str, fn(Handle)); 3] = [
+    let ends: [DecisionEnd; 3] = [
         ("decided", |window| assert_eq!(keys_decided(window), Ok(()))),
         ("page ended", |window| {
             assert_eq!(keys_page_ended(window), Ok(()))
