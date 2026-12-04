@@ -1746,6 +1746,7 @@ fn invalid_json_closes_connection() {
 | `program.run.argument-vector-without-shell` | `$HOME`, `;`, 공백이 든 인자는 바뀌지 않고 인자 하나씩 프로그램에 도달하며, 셸이 그것을 펼치지 않는다. | all |
 | `program.run.working-directory-is-project` | 실행의 작업 디렉터리는 그 surface의 프로젝트 폴더다. | all |
 | `program.run.path-lookup-as-terminal` | Bare 프로그램 이름은 실행 환경의 PATH에서 찾으며, 찾지 못한 이름은 `program not found: <program>`으로 실행을 실패시킨다. | all |
+| `program.run.path-lookup-reports-platform-error` | PATH의 후보를 확인하는 동안 난 platform의 error는 `program <program>: <error>`로 실행을 실패시킨다. | tauriv2, gpuikit only: Rust platform interface는 파일의 permission bit를 그 bit가 없는 system이 거부하는 연산으로 읽고, Go host는 그런 error가 없는 `os.FileMode`에서 bit를 읽는다 |
 | `program.run.relative-path-from-project` | 구분자가 있는 프로그램 경로는 프로젝트 폴더 기준으로 풀리며, 절대 경로는 그대로 풀린다. | all |
 | `program.run.environment-as-sidecar` | 실행의 환경은 sidecar 프로세스의 환경이다. 즉 PATH 첫 항목은 `sok` 폴더이고, `PWD`, `OLDPWD`, `SHLVL`, `_`가 없으며, `SOKSAK_CONFIG_DIR`이 설정된다. | all |
 | `program.run.standard-input-is-null` | 표준 입력을 읽는 프로그램은 곧바로 파일 끝을 받는다. | all |

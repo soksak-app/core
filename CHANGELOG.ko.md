@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-11-10: run의 program 찾기는 PATH의 후보를 확인하지 못하면, program을 찾지 못했다고 보고하는 대신 platform의 error로 실패한다.
 - F1798-82: host file 검사가 모든 system에서 main-thread audit 전에 pair finding을 보고하고, host file 표가 host pair의 Linux file을 나열한다.
 - F1798-77: Linux에서 주입된 scroll은 그 web view의 presentation update를 기다리므로, 새 page의 첫 scroll이 page에 도착한다.
 - F1798-78: Linux에서 WebKitGTK가 unhandled로 돌려준 wheel event는 더 이상 사람의 동작으로 세지 않는다.

@@ -1746,6 +1746,7 @@ Items:
 | `program.run.argument-vector-without-shell` | Arguments that hold `$HOME`, `;` and a space are passed to the program unchanged, one argument each, and no shell expands them. | all |
 | `program.run.working-directory-is-project` | The working directory of a run is the project folder of its surface. | all |
 | `program.run.path-lookup-as-terminal` | A bare program name is found through the PATH of the run environment, and a name that is not found fails the run with `program not found: <program>`. | all |
+| `program.run.path-lookup-reports-platform-error` | An error of the platform while a candidate of the PATH is tested fails the run with `program <program>: <error>`. | tauriv2, gpuikit only: the Rust platform interface reads the permission bits of a file through an operation that a system without them refuses, and the Go hosts read the bits from `os.FileMode`, which has no such error |
 | `program.run.relative-path-from-project` | A program path with a separator resolves from the project folder, and an absolute path resolves as it is. | all |
 | `program.run.environment-as-sidecar` | The environment of a run is the environment of a sidecar process: `sok` folder first on PATH, no `PWD`, `OLDPWD`, `SHLVL` or `_`, and `SOKSAK_CONFIG_DIR` set. | all |
 | `program.run.standard-input-is-null` | A program that reads standard input receives end of file at once. | all |

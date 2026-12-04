@@ -180,6 +180,22 @@ fn a_bare_name_is_found_through_the_path_of_the_run_environment() {
     assert_eq!(error, "program not found: soksak-no-such-tool");
 }
 
+// contract: program.run.path-lookup-reports-platform-error
+#[test]
+fn an_error_of_the_platform_while_a_candidate_is_tested_fails_the_lookup() {
+    let project = folder::Folder::new();
+    let tools = project.path().join("tools");
+    std::fs::create_dir_all(&tools).unwrap();
+    std::fs::write(tools.join("soksak-run-tool"), "").unwrap();
+    let environment = vec![(OsString::from("PATH"), tools.into_os_string())];
+    let refused =
+        |_: &std::fs::Metadata| Err("file mode is not implemented on this system".to_string());
+    assert_eq!(
+        super::resolve_with("soksak-run-tool", project.path(), &environment, &refused),
+        Err("program soksak-run-tool: file mode is not implemented on this system".to_string())
+    );
+}
+
 // contract: program.run.relative-path-from-project
 #[test]
 fn a_path_with_a_separator_resolves_from_the_project_folder() {
