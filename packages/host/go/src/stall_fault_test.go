@@ -3,25 +3,25 @@
 package host
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"testing"
+
+	testplatform "github.com/soksak-app/core/packages/host/go/tests/platform"
 )
 
 // The sample does not end while the writer of the FIFO that the fault point names holds it, and ends when the writer closes it
 // (docs/operations/examples.md#test-kinds).
 func TestASampleHoldsUntilTheWriterOfTheFaultPointClosesIt(t *testing.T) {
-	fifo := filepath.Join(t.TempDir(), "sample")
-	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+	fifo, err := testplatform.NewFifo(t.TempDir(), "sample")
+	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv(faultStallSample, fifo)
+	t.Setenv(faultStallSample, fifo.Path())
 	ended := make(chan error, 1)
 	go func() { ended <- stallSampleFault() }()
 	// The open returns once the sample opened the FIFO for its read.
-	writer, err := os.OpenFile(fifo, os.O_WRONLY, 0)
+	writer, err := fifo.OpenWriter()
 	if err != nil {
 		t.Fatal(err)
 	}
