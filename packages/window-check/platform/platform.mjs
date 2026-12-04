@@ -15,7 +15,7 @@ export class PlatformOperationNotImplemented extends Error {
   }
 }
 
-const implementations = new Map([["darwin", () => import("./darwin.mjs")]]);
+const implementations = new Map([["darwin", () => import("./darwin.mjs")], ["linux", () => import("./linux.mjs")]]);
 const releaseSystems = new Map([["darwin", "darwin"], ["linux", "linux"], ["win32", "windows"]]);
 const releaseArchitectures = new Set(["arm64", "x64"]);
 
@@ -77,7 +77,8 @@ const processTable = processTables.has(runPlatform()) ? await import(processTabl
 
 /**
  * The processes of the system: `{pid, ppid, pgid, state, name}` with `state` `running`, `exiting` or `zombie`, and `command`,
- * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes` and `peakFootprintBytes` when `fields` names them (docs/spec/verification.md#process-table).
+ * `executable`, `residentKb`, `cpuSeconds`, `footprintBytes`, `peakFootprintBytes`, `runnableSeconds` and `performanceCpuSeconds` when
+ * `fields` names them (docs/spec/verification.md#process-table).
  */
 export function processes(fields = {}) {
   if (processTable === undefined) throw new PlatformOperationNotImplemented("processes", runPlatform());

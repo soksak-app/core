@@ -1,12 +1,11 @@
-// The runnable time and the CPU time on the performance cores of a process are figures of rusage_info_v6 of macOS
-// (docs/spec/verification.md#process-table): the process table reads them through proc_pid_rusage of the real processes that the
-// test starts and ends.
+// The runnable time and the CPU time on the performance cores of a process (docs/spec/verification.md#process-table): the process
+// table of the platform reads them for the real processes that the test starts and ends.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import test from "node:test";
-import { processes } from "../../../../platform/platform.mjs";
+import { processes } from "../platform/platform.mjs";
 
 test("the runnable time of processes, which holds their CPU time and their wait for a CPU, and their CPU time on the performance cores are read", { timeout: 30000 }, async (t) => {
   // Twice as many children as CPUs run for 600 ms each, so the system cannot run them all at once and some wait for a CPU; each

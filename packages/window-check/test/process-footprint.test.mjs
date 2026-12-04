@@ -1,17 +1,18 @@
-// The physical footprint of a process is a figure of macOS (docs/spec/verification.md#process-table): the process table reads it
-// through proc_pid_rusage of a real process that the test starts and ends.
+// The footprint of a process and its peak (docs/spec/verification.md#process-table): the process table of the platform reads them for a
+// real process that the test starts and ends.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import test from "node:test";
-import { processes } from "../../../../platform/platform.mjs";
+import { processes } from "../platform/platform.mjs";
 
 test("the physical footprint and its lifetime peak of a process grow by the memory that it touched", { timeout: 20000 }, async (t) => {
   // One child prints a line, waits for a line of its input, touches 64 MiB and prints a second line. The test reads its footprint before
   // and after the touch: the footprint of the same process grows by at least that memory, and so does its lifetime peak. Two different
   // processes are not compared, as their footprints differ by up to a few hundred KiB before any touch. The lifetime peak is not compared
   // with the footprint of the same reading: macOS updates the lifetime peak of the footprint ledger later than its balance, so a reading
-  // shows the peak one page (16 KiB) below the footprint in about one of fifteen readings.
+  // shows the peak one page (16 KiB) below the footprint in about one of fifteen readings, and on Linux the peak is the peak of the
+  // resident set, which leaves out the swapped pages that the footprint counts.
   const touched = 64 * 1024 * 1024;
   const child = spawn(process.execPath, ["-e",
     `process.stdout.write("base\\n"); process.stdin.once("data", () => { globalThis.held = Buffer.alloc(${touched}, 1); process.stdout.write("ready\\n"); });`],
