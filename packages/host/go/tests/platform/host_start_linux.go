@@ -9,11 +9,12 @@ import (
 )
 
 // ActivitySources are the sources of the activity observers that the native library of Linux registers at the start of a host
-// (packages/native/src/platform/linux/activity_observers.c): the focus, the unmap and the state of the windows, the screen and the
-// keymap.
+// (packages/native/src/platform/linux/activity_observers.c): the focus, the unmap and the state of the windows, the focus of the
+// foreign top-level windows, the screen and the keymap.
 var ActivitySources = []string{
 	"activity.window_focus",
 	"activity.window_unmap",
+	"activity.top_focus",
 	"activity.window_state",
 	"activity.screen",
 	"activity.input_source",

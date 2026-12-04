@@ -1,16 +1,20 @@
 // The activity of the application and of its windows on GTK (activity_observers.h, docs/spec/hosts.md#linux-state).
 #include "activity_observers.h"
 
+#include <X11/extensions/XInput2.h>
 #include <gdk/gdkx.h>
 #include <gtk/gtk.h>
 #include <json-glib/json-glib.h>
 #include <stdatomic.h>
 #include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #include "application_log.h"
 #include "event_ring.h"
 #include "observe_glib.h"
 #include "window_facts.h"
+#include "window_facts_linux.h"
 
 // Stores the event with the fields that the builder holds, and releases the builder.
 static void emit(uint8_t eventClass, const char *name, JsonBuilder *builder) {
@@ -121,6 +125,77 @@ static gboolean windowUnmapped(GSignalInvocationHint *hint, guint count, const G
     return TRUE;
 }
 
+// The source of the focus changes of the foreign top-level windows and of the hook that selects them.
+static const char *const topFocusSource = "activity.top_focus";
+
+// The major opcode of the X Input extension, whose focus events GDK selects for GDK_FOCUS_CHANGE_MASK.
+static int inputOpcode;
+
+// A focus change of a foreign top-level window, which the X server sends to the client that selected it on that window. GTK hears
+// none, because no GtkWindow of the application is that window. GDK selects GDK_FOCUS_CHANGE_MASK of gdk_window_set_events as
+// XI_FocusIn and XI_FocusOut of XInput2, and the core FocusIn and FocusOut only for a toplevel of its own.
+static GdkFilterReturn topFocusChanged(GdkXEvent *xevent, GdkEvent *event, gpointer data) {
+    (void)event;
+    (void)data;
+    const XEvent *x = xevent;
+    if (x->type == GenericEvent && x->xcookie.extension == inputOpcode &&
+        (x->xcookie.evtype == XI_FocusIn || x->xcookie.evtype == XI_FocusOut))
+        scheduleJudge();
+    return GDK_FILTER_CONTINUE;
+}
+
+// The data key that marks a GdkWindow of a foreign top-level window whose focus changes the observers select.
+static const char *const topFocusKey = "sp-activity-top-focus";
+
+// Selects the focus changes of the foreign top-level window of window, a GtkWindow around a foreign GdkWindow such as a container
+// in the window of GPUI, on the connection of GDK, and judges the active state once, because the focus could change before the
+// selection. The X server sends the focus changes of a window only to the clients that selected them on it, and the input focus of
+// an application without a window manager moves without a change of _NET_ACTIVE_WINDOW. GDK keeps the GdkWindow of an X window in
+// its table and returns it again, so each top-level window is selected once; the structure events make GDK forget the GdkWindow at
+// the destroy of the X window, so a later window with the same number is selected again.
+static void watchTopFocus(GtkWindow *window) {
+    GdkWindow *native = gtk_widget_get_window(GTK_WIDGET(window));
+    if (native == NULL || gdk_window_get_window_type(native) != GDK_WINDOW_FOREIGN) return;
+    uint32_t top = 0;
+    char *failure = NULL;
+    if (!sp_window_foreign_top(window, &top, &failure)) {
+        sp_log_error("activity", failure);
+        free(failure);
+        return;
+    }
+    GdkDisplay *display = gdk_window_get_display(native);
+    int event = 0, error = 0;
+    if (inputOpcode == 0 && !XQueryExtension(GDK_DISPLAY_XDISPLAY(display), "XInputExtension", &inputOpcode, &event, &error)) {
+        sp_log_error("activity", "the X server has no X Input extension, whose focus events GDK selects");
+        return;
+    }
+    GdkWindow *surface = gdk_x11_window_foreign_new_for_display(display, top);
+    if (surface == NULL) {
+        char text[96];
+        snprintf(text, sizeof text, "GDK made no window for the top-level window 0x%x", top);
+        sp_log_error("activity", text);
+        return;
+    }
+    if (g_object_get_data(G_OBJECT(surface), topFocusKey) == NULL) {
+        // The event mask of a connection belongs to that connection, so the selection changes no mask of the framework.
+        gdk_window_set_events(surface, gdk_window_get_events(surface) | GDK_FOCUS_CHANGE_MASK | GDK_STRUCTURE_MASK);
+        if (sp_observe_gdk_filter(topFocusSource, SP_OBSERVE_COUNT, surface, "the focus changes of a foreign top-level window",
+                topFocusChanged, NULL))
+            g_object_set_data(G_OBJECT(surface), topFocusKey, GINT_TO_POINTER(1));
+        scheduleJudge();
+    }
+    g_object_unref(surface);
+}
+
+// A GtkWindow that is mapped is realized, so the GdkWindow of a GtkWindow around a foreign window exists then.
+static gboolean windowMapped(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
+    (void)hint;
+    (void)data;
+    GtkWidget *widget = count >= 1 ? g_value_get_object(&values[0]) : NULL;
+    if (GTK_IS_WINDOW(widget)) watchTopFocus(GTK_WINDOW(widget));
+    return TRUE;
+}
+
 static gboolean windowStateChanged(GSignalInvocationHint *hint, guint count, const GValue *values, gpointer data) {
     (void)hint;
     (void)data;
@@ -178,9 +253,16 @@ void sp_observe_activity(void) {
     bool focusOut =
         sp_observe_emission_hook("activity.window_focus", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "focus-out-event", focusChanged, NULL);
     bool unmap = sp_observe_emission_hook("activity.window_unmap", SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "unmap", windowUnmapped, NULL);
+    bool map = sp_observe_emission_hook(topFocusSource, SP_OBSERVE_COUNT, GTK_TYPE_WIDGET, "map", windowMapped, NULL);
     // The judgment of the active state counts each activation; the count exists only when the hooks that start a judgment exist.
     bool counted = sp_observe_counter(activationSource, SP_OBSERVE_STORED, "the activation of the application");
-    if (focusIn && focusOut && unmap && counted) atomic_store_explicit(&activationRegistered, true, memory_order_release);
+    if (focusIn && focusOut && unmap && map && counted) atomic_store_explicit(&activationRegistered, true, memory_order_release);
+    // A GtkWindow that was mapped before the installation is observed now.
+    GList *toplevels = gtk_window_list_toplevels();
+    for (GList *item = toplevels; item != NULL; item = item->next) {
+        if (gtk_widget_get_mapped(item->data)) watchTopFocus(item->data);
+    }
+    g_list_free(toplevels);
     sp_observe_emission_hook("activity.window_state", SP_OBSERVE_STORED, GTK_TYPE_WIDGET, "window-state-event", windowStateChanged,
         NULL);
     GdkScreen *screen = gdk_screen_get_default();
