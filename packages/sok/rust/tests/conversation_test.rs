@@ -7,6 +7,9 @@ use std::time::{Duration, SystemTime};
 
 use serde_json::{Value, json};
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/folder.rs"]
 mod folder;
 
@@ -252,20 +255,18 @@ fn unknown_agent_is_refused() {
 // contract: conversation.refuses-an-unreadable-file-with-its-reason
 #[test]
 fn unreadable_file_is_refused_with_its_reason() {
-    use std::os::unix::fs::PermissionsExt;
-
     let home = Folder::new("conversation-unreadable");
     let cwd = "/work/project.one/core";
     let file = home
         .path()
         .join(".claude/projects/-work-project-one-core/session.jsonl");
     write_records(&file, &claude_records(cwd, "question", "answer"));
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).expect("mode");
+    crate::system::set_mode(&file, 0o000).expect("mode");
 
     let (code, stdout, stderr) = run_conversation(&home, &["--agent", "claude-code", "--cwd", cwd]);
 
     // Restores the mode so that the folder can be removed when the test ends.
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).expect("mode");
+    crate::system::set_mode(&file, 0o600).expect("mode");
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
         (
@@ -391,7 +392,7 @@ fn symbolic_link_to_a_session_file_is_not_a_candidate() {
     write_records(&target, &codex_records(cwd, "question", "answer"));
     let folder = home.path().join(".codex/sessions/2026/11/18");
     std::fs::create_dir_all(&folder).expect("session folder");
-    std::os::unix::fs::symlink(
+    crate::system::symlink(
         &target,
         folder.join("rollout-2026-11-18T10-00-00-link.jsonl"),
     )
@@ -742,11 +743,10 @@ fn claude_image_only_message_is_emitted_with_its_kind() {
 // The event log of the built sok also reads HOME for the configuration folder and reports the same refusal before the command.
 #[test]
 fn home_that_is_not_utf8_is_refused_with_its_bytes_escaped() {
-    use std::os::unix::ffi::OsStrExt;
-    let home = std::ffi::OsStr::from_bytes(b"/nonexistent/h\xffme");
+    let home = crate::system::os_text(b"/nonexistent/h\xffme");
 
     let (code, stdout, stderr) = run_conversation(
-        Path::new(home),
+        Path::new(&home),
         &["--agent", "claude-code", "--cwd", "/work/project"],
     );
 

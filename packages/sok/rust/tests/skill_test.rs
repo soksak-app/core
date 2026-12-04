@@ -1,9 +1,10 @@
 //! Checks the agent skill commands (docs/spec/cli.md#agent-skill): `sok skill print` writes the skill text, and `sok skill install`
 //! writes it into the skill folder of each agent folder that exists. Each test runs the built sok from an application bundle folder
 //! of a disposable home, with an environment that holds only the variables that the test sets.
-
-use std::os::unix::fs::PermissionsExt;
 use std::process::{Command, Stdio};
+
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/agents.rs"]
 mod agents;
@@ -31,9 +32,9 @@ fn skill_install_writes_only_existing_agent_folders() {
     // .agents is a symbolic link to a folder, and CLAUDE_CONFIG_DIR names .claude through another link.
     let shared = machine.root.path().join("shared-agents");
     std::fs::create_dir(&shared).expect("shared");
-    std::os::unix::fs::symlink(&shared, machine.home.join(".agents")).expect("link .agents");
+    crate::system::symlink(&shared, machine.home.join(".agents")).expect("link .agents");
     let config_link = machine.root.path().join("claude-link");
-    std::os::unix::fs::symlink(&claude, &config_link).expect("link config");
+    crate::system::symlink(&claude, &config_link).expect("link config");
     let run = run_sok(
         &sok,
         &["skill", "install"],
@@ -54,7 +55,7 @@ fn skill_install_writes_only_existing_agent_folders() {
     );
     for file in [&first, &second] {
         assert_eq!(std::fs::read(file).expect("skill"), skill_text());
-        let mode = std::fs::metadata(file).expect("mode").permissions().mode() & 0o777;
+        let mode = crate::system::mode(file).expect("mode") & 0o777;
         assert_eq!(mode, 0o644, "{}", file.display());
     }
     assert!(shared.join("skills/soksak/SKILL.md").is_file());
@@ -201,7 +202,7 @@ fn skill_install_reports_a_failed_write() {
     machine.folder(".agents");
     let written = machine.home.join(".agents/skills/soksak/SKILL.md");
     for folder in [&locked, &locked_skills] {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).expect("lock");
+        crate::system::set_mode(folder, 0o555).expect("lock");
     }
     let run = run_sok(
         &sok,
@@ -215,7 +216,7 @@ fn skill_install_reports_a_failed_write() {
         ],
     );
     for folder in [&locked, &locked_skills] {
-        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755)).expect("unlock");
+        crate::system::set_mode(folder, 0o755).expect("unlock");
     }
     assert_eq!(
         (run.code, run.stderr.as_str()),
@@ -290,7 +291,7 @@ fn a_run_that_a_signal_ends_names_its_time_and_output() {
     let machine = Machine::new("signal-run");
     let program = machine.root.path().join("ended");
     std::fs::write(&program, "#!/bin/sh\nprintf four\nkill -9 $$\n").expect("program");
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    crate::system::set_mode(&program, 0o755).expect("mode");
     let panic = match std::panic::catch_unwind(|| run_sok(&program, &["skill", "print"], &[])) {
         Ok(run) => panic!("the run ended with the status {}", run.code),
         Err(panic) => panic,

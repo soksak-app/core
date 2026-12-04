@@ -1,0 +1,58 @@
+//! The operations of the operating system that the sok tests use: file modes, symbolic links, a name that is not UTF-8, the end
+//! of a process, the signal that ended a child and the local socket of the case player.
+
+#![allow(dead_code)]
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+/// The listener and the stream of a local socket: a Unix socket.
+pub use std::os::unix::net::{UnixListener as LocalListener, UnixStream as LocalStream};
+
+/// Sets the Unix mode of the file or directory at path.
+pub fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+}
+
+/// The Unix mode of the file or directory at path, with the kind of the file.
+pub fn mode(path: &Path) -> std::io::Result<u32> {
+    Ok(std::fs::metadata(path)?.permissions().mode())
+}
+
+/// Creates a symbolic link at link that names target.
+pub fn symlink(target: &Path, link: &Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(target, link)
+}
+
+/// An operating system text of the bytes, which need not be UTF-8.
+pub fn os_text(bytes: &[u8]) -> std::ffi::OsString {
+    use std::os::unix::ffi::OsStrExt;
+    std::ffi::OsStr::from_bytes(bytes).to_os_string()
+}
+
+/// The signal that ended a child, or None when it exited with a code.
+pub fn exit_signal(status: std::process::ExitStatus) -> Option<i32> {
+    use std::os::unix::process::ExitStatusExt;
+    status.signal()
+}
+
+/// Ends the process pid with SIGKILL; a process that does not exist has ended.
+pub fn end_process(pid: u32) -> std::io::Result<()> {
+    // SAFETY: kill(2) takes a process id and a signal number.
+    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) } != 0 {
+        let error = std::io::Error::last_os_error();
+        if error.raw_os_error() != Some(libc::ESRCH) {
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
+/// Asks the process pid to terminate with SIGTERM.
+pub fn request_termination(pid: u32) -> std::io::Result<()> {
+    // SAFETY: kill(2) takes a process id and a signal number.
+    if unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}

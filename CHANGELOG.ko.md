@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1798-90-2-49: Rust sok의 모든 test target이 Windows에서 compile된다. test의 Unix 전용 연산이 test support의 platform 파일 뒤에 있으며, F1798-90-2-50이 거기서 Windows에 없는 연산을 기록한다.
 - F1798-90-2-48: Go와 Rust host의 Windows UI queue에서 어떤 Windows 기다림도 쓰지 않던 지연 추가를 지웠으므로, Rust host가 Windows에서 경고를 오류로 하는 clippy를 통과한다.
 - F1798-90-2-47: Windows에서 Go와 Rust sok이 PATH의 각 폴더에서 PATHEXT의 각 확장자로 command를 찾으므로 `sok.exe`, `claude.cmd`, `codex.exe`를 찾는다.
 - F1798-90-2-46: Windows에서 Go와 Rust sok이 program 파일을 program 확장자 없이 부르므로, user PATH 등록이 `sok.exe`를 sok으로 알아본다.

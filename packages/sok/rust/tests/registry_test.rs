@@ -1,9 +1,10 @@
 //! Checks that registry build (docs/spec/cli.md) checks the registry folder and writes index.json.
-
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
+
+#[path = "support/platform/system.rs"]
+mod system;
 
 #[path = "support/folder.rs"]
 mod folder;
@@ -39,7 +40,7 @@ fn write_tree(dir: &Path, files: &[(&str, &str)]) {
         let path = dir.join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, content).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+        crate::system::set_mode(&path, mode).unwrap();
     }
 }
 

@@ -3,10 +3,11 @@
 //! executable of these tests is the tracked fixture program REPLAY_FIXTURE: it counts the bytes of the inputs it reads and prints
 //! that count as the hash of each frame record.
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "log_support_test.rs"]
 mod log_support;
-
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use log_support::{Folder, temp_dir};
@@ -91,7 +92,7 @@ fn engine_events(hex: &str) -> Events {
 fn write_file(path: &Path, text: &str, mode: u32) {
     std::fs::create_dir_all(path.parent().expect("parent")).expect("create the folder");
     std::fs::write(path, text).expect("write the file");
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode)).expect("set the mode");
+    crate::system::set_mode(path, mode).expect("set the mode");
 }
 
 fn event_file(open: String, lines: &[String]) -> String {

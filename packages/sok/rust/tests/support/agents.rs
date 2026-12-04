@@ -4,8 +4,9 @@
 
 #![allow(dead_code)]
 
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::ExitStatusExt;
+#[path = "platform/system.rs"]
+mod system;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -73,8 +74,7 @@ impl Machine {
         std::fs::create_dir_all(&tools).expect("tools");
         for name in names {
             std::fs::copy(fixture_program(), tools.join(name)).expect("copy fixture");
-            std::fs::set_permissions(tools.join(name), std::fs::Permissions::from_mode(0o755))
-                .expect("mode");
+            system::set_mode(&tools.join(name), 0o755).expect("mode");
         }
         tools
     }
@@ -134,7 +134,7 @@ pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
         code: output.status.code().unwrap_or_else(|| {
             panic!(
                 "sok {args:?} ended by the signal {:?} without an exit status {} ms after its start, with {} bytes of standard output; standard error: {}",
-                output.status.signal(),
+                system::exit_signal(output.status),
                 elapsed.as_millis(),
                 output.stdout.len(),
                 String::from_utf8_lossy(&output.stderr)

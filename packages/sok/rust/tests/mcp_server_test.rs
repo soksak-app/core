@@ -14,6 +14,9 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/folder.rs"]
 mod folder;
 
@@ -830,11 +833,7 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
     for folder in [".claude", ".agents"] {
         let skill_folder = home.join(folder).join("skills/soksak");
         std::fs::create_dir_all(&skill_folder).expect("create the skill folder");
-        std::fs::set_permissions(
-            &skill_folder,
-            std::os::unix::fs::PermissionsExt::from_mode(0o555),
-        )
-        .expect("lock the skill folder");
+        crate::system::set_mode(&skill_folder, 0o555).expect("lock the skill folder");
         files.push(skill_folder.join("SKILL.md").display().to_string());
         locked.push(skill_folder);
     }
@@ -843,8 +842,7 @@ fn the_mcp_server_brings_the_skill_current_at_start() {
     session.initialize();
     let stderr = session.end();
     for folder in &locked {
-        std::fs::set_permissions(folder, std::os::unix::fs::PermissionsExt::from_mode(0o755))
-            .expect("unlock the skill folder");
+        crate::system::set_mode(folder, 0o755).expect("unlock the skill folder");
     }
     for file in &files {
         let line = format!("sok: skill: {file}: permission denied");
