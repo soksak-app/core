@@ -1179,6 +1179,10 @@ pub fn look_preview(look: &PreviewLook, cards: [PreviewCard; 2]) -> impl IntoEle
 use crate::{
     components::Look, components_controls as controls, declarations::declarations as chrome,
 };
+use gpui_kit::{App, Window};
+
+/// Change is the handler of a part that changes a value: it runs with the new value.
+type Change<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 /// special_text draws in base one line of text at the size size in the color color that ends with an ellipsis when its box is too
 /// narrow.
@@ -1458,4 +1462,215 @@ pub fn order_row(card: impl IntoElement, after: Option<impl IntoElement>) -> imp
         .gap(chrome().length("space-2"))
         .child(card)
         .children(after)
+}
+
+/// StatusLine is one row of a Status: the label and the tone of its state badge, its label, its path, and its action, the label and
+/// the handler of the button that fixes the part, absent while the state is ok.
+pub struct StatusLine {
+    pub state: SharedString,
+    pub tone: controls::Tone,
+    pub label: SharedString,
+    pub path: SharedString,
+    pub action: Option<(SharedString, Press)>,
+}
+
+/// status draws a Status, the design's .integ-list: one box with the rule edge and the set-status-r corner whose rows stand on the
+/// background color with a rule line between two rows. A row is the element core.settings-tab.status-row with the role status, padded
+/// by set-status-pad-y above and below and set-input-pad at its sides, whose columns, set-slider-gap apart, are the state badge
+/// core.settings-tab.badge in set-status-badge-w, the label at set-text in weight 550 over the path at set-text-xs in the muted
+/// color, each on one line that ends with an ellipsis, and the small action Button core.settings-tab.button. A Status without rows
+/// draws no box ([controls](../../../docs/spec/settings.md#controls)).
+pub fn status(binder: &Rc<Binder>, look: &Look, lines: Vec<StatusLine>) -> impl IntoElement {
+    let d = chrome();
+    let p = look.palette;
+    let empty = lines.is_empty();
+    let rows = lines.into_iter().enumerate().map(|(index, line)| {
+        let row = div()
+            .flex()
+            .flex_row()
+            .items_center()
+            .w_full()
+            .gap(d.length("set-slider-gap"))
+            .py(d.length("set-status-pad-y"))
+            .px(d.length("set-input-pad"))
+            .bg(p.bg)
+            .when(index > 0, |row| row.border_t(p.bw).border_color(p.rule))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .w(d.length("set-status-badge-w"))
+                    .flex_shrink_0()
+                    .child(
+                        controls::Badge::new(line.state, line.tone, *look)
+                            .named(binder, "core.settings-tab.badge"),
+                    ),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_grow(1.)
+                    .flex_basis(px(0.))
+                    .min_w(px(0.))
+                    .child(special_text(
+                        div().font_weight(FontWeight(550.)),
+                        line.label,
+                        d.length("set-text"),
+                        p.fg,
+                    ))
+                    .child(special_text(
+                        div(),
+                        line.path,
+                        d.length("set-text-xs"),
+                        p.muted,
+                    )),
+            )
+            .when_some(line.action, |row, (label, press)| {
+                row.child(
+                    controls::Button::new(binder, "core.settings-tab.button", label, *look)
+                        .key(SharedString::from(index.to_string()))
+                        .small()
+                        .on_press(press),
+                )
+            });
+        Bound::new(binder.clone(), "core.settings-tab.status-row", row).role("status")
+    });
+    div().w_full().when(!empty, |list| {
+        list.child(
+            div()
+                .flex()
+                .flex_col()
+                .w_full()
+                .border(p.bw)
+                .border_color(p.rule)
+                .rounded(d.length("set-status-r"))
+                .overflow_hidden()
+                .children(rows),
+        )
+    })
+}
+
+/// badge_tone returns the Badge tone of the tone name of a setup part: ok, warn, err or neutral. A setup part has only these tones,
+/// so another name is a defect of the caller and stops the frame with the name.
+fn badge_tone(tone: &str) -> controls::Tone {
+    match tone {
+        "ok" => controls::Tone::Ok,
+        "warn" => controls::Tone::Warn,
+        "err" => controls::Tone::Err,
+        "neutral" => controls::Tone::Neutral,
+        other => panic!("a setup badge has no tone {other:?}"),
+    }
+}
+
+/// SetupHandlers is what the actions of SetupStatus run: check reads the parts again (`core.setup.check`), install installs the
+/// kinds that it takes (`core.setup.install {parts}`) and change switches the path part on or off (`core.setup.change {part: "path",
+/// enabled}`).
+pub struct SetupHandlers {
+    pub check: Press,
+    pub install: Change<Vec<String>>,
+    pub change: Change<bool>,
+}
+
+/// setup_status_rows draws the rows of SetupStatus, the agent setup of the agent page, as rows of its section: first the wide row
+/// `연동 상태` with the summary badge, the small Button core.settings-tab.setup-check `다시 확인` with the refresh icon and the small
+/// primary Button core.settings-tab.setup-install-all `모두 설치`, disabled while no skill or mcp part needs an install; then the row of
+/// each part, core.settings-tab.setup, with its state badge over its file and its action, core.settings-tab.setup-change of the path
+/// part or core.settings-tab.setup-install of a skill or mcp part; or, without a part, the line that no part applies
+/// ([agents](../../../docs/spec/settings.md#agents)).
+pub fn setup_status_rows(
+    binder: &Rc<Binder>,
+    pane: &SettingsPane,
+    look: &Look,
+    state: &crate::components_setup::SetupStatus,
+    handlers: SetupHandlers,
+) -> Vec<AnyElement> {
+    use crate::components_setup::{SETUP_EMPTY, SetupAction, setup_row};
+    let install = handlers.install.clone();
+    let kinds = state.install_kinds.clone();
+    let summary = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(pane.row_gap)
+        .child(
+            controls::Badge::new(state.summary.clone(), badge_tone(state.summary_tone), *look)
+                .named(binder, "core.settings-tab.badge")
+                .when_some(state.summary_icon, |badge, icon| badge.icon(icon)),
+        )
+        .child(
+            controls::Button::new(binder, "core.settings-tab.setup-check", "다시 확인", *look)
+                .small()
+                .icon("settings-refresh")
+                .on_press(handlers.check.clone()),
+        )
+        .child(
+            controls::Button::new(
+                binder,
+                "core.settings-tab.setup-install-all",
+                "모두 설치",
+                *look,
+            )
+            .small()
+            .variant(controls::Variant::Primary)
+            .disabled(kinds.is_empty())
+            .on_press(Rc::new(move |window, cx| {
+                install(kinds.clone(), window, cx)
+            })),
+        );
+    let mut rows = vec![wide_row(pane, "연동 상태", "", summary).into_any_element()];
+    if state.rows.is_empty() {
+        rows.push(
+            div()
+                .text_size(pane.text_help)
+                .text_color(pane.muted)
+                .child(SETUP_EMPTY)
+                .test_text(SETUP_EMPTY)
+                .into_any_element(),
+        );
+        return rows;
+    }
+    for (index, row) in state.rows.iter().enumerate() {
+        let badge = (!row.state.is_empty()).then(|| {
+            controls::Badge::new(row.state.clone(), badge_tone(row.tone), *look)
+                .named(binder, "core.settings-tab.badge")
+        });
+        let action = row.action.clone().map(|action| {
+            let (name, label, press): (&str, &str, Press) = match action {
+                SetupAction::Change { label, enabled } => {
+                    let change = handlers.change.clone();
+                    (
+                        "core.settings-tab.setup-change",
+                        label,
+                        Rc::new(move |window, cx| change(enabled, window, cx)),
+                    )
+                }
+                SetupAction::Install { label, parts } => {
+                    let install = handlers.install.clone();
+                    (
+                        "core.settings-tab.setup-install",
+                        label,
+                        Rc::new(move |window, cx| install(parts.clone(), window, cx)),
+                    )
+                }
+            };
+            controls::Button::new(binder, name, label, *look)
+                .key(SharedString::from(index.to_string()))
+                .small()
+                .on_press(press)
+        });
+        rows.push(
+            setup_row(
+                binder,
+                row.file.clone(),
+                pane,
+                label_area(pane, row.name, ""),
+                badge,
+                action,
+            )
+            .into_any_element(),
+        );
+    }
+    rows
 }

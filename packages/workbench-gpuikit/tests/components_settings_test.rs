@@ -941,3 +941,210 @@ fn an_order_row_puts_the_line_space_2_under_the_card() {
         card.origin.y + card.size.height + px(metric("space-2"))
     );
 }
+
+use soksak_workbench_gpuikit::{
+    components_controls::Tone,
+    components_settings::{SetupHandlers, StatusLine, setup_status_rows, status},
+    components_setup::{SETUP_EMPTY, SetupPart, setup_status},
+};
+
+/// run runs each press in a window of the test platform.
+fn run(presses: &[Press]) {
+    let mut app = TestAppContext::single();
+    let cx = app.add_empty_window();
+    for press in presses {
+        cx.update(|window, cx| press(window, cx));
+    }
+}
+
+/// presses is the press handler of each element of the name name in the order of the tree; an element without a handler gives none.
+fn presses(tree: &[Recorded], name: &str) -> Vec<Option<Press>> {
+    tree.iter()
+        .filter(|element| element.name == name)
+        .map(|element| element.press.clone())
+        .collect()
+}
+
+/// A Status draws each row as the element core.settings-tab.status-row with the role status: the badge set-input-pad after the start
+/// of the row, the label set-status-badge-w and set-slider-gap after the badge column, set-status-pad-y under the top of the row, and
+/// the action Button set-input-pad before its end, which runs its handler. The rows follow each other inside the box, and a Status
+/// without rows draws no row (docs/spec/settings.md#controls).
+#[test]
+fn a_status_draws_its_rows_with_the_badge_column_and_the_action() {
+    let look = look();
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let fix = counter(&log, "fix");
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        let lines = vec![
+            StatusLine {
+                state: "설치됨".into(),
+                tone: Tone::Ok,
+                label: "스킬".into(),
+                path: "~/.claude/skills/soksak/SKILL.md".into(),
+                action: None,
+            },
+            StatusLine {
+                state: "다름".into(),
+                tone: Tone::Warn,
+                label: "MCP 등록".into(),
+                path: "~/.claude.json".into(),
+                action: Some(("고치기".into(), fix.clone())),
+            },
+        ];
+        div()
+            .w(px(600.))
+            .child(status(binder, &look, lines))
+            .child(status(binder, &look, Vec::new()))
+            .into_any_element()
+    });
+    let rows: Vec<&Recorded> = tree
+        .iter()
+        .filter(|element| element.name == "core.settings-tab.status-row")
+        .collect();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().all(|row| row.role == Some("status")));
+    let (first, second) = (
+        rows[0].bounds.expect("a row in the layout"),
+        rows[1].bounds.expect("a row in the layout"),
+    );
+    assert_eq!(second.origin.y, first.origin.y + first.size.height);
+    let badge = bounds(&tree, "core.settings-tab.badge");
+    assert_eq!(badge.origin.x, first.origin.x + px(metric("set-input-pad")));
+    let label = text(&texts, "스킬").bounds();
+    assert_eq!(
+        label.origin.x,
+        first.origin.x
+            + px(metric("set-input-pad") + metric("set-status-badge-w") + metric("set-slider-gap"))
+    );
+    assert_eq!(
+        label.origin.y,
+        first.origin.y + px(metric("set-status-pad-y"))
+    );
+    let path = text(&texts, "~/.claude/skills/soksak/SKILL.md").bounds();
+    assert_eq!(path.origin.y, label.origin.y + label.size.height);
+    let action = element(&tree, "core.settings-tab.button");
+    let place = action.bounds.expect("the action in the layout");
+    assert_eq!(
+        place.origin.x + place.size.width,
+        second.origin.x + second.size.width - px(metric("set-input-pad"))
+    );
+    let mcp = text(&texts, "MCP 등록").bounds();
+    assert_eq!(
+        place.origin.x,
+        mcp.origin.x + mcp.size.width + px(metric("set-slider-gap"))
+    );
+    run(&[action.press.clone().expect("the action press")]);
+    assert_eq!(*log.borrow(), ["fix"]);
+}
+
+/// SetupStatus draws the summary row with the check and the install of every part that needs one, then the row of each part with its
+/// action: the path part switches itself off, and a skill or mcp part installs its kind. Without a part it shows the empty line and
+/// the install of every part is disabled (docs/spec/settings.md#agents).
+#[test]
+fn the_setup_status_draws_the_summary_and_runs_the_actions_of_its_parts() {
+    let pane = pane();
+    let look = look();
+    let part = |part: &str, state: &str, reason: &str, enabled: Option<bool>| SetupPart {
+        part: part.into(),
+        file: format!("/{part}"),
+        state: state.into(),
+        reason: reason.into(),
+        enabled,
+        error: String::new(),
+    };
+    let state = setup_status(&[
+        part("path", "ok", "", Some(true)),
+        part("skill", "missing", "differs", None),
+        part("mcp", "missing", "absent", None),
+    ])
+    .expect("the parts are known");
+    let empty = setup_status(&[]).expect("no part");
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let handlers = |log: &Rc<RefCell<Vec<String>>>| {
+        let (install, change) = (log.clone(), log.clone());
+        SetupHandlers {
+            check: counter(log, "check"),
+            install: Rc::new(move |parts: Vec<String>, _: &mut Window, _: &mut App| {
+                install
+                    .borrow_mut()
+                    .push(format!("install {}", parts.join(" ")))
+            }),
+            change: Rc::new(move |enabled: bool, _: &mut Window, _: &mut App| {
+                change.borrow_mut().push(format!("change {enabled}"))
+            }),
+        }
+    };
+    let drawn_log = log.clone();
+    let (tree, _) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(800.))
+            .flex()
+            .flex_col()
+            .children(setup_status_rows(
+                binder,
+                &pane,
+                &look,
+                &state,
+                handlers(&drawn_log),
+            ))
+            .into_any_element()
+    });
+    assert_eq!(
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.setup")
+            .count(),
+        3
+    );
+    // The summary and the state of each part are badges.
+    assert_eq!(
+        tree.iter()
+            .filter(|element| element.name == "core.settings-tab.badge")
+            .count(),
+        4
+    );
+    let mut pressed: Vec<Press> = Vec::new();
+    for name in [
+        "core.settings-tab.setup-check",
+        "core.settings-tab.setup-install-all",
+        "core.settings-tab.setup-change",
+    ] {
+        pressed.push(element(&tree, name).press.clone().expect("a press"));
+    }
+    pressed.extend(
+        presses(&tree, "core.settings-tab.setup-install")
+            .into_iter()
+            .map(|press| press.expect("an install press")),
+    );
+    run(&pressed);
+    assert_eq!(
+        *log.borrow(),
+        [
+            "check",
+            "install skill mcp",
+            "change false",
+            "install skill",
+            "install mcp"
+        ]
+    );
+    let pane = self::pane();
+    let look = self::look();
+    let empty_log = Rc::new(RefCell::new(Vec::new()));
+    let (tree, texts) = drawn(SHEET_WINDOW.0, SHEET_WINDOW.1, move |binder| {
+        div()
+            .w(px(800.))
+            .children(setup_status_rows(
+                binder,
+                &pane,
+                &look,
+                &empty,
+                handlers(&empty_log),
+            ))
+            .into_any_element()
+    });
+    text(&texts, SETUP_EMPTY);
+    assert!(
+        element(&tree, "core.settings-tab.setup-install-all")
+            .press
+            .is_none()
+    );
+}
