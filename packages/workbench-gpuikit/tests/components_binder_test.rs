@@ -1,5 +1,6 @@
 //! The elements of the binder in a window of the GPUI test platform: the root element commits the element tree of a frame when
-//! its paint begins ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
+//! its paint begins, and the binder element records each element of a name in that tree
+//! ([gpuikit decisions](../../../docs/spec/hosts.md#gpuikit-decisions)).
 
 use std::{cell::RefCell, rc::Rc};
 
@@ -8,7 +9,10 @@ use gpui_kit::{
     IntoElement, LayoutId, ParentElement, Pixels, Render, Style, Styled, TestAppContext, Window,
     div, point, px, size,
 };
-use soksak_workbench_gpuikit::{binder::Binder, components_binder::Root};
+use soksak_workbench_gpuikit::{
+    binder::{Binder, Press, Value},
+    components_binder::{Bound, Root},
+};
 
 /// Probe records an element of the name probe in its prepaint and keeps the names of the tree that the binder holds when its own
 /// paint runs, after the root began its paint.
@@ -36,8 +40,10 @@ impl Element for Probe {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, ()) {
-        let mut style = Style::default();
-        style.size = size(px(30.).into(), px(40.).into());
+        let style = Style {
+            size: size(px(30.).into(), px(40.).into()),
+            ..Style::default()
+        };
         (window.request_layout(style, [], cx), ())
     }
 
@@ -157,4 +163,105 @@ fn a_frame_that_was_prepainted_and_not_painted_leaves_no_element_in_the_next_tre
     });
     cx.update(|window, cx| window.draw(cx).clear(cx));
     assert_eq!(*seen.borrow(), ["probe#0"]);
+}
+
+/// Tree draws bound elements in a column at the offset 10, 20 of the window: two tabs, a tab that its head keeps out of the
+/// layout, and a text field.
+struct Tree {
+    binder: Rc<Binder>,
+}
+
+impl Render for Tree {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let binder = &self.binder;
+        let press: Press = Rc::new(|_, _| {});
+        let value: Value = Rc::new(|_, _, _| {});
+        Root::new(binder.clone()).child(
+            div()
+                .absolute()
+                .left(px(10.))
+                .top(px(20.))
+                .flex_col()
+                .child(
+                    Bound::new(binder.clone(), "core.tab", div().w(px(30.)).h(px(40.)))
+                        .role("button")
+                        .on_press(press.clone()),
+                )
+                .child(
+                    Bound::absent(binder.clone(), "core.tab")
+                        .role("button")
+                        .on_press(press.clone()),
+                )
+                .child(
+                    Bound::new(binder.clone(), "core.tab", div().w(px(50.)).h(px(10.)))
+                        .role("button")
+                        .on_press(press),
+                )
+                .child(
+                    Bound::new(binder.clone(), "core.search", div().w(px(80.)).h(px(24.)))
+                        .role("textbox")
+                        .on_value(value),
+                ),
+        )
+    }
+}
+
+#[test]
+fn the_binder_element_records_the_name_index_bounds_role_and_handlers_of_each_element() {
+    let binder = Rc::new(Binder::default());
+    let mut app = TestAppContext::single();
+    let (_, cx) = app.add_window_view(|_, _| Tree {
+        binder: binder.clone(),
+    });
+    cx.update(|window, cx| window.draw(cx).clear(cx));
+    let tree: Vec<_> = binder
+        .tree()
+        .into_iter()
+        .map(|element| {
+            (
+                element.name.to_string(),
+                element.index,
+                element.bounds,
+                element.role,
+                element.press.is_some(),
+                element.value.is_some(),
+            )
+        })
+        .collect();
+    let at = |x: f32, y: f32, width: f32, height: f32| {
+        Some(Bounds::new(
+            point(px(x), px(y)),
+            size(px(width), px(height)),
+        ))
+    };
+    assert_eq!(
+        tree,
+        [
+            (
+                "core.tab".into(),
+                0,
+                at(10., 20., 30., 40.),
+                Some("button"),
+                true,
+                false
+            ),
+            ("core.tab".into(), 1, None, Some("button"), true, false),
+            (
+                "core.tab".into(),
+                2,
+                at(10., 60., 50., 10.),
+                Some("button"),
+                true,
+                false
+            ),
+            (
+                "core.search".into(),
+                0,
+                at(10., 70., 80., 24.),
+                Some("textbox"),
+                false,
+                true
+            ),
+        ]
+    );
 }

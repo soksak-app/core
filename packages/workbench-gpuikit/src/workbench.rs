@@ -3,4 +3,5 @@
 pub mod binder;
 pub mod components_binder;
 pub mod layout;
+pub mod registry;
 pub mod shell;
