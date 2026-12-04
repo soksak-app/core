@@ -100,7 +100,13 @@ pub(super) fn message_window(
     proc: WNDPROC,
     place: &str,
 ) -> Result<HWND, String> {
-    class_window(class_name, proc, place, Some(HWND_MESSAGE), WINDOW_EX_STYLE(0))
+    class_window(
+        class_name,
+        proc,
+        place,
+        Some(HWND_MESSAGE),
+        WINDOW_EX_STYLE(0),
+    )
 }
 
 /// Registers a window class of that name and creates a window of it on this thread with the extended style ex_style and parent:
