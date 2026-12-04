@@ -5,6 +5,7 @@
 
 ## 2026-12-04
 - F1798-90-2-19: Windows에서 Go와 Rust host가 Dock menu를 application의 jump list로 설치하며, 그 task `새 창`은 program을 deep link `soksak://core/window.new`로 시작하고, item을 process 안에서 나열하고 실행한다.
+- F1798-90-2-38: Windows에서 Rust host는 WebView2 controller의 parent window의 top-level window를 그 web view의 창으로 삼으므로, wry가 container child window 안에 만드는 main web view를 받고, GPUI adapter는 main web view를 GPUI 창으로 등록한다.
 - F1798-90-2-18: Windows에서 Go와 Rust host가 application identifier를 process의 AppUserModelID로 두고 toast용으로 등록하며, 각 system notification을 application의 toast로 보이고, 이를 바꾸고, 지우고, notification center의 history에서 읽고, 활성화 때 전달한다.
 - F1798-90-2-30: Windows에서 Go와 Rust host는 main page의 presentation을 그 animation frame으로 기다리고, 창이 화면 위에 있는지 판단하며, 창의 content 크기와 화면 위 창 사이의 순서를 포함한 사실을 읽는다.
 - F1798-90-2-23: Windows에서 Go와 Rust host는 각 sidecar, program run, login shell 읽기를 시작 직후 새 platform 연산이 넣는 job object 안에서 시작하고, group을 그 job으로 끝내며, 그 전에 창 닫기와 console break로 끝내기를 요청하고, 자식을 그 handle로 기다리며, login shell을 `ComSpec`으로 이름한다.

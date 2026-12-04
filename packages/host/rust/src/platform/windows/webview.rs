@@ -6,7 +6,7 @@ use std::ffi::c_void;
 use std::rc::Rc;
 
 use ::windows::Win32::Foundation::HWND;
-use ::windows::Win32::UI::WindowsAndMessaging::IsWindow;
+use ::windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, IsWindow};
 use ::windows::core::{HSTRING, Interface, PCWSTR};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
@@ -64,14 +64,15 @@ pub(super) fn after() -> After {
     Rc::new(after_on_ui_thread)
 }
 
-/// Makes a web view take the input and the capture of its parent window. The first web view of a window is its main web view, which the
-/// host registers before any other through [`set_main`]. Call it on the UI thread, while the controller of the view is valid.
+/// Makes a web view take the input and the capture of its window, the top-level window of the parent window of its controller. The first
+/// web view of a window is its main web view, which the host registers before any other through [`set_main`]. Call it on the UI thread,
+/// while the controller of the view is valid.
 pub fn register(view: &PlatformWebview) -> Result<bool, String> {
     super::ui_thread::start_task_window()?;
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
         .ok_or("the web view has no controller")?
         .clone();
-    let window = parent_window(&controller)?;
+    let window = top_window(&controller)?;
     let entered = new_view(window, controller)?;
     VIEWS.with(|views| {
         live_views(&mut views.borrow_mut())
@@ -84,18 +85,20 @@ pub fn register(view: &PlatformWebview) -> Result<bool, String> {
 /// Registers the main web view of a window: the WebView2 whose ICoreWebView2Controller is main takes the input and the capture of window,
 /// as the main web view of the other systems does. The main web view of a window is the web view of that window that the host registers
 /// first, so a second registration of the same web view changes nothing, and a web view of another window or a second web view is
-/// refused. Call it on the UI thread, while the controller is valid.
+/// refused. The window of a web view is the top-level window of the parent window of its controller: wry creates the controller in a
+/// container child window of the window of the framework, and the window operations of the host, such as the preparation by the
+/// desktop window manager, act on a top-level window. Call it on the UI thread, while the controller is valid.
 pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
     super::ui_thread::start_task_window()?;
     let address = main as *mut c_void;
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&address) }
         .ok_or("main webview identity: the web view has no controller")?
         .clone();
-    let parent = parent_window(&controller)?;
-    if parent.0 as Handle != window {
+    let top = top_window(&controller)?;
+    if top.0 as Handle != window {
         return Err(format!(
             "main webview identity: the web view {main:#x} belongs to the window {:#x}, not to {window:#x}",
-            parent.0 as Handle
+            top.0 as Handle
         ));
     }
     let known = VIEWS.with(|views| live_views(&mut views.borrow_mut()).get(&window).cloned());
@@ -109,7 +112,7 @@ pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
         ));
     }
     let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
-    let view = new_view(parent, controller)?;
+    let view = new_view(top, controller)?;
     // The host registers the main web view in the step that created its window, so the subscription precedes the first completion,
     // which WebView2 raises in a later turn of the message loop. The subscription ends with the web view.
     let loads = NavigationCompletedEventHandler::create(Box::new(move |_, _| {
@@ -138,11 +141,19 @@ fn load_ended(window: Handle) {
     }
 }
 
-/// The parent window of a web view.
-fn parent_window(controller: &ICoreWebView2Controller) -> Result<HWND, String> {
-    let mut window = HWND::default();
-    unsafe { controller.ParentWindow(&mut window) }.map_err(|e| error("web view window", e))?;
-    Ok(window)
+/// The window of a web view: the top-level window of the parent window of its controller, which is that parent window when the
+/// controller is created in a top-level window.
+fn top_window(controller: &ICoreWebView2Controller) -> Result<HWND, String> {
+    let mut parent = HWND::default();
+    unsafe { controller.ParentWindow(&mut parent) }.map_err(|e| error("web view window", e))?;
+    let top = unsafe { GetAncestor(parent, GA_ROOT) };
+    if top.is_invalid() {
+        return Err(format!(
+            "web view window: the parent window {:#x} of the web view has no top-level window",
+            parent.0 as Handle
+        ));
+    }
+    Ok(top)
 }
 
 /// The entry of a web view of window.
@@ -197,8 +208,7 @@ pub fn id(view: &PlatformWebview) -> Result<Handle, String> {
 pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), String> {
     let controller = unsafe { ICoreWebView2Controller::from_raw_borrowed(&view.controller) }
         .ok_or("the web view has no controller")?;
-    let mut window = HWND::default();
-    unsafe { controller.ParentWindow(&mut window) }.map_err(|e| error("web view window", e))?;
+    let window = top_window(controller)?;
     if view_of(window.0 as Handle)?.controller.as_raw() != view.controller {
         return Err("the web view is not the registered main web view of its window".into());
     }

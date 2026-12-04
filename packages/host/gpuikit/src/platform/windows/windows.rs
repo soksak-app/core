@@ -12,6 +12,7 @@ use std::rc::Rc;
 use std::sync::{Mutex, OnceLock};
 
 use ::windows::Win32::Foundation::HWND;
+use ::windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor};
 use ::windows::core::Interface as _;
 use gpui_kit as gpui;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle, Win32WindowHandle};
@@ -247,13 +248,23 @@ pub fn webview_handles(view: &WebView) -> Result<PlatformWebview, String> {
     })
 }
 
-/// The window and the main web view that [`register_main`] passes to `set_main_webview` for view. The main web view is the
-/// identity that the host gives the web view (`view_id`): on Windows the host reads the main web view as an
-/// ICoreWebView2Controller, and the address of another interface makes its calls run methods of that other interface.
+/// The window and the main web view that [`register_main`] passes to `set_main_webview` for view. The window is the GPUI window,
+/// the top-level window of the container of the web view, because the window operations of the host, such as the preparation by the
+/// desktop window manager, act on a top-level window. The main web view is the identity that the host gives the web view
+/// (`view_id`): on Windows the host reads the main web view as an ICoreWebView2Controller, and the address of another interface
+/// makes its calls run methods of that other interface.
 pub fn main_registration(view: &WebView) -> Result<(usize, usize), String> {
     let handles = webview_handles(view)?;
+    // SAFETY: GetAncestor accepts any window handle and answers no window for a handle that names none.
+    let window = unsafe { GetAncestor(HWND(handles.window), GA_ROOT) };
+    if window.is_invalid() {
+        return Err(format!(
+            "the container {:?} of the web view has no top-level window",
+            handles.window
+        ));
+    }
     let main = soksak_host::platform::current()?.view_id(&handles)?;
-    Ok((handles.window as usize, main))
+    Ok((window.0 as usize, main))
 }
 
 /// Registers view as the main web view of its window in the host library.
