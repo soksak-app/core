@@ -117,7 +117,7 @@ fn skill_install_rewrites_only_a_differing_file() {
         Command::new(&sok)
             .args(["skill", "install"])
             .env_clear()
-            .env("HOME", &home)
+            .envs(system::sok_environment(std::path::Path::new(&home)))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

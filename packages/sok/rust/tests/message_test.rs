@@ -9,6 +9,9 @@ use serde_json::Value;
 #[path = "support/folder.rs"]
 mod folder;
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/case_player.rs"]
 mod case_player;
 
@@ -35,7 +38,7 @@ fn run_send(
         .arg(config)
         .args(args)
         .env_clear()
-        .env("HOME", home)
+        .envs(system::sok_environment(home))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

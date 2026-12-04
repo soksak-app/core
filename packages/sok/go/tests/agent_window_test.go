@@ -76,7 +76,7 @@ func TestTheConfigurationDirectoryComesFromTheEnvironment(t *testing.T) {
 	}
 	// An empty value names no directory.
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	support.SetSokEnvironment(t, home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv(configDirVariable, "")
 	base, err := os.UserConfigDir()

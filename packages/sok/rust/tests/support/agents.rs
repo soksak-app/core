@@ -108,8 +108,9 @@ impl Run {
     }
 }
 
-/// Runs the sok with only the given variables in its environment and standard input from /dev/null. With HOME, the fixture
-/// program logs to `fixture.log` beside the home folder of the machine.
+/// Runs the sok with only the given variables in its environment and standard input from /dev/null. With HOME, the sok also takes
+/// the variables of `system::sok_environment` for that home, and the fixture program logs to `fixture.log` beside the home folder
+/// of the machine.
 pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
     let mut command = Command::new(sok);
     command
@@ -121,6 +122,8 @@ pub fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> Run {
     for (name, value) in variables {
         command.env(name, value);
         if *name == "HOME" {
+            // The variables through which the sok finds its folders on this system, each in the home folder of the machine.
+            command.envs(system::sok_environment(Path::new(value)));
             let log = Path::new(value).parent().expect("root").join("fixture.log");
             command.env("SETUP_FIXTURE_LOG", log);
         }

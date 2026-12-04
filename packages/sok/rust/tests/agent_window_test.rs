@@ -10,6 +10,9 @@ use serde_json::Value;
 #[path = "support/folder.rs"]
 mod folder;
 
+#[path = "support/platform/system.rs"]
+mod system;
+
 #[path = "support/case_player.rs"]
 mod case_player;
 
@@ -203,7 +206,8 @@ fn context_prints_the_agent_context() {
     );
 }
 
-/// Runs the sok at the path with only the given variables in its environment.
+/// Runs the sok at the path with only the given variables in its environment; with HOME it also takes the variables of
+/// `system::sok_environment` for that home.
 fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, String, String) {
     let mut command = Command::new(sok);
     command
@@ -214,6 +218,9 @@ fn run_sok(sok: &Path, args: &[&str], variables: &[(&str, &str)]) -> (i32, Strin
         .stderr(Stdio::piped());
     for (name, value) in variables {
         command.env(name, value);
+        if *name == "HOME" {
+            command.envs(system::sok_environment(Path::new(value)));
+        }
     }
     let output = command.output().expect("run sok");
     (

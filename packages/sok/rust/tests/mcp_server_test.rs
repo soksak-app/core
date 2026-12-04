@@ -57,7 +57,7 @@ impl Session {
             .arg("mcp")
             .args(args)
             .env_clear()
-            .env("HOME", home)
+            .envs(system::sok_environment(home))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());

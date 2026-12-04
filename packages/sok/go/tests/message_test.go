@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	sok "github.com/soksak-app/core/packages/sok/go/src"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // messageLimit is the largest text that the command accepts, in bytes (docs/spec/cli.md#commands).
@@ -23,7 +24,7 @@ const messageLimit = 64 * 1024
 // set to thread when it is not empty, and returns the status and both outputs.
 func messageSend(t *testing.T, home, config, thread string, args ...string) (int, string, string) {
 	t.Helper()
-	t.Setenv("HOME", home)
+	support.SetSokEnvironment(t, home)
 	t.Setenv("CODEX_THREAD_ID", thread)
 	if thread == "" {
 		if err := os.Unsetenv("CODEX_THREAD_ID"); err != nil {

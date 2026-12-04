@@ -24,6 +24,7 @@ import (
 	"github.com/soksak-app/core/packages/sok/go/src"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/darwin"
 	_ "github.com/soksak-app/core/packages/sok/go/src/platform/linux"
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 func run(args ...string) (int, string, string) {
@@ -212,7 +213,7 @@ func TestAGestureStepThatFailsEndsTheCommand(t *testing.T) {
 // contract: cli.config-dir.default-uses-application-identifier
 func TestTheDefaultConfigurationDirectoryIsTheApplications(t *testing.T) {
 	home := t.TempDir()
-	t.Setenv("HOME", home)
+	support.SetSokEnvironment(t, home)
 	t.Setenv("XDG_CONFIG_HOME", "")
 	base, err := os.UserConfigDir()
 	if err != nil {

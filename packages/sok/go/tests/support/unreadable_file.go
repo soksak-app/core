@@ -15,6 +15,8 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"strings"
+	"testing"
 	"unicode"
 	"unicode/utf8"
 
@@ -71,6 +73,20 @@ func SokEnvironment(home string) ([]string, error) {
 		return nil, err
 	}
 	return system.SokEnvironment(home)
+}
+
+// SetSokEnvironment sets in the process of the test, until the test ends, the variables of SokEnvironment(home), so a sok that
+// runs in the test process finds its folders in home and writes nothing outside the folders of the test.
+func SetSokEnvironment(t testing.TB, home string) {
+	t.Helper()
+	env, err := SokEnvironment(home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, variable := range env {
+		name, value, _ := strings.Cut(variable, "=")
+		t.Setenv(name, value)
+	}
 }
 
 // DeniedReadReason is the reason that the sok gives for a read that the file refuses: the text of the error of the system with
