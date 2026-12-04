@@ -55,13 +55,26 @@ static void newWindowActivated(GSimpleAction *action, GVariant *parameter, gpoin
 }
 
 // A launcher that opens the application while it runs calls Activate, which needs no action of the host, as the activation of a
-// running application through the Dock needs none on macOS. The record makes the call observable. The handler belongs only to an
-// application that the installation created: the application of a framework answers Activate with its own handler, which records
-// the call, so one activation stores one record.
+// running application through the Dock needs none on macOS. The record makes the call observable.
 static void activated(GApplication *activatedApplication, gpointer data) {
     (void)activatedApplication;
     (void)data;
     sp_log_info(place, "the session bus activated the application without an action");
+}
+
+static void deepLinkOnWorker(void *address) { sp_host_callback_deep_link_opened(address); }
+
+// A desktop opens the addresses of a URL scheme with Open, and GIO makes a GFile of each address, which keeps an address of a scheme
+// that GIO does not handle as given (docs/spec/hosts.md#linux-deep-links). The host receives the addresses in the order of the call.
+static void opened(GApplication *openedApplication, GFile **files, gint count, const gchar *hint, gpointer data) {
+    (void)openedApplication;
+    (void)hint;
+    (void)data;
+    for (gint index = 0; index < count; index++) {
+        char *address = g_file_get_uri(files[index]);
+        hostRunOnWorker(deepLinkOnWorker, address);
+        g_free(address);
+    }
 }
 
 // Writes contents to the file name in the folder folder of the data folder of the user. A missing folder is created with the mode
@@ -160,34 +173,24 @@ static char *writeFiles(const char *identifier, char **entry) {
     return failure;
 }
 
-// Removes the action and the activate handler of a refused installation from registered, which can be the application of a
-// framework, and releases it.
-static void release(GApplication *registered) {
-    g_action_map_remove_action(G_ACTION_MAP(registered), newWindowAction);
-    g_signal_handlers_disconnect_by_func(registered, G_CALLBACK(activated), NULL);
-    g_object_unref(registered);
-}
-
 char *sp_launcher_install(const char *identifier) {
     if (application) return refuse(g_strdup("the launcher actions are already installed"));
     if (!identifier || !g_application_id_is_valid(identifier)) {
         return refuse(g_strdup_printf("%s is not a valid application identifier", identifier ? identifier : "(none)"));
     }
-    // A process has one GApplication under its identifier: a second one cannot export its objects at the object path of the identifier
-    // on the same connection of the session bus. A framework can have made one for its own methods, such as the Open calls of the deep
-    // links of the gpuikit host, and that one is the default application of the process from its creation (g_application_get_default),
-    // so the installation adds its action to it and registers it when it is not registered yet.
-    GApplication *existing = g_application_get_default();
-    bool shared = existing && g_strcmp0(g_application_get_application_id(existing), identifier) == 0;
-    GApplication *registered = shared ? g_object_ref(existing) : g_application_new(identifier, G_APPLICATION_DEFAULT_FLAGS);
+    // A process has one GApplication under its identifier, because a second one cannot export its objects at the object path of the
+    // identifier on the same connection of the session bus. No framework of the hosts creates one under the identifier of the build,
+    // so this application receives the launcher actions and the deep links (docs/spec/hosts.md#launcher-actions).
+    GApplication *registered = g_application_new(identifier, G_APPLICATION_HANDLES_OPEN);
     GSimpleAction *action = g_simple_action_new(newWindowAction, NULL);
     g_signal_connect(action, "activate", G_CALLBACK(newWindowActivated), NULL);
     g_action_map_add_action(G_ACTION_MAP(registered), G_ACTION(action));
     g_object_unref(action);
-    if (!shared) g_signal_connect(registered, "activate", G_CALLBACK(activated), NULL);
+    g_signal_connect(registered, "activate", G_CALLBACK(activated), NULL);
+    g_signal_connect(registered, "open", G_CALLBACK(opened), NULL);
     GError *error = NULL;
     if (!g_application_register(registered, NULL, &error)) {
-        release(registered);
+        g_object_unref(registered);
         char *what = g_strdup_printf("the application %s is not registered on the session bus", identifier);
         char *failure = refuseError(what, error);
         g_free(what);
@@ -195,17 +198,18 @@ char *sp_launcher_install(const char *identifier) {
     }
     // GApplication registers itself without D-Bus when no session bus is reachable, and no launcher then reaches its actions.
     if (!g_application_get_dbus_connection(registered)) {
-        release(registered);
+        g_object_unref(registered);
         return refuse(g_strdup_printf("the application %s is not registered on the session bus: no session bus is reachable", identifier));
     }
     char *entry = NULL;
     char *failure = writeFiles(identifier, &entry);
     if (failure) {
-        release(registered);
+        g_object_unref(registered);
         return failure;
     }
     if (g_application_get_is_remote(registered)) {
-        char *text = g_strdup_printf("another process of the session owns %s and runs the launcher actions", identifier);
+        char *text =
+            g_strdup_printf("another process of the session owns %s and receives the launcher actions and the deep links", identifier);
         sp_log_info(place, text);
         g_free(text);
     }

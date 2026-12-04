@@ -88,6 +88,7 @@ int sp_test_callback_run(void) {
     sp_host_callback_dock_new_window();
     sp_host_callback_mouse_buttons_changed(token, identifier);
     sp_host_callback_appearance_changed(true);
+    sp_host_callback_deep_link_opened(text);
     sp_host_diagnostic_callback_native_input_source_adopted(token, text);
     sp_host_diagnostic_callback_window_objects_counted(token, -83, -83, -83, true);
     sp_host_diagnostic_callback_page_objects_counted(token, -83, -83, text);

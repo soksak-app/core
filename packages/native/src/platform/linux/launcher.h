@@ -12,13 +12,15 @@
 // sp_launcher_select on the thread of the default GLib main context (main_thread_linux.h), from any thread.
 
 // Registers a GApplication under identifier on the session bus with the action new-window, whose activation calls the host callback
-// dock_new_window on the worker, and writes the desktop entry `applications/<identifier>.desktop` and the D-Bus service file
-// `dbus-1/services/<identifier>.service` in the data folder of the user (g_get_user_data_dir, $XDG_DATA_HOME), so the session bus
-// starts the application for an action while it does not run. Returns NULL on success, or an error text that the caller frees with
-// free, after an error record of the place dock menu, when identifier is not a valid application identifier, the launcher is already
-// installed, no session bus is reachable, the registration fails or a file cannot be written. When another process of the session
-// owns identifier, the actions run in that process, and the library stores an info record that names it. Call it on the thread of
-// the default GLib main context.
+// dock_new_window on the worker, and whose signal open delivers each address of the Open calls of the deep links through the host
+// callback deep_link_opened on the worker, in the order of the call (docs/spec/hosts.md#linux-deep-links), and writes the desktop
+// entry `applications/<identifier>.desktop` and the D-Bus service file `dbus-1/services/<identifier>.service` in the data folder of
+// the user (g_get_user_data_dir, $XDG_DATA_HOME), so the session bus starts the application for an action while it does not run.
+// Returns NULL on success, or an error text that the caller frees with free, after an error record of the place dock menu, when
+// identifier is not a valid application identifier, the launcher is already installed, no session bus is reachable, the
+// registration fails or a file cannot be written. When another process of the session owns identifier, the actions and the deep
+// links go to that process, and the library stores an info record that names it. Call it on the thread of the default GLib main
+// context.
 char *sp_launcher_install(const char *identifier);
 
 // The titles of the actions of the desktop entry that sp_launcher_install wrote, in the order of its key Actions, as a JSON array

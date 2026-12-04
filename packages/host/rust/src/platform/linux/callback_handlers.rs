@@ -105,6 +105,7 @@ callback_table!(Callbacks, CALLBACK_NAMES, CALLBACKS, {
     dock_new_window: fn() = super::dock::new_window;
     mouse_buttons_changed: fn(usize, c_ulonglong) = super::mouse_buttons::changed;
     appearance_changed: fn(bool) = super::application_appearance::changed;
+    deep_link_opened: fn(*mut c_char) = super::dock::deep_link_opened;
 });
 
 #[cfg(feature = "diagnostics")]

@@ -608,7 +608,11 @@ impl Platform for Darwin {
         Ok(())
     }
 
-    fn install_dock(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
         // The application delegate of GPUI answers the dock menu request, so the menu goes through the
         // dock menu of GPUI and its action runs the new window item.
         crate::framework::DOCK_NEW_WINDOW.with(|item| *item.borrow_mut() = Some(new_window));

@@ -2,7 +2,9 @@
 //! is the GtkMenuBar of a window, and the main window is the active window or the frontmost window of the application
 //! (window_facts.h); the library reads both on the main thread. The Dock menu of Linux is the list of the actions of the application
 //! in the launcher of the desktop (launcher.h): the desktop entry of the application identifier lists them, and a launcher runs one
-//! through the session bus, which the library answers with the new window callback.
+//! through the session bus, which the library answers with the new window callback. The application of the launcher actions also
+//! receives the deep links of the desktop, which the library delivers with the deep link callback
+//! (docs/spec/hosts.md#linux-deep-links).
 
 use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
@@ -47,19 +49,30 @@ thread_local! {
     /// The function of the new window action, which the installation holds on the main thread, the thread on which the library
     /// delivers the action.
     static NEW_WINDOW: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+    /// The function that receives the address of each deep link of the desktop, which the installation holds on the main thread,
+    /// the thread on which the library delivers the links.
+    static OPEN_LINK: RefCell<Option<Box<dyn Fn(String)>>> = const { RefCell::new(None) };
 }
 
-/// Installs the launcher actions of the application identifier, whose new window action calls new_window on the main thread.
-pub fn install_menu(identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
+/// Installs the launcher actions of the application identifier, whose new window action calls new_window on the main thread, and
+/// whose application passes the address of each deep link of the desktop to open_link on the main thread. Both functions are held
+/// before the registration, so no action and no link arrives before them.
+pub fn install_menu(
+    identifier: &str,
+    new_window: Box<dyn Fn()>,
+    open_link: Box<dyn Fn(String)>,
+) -> Result<(), String> {
     let text = CString::new(identifier)
         .map_err(|_| "application identifier contains a NUL byte".to_string())?;
     NEW_WINDOW.with(|held| *held.borrow_mut() = Some(new_window));
+    OPEN_LINK.with(|held| *held.borrow_mut() = Some(open_link));
     // SAFETY: the text lives during the call, which copies it.
     let failure = unsafe { installDockMenu(text.as_ptr()) };
     if failure.is_null() {
         return Ok(());
     }
     NEW_WINDOW.with(|held| held.borrow_mut().take());
+    OPEN_LINK.with(|held| held.borrow_mut().take());
     // SAFETY: the library answers a NUL-terminated text that the caller frees with free.
     let message = unsafe { CStr::from_ptr(failure) }
         .to_string_lossy()
@@ -76,6 +89,31 @@ pub extern "C" fn new_window() {
         Some(new_window) => new_window(),
         None => {
             eprintln!("native callback dock_new_window arrived on a thread that holds no new window function");
+            std::process::abort()
+        }
+    })
+}
+
+/// Receives the address of a deep link of the desktop (the callback deep_link_opened), which the library delivers on the main thread
+/// only after the installation and lends for the call. The session bus carries the address as a D-Bus string, which is UTF-8, so an
+/// address that is not UTF-8 is a defect of the library, which the call records as the refusal of the link.
+pub extern "C" fn deep_link_opened(address: *mut c_char) {
+    // SAFETY: the library passes a NUL-terminated text that lives during the call.
+    let address = unsafe { CStr::from_ptr(address) };
+    let value = match address.to_str() {
+        Ok(value) => value.to_owned(),
+        Err(error) => {
+            crate::application_log::log_error(
+                "deep link",
+                format!("{}: {error}", address.to_string_lossy()),
+            );
+            return;
+        }
+    };
+    OPEN_LINK.with(|held| match held.borrow().as_ref() {
+        Some(open_link) => open_link(value),
+        None => {
+            eprintln!("native callback deep_link_opened arrived on a thread that holds no deep link function");
             std::process::abort()
         }
     })

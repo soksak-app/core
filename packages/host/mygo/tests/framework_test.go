@@ -336,7 +336,7 @@ func TestTheDockMenuHasTheNewWindowItem(t *testing.T) {
 	}
 	opened := make(chan struct{}, 1)
 	var installed error
-	framework.Step(func() { installed = framework.InstallDock(func() { opened <- struct{}{} }) })
+	framework.Step(func() { installed = framework.InstallDock(func() { opened <- struct{}{} }, func(string) {}) })
 	if installed != nil {
 		t.Fatal(installed)
 	}

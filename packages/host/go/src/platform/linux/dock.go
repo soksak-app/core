@@ -6,7 +6,8 @@ package linux
 // is the GtkMenuBar of a window, and the main window is the active window or the frontmost window of the application
 // (window_facts.h); the library reads both on the main thread. The Dock menu of Linux is the list of the actions of the application
 // in the launcher of the desktop (launcher.h): the desktop entry of the application identifier lists them, and a launcher runs one
-// through the session bus, which the library answers with the new window callback.
+// through the session bus, which the library answers with the new window callback. The application of the launcher actions also
+// receives the deep links of the desktop, which the library delivers with the deep link callback (docs/spec/hosts.md#linux-deep-links).
 
 import (
 	"errors"
@@ -28,6 +29,9 @@ var (
 
 // dockNewWindow is the function that the new window action of the launcher calls.
 var dockNewWindow func()
+
+// dockOpenLink is the function that receives the address of each deep link of the desktop.
+var dockOpenLink func(string)
 
 func init() {
 	bind("main_sp_preferred_language", &mainSpPreferredLanguage)
@@ -74,14 +78,16 @@ func (implementation) MainWindow() (platform.Window, error) {
 	return platform.Window(mainSpAppMainWindow()), nil
 }
 
-// InstallDock installs the launcher actions of the application identifier, whose new window action calls newWindow.
-func (implementation) InstallDock(identifier string, newWindow func()) error {
+// InstallDock installs the launcher actions of the application identifier, whose new window action calls newWindow, and whose
+// application passes the address of each deep link of the desktop to openLink. Both functions are set before the registration, so
+// no action and no link arrives before them.
+func (implementation) InstallDock(identifier string, newWindow func(), openLink func(string)) error {
 	if err := withoutNul("application identifier", identifier); err != nil {
 		return err
 	}
-	dockNewWindow = newWindow
+	dockNewWindow, dockOpenLink = newWindow, openLink
 	if failure := installDockMenu(identifier); failure != nil {
-		dockNewWindow = nil
+		dockNewWindow, dockOpenLink = nil, nil
 		return errors.New(ownedText(failure))
 	}
 	return nil
@@ -94,6 +100,16 @@ func dockNewWindowArrived() {
 		abortArrival("dock_new_window")
 	}
 	routine.Go("dock-new-window", dockNewWindow)
+}
+
+// deepLinkOpened receives the address of a deep link of the desktop (the callback deep_link_opened), which the library delivers only
+// after the installation and lends for the call, and passes a copy to the function of the installation off the main thread.
+func deepLinkOpened(address *byte) {
+	if dockOpenLink == nil {
+		abortArrival("deep_link_opened")
+	}
+	value, open := goString(address), dockOpenLink
+	routine.Go("deep-link", func() { open(value) })
 }
 
 // DockItems returns the titles of the launcher actions in the order of the desktop entry.

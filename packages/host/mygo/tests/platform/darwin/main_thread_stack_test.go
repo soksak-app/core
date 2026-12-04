@@ -123,7 +123,7 @@ func TestTheMainThreadRunsNoCodeOutsideItsOwnStack(t *testing.T) {
 		{"Dock menu callback", func() error {
 			opened := make(chan struct{}, 1)
 			framework := adapter.NewFramework(nil)
-			if err := framework.InstallDock(func() { spin(work); opened <- struct{}{} }); err != nil {
+			if err := framework.InstallDock(func() { spin(work); opened <- struct{}{} }, func(string) {}); err != nil {
 				return err
 			}
 			for range rounds {

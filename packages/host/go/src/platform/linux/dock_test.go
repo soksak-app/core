@@ -8,7 +8,9 @@ package linux
 // the library allocates, which the module frees, and a failure of a selection in a static text, which the module does not free.
 
 import (
+	"slices"
 	"testing"
+	"unsafe"
 
 	"github.com/soksak-app/core/packages/host/go/src/platform"
 )
@@ -81,9 +83,9 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 	if err := ensureNative(); err != nil {
 		t.Fatal(err)
 	}
-	savedInstall, savedItems, savedSelect, savedNewWindow := installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow
+	savedInstall, savedItems, savedSelect, savedNewWindow, savedOpenLink := installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow, dockOpenLink
 	t.Cleanup(func() {
-		installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow = savedInstall, savedItems, savedSelect, savedNewWindow
+		installDockMenu, mainSpDockItems, mainSpDockSelect, dockNewWindow, dockOpenLink = savedInstall, savedItems, savedSelect, savedNewWindow, savedOpenLink
 	})
 
 	var identifiers []string
@@ -92,7 +94,7 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 		identifiers = append(identifiers, identifier)
 		return strdup(failure)
 	}
-	if err := (implementation{}).InstallDock("app.soksak.test", func() {}); err == nil || err.Error() != failure {
+	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(string) {}); err == nil || err.Error() != failure {
 		t.Errorf("a refused installation answered %v, want %q", err, failure)
 	}
 	installDockMenu = func(identifier string) *byte {
@@ -100,10 +102,10 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 		return nil
 	}
 	opened := make(chan struct{}, 1)
-	if err := (implementation{}).InstallDock("app.soksak.test", func() { opened <- struct{}{} }); err != nil {
+	if err := (implementation{}).InstallDock("app.soksak.test", func() { opened <- struct{}{} }, func(string) {}); err != nil {
 		t.Errorf("an accepted installation answered %v", err)
 	}
-	if err := (implementation{}).InstallDock("app.soksak\x00", func() {}); err == nil || err.Error() != "application identifier holds a NUL character" {
+	if err := (implementation{}).InstallDock("app.soksak\x00", func() {}, func(string) {}); err == nil || err.Error() != "application identifier holds a NUL character" {
 		t.Errorf("an identifier with a NUL character answered %v", err)
 	}
 	if len(identifiers) != 2 || identifiers[0] != "app.soksak.test" || identifiers[1] != "app.soksak.test" {
@@ -138,5 +140,37 @@ func TestTheLauncherActionsAreTheAnswersOfTheLibrary(t *testing.T) {
 	}
 	if len(titles) != 2 || titles[0] != newWindowTitle || titles[1] != "Missing" {
 		t.Errorf("the library received %q, want the two titles without NUL", titles)
+	}
+}
+
+// The deep links of the desktop reach the application of the launcher actions (docs/spec/hosts.md#linux-deep-links): the deep link
+// callback of the library passes each address to the function of the installation off the main thread, and a refused installation
+// keeps no function. The library lends each address for the call, so the module copies it before the call returns.
+func TestTheDeepLinksOfTheLauncherReachTheFunctionOfTheInstallation(t *testing.T) {
+	if err := ensureNative(); err != nil {
+		t.Fatal(err)
+	}
+	savedInstall, savedNewWindow, savedOpenLink := installDockMenu, dockNewWindow, dockOpenLink
+	t.Cleanup(func() { installDockMenu, dockNewWindow, dockOpenLink = savedInstall, savedNewWindow, savedOpenLink })
+
+	installDockMenu = func(string) *byte { return strdup("refused") }
+	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(string) {}); err == nil || dockOpenLink != nil {
+		t.Errorf("a refused installation answered %v and kept the deep link function", err)
+	}
+	installDockMenu = func(string) *byte { return nil }
+	received := make(chan string, 2)
+	if err := (implementation{}).InstallDock("app.soksak.test", func() {}, func(address string) { received <- address }); err != nil {
+		t.Fatal(err)
+	}
+	addresses := []string{"soksak://core/open?path=%2Ftmp&name=a+b", "soksak://plugin.example/run"}
+	for _, address := range addresses {
+		lent := strdup(address)
+		deepLinkOpened(lent)
+		free(unsafe.Pointer(lent))
+	}
+	got := []string{<-received, <-received}
+	slices.Sort(got)
+	if want := slices.Sorted(slices.Values(addresses)); !slices.Equal(got, want) {
+		t.Errorf("the deep link function received %q, want %q", got, want)
 	}
 }

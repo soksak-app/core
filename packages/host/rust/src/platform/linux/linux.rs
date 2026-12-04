@@ -1038,8 +1038,13 @@ impl Platform for Linux {
         standard_error::install_fatal_handlers();
         Ok(())
     }
-    fn install_dock_menu(&self, identifier: &str, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        dock::install_menu(identifier, new_window)
+    fn install_dock_menu(
+        &self,
+        identifier: &str,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        dock::install_menu(identifier, new_window, open_link)
     }
     fn dock_items(&self) -> Result<Value, String> {
         dock::items()

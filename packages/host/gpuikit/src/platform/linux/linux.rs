@@ -23,8 +23,6 @@ use wry::{Rect, WebContext, WebView, WebViewExtUnix as _};
 
 use super::{Platform, WindowListener};
 
-#[path = "deep_links.rs"]
-pub mod deep_links;
 #[path = "main_context.rs"]
 mod main_context;
 #[path = "menu.rs"]
@@ -157,11 +155,6 @@ pub fn register_main(view: &WebView) -> Result<*mut c_void, String> {
 /// Runs the GLib main context of GTK inside the event loop of GPUI.
 pub fn start_main_context(cx: &mut gpui::App) -> Result<(), String> {
     main_context::start(cx)
-}
-
-thread_local! {
-    /// The application of the deep links, which holds the registration on the session bus for the life of the process.
-    static DEEP_LINKS: std::cell::OnceCell<gtk::gio::Application> = const { std::cell::OnceCell::new() };
 }
 
 // The panels.
@@ -572,30 +565,25 @@ impl Platform for Linux {
         })
     }
 
-    /// Registers the application identifier of the build on the session bus, whose `Open` calls carry the deep links. When
-    /// another process of the session owns the identifier, such as a run of the same build with another configuration
-    /// directory, the links go to that process, as macOS sends the Apple events of a link to one process of the application.
-    fn register_deep_links(&self, app: AppHandle) -> Result<(), String> {
-        let id = soksak_sok::identity::identity();
-        let (application, registration) = deep_links::register(id, move |url| {
-            soksak_host::deep_link::open(&app, url);
-        })?;
-        if registration == deep_links::Registration::Remote {
-            soksak_host::application_log::log_info(
-                "deep link",
-                format!("another process of the session owns {id} and receives the deep links"),
-            );
-        }
-        DEEP_LINKS
-            .with(|held| held.set(application))
-            .map_err(|_| "the deep links are registered twice".to_string())
+    /// The host library receives the deep links of Linux through the installation of the Dock menu, whose application on the
+    /// session bus answers the `Open` calls of the desktop (docs/spec/hosts.md#linux-deep-links), so this step registers nothing.
+    fn register_deep_links(&self, _app: AppHandle) -> Result<(), String> {
+        Ok(())
     }
 
     /// Installs the launcher actions of the application identifier of the build, the Dock menu of Linux, through the host
-    /// platform operation, as the other hosts install them (docs/spec/hosts.md#launcher-actions).
-    fn install_dock(&self, new_window: Box<dyn Fn()>) -> Result<(), String> {
-        soksak_host::platform::current()?
-            .install_dock_menu(soksak_sok::identity::identity(), new_window)
+    /// platform operation, as the other hosts install them (docs/spec/hosts.md#launcher-actions); its application passes the
+    /// deep links of the desktop to open_link (docs/spec/hosts.md#linux-deep-links).
+    fn install_dock(
+        &self,
+        new_window: Box<dyn Fn()>,
+        open_link: Box<dyn Fn(String)>,
+    ) -> Result<(), String> {
+        soksak_host::platform::current()?.install_dock_menu(
+            soksak_sok::identity::identity(),
+            new_window,
+            open_link,
+        )
     }
 
     fn choose_folder(&self, window: *mut c_void, title: &str) -> Result<Option<PathBuf>, String> {

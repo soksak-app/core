@@ -100,7 +100,7 @@ func (*Framework) SetMenu(menus []host.Menu) error {
 
 // InstallDock installs the Dock menu of the application identifier of this build through the host platform operation. On macOS the
 // darwin layer of the adapter gives that operation the Dock menu of mygo (platform/darwin/dock.go).
-func (f *Framework) InstallDock(newWindow func()) error {
+func (f *Framework) InstallDock(newWindow func(), openLink func(string)) error {
 	system, err := platform.Current()
 	if err != nil {
 		return err
@@ -109,7 +109,7 @@ func (f *Framework) InstallDock(newWindow func()) error {
 	if err != nil {
 		return err
 	}
-	return system.InstallDock(identifier, newWindow)
+	return system.InstallDock(identifier, newWindow, openLink)
 }
 
 // NewWindow creates a hidden window whose content reaches under a hidden title bar and draws while it is occluded, because the

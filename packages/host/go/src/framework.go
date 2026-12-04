@@ -42,8 +42,9 @@ type Framework interface {
 	SaveFile(window Frontend, name, directory string) (string, error)
 	// SetMenu installs the application menu.
 	SetMenu(menus []Menu) error
-	// InstallDock installs the Dock menu, whose new window item runs newWindow. Call it on the main thread.
-	InstallDock(newWindow func()) error
+	// InstallDock installs the Dock menu, whose new window item runs newWindow. On Linux the installation also passes the address of
+	// each deep link of the desktop to openLink (docs/spec/hosts.md#linux-deep-links). Call it on the main thread.
+	InstallDock(newWindow func(), openLink func(string)) error
 	// NewWindow creates a window with its title bar. Windows returns the windows that are open.
 	NewWindow(options WindowOptions) Frontend
 	Windows() []Frontend

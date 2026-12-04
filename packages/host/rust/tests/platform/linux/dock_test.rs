@@ -1,7 +1,14 @@
 //! The application menu and the main window of the Linux module (src/platform/linux/dock.rs) against the native library and real
 //! GTK windows on the X server. packages/native/tests/platform/linux/application_menu_test.c checks the menu bar itself.
 
+use std::ffi::c_char;
+
 use super::gtk_window::TestWindow;
+
+unsafe extern "C" {
+    /// The entry of the callback table of the library that delivers the deep link callback to the installed table of the host.
+    fn sp_host_callback_deep_link_opened(address: *mut c_char);
+}
 
 // The shown window is the main window of the application, and its menu is empty without a menu bar; a selection in a window
 // without a menu bar and a selection without a window answer the reason of the library, and an application without a shown window
@@ -54,14 +61,38 @@ const NEW_WINDOW: &str = "\u{c0c8} \u{cc3d}";
 // The launcher actions are the Dock menu of Linux: the installation writes the desktop entry of the identifier in the data folder of
 // the test (XDG_DATA_HOME, which linux_test sets before GTK starts), the items are the titles of its actions, and the selection of the
 // new window item runs the new window function through the session bus of the display session; a title without an action is refused.
+// The deep link callback of the library passes each address to the deep link function of the installation, in the order of the
+// callbacks (docs/spec/hosts.md#linux-deep-links); packages/native/tests/platform/linux/launcher_test.c checks that the Open calls
+// of the session bus deliver that callback.
 pub fn the_launcher_actions_hold_the_new_window_item_and_run_it() -> Result<(), String> {
     let platform = soksak_host::platform::current()?;
     let opened = std::rc::Rc::new(std::cell::Cell::new(0));
     let count = opened.clone();
+    let received = std::rc::Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
+    let sink = received.clone();
     platform.install_dock_menu(
         "app.soksak.platform-test",
         Box::new(move || count.set(count.get() + 1)),
+        Box::new(move |address| sink.borrow_mut().push(address)),
     )?;
+    let addresses = [
+        c"soksak://core/open?path=%2Ftmp&name=a+b",
+        c"soksak://plugin.example/run",
+    ];
+    for address in addresses {
+        // SAFETY: the library lends the text to the handler for the call, which copies it; the text outlives the call.
+        unsafe { sp_host_callback_deep_link_opened(address.as_ptr().cast_mut()) };
+    }
+    let expected: Vec<String> = addresses
+        .iter()
+        .map(|address| address.to_string_lossy().into_owned())
+        .collect();
+    if *received.borrow() != expected {
+        return Err(format!(
+            "the deep link function received {:?}, expected {expected:?}",
+            received.borrow()
+        ));
+    }
     let items = platform.dock_items()?;
     if items != serde_json::json!([NEW_WINDOW]) {
         return Err(format!("the launcher actions are {items}"));

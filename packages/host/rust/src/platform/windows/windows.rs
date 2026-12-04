@@ -876,6 +876,7 @@ impl Platform for Windows {
         &self,
         _identifier: &str,
         new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
         unsupported::install_dock_menu(new_window)
     }

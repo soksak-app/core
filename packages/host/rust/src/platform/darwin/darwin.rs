@@ -1054,6 +1054,7 @@ impl Platform for Darwin {
         &self,
         _identifier: &str,
         new_window: Box<dyn Fn()>,
+        _open_link: Box<dyn Fn(String)>,
     ) -> Result<(), String> {
         dock::install(new_window)
     }
