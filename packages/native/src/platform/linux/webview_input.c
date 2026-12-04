@@ -4,6 +4,7 @@
 
 #include <string.h>
 
+#include "application_log.h"
 #include "window_objects_linux.h"
 
 #define RECEIPT_HANDLER "soksakInputReceipt"
@@ -128,7 +129,14 @@ static viewInput *stateOf(WebKitWebView *view) {
 
 static void receiptEnded(void *context, const char *end);
 
+// Ends a wait at its receipt or, without the receipt, at end, which the application log keeps as an error of the web view input in
+// the form of macOS (docs/spec/diagnostics.md).
 static void finishWait(viewInput *state, receiptWait *wait, bool received, const char *end) {
+    if (!received) {
+        char *text = g_strdup_printf("wait for %s ended: %s", wait->type, end);
+        sp_log_error("webview input", text);
+        g_free(text);
+    }
     state->waits = g_list_remove(state->waits, wait);
     if (wait->end && received) webviewInputForgetEnd(wait->end);
     wait->end = NULL;

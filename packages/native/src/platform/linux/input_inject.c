@@ -13,6 +13,7 @@
 #include <X11/extensions/XInput2.h>
 #include <gdk/gdkx.h>
 #include <gtk/gtk.h>
+#include <json-glib/json-glib.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -345,6 +346,7 @@ static void endPress(pressState *press) {
 
 static void pressWindowDestroyed(GtkWidget *widget, pressState *press) {
     (void)widget;
+    sp_log_info("input inject", "an open press of a window that closed is ended");
     endPress(press);
 }
 
@@ -558,18 +560,82 @@ static sp_input_result pointerInput(pointerState *pointer, void *handle, double 
     return deliverPointer(pointer, GTK_WINDOW(handle), x, y, phase, button, deltaX, deltaY, clicks, held);
 }
 
+static const char *resultName(sp_input_result result) {
+    switch (result) {
+        case SP_INPUT_DELIVERED: return "delivered";
+        case SP_INPUT_REJECTED: return "rejected";
+        case SP_INPUT_INACTIVE: return "inactive";
+        case SP_INPUT_UNRECEIVED: return "unreceived";
+        case SP_INPUT_BUTTON_HELD: return "button held";
+        case SP_INPUT_PRESS_OPEN: return "press open";
+        case SP_INPUT_POINTER_HELD: return "pointer held";
+        case SP_INPUT_RESIZE_EDGE: return "resize edge";
+        case SP_INPUT_INTERRUPTED: return "interrupted";
+    }
+    return "unknown";
+}
+
+// Appends text to record as a JSON string, escaped by json-glib, or null when text is NULL.
+static void appendString(GString *record, const char *text) {
+    if (!text) {
+        g_string_append(record, "null");
+        return;
+    }
+    JsonNode *node = json_node_init_string(json_node_alloc(), text);
+    char *json = json_to_string(node, FALSE);
+    g_string_append(record, json);
+    g_free(json);
+    json_node_unref(node);
+}
+
+// Appends value to record in the shortest form of %g, as the record of macOS writes a number, with the decimal point of the C
+// locale, which the locale that GTK sets does not change.
+static void appendNumber(GString *record, double value) {
+    char text[G_ASCII_DTOSTR_BUF_SIZE];
+    g_string_append(record, g_ascii_formatd(text, sizeof text, "%g", value));
+}
+
+// Records one pointer input with its pointer, arguments, result, the reason of its result and the pointer whose press refused it,
+// as the record `input inject` of kind pointer that the library writes on macOS (docs/spec/diagnostics.md). Every path by which the
+// caller receives the result of a pointer input writes it. A refused input is an error that the caller receives, so its record is
+// an error; a delivered input and one that its document did not receive are info, and logUnreceived writes the views of the
+// second as an error.
+static void logPointer(pointerState *pointer, double x, double y, int phase, int button, double deltaX, double deltaY, int clicks,
+    sp_input_result result, const char *why, const char *holder) {
+    GString *record = g_string_new("{\"kind\":\"pointer\",\"pointer\":");
+    appendString(record, pointer ? pointer->name : NULL);
+    g_string_append(record, ",\"x\":");
+    appendNumber(record, x);
+    g_string_append(record, ",\"y\":");
+    appendNumber(record, y);
+    g_string_append_printf(record, ",\"phase\":%d,\"button\":%d,\"deltaX\":", phase, button);
+    appendNumber(record, deltaX);
+    g_string_append(record, ",\"deltaY\":");
+    appendNumber(record, deltaY);
+    g_string_append_printf(record, ",\"clicks\":%d,\"result\":\"%s\",\"reason\":", clicks, resultName(result));
+    appendString(record, why ? why : "");
+    g_string_append(record, ",\"holder\":");
+    appendString(record, holder);
+    g_string_append_c(record, '}');
+    if (result == SP_INPUT_DELIVERED || result == SP_INPUT_UNRECEIVED) sp_log_info("input inject", record->str);
+    else sp_log_error("input inject", record->str);
+    g_string_free(record, TRUE);
+}
+
 sp_input_result sp_input_pointer(void *window, double x, double y, int phase, int button, double deltaX, double deltaY) {
+    pointerState *pointer = onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL;
     heldState held = {0};
-    sp_input_result result = pointerInput(onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL, window, x, y, phase, button,
-        deltaX, deltaY, 1, &held);
+    sp_input_result result = pointerInput(pointer, window, x, y, phase, button, deltaX, deltaY, 1, &held);
+    logPointer(pointer, x, y, phase, button, deltaX, deltaY, 1, result, held.why, held.holder);
     g_free(held.why);
     return result;
 }
 
 sp_input_result sp_input_pointer_clicks(void *window, double x, double y, int phase, int button, int clicks) {
+    pointerState *pointer = onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL;
     heldState held = {0};
-    sp_input_result result = pointerInput(onMainThread() ? pointerNamed(SP_INPUT_POINTER_MAIN) : NULL, window, x, y, phase, button,
-        0, 0, clicks, &held);
+    sp_input_result result = pointerInput(pointer, window, x, y, phase, button, 0, 0, clicks, &held);
+    logPointer(pointer, x, y, phase, button, 0, 0, clicks, result, held.why, held.holder);
     g_free(held.why);
     return result;
 }
@@ -649,6 +715,15 @@ static void interruptGestures(GdkEvent *event) {
             g_object_unref(target);
             g_free(pointer->interruptions[button]);
             pointer->interruptions[button] = message;
+            // The record of the interruption has the members of the record of macOS in their sorted order.
+            GString *record = g_string_new(NULL);
+            g_string_append_printf(record, "{\"button\":%d,\"kind\":\"interruption\",\"message\":", button);
+            appendString(record, message);
+            g_string_append(record, ",\"pointer\":");
+            appendString(record, pointer->name);
+            g_string_append_c(record, '}');
+            sp_log_info("input inject", record->str);
+            g_string_free(record, TRUE);
             // The press of the person keeps the keyboard move that waits until its own release (window_keyboard.h).
             if (button == 0) sp_window_press_released(window, false);
             g_object_unref(window);
@@ -736,6 +811,7 @@ static void requestWindowDestroyed(GtkWidget *widget, pointerRequest *request) {
     (void)widget;
     g_queue_remove(&pointerRequests, request);
     request->windowDestroyed = 0;
+    sp_log_error("input inject", "a pointer request of a window that closed before its turn is answered rejected");
     sp_input_held report = {.mask = 0, .pid = -1, .bundleIdentifier = NULL, .pointer = NULL,
         .reason = "the window closed before the request started"};
     request->done(request->context, SP_INPUT_REJECTED, &report, NULL);
@@ -772,6 +848,7 @@ typedef struct {
     double x, y;
     int phase, button, clicks;
     WebKitWebView *target;
+    GtkWidget *reached; // the widget that the press or the release reached when it was sent, or NULL
     bool sent; // whether webviewInputSendThen called the send, which it does not for a web view that ended
     sp_input_result result;
     heldState held;
@@ -792,6 +869,7 @@ static sp_input_send sendForReceipt(void *data) {
         : NULL;
     free(failure);
     GtkWidget *widget = reached ? widgetOf(reached) : NULL;
+    if (widget) send->reached = g_object_ref(widget);
     WebKitWebView *page = widget ? webViewOf(widget) : NULL;
     // GTK gives a press or a release to the widget that holds the grab of the window group, such as an open menu, when the widget
     // of the event is not inside it.
@@ -803,20 +881,79 @@ static sp_input_send sendForReceipt(void *data) {
     return page == send->target ? SP_INPUT_SEND_DELIVERED : SP_INPUT_SEND_ELSEWHERE;
 }
 
-// A press or a release that its document did not receive answers SP_INPUT_UNRECEIVED and writes the end of its wait to the
-// application log, as the scroll wait writes its reasons. A press or a release whose web view ended before the send is such an
-// end; a send that pointerInput refused answers its own result.
+// Appends the facts of view for the record of a press or a release that its document did not receive, as the record of macOS
+// names them in sorted order: the class, the frame in the coordinates of window, or null when view is not in window, whether it is
+// hidden or has a hidden ancestor, whether it is in window, for a web view whether it loads and the address of its document, and
+// its address; null for no view.
+static void appendViewFacts(GString *record, GtkWidget *view, GtkWindow *window) {
+    if (!view) {
+        g_string_append(record, "null");
+        return;
+    }
+    g_string_append(record, "{\"class\":");
+    appendString(record, G_OBJECT_TYPE_NAME(view));
+    g_string_append(record, ",\"frame\":");
+    int x, y;
+    if (gtk_widget_translate_coordinates(view, GTK_WIDGET(window), 0, 0, &x, &y)) {
+        g_string_append_printf(record, "[%d,%d,%d,%d]", x, y, gtk_widget_get_allocated_width(view),
+            gtk_widget_get_allocated_height(view));
+    } else {
+        g_string_append(record, "null");
+    }
+    g_string_append_printf(record, ",\"hidden\":%s,\"inWindow\":%s", gtk_widget_is_visible(view) ? "false" : "true",
+        gtk_widget_get_toplevel(view) == GTK_WIDGET(window) ? "true" : "false");
+    if (WEBKIT_IS_WEB_VIEW(view)) {
+        g_string_append_printf(record, ",\"loading\":%s,\"url\":",
+            webkit_web_view_is_loading(WEBKIT_WEB_VIEW(view)) ? "true" : "false");
+        appendString(record, webkit_web_view_get_uri(WEBKIT_WEB_VIEW(view)));
+    }
+    g_string_append_printf(record, ",\"view\":\"%p\"}", (void *)view);
+}
+
+// Records, at the level error, a press or a release whose wait ended before the document of target received it, in the record
+// `input inject` of kind unreceived that the library writes on macOS (docs/spec/diagnostics.md): the web view whose receipt was
+// awaited, the widget that the input reached when it was sent (NULL when it was not sent) and its web view, the focus widget of
+// window, and whether window is active, the virtual key window and active through the X server.
+static void logUnreceived(GtkWindow *window, WebKitWebView *target, GtkWidget *reached, const char *type, double x, double y) {
+    WebKitWebView *page = reached ? webViewOf(reached) : NULL;
+    GtkWidget *focus = gtk_window_get_focus(window);
+    bool active = gtk_window_is_active(window);
+    bool virtualKey = sp_input_virtual_is(window);
+    GString *record = g_string_new("{\"firstResponder\":");
+    appendString(record, focus ? G_OBJECT_TYPE_NAME(focus) : NULL);
+    g_string_append_printf(record, ",\"key\":%s,\"kind\":\"unreceived\",\"reached\":", active ? "true" : "false");
+    appendViewFacts(record, reached, window);
+    g_string_append(record, ",\"reachedPage\":");
+    appendViewFacts(record, page ? GTK_WIDGET(page) : NULL, window);
+    g_string_append_printf(record, ",\"samePage\":%s,\"target\":", page == target ? "true" : "false");
+    appendViewFacts(record, GTK_WIDGET(target), window);
+    g_string_append_printf(record, ",\"throughApplication\":%s,\"type\":\"%s\",\"virtual\":%s,\"x\":",
+        active && !virtualKey && sp_input_virtual_real_active() ? "true" : "false", type, virtualKey ? "true" : "false");
+    appendNumber(record, x);
+    g_string_append(record, ",\"y\":");
+    appendNumber(record, y);
+    g_string_append_c(record, '}');
+    sp_log_error("input inject", record->str);
+    g_string_free(record, TRUE);
+}
+
+// A press or a release that its document did not receive answers SP_INPUT_UNRECEIVED, writes the views of the input and writes
+// the end of its wait as the reason of its pointer record, as the scroll wait writes its reasons. A press or a release whose web
+// view ended before the send is such an end; a send that pointerInput refused answers its own result.
 static void receiptDone(void *data, bool received, const char *end) {
     receiptSend *send = data;
     sp_input_result result = send->sent && send->result != SP_INPUT_DELIVERED ? send->result
         : received ? SP_INPUT_DELIVERED : SP_INPUT_UNRECEIVED;
+    char *why = NULL;
     if (result == SP_INPUT_UNRECEIVED) {
-        char *why = g_strdup_printf("the document did not receive the %s at the point (%g, %g): %s",
-            send->phase == 3 ? "release" : "press", send->x, send->y, end);
-        sp_log_error("input", why);
-        g_free(why);
+        logUnreceived(send->window, send->target, send->reached, send->phase == 3 ? "pointerup" : "pointerdown", send->x, send->y);
+        why = g_strdup_printf("the document did not receive the press or release: %s", end);
     }
+    logPointer(send->pointer, send->x, send->y, send->phase, send->button, 0, 0, send->clicks, result, why ? why : send->held.why,
+        send->held.holder);
+    g_free(why);
     heldDone(send->done, send->context, result, &send->held, result == SP_INPUT_DELIVERED ? send->target : NULL);
+    if (send->reached) g_object_unref(send->reached);
     g_object_unref(send->target);
     g_object_unref(send->window);
     g_free(send);
@@ -827,6 +964,7 @@ static void pointerNow(pointerState *pointer, void *handle, double x, double y, 
     double deltaY, int clicks, sp_input_done done, void *context) {
     heldState held = {0};
     sp_input_result result = pointerInput(pointer, handle, x, y, phase, button, deltaX, deltaY, clicks, &held);
+    logPointer(pointer, x, y, phase, button, deltaX, deltaY, clicks, result, held.why, held.holder);
     heldDone(done, context, result, &held, NULL);
 }
 
@@ -861,7 +999,7 @@ static void finishScroll(scrollWait *wait, const char *why) {
     if (wait->end) webviewInputForgetEnd(wait->end);
     wait->end = NULL;
     if (why) {
-        sp_log_error("input", why);
+        logPointer(wait->pointer, wait->x, wait->y, 4, 0, wait->deltaX, wait->deltaY, 1, SP_INPUT_UNRECEIVED, why, NULL);
         wait->done(wait->context, SP_INPUT_UNRECEIVED, NULL, NULL);
     } else {
         pointerNow(wait->pointer, wait->window, wait->x, wait->y, 4, 0, wait->deltaX, wait->deltaY, 1, wait->done, wait->context);
@@ -912,7 +1050,8 @@ static void pointerThen(pointerState *pointer, void *handle, double x, double y,
     // unmaps the windows of the widgets of a hidden window, so the point of a hidden window holds no web view, and the window is
     // judged before the search for the web view.
     if (phase == 4 && !sp_input_window_shown(window)) {
-        sp_log_error("input", "the window is not shown, so the scroll target presents nothing until it shows");
+        logPointer(pointer, x, y, phase, button, deltaX, deltaY, clicks, SP_INPUT_UNRECEIVED,
+            "the window is not shown, so the scroll target presents nothing until it shows", NULL);
         done(context, SP_INPUT_UNRECEIVED, NULL, NULL);
         return;
     }
@@ -1147,7 +1286,7 @@ void sp_input_activate_at(void *window, double x, double y, sp_activate_done don
         double localX, localY;
         char *failure = NULL;
         if (top && !sp_input_content_origin(GTK_WINDOW(window), &originX, &originY, &failure)) {
-            sp_log_error("input", failure);
+            sp_log_error("input inject", failure);
             free(failure);
             done(context, SP_ACTIVATE_REJECTED, NULL);
             return;

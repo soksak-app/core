@@ -67,19 +67,52 @@ static bool wheelOrUnhandled(void *context) {
     return inputPageCount(wait->page, "wheel") >= wait->wheels || unhandledScrolls > 0;
 }
 
-// Whether the application log holds an error record of the input whose text holds what and why.
-static bool unreceivedLogged(const char *what, const char *why) {
+// Whether the application log holds a record of the level ("info" or "error") of the injected input whose JSON text holds what
+// and then why, as the native library of macOS writes it (docs/spec/diagnostics.md).
+static bool injectLogged(const char *level, const char *what, const char *why) {
+    testRecordsDrain();
+    char *name = g_strdup_printf("native.record.%s", level);
+    bool found = false;
+    for (guint index = 0; index < testRecords->len && !found; index++) {
+        const test_record *record = g_ptr_array_index(testRecords, index);
+        const char *where = testRecordString(record, "where");
+        const char *text = testRecordString(record, "text");
+        const char *at = text ? strstr(text, what) : NULL;
+        found = strcmp(record->name, name) == 0 && where && strcmp(where, "input inject") == 0 && text[0] == '{' && at
+            && strstr(at, why);
+    }
+    g_free(name);
+    return found;
+}
+
+// Whether the application log holds the error record of the web view input whose text is text.
+static bool webviewInputLogged(const char *text) {
     testRecordsDrain();
     for (guint index = 0; index < testRecords->len; index++) {
         const test_record *record = g_ptr_array_index(testRecords, index);
         const char *where = testRecordString(record, "where");
-        const char *text = testRecordString(record, "text");
-        if (strcmp(record->name, "native.record.error") == 0 && where && strcmp(where, "input") == 0 && text && strstr(text, what)
-            && strstr(text, why)) {
+        const char *recorded = testRecordString(record, "text");
+        if (strcmp(record->name, "native.record.error") == 0 && where && strcmp(where, "webview input") == 0 && recorded
+            && strcmp(recorded, text) == 0) {
             return true;
         }
     }
     return false;
+}
+
+// Whether the application log holds the info record of an unreceived press (phase 1) or release (phase 3) of the pointer main at
+// (50, 30) with the end of its wait, and the error record of the views of the press or the release.
+static bool unreceivedLogged(int phase, const char *end) {
+    char *what = g_strdup_printf("{\"kind\":\"pointer\",\"pointer\":\"main\",\"x\":50,\"y\":30,\"phase\":%d,", phase);
+    char *why = g_strdup_printf("\"result\":\"unreceived\",\"reason\":\"the document did not receive the press or release: %s\"",
+        end);
+    bool found = injectLogged("info", what, why)
+        && injectLogged("error", "{\"firstResponder\":",
+            phase == 3 ? "\"type\":\"pointerup\",\"virtual\":" : "\"type\":\"pointerdown\",\"virtual\":")
+        && injectLogged("error", "\"kind\":\"unreceived\"", "\"x\":50,\"y\":30}");
+    g_free(what);
+    g_free(why);
+    return found;
 }
 
 // A press and a release that the grab of another widget of the window group takes, as an open menu takes them, reach no document
@@ -95,14 +128,14 @@ static void checkGrabbed(inputPage *page, const char *what) {
     check(inject(page, 50, 30, 1, 0, 0, 1) == SP_INPUT_UNRECEIVED, name, NULL);
     g_free(name);
     name = g_strdup_printf("the press that the grab of a menu takes in %s writes its reason to the application log", what);
-    check(unreceivedLogged("did not receive the press at the point (50, 30)", "the event reached another widget than the web view"),
+    check(unreceivedLogged(1, "the event reached another widget than the web view"),
           name, NULL);
     g_free(name);
     name = g_strdup_printf("a release that the grab of a menu takes in %s answers that its document did not receive it", what);
     check(inject(page, 50, 30, 3, 0, 0, 1) == SP_INPUT_UNRECEIVED, name, NULL);
     g_free(name);
     name = g_strdup_printf("the release that the grab of a menu takes in %s writes its reason to the application log", what);
-    check(unreceivedLogged("did not receive the release at the point (50, 30)", "the event reached another widget than the web view"),
+    check(unreceivedLogged(3, "the event reached another widget than the web view"),
           name, NULL);
     g_free(name);
     gtk_grab_remove(item);
@@ -150,6 +183,12 @@ int main(int argc, char **argv) {
         fprintf(stderr, "FAIL: the boot identifier is refused\n");
         return 1;
     }
+    // The application log stores the info records, such as the record of each pointer input, as a diagnostic build does.
+    const int8_t levels[SP_CLASS_COUNT] = {SP_EVENT_INFO, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR, SP_EVENT_ERROR};
+    if (!sp_event_set_policy(levels)) {
+        fprintf(stderr, "FAIL: the policy of the info records is refused\n");
+        return 1;
+    }
     inputPage *page = inputPageOpen(0, 0);
     char *failure = nativeWindowSetMainWebview((uintptr_t)page->window);
     check(failure == NULL && webviewInputRegistered(page->view), "the main web view takes the input registration when it is set",
@@ -157,6 +196,9 @@ int main(int argc, char **argv) {
     free(failure);
 
     check(inject(page, 60, 35, 0, 0, 0, 1) == SP_INPUT_DELIVERED, "a move is delivered", NULL);
+    check(injectLogged("info", "{\"kind\":\"pointer\",\"pointer\":\"main\",\"x\":60,\"y\":35,\"phase\":0,\"button\":0,\"deltaX\":0,"
+          "\"deltaY\":0,\"clicks\":1,", "\"result\":\"delivered\",\"reason\":\"\",\"holder\":null}"),
+          "a delivered move writes its pointer record to the application log", NULL);
     const char *move = inputPageWait(page, "pointermove", 1);
     check(inputRecordHas(move, "\"trusted\":true") && inputRecordHas(move, "\"x\":60") && inputRecordHas(move, "\"y\":35")
           && inputRecordHas(move, "\"buttons\":0"), "the page receives a trusted pointermove at the point without a button", move);
@@ -227,10 +269,12 @@ int main(int argc, char **argv) {
     eventWait("the answer of the press whose web process ended", answered, &expected);
     check(lastResult == SP_INPUT_UNRECEIVED, "a press whose web process ends before the receipt answers that its document did not "
           "receive it", NULL);
-    check(unreceivedLogged("did not receive the press at the point (50, 30)", "the web process of the web view was terminated by "
-          "the API"), "the press whose web process ended writes the end to the application log", NULL);
-    // A web view that its window closed before the send has no document to receive the event: the send is not called, and the wait answers
-    // with the end of the web view.
+    check(unreceivedLogged(1, "the web process of the web view was terminated by the API"),
+          "the press whose web process ended writes the end to the application log", NULL);
+    check(webviewInputLogged("wait for pointerdown ended: the web process of the web view was terminated by the API"),
+          "the wait of the press whose web process ended writes its end as an error of the web view input", NULL);
+    // A web view that its window closed before the send has no document to receive the event: the send is not called, and the
+    // wait answers with the end of the web view.
     WebKitWebView *ended = g_object_ref(page->view);
     inputPageClose(page);
     webviewInputSendThen(ended, "pointerdown", countedSend, receiptAnswered, NULL);
@@ -295,6 +339,8 @@ int main(int argc, char **argv) {
     }
     check(inject(contained, 20, 10, 1, 0, 0, 1) == SP_INPUT_REJECTED,
           "a press of the top-level window outside the foreign container reaches no widget of it", NULL);
+    check(injectLogged("error", "{\"kind\":\"pointer\",\"pointer\":\"main\",\"x\":20,\"y\":10,\"phase\":1,",
+          "\"result\":\"rejected\",\"reason\":\""), "a rejected press writes its pointer record as an error", NULL);
     check(inputPageCount(contained, "pointerdown") == 1, "the page of a foreign container receives no press outside it", NULL);
 
     foreignContainerEnd(contained->window);
@@ -329,13 +375,15 @@ int main(int argc, char **argv) {
     eventWait("the answer of the scroll whose web process ended", answered, &expectedScroll);
     check(lastResult == SP_INPUT_UNRECEIVED, "a scroll whose web process ends during its wait answers that its document did not "
           "receive it", NULL);
-    check(unreceivedLogged("the scroll target did not present before", "the web process of the web view was terminated by the API"),
+    check(injectLogged("info", "\"phase\":4,", "\"result\":\"unreceived\",\"reason\":\"the scroll target did not present before "
+          "the web process of the web view was terminated by the API\""),
           "the scroll whose web process ended during its wait writes the end to the application log", NULL);
     // A window that is not shown presents nothing until it shows, so its scroll is not received in its turn.
     gtk_widget_hide(GTK_WIDGET(fresh->window));
     check(inject(fresh, 100, 100, 4, 0, 120, 1) == SP_INPUT_UNRECEIVED,
           "a scroll into a window that is not shown answers that its document did not receive it", NULL);
-    check(unreceivedLogged("the window is not shown", "the scroll target presents nothing until it shows"),
+    check(injectLogged("info", "\"phase\":4,", "\"result\":\"unreceived\",\"reason\":\"the window is not shown, so the scroll "
+          "target presents nothing until it shows\""),
           "the scroll into a window that is not shown writes its reason to the application log", NULL);
     inputPageClose(fresh);
     mainWindowEnd();
