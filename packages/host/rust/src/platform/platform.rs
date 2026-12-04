@@ -854,8 +854,9 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn raise_webview(&self, view: &PlatformWebview) -> Result<(), String>;
     /// Clips the corners of the webview so that they are rounded by radius logical pixels.
     fn round_corners(&self, view: &PlatformWebview, radius: f64) -> Result<(), String>;
-    /// Makes the webview the first responder of the window so that it receives keyboard input. It returns an error when
-    /// the window refuses.
+    /// Makes the webview the first responder of the window so that it receives keyboard input. On Linux it returns an error
+    /// when the window refuses; on macOS the native library writes that refusal to the application log, as it does for the Go
+    /// host.
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String>;
 
     // Document region

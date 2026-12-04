@@ -403,7 +403,8 @@ impl Platform for Darwin {
         Ok(())
     }
     fn focus_webview(&self, view: &PlatformWebview) -> Result<(), String> {
-        webview::focus(view)
+        webview::focus(view);
+        Ok(())
     }
     fn focus_surface(&self, surface: Handle) -> Result<(), String> {
         webview::focus_surface(surface);
