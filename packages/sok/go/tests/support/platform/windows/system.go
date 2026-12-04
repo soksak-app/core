@@ -41,6 +41,16 @@ func (windows) ListenEndpoint(path string) (net.Listener, string, error) {
 	return listener, name, err
 }
 
+// SessionCwd is path on the volume C:, with backslashes as separators: an absolute path of Windows is a path on a volume.
+func (windows) SessionCwd(path string) string { return "C:" + filepath.FromSlash(path) }
+
+// SessionFolder writes the volume C: as C-, and each backslash is a "-" as each slash is, so the folder of a short path gets C-
+// before it.
+func (windows) SessionFolder(folder string) string { return "C-" + folder }
+
+// FolderCaseForm is the member windows, the pair of the same path on the volume C:.
+func (windows) FolderCaseForm() string { return "windows" }
+
 // DeniedRead is ERROR_ACCESS_DENIED.
 func (windows) DeniedRead() error { return sys.ERROR_ACCESS_DENIED }
 

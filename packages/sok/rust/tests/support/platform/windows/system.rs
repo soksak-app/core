@@ -178,6 +178,21 @@ pub fn config_folder_refusal(escaped_home: &str) -> String {
     format!("%AppData% is not UTF-8: {escaped_home}\\\\AppData\\\\Roaming")
 }
 
+/// The working directory of an agent session whose Unix form is path: an absolute path of Windows is a path on a volume, here C:,
+/// whose separators are backslashes.
+pub fn session_cwd(path: &str) -> String {
+    format!("C:{}", path.replace('/', "\\"))
+}
+
+/// The encoded cwd of Claude Code for the working directory of `session_cwd` whose Unix form encodes to folder: the volume C: is
+/// written C-, and each backslash is a `-` as each slash is, so the folder of a short path gets C- before it.
+pub fn session_folder(folder: &str) -> String {
+    format!("C-{folder}")
+}
+
+/// The member of a folder-name case that holds the pair of this system (docs/spec/cases/conversation-folder-names.json).
+pub const FOLDER_CASE_FORM: Option<&str> = Some("windows");
+
 /// The effective user id of this process, which Windows does not have.
 pub fn effective_user() -> u32 {
     panic!("the effective user id is not implemented on windows")

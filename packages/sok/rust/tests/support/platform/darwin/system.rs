@@ -49,6 +49,20 @@ pub fn config_folder_refusal(escaped_home: &str) -> String {
     format!("HOME is not UTF-8: {escaped_home}")
 }
 
+/// The working directory of an agent session whose Unix form is path, the path itself.
+pub fn session_cwd(path: &str) -> String {
+    path.to_string()
+}
+
+/// The encoded cwd of Claude Code for the working directory of `session_cwd` whose Unix form encodes to folder, the folder itself.
+pub fn session_folder(folder: &str) -> String {
+    folder.to_string()
+}
+
+/// The member of a folder-name case that holds the pair of this system: none, the pair of the case itself
+/// (docs/spec/cases/conversation-folder-names.json).
+pub const FOLDER_CASE_FORM: Option<&str> = None;
+
 /// The effective user id of this process.
 pub fn effective_user() -> u32 {
     // SAFETY: geteuid reads the effective uid and takes no arguments or memory.

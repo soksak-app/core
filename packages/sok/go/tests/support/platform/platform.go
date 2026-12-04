@@ -23,6 +23,13 @@ type System interface {
 	// ListenEndpoint listens on the endpoint of a test whose socket would lie at path, and returns the listener and the address that
 	// endpoint.json names: the socket path on Unix, a named pipe on Windows.
 	ListenEndpoint(path string) (net.Listener, string, error)
+	// SessionCwd is the working directory of an agent session whose Unix form is path, an absolute path of this system.
+	SessionCwd(path string) string
+	// SessionFolder is the encoded cwd of Claude Code for the working directory of SessionCwd whose Unix form encodes to folder.
+	SessionFolder(folder string) string
+	// FolderCaseForm is the member of a folder-name case that holds the pair of this system, or "" for the pair of the case itself
+	// (docs/spec/cases/conversation-folder-names.json).
+	FolderCaseForm() string
 }
 
 var current System

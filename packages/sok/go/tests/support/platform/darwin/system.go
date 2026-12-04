@@ -23,6 +23,15 @@ func (darwin) MakeReadable(path string) error { return os.Chmod(path, 0o600) }
 // DeniedRead is EACCES.
 func (darwin) DeniedRead() error { return syscall.EACCES }
 
+// SessionCwd is path itself.
+func (darwin) SessionCwd(path string) string { return path }
+
+// SessionFolder is folder itself.
+func (darwin) SessionFolder(folder string) string { return folder }
+
+// FolderCaseForm is the pair of the case itself.
+func (darwin) FolderCaseForm() string { return "" }
+
 // ListenEndpoint listens on the Unix socket at path.
 func (darwin) ListenEndpoint(path string) (net.Listener, string, error) {
 	listener, err := net.Listen("unix", path)
