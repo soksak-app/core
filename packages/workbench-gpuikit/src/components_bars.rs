@@ -19,8 +19,7 @@ use crate::{
 /// top_line, recorded as the element of its name with the role group. Its children are its items.
 #[derive(IntoElement)]
 pub struct StatusBar {
-    binder: Rc<Binder>,
-    name: SharedString,
+    named: Option<(Rc<Binder>, SharedString)>,
     size: (Pixels, Pixels),
     top_line: Pixels,
     look: FrameLook,
@@ -37,13 +36,31 @@ impl StatusBar {
         look: FrameLook,
     ) -> Self {
         Self {
-            binder: binder.clone(),
-            name: name.into(),
+            named: Some((binder.clone(), name.into())),
             size,
             top_line,
             look,
             children: Vec::new(),
         }
+    }
+
+    /// unnamed returns the status bar with the size (width, height) and the top line top_line that is no element: the declaration
+    /// names the items of the status bar and not the bar.
+    pub fn unnamed(size: (Pixels, Pixels), top_line: Pixels, look: FrameLook) -> Self {
+        Self {
+            named: None,
+            size,
+            top_line,
+            look,
+            children: Vec::new(),
+        }
+    }
+
+    /// part adds part, an item of the bar, as its next child: a page composes the bar through it, because a page names no trait that
+    /// adds a child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
     }
 }
 
@@ -69,7 +86,12 @@ impl RenderOnce for StatusBar {
             .border_t(self.top_line)
             .border_color(p.line)
             .children(self.children);
-        Bound::new(self.binder, self.name, bar).role("group")
+        match self.named {
+            Some((binder, name)) => Bound::new(binder, name, bar)
+                .role("group")
+                .into_any_element(),
+            None => bar.into_any_element(),
+        }
     }
 }
 

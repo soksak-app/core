@@ -81,6 +81,24 @@ pub fn settings_tab_place(width: Pixels, height: Pixels) -> impl IntoElement {
     div().w(width).h(height).flex_shrink_0()
 }
 
+/// work_column draws the work of the shown project, the object that the work area places: the row of its spaces above the stage of
+/// its active space.
+pub fn work_column(spaces: impl IntoElement, stage: impl IntoElement) -> impl IntoElement {
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .child(spaces)
+        .child(stage)
+}
+
+/// settings_tab_host draws the settings tab in the content rectangle of width by height, which the work or the project home takes
+/// while the tab stands behind them, so the status bar keeps its place at the bottom edge
+/// ([status bar](../../../docs/spec/external-sidebars.md#status-bar)).
+pub fn settings_tab_host(width: Pixels, height: Pixels, tab: impl IntoElement) -> impl IntoElement {
+    div().w(width).h(height).flex_shrink_0().child(tab)
+}
+
 /// placeholder draws the placeholder of a tab whose plugin is not loaded, centered in its room: the line of its reason in the body
 /// text size, the line height `line-height` and the muted color, and under it the action button when there is one. The line is a
 /// paragraph of the page, whose margin of one line stands under it beside the gap `placeholder-gap`.

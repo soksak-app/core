@@ -10,9 +10,10 @@ use std::{
 };
 
 use gpui_kit::{
-    AnyElement, App, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle, Focusable,
-    FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels, RenderOnce,
-    Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign, Window,
+    AnyElement, App, AppContext, Axis, Bounds, BoxShadow, Div, ElementId, Entity, FocusHandle,
+    Focusable, FontWeight, InteractiveElement, IntoElement, MouseDownEvent, ParentElement, Pixels,
+    RenderOnce, Rgba, SharedString, StatefulInteractiveElement, Styled, Subscription, TextAlign,
+    Window,
     base::{
         Align, Button as ButtonBase, ElementExt, NumberInput, Placement, Positioner, Radio,
         RadioGroup, Select as SelectBase, StepAction, Switch, TestTextExt,
@@ -1042,6 +1043,22 @@ impl RenderOnce for Text {
         } else {
             bound.on_value(set_text(&self.state, &events.read(cx).sent.clone(), submit))
         }
+    }
+}
+
+/// FieldState is the state of a text field, which the page of the field keeps across frames: the text, the selection and the focus
+/// that a Text, a Search or a Number edits.
+pub struct FieldState(Entity<InputState>);
+
+impl FieldState {
+    /// new returns the state of an empty field of window.
+    pub fn new(window: &mut Window, cx: &mut App) -> Self {
+        Self(cx.new(|cx| InputState::new(window, cx)))
+    }
+
+    /// state returns the input state that a field control edits.
+    pub fn state(&self) -> &Entity<InputState> {
+        &self.0
     }
 }
 

@@ -100,15 +100,15 @@ pub fn notice_panel(
         .child(Bound::new(binder.clone(), "core.notices.panel", panel).role("group"))
 }
 
-/// notice_scroll draws the scroll area of the center, which holds its head, filters, groups and foot.
-pub fn notice_scroll(content: impl IntoElement) -> impl IntoElement {
+/// notice_scroll draws the scroll area of the center, which holds its parts: its head, filters, groups and foot.
+pub fn notice_scroll(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div()
         .id("core.notices.scroll")
         .size_full()
         .overflow_y_scroll()
         .flex()
         .flex_col()
-        .child(content)
+        .children(parts)
 }
 
 /// Section is a section of the center whose bar has the padding of its chrome token.
@@ -124,9 +124,12 @@ pub enum Section {
     Foot,
 }
 
-/// notice_bar draws a row of a section of the center with the padding of that section and the gap `toast-gap`, its items centered
-/// on the cross axis.
-pub fn notice_bar(section: Section, content: impl IntoElement) -> impl IntoElement {
+/// notice_bar draws a row of the items of a section of the center with the padding of that section and the gap `toast-gap`, its
+/// items centered on the cross axis.
+pub fn notice_bar(
+    section: Section,
+    items: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
     let pad = edges(match section {
         Section::Head => "notice-head-pad",
         Section::Bar => "notice-bar-pad",
@@ -142,17 +145,17 @@ pub fn notice_bar(section: Section, content: impl IntoElement) -> impl IntoEleme
             .gap(declarations().length("toast-gap")),
         pad,
     )
-    .child(content)
+    .children(items)
 }
 
-/// notice_column draws a column of the center with the gap `toast-gap`: a group, or the text and the rows of an entry.
-pub fn notice_column(content: impl IntoElement) -> impl IntoElement {
+/// notice_column draws a column of the parts of the center with the gap `toast-gap`: a group, or the text and the rows of an entry.
+pub fn notice_column(parts: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
     div()
         .w_full()
         .flex()
         .flex_col()
         .gap(declarations().length("toast-gap"))
-        .child(content)
+        .children(parts)
 }
 
 /// notice_spacer draws the empty box that takes the free width of a row.

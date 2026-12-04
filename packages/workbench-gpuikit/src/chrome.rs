@@ -1,0 +1,182 @@
+//! The chrome bar and the status bar of a window ([window tools](../../../docs/spec/external-sidebars.md#window-tools),
+//! [status bar](../../../docs/spec/external-sidebars.md#status-bar)): the page composes them from the title bar and bar components.
+
+use gpui_kit::{IntoElement, Pixels, px};
+use serde_json::json;
+
+use crate::{
+    components_bars::{StatusBar, StatusButton, StatusSpacer, StatusText},
+    components_chrome::{Act, BarAdd, Bell, Brand, ChromeBar, SettingsChip, ToolSeparator},
+    components_tabs::{BarTab, TabClose, TabKind},
+    declarations::declarations,
+    shell::{Draw, Screen},
+};
+
+/// The window sidebars in the order of their switches.
+const SIDES: [&str; 4] = ["left", "right", "top", "bottom"];
+
+/// chrome_bar draws the bar of the window, width wide: the brand, the tabs of the projects of the window with the button that adds
+/// one while the work is in front, the chip of the open settings tab, and the tools of the screen in front with the bell last.
+pub fn chrome_bar(draw: &Draw, width: Pixels) -> impl IntoElement {
+    let model = draw.model;
+    let look = draw.frame;
+    let screen = model.screen();
+    let mut bar = ChromeBar::new(
+        draw.binder,
+        "core.chrome.bar",
+        (width, px(model.controls_width)),
+        look,
+    )
+    .brand(
+        Brand::new(
+            draw.binder,
+            "core.chrome.projects",
+            model.mode.clone(),
+            look,
+        )
+        .on_press(draw.press("core.projects.browse", json!({}))),
+    );
+    if screen != Screen::Home {
+        for id in &model.open {
+            let Some(project) = model.project(id) else {
+                continue;
+            };
+            bar = bar.tab(
+                BarTab::new(
+                    draw.binder,
+                    "core.project-tab",
+                    project.id.clone(),
+                    project.title.clone(),
+                    TabKind::Project,
+                    look,
+                )
+                .on(model.shown.as_deref() == Some(project.id.as_str()))
+                .on_press(draw.press("core.project.activate", json!({"id": project.id})))
+                .close(TabClose {
+                    name: "core.project-tab.close".into(),
+                    label: "닫기".into(),
+                    press: draw.press("core.project.close", json!({"id": project.id})),
+                }),
+            );
+        }
+        bar = bar.tab(
+            BarAdd::new(draw.binder, "core.project-tab.add", TabKind::Project, look)
+                .on_press(draw.press("core.projects.browse", json!({}))),
+        );
+    }
+    if model.settings.open {
+        bar = bar.chip(
+            SettingsChip::new(
+                draw.binder,
+                (
+                    "core.settings-tab.chip".into(),
+                    "core.settings-tab.close".into(),
+                ),
+                ("설정".into(), "닫기".into()),
+                model.settings.front,
+                look,
+            )
+            .on_open(draw.press("core.settings.open", json!({})))
+            .on_close(draw.press("core.settings.close", json!({}))),
+        );
+    }
+    if screen == Screen::Work {
+        for side in SIDES {
+            let on = declarations().default(side).as_bool().unwrap_or_else(|| {
+                panic!("workbench.json: settings.defaults.{side} is no boolean")
+            });
+            bar = bar.tool(
+                Act::new(
+                    draw.binder,
+                    format!("core.chrome.{side}"),
+                    format!("panel-{side}"),
+                    look,
+                )
+                .on_press(draw.press("core.settings.change", json!({"key": side, "value": !on}))),
+            );
+        }
+        bar = bar.tool(ToolSeparator::new(look));
+    }
+    if screen != Screen::Settings {
+        bar = bar.tool(
+            Act::new(draw.binder, "core.chrome.settings", "settings", look)
+                .on_press(draw.press("core.settings.open", json!({}))),
+        );
+    }
+    let unread = model.failures.len();
+    bar.tool(
+        Bell::new(
+            draw.binder,
+            "core.chrome.notices",
+            (unread, unread > 0),
+            look,
+        )
+        .on_press(draw.press("core.notices.toggle", json!({}))),
+    )
+}
+
+/// status_bar_height returns the height of the status bar, the chrome token `statusbar-h`.
+pub fn status_bar_height(_: &Draw) -> Pixels {
+    declarations().length("statusbar-h")
+}
+
+/// status_bar draws the status bar of the window, width by height: on the project home the counts of the projects and the button
+/// for a new window, on the work screen the entry back to the project home, the project, the count of its cards and the theme.
+pub fn status_bar(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
+    let model = draw.model;
+    let look = draw.frame;
+    let p = look.palette;
+    let line = p.bw;
+    match model.opened().filter(|_| model.screen() != Screen::Home) {
+        None => {
+            let open = model.open.len();
+            let mut bar = StatusBar::unnamed((width, height), line, look)
+                .part(
+                    StatusText::new(format!("프로젝트 {}", model.projects.len()), p.muted, look)
+                        .named(draw.binder, "core.home.status.projects"),
+                )
+                .part(StatusText::new("·", p.muted, look))
+                .part(
+                    StatusText::new(format!("열림 {open}"), p.muted, look)
+                        .named(draw.binder, "core.home.status.open"),
+                );
+            if model.opened().is_some() {
+                bar = bar.part(
+                    StatusButton::new(
+                        draw.binder,
+                        "core.home.status.back",
+                        "← 작업 화면으로",
+                        p.fg2,
+                        look,
+                    )
+                    .on_press(draw.press("core.home.back", json!({}))),
+                );
+            }
+            bar.part(StatusSpacer).part(
+                StatusButton::new(draw.binder, "core.home.status.new", "+ 새 창", p.fg2, look)
+                    .on_press(draw.press("core.window.new", json!({}))),
+            )
+        }
+        Some(project) => {
+            let cards = crate::cards::card_count(project);
+            StatusBar::unnamed((width, height), line, look)
+                .part(
+                    StatusButton::new(draw.binder, "core.statusbar.home", "홈", p.fg2, look)
+                        .on_press(draw.press("core.home.show", json!({}))),
+                )
+                .part(
+                    StatusText::new(project.title.clone(), p.fg3, look)
+                        .named(draw.binder, "core.statusbar.project"),
+                )
+                .part(
+                    StatusText::new(format!("카드 {cards}"), p.fg3, look)
+                        .named(draw.binder, "core.statusbar.cards"),
+                )
+                .part(
+                    StatusText::new(format!("{} · {}", model.theme, model.mode), p.fg3, look)
+                        .named(draw.binder, "core.statusbar.theme"),
+                )
+                .part(StatusSpacer)
+        }
+    }
+}

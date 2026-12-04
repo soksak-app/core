@@ -100,6 +100,19 @@ fn a_declaration_without_a_part_is_refused_with_the_file_and_the_part() {
         ),
         "workbench.json: chrome is [], not an object"
     );
+    let parts = r#""fonts": [], "chrome": {}, "themes": [], "icons": {}"#;
+    assert_eq!(
+        refused(exposure, shortcuts, &format!("{{{parts}}}")),
+        "workbench.json declares no settings"
+    );
+    assert_eq!(
+        refused(
+            exposure,
+            shortcuts,
+            &format!(r#"{{{parts}, "settings": {{"defaults": {{}}}}, "settingsPages": []}}"#)
+        ),
+        "workbench.json declares no settingsMenu"
+    );
     assert_eq!(
         refused(
             r#"{"exposes": {"status": [], "commands": []}}"#,

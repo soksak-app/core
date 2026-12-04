@@ -1,26 +1,426 @@
-//! The shell is the view of a window of the workbench: it holds the binder of the window and draws the screens of the window into
-//! its root element ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
+//! The shell is the view of a window of the workbench: it holds the binder of the window and the model of what the window shows, runs
+//! the declared commands that the elements of the window run, and composes the screens of the window from the components of the
+//! component set into its root element ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)): the window root with the
+//! chrome bar, the project home or the work area with the space row and the plane of the shown space, the settings tab, the status
+//! bar, and over them the error toasts, the notice center and the debug view.
 
 use std::rc::Rc;
 
-use gpui_kit::{Context, IntoElement, Render, Window};
+use gpui_kit::{App, Context, IntoElement, Render, ScrollHandle, WeakEntity, Window, px};
+use serde_json::{Value, json};
 
-use crate::{binder::Binder, components_binder::Root};
+use crate::{
+    binder::{Binder, Press},
+    cards,
+    chrome::{self, chrome_bar},
+    components::{FrameLook, Look, Palette},
+    components_binder::Root,
+    components_chrome::{WindowRoot, chrome_height},
+    components_controls::FieldState,
+    components_settings::PaneScroll,
+    components_work::settings_tab_host,
+    declarations::declarations,
+    home_page, screens, settings_tab_view,
+};
+
+/// Project is a project of the workspace as the window shows it: its identity, title and folder, whether it is pinned, and its
+/// stored record with its spaces, the active space and the layout of each space
+/// ([persistence](../../../docs/spec/projects.md#persistence)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Project {
+    pub id: String,
+    pub title: String,
+    pub root: String,
+    pub pinned: bool,
+    pub record: Value,
+}
+
+impl Project {
+    /// active_space returns the active space of the project, the first space when the record names none.
+    pub fn active_space(&self) -> Option<&Value> {
+        let spaces = self.record.get("spaces")?.as_array()?;
+        let active = self.record.get("activeSpaceId").and_then(Value::as_str);
+        spaces
+            .iter()
+            .find(|space| space.get("id").and_then(Value::as_str) == active)
+            .or_else(|| spaces.first())
+    }
+}
+
+/// SettingsTab is the settings tab of the window: whether it is open, whether it stands in front of the work, and the page that it
+/// shows ([opening and closing](../../../docs/spec/settings.md#opening-and-closing)).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SettingsTab {
+    pub open: bool,
+    pub front: bool,
+    pub page: String,
+}
+
+/// Failure is an error that the window shows as a toast: its identity, the place where it happened and its text.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Failure {
+    pub id: u64,
+    pub place: String,
+    pub text: String,
+}
+
+/// Model is what a window of the workbench shows: the applied theme, mode and text size, the projects of the workspace, the projects
+/// that the window holds as project tabs, the shown project, whether the project home is in front, the settings tab, the notice
+/// center, the debug view and the errors that the window shows.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Model {
+    pub theme: String,
+    pub mode: String,
+    /// text_size is the common setting textSize, the factor of the text and of the frame chrome.
+    pub text_size: f32,
+    /// controls_width is the width that the window controls keep at the start of the chrome bar.
+    pub controls_width: f32,
+    pub projects: Vec<Project>,
+    pub open: Vec<String>,
+    pub shown: Option<String>,
+    pub browsing: bool,
+    pub settings: SettingsTab,
+    pub notices: bool,
+    pub debug: bool,
+    pub failures: Vec<Failure>,
+    next_failure: u64,
+}
+
+impl Model {
+    /// declared returns the model of a window without projects at the declared default settings: the default theme, mode and text
+    /// size of `workbench.json`, with the settings tab on its first page.
+    pub fn declared() -> Result<Self, String> {
+        let declared = declarations();
+        let text = |key: &str| {
+            declared
+                .default(key)
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("workbench.json: settings.defaults.{key} is no text"))
+        };
+        let text_size = declared
+            .default("textSize")
+            .as_f64()
+            .ok_or("workbench.json: settings.defaults.textSize is no number")?;
+        let page = declared
+            .settings_menu()
+            .first()
+            .and_then(|group| group["pages"][0].as_str())
+            .ok_or("workbench.json: the settings menu names no first page")?;
+        Ok(Self {
+            theme: text("theme")?,
+            mode: text("mode")?,
+            text_size: text_size as f32,
+            controls_width: 0.,
+            projects: Vec::new(),
+            open: Vec::new(),
+            shown: None,
+            browsing: false,
+            settings: SettingsTab {
+                open: false,
+                front: false,
+                page: page.to_string(),
+            },
+            notices: false,
+            debug: false,
+            failures: Vec::new(),
+            next_failure: 0,
+        })
+    }
+
+    /// project returns the project id.
+    pub fn project(&self, id: &str) -> Option<&Project> {
+        self.projects.iter().find(|project| project.id == id)
+    }
+
+    /// opened returns the project that the window shows, which the work area draws while the project home is not in front.
+    pub fn opened(&self) -> Option<&Project> {
+        self.shown.as_deref().and_then(|id| self.project(id))
+    }
+
+    /// screen returns the screen in front: the settings tab, the project home, or the work area of the shown project.
+    pub fn screen(&self) -> Screen {
+        if self.settings.open && self.settings.front {
+            Screen::Settings
+        } else if self.browsing || self.opened().is_none() {
+            Screen::Home
+        } else {
+            Screen::Work
+        }
+    }
+
+    /// fail adds the error text of place to the errors that the window shows.
+    pub fn fail(&mut self, place: &str, text: String) {
+        self.next_failure += 1;
+        self.failures.push(Failure {
+            id: self.next_failure,
+            place: place.to_string(),
+            text,
+        });
+    }
+
+    /// run runs the declared command command with its parameters params on the model. A command that the gpuikit workbench does not
+    /// run yet fails with its name, and a parameter that the command needs and params lacks fails with the parameter.
+    pub fn run(&mut self, command: &str, params: &Value) -> Result<(), String> {
+        let text = |key: &str| {
+            params[key]
+                .as_str()
+                .map(str::to_string)
+                .ok_or_else(|| format!("{command}: the parameter {key} is no text"))
+        };
+        match command {
+            "core.projects.browse" | "core.home.show" => {
+                self.browsing = true;
+                self.settings.front = false;
+            }
+            "core.home.back" => {
+                if self.opened().is_none() {
+                    return Err(format!("{command}: the window shows no project"));
+                }
+                self.browsing = false;
+                self.settings.front = false;
+            }
+            "core.project.activate" | "core.home.open" => {
+                let id = text("id")?;
+                if self.project(&id).is_none() {
+                    return Err(format!("{command}: no project {id}"));
+                }
+                if !self.open.contains(&id) {
+                    self.open.push(id.clone());
+                }
+                self.shown = Some(id);
+                self.browsing = false;
+                self.settings.front = false;
+            }
+            "core.space.activate" => {
+                let id = text("id")?;
+                let project = self
+                    .shown
+                    .as_deref()
+                    .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
+                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                crate::layout::spaces::space_in(&project.record, &id)?;
+                project.record["activeSpaceId"] = json!(id);
+            }
+            "core.tab.select" => {
+                let id = text("id")?;
+                let project = self
+                    .shown
+                    .as_deref()
+                    .and_then(|shown| self.projects.iter_mut().find(|project| project.id == shown))
+                    .ok_or_else(|| format!("{command}: the window shows no project"))?;
+                if !select_tab(&mut project.record, &id) {
+                    return Err(format!("{command}: no tab {id} in the shown project"));
+                }
+            }
+            "core.settings.open" => {
+                self.settings.open = true;
+                self.settings.front = true;
+            }
+            "core.settings.close" => {
+                self.settings.open = false;
+                self.settings.front = false;
+            }
+            "core.settings-tab.nav" => {
+                let page = text("page")?;
+                let known = declarations()
+                    .settings_pages()
+                    .iter()
+                    .any(|declared| declared["id"] == page);
+                if !known {
+                    return Err(format!("{command}: no settings page {page}"));
+                }
+                self.settings.page = page;
+            }
+            "core.notices.toggle" => self.notices = !self.notices,
+            "core.notices.close" => {
+                let id = params["id"]
+                    .as_u64()
+                    .ok_or_else(|| format!("{command}: the parameter id is no number"))?;
+                let before = self.failures.len();
+                self.failures.retain(|failure| failure.id != id);
+                if self.failures.len() == before {
+                    return Err(format!("{command}: no notice {id}"));
+                }
+            }
+            "core.debug.open" => {
+                self.settings.open = false;
+                self.settings.front = false;
+                self.debug = true;
+            }
+            "core.debug.close" => self.debug = false,
+            _ => {
+                return Err(format!(
+                    "{command}: the gpuikit workbench runs no handler of this command"
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// select_tab makes the tab id the active tab of the card of the active space of record that holds it, and returns whether a card
+/// holds it.
+fn select_tab(record: &mut Value, id: &str) -> bool {
+    let active = record["activeSpaceId"].clone();
+    let Some(spaces) = record.get_mut("spaces").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let Some(space) = spaces.iter_mut().find(|space| space["id"] == active) else {
+        return false;
+    };
+    select_in(&mut space["layout"]["state"]["root"], id)
+}
+
+/// select_in makes the tab id the active tab of the card under node that holds it.
+fn select_in(node: &mut Value, id: &str) -> bool {
+    if let Some(data) = node.get_mut("data")
+        && data["tabs"]
+            .as_array()
+            .is_some_and(|tabs| tabs.iter().any(|tab| tab["id"] == id))
+    {
+        data["activeId"] = json!(id);
+        return true;
+    }
+    if let Some(inner) = node.get_mut("inner") {
+        return select_in(inner, id);
+    }
+    node.get_mut("kids")
+        .and_then(Value::as_array_mut)
+        .is_some_and(|kids| kids.iter_mut().any(|kid| select_in(&mut kid["node"], id)))
+}
+
+/// Screen is the screen of a window in front.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Home,
+    Work,
+    Settings,
+}
+
+/// Fields are the text fields of a window, whose states the shell keeps across frames.
+pub struct Fields {
+    pub home_search: FieldState,
+    pub settings_find: FieldState,
+    pub settings_scroll: PaneScroll,
+    pub debug_scroll: ScrollHandle,
+}
+
+/// Draw is what the pages of a frame draw with: the binder of the window, the model, the looks of the frame and chrome and of the
+/// content at the applied theme, and the shell whose commands the elements run.
+pub struct Draw<'a> {
+    pub binder: &'a Rc<Binder>,
+    pub model: &'a Model,
+    pub fields: &'a Fields,
+    pub frame: FrameLook,
+    pub look: Look,
+    pub shell: WeakEntity<Shell>,
+}
+
+impl Draw<'_> {
+    /// press returns the handler that runs the declared command command with params on the shell and draws the window again; an
+    /// error of the command shows as a toast of the window.
+    pub fn press(&self, command: &'static str, params: Value) -> Press {
+        let shell = self.shell.clone();
+        Rc::new(move |_, cx: &mut App| {
+            let ran = shell.update(cx, |shell, cx| {
+                shell.perform(command, &params);
+                cx.notify();
+            });
+            if let Err(error) = ran {
+                panic!("{command}: the shell of a drawn element is gone: {error}");
+            }
+        })
+    }
+
+    /// palette returns the colors of the applied theme.
+    pub fn palette(&self) -> Palette {
+        self.frame.palette
+    }
+}
 
 /// Shell is the root view of a window of the workbench.
 pub struct Shell {
     binder: Rc<Binder>,
+    model: Model,
+    fields: Fields,
 }
 
 impl Shell {
-    /// new returns the shell of a window, whose elements record into binder.
-    pub fn new(binder: Rc<Binder>) -> Self {
-        Self { binder }
+    /// new returns the shell of a window that shows model, whose elements record into binder.
+    pub fn new(binder: Rc<Binder>, model: Model, window: &mut Window, cx: &mut App) -> Self {
+        Self {
+            binder,
+            model,
+            fields: Fields {
+                home_search: FieldState::new(window, cx),
+                settings_find: FieldState::new(window, cx),
+                settings_scroll: PaneScroll::default(),
+                debug_scroll: ScrollHandle::new(),
+            },
+        }
+    }
+
+    /// model returns what the window shows.
+    pub fn model(&self) -> &Model {
+        &self.model
+    }
+
+    /// perform runs the declared command command with params and shows its error as a toast of the window.
+    pub fn perform(&mut self, command: &str, params: &Value) {
+        if let Err(error) = self.model.run(command, params) {
+            self.model.fail(command, error);
+        }
     }
 }
 
 impl Render for Shell {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        Root::new(self.binder.clone())
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let model = &self.model;
+        let palette = Palette::declared(&model.theme, &model.mode)
+            .unwrap_or_else(|error| panic!("the applied theme: {error}"));
+        let size = declarations().number("text-base") * model.text_size;
+        let frame = FrameLook {
+            palette,
+            size,
+            frame: model.text_size,
+        };
+        let draw = Draw {
+            binder: &self.binder,
+            model,
+            fields: &self.fields,
+            frame,
+            look: Look { palette, size },
+            shell: cx.entity().downgrade(),
+        };
+        let viewport = window.viewport_size();
+        let (width, height) = (viewport.width, viewport.height);
+        let top = chrome_height(&frame);
+        let bar = chrome::status_bar_height(&draw);
+        let content = (height - top - bar).max(px(0.));
+        let root = WindowRoot::new((width, height), frame).part(chrome_bar(&draw, width));
+        let root = match (model.screen(), model.opened()) {
+            (Screen::Settings, _) => root.part(settings_tab_host(
+                width,
+                content,
+                settings_tab_view::settings_tab(&draw),
+            )),
+            (Screen::Work, Some(project)) => root.part(cards::work(&draw, project, width, content)),
+            _ => root.part(home_page::home(&draw, width, content)),
+        };
+        let root = root.part(chrome::status_bar(&draw, width, bar));
+        let root = match model.failures.is_empty() {
+            true => root,
+            false => root.part(screens::error_toasts(&draw, width, top, height - bar)),
+        };
+        let root = match model.notices {
+            true => root.part(screens::notice_center(&draw, top, height - top)),
+            false => root,
+        };
+        let root = match model.debug {
+            true => root.part(screens::debug(&draw, window, cx)),
+            false => root,
+        };
+        Root::new(self.binder.clone()).part(root)
     }
 }

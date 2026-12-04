@@ -640,6 +640,13 @@ impl WindowRoot {
             children: Vec::new(),
         }
     }
+
+    /// part adds part as the next row of the root: a page composes the root through it, because a page names no trait that adds a
+    /// child to an element.
+    pub fn part(mut self, part: impl IntoElement) -> Self {
+        self.children.push(part.into_any_element());
+        self
+    }
 }
 
 impl ParentElement for WindowRoot {

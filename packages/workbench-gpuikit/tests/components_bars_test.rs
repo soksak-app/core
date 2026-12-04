@@ -63,3 +63,23 @@ fn a_status_bar_holds_its_items_from_both_ends(app: &mut TestAppContext) {
     press(cx, &notices[0]);
     assert_eq!(*seen.borrow(), 1);
 }
+
+#[gpui_kit::test]
+fn an_unnamed_status_bar_is_no_element_and_its_items_are(app: &mut TestAppContext) {
+    let look = frame_look(1.);
+    let height = declarations().length("statusbar-h");
+    let (binder, _, _) = draw(app, (0, 600.), move |binder, _| {
+        let p = look.palette;
+        vec![
+            StatusBar::unnamed((px(600.), height), p.bw, look)
+                .child(StatusText::new("core", p.fg2, look).named(binder, "core.statusbar.project"))
+                .into_any_element(),
+        ]
+    });
+    let names: Vec<_> = binder
+        .tree()
+        .into_iter()
+        .map(|element| element.name.to_string())
+        .collect();
+    assert_eq!(names, ["core.statusbar.project"]);
+}

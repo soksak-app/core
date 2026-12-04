@@ -7,11 +7,16 @@
 use std::rc::Rc;
 
 use gpui_kit::{
-    IntoElement, ParentElement, Pixels, Rgba, SharedString, Styled, div, prelude::FluentBuilder,
+    App, Bounds, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    Rgba, SharedString, StatefulInteractiveElement, Styled, Window, div, prelude::FluentBuilder,
+    px,
 };
 
 use crate::{
-    binder::Binder, components::Look, components_binder::Bound, declarations::declarations,
+    binder::{Binder, Press},
+    components::{Look, hovered, mix, transparent},
+    components_binder::Bound,
+    declarations::declarations,
 };
 
 /// Frame is the frame of a card as the settings of the window give it: the width of its border and its corner radius, both 0 at the
@@ -24,13 +29,13 @@ pub struct Frame {
 }
 
 /// card_frame draws the frame of a content card of width by height, the `.card` of the design: the card fill, the border and the
-/// radius of frame, clipped to the card, with the content of the card inside.
+/// radius of frame, clipped to the card, with the parts of the card inside in a column: its header, its body and its status line.
 pub fn card_frame(
     look: &Look,
     frame: Frame,
     width: Pixels,
     height: Pixels,
-    content: impl IntoElement,
+    parts: impl IntoIterator<Item = impl IntoElement>,
 ) -> impl IntoElement {
     div()
         .w(width)
@@ -42,7 +47,7 @@ pub fn card_frame(
         .border(frame.border)
         .border_color(frame.color)
         .rounded(frame.radius)
-        .child(content)
+        .children(parts)
 }
 
 /// card_header draws the header row of a content card, the `.card-h` of the design: a band of width and height named
@@ -219,4 +224,205 @@ pub fn group_frame(
                 .rounded(frame.radius)
         })
         .border_color(frame.color)
+}
+
+/// stage draws the stage of the shown space, width by height: the box that holds the plane at its inset and every card and rule of
+/// the plane at its rectangle in the stage, each of which stands out of the flow of the stage.
+pub fn stage(
+    width: Pixels,
+    height: Pixels,
+    parts: impl IntoIterator<Item = impl IntoElement>,
+) -> impl IntoElement {
+    div()
+        .relative()
+        .flex_shrink_0()
+        .w(width)
+        .h(height)
+        .overflow_hidden()
+        .children(parts)
+}
+
+/// card_place draws a content card at its rectangle rect in the stage, the element `core.card` of the key key with the role `group`,
+/// which runs press when a person or the binder presses it; the card, the frame of [card_frame], fills the rectangle.
+pub fn card_place(
+    binder: &Rc<Binder>,
+    key: impl Into<SharedString>,
+    rect: Bounds<Pixels>,
+    press: Press,
+    card: impl IntoElement,
+) -> impl IntoElement {
+    let key: SharedString = key.into();
+    let click = press.clone();
+    div()
+        .absolute()
+        .left(rect.origin.x)
+        .top(rect.origin.y)
+        .w(rect.size.width)
+        .h(rect.size.height)
+        .child(
+            Bound::new(
+                binder.clone(),
+                "core.card",
+                div()
+                    .id(ElementId::Name(format!("core.card/{key}").into()))
+                    .size_full()
+                    .on_click(move |_, window, cx| click(window, cx))
+                    .child(card),
+            )
+            .role("group")
+            .on_press(press),
+        )
+}
+
+/// card_body draws the body of a content card below its header: the room that the header and the status line leave, where the view
+/// of its active tab stands.
+pub fn card_body() -> impl IntoElement {
+    div().relative().w_full().flex_grow(1.).min_h(px(0.))
+}
+
+/// card_tabs draws the row of the tabs of a card head, `card-tabs-gap` apart, which takes the room that the head leaves and clips the
+/// tabs that do not fit.
+pub fn card_tabs(tabs: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div()
+        .flex()
+        .flex_row()
+        .items_center()
+        .flex_grow(1.)
+        .min_w(px(0.))
+        .overflow_hidden()
+        .gap(declarations().length("card-tabs-gap"))
+        .children(tabs)
+}
+
+/// The mark of the close control of a card tab.
+const TAB_CLOSE_MARK: &str = "✕";
+
+/// CardTab is a tab of a card head, the `.tab` of the design: the whole tab is the button `core.card.tab`, which shows the tab, with
+/// its name in the card tab text size inside the padding `tab-pad-y` and `tab-pad-x`, cut at `tab-max-w`, and the close control
+/// `core.card.tab-close` after the name. The tab in front takes fg mixed at `chip-sel-mix` as its fill and fg as its text; a tab behind
+/// has fg3, and fg while the pointer stands on it. The close mark stands at the opacity `tab-x-opacity`, and the pointer over it fills
+/// it with no mixed at `tab-x-hover-mix` ([card tabs](../../../docs/spec/example-model.md#card-tabs)).
+#[derive(IntoElement)]
+pub struct CardTab {
+    binder: Rc<Binder>,
+    key: SharedString,
+    title: SharedString,
+    on: bool,
+    look: Look,
+    press: Option<Press>,
+    close: Option<Press>,
+}
+
+impl CardTab {
+    /// new returns the tab key of a card with the title title.
+    pub fn new(
+        binder: &Rc<Binder>,
+        key: impl Into<SharedString>,
+        title: impl Into<SharedString>,
+        look: Look,
+    ) -> Self {
+        Self {
+            binder: binder.clone(),
+            key: key.into(),
+            title: title.into(),
+            on: false,
+            look,
+            press: None,
+            close: None,
+        }
+    }
+
+    /// on marks the active tab of its card.
+    pub fn on(mut self, on: bool) -> Self {
+        self.on = on;
+        self
+    }
+
+    /// on_press sets the handler that a press of the tab runs.
+    pub fn on_press(mut self, press: Press) -> Self {
+        self.press = Some(press);
+        self
+    }
+
+    /// on_close sets the handler that a press of the close control runs.
+    pub fn on_close(mut self, close: Press) -> Self {
+        self.close = Some(close);
+        self
+    }
+}
+
+impl RenderOnce for CardTab {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let d = declarations();
+        let p = self.look.palette;
+        let size = self.look.text("card-tab-at-base");
+        let (hover, on_hover) = hovered(
+            ElementId::Name(format!("core.card.tab/{}/hover", self.key).into()),
+            window,
+            cx,
+        );
+        let color = if self.on || hover { p.fg } else { p.fg3 };
+        let radius = px((f32::from(p.r) * d.number("r-xs-ratio")).round());
+        let line = px((f32::from(size) * d.number("line-height") + 1e-3).floor());
+        let hover_fill = mix(p.no, d.share("tab-x-hover-mix"), transparent());
+        let closing = self.close.clone().map(|close| {
+            let click = close.clone();
+            let mark = div()
+                .id(ElementId::Name(
+                    format!("core.card.tab-close/{}", self.key).into(),
+                ))
+                .flex_none()
+                .ml(d.length("tab-gap"))
+                .px(d.length("tab-x-pad"))
+                .rounded(radius)
+                .text_size(size)
+                .line_height(px(f32::from(size).floor()))
+                .text_color(color)
+                .opacity(d.number("tab-x-opacity"))
+                .hover(move |mark| mark.opacity(1.).bg(hover_fill))
+                .on_click(move |_, window, cx| {
+                    cx.stop_propagation();
+                    click(window, cx)
+                })
+                .child(TAB_CLOSE_MARK);
+            Bound::new(self.binder.clone(), "core.card.tab-close", mark)
+                .role("button")
+                .on_press(close)
+        });
+        let press = self.press.clone();
+        let tab = div()
+            .id(ElementId::Name(
+                format!("core.card.tab/{}", self.key).into(),
+            ))
+            .flex()
+            .flex_row()
+            .items_center()
+            .flex_none()
+            .max_w(d.length("tab-max-w"))
+            .py(d.length("tab-pad-y"))
+            .px(d.length("tab-pad-x"))
+            .rounded(radius)
+            .when(self.on, |tab| {
+                tab.bg(mix(p.fg, d.share("chip-sel-mix"), transparent()))
+            })
+            .on_hover(on_hover)
+            .when_some(press, |tab, press| {
+                tab.on_click(move |_, window, cx| press(window, cx))
+            })
+            .child(
+                div()
+                    .min_w(px(0.))
+                    .truncate()
+                    .text_size(size)
+                    .line_height(line)
+                    .text_color(color)
+                    .child(self.title),
+            )
+            .children(closing);
+        let bound = Bound::new(self.binder, "core.card.tab", tab).role("button");
+        match self.press {
+            Some(press) => bound.on_press(press),
+            None => bound,
+        }
+    }
 }

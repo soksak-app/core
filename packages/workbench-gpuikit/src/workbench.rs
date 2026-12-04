@@ -1,6 +1,8 @@
 //! The workbench of the gpuikit host ([gpuikit workbench](../../../docs/spec/hosts.md#gpuikit-workbench)).
 
 pub mod binder;
+pub mod cards;
+pub mod chrome;
 pub mod components;
 pub mod components_activity;
 pub mod components_bars;
@@ -23,6 +25,9 @@ pub mod components_spaces;
 pub mod components_tabs;
 pub mod components_work;
 pub mod declarations;
+pub mod home_page;
 pub mod layout;
 pub mod registry;
+pub mod screens;
+pub mod settings_tab_view;
 pub mod shell;

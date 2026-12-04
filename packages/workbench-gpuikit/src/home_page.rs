@@ -1,0 +1,125 @@
+//! The project home of a window ([project home](../../../docs/spec/projects.md#project-home)): the launcher column with the start
+//! line, the search field, the action buttons, the list of the projects in their groups and the key hint line, which the page
+//! composes from the home components.
+
+use gpui_kit::{IntoElement, Pixels, px};
+use serde_json::json;
+
+use crate::{
+    components::{Icon, Logo},
+    components_controls::{Badge, Button, Search, Tone, Variant},
+    components_home::{
+        HomeLook, HomeProject, HomeRowPress, HomeRowState, home_actions, home_frame, home_group,
+        home_keys, home_list, home_row, home_search, home_start,
+    },
+    declarations::declarations,
+    shell::{Draw, Project},
+};
+
+/// home draws the project home of width by height, with the group titles and the rows of the list: the pinned projects under 고정
+/// and the others under 최근, each group in the order of the workspace, and a group without projects left out.
+pub fn home(draw: &Draw, width: Pixels, height: Pixels) -> impl IntoElement {
+    let look = HomeLook::declared(&draw.look);
+    let p = draw.palette();
+    let d = declarations();
+    let binder = draw.binder;
+    let logo = Logo::new(draw.model.mode.clone(), d.length("home-brand-mark"));
+    let search = Search::new(
+        binder,
+        "core.home.search",
+        draw.fields.home_search.state(),
+        draw.look,
+    );
+    let icon = Icon::new("search", d.length("space-4"), p.muted);
+    let button = |name: &'static str, label: &str, icon: &str, primary: bool| {
+        let button = Button::new(binder, name, label.to_string(), draw.look)
+            .icon(icon.to_string())
+            .on_press(draw.press(name, json!({})));
+        match primary {
+            true => button.variant(Variant::Primary),
+            false => button,
+        }
+    };
+    let actions = home_actions(
+        &look,
+        [
+            button("core.home.add", "새 프로젝트", "plus", true),
+            button("core.home.open-folder", "폴더 열기", "folder", false),
+            button("core.home.import", "git 저장소 가져오기", "refresh", false),
+        ],
+    );
+    let mut rows = Vec::new();
+    for (title, pinned) in [("고정", true), ("최근", false)] {
+        let projects: Vec<&Project> = draw
+            .model
+            .projects
+            .iter()
+            .filter(|project| project.pinned == pinned)
+            .collect();
+        if projects.is_empty() {
+            continue;
+        }
+        rows.push(home_group(title, &look).into_any_element());
+        for (index, project) in projects.into_iter().enumerate() {
+            rows.push(row(draw, &look, project, index > 0).into_any_element());
+        }
+    }
+    let list = home_list(&look, rows);
+    let keys = home_keys(&look, &[("↑↓", "이동"), ("Enter", "열기")]);
+    home_frame(
+        f32::from(width),
+        f32::from(height),
+        &look,
+        [
+            home_start(&look, logo).into_any_element(),
+            home_search(&look, search, icon, "").into_any_element(),
+            actions.into_any_element(),
+            list.into_any_element(),
+            keys.into_any_element(),
+        ],
+    )
+    .into_any_element()
+}
+
+/// row draws the row of project, which follows another row when separated holds.
+fn row(draw: &Draw, look: &HomeLook, project: &Project, separated: bool) -> impl IntoElement {
+    let id = json!({"id": project.id});
+    let spaces = project.record["spaces"].as_array().map_or(0, Vec::len);
+    let shown = HomeProject {
+        id: project.id.clone().into(),
+        title: project.title.clone().into(),
+        root: project.root.clone().into(),
+        pinned: project.pinned,
+        spaces,
+        day: "".into(),
+    };
+    let press = HomeRowPress {
+        open: draw.press("core.home.open", id.clone()),
+        pin: draw.press("core.home.pin", id.clone()),
+        remove: draw.press(
+            "core.home.confirm",
+            json!({"id": project.id, "answer": "ask"}),
+        ),
+    };
+    let p = draw.palette();
+    let size = px(look.act_icon);
+    let pin = if project.pinned { "pinOn" } else { "pin" };
+    let open = draw.model.open.contains(&project.id);
+    let badge = open.then(|| Badge::new("열림", Tone::Neutral, draw.look));
+    home_row(
+        draw.binder,
+        &shown,
+        HomeRowState {
+            selected: false,
+            separated,
+        },
+        look,
+        &press,
+        badge,
+        (
+            Icon::new(pin, size, p.fg3),
+            Icon::new("row-close", size, p.fg3),
+        ),
+    )
+    .into_any_element()
+}

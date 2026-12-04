@@ -3346,3 +3346,8 @@ pub fn account_new(
             form.child(field_error(binder, look, message))
         })
 }
+
+/// page_column draws the sections of a page in the pane, one under the other across its width.
+pub fn page_column(sections: impl IntoIterator<Item = impl IntoElement>) -> impl IntoElement {
+    div().flex().flex_col().w_full().children(sections)
+}

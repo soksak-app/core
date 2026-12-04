@@ -55,6 +55,9 @@ pub struct Declarations {
     themes: Vec<Value>,
     icons: Map<String, Value>,
     fonts: HashMap<String, String>,
+    defaults: Map<String, Value>,
+    settings_pages: Vec<Value>,
+    settings_menu: Vec<Value>,
 }
 
 /// declarations returns the declarations of the embedded copies.
@@ -184,16 +187,27 @@ impl Declarations {
                 ))
             })
             .collect::<Result<_, String>>()?;
+        let chrome = object("workbench.json", &mut workbench, "chrome")?;
+        let themes = list("workbench.json", &mut workbench, "themes")?;
+        let icons = object("workbench.json", &mut workbench, "icons")?;
+        let defaults = object(
+            "workbench.json",
+            &mut object("workbench.json", &mut workbench, "settings")?,
+            "defaults",
+        )?;
         Ok(Self {
             statuses,
             commands,
             elements,
             many,
             shortcuts,
-            chrome: object("workbench.json", &mut workbench, "chrome")?,
-            themes: list("workbench.json", &mut workbench, "themes")?,
-            icons: object("workbench.json", &mut workbench, "icons")?,
+            chrome,
+            themes,
+            icons,
             fonts,
+            defaults,
+            settings_pages: list("workbench.json", &mut workbench, "settingsPages")?,
+            settings_menu: list("workbench.json", &mut workbench, "settingsMenu")?,
         })
     }
 
@@ -213,6 +227,23 @@ impl Declarations {
     /// is_many returns whether the element name is declared `many`: a name that several elements of a window carry at once.
     pub fn is_many(&self, name: &str) -> bool {
         self.many.contains(name)
+    }
+
+    /// default returns the declared default of the setting key (`settings.defaults`).
+    pub fn default(&self, key: &str) -> &Value {
+        self.defaults
+            .get(key)
+            .unwrap_or_else(|| panic!("workbench.json declares no default of the setting {key}"))
+    }
+
+    /// settings_pages returns the declared pages of the settings tab (`settingsPages`).
+    pub fn settings_pages(&self) -> &[Value] {
+        &self.settings_pages
+    }
+
+    /// settings_menu returns the declared groups of the menu of the settings tab (`settingsMenu`).
+    pub fn settings_menu(&self) -> &[Value] {
+        &self.settings_menu
     }
 
     /// shortcuts returns the shortcut table.
@@ -364,6 +395,14 @@ impl Declarations {
             format!("workbench.json: theme {theme} has no color {token} in {mode} mode")
         })?;
         rgba(text).map_err(|error| format!("workbench.json: theme {theme} {mode} {token}: {error}"))
+    }
+
+    /// theme_shape_value returns the declared value name of the shape of the theme theme, a length or a font id.
+    pub fn theme_shape_value(&self, theme: &str, name: &str) -> Result<&Value, String> {
+        self.theme(theme)?
+            .get("shape")
+            .and_then(|shape| shape.get(name))
+            .ok_or_else(|| format!("workbench.json: theme {theme} declares no shape {name}"))
     }
 
     /// theme_shape returns the length name of the shape of the theme theme in points.

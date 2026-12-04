@@ -52,35 +52,33 @@ impl Render for Notices {
                 false,
                 px(30.),
                 px(600.),
-                notice_scroll(
-                    div()
-                        .child(notice_bar(
-                            Section::Head,
-                            div()
-                                .child(notice_heading(&look, "Notices"))
-                                .child(notice_head_button(
-                                    binder,
-                                    &look,
-                                    head("core.notices.read-all", false),
-                                    self.press("read"),
-                                ))
-                                .child(notice_head_button(
-                                    binder,
-                                    &look,
-                                    head("core.notices.clear", true),
-                                    self.press("clear"),
-                                )),
-                        ))
-                        .child(notice_entry(
-                            binder,
-                            &look,
-                            "n1",
-                            false,
-                            Some(look.palette.focus),
-                            self.press("entry"),
-                            notice_column(notice_title_text(&look, "The build ended.")),
-                        )),
-                ),
+                notice_scroll([div()
+                    .child(notice_bar(
+                        Section::Head,
+                        [div()
+                            .child(notice_heading(&look, "Notices"))
+                            .child(notice_head_button(
+                                binder,
+                                &look,
+                                head("core.notices.read-all", false),
+                                self.press("read"),
+                            ))
+                            .child(notice_head_button(
+                                binder,
+                                &look,
+                                head("core.notices.clear", true),
+                                self.press("clear"),
+                            ))],
+                    ))
+                    .child(notice_entry(
+                        binder,
+                        &look,
+                        "n1",
+                        false,
+                        Some(look.palette.focus),
+                        self.press("entry"),
+                        notice_column([notice_title_text(&look, "The build ended.")]),
+                    ))]),
             ))
             .child(notice_card_line(
                 binder,

@@ -2,7 +2,12 @@
 //! group card take the declared measures and record their element names and roles over their whole boxes
 //! ([gpuikit component set](../../../docs/spec/hosts.md#gpuikit-component-set)).
 
-use std::rc::Rc;
+// Each test crate uses a part of the shared window support.
+#[allow(dead_code)]
+#[path = "support/window.rs"]
+mod window;
+
+use std::{cell::Cell, rc::Rc};
 
 use gpui_kit::{
     Bounds, Context, IntoElement, ParentElement, Pixels, Render, Styled, TestAppContext, Window,
@@ -13,11 +18,12 @@ use soksak_workbench_gpuikit::{
     components::{Look, Palette},
     components_binder::Root,
     components_cards::{
-        Frame, GroupColors, card_frame, card_header, card_status_row, group_frame, group_header,
-        status_note,
+        CardTab, Frame, GroupColors, card_body, card_frame, card_header, card_place,
+        card_status_row, card_tabs, group_frame, group_header, stage, status_note,
     },
     declarations::declarations,
 };
+use window::{draw as draw_page, named};
 
 fn look() -> Look {
     Look {
@@ -60,7 +66,7 @@ impl Render for Card {
                     frame,
                     px(WIDTH),
                     px(HEIGHT),
-                    div()
+                    [div()
                         .flex()
                         .flex_col()
                         .size_full()
@@ -79,7 +85,7 @@ impl Render for Card {
                             palette.edge,
                             px(STATUS),
                             status_note(&look, "ready", palette.muted),
-                        )),
+                        ))],
                 ))
                 .child(group_header(
                     binder,
@@ -166,4 +172,93 @@ fn the_header_of_a_group_card_records_its_name_after_the_names_of_the_card_above
     let group = element(&tree, "core.group.header");
     assert_eq!(group.role, Some("group"));
     assert_eq!(group.bounds, rect(0., HEIGHT, WIDTH, HEAD));
+}
+
+#[gpui_kit::test]
+fn a_placed_card_records_its_rectangle_in_the_stage_and_its_tabs_run_their_presses(
+    app: &mut TestAppContext,
+) {
+    let pressed = Rc::new(Cell::new(0));
+    let (binder, _, cx) = draw_page(app, (0, 400.), {
+        let pressed = pressed.clone();
+        move |binder, _| {
+            let look = look();
+            let palette = look.palette;
+            let count = |by: u32| {
+                let pressed = pressed.clone();
+                let press: soksak_workbench_gpuikit::binder::Press =
+                    Rc::new(move |_, _| pressed.set(pressed.get() + by));
+                press
+            };
+            let tabs = ["a1", "a2"].map(|key| {
+                CardTab::new(binder, key, key, look)
+                    .on(key == "a1")
+                    .on_press(count(1))
+                    .on_close(count(10))
+            });
+            vec![
+                stage(
+                    px(300.),
+                    px(200.),
+                    [card_place(
+                        binder,
+                        "a",
+                        Bounds::new(point(px(20.), px(30.)), size(px(100.), px(60.))),
+                        count(100),
+                        card_frame(
+                            &look,
+                            Frame {
+                                border: palette.bw,
+                                radius: px(10.),
+                                color: palette.edge,
+                            },
+                            px(100.),
+                            px(60.),
+                            [
+                                card_header(
+                                    binder,
+                                    &look,
+                                    palette.edge,
+                                    px(100.),
+                                    px(HEAD),
+                                    card_tabs(tabs),
+                                )
+                                .into_any_element(),
+                                card_body().into_any_element(),
+                            ],
+                        ),
+                    )],
+                )
+                .into_any_element(),
+            ]
+        }
+    });
+    let card = &named(&binder, "core.card")[0];
+    assert_eq!(card.role, Some("group"));
+    assert_eq!(card.bounds, rect(20., 30., 100., 60.));
+    let tabs = named(&binder, "core.card.tab");
+    assert_eq!(tabs.len(), 2);
+    assert!(tabs.iter().all(|tab| tab.role == Some("button")));
+    assert_eq!(named(&binder, "core.card.tab-close").len(), 2);
+    for (name, index) in [
+        ("core.card.tab", 1),
+        ("core.card.tab-close", 0),
+        ("core.card", 0),
+    ] {
+        let pressed = cx.update(|window, cx| {
+            soksak_workbench_gpuikit::registry::answer(
+                &binder,
+                "element.act",
+                &serde_json::json!({"name": name, "index": index, "action": "click"}),
+                window,
+                cx,
+            )
+        });
+        assert!(pressed.is_ok(), "{name}: {pressed:?}");
+    }
+    assert_eq!(
+        pressed.get(),
+        111,
+        "the tab, the close control and the card ran their presses"
+    );
 }
