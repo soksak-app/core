@@ -12,7 +12,8 @@ path = "src/host.rs"
 [features]
 diagnostics = ["soksak-sok/diagnostics", "soksak-host-test-support/diagnostics"]
 dev = ["soksak-sok/dev"]
-# host-test links the native host test library (packages/native/tests/platform/darwin/support) for the tests that run a handled crash child.
+# host-test links the native host test library of macOS (packages/native/tests/platform/darwin/support) for the tests that run a
+# handled crash child; on Linux those tests start the child through the standard library and the feature links nothing.
 host-test = []
 # test-seam exposes the buffered error records of the host to the tests of the framework adapters.
 test-seam = []

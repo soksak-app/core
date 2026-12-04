@@ -115,18 +115,16 @@ pub mod main_thread_targets;
 #[cfg(target_os = "macos")]
 pub use main_thread_targets as surfaces_sync_close;
 
-/// The child whose crash exception port the host test library services (tests/fatal_exception_test.rs,
-/// tests/fatal_signal_test.rs). Linux and Windows take it from their unsupported modules.
+/// The child whose crash the test handles, so the system records no crash of it (tests/fatal_exception_test.rs,
+/// tests/fatal_signal_test.rs): on macOS the host test library services its crash exception port, and on Linux it starts with no
+/// core dump. Windows takes it from its unsupported module.
 #[cfg(target_os = "macos")]
 #[path = "darwin/crash_child.rs"]
 pub mod crash_child;
 
 #[cfg(target_os = "linux")]
-#[path = "linux/unsupported.rs"]
-mod unsupported;
-
-#[cfg(target_os = "linux")]
-pub use unsupported::crash_child;
+#[path = "linux/crash_child.rs"]
+pub mod crash_child;
 
 /// The same main-thread targets on Windows, which hold no test.
 #[cfg(windows)]

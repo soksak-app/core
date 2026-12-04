@@ -28,8 +28,11 @@ fn main() {
             );
         }
     }
-    // The host test library is linked only into the tests that need it (feature host-test).
-    if std::env::var_os("CARGO_FEATURE_HOST_TEST").is_some() {
+    // The host test library of macOS is linked only into the tests that need it (feature host-test). On Linux the tests load the
+    // host test library by its soname at run time and link nothing for the feature.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos")
+        && std::env::var_os("CARGO_FEATURE_HOST_TEST").is_some()
+    {
         let library = pkg_config::Config::new()
             .statik(true)
             .probe("soksak-host-test")
