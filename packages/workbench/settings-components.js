@@ -469,17 +469,13 @@ export function fieldError(key, message) {
 const ADDRESS_ERROR = "http:// 또는 https:// 로 시작";
 
 /**
- * Text: one line that stores its value on Enter and on blur. An `address` is empty or an http or https address; an invalid value shows its
- * error line under the field, keeps the typed text and runs no command (docs/spec/settings.md#dependency-and-validation-rules).
+ * The one-line field of the Text component: the input that Text draws and that a row composes when the page computes the error of the field,
+ * as the identifier field of a new account does (docs/spec/settings.md#controls). It carries no command; the caller marks it.
  */
-export function text({ key, now = "", kind = "text", placeholder = null, maxLength = null, mono = kind === "address", label = null, disabled = false,
-  command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null, validate = null }) {
-  if (kind !== "text" && kind !== "address" && kind !== "secret") throw new Error(`text kind ${kind} of ${key} is not text, address or secret`);
-  const wrap = element("div", "set-text-w");
+export function textInput({ key, now = "", secret = false, placeholder = null, maxLength = null, mono = false, label = null, disabled = false, expose }) {
   const input = element("input", `set-input${mono ? " set-input--mono" : ""}`);
-  // A secret shows no value: its stored state is the status core.settings.secret, and the typed text is only the value of its set command.
-  input.type = kind === "secret" ? "password" : "text";
-  input.value = kind === "secret" ? "" : now;
+  input.type = secret ? "password" : "text";
+  input.value = now;
   input.spellcheck = false;
   input.autocomplete = "off";
   if (placeholder !== null) input.placeholder = placeholder;
@@ -487,7 +483,21 @@ export function text({ key, now = "", kind = "text", placeholder = null, maxLeng
   if (label !== null) input.setAttribute("aria-label", label);
   input.disabled = disabled;
   input.dataset.set = key;
-  input.dataset.expose = kind === "secret" ? "core.settings-tab.secret" : expose;
+  input.dataset.expose = expose;
+  return input;
+}
+
+/**
+ * Text: one line that stores its value on Enter and on blur. An `address` is empty or an http or https address; an invalid value shows its
+ * error line under the field, keeps the typed text and runs no command (docs/spec/settings.md#dependency-and-validation-rules).
+ */
+export function text({ key, now = "", kind = "text", placeholder = null, maxLength = null, mono = kind === "address", label = null, disabled = false,
+  command = "core.settings.change", params = null, scope = "common", valueName = "value", expose = "core.settings-tab.text", error = null, validate = null }) {
+  if (kind !== "text" && kind !== "address" && kind !== "secret") throw new Error(`text kind ${kind} of ${key} is not text, address or secret`);
+  const wrap = element("div", "set-text-w");
+  // A secret shows no value: its stored state is the status core.settings.secret, and the typed text is only the value of its set command.
+  const input = textInput({ key, now: kind === "secret" ? "" : now, secret: kind === "secret", placeholder, maxLength, mono, label, disabled,
+    expose: kind === "secret" ? "core.settings-tab.secret" : expose });
   // A secret stores through its set command only (secretField), so its field is marked with no command of its own.
   // default: a command without params takes the item key and scope.
   if (kind !== "secret") mark(input, command, params ?? { key, scope }, valueName);

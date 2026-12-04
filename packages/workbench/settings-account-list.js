@@ -1,11 +1,11 @@
 // The AccountList of the account group of a plugin (docs/spec/settings.md#plugin-page). It draws one row per account with its identifier,
 // its kind value with the kind label as tooltip, the login badge, its captions, its inline error, its usage and its buttons, and the new
 // account row. Its five commands are given by position: 1 add, 2 remove, 3 login, 4 login-cancel, 5 logout.
+import { mark } from "./commands.js";
 import { plugAccount, plugAccountButtons, plugAccountError, plugAccountHead, plugAccountKind, plugAccountName, plugAccountNew } from "./components-plugins.js";
 import { ACCOUNT_ID, ACCOUNT_ID_FORM, ACCOUNT_ID_USED } from "./accounts.js";
-import { badge, button as componentButton, caption, fieldError } from "./settings-components.js";
-import { iconButton, row, textField } from "./settings-controls.js";
-import { select } from "./settings-components.js";
+import { badge, button as componentButton, caption, fieldError, select, textInput } from "./settings-components.js";
+import { iconButton, row } from "./settings-controls.js";
 
 const ROLES = ["add", "remove", "login", "loginCancel", "logout"];
 
@@ -64,10 +64,9 @@ export function accountList({ plugin, accounts, kinds, commands, params, draft }
   // default: a draft without a kind starts with the first kind of the plugin.
   const kind = draft.kind ?? kinds[0].value;
   const rows = accounts.map((account) => accountRow({ kinds, account, role, params }));
-  const idField = textField(`account-id:${plugin}`, {
-    command: "core.settings-tab.account-id", params: { plugin }, now: draft.id, maxLength: 40, mono: true, placeholder: "새 계정 식별자", valueName: "id",
-    expose: "core.settings-tab.account-id",
-  });
+  // The field runs core.settings-tab.account-id with every entry, so the draft holds what the person typed and the row shows its error.
+  const idField = textInput({ key: `account-id:${plugin}`, now: draft.id, maxLength: 40, mono: true, placeholder: "새 계정 식별자", expose: "core.settings-tab.account-id" });
+  mark(idField, "core.settings-tab.account-id", { plugin }, "id");
   const kindSelect = select({
     key: `account-kind:${plugin}`, options: kinds.map((item) => [item.value, item.label]), now: kind,
     command: "core.settings-tab.account-kind", params: { plugin }, valueName: "kind", expose: "core.settings-tab.account-kind",

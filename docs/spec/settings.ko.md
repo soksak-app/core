@@ -460,7 +460,7 @@ host가 없는 browser 애플리케이션에서는 페이지가 불러온 플러
 
 디자인이 `UI.button`으로 그리는 탭의 모든 버튼은 component set의 Button이다. 폴더 선택, setup 동작, plugin과 계정 동작, 규칙 맞추기, 설치됨과 찾아보기의 동작이 그렇다. 메뉴 항목, catalog 항목의 이름, chip은 다른 객체이고 Button이 아니다.
 
-객체 하나는 component 하나를 가진다. component set의 두 module이 같은 이름의 함수를 export하지 않고, 그러면 `make check-components`가 실패한다. `settings-controls.js`는 `settings-components.js`의 component를 조합하고(행, choice, text field, 되돌리기 control, scope 표시) 자기 Button, Badge, Chip, Toggle, Slider를 그리지 않는다. project override의 적용 chip은 `appliedChip`, catalog 항목의 이름은 `entryName`이다.
+객체 하나는 component 하나를 가진다. component set의 두 module이 같은 이름의 함수를 export하지 않고, 그러면 `make check-components`가 실패한다. `settings-controls.js`는 `settings-components.js`의 component를 조합하고(행, choice, 되돌리기 control, scope 표시) 자기 Button, Badge, Chip, Toggle, Slider를 그리지 않는다. project override의 적용 chip은 `appliedChip`, catalog 항목의 이름은 `entryName`이다. tab의 한 줄 field는 모두 Text의 field인 `textInput`이다. page가 error를 계산하는 새 계정의 식별자 field는 자기 command로 이것을 조합한다.
 
 설정 탭은 각 항목을 그 선언이 이름 붙인 컴포넌트로 그린다. 컴포넌트 집합은 고정이다. 각 컴포넌트는 아래 속성과 한계를 가지며, 모든 명령은 공유 binder를 거친다([노출](exposure.ko.md)). 코어 페이지, 플러그인 머리, 카탈로그 머리에 있는 탭의 모든 스위치는 Toggle 컴포넌트다. role이 `switch`이고 `aria-checked`가 상태를 가진 버튼이며, accent로 그린다.
 

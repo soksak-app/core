@@ -19421,7 +19421,7 @@ const FEATURE_LINKS = [
       { file: "packages/workbench/host.js", symbol: "if (deferredViews.length) surfaceModules.holdCompositionDeclarations(deferredViews, scheduled);" },
       { file: "packages/workbench-mygo/src/shell_exposure.go", symbol: "func (s *Shell) closeRegistrations(surface string) {" },
       { file: "packages/workbench-mygo/src/components_picker.go", symbol: "ui.Row(c).Grow(1).Justify(ui.End).AlignItems(ui.Center).PaddingStart(metrics.noteGap)" },
-      { file: "packages/workbench/settings-controls.js", symbol: "const el = element(\"input\", `text-field${mono ? \" text-field--mono\" : \"\"}`);" },
+      { file: "packages/workbench/settings-components.js", symbol: "const input = element(\"input\", `set-input${mono ? \" set-input--mono\" : \"\"}`);" },
       { file: "packages/workbench/settings-plugins.js", symbol: "plugCaption(text, \"core.settings-tab.plugins.contribution\");" },
       { file: "packages/workbench-mygo/src/settings_plugin_pages.go", symbol: "func (s *Shell) contributionRows(b *settingsBuilder, plugin string) ([]settingsRow, error) {" },
       { file: "packages/workbench/verify.js", symbol: "const hasPlace = (s) => s.visible !== false || (s.declared.w > 0 && s.declared.h > 0);" },
@@ -20795,6 +20795,16 @@ const FEATURE_LINKS = [
     implementation: [{ file: "scripts/test/checklist.test.mjs", symbol: "- [~] G2 — task. Remains: tests." }],
     tests: [{ file: "scripts/test/checklist.test.mjs", id: "checklist permits translated text and linked follow-up identifiers" }],
     expected: "Each active item of the checklist test fixtures states its remaining work, and the checklist tests pass on the kit 0.0.21.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1811-1",
+    implementation: [{ file: "packages/workbench/settings-components.js", symbol: "export function textInput({ key, now = \"\", secret = false" }],
+    tests: [
+      { file: "packages/workbench/test/settings-accounts-id-error.test.mjs", id: "the identifier field is the Text of the component set, and an identifier outside the form or held by an account shows its error with the warn icon, keeps the typed text and disables 추가" },
+      { file: "packages/workbench/test/text-field-one-look.test.mjs", id: "only app.css declares the look of the field text-field" },
+    ],
+    expected: "The identifier field of a new account is the field of the Text in monospace, and only app.css declares the look of the home field.",
     levels: ["unit"],
   },
   {

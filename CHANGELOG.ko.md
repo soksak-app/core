@@ -4,6 +4,7 @@
 [English](CHANGELOG.md)
 
 ## 2026-12-04
+- F1811-1: 새 계정의 식별자 field는 Text component의 field이고, home 검색 field는 native workbench가 그리는 대로 app.css의 look만 받는다.
 - F1810: core 0.0.67을 릴리즈했다.
 - F1810-1: 버전 0.0.67을 선언한다.
 - F1809: main thread의 sample은 leaf, prologue, epilogue에서 link register에만 있는 caller를 가리킨다.

@@ -1,7 +1,6 @@
 // The standard control set of the settings tab (docs/spec/settings.md#controls). Each form has one control, every control runs a declared
 // command through the shared binder (commands.js), and every control and every reset, chip and badge of a row follows the scope rule
 // (docs/spec/settings.md#scope-of-a-control).
-import { mark } from "./commands.js";
 import { designIcon } from "./icons.js";
 import { appliedChip, badge, button as componentButton, segmented, select } from "./settings-components.js";
 import { isOverridden, global, projectSelected, projectTitle, state, writeScope } from "./settings-state.js";
@@ -67,19 +66,6 @@ export function choice(key, options, now, { command = "core.settings.change", sc
   if (!options.some(([value]) => value === now)) throw new Error(`settings choice ${String(now)} of ${key} is not declared`);
   if (options.length >= 4) return select({ key, options, now, disabled, command, scope });
   return segmented({ key, options, now, disabled, command, scope });
-}
-
-/** A one-line text field that stores its value on Enter and on blur (docs/spec/settings.md#controls). */
-export function textField(key, { command, params = {}, now = "", maxLength = 40, mono = false, placeholder = null, expose = "core.settings-tab.text", valueName = "value" }) {
-  const el = element("input", `text-field${mono ? " text-field--mono" : ""}`);
-  el.type = "text";
-  el.value = now;
-  if (placeholder !== null) el.placeholder = placeholder;
-  el.maxLength = maxLength;
-  el.dataset.set = key;
-  el.dataset.expose = expose;
-  mark(el, command, params, valueName);
-  return el;
 }
 
 /** The reset control ↺ of a project override, which removes the project value (docs/spec/settings.md#scope-of-a-control). */
