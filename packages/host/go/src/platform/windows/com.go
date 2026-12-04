@@ -33,6 +33,8 @@ const (
 	controllerMoveFocus    = 12
 
 	// ICoreWebView2.
+	webviewAddNavigationCompleted     = 15
+	webviewRemoveNavigationCompleted  = 16
 	webviewAddProcessFailed           = 25
 	webviewRemoveProcessFailed        = 26
 	webviewCapturePreview             = 30

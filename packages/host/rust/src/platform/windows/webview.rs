@@ -1,6 +1,6 @@
 //! The WebView2 of a window that takes its input and capture, and the way its DevTools protocol is called.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::rc::Rc;
@@ -8,13 +8,14 @@ use std::rc::Rc;
 use ::windows::Win32::Foundation::HWND;
 use ::windows::Win32::UI::WindowsAndMessaging::IsWindow;
 use ::windows::core::{HSTRING, Interface, PCWSTR};
-use webview2_com::CallDevToolsProtocolMethodCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK, COREWEBVIEW2_PREFERRED_COLOR_SCHEME_LIGHT,
     ICoreWebView2, ICoreWebView2_13, ICoreWebView2Controller,
 };
+use webview2_com::{CallDevToolsProtocolMethodCompletedHandler, NavigationCompletedEventHandler};
 
 use super::ui_thread::{after_on_ui_thread, error};
+use crate::application_log::log_error;
 use crate::framework::PlatformWebview;
 use crate::platform::Handle;
 use crate::platform::devtools_input::{After, Call, Complete, InputQueue, PressState, Transport};
@@ -25,6 +26,9 @@ pub(super) struct View {
     pub(super) controller: ICoreWebView2Controller,
     pub(super) presses: RefCell<PressState>,
     pub(super) queue: InputQueue,
+    /// Whether the first navigation of the main web view completed, and whether reveal_after_load cloaked the window until then.
+    pub(super) loaded: Cell<bool>,
+    pub(super) reveal_pending: Cell<bool>,
 }
 
 thread_local! {
@@ -104,9 +108,34 @@ pub fn set_main(window: Handle, main: Handle) -> Result<(), String> {
             "main webview identity: the window {window:#x} has the main web view {registered:#x}, not {main:#x}"
         ));
     }
+    let core = unsafe { controller.CoreWebView2() }.map_err(|e| error("web view", e))?;
     let view = new_view(parent, controller)?;
+    // The host registers the main web view in the step that created its window, so the subscription precedes the first completion,
+    // which WebView2 raises in a later turn of the message loop. The subscription ends with the web view.
+    let loads = NavigationCompletedEventHandler::create(Box::new(move |_, _| {
+        load_ended(window);
+        Ok(())
+    }));
+    let mut token = 0i64;
+    unsafe { core.add_NavigationCompleted(&loads, &mut token) }
+        .map_err(|e| error("main webview loads", e))?;
     VIEWS.with(|views| views.borrow_mut().insert(window, view));
     Ok(())
+}
+
+/// Records the end of a load of the main web view of window, also of a load that failed, and ends the cloak of a reveal that waits for the
+/// first one.
+fn load_ended(window: Handle) {
+    let view = match view_of(window) {
+        Ok(view) => view,
+        Err(failure) => return log_error("window reveal", failure),
+    };
+    view.loaded.set(true);
+    if view.reveal_pending.replace(false)
+        && let Err(failure) = super::window::set_cloaked(window, false)
+    {
+        log_error("window reveal", failure);
+    }
 }
 
 /// The parent window of a web view.
@@ -124,6 +153,8 @@ fn new_view(window: HWND, controller: ICoreWebView2Controller) -> Result<Rc<View
         queue: InputQueue::new(Box::new(ProtocolTransport(core)), after()),
         controller,
         presses: RefCell::default(),
+        loaded: Cell::default(),
+        reveal_pending: Cell::default(),
     }))
 }
 
@@ -176,4 +207,4 @@ pub fn set_main_appearance(view: &PlatformWebview, dark: bool) -> Result<(), Str
 
 #[cfg(test)]
 #[path = "webview_test.rs"]
-mod tests;
+pub(super) mod tests;

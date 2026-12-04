@@ -474,6 +474,7 @@
 - F1798-146: The sidecar environment tests of both hosts pass on a system whose start files put folders in front of the PATH.
 - F1798-90-2-12: On Windows the Go and Rust hosts lock a file with `LockFileEx` on one byte after the end of any content, so a second start reads the content of a held `process.lock` and names its owner; the Rust process lock takes the lock through the new platform operation `try_lock_file`.
 - F1798-90-2-6: On Windows the Go and Rust hosts create their private files and directories with a protected access list that allows the current user alone, keep the access of an existing one, and refuse a checked private directory of another owner or with an entry for another user.
+- F1798-90-2-26: On Windows the Go and Rust hosts center a new window in the work area of the monitor of the front window of the application and keep it cloaked until the first load of its main web view completed.
 - F1798-90-2-4: On Windows the Go and Rust hosts turn the maximize and minimize transitions of the desktop window manager off for each window before its first show.
 - F1798-90-2-13: The Go and Rust hosts store the core root resolver and the view import map on Windows, so their start passes both operations.
 - F1798-90-6-3: On Windows the process entry of the Go and Rust hosts reads the parent and the start time of every process, including the processes of other accounts, from the process list of the kernel.

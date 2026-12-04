@@ -474,6 +474,7 @@
 - F1798-146: 두 host의 sidecar 환경 test는 start file이 PATH 앞에 folder를 넣는 system에서도 통과한다.
 - F1798-90-2-12: Windows에서 Go와 Rust host는 어떤 내용의 끝보다도 뒤인 한 byte에 `LockFileEx`로 파일을 잠그므로, 두 번째 시작이 잡힌 `process.lock`의 내용을 읽고 소유자를 밝힌다. Rust process lock은 새 platform 연산 `try_lock_file`로 lock을 잡는다.
 - F1798-90-2-6: Windows에서 Go와 Rust host는 private 파일과 폴더를 현재 사용자만 허용하는 보호된 access list로 만들고, 기존 것의 접근 권한을 유지하며, 다른 소유자이거나 다른 사용자의 entry가 있는 확인 대상 비공개 폴더를 거부한다.
+- F1798-90-2-26: Windows에서 Go와 Rust host가 새 창을 application 앞 창의 monitor work area 가운데에 두고, main web view의 첫 load가 끝날 때까지 cloak한다.
 - F1798-90-2-4: Windows에서 Go와 Rust host가 각 창의 첫 show 전에 desktop window manager의 maximize·minimize transition을 끈다.
 - F1798-90-2-13: Go와 Rust host는 Windows에서 core root resolver와 view import map을 저장하므로 시작이 두 연산을 통과한다.
 - F1798-90-6-3: Windows에서 Go와 Rust 호스트의 process entry가 다른 account의 process를 포함한 모든 process의 parent와 시작 시각을 kernel의 process 목록에서 읽는다.
