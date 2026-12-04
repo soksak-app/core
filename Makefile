@@ -546,6 +546,9 @@ test-all: install check-docs check-exposure check-tests check-page-wire-cases ch
 COMMA := ,
 # The build configuration of the debug apps. check-host-debug compiles the same configuration.
 TAURI_DEBUG_FEATURES = diagnostics,dev
+# make splits the arguments of a function such as $(if) at each comma of its text, so a feature list inside one names its commas
+# with $(comma).
+comma := ,
 WAILS_DEBUG_TAGS     = diagnostics dev
 # The declared core release candidate is the RELEASE constant of scripts/check-versions.mjs.
 DIAGNOSTIC_RELEASE := $(filter 0.0.%,$(shell sed -n 's/^export const RELEASE = "\(.*\)";$$/\1/p' scripts/check-versions.mjs))
@@ -651,7 +654,7 @@ bundle-install = node scripts/platform/darwin/prepare-app-bundle.mjs --install -
 sok-wailsv3 = $(call go-env) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_LINK)" $(if $(filter debug,$(2)),-tags "$(WAILS_DEBUG_TAGS)",$(if $(DIAGNOSTIC_RELEASE),-tags diagnostics)) -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-mygo = CGO_ENABLED=0 MACOSX_DEPLOYMENT_TARGET=$(MACOS_MINIMUM) go build -C packages/sok/go $(if $(filter release,$(2)),-trimpath) -ldflags "$(if $(filter release,$(2)),-s -w )$(GO_INTERNAL_LINK)" $(if $(filter debug,$(2)),-tags "diagnostics dev mygo",-tags "$(if $(DIAGNOSTIC_RELEASE),diagnostics )mygo") -o ../../../$(1)/Contents/MacOS/sok ./src/cmd/sok
 sok-tauriv2 = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features $(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features diagnostics)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
-sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit,$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
+sok-gpuikit = $(CARGO_ENV) $(CARGO) build --locked -p soksak-sok $(if $(filter release,$(2)),--release) $(if $(filter debug,$(2)),--features gpuikit$(comma)$(TAURI_DEBUG_FEATURES),$(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)) && cp target/$(2)/sok $(1)/Contents/MacOS/sok
 
 else
 # Linux runs each application from its application folder <folder>/<host>/soksak (docs/spec/installation.md#application-forms),
@@ -851,7 +854,7 @@ build-gpuikit: check-cargo build-native copy-frontend-gpuikit
 build-gpuikit-release: check-cargo build-native build
 	@$(call bundle-info,$(GPUKIT_RELEASE_BUNDLE),gpuikit)
 	@$(call copy-gpuikit,$(if $(DIAGNOSTIC_RELEASE),--diagnostics))
-	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit,diagnostics,--features gpuikit)
+	@$(CARGO_ENV) $(CARGO) build --locked --release -p sok-gpuikit $(if $(DIAGNOSTIC_RELEASE),--features gpuikit$(comma)diagnostics,--features gpuikit)
 	@cp target/release/sok-gpuikit $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/sok-gpuikit
 	@cp -R apps/gpuikit/frontend $(call staging,$(GPUKIT_RELEASE_BUNDLE))/Contents/MacOS/frontend
 	@$(call sok-gpuikit,$(call staging,$(GPUKIT_RELEASE_BUNDLE)),release)
