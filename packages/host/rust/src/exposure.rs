@@ -2484,8 +2484,9 @@ fn window_frame_counters() -> serde_json::Map<String, Value> {
 /// The WebContent processes without a page of the window facts, `[{pid, ending}]`, or null when the facts of the platform do not
 /// report them; a member of another shape is refused.
 fn window_pageless_processes(facts: &Value) -> Result<Value, String> {
-    let Some(rows) = facts.get("pagelessProcesses") else {
-        return Ok(Value::Null);
+    let rows = match facts.get("pagelessProcesses") {
+        None | Some(Value::Null) => return Ok(Value::Null),
+        Some(rows) => rows,
     };
     let list = rows
         .as_array()
