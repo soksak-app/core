@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-05
+- F1841-1: Declare version 0.0.73.
 - F1840: The view of a tab replaces the params of its own tab with the view call `tab.params {params}`, checked against `surface.params` and held by `core.grid`, the saved layout and the matching of `core.layout.open` and the tab actions; the test host of `@soksak/plugin-api` serves it with the fixture `tabParams`, and the mygo workbench refuses a tab param that `surface.params` does not name.
 - F1838: The services rule states that browsing the project home keeps the project of the window and of its service, as both workbenches do; the service restarts when the window shows another project or no longer holds one.
 - F1833: The owned sessions of a service stay across a page reload and an application restart as the sessions of a restored tab do: the Go and Rust hosts keep, beside the retain list, the sessions of the services of the open windows, and both workbenches adopt the sessions of the services of their window.
