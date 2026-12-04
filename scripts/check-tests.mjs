@@ -20798,6 +20798,20 @@ const FEATURE_LINKS = [
     levels: ["unit"],
   },
   {
+    id: "F1831",
+    implementation: [
+      { file: "packages/plugin-api/index.js", symbol: "service must be {page}" },
+      { file: "packages/workbench/services.js", symbol: "export function serviceCandidates(window) {" },
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+    ],
+    tests: [
+      { file: "packages/workbench/test/services.test.mjs", id: "a loaded plugin with a service has one hidden service surface in the window, which no tab or section holds" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestAWindowHoldsOneServiceOfAPluginOutsideTheLayout" },
+    ],
+    expected: "A plugin declares a service, a view without presentation that each window that loads the plugin runs, so its commands and statuses do not depend on the layout, in both workbenches.",
+    levels: ["unit"],
+  },
+  {
     id: "F1831-1",
     implementation: [
       { file: "packages/plugin-api/index.js", symbol: "service must be {page}" },
@@ -20831,6 +20845,23 @@ const FEATURE_LINKS = [
       { file: "packages/host/rust/tests/documents_test.rs", id: "view_stop_reason_of_a_service_names_the_reload" },
     ],
     expected: "The main page holds one hidden service surface for each loaded plugin with a service, chooses it first for a request without surface, refuses its view calls that present, restarts it with core.service.reload and on a project change, and the hosts name core.service.reload in its restart limit.",
+    levels: ["unit"],
+  },
+  {
+    id: "F1831-3",
+    implementation: [
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) holdServices() {" },
+      { file: "packages/workbench-mygo/src/service_surface.go", symbol: "func (s *Shell) registerServiceReload() {" },
+    ],
+    tests: [
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestAWindowHoldsOneServiceOfAPluginOutsideTheLayout" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceAnswersTheNamesOfItsPluginWithoutASurface" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceRefusesTheCallsThatPresent" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheReloadOfAServiceRestartsItsView" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceRestartsWithTheProjectOfTheWindow" },
+      { file: "packages/workbench-mygo/tests/service_test.go", id: "TestTheServiceEndsWithThePlugin" },
+    ],
+    expected: "The mygo workbench holds one hidden service surface for each loaded plugin with a service, chooses it first for a request without surface, refuses its view calls that present, restarts it with core.service.reload and on a project change, and ends it with the plugin.",
     levels: ["unit"],
   },
   {

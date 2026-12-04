@@ -254,7 +254,7 @@ plugin은 layout 안의 자리 없이 자신의 *service*로 command와 status�
 - **Exposure.** `core.surfaces`는 service를 그 plugin, `kind` `service`, `visible` false, `sidebar` `null`, `dialog` `null`로 나열한다. plugin의 이름에 대한 `surface` 없는 요청은 service가 그 이름을 등록했으면 service를 고른다([surface 고르기](exposure.ko.md#표면-선택)).
 - **Failure.** service는 모든 view처럼 process가 끝나면 다시 시작한다. 재시작이 [view 표면](#view-표면)의 한도에 이른 service는 멈추고, error display는 `the view failed 4 times within 300 seconds and is created again when core.service.reload runs`를 위치 `service <plugin>`과 함께 보인다. `core.service.reload {plugin}`은 창에 있는 그 plugin의 service에 대해 `viewReload {surface}`를 보내고 `{surface}`를 답한다. 창에 service가 없는 plugin은 `plugin <plugin> has no service in this window`로 거부된다.
 - **Test.** `@soksak/plugin-api/testing`의 `serviceStart(plugin, {window, project})`는 service의 start value를 주고, 그 값과 host fixture를 받은 `openView`는 service를 mount한다. `surface`가 없는 fixture는 start value의 surface를 쓰고, test host는 workbench처럼 표시하는 view call을 거부한다.
-- **End.** plugin을 끄거나 제거하면 service surface가 placement에서 빠지므로 host는 그 view를 끝내고, 그 owned session은 `owner-closed`로 끝난다. 창을 닫으면 창의 모든 surface처럼 service의 owned session도 남는다.
+- **End.** plugin을 끄거나 제거하면 service surface가 placement에서 빠지므로 host는 그 view를 끝내고, 그 owned session은 `owner-closed`로 끝난다.
 
 규칙의 이유: service는 view이므로 plugin은 제공 코드를 section이나 tab에서 service로 두 번째 interface 없이 옮기고, 표시와의 독립은 새 runtime이 아니라 placement의 성질, 즉 보이지 않는 seat다. id가 창을 말하는 것은 host가 창을 넘어 surface를 구분하고 plugin이 창마다 service 하나를 가지기 때문이다. project 전환이 service를 다시 시작하는 것은 모든 view가 start value의 project를 읽기 때문이다. 재시작 한도가 따로 문구를 가지는 것은 service에는 다시 열 tab이 없기 때문이다.
 
