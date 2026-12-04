@@ -813,7 +813,7 @@ impl Platform for Linux {
 
     #[cfg(feature = "diagnostics")]
     fn capture_open(&self, window_number: isize, display: bool) -> Result<(), String> {
-        capture::open(window_number, display)
+        capture::RECORDING.open(window_number, display)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_start(
@@ -824,43 +824,43 @@ impl Platform for Linux {
         frames: i32,
         token: u64,
     ) -> Result<(), String> {
-        capture::start(directory, gap, seconds, frames, token)
+        capture::RECORDING.start(directory, gap, seconds, frames, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_stop(&self, after: f64, token: u64) -> Result<i32, String> {
-        capture::stop(after, token)
+        capture::RECORDING.stop(after, token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_end_wait(&self, token: u64, reason: &str) {
-        capture::end_wait(token, reason);
+        capture::RECORDING.end_wait(token, reason);
     }
     #[cfg(feature = "diagnostics")]
     fn capture_hold_new_window(&self) -> Result<(), String> {
-        capture::hold_new_window()
+        capture::RECORDING.hold_new_window()
     }
     #[cfg(feature = "diagnostics")]
     fn capture_wait_new_window(&self, token: u64) -> Result<isize, String> {
-        capture::wait_new_window(token)
+        capture::RECORDING.wait_new_window(token)
     }
     #[cfg(feature = "diagnostics")]
     fn capture_release_new_window(&self) {
-        capture::release_new_window();
+        capture::RECORDING.release_new_window();
     }
     #[cfg(feature = "diagnostics")]
     fn capture_missed(&self) -> Result<i32, String> {
-        Ok(capture::missed())
+        Ok(capture::RECORDING.missed())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_late(&self) -> Result<i32, String> {
-        Ok(capture::late())
+        Ok(capture::RECORDING.late())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_longest_gap(&self) -> Result<f64, String> {
-        Ok(capture::longest_gap())
+        Ok(capture::RECORDING.longest_gap())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_clock(&self) -> Result<f64, String> {
-        Ok(capture::clock())
+        Ok(capture::RECORDING.clock())
     }
     #[cfg(feature = "diagnostics")]
     fn capture_still(&self, window_number: isize, path: &str) -> Result<(), String> {
