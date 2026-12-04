@@ -75,6 +75,16 @@ pub fn private_file_options() -> OpenOptions {
     options
 }
 
+/// The Unix mode of the file that metadata describes, its permission bits and the set-id and sticky bits.
+pub fn file_mode(metadata: &std::fs::Metadata) -> u32 {
+    metadata.permissions().mode() & 0o7777
+}
+
+/// Sets the Unix mode of the file or directory at path to mode.
+pub fn set_file_mode(path: &Path, mode: u32) -> Result<(), String> {
+    std::fs::set_permissions(path, Permissions::from_mode(mode)).map_err(|error| error.to_string())
+}
+
 /// Changes the permissions of the persistent service directory path to 0700.
 pub fn secure_service_directory(path: &Path) -> Result<(), String> {
     std::fs::set_permissions(path, Permissions::from_mode(0o700)).map_err(|error| error.to_string())

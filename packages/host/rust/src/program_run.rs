@@ -5,8 +5,6 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::Read;
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -446,10 +444,21 @@ fn resolve_plugin(
             Err(format!("program not found: {program}"))
         }
         Err(error) => Err(format!("program {program}: {error}")),
-        Ok(metadata) if !metadata.is_file() || metadata.permissions().mode() & 0o111 == 0 => Err(
-            format!("program {program} is not a regular executable file"),
-        ),
-        Ok(_) => Ok(file),
+        Ok(metadata) if !metadata.is_file() => Err(format!(
+            "program {program} is not a regular executable file"
+        )),
+        Ok(metadata) => {
+            let mode = current()
+                .and_then(|platform| platform.file_mode(&metadata))
+                .map_err(|error| format!("program {program}: {error}"))?;
+            if mode & 0o111 == 0 {
+                Err(format!(
+                    "program {program} is not a regular executable file"
+                ))
+            } else {
+                Ok(file)
+            }
+        }
     }
 }
 
@@ -486,7 +495,9 @@ fn resolve(
         let candidate = folder.join(program);
         if let Ok(metadata) = std::fs::metadata(&candidate)
             && metadata.is_file()
-            && metadata.permissions().mode() & 0o111 != 0
+            && current()
+                .and_then(|platform| platform.file_mode(&metadata))
+                .is_ok_and(|mode| mode & 0o111 != 0)
         {
             return Some(candidate);
         }
@@ -507,8 +518,10 @@ fn spawn(
     };
     let platform = current().map_err(|error| start_failed(&error))?;
     let mut command = Command::new(path);
+    platform
+        .set_program_name(&mut command, &declaration.program)
+        .map_err(|error| start_failed(&error))?;
     command
-        .arg0(&declaration.program)
         .args(&request.args)
         .current_dir(directory)
         .env_clear()
@@ -763,7 +776,13 @@ fn wait_and_collect(
         Some(_) => (None, Some("SIGKILL".to_string())),
         None => match status.code() {
             Some(code) => (Some(code), None),
-            None => (None, status.signal().map(signal_name)),
+            None => (
+                None,
+                current()
+                    .ok()
+                    .and_then(|platform| platform.exit_signal(status))
+                    .map(signal_name),
+            ),
         },
     };
     let stdout_truncated = stdout.total > stdout.kept.len() as u64;

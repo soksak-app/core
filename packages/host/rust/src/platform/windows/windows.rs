@@ -933,6 +933,12 @@ impl Platform for Windows {
         // The access of a new file comes from its folder.
         std::fs::OpenOptions::new()
     }
+    fn file_mode(&self, _metadata: &Metadata) -> Result<u32, String> {
+        Err("file mode is not implemented on windows".to_string())
+    }
+    fn set_file_mode(&self, _path: &Path, _mode: u32) -> Result<(), String> {
+        Err("file mode change is not implemented on windows".to_string())
+    }
     fn directory_identity(&self, path: &Path, _metadata: &Metadata) -> Result<String, String> {
         identity::identity(path)
     }
@@ -970,6 +976,17 @@ impl Platform for Windows {
     }
     fn new_process_group(&self, _command: &mut std::process::Command) -> Result<(), String> {
         Err("new process group is not implemented on windows".to_string())
+    }
+    fn set_program_name(
+        &self,
+        _command: &mut std::process::Command,
+        _name: &str,
+    ) -> Result<(), String> {
+        Err("program name is not implemented on windows".to_string())
+    }
+    fn exit_signal(&self, _status: std::process::ExitStatus) -> Option<i32> {
+        // Windows has no signals: every process ends with an exit code.
+        None
     }
     fn end_process_group(&self, _pid: u32) -> Result<(), String> {
         Err("process group end is not implemented on windows".to_string())

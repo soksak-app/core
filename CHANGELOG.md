@@ -4,6 +4,7 @@
 [한국어](CHANGELOG.ko.md)
 
 ## 2026-12-04
+- F1798-11-7: The Rust host library compiles for Windows; the permission bits of a file, the name with which a program starts and the signal that ended a process are methods of its platform interface.
 - F1798-20-15: On Linux the shared native library creates the views of plugin surfaces with their channel, keeps their first document, shares one web process among the views of a plugin and reports the end and the responsiveness of a view; the Rust and Go hosts bind them.
 - F1798-71: The Tauri and gpuikit hosts use the wry fork release `wry-v0.58.2-soksak.2`, whose GtkWindow around a foreign X window receives the focus and key events of that window on Linux.
 - F1798-74: The document capture of the Go host returns an error on Linux and Windows instead of ending the process.

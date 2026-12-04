@@ -1491,6 +1491,11 @@ pub trait Platform: CoreRootHost + Send + Sync {
     fn write_private_file(&self, path: &Path, data: &[u8]) -> Result<(), String>;
     /// The options that create a file for the current user only. The caller adds how it opens the file.
     fn private_file_options(&self) -> std::fs::OpenOptions;
+    /// The permission bits of the file that metadata describes, in the form of the Unix mode (`0o7777`).
+    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String>;
+    /// Sets the permission bits of the file or directory at path to mode, in the form of the Unix mode (`0o7777`). It
+    /// changes an existing file or directory as well.
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String>;
     #[cfg(feature = "diagnostics")]
     /// Creates a directory that only the current user can access, together with its parent directories.
     fn private_directory(&self, path: &Path) -> Result<(), String>;
@@ -1520,6 +1525,16 @@ pub trait Platform: CoreRootHost + Send + Sync {
     /// Makes command start as the leader of a new process group, so the processes that it starts belong to that group
     /// unless they leave it (docs/spec/sidecars.md#declaration-and-startup). Call it before command starts.
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String>;
+    /// Makes command start with name as the first argument that its program receives, the name by which the program
+    /// knows itself. Call it before command starts.
+    fn set_program_name(
+        &self,
+        command: &mut std::process::Command,
+        name: &str,
+    ) -> Result<(), String>;
+    /// The number of the signal that ended an ended process, or None when the process exited with a code. A system
+    /// without signals ends no process by a signal, so it answers None for every process.
+    fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32>;
     /// Sends the force-kill signal to the process group whose leader is `pid`. A group without a process has ended.
     fn end_process_group(&self, pid: u32) -> Result<(), String>;
     /// Sends the terminate signal to the process group whose leader is `pid`, the stop of a sidecar

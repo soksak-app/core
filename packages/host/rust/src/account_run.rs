@@ -95,13 +95,14 @@ pub fn homes(config: &Path, plugin: &str) -> Result<Value, String> {
 
 /// Creates the home of the account id with mode 0700 and the folders above it.
 pub fn create(config: &Path, plugin: &str, id: &str) -> Result<(), String> {
-    use std::os::unix::fs::PermissionsExt;
     let home = home_of(config, plugin, id)?;
-    crate::platform::current()?
+    let platform = crate::platform::current()?;
+    platform
         .create_private_directories(&home)
         .map_err(|error| format!("account home {id}: {error}"))?;
     // A folder that existed keeps its mode through the creation, so the home takes 0700 also then.
-    std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o700))
+    platform
+        .set_file_mode(&home, 0o700)
         .map_err(|error| format!("account home {id}: {error}"))
 }
 

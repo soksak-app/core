@@ -268,9 +268,8 @@ fn write_role_temporary(
         file.write_all(content.as_bytes())
             .map_err(|e| e.to_string())?;
         file.as_file().sync_all().map_err(|e| e.to_string())?;
-        let mode = file.as_file().metadata().map_err(|e| e.to_string())?;
-        use std::os::unix::fs::PermissionsExt;
-        let mode = mode.permissions().mode() & 0o777;
+        let metadata = file.as_file().metadata().map_err(|e| e.to_string())?;
+        let mode = crate::platform::current()?.file_mode(&metadata)? & 0o777;
         if mode != 0o600 {
             return Err(format!(
                 "role file {}: mode {mode:o} is not 0600",

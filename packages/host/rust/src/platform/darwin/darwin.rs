@@ -1124,6 +1124,12 @@ impl Platform for Darwin {
     fn private_file_options(&self) -> std::fs::OpenOptions {
         private_files::private_file_options()
     }
+    fn file_mode(&self, metadata: &Metadata) -> Result<u32, String> {
+        Ok(private_files::file_mode(metadata))
+    }
+    fn set_file_mode(&self, path: &Path, mode: u32) -> Result<(), String> {
+        private_files::set_file_mode(path, mode)
+    }
     fn directory_identity(&self, path: &Path, metadata: &Metadata) -> Result<String, String> {
         identity::identity(path, metadata)
     }
@@ -1163,6 +1169,17 @@ impl Platform for Darwin {
     fn new_process_group(&self, command: &mut std::process::Command) -> Result<(), String> {
         child_process::new_process_group(command);
         Ok(())
+    }
+    fn set_program_name(
+        &self,
+        command: &mut std::process::Command,
+        name: &str,
+    ) -> Result<(), String> {
+        child_process::set_program_name(command, name);
+        Ok(())
+    }
+    fn exit_signal(&self, status: std::process::ExitStatus) -> Option<i32> {
+        child_process::exit_signal(status)
     }
     fn end_process_group(&self, pid: u32) -> Result<(), String> {
         child_process::end_process_group(pid)
