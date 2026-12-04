@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/soksak-app/core/packages/sok/go/tests/support"
 )
 
 // skillSource is the skill text of packages/sok/go/src/agents/SKILL.md.
@@ -185,13 +187,18 @@ func TestSkillInstallReportsAFailedWrite(t *testing.T) {
 	lockedSkills := filepath.Join(h.home, "config", "skills")
 	written := filepath.Join(h.home, ".agents", "skills", "soksak", "SKILL.md")
 	mkdirs(t, locked, lockedSkills, filepath.Join(h.home, ".agents"))
+	// The writer is a process of the built sok, because the mode cannot stop a write of this process when it overrides the
+	// permissions.
+	writer, err := support.LockFolders(builtSok(t), locked, lockedSkills)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr := runCommand(t, writer, environment(), "skill", "install")
 	for _, dir := range []string{locked, lockedSkills} {
-		if err := os.Chmod(dir, 0o555); err != nil {
+		if err := support.UnlockFolder(dir); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { os.Chmod(dir, 0o755) })
 	}
-	code, stdout, stderr := run("skill", "install")
 	var out struct {
 		Skills []skillFile `json:"skills"`
 	}

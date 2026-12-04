@@ -215,7 +215,13 @@ func fileText(t *testing.T, path string) string {
 // runProgram runs the executable with the environment and an empty standard input and returns its exit status and output.
 func runProgram(t *testing.T, program string, env []string, args ...string) (int, string, string) {
 	t.Helper()
-	cmd := exec.Command(program, args...)
+	return runCommand(t, exec.Command(program), env, args...)
+}
+
+// runCommand runs cmd with the arguments added, the environment and an empty standard input and returns its exit status and output.
+func runCommand(t *testing.T, cmd *exec.Cmd, env []string, args ...string) (int, string, string) {
+	t.Helper()
+	cmd.Args = append(cmd.Args, args...)
 	cmd.Env = env
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
