@@ -109,6 +109,28 @@ fn the_main_web_view_takes_the_input_of_its_window() {
     assert_eq!(view.controller.as_raw() as Handle, main.id());
 }
 
+// A framework built on wry creates the controller in a container child window of its window, so the main web view belongs to the
+// top-level window of its parent window, and the container is no window of a main web view.
+// contract: platform.windows.webview.main-web-view-takes-its-window
+#[test]
+fn a_web_view_in_a_child_window_is_the_main_web_view_of_its_top_level_window() {
+    let window = TestWindow::new();
+    let container = TestWindow::child_of(&window);
+    let main = TestWebview::new(&container);
+    assert_eq!(
+        set_main(container.handle(), main.id()),
+        Err(format!(
+            "main webview identity: the web view {:#x} belongs to the window {:#x}, not to {:#x}",
+            main.id(),
+            window.handle(),
+            container.handle()
+        ))
+    );
+    assert_eq!(set_main(window.handle(), main.id()), Ok(()));
+    let view = view_of(window.handle()).expect("the window has no web view");
+    assert_eq!(view.controller.as_raw() as Handle, main.id());
+}
+
 // contract: platform.windows.webview.main-web-view-takes-its-window
 #[test]
 fn a_web_view_of_another_window_is_not_the_main_web_view() {

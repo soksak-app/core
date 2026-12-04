@@ -425,9 +425,41 @@ fn the_main_web_view_registers_with_the_identity_of_the_host() -> Result<(), Str
     })
 }
 
+// The window operations of the host, such as the preparation of a window by the desktop window manager, act on a top-level window,
+// and wry creates the controller in a container child window of the GPUI window, so the registration passes the GPUI window, which
+// the host accepts with the web view.
+// contract: gpuikit.platform.windows-main-web-view-registers-its-top-level-window
+#[cfg(windows)]
+fn the_main_web_view_registers_with_the_gpui_window() -> Result<(), String> {
+    use soksak_host_gpuikit::platform::windows;
+
+    with_window(|gpui_window, _| {
+        let parent = windows::parent_window(gpui_window)?;
+        let builder = wry::WebViewBuilder::new().with_html("<!doctype html><body></body>");
+        let bounds = wry::Rect {
+            position: wry::dpi::LogicalPosition::new(VIEW.0, VIEW.1).into(),
+            size: wry::dpi::LogicalSize::new(VIEW.2, VIEW.3).into(),
+        };
+        let view = windows::build_child(builder, &parent, bounds)
+            .map_err(|failure| format!("child web view: {failure}"))?;
+        let (window, main) = windows::main_registration(&view)?;
+        if window != parent.window() as usize {
+            return Err(format!(
+                "the registration passes the window {window:#x}, not the GPUI window {:#x}",
+                parent.window() as usize
+            ));
+        }
+        soksak_host::platform::current()?.set_main_webview(window, main)
+    })
+}
+
 fn main() {
     #[cfg(windows)]
     main_thread::run(&[
+        (
+            "the_main_web_view_registers_with_the_gpui_window",
+            the_main_web_view_registers_with_the_gpui_window,
+        ),
         (
             "the_main_web_view_registers_with_the_identity_of_the_host",
             the_main_web_view_registers_with_the_identity_of_the_host,

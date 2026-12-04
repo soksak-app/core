@@ -6,7 +6,7 @@ use ::windows::Win32::Graphics::Dwm::{
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
     CW_USEDEFAULT, CreateWindowExW, DestroyWindow, IsWindow, IsWindowVisible, SW_SHOWNOACTIVATE,
-    ShowWindow, WINDOW_EX_STYLE, WS_OVERLAPPEDWINDOW,
+    ShowWindow, WINDOW_EX_STYLE, WS_CHILD, WS_CLIPCHILDREN, WS_OVERLAPPEDWINDOW,
 };
 use ::windows::core::w;
 
@@ -41,6 +41,28 @@ impl TestWindow {
             )
         }
         .expect("the test window was not created");
+        Self(window)
+    }
+
+    /// A child window of parent, as the container child window in which wry creates the controller of its web view.
+    pub(in crate::platform) fn child_of(parent: &TestWindow) -> Self {
+        let window = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("STATIC"),
+                w!("soksak test container"),
+                WS_CHILD | WS_CLIPCHILDREN,
+                0,
+                0,
+                320,
+                200,
+                Some(parent.0),
+                None,
+                None,
+                None,
+            )
+        }
+        .expect("the test container window was not created");
         Self(window)
     }
 
